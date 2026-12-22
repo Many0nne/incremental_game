@@ -1,53 +1,76 @@
 -- Toutes les valeurs d'équilibrage du prototype : c'est le seul fichier à modifier pour changer le rythme du jeu.
--- Prix et tailles viennent de docs/design/equilibrage.md. Distances en studs, durées en secondes. Le rythme obtenu se mesure avec `lune run tools/pace.luau`.
+-- Distances en studs, durées en secondes. Le rythme obtenu se mesure avec `lune run tools/pace.luau`.
 local Balance = {
 	-- MULTIPLICATEUR DE TEST : pièces reçues par pièce normale. Les prix restent ceux du vrai jeu ; ce seul nombre
-	-- accélère le prototype pour voir les 3 pinceaux et les 3 gribouillis en une quinzaine de minutes. Vrai jeu : 1.
+	-- accélère le prototype pour voir les 3 pinceaux et les 4 gribouillis en une quinzaine de minutes. Vrai jeu : 1.
 	testCoinMultiplier = 9,
 
-	field = {
-		columns = 18,
-		rows = 18,
-		cellSize = 5,
-		-- Une fleur a toujours plus de couches que le pinceau n'en enlève (sinon la peinture fraîche ne sert à rien) :
-		-- part des fleurs qui en ont 1 de plus, puis 2 de plus. Soit 2 ou 3 couches, puis 3 ou 4 avec le rouleau
-		extraLayers = { 0.55, 0.45 },
-		inkPerLayer = 1,
-		regrowSeconds = 13,
-		regrowJitter = 4,
-		-- Peinture fraîche : durée de brillance, et gain si un gribouillis finit la fleur pendant ce temps
+	page = {
+		-- Dessins posés en vrac sur la page, en plus du grand dessin : petits et moyens
+		small = 13,
+		medium = 8,
+		-- Travail d'un dessin, en couches ; chaque couche vaut `inkPerWork` d'encre
+		work = { small = 10, medium = 18, zone = 40 },
+		inkPerWork = 1,
+		-- Chaque page est plus riche que la précédente : ses dessins demandent plus de couches et rapportent autant de plus.
+		-- Sans cela, un joueur bien équipé vide la page plus vite que le crayon ne la remplit
+		growth = { drawing = 0.1, zone = 0.3, max = 8 },
+		-- Peinture fraîche : durée de brillance, et gain si un gribouillis finit le dessin pendant ce temps
 		freshSeconds = 6,
 		freshMultiplier = 2,
+
+		-- Grand crayon : pause après l'éclatement, puis durée du tracé. Il trace plus vite quand la troupe grandit et
+		-- quand plusieurs dessins l'attendent
+		restSeconds = 1.2,
+		drawSeconds = 1.1,
+		drawPerScribble = 0.35,
+		-- Il préfère tracer près du joueur : une seconde d'attente vaut ce nombre de studs
+		drawPatience = 8,
+
+		-- Page tournée : le grand dessin se lève, la feuille passe, puis les nouveaux dessins se tracent en cascade
+		riseSeconds = 1.3,
+		turnSeconds = 1.2,
+		introSeconds = 1.2,
+		-- Récompense de la page, en pièces normales (multipliées comme les autres)
+		turnCoins = 40,
+
+		-- « À portée » : bord du dessin à moins d'une demi-seconde de marche. Sert à mesurer les temps morts
+		handyDistance = 10,
 	},
 
-	-- `nearest` : les `cells` fleurs les plus proches de la pointe ; `band` : toute une bande devant le joueur
+	-- Effets déclenchés par un dessin terminé
+	-- La boombox accélère la troupe ; la bombe de peinture arrose les dessins autour d'elle
+	beat = { seconds = 15, speedPerStack = 0.6, maxStacks = 3 },
+	rain = { seconds = 5, radius = 30, interval = 0.25, work = 3 },
+
+	-- `nearest` : les `count` dessins les plus proches de la pointe ; `band` : tout ce que touche une bande devant le joueur
 	brushes = {
 		{
 			name = "Small Brush",
-			perk = "Paints 2 flowers",
+			perk = "Paints 1 drawing",
 			price = 0,
 			shape = "nearest",
-			cells = 2,
-			reach = 5.5,
-			coats = 1,
+			count = 1,
+			reach = 2.5,
+			work = 2,
 		},
 		{
 			name = "Wide Brush",
-			perk = "Paints 4 flowers",
+			perk = "Paints 2 drawings, faster",
 			price = 1500,
 			shape = "nearest",
-			cells = 4,
-			reach = 7.5,
-			coats = 1,
+			count = 2,
+			reach = 5,
+			work = 3,
 		},
 		{
 			name = "Paint Roller",
-			perk = "A wide band, 2 coats",
+			perk = "Paints a whole band",
 			price = 40000,
 			shape = "band",
-			width = 24,
-			depth = 6,
-			coats = 2,
+			width = 26,
+			depth = 9,
+			work = 5,
 		},
 	},
 	-- Crans : entre deux pinceaux, on accélère celui qu'on tient. Prix en progression régulière du prix du pinceau tenu
@@ -70,34 +93,37 @@ local Balance = {
 		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 8000, capacity = 5000 },
 	},
 
-	-- Le gribouillis n°i est possédé quand le joueur en a au moins i. `bubbles` : bulles lâchées, à tour de rôle
+	-- Le gribouillis n°i est possédé quand le joueur en a au moins i
 	scribbles = {
-		{ name = "Blot", perk = "Drops splash bubbles", price = 0, bubbles = { "splash" } },
-		{ name = "Zippy", perk = "Drops hooray bubbles", price = 400, bubbles = { "cheer" } },
-		{ name = "Smudge", perk = "Drops both bubbles", price = 620, bubbles = { "splash", "cheer" } },
+		{ name = "Blot", perk = "Always hungry for paint", price = 0 },
+		{ name = "Zippy", perk = "Way too much energy", price = 400 },
+		{ name = "Grumpf", perk = "Picks fights with air", price = 620 },
+		{ name = "Plume", perk = "Head in the clouds", price = 960 },
 	},
 	scribble = {
 		speed = 24,
-		paintSeconds = 0.9,
-		-- Distance au joueur au-delà de laquelle il abandonne sa fleur
-		leash = 42,
+		-- Une couche toutes les `paintSeconds`
+		paintSeconds = 0.5,
+		-- Distance au joueur au-delà de laquelle il abandonne son dessin
+		leash = 48,
 		-- Sans peinture fraîche, il s'occupe seul, lentement, tout près du joueur
-		idleRadius = 13,
+		idleRadius = 18,
 		idleDelay = 1.6,
+		idlePace = 0.3,
+		-- Détour accepté pour ne pas peindre le même dessin qu'un autre
+		crowdPenalty = 16,
 	},
 
-	bubble = {
-		-- Fleurs fraîches finies par un gribouillis avant qu'il lâche une bulle
-		finishesPerDrop = 4,
-		cooldown = 7,
-		lifetime = 8,
-		maxPerPlayer = 6,
-		pickupRadius = 6.5,
-		splashRadius = 12,
-		cheerSeconds = 20,
-		cheerSpeedPerStack = 0.35,
-		cheerMaxStacks = 5,
+	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées
+	scenery = {
+		ramp1 = { name = "Skate ramp", ink = 50 },
+		ramp2 = { name = "Skate ramp", ink = 140 },
+		ramp3 = { name = "Big ramp", ink = 300 },
+		bus = { name = "Old bus", ink = 600 },
+		bridge = { name = "Scrap bridge", pages = 2 },
 	},
+	-- Coups de pinceau pour colorier un élément du décor, si l'encre suit
+	sceneryStrokes = 8,
 
 	workshop = {
 		coinsPerInk = 1,

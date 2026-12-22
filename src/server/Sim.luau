@@ -5,12 +5,14 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Drawings = require(Shared:WaitForChild("Drawings"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
-local Field = require(Server:WaitForChild("Field"))
+local Page = require(Server:WaitForChild("Page"))
+local Scenery = require(Server:WaitForChild("Scenery"))
 local Troop = require(Server:WaitForChild("Troop"))
 local Wallet = require(Server:WaitForChild("Wallet"))
 
@@ -19,13 +21,7 @@ Sim.__index = Sim
 
 -- Cette méthode permet de démarrer une partie vide lorsque le serveur (ou un test) se lance.
 function Sim.new(random: () -> number)
-	return setmetatable({
-		now = 0,
-		random = random,
-		players = {},
-		events = {},
-		nextBubbleId = 1,
-	}, Sim)
+	return setmetatable({ now = 0, random = random, players = {}, events = {} }, Sim)
 end
 
 -- Cette méthode permet de noter un événement à transmettre aux clients lorsqu'il se passe quelque chose de visible.
@@ -47,22 +43,36 @@ function Sim:addPlayer(id: number)
 		x = Layout.SPAWN.x,
 		z = Layout.SPAWN.z,
 		wallet = Wallet.new(),
-		field = Field.new(self.random, Balance.brushes[1].coats),
+		page = Page.new(self.random),
+		scenery = Scenery.new(),
+		pagesTurned = 0,
 		scribbles = {},
-		bubbles = {},
-		cheerStacks = 0,
-		cheerUntil = 0,
+		rains = {},
+		beatStacks = 0,
+		beatUntil = 0,
 		nextStrokeAt = 0,
 		lastStrokeAt = -math.huge,
-		-- Mesures de rythme : premier coup, premier retour, premier achat, encre par origine
-		stats = { ink = { brush = 0, scribble = 0, splash = 0 }, lost = 0, doubles = 0, pops = 0 },
+		-- Mesures de rythme : premier coup, premier retour, premier achat, encre par origine, temps sans rien à peindre
+		stats = {
+			ink = { brush = 0, scribble = 0, rain = 0 },
+			effects = { beat = 0, rain = 0 },
+			lost = 0,
+			doubles = 0,
+			pops = 0,
+			pageTurns = {},
+			onPage = 0,
+			blank = 0,
+			blankRun = 0,
+			blankLongest = 0,
+			turning = 0,
+		},
 	}
 	self.players[id] = player
 	self:syncTroop(player)
 	return player
 end
 
--- Cette méthode permet d'oublier un joueur, son champ et sa troupe lorsqu'il quitte le serveur.
+-- Cette méthode permet d'oublier un joueur, sa page et sa troupe lorsqu'il quitte le serveur.
 function Sim:removePlayer(id: number)
 	self.players[id] = nil
 end
@@ -74,24 +84,64 @@ function Sim:syncTroop(player)
 	end
 end
 
--- Cette méthode permet de connaître la vitesse de la troupe (1 = normale) lorsque des hourras sont actifs.
+-- Cette méthode permet de connaître la vitesse de la troupe (1 = normale) lorsque des boombox sont actives.
 function Sim:troopPace(player): number
-	return 1 + player.cheerStacks * Balance.bubble.cheerSpeedPerStack
+	return 1 + player.beatStacks * Balance.beat.speedPerStack
 end
 
--- Cette méthode permet de peindre une fleur d'un joueur et de le payer lorsqu'elle est finie ; `source` vaut "brush",
--- "scribble" ou "splash". Renvoie vrai si la fleur vient d'éclater.
-function Sim:paint(player, index: number, coats: number, source: string): boolean
-	local ink, double, byBrush = player.field:paint(index, coats, source ~= "brush", self.now)
+-- Cette méthode permet de déclencher l'effet d'un dessin lorsqu'il vient d'être fini : boombox ou pluie de peinture.
+function Sim:trigger(player, item)
+	local effect = Drawings.KINDS[item.kind].effect
+	if effect then
+		player.stats.effects[effect] += 1
+	end
+	if effect == "beat" then
+		player.beatStacks = math.min(player.beatStacks + 1, Balance.beat.maxStacks)
+		player.beatUntil = self.now + Balance.beat.seconds
+		self:emit({ type = "beat", playerId = player.id, x = item.x, z = item.z, stacks = player.beatStacks })
+	elseif effect == "rain" then
+		local rain = Balance.rain
+		table.insert(
+			player.rains,
+			{ x = item.x, z = item.z, untilAt = self.now + rain.seconds, nextAt = self.now + 0.6 }
+		)
+		self:emit({ type = "rain", playerId = player.id, x = item.x, z = item.z, seconds = rain.seconds })
+	end
+end
+
+-- Cette méthode permet de tourner la page lorsque la dernière zone du grand dessin est finie : l'encre des dessins en
+-- cours est rendue, et la page paie sa récompense en pièces.
+function Sim:turnPage(player)
+	for _, scribble in player.scribbles do
+		Troop.release(scribble)
+	end
+	local refund = Wallet.addInk(player.wallet, player.page:startTurn(self.now))
+	player.stats.ink.brush += refund
+	table.clear(player.rains)
+	player.pagesTurned += 1
+	local coins = Balance.page.turnCoins * Balance.testCoinMultiplier * player.pagesTurned
+	player.wallet.Coins += coins
+	table.insert(player.stats.pageTurns, self.now)
+	self:emit({ type = "turn", playerId = player.id, pages = player.pagesTurned, coins = coins })
+end
+
+-- Cette méthode permet de peindre un dessin d'un joueur et de le payer lorsqu'il est fini ; `source` vaut "brush",
+-- "scribble" ou "rain". Renvoie vrai si le dessin vient d'être fini.
+function Sim:paint(player, index: number, work: number, source: string): boolean
+	local item = player.page.items[index]
+	local ink, double = player.page:paint(index, work, source, self.now)
 	if not ink then
 		return false
 	end
 	local stored = Wallet.addInk(player.wallet, ink)
 	local stats = player.stats
-	-- Répartition mesurée par couches peintes ; le bonus de peinture fraîche revient à la troupe
-	local brushShare = byBrush / ink
-	stats.ink.brush += stored * brushShare
-	stats.ink[if source == "brush" then "scribble" else source] += stored * (1 - brushShare)
+	-- Répartition mesurée par couches peintes ; le bonus de peinture fraîche revient à qui finit le dessin
+	local kept = stored / ink
+	local bonus = if double then ink * (1 - 1 / Balance.page.freshMultiplier) else 0
+	for author, painted in item.by do
+		stats.ink[author] += painted * Balance.page.inkPerWork * kept
+	end
+	stats.ink[source] += bonus * kept
 	stats.lost += ink - stored
 	stats.pops += 1
 	if double then
@@ -100,13 +150,32 @@ function Sim:paint(player, index: number, coats: number, source: string): boolea
 	self:emit({
 		type = "pop",
 		playerId = player.id,
-		cell = index,
+		index = index,
 		ink = stored,
 		double = double,
 		source = source,
 		full = stored < ink,
 	})
+	if item.zone then
+		if player.page:isComplete() then
+			self:turnPage(player)
+		end
+	else
+		self:trigger(player, item)
+	end
 	return true
+end
+
+-- Cette méthode permet de colorier le décor lorsqu'un coup de pinceau tombe à côté de la page, sur une silhouette.
+function Sim:strokeScenery(player, tipX: number, tipZ: number)
+	local index = Layout.sceneryAt(tipX, tipZ, Balance.stroke.offset)
+	if not index then
+		return
+	end
+	local result = Scenery.paint(player.scenery, index, player.wallet, player.pagesTurned)
+	if result ~= "done" then
+		self:emit({ type = "scenery", playerId = player.id, index = index, result = result })
+	end
 end
 
 -- Cette méthode permet d'appliquer un coup de pinceau demandé par un client lorsqu'il est plausible : cadence
@@ -128,9 +197,14 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	player.lastStrokeAt = self.now
 	player.stats.startedAt = player.stats.startedAt or self.now
 
+	dirX, dirZ = dirX / length, dirZ / length
 	local tier = player.wallet.BrushTier
-	for _, index in Brush.targets(player.field, tier, x, z, dirX / length, dirZ / length) do
-		self:paint(player, index, Balance.brushes[tier].coats, "brush")
+	local targets = Brush.targets(player.page, tier, x, z, dirX, dirZ)
+	for _, index in targets do
+		self:paint(player, index, Balance.brushes[tier].work, "brush")
+	end
+	if #targets == 0 then
+		self:strokeScenery(player, Brush.tip(x, z, dirX, dirZ))
 	end
 	return true
 end
@@ -148,68 +222,30 @@ function Sim:buy(id: number, kind: string): (boolean, string?)
 	if ok then
 		player.stats.firstBuyAt = player.stats.firstBuyAt or self.now
 		self:syncTroop(player)
-		if kind == "brush" then
-			player.field:setCoats(Balance.brushes[player.wallet.BrushTier].coats)
-		end
 	end
 	self:emit({ type = "buy", playerId = id, kind = kind, ok = ok, reason = reason })
 	return ok, reason
 end
 
--- Cette méthode permet de lâcher une bulle lorsqu'un gribouillis a fini assez de fleurs et que la place le permet.
-function Sim:maybeDropBubble(player, scribble, x: number, z: number)
-	local settings = Balance.bubble
-	if scribble.finishes < settings.finishesPerDrop or self.now < scribble.nextBubbleAt then
-		return
-	end
-	local count = 0
-	for _ in player.bubbles do
-		count += 1
-	end
-	if count >= settings.maxPerPlayer then
-		return
-	end
-	local kinds = Balance.scribbles[scribble.index].bubbles
-	local kind = kinds[scribble.drops % #kinds + 1]
-	scribble.drops += 1
-	scribble.finishes = 0
-	scribble.nextBubbleAt = self.now + settings.cooldown
-	local id = self.nextBubbleId
-	self.nextBubbleId += 1
-	player.bubbles[id] = { kind = kind, x = x, z = z, expiresAt = self.now + settings.lifetime }
-	self:emit({ type = "bubble", playerId = player.id, id = id, kind = kind, x = x, z = z, seconds = settings.lifetime })
-end
-
--- Cette méthode permet de déclencher le pouvoir d'une bulle lorsque son joueur l'attrape. L'éclaboussure compte comme
--- un travail de la troupe : elle paie double sur la peinture fraîche.
-function Sim:takeBubble(player, bubble)
-	local settings = Balance.bubble
-	if bubble.kind == "splash" then
-		for _, near in player.field:near(bubble.x, bubble.z, settings.splashRadius) do
-			self:paint(player, near.index, player.field.cells[near.index].layers, "splash")
-		end
-	else
-		player.cheerStacks = math.min(player.cheerStacks + 1, settings.cheerMaxStacks)
-		player.cheerUntil = self.now + settings.cheerSeconds
-	end
-end
-
--- Cette méthode permet de faire expirer ou ramasser les bulles d'un joueur lorsque le temps avance.
-function Sim:stepBubbles(player)
-	local pickup = Balance.bubble.pickupRadius ^ 2
-	local taken = {}
-	for id, bubble in player.bubbles do
-		local touched = (bubble.x - player.x) ^ 2 + (bubble.z - player.z) ^ 2 <= pickup
-		if touched or self.now >= bubble.expiresAt then
-			player.bubbles[id] = nil
-			self:emit({ type = "bubbleGone", playerId = player.id, id = id, taken = touched })
-			if touched then
-				table.insert(taken, bubble)
+-- Cette méthode permet de faire tomber la pluie d'une bombe de peinture : elle arrose au hasard les dessins autour, et
+-- compte comme un travail de la troupe (double sur la peinture fraîche).
+function Sim:stepRains(player)
+	local settings = Balance.rain
+	for at = #player.rains, 1, -1 do
+		local rain = player.rains[at]
+		while rain and self.now >= rain.nextAt and rain.nextAt < rain.untilAt do
+			rain.nextAt += settings.interval
+			local near = player.page:near(rain.x, rain.z, settings.radius)
+			if #near > 0 then
+				local pick = near[math.floor(self.random() * #near) + 1]
+				self:paint(player, pick.index, settings.work, "rain")
 			end
+			-- Une goutte peut finir le grand dessin : la page tourne et emporte ses pluies
+			rain = player.rains[at]
 		end
-	end
-	for _, bubble in taken do
-		self:takeBubble(player, bubble)
+		if rain and self.now >= rain.untilAt then
+			table.remove(player.rains, at)
+		end
 	end
 end
 
@@ -229,19 +265,42 @@ function Sim:stepPour(player, dt: number)
 	end
 end
 
--- Cette méthode permet d'avancer toute la partie de `dt` secondes : fleurs, hourras, gribouillis, bulles, versement.
+-- Cette méthode permet de mesurer le temps passé sur la page sans rien à peindre à portée : la crainte du testeur.
+function Sim:measureBlank(player, dt: number)
+	local stats = player.stats
+	if not Layout.onPage(player.x, player.z) then
+		stats.blankRun = 0
+		return
+	end
+	stats.onPage += dt
+	if #player.page:near(player.x, player.z, Balance.page.handyDistance) > 0 then
+		stats.blankRun = 0
+		return
+	end
+	stats.blank += dt
+	stats.blankRun += dt
+	stats.blankLongest = math.max(stats.blankLongest, stats.blankRun)
+	if player.page.turnAt then
+		stats.turning += dt
+	end
+end
+
+-- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, boombox, gribouillis, pluies, versement.
 function Sim:step(dt: number)
 	self.now += dt
 	for _, player in self.players do
-		player.field:step(self.now)
-		if player.cheerStacks > 0 and self.now >= player.cheerUntil then
-			player.cheerStacks = 0
+		if player.page:step(self.now, #player.scribbles, player.x, player.z) then
+			self:emit({ type = "page", playerId = player.id, number = player.page.number })
+		end
+		if player.beatStacks > 0 and self.now >= player.beatUntil then
+			player.beatStacks = 0
 		end
 		for _, scribble in player.scribbles do
 			Troop.step(self, player, scribble, dt)
 		end
-		self:stepBubbles(player)
+		self:stepRains(player)
 		self:stepPour(player, dt)
+		self:measureBlank(player, dt)
 	end
 end
 

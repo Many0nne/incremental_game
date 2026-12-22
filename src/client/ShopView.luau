@@ -11,7 +11,7 @@ local Models = Shared:WaitForChild("Models")
 local BrushModel = require(Models:WaitForChild("BrushModel"))
 local PotModel = require(Models:WaitForChild("PotModel"))
 local WatchModel = require(Models:WaitForChild("WatchModel"))
-local ScribbleModel = require(Models:WaitForChild("ScribbleModel"))
+local StickerModel = require(Models:WaitForChild("StickerModel"))
 
 local ShopView = {}
 
@@ -33,7 +33,12 @@ local function buildItem(kind: string, tier: number)
 	elseif kind == "notch" then
 		return WatchModel.build(), CFrame.new(0, 2.2, 0)
 	end
-	return ScribbleModel.build(tier), CFrame.new()
+	-- Un autocollant à deux faces, rangé comme un modèle à une seule pièce
+	local sticker = StickerModel.build(tier, true)
+	local model = Instance.new("Model")
+	sticker.part.Parent = model
+	return { model = model, pieces = { { part = sticker.part, offset = CFrame.new(0, sticker.size.Y / 2, 0) } } },
+		CFrame.new()
 end
 
 -- Cette méthode permet de créer l'étiquette d'un présentoir lorsque l'atelier apparaît.

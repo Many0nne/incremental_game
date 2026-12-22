@@ -9,7 +9,8 @@ local SOUNDS = {
 	coin = { asset = "rbxasset://sounds/volume_slider.ogg", speed = 2.5, volume = 0.4 },
 	splash = { asset = "rbxasset://sounds/impact_water.mp3", speed = 1.25, volume = 0.6 },
 	cheer = { asset = "rbxasset://sounds/action_jump.mp3", speed = 1.7, volume = 0.7 },
-	bubble = { asset = "rbxasset://sounds/action_jump.mp3", speed = 2.4, volume = 0.3 },
+	rise = { asset = "rbxasset://sounds/action_jump.mp3", speed = 1.25, volume = 0.7 },
+	page = { asset = "rbxasset://sounds/action_swim.mp3", speed = 1.4, volume = 0.7 },
 	buy = { asset = "rbxasset://sounds/impact_water.mp3", speed = 1.9, volume = 0.7 },
 	deny = { asset = "rbxasset://sounds/action_jump_land.mp3", speed = 0.8, volume = 0.6 },
 }

@@ -1,4 +1,5 @@
--- Interface : jauge d'encre et pièces en haut, consigne dessous, prochain achat à droite, bouton de peinture au pouce.
+-- Interface : jauge d'encre et pièces en haut, consigne dessous, page en cours à gauche, prochain achat à droite, bouton de
+-- peinture au pouce.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -8,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Drawings = require(Shared:WaitForChild("Drawings"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Format = require(script.Parent:WaitForChild("Format"))
@@ -21,7 +23,7 @@ local tierOf = Upgrades.reader(player)
 local INK_VALUE = Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 local Hud = {}
 local ui = {}
-local shown = { ink = 0, coins = 0, bump = 0, color = ModelKit.PAINTS[1], fullShake = 0 }
+local shown = { ink = 0, coins = 0, bump = 0, zones = -1, pageBump = 0, color = ModelKit.PAINTS[1], fullShake = 0 }
 
 -- Cette méthode permet de créer un élément d'interface avec ses propriétés lorsqu'on assemble l'écran.
 local function new(class: string, props, parent: Instance?): any
@@ -121,12 +123,40 @@ local function buildTop(root: Instance)
 	ui.cheer = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 124),
-		Size = UDim2.fromOffset(210, 36),
+		Size = UDim2.fromOffset(290, 36),
 		BackgroundColor3 = Color3.fromRGB(255, 176, 32),
 		Visible = false,
 	}, root)
 	felt(ui.cheer, 18, 3)
 	ui.cheerText = text({ Size = UDim2.fromScale(1, 1), TextSize = 22 }, ui.cheer)
+end
+
+-- Cette méthode permet de construire l'encart de la page : son numéro, et une case par zone du grand dessin.
+local function buildPage(root: Instance)
+	local card = new("Frame", {
+		Position = UDim2.fromOffset(12, 62),
+		Size = UDim2.fromOffset(222, 66),
+		BackgroundColor3 = ModelKit.PAGE,
+	}, root)
+	felt(card, 16, 4)
+	ui.pageText = text({
+		Position = UDim2.fromOffset(14, 5),
+		Size = UDim2.new(1, -28, 0, 28),
+		TextSize = 24,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, card)
+	ui.zones = {}
+	for zone = 1, #Drawings.ZONES do
+		local box = new("Frame", {
+			Position = UDim2.fromOffset(14 + (zone - 1) * 19.6, 38),
+			Size = UDim2.fromOffset(16, 16),
+			BackgroundColor3 = PAPER,
+		}, card)
+		felt(box, 5, 2)
+		ui.zones[zone] = box
+	end
+	ui.pageScale = new("UIScale", {}, card)
+	ui.pageCard = card
 end
 
 -- Cette méthode permet de construire l'encart du prochain achat.
@@ -202,7 +232,7 @@ local function buildBottom(root: Instance, onBookmark: () -> ())
 		Visible = false,
 	}, root)
 	felt(back, 18, 4)
-	text({ Size = UDim2.fromScale(1, 1), TextSize = 28, Text = "Back to the field" }, back, true)
+	text({ Size = UDim2.fromScale(1, 1), TextSize = 28, Text = "Back to the page" }, back, true)
 	back.Activated:Connect(onBookmark)
 	ui.back = back
 
@@ -248,6 +278,7 @@ function Hud.start(onBookmark: () -> ()): GuiButton
 	local scaled = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
 	local scale = new("UIScale", {}, scaled)
 	buildTop(scaled)
+	buildPage(scaled)
 	buildNext(scaled)
 	buildBottom(scaled, onBookmark)
 
@@ -264,7 +295,7 @@ function Hud.start(onBookmark: () -> ()): GuiButton
 	return ui.paint
 end
 
--- Cette méthode permet de donner à la jauge la couleur de la dernière fleur lorsqu'elle éclate.
+-- Cette méthode permet de donner à la jauge la couleur du dernier dessin fini.
 function Hud.tint(color: Color3)
 	shown.color = color
 end
@@ -333,9 +364,21 @@ function Hud.step(dt: number, view)
 	ui.paintText.Text = if view.painting then "PAINTING" else "PAINT"
 	ui.paintDot.BackgroundColor3 = shown.color
 
-	local stacks, left = player:GetAttribute("CheerStacks") or 0, player:GetAttribute("CheerLeft") or 0
+	local stacks, left = player:GetAttribute("BeatStacks") or 0, player:GetAttribute("BeatLeft") or 0
 	ui.cheer.Visible = stacks > 0
-	ui.cheerText.Text = `Hooray x{stacks}  {left}s`
+	ui.cheerText.Text = `Boombox! Fast crew x{stacks}  {left}s`
+
+	local done = player:GetAttribute("ZonesDone") or 0
+	if done ~= shown.zones then
+		shown.zones = done
+		shown.pageBump = 1
+		for zone, box in ui.zones do
+			box.BackgroundColor3 = if zone <= done then Color3.fromRGB(86, 214, 110) else PAPER
+		end
+	end
+	shown.pageBump = math.max(0, shown.pageBump - dt * 4)
+	ui.pageScale.Scale = 1 + shown.pageBump * 0.12
+	ui.pageText.Text = `Page {(player:GetAttribute("PagesTurned") or 0) + 1}  {done}/{#ui.zones}`
 end
 
 return Hud

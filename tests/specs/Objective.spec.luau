@@ -1,7 +1,7 @@
 return function(T, Loader)
 	local Objective = Loader.new():require("src/shared/Objective")
 
-	-- Cette méthode permet de partir d'un joueur en plein champ et de ne changer que ce que le test regarde.
+	-- Cette méthode permet de partir d'un joueur en pleine page et de ne changer que ce que le test regarde.
 	local function pick(changes)
 		local state = {
 			ink = 10,
@@ -15,8 +15,9 @@ return function(T, Loader)
 			inPour = false,
 			pops = 50,
 			doubles = 50,
-			bubbles = 0,
-			bubblesTaken = 5,
+			pages = 3,
+			zones = 0,
+			colored = 1,
 		}
 		for key, value in changes do
 			state[key] = value
@@ -44,5 +45,20 @@ return function(T, Loader)
 			local _, goal = pick({ coins = 1e6, inWorkshop = true, ink = 0, nextPrice = false })
 			T.expectEqual(goal, nil)
 		end)
+
+		T.it("avant la première page tournée, montre le grand dessin", function()
+			local _, goal = pick({ pages = 0 })
+			T.expectEqual(goal, "big")
+		end)
+
+		T.it(
+			"ensuite, montre le premier élément du décor à colorier, puis le pont dès qu'il est mérité",
+			function()
+				local _, goal = pick({ colored = 0, canColor = "ramp1" })
+				T.expectEqual(goal, "ramp1")
+				_, goal = pick({ colored = 0, canColor = "ramp1", bridgeReady = true })
+				T.expectEqual(goal, "bridge")
+			end
+		)
 	end)
 end

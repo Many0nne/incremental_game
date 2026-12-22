@@ -1,19 +1,18 @@
--- Décor : une feuille quadrillée (le champ) entourée de crayons géants, l'atelier au sud, et un paysage à peine esquissé.
+-- Décor commun à tous : un terrain vague de papier blanc, la page de carnet géante et sa spirale, l'atelier au sud, la rivière
+-- au nord. Les silhouettes à colorier, propres à chaque joueur, sont affichées par le client (SceneryView).
 -- Tout est construit au lancement ; rien n'est enregistré dans la place.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Balance = require(Shared:WaitForChild("Balance"))
-local Grid = require(Shared:WaitForChild("Grid"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local PencilModel = require(Shared:WaitForChild("Models"):WaitForChild("PencilModel"))
 
 local World = {}
 
-local DESK = Color3.fromRGB(246, 204, 140)
-local SHEET = Color3.fromRGB(205, 213, 244)
-local RULE = Color3.fromRGB(180, 191, 234)
+local GROUND = Color3.fromRGB(253, 251, 245)
+local PENCIL_GREY = Color3.fromRGB(196, 194, 206)
 local WOOD = Color3.fromRGB(235, 178, 112)
 local LINE = 0.3
 
@@ -66,110 +65,166 @@ local function write(part: BasePart, face: Enum.NormalId, text: string, color: C
 	gui.Parent = part
 end
 
--- Cette méthode permet de poser un crayon de couleur géant lorsqu'on borde un lieu ; `at` est son milieu, axe X, mine vers +X.
-local function pencil(kit, at: CFrame, length: number, color: Color3)
-	local pale = Color3.fromRGB(255, 226, 178)
+-- Cette méthode permet de tracer un trait de crayon au sol, d'un point à un autre.
+local function groundLine(kit, x1: number, z1: number, x2: number, z2: number, width: number, color: Color3)
+	local from, to = Vector3.new(x1, 0, z1), Vector3.new(x2, 0, z2)
 	kit:add({
-		shape = "tube",
-		size = Vector3.new(length, 2.4, 2.4),
-		at = at,
+		shape = "box",
+		size = Vector3.new(width, 0.05, (to - from).Magnitude),
+		at = CFrame.lookAt(from:Lerp(to, 0.5), to) + Vector3.new(0, 0.05, 0),
 		color = color,
-		outline = LINE,
-		name = "Pencil",
-		collide = true,
-		shadow = true,
-	})
-	kit:add({
-		shape = "tube",
-		size = Vector3.new(0.9, 2.5, 2.5),
-		at = at * CFrame.new(-length / 2 - 0.4, 0, 0),
-		color = Color3.fromRGB(214, 220, 232),
-		outline = LINE,
-		name = "Ring",
-	})
-	kit:add({
-		shape = "ball",
-		size = Vector3.new(2.4, 2.4, 2.4),
-		at = at * CFrame.new(-length / 2 - 1.1, 0, 0),
-		color = Color3.fromRGB(255, 150, 160),
-		outline = LINE,
-		name = "End",
-	})
-	kit:add({
-		shape = "ball",
-		size = Vector3.new(5, 2.2, 2.2),
-		at = at * CFrame.new(length / 2 + 0.2, 0, 0),
-		color = pale,
-		outline = LINE,
-		name = "Wood",
-	})
-	kit:add({
-		shape = "ball",
-		size = Vector3.new(1.5, 1, 1),
-		at = at * CFrame.new(length / 2 + 2.4, 0, 0),
-		color = color,
-		outline = LINE,
-		name = "Lead",
+		name = "PencilMark",
 	})
 end
 
--- Cette méthode permet de construire la feuille du champ, ses lignes et sa barrière de crayons (ouverte côté atelier).
-local function buildField(kit)
-	local halfX, halfZ = Grid.halfSize(Balance.field)
-	local width, depth = halfX * 2 + 6, halfZ * 2 + 6
+-- Cette méthode permet de construire la page de carnet : la feuille du dessus, la pile dessous, et la spirale au nord.
+local function buildPage(kit)
+	local width, depth = Layout.PAGE.halfX * 2, Layout.PAGE.halfZ * 2
 	kit:add({
 		shape = "box",
-		size = Vector3.new(width, Layout.FIELD_Y, depth),
-		at = CFrame.new(0, Layout.FIELD_Y / 2, 0),
-		color = SHEET,
-		name = "Sheet",
+		size = Vector3.new(width, Layout.PAGE_Y, depth),
+		at = CFrame.new(0, Layout.PAGE_Y / 2, 0),
+		color = ModelKit.PAGE,
+		name = "Page",
 		collide = true,
 	})
-	kit:add({
-		shape = "box",
-		size = Vector3.new(width + 1, 0.3, depth + 1),
-		at = CFrame.new(0, 0.15, 0),
-		color = ModelKit.INK,
-		name = "SheetLine",
-	})
-	for row = 0, Balance.field.rows do
-		local z = row * Balance.field.cellSize - halfZ
+	-- Les pages suivantes dépassent un peu : on voit que le carnet est épais
+	for layer = 1, 2 do
 		kit:add({
 			shape = "box",
-			size = Vector3.new(width, 0.04, 0.14),
-			at = CFrame.new(0, Layout.FIELD_Y + 0.02, z),
-			color = RULE,
-			name = "Rule",
+			size = Vector3.new(width + layer * 1.4, 0.12, depth + layer * 1.4),
+			at = CFrame.new(layer * 0.5, Layout.PAGE_Y - 0.13 * layer, layer * 0.6),
+			color = if layer == 1 then ModelKit.INK else Color3.fromRGB(228, 208, 158),
+			name = "PageStack",
 		})
 	end
-	for column = 0, Balance.field.columns do
-		local x = column * Balance.field.cellSize - halfX
+	local north = -Layout.PAGE.halfZ
+	for ring = 0, 17 do
+		local x = (ring - 8.5) * (width - 10) / 17
+		-- Un anneau : un arc de boudins qui sort du papier et repasse derrière
+		for step = 0, 7 do
+			local angle = math.rad(-20 + step * 32)
+			kit:add({
+				shape = "tube",
+				size = Vector3.new(1.35, 0.62, 0.62),
+				at = CFrame.new(x, Layout.PAGE_Y + math.sin(angle) * 2 + 0.3, north - 0.4 + math.cos(angle) * 1.8)
+					* CFrame.Angles(-angle, 0, 0)
+					* ModelKit.UPRIGHT,
+				color = Color3.fromRGB(150, 158, 196),
+				outline = 0.14,
+				name = "Spiral",
+			})
+		end
 		kit:add({
-			shape = "box",
-			size = Vector3.new(0.14, 0.04, depth),
-			at = CFrame.new(x, Layout.FIELD_Y + 0.02, 0),
-			color = RULE,
-			name = "Rule",
+			shape = "tube",
+			size = Vector3.new(0.05, 1.7, 1.7),
+			at = CFrame.new(x, Layout.PAGE_Y + 0.02, north + 1.8) * ModelKit.UPRIGHT,
+			color = ModelKit.INK,
+			name = "Hole",
 		})
 	end
-
-	local colors = {
-		ModelKit.PAINTS[1],
-		ModelKit.PAINTS[3],
-		ModelKit.PAINTS[2],
-		Color3.fromRGB(40, 184, 132),
-		Color3.fromRGB(164, 112, 255),
-	}
-	local edge = halfX + 5.5
-	for index = 0, 3 do
-		local along = (index - 1.5) * 25
-		pencil(kit, CFrame.new(along, 1.2, -edge), 19, colors[index % 5 + 1])
-		pencil(kit, CFrame.new(-edge, 1.2, along) * CFrame.Angles(0, math.pi / 2, 0), 19, colors[(index + 2) % 5 + 1])
-		pencil(kit, CFrame.new(edge, 1.2, along) * CFrame.Angles(0, -math.pi / 2, 0), 19, colors[(index + 4) % 5 + 1])
-	end
+	-- Trois crayons oubliés autour, comme sur un bureau
+	PencilModel.build(30, ModelKit.PAINTS[1], kit, CFrame.new(-104, 1.3, 58) * CFrame.Angles(0, 0.9, 0), true)
+	PencilModel.build(26, Color3.fromRGB(40, 184, 132), kit, CFrame.new(108, 1.3, 40) * CFrame.Angles(0, 2.2, 0), true)
+	PencilModel.build(28, ModelKit.PAINTS[3], kit, CFrame.new(94, 1.3, 78) * CFrame.Angles(0, -0.4, 0), true)
 end
 
--- Cette méthode permet de donner de grands yeux et un sourire à un objet lorsqu'il doit devenir un personnage.
+-- Cette méthode permet de creuser la rivière, de poser ses murs invisibles, et le portillon du pont que chaque client
+-- ouvre pour lui-même une fois le pont colorié.
+local function buildRiver(kit, folder: Folder)
+	local z, half = Layout.RIVER.z, Layout.RIVER.halfWidth
+	local span = Layout.EDGE.maxX - Layout.EDGE.minX + 120
+	kit:add({
+		shape = "box",
+		size = Vector3.new(span, 0.06, half * 2),
+		at = CFrame.new(0, 0.04, z),
+		color = ModelKit.RIVER_PAPER,
+		name = "River",
+	})
+	local random = Random.new(3)
+	for _, bank in { -1, 1 } do
+		-- Berges au trait, un peu tremblées
+		local x, y = -span / 2, z + bank * half
+		while x < span / 2 do
+			local nextX, nextY = x + 9, z + bank * half + random:NextNumber(-0.6, 0.6)
+			groundLine(kit, x, y, nextX, nextY, 0.45, Color3.fromRGB(47, 134, 221))
+			x, y = nextX, nextY
+		end
+	end
+	for _ = 1, 46 do
+		local x, waveZ = random:NextNumber(-span / 2, span / 2), z + random:NextNumber(-half + 1.5, half - 1.5)
+		groundLine(kit, x, waveZ, x + 2, waveZ + 0.5, 0.25, Color3.fromRGB(110, 180, 240))
+		groundLine(kit, x + 2, waveZ + 0.5, x + 4, waveZ, 0.25, Color3.fromRGB(110, 180, 240))
+	end
+
+	local bridge = Layout.SCENERY[#Layout.SCENERY]
+	-- Persistants : un mur déchargé puis rechargé refermerait le passage que le client vient d'ouvrir
+	local walls = Instance.new("Model")
+	walls.Name = "Walls"
+	walls.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	-- Cette méthode permet de poser un mur invisible lorsqu'un passage est fermé.
+	local function wall(name: string, x1: number, x2: number, z1: number, z2: number)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = Vector3.new(x2 - x1, 40, z2 - z1)
+		part.Position = Vector3.new((x1 + x2) / 2, 20, (z1 + z2) / 2)
+		part.Transparency = 1
+		part.Anchored = true
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Parent = walls
+	end
+	local edge = Layout.EDGE
+	wall("Bank", edge.minX - 5, bridge.x - 5, z - half, z + half)
+	wall("Bank", bridge.x + 5, edge.maxX + 5, z - half, z + half)
+	wall("BridgeGate", bridge.x - 5, bridge.x + 5, z - half, z + half)
+	wall("Edge", edge.minX - 5, edge.minX, edge.minZ, edge.maxZ)
+	wall("Edge", edge.maxX, edge.maxX + 5, edge.minZ, edge.maxZ)
+	wall("Edge", edge.minX, edge.maxX, edge.minZ - 5, edge.minZ)
+	wall("Edge", edge.minX, edge.maxX, edge.maxZ, edge.maxZ + 5)
+	walls.Parent = folder
+
+	-- De l'autre côté : le chemin continue vers la prochaine zone
+	for dash = 0, 9 do
+		if dash ~= 2 and dash ~= 3 then
+			local from = -Layout.PAGE.halfZ - 14 - dash * 9
+			groundLine(
+				kit,
+				bridge.x + math.sin(dash) * 2,
+				from,
+				bridge.x + math.sin(dash + 0.6) * 2,
+				from - 5,
+				0.8,
+				PENCIL_GREY
+			)
+		end
+	end
+	for _, side in { -1, 1 } do
+		kit:add({
+			shape = "tube",
+			size = Vector3.new(9, 1, 1),
+			at = CFrame.new(bridge.x + side * 6, 4.5, -150) * ModelKit.UPRIGHT,
+			color = WOOD,
+			outline = LINE,
+			name = "SignPost",
+			collide = true,
+		})
+	end
+	local board = kit:add({
+		shape = "box",
+		size = Vector3.new(20, 7, 0.6),
+		at = CFrame.new(bridge.x, 10, -149.4),
+		color = ModelKit.PAPER,
+		outline = LINE,
+		lineColor = Color3.fromRGB(47, 134, 221),
+		name = "NextSign",
+	})
+	write(board, Enum.NormalId.Back, "NEXT SPOT\ncoming soon", Color3.fromRGB(47, 134, 221), Enum.Font.LuckiestGuy)
+end
+
+-- Cette méthode permet de donner un visage à un objet lorsqu'il doit devenir un personnage : regard en coin, sourcils
+-- froncés, sourire de travers.
 local function addFace(kit, at: CFrame, scale: number)
 	for _, side in { -1, 1 } do
 		local eye = at * CFrame.new(side * 1.25 * scale, 0.5 * scale, 0)
@@ -196,21 +251,35 @@ local function addFace(kit, at: CFrame, scale: number)
 			name = "Shine",
 		})
 	end
+	for _, side in { -1, 1 } do
+		kit:add({
+			shape = "box",
+			size = Vector3.new(2, 0.5, 0.6) * scale,
+			at = at * CFrame.new(side * 1.25 * scale, 1.55 * scale, -0.35 * scale) * CFrame.Angles(0, 0, side * 0.32),
+			color = ModelKit.INK,
+			name = "Brow",
+		})
+	end
 	kit:add({
-		shape = "ball",
-		size = Vector3.new(1.5, 1.1, 0.5) * scale,
-		at = at * CFrame.new(0, -1.2 * scale, -0.05 * scale),
-		color = Color3.fromRGB(120, 24, 48),
+		shape = "box",
+		size = Vector3.new(2.6, 0.75, 0.5) * scale,
+		at = at * CFrame.new(-0.2 * scale, -1.25 * scale, -0.1 * scale) * CFrame.Angles(0, 0, -0.14),
+		color = Color3.new(1, 1, 1),
 		outline = 0.16,
-		name = "Mouth",
+		name = "Grin",
 	})
-	kit:add({
-		shape = "ball",
-		size = Vector3.new(0.9, 0.5, 0.4) * scale,
-		at = at * CFrame.new(0, -1.5 * scale, -0.18 * scale),
-		color = Color3.fromRGB(255, 120, 140),
-		name = "Tongue",
-	})
+	for tooth = -1, 1 do
+		kit:add({
+			shape = "box",
+			size = Vector3.new(0.12, 0.75, 0.56) * scale,
+			at = at
+				* CFrame.new(-0.2 * scale, -1.25 * scale, -0.12 * scale)
+				* CFrame.Angles(0, 0, -0.14)
+				* CFrame.new(tooth * 0.65 * scale, 0, 0),
+			color = ModelKit.INK,
+			name = "Tooth",
+		})
+	end
 end
 
 -- Cette méthode permet de poser un disque au sol, avec son trait, lorsqu'une zone doit se voir.
@@ -373,7 +442,7 @@ local function buildWorkshop(kit, stands: Model)
 		name = "Bookmark",
 		shadow = true,
 	})
-	write(ribbon, Enum.NormalId.Front, "BACK TO THE FIELD", Color3.new(1, 1, 1))
+	write(ribbon, Enum.NormalId.Front, "BACK TO THE PAGE", Color3.new(1, 1, 1))
 	kit:add({
 		shape = "ball",
 		size = Vector3.new(1.6, 1.6, 0.8),
@@ -384,81 +453,85 @@ local function buildWorkshop(kit, stands: Model)
 	})
 end
 
--- Cette méthode permet de semer le paysage autour du champ : arbres, collines et nuages en papier blanc, juste cernés de
--- couleur, comme si le reste du monde attendait d'être colorié.
+-- Cette méthode permet de dresser la ville au-delà des bords : des immeubles de papier blanc, juste cernés de couleur, avec
+-- leurs fenêtres et leurs antennes ; puis des nuages, et des mauvaises herbes au crayon dans le terrain vague.
 local function buildScenery(kit)
 	local random = Random.new(7)
 	local lines = {
-		Color3.fromRGB(40, 160, 110),
 		Color3.fromRGB(48, 128, 255),
 		Color3.fromRGB(255, 77, 94),
 		Color3.fromRGB(150, 100, 240),
+		Color3.fromRGB(40, 160, 110),
 	}
-	for index = 1, 22 do
-		local angle = index / 22 * math.pi * 2 + random:NextNumber(-0.08, 0.08)
-		local distance = random:NextNumber(78, 104)
-		local x, z = math.cos(angle) * distance, math.sin(angle) * distance + 20
-		if (x - Layout.WORKSHOP.x) ^ 2 + (z - Layout.WORKSHOP.z) ^ 2 > 40 ^ 2 then
-			local scale = random:NextNumber(0.85, 1.35)
-			local line = lines[index % #lines + 1]
+	local center = -10
+	for index = 1, 34 do
+		local angle = index / 34 * math.pi * 2 + random:NextNumber(-0.04, 0.04)
+		local distance = random:NextNumber(222, 262)
+		local width, height = random:NextNumber(28, 46), random:NextNumber(26, 92)
+		local at = Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance + center)
+		-- La face avant (-Z) regarde le terrain
+		local base = CFrame.lookAt(at, Vector3.new(0, 0, center))
+		local line = lines[index % #lines + 1]
+		kit:add({
+			shape = "box",
+			size = Vector3.new(width, height, 24),
+			at = base * CFrame.new(0, height / 2, 0),
+			color = ModelKit.PAPER,
+			outline = 0.8,
+			lineColor = line,
+			name = "Building",
+		})
+		local columns = math.floor(width / 10)
+		for row = 1, math.floor(height / 15) do
+			for column = 1, columns do
+				if random:NextNumber() > 0.25 then
+					kit:add({
+						shape = "box",
+						size = Vector3.new(4.4, 5.4, 0.5),
+						at = base * CFrame.new((column - (columns + 1) / 2) * 9.4, row * 14 - 4, -12.3),
+						color = line:Lerp(ModelKit.PAPER, 0.72),
+						name = "Pane",
+					})
+				end
+			end
+		end
+		if index % 3 == 0 then
 			kit:add({
 				shape = "tube",
-				size = Vector3.new(6, 1.5, 1.5) * scale,
-				at = CFrame.new(x, 3 * scale, z) * ModelKit.UPRIGHT,
-				color = ModelKit.PAPER,
-				outline = 0.35,
-				lineColor = line,
-				name = "Trunk",
-			})
-			kit:add({
-				shape = "ball",
-				size = Vector3.new(8, 7, 8) * scale,
-				at = CFrame.new(x, 8.5 * scale, z),
-				color = ModelKit.PAPER,
-				outline = 0.45,
-				lineColor = line,
-				name = "Leaves",
-			})
-			kit:add({
-				shape = "ball",
-				size = Vector3.new(5, 4.5, 5) * scale,
-				at = CFrame.new(x + 1.2 * scale, 12.4 * scale, z),
-				color = ModelKit.PAPER,
-				outline = 0.45,
-				lineColor = line,
-				name = "Leaves",
+				size = Vector3.new(14, 0.9, 0.9),
+				at = base * CFrame.new(width * 0.2, height + 7, 0) * ModelKit.UPRIGHT,
+				color = line,
+				name = "Antenna",
 			})
 		end
 	end
-	for index = 1, 12 do
-		local angle = index / 12 * math.pi * 2
-		local x, z = math.cos(angle) * 215, math.sin(angle) * 215 + 20
-		local size = Vector3.new(random:NextNumber(90, 130), random:NextNumber(46, 80), 70)
-		kit:add({
-			shape = "ball",
-			size = size,
-			at = CFrame.lookAt(Vector3.new(x, -4, z), Vector3.new(0, -4, 20)),
-			color = ModelKit.PAPER,
-			outline = 1.1,
-			lineColor = lines[index % #lines + 1],
-			name = "Hill",
-		})
-	end
 	for index = 1, 9 do
 		local angle = index / 9 * math.pi * 2 + 0.3
-		local center = Vector3.new(math.cos(angle) * 150, random:NextNumber(62, 84), math.sin(angle) * 150 + 20)
+		local middle = Vector3.new(math.cos(angle) * 210, random:NextNumber(84, 112), math.sin(angle) * 210 + center)
 		for puff = -1, 1 do
-			local size = if puff == 0 then Vector3.new(24, 15, 14) else Vector3.new(16, 10, 11)
+			local size = if puff == 0 then Vector3.new(34, 21, 18) else Vector3.new(22, 14, 15)
 			kit:add({
 				shape = "ball",
 				size = size,
-				at = CFrame.lookAt(center, Vector3.new(0, center.Y, 20))
-					* CFrame.new(puff * 11, -math.abs(puff) * 2.4, 0),
+				at = CFrame.lookAt(middle, Vector3.new(0, middle.Y, center))
+					* CFrame.new(puff * 15, -math.abs(puff) * 3.2, 0),
 				color = Color3.new(1, 1, 1),
-				outline = 0.6,
+				outline = 0.8,
 				lineColor = Color3.fromRGB(120, 150, 210),
 				name = "Cloud",
 			})
+		end
+	end
+	for _ = 1, 60 do
+		local x = random:NextNumber(Layout.EDGE.minX, Layout.EDGE.maxX)
+		local z = random:NextNumber(Layout.EDGE.minZ, Layout.EDGE.maxZ)
+		local free = not Layout.onPage(x, z, 5)
+			and not Layout.inside(Layout.WORKSHOP, x, z)
+			and math.abs(z - Layout.RIVER.z) > Layout.RIVER.halfWidth + 3
+		if free then
+			for blade = -1, 1 do
+				groundLine(kit, x, z, x + blade * 0.9, z - 1.6 + math.abs(blade) * 0.5, 0.2, PENCIL_GREY)
+			end
 		end
 	end
 end
@@ -479,21 +552,22 @@ function World.build(): Model
 	kit.model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	kit:add({
 		shape = "box",
-		size = Vector3.new(700, 4, 700),
+		size = Vector3.new(900, 4, 900),
 		at = CFrame.new(0, -2, 0),
-		color = DESK,
-		name = "Desk",
+		color = GROUND,
+		name = "Ground",
 		collide = true,
 	})
-	buildField(kit)
+	buildPage(kit)
+	buildRiver(kit, folder)
 	buildWorkshop(kit, stands)
 	buildScenery(kit)
 	kit.model.Parent = folder
 
 	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "FieldSpawn"
+	spawn.Name = "PageSpawn"
 	spawn.Size = Vector3.new(6, 0.2, 6)
-	spawn.CFrame = CFrame.new(Layout.SPAWN.x, Layout.FIELD_Y - 0.05, Layout.SPAWN.z)
+	spawn.CFrame = CFrame.new(Layout.SPAWN.x, Layout.PAGE_Y - 0.05, Layout.SPAWN.z)
 	spawn.Transparency = 1
 	spawn.Anchored = true
 	spawn.CanCollide = false

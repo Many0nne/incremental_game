@@ -26,7 +26,7 @@ function Wallet.capacity(wallet): number
 	return Balance.pots[wallet.PotTier].capacity
 end
 
--- Cette méthode permet d'ajouter de l'encre lorsqu'une fleur est finie ; renvoie ce qui est vraiment entré dans les pots.
+-- Cette méthode permet d'ajouter de l'encre lorsqu'un dessin est fini ; renvoie ce qui est vraiment entré dans les pots.
 function Wallet.addInk(wallet, amount: number): number
 	local stored = math.clamp(Wallet.capacity(wallet) - wallet.Ink, 0, amount)
 	wallet.Ink += stored

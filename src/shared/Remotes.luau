@@ -7,8 +7,9 @@ local NAMES = {
 	"Ready",
 	"Stroke",
 	"Bookmark",
-	-- Serveur -> client : fleurs modifiées, puis événements de la partie (voir Sim:emit)
-	"Cells",
+	-- Serveur -> client : dessins modifiés, décor modifié, puis événements de la partie (voir Sim:emit)
+	"Drawings",
+	"Scenery",
 	"Events",
 }
 

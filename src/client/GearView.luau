@@ -4,8 +4,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Balance = require(Shared:WaitForChild("Balance"))
-local Grid = require(Shared:WaitForChild("Grid"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
@@ -86,7 +84,7 @@ local function refresh(gear, player: Player)
 	end
 end
 
--- Cette méthode permet de teindre les poils et l'encre des bocaux lorsqu'une fleur vient d'être peinte.
+-- Cette méthode permet de teindre les poils et l'encre des bocaux lorsqu'un dessin vient d'être fini.
 function GearView.tint(player: Player, color: Color3)
 	local gear = GearView.gears[player]
 	if gear then
@@ -130,7 +128,7 @@ function GearView.step(dt: number)
 		if gear and character and root then
 			refresh(gear, player)
 			local at = root.Position
-			local ground = if Grid.contains(Balance.field, at.X, at.Z, 3) then Layout.FIELD_Y else 0.4
+			local ground = Layout.groundAt(at.X, at.Z) + 0.08
 			gear.shadow.CFrame = CFrame.new(at.X, ground + 0.03, at.Z) * ModelKit.UPRIGHT
 			local blend = math.min(dt * 9, 1)
 

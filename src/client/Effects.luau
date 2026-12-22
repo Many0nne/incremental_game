@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
-local DROPS, LABELS = 90, 22
+local DROPS, LABELS = 140, 22
 
 local Effects = {}
 
@@ -15,7 +15,7 @@ folder.Parent = workspace
 
 local screen = Players.LocalPlayer:WaitForChild("PlayerGui")
 local random = Random.new()
-local drops, labels, rings = {}, {}, {}
+local drops, labels, rings, rains = {}, {}, {}, {}
 local dropCursor, labelCursor = 0, 0
 
 -- Cette méthode permet de créer une pièce d'effet inerte lorsqu'une réserve se remplit.
@@ -66,7 +66,7 @@ for index = 1, LABELS do
 	labels[index] = { anchor = anchor, gui = gui, text = text, stroke = stroke, life = 0 }
 end
 
--- Cette méthode permet de lancer une goutte en cloche lorsqu'une fleur éclate ou que l'encre se verse ;
+-- Cette méthode permet de lancer une goutte en cloche lorsqu'un dessin éclate ou que l'encre se verse ;
 -- `target` est une fonction, car le dos du joueur bouge pendant le vol.
 function Effects.drop(
 	from: Vector3,
@@ -118,7 +118,7 @@ function Effects.label(at: Vector3, message: string, color: Color3, big: boolean
 	label.gui.Enabled = true
 end
 
--- Cette méthode permet de faire grandir un anneau de couleur au sol lorsqu'une bulle éclabousse.
+-- Cette méthode permet de faire grandir un anneau de couleur au sol lorsqu'un effet se déclenche.
 function Effects.ring(center: Vector3, color: Color3, radius: number)
 	local part = effectPart(Enum.PartType.Cylinder)
 	part.Name = "Ring"
@@ -128,8 +128,50 @@ function Effects.ring(center: Vector3, color: Color3, radius: number)
 	table.insert(rings, { part = part, center = center, radius = radius, age = 0 })
 end
 
+-- Cette méthode permet de faire pleuvoir de la peinture sous une bombe : `center` au sol, `height` d'où tombent les gouttes.
+function Effects.rain(
+	center: Vector3,
+	height: number,
+	radius: number,
+	colors: { Color3 },
+	delay: number,
+	seconds: number
+)
+	table.insert(rains, {
+		center = center,
+		height = height,
+		radius = radius,
+		colors = colors,
+		age = -delay,
+		seconds = seconds,
+		nextAt = 0,
+	})
+end
+
+-- Cette méthode permet de lâcher les gouttes d'une pluie lorsque leur heure est venue ; renvoie faux quand elle est finie.
+local function stepRain(rain, dt: number): boolean
+	rain.age += dt
+	while rain.age >= rain.nextAt and rain.nextAt < rain.seconds do
+		rain.nextAt += 0.045
+		local angle = random:NextNumber(0, math.pi * 2)
+		local reach = math.sqrt(random:NextNumber()) * rain.radius
+		local landing = rain.center + Vector3.new(math.cos(angle) * reach, 0.2, math.sin(angle) * reach)
+		local from = rain.center
+			+ Vector3.new(math.cos(angle) * reach * 0.3, rain.height, math.sin(angle) * reach * 0.3)
+		Effects.drop(from, function()
+			return landing
+		end, rain.colors[random:NextInteger(1, #rain.colors)], 0.55, 0, random:NextNumber(0.6, 1))
+	end
+	return rain.age < rain.seconds
+end
+
 -- Cette méthode permet d'avancer tous les effets à chaque image.
 function Effects.step(dt: number)
+	for index = #rains, 1, -1 do
+		if not stepRain(rains[index], dt) then
+			table.remove(rains, index)
+		end
+	end
 	for _, drop in drops do
 		if drop.life > 0 then
 			drop.life -= dt
