@@ -22,8 +22,7 @@
 
 - Le quadrillage et les fleurs.
 - Les bulles au sol : **le dessin terminé déclenche l'effet** (soleil : la troupe accélère ; fusée : de l'encre part à
-  l'atelier ; nuage : pluie de peinture autour ; étoile : paillettes). Au Terrain vague : la boombox accélère la troupe,
-  la bombe de peinture fait la pluie.
+  l'atelier ; nuage : pluie de peinture autour ; étoile : paillettes).
 - Les zones à « N gribouillis » : elles s'ouvrent par **pages tournées**.
 
 Gardé : le pinceau unique qui s'améliore, la peinture fraîche (tu touches, ils finissent, ça paie double), les pots,
@@ -31,21 +30,20 @@ l'atelier, la troupe.
 
 ## Zones à thème
 
-Ton street art, cahier d'ado. La première zone devait être un jardin (pommes, papillons) : rejeté le 23 décembre, trop
-enfantin. Les autres zones sont à relire avec ce ton.
+**Ton :** pas un livre pour tout-petits. Un cahier d'ado couvert de griffonnages : cool, insolent, drôle, un peu rebelle,
+sans gore ni arme réaliste. **Aucun thème unique imposé :** plusieurs thèmes peuvent coexister, y compris plus doux ; le tableau est une base.
 
 | Zone | Pages | Grand dessin | Décor à colorier |
 |---|---|---|---|
-| Le Terrain vague | crânes à crête, skates, boombox, rats punks, requins | un dragon endormi | half-pipes, bus tagué, pont en ferraille |
-| La Mer | poissons, bateaux, crabes | une baleine | phare, port, épave |
-| La Fête foraine | glaces, ballons, tickets | un manège | grande roue, stands |
-| La Préhistoire | œufs, os, fougères | un diplodocus | volcan, grotte |
-| La Nuit | lunes, chauves-souris, bougies | un dragon | château |
-| L'Espace | planètes, fusées, robots | une soucoupe | station, lune |
-
+| Le Terrain vague (départ) | crânes à crête, skates, boombox, rats punk, requins | un dragon endormi | rampe de skate, bus tagué, pont en ferraille |
+| Les Abysses | poissons-lanternes, ancres, pieuvres | un léviathan | épave, phare englouti |
+| La Fête foraine hantée | clowns grimaçants, tickets, ballons | un train fantôme | grande roue, stands |
+| La Préhistoire | crânes, os, volcans | un tyrannosaure | volcan, grotte |
+| La Ville néon | robots, motos, casques | un mecha | tours, enseignes |
+| L'Espace | ovnis, météores, aliens | un vaisseau-mère | station, lune |
 ## Gribouillis : des monstres en 2D avec du caractère
 
-Plats comme des autocollants, tournés vers la caméra. Chacun a un tic visible à l'arrêt.
+Plats comme des autocollants, tournés vers la caméra, avec de l'attitude (dents, cicatrices de gomme, casquette). Chacun a un tic visible à l'arrêt.
 
 | Nom | Famille | Caractère | Tic |
 |---|---|---|---|
