@@ -31,7 +31,7 @@ l'atelier, la troupe.
 ## Zones à thème
 
 **Ton :** pas un livre pour tout-petits. Un cahier d'ado couvert de griffonnages : cool, insolent, drôle, un peu rebelle,
-sans gore ni arme réaliste.
+sans gore ni arme réaliste. **Aucun thème unique imposé :** plusieurs thèmes peuvent coexister, y compris plus doux ; le tableau est une base.
 
 | Zone | Pages | Grand dessin | Décor à colorier |
 |---|---|---|---|
