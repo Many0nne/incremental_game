@@ -8,9 +8,9 @@ ModelKit.__index = ModelKit
 ModelKit.INK = Color3.fromRGB(38, 32, 58)
 ModelKit.PAPER = Color3.fromRGB(255, 252, 244)
 -- La page de carnet, un peu plus jaune que le papier blanc du monde
-ModelKit.PAGE = Color3.fromRGB(255, 246, 220)
+ModelKit.PAGE = Color3.fromRGB(255, 238, 196)
 -- La rivière, avant et après que son pont a été colorié
-ModelKit.RIVER_PAPER = Color3.fromRGB(232, 243, 255)
+ModelKit.RIVER_PAPER = Color3.fromRGB(214, 234, 255)
 ModelKit.RIVER = Color3.fromRGB(96, 186, 255)
 
 -- Rouge, bleu, jaune : l'ordre sert de numéro de couleur aux dessins (Drawings, champ `ink`)

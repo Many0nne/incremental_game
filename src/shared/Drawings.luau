@@ -15,22 +15,22 @@ local Drawings = {
 		boombox = {
 			class = "medium",
 			effect = "beat",
-			ink = 3,
+			ink = 2,
 			line = "page/boombox_trait",
 			fill = "page/boombox_rempli",
 		},
-		spray = { class = "medium", effect = "rain", ink = 1, line = "page/bombe_trait", fill = "page/bombe_rempli" },
-		truck = { class = "medium", ink = 2, line = "page/truck_trait", fill = "page/truck_rempli" },
+		rat = { class = "medium", ink = 1, line = "page/rat_trait", fill = "page/rat_rempli" },
 		shark = { class = "medium", ink = 2, line = "page/requin_trait", fill = "page/requin_rempli" },
+		truck = { class = "medium", ink = 3, line = "page/truck_trait", fill = "page/truck_rempli" },
+		spray = { class = "small", effect = "rain", ink = 3, line = "page/bombe_trait", fill = "page/bombe_rempli" },
 		skull = { class = "small", ink = 1, line = "page/crane_trait", fill = "page/crane_rempli" },
-		skate = { class = "small", ink = 3, line = "page/skate_trait", fill = "page/skate_rempli" },
-		rat = { class = "small", ink = 2, line = "page/rat_trait", fill = "page/rat_rempli" },
-		eye = { class = "small", ink = 1, line = "page/oeil_trait", fill = "page/oeil_rempli" },
+		eye = { class = "small", ink = 2, line = "page/oeil_trait", fill = "page/oeil_rempli" },
+		skate = { class = "small", ink = 1, line = "page/skate_trait", fill = "page/skate_rempli" },
 	},
 
 	-- Le grand dessin, un dragon endormi : encombrement et images. ZONES : centre et rayon de chaque zone par rapport au
 	-- sien, déduits de la boîte de son image
-	BIG_SIZE = { x = 76, z = 38 },
+	BIG_SIZE = { x = 62, z = 31 },
 	BIG_LINE = "dragon/dragon_trait",
 	BIG_FILL = "dragon/dragon_rempli",
 	ZONES = {},
@@ -39,10 +39,14 @@ local Drawings = {
 for zone = 1, 10 do
 	local name = string.format("dragon/dragon_zone_%02d", zone)
 	local box = Art.box(name)
+	local width, depth = box.width * Drawings.BIG_SIZE.x, box.height * Drawings.BIG_SIZE.z
 	Drawings.ZONES[zone] = {
 		x = (box.x + box.width / 2 - 0.5) * Drawings.BIG_SIZE.x,
 		z = (box.y + box.height / 2 - 0.5) * Drawings.BIG_SIZE.z,
-		radius = (box.width * Drawings.BIG_SIZE.x + box.height * Drawings.BIG_SIZE.z) * 0.2,
+		-- Une petite zone (la base de la queue) reste facile à toucher
+		radius = math.max((width + depth) * 0.2, 4),
+		-- Distance du centre au coin le plus lointain : la peinture doit s'étaler jusque-là
+		spread = math.sqrt(width ^ 2 + depth ^ 2) / 2,
 		image = name,
 	}
 end

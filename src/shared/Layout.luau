@@ -5,8 +5,10 @@ local Layout = {
 	-- Demi-dimensions de la page, et hauteur de son dessus
 	PAGE = { halfX = 70, halfZ = 54 },
 	PAGE_Y = 0.4,
+	-- Côté d'un motif du papier, en studs : 16 lignes de cahier par motif
+	PAGE_TILE = 48,
 	-- Place du grand dessin sur la page
-	BIG = { x = 0, z = -27 },
+	BIG = { x = 0, z = -20 },
 	SPAWN = { x = 0, z = 46 },
 
 	WORKSHOP = { x = 0, z = 96, radius = 30 },
@@ -26,9 +28,9 @@ local Layout = {
 
 	-- Décor à colorier : `radius` est la distance à laquelle le pinceau le touche, `turn` son orientation en degrés
 	SCENERY = {
-		{ id = "ramp1", kind = "ramp", x = 46, z = -72, radius = 7, turn = 0, scale = 1 },
-		{ id = "ramp2", kind = "ramp", x = 94, z = -22, radius = 8, turn = -55, scale = 1.15 },
-		{ id = "ramp3", kind = "ramp", x = -96, z = 14, radius = 9, turn = 65, scale = 1.4 },
+		{ id = "ramp1", kind = "ramp", x = 48, z = -74, radius = 10, turn = 0, scale = 1 },
+		{ id = "ramp2", kind = "ramp", x = 98, z = -18, radius = 11, turn = -60, scale = 1.1 },
+		{ id = "ramp3", kind = "ramp", x = -100, z = 10, radius = 13, turn = 65, scale = 1.35 },
 		{ id = "bus", kind = "bus", x = -54, z = -74, radius = 12, turn = 14, scale = 1 },
 		{ id = "bridge", kind = "bridge", x = 8, z = -96, radius = 12, turn = 0, scale = 1 },
 	},

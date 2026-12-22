@@ -122,13 +122,7 @@ end
 local function onTurn(event)
 	local settings = Balance.page
 	turningUntil = os.clock() + settings.riseSeconds + settings.turnSeconds
-	local riders = {}
-	for _, drawing in DrawingView.drawings do
-		if drawing.sheet and drawing.sheet.line.Visible then
-			table.insert(riders, drawing.sheet.part)
-		end
-	end
-	PageView.turn(settings.riseSeconds, settings.turnSeconds, riders)
+	PageView.turn(settings.riseSeconds, settings.turnSeconds, DrawingView.visibleSheets, DrawingView.clear)
 	DrawingView.hideBig()
 	local center = Vector3.new(Layout.BIG.x, Layout.PAGE_Y, Layout.BIG.z)
 	PuffView.rise(Drawings.BIG_FILL, {
@@ -136,6 +130,8 @@ local function onTurn(event)
 		width = Drawings.BIG_SIZE.x * 0.8,
 		height = Drawings.BIG_SIZE.z * 0.8,
 		hold = settings.riseSeconds + 0.25,
+		-- Il dort encore : il s'arrache de la page en bondissant, sans se mettre debout
+		noLegs = true,
 		onBurst = function(where)
 			Effects.burst(where, { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], WHITE }, 40, 24)
 			Effects.label(where, `PAGE {event.pages} DONE!  +{event.coins} coins`, ModelKit.GOLD, true)
@@ -170,7 +166,7 @@ local HANDLERS = {
 		local at = Vector3.new(event.x, Layout.PAGE_Y, event.z)
 		Audio.play("cheer")
 		Effects.ring(at, ModelKit.GOLD, 26)
-		Effects.label(at + Vector3.new(0, 5, 0), "BOOMBOX! FAST CREW", ModelKit.GOLD, true)
+		Effects.label(at + Vector3.new(0, 5, 0), "BOOMBOX!", ModelKit.GOLD, true)
 		TroopView.cheer(player.UserId, 1.2)
 	end,
 	rain = function(event)
@@ -198,7 +194,7 @@ local function paint(root: BasePart)
 	nextStroke = os.clock() + Upgrades.strokeInterval(tierOf("notch"))
 	GearView.swing(player)
 	local position, look = root.Position, root.CFrame.LookVector
-	local reach = Balance.stroke.offset * 2
+	local reach = Balance.sceneryReach + Balance.stroke.offset
 	if Layout.onPage(position.X, position.Z, 5) or Layout.sceneryAt(position.X, position.Z, reach) then
 		progress.strokes += 1
 		Remotes.Stroke:FireServer(position.X, position.Z, look.X, look.Z)
@@ -276,17 +272,10 @@ PaintInput.start(Hud.start(function()
 end))
 PencilView.start()
 SceneryView.start()
--- En parallèle : la page n'attend ni l'atelier, ni les images, ni les volumes
+-- En parallèle : la page n'attend ni l'atelier, ni les images
 task.spawn(ShopView.start)
 task.spawn(function()
 	ContentProvider:PreloadAsync(Art.all())
-end)
-task.spawn(function()
-	local names = { Drawings.BIG_FILL }
-	for _, kind in Drawings.KINDS do
-		table.insert(names, kind.fill)
-	end
-	PuffView.prepare(names)
 end)
 
 local sceneryKnown = false

@@ -64,6 +64,7 @@ end
 local function newBig()
 	local size = Drawings.BIG_SIZE
 	local part = Paper.part("BigDrawing", Vector3.new(size.z, 0.05, size.x))
+	part.CFrame = Paper.flat(Layout.BIG.x, Layout.PAGE_Y + 0.03, Layout.BIG.z, 0)
 	local canvas = Paper.canvas(part, Enum.NormalId.Top, size.x, size.z)
 	canvas.CanvasSize = Vector2.new(size.x, size.z) * 12
 	local sheet =
@@ -73,7 +74,9 @@ local function newBig()
 		glow.Position = UDim2.fromScale(0.5 + spot.x / size.x, 0.5 + spot.z / size.z)
 		glow.Size = UDim2.fromOffset(spot.radius * 2.9 * 12, spot.radius * 2.9 * 12)
 		local fill = Paper.image(canvas, spot.image, 3)
-		sheet.zones[zone] = { fill = fill, gradient = Paper.gradient(fill, "blot"), glow = glow }
+		local gradient = Paper.gradient(fill, "blot")
+		gradient.Offset = Vector2.new(spot.x / size.x, spot.z / size.z)
+		sheet.zones[zone] = { fill = fill, gradient = gradient, glow = glow }
 	end
 	part.Parent = DrawingView.folder
 	return sheet
@@ -86,8 +89,9 @@ local function spread(drawing, level: number)
 		local own = (level - start) / (1 - start)
 		blot.fill.Visible = level > 0 and own > 0
 		if own > 0 then
-			-- Une tache naît déjà large (un coup de pinceau se voit), et à 1 elle couvre le carré entier
-			blot.gradient.Scale = 0.34 + own * 1.35
+			-- Une tache naît déjà large (un coup de pinceau se voit), et à 1 elle couvre le carré entier ;
+			-- avant, il reste toujours du trait nu à voir : le dessin ne doit pas paraître fini trop tôt
+			blot.gradient.Scale = if level >= 1 then 2.4 else 0.32 + own * 0.72
 		end
 	end
 end
@@ -99,7 +103,7 @@ local function spreadZone(drawing, level: number)
 	zone.fill.Visible = level > 0
 	zone.gradient.Enabled = level < 1
 	if level > 0 and level < 1 then
-		zone.gradient.Scale = (0.5 + level * 1.1) * spot.radius * 2 / math.max(Drawings.BIG_SIZE.x, Drawings.BIG_SIZE.z)
+		zone.gradient.Scale = (0.3 + level * 0.75) * spot.spread * 2 / Drawings.BIG_SIZE.x
 	end
 end
 
@@ -215,6 +219,10 @@ local function stepDrawing(drawing, dt: number): boolean
 		if drawn >= 1 then
 			drawing.poppedAt = nil
 		end
+	elseif drawing.state == "gone" then
+		-- La page va tourner : le dessin l'attend tel quel, elle l'emportera (voir DrawingView.clear)
+		drawing.fresh = false
+		goal = drawing.shown
 	else
 		-- Fini : le dessin a quitté la page, il ne reste que sa tache
 		sheet.line.Visible = false
@@ -278,6 +286,30 @@ function DrawingView.hideBig()
 				drawing.shown, drawing.level = 0, 0
 				active[index] = nil
 			end
+		end
+	end
+end
+
+-- Cette méthode permet de lister les feuilles encore visibles lorsque la page qui tourne doit les emporter.
+function DrawingView.visibleSheets(): { BasePart }
+	local list = {}
+	for _, drawing in DrawingView.drawings do
+		if drawing.sheet and drawing.sheet.line.Visible then
+			table.insert(list, drawing.sheet.part)
+		end
+	end
+	return list
+end
+
+-- Cette méthode permet de vider la page lorsque la feuille est partie avec ses dessins.
+function DrawingView.clear()
+	for _, drawing in DrawingView.drawings do
+		if drawing.sheet and drawing.state == "gone" then
+			drawing.sheet.line.Visible = false
+			drawing.sheet.stain.Visible = false
+			drawing.shown = 0
+			drawing.poppedAt = nil
+			spread(drawing, 0)
 		end
 	end
 end

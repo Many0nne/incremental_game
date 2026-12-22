@@ -119,10 +119,21 @@ function Paper.disc(parent: Instance, name: string, color: Color3, zIndex: numbe
 	return disc
 end
 
+-- Cette méthode permet de tapisser une face d'un papier qui se répète ; `tile` : côté du motif en studs.
+function Paper.tile(part: BasePart, face: Enum.NormalId, name: string, tile: number): Texture
+	local texture = Instance.new("Texture")
+	texture.Face = face
+	texture.Texture = Art.id(name)
+	texture.StudsPerTileU = tile
+	texture.StudsPerTileV = tile
+	texture.Parent = part
+	return texture
+end
+
 -- Cette méthode permet de coucher une image au sol, haut du dessin vers le nord : la toile de la face du dessus a sa
 -- droite sur l'axe Z de la pièce, d'où le quart de tour. La pièce mesure donc (hauteur, épaisseur, largeur).
 function Paper.flat(x: number, y: number, z: number, degrees: number): CFrame
-	return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(90 + degrees), 0)
+	return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(degrees - 90), 0)
 end
 
 return table.freeze(Paper)

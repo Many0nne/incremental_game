@@ -54,7 +54,9 @@ local function scatter(random: () -> number)
 				if overX < overZ then
 					a.x += (if a.x < big.x then -1 else 1) * overX
 				else
-					a.z += overZ
+					-- Au nord s'il y tient, sinon au sud
+					local fits = big.z - Drawings.BIG_SIZE.z / 2 + halfZ >= a.radius * 2
+					a.z += (if fits and a.z < big.z then -1 else 1) * overZ
 				end
 			end
 			a.x = math.clamp(a.x, -halfX + a.radius, halfX - a.radius)

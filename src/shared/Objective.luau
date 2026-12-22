@@ -36,7 +36,7 @@ function Objective.pick(state): (string, string?)
 		return "Finish the big dragon to turn the page!", if state.zones < 2 then "big" else nil
 	end
 	if state.colored < 1 and state.canColor then
-		return "Color the world! The skate ramp wants your ink", state.canColor
+		return "Color the world! The half-pipe wants your ink", state.canColor
 	end
 	return "", nil
 end

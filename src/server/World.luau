@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Paper = require(Shared:WaitForChild("Paper"))
 local PencilModel = require(Shared:WaitForChild("Models"):WaitForChild("PencilModel"))
 
 local World = {}
@@ -30,9 +31,12 @@ end
 local function setLight()
 	Lighting.ClockTime = 13.2
 	Lighting.GeographicLatitude = 28
-	Lighting.Brightness = 1.9
-	Lighting.Ambient = Color3.fromRGB(138, 138, 156)
-	Lighting.OutdoorAmbient = Color3.fromRGB(144, 144, 162)
+	-- Lumière chaude : sans elle, le papier blanc vire au gris bleu
+	Lighting.Brightness = 0.85
+	Lighting.Ambient = Color3.fromRGB(226, 221, 214)
+	Lighting.OutdoorAmbient = Color3.fromRGB(226, 221, 214)
+	Lighting.EnvironmentDiffuseScale = 0
+	Lighting.EnvironmentSpecularScale = 0
 	-- Pastilles sous les personnages à la place (ModelKit.blob)
 	Lighting.GlobalShadows = false
 	Lighting.ShadowSoftness = 0.6
@@ -80,7 +84,7 @@ end
 -- Cette méthode permet de construire la page de carnet : la feuille du dessus, la pile dessous, et la spirale au nord.
 local function buildPage(kit)
 	local width, depth = Layout.PAGE.halfX * 2, Layout.PAGE.halfZ * 2
-	kit:add({
+	local page = kit:add({
 		shape = "box",
 		size = Vector3.new(width, Layout.PAGE_Y, depth),
 		at = CFrame.new(0, Layout.PAGE_Y / 2, 0),
@@ -88,6 +92,7 @@ local function buildPage(kit)
 		name = "Page",
 		collide = true,
 	})
+	Paper.tile(page, Enum.NormalId.Top, "page/carnet_fond_lignes", Layout.PAGE_TILE)
 	-- Les pages suivantes dépassent un peu : on voit que le carnet est épais
 	for layer = 1, 2 do
 		kit:add({

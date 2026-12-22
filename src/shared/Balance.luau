@@ -7,7 +7,7 @@ local Balance = {
 
 	page = {
 		-- Dessins posés en vrac sur la page, en plus du grand dessin : petits et moyens
-		small = 13,
+		small = 14,
 		medium = 8,
 		-- Travail d'un dessin, en couches ; chaque couche vaut `inkPerWork` d'encre
 		work = { small = 10, medium = 18, zone = 40 },
@@ -21,8 +21,8 @@ local Balance = {
 
 		-- Grand crayon : pause après l'éclatement, puis durée du tracé. Il trace plus vite quand la troupe grandit et
 		-- quand plusieurs dessins l'attendent
-		restSeconds = 1.2,
-		drawSeconds = 1.1,
+		restSeconds = 1,
+		drawSeconds = 0.95,
 		drawPerScribble = 0.35,
 		-- Il préfère tracer près du joueur : une seconde d'attente vaut ce nombre de studs
 		drawPatience = 8,
@@ -116,14 +116,16 @@ local Balance = {
 
 	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées
 	scenery = {
-		ramp1 = { name = "Skate ramp", ink = 50 },
-		ramp2 = { name = "Skate ramp", ink = 140 },
-		ramp3 = { name = "Big ramp", ink = 300 },
+		ramp1 = { name = "Half-pipe", ink = 50 },
+		ramp2 = { name = "Half-pipe", ink = 140 },
+		ramp3 = { name = "Mega pipe", ink = 300 },
 		bus = { name = "Old bus", ink = 600 },
 		bridge = { name = "Scrap bridge", pages = 2 },
 	},
 	-- Coups de pinceau pour colorier un élément du décor, si l'encre suit
 	sceneryStrokes = 8,
+	-- Distance à laquelle la peinture atteint une silhouette depuis la pointe du pinceau : large, elle est projetée
+	sceneryReach = 9,
 
 	workshop = {
 		coinsPerInk = 1,

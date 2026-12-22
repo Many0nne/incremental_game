@@ -7,127 +7,130 @@ local ModelKit = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local SceneryModel = {}
 
 local RED, YELLOW, BLUE = Color3.fromRGB(242, 73, 111), Color3.fromRGB(251, 203, 35), Color3.fromRGB(47, 157, 244)
-local GREEN, VIOLET = Color3.fromRGB(64, 200, 120), Color3.fromRGB(140, 92, 240)
+local GREEN = Color3.fromRGB(64, 200, 120)
 local PLY, PLY_DARK = Color3.fromRGB(236, 182, 116), Color3.fromRGB(190, 128, 72)
 local STEEL, STEEL_DARK = Color3.fromRGB(150, 162, 190), Color3.fromRGB(96, 106, 138)
 local RUST = Color3.fromRGB(232, 120, 56)
 local GLASS, RUBBER = Color3.fromRGB(176, 226, 255), Color3.fromRGB(44, 38, 66)
+local CREAM = Color3.fromRGB(255, 232, 188)
+local PINK = Color3.fromRGB(255, 130, 180)
 local LINE = 0.26
 
--- Cette méthode permet de taguer une face d'une pièce au marqueur.
-local function tag(part: BasePart, face: Enum.NormalId, text: string, color: Color3, tilt: number)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 30
-	gui.LightInfluence = 0
-	local label = Instance.new("TextLabel")
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, 0.5)
-	label.Size = UDim2.fromScale(0.92, 0.86)
-	label.Rotation = tilt
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.PermanentMarker
-	label.TextScaled = true
-	label.TextColor3 = color
-	label.Text = text
-	label.Parent = gui
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 5
-	stroke.Color = ModelKit.INK
-	stroke.Parent = label
-	gui.Parent = part
+-- Cette méthode permet de coller une étoile ou une éclaboussure de bombe sur une paroi tournée vers le sud.
+local function splat(kit, x: number, y: number, z: number, size: number, color: Color3, points: number)
+	for point = 1, points do
+		local spin = CFrame.new(x, y, z) * CFrame.Angles(0, 0, point / points * math.pi * 2)
+		kit:add({
+			shape = "ball",
+			size = Vector3.new(size * 0.42, size, 0.24),
+			at = spin * CFrame.new(0, size * 0.36, 0),
+			color = color,
+			outline = 0.12,
+			name = "Splat",
+		})
+	end
+	kit:add({
+		shape = "ball",
+		size = Vector3.new(size * 0.8, size * 0.8, 0.34),
+		at = CFrame.new(x, y, z),
+		color = color,
+		name = "SplatCore",
+	})
 end
 
--- Cette méthode permet de construire une rampe de skate : une courbe que l'on peut monter, deux flancs, une plateforme.
+-- Cette méthode permet de construire un half-pipe : une cuvette que l'on peut traverser, deux tours et leurs plateformes.
 local function ramp(kit)
-	local width, reach, high, steps = 13, 9, 7, 8
-	-- Cette méthode permet de situer un point de la courbe, de 0 (au sol, au sud) à 1 (en haut).
-	local function curve(t: number): Vector3
-		local angle = t * math.rad(78)
-		return Vector3.new(
-			0,
-			high * (1 - math.cos(angle)) / (1 - math.cos(math.rad(78))),
-			reach * (0.5 - math.sin(angle))
-		)
-	end
-	for step = 1, steps do
-		local from, to = curve((step - 1) / steps), curve(step / steps)
-		local middle = from:Lerp(to, 0.5)
-		kit:add({
-			shape = "box",
-			size = Vector3.new(width, 0.5, (to - from).Magnitude + 0.15),
-			at = CFrame.lookAt(middle, to) * CFrame.new(0, -0.2, 0),
-			color = if step % 2 == 0 then PLY else PLY:Lerp(Color3.new(1, 1, 1), 0.2),
-			outline = 0.2,
-			name = "Slope",
-			collide = true,
-		})
-		-- Flanc : une colonne sous chaque tranche, peinte
-		for _, side in { -1, 1 } do
+	local deep, high, low, half, steps = 9, 9, 0.7, 7.6, 7
+	for _, side in { -1, 1 } do
+		-- Cette méthode permet de situer un point de la courbe, de 0 (au fond) à 1 (au bord).
+		local function curve(t: number): Vector3
+			local angle = t * math.rad(80)
+			return Vector3.new(
+				side * half * math.sin(angle),
+				low + (high - low) * (1 - math.cos(angle)) / (1 - math.cos(math.rad(80))),
+				0
+			)
+		end
+		for step = 1, steps do
+			local from, to = curve((step - 1) / steps), curve(step / steps)
+			local middle = from:Lerp(to, 0.5)
+			local slope = math.atan2(to.Y - from.Y, math.abs(to.X - from.X)) * side
 			kit:add({
 				shape = "box",
-				size = Vector3.new(0.7, math.max(middle.Y, 0.3), math.abs(to.Z - from.Z) + 0.06),
-				at = CFrame.new(side * (width / 2 - 0.2), math.max(middle.Y, 0.3) / 2, middle.Z),
-				color = if side < 0 then BLUE else RED,
-				name = "Flank",
+				size = Vector3.new((to - from).Magnitude + 0.2, 0.5, deep),
+				at = CFrame.new(middle) * CFrame.Angles(0, 0, slope) * CFrame.new(0, -0.2, 0),
+				color = if step % 2 == 0 then PLY else PLY:Lerp(Color3.new(1, 1, 1), 0.25),
+				outline = 0.16,
+				name = "Slope",
+				collide = true,
+			})
+			-- La façade sous la courbe, en planches
+			kit:add({
+				shape = "box",
+				size = Vector3.new(math.abs(to.X - from.X) + 0.05, math.max(middle.Y - 0.5, 0.3), deep - 0.5),
+				at = CFrame.new(middle.X, math.max(middle.Y - 0.5, 0.3) / 2, 0),
+				color = CREAM,
+				name = "Front",
 			})
 		end
-	end
-	local top = curve(1)
-	kit:add({
-		shape = "box",
-		size = Vector3.new(width, 0.6, 5),
-		at = CFrame.new(0, high - 0.2, top.Z - 2.4),
-		color = PLY,
-		outline = LINE,
-		name = "Deck",
-		collide = true,
-	})
-	local back = kit:add({
-		shape = "box",
-		size = Vector3.new(width, high - 0.6, 4.4),
-		at = CFrame.new(0, (high - 0.6) / 2, top.Z - 2.5),
-		color = VIOLET,
-		outline = LINE,
-		name = "Back",
-		collide = true,
-	})
-	for _, face in { Enum.NormalId.Front, Enum.NormalId.Left, Enum.NormalId.Right } do
-		tag(back, face, "GRIB!", YELLOW, -6)
-	end
-	-- Le tube d'acier en haut de la courbe, et la rambarde
-	kit:add({
-		shape = "tube",
-		size = Vector3.new(width + 0.6, 0.6, 0.6),
-		at = CFrame.new(top + Vector3.new(0, 0.15, 0)),
-		color = STEEL,
-		outline = 0.16,
-		name = "Coping",
-	})
-	for index = 0, 3 do
+		local x = side * (half + 2)
+		kit:add({
+			shape = "box",
+			size = Vector3.new(4.4, high, deep),
+			at = CFrame.new(x, high / 2, 0),
+			color = CREAM,
+			outline = LINE,
+			name = "Tower",
+			collide = true,
+		})
 		kit:add({
 			shape = "tube",
-			size = Vector3.new(3.4, 0.45, 0.45),
-			at = CFrame.new((index / 3 - 0.5) * (width - 1), high + 1.7, top.Z - 4.6) * ModelKit.UPRIGHT,
+			size = Vector3.new(deep + 0.4, 0.7, 0.7),
+			at = CFrame.new(side * half, high + 0.1, 0) * ModelKit.FORWARD,
 			color = STEEL,
 			outline = 0.14,
-			name = "Post",
+			name = "Coping",
+		})
+		for index = 0, 1 do
+			kit:add({
+				shape = "box",
+				size = Vector3.new(0.8, 3, deep - 1),
+				at = CFrame.new(x + (index * 2 - 1) * 1.3, high + 1.6, 0),
+				color = STEEL_DARK,
+				outline = 0.16,
+				name = "Post",
+				collide = true,
+			})
+		end
+		kit:add({
+			shape = "box",
+			size = Vector3.new(5, 1.1, deep + 0.4),
+			at = CFrame.new(x, high + 3.5, 0),
+			color = RED,
+			outline = LINE,
+			name = "Platform",
+			collide = true,
 		})
 	end
+	local front = deep / 2 + 0.1
+	splat(kit, -9.6, 6, front, 1.5, YELLOW, 5)
+	splat(kit, -9.4, 2.6, front, 1.3, RED, 8)
+	splat(kit, 9.6, 5.8, front, 1.4, RED, 3)
+	splat(kit, 9.6, 2.4, front, 1.5, GREEN, 4)
+	-- La flèche bleue au fond de la cuvette
 	kit:add({
-		shape = "tube",
-		size = Vector3.new(width, 0.5, 0.5),
-		at = CFrame.new(0, high + 3.4, top.Z - 4.6),
-		color = RED,
-		outline = 0.16,
-		name = "Rail",
+		shape = "box",
+		size = Vector3.new(5, 0.7, 0.3),
+		at = CFrame.new(-0.6, 0.55, front - 0.1),
+		color = BLUE,
+		outline = 0.12,
+		name = "Arrow",
 	})
 end
 
--- Cette méthode permet de construire le vieux bus : caisse jaune cabossée, vitres, roues, tags sur les flancs.
+-- Cette méthode permet de construire le vieux bus : une carcasse jaune sur parpaings, bande rouge, vitres, monstre tagué.
 local function bus(kit)
-	local body = kit:add({
+	kit:add({
 		shape = "box",
 		size = Vector3.new(25, 5.4, 9),
 		at = CFrame.new(0, 4.3, 0),
@@ -136,8 +139,13 @@ local function bus(kit)
 		name = "Body",
 		collide = true,
 	})
-	tag(body, Enum.NormalId.Back, "NO RULES", RED, -4)
-	tag(body, Enum.NormalId.Front, "BLOT WAS HERE", BLUE, 3)
+	kit:add({
+		shape = "box",
+		size = Vector3.new(25.2, 0.9, 9.2),
+		at = CFrame.new(0, 6.5, 0),
+		color = RED,
+		name = "Band",
+	})
 	kit:add({
 		shape = "box",
 		size = Vector3.new(24, 4, 8.6),
@@ -151,7 +159,7 @@ local function bus(kit)
 		shape = "box",
 		size = Vector3.new(23, 0.8, 8),
 		at = CFrame.new(0, 11.1, 0),
-		color = RED,
+		color = YELLOW,
 		outline = LINE,
 		name = "Roof",
 		collide = true,
@@ -169,20 +177,22 @@ local function bus(kit)
 			})
 		end
 		for _, x in { -7.8, 7.8 } do
+			-- Plus de roues : deux parpaings, et le passage de roue vide
 			kit:add({
 				shape = "tube",
-				size = Vector3.new(1.6, 4, 4),
-				at = CFrame.new(x, 2, side * 4.1) * ModelKit.FORWARD,
+				size = Vector3.new(0.3, 4.6, 4.6),
+				at = CFrame.new(x, 2.6, side * 4.45) * ModelKit.FORWARD,
 				color = RUBBER,
-				outline = 0.2,
-				name = "Tyre",
+				name = "Arch",
 			})
 			kit:add({
-				shape = "tube",
-				size = Vector3.new(1.8, 1.9, 1.9),
-				at = CFrame.new(x, 2, side * 4.1) * ModelKit.FORWARD,
+				shape = "box",
+				size = Vector3.new(3, 1.7, 2.6),
+				at = CFrame.new(x, 0.9, side * 3.6),
 				color = STEEL,
-				name = "Hub",
+				outline = 0.18,
+				name = "Block",
+				collide = true,
 			})
 		end
 		kit:add({
@@ -210,14 +220,53 @@ local function bus(kit)
 		outline = 0.2,
 		name = "Bumper",
 	})
-	-- Éclaboussures de bombe sur la tôle
-	for index, spot in { { -9, 5.6, 1.5 }, { 10.4, 3.4, 1.8 }, { 8.6, 6, 1.1 }, { -4, 2.6, 1.2 } } do
+	-- Le monstre rose tagué au milieu, et ses copains
+	for _, puff in { { 0, 4.4, 3 }, { -1.7, 3.9, 2.4 }, { 1.7, 3.9, 2.4 }, { -0.9, 5.2, 2 }, { 1, 5.2, 2 } } do
 		kit:add({
 			shape = "ball",
-			size = Vector3.new(spot[3], spot[3], 0.3),
-			at = CFrame.new(spot[1], spot[2], 4.5),
-			color = ({ GREEN, VIOLET, BLUE, RED })[index],
-			name = "Splat",
+			size = Vector3.new(puff[3], puff[3] * 0.85, 0.4),
+			at = CFrame.new(puff[1], puff[2], 4.6),
+			color = PINK,
+			outline = 0.16,
+			name = "Tag",
+		})
+	end
+	kit:add({
+		shape = "box",
+		size = Vector3.new(2.4, 0.7, 0.3),
+		at = CFrame.new(0, 3.6, 4.9),
+		color = Color3.new(1, 1, 1),
+		outline = 0.12,
+		name = "TagTeeth",
+	})
+	for _, side in { -1, 1 } do
+		kit:add({
+			shape = "ball",
+			size = Vector3.new(0.9, 0.9, 0.3),
+			at = CFrame.new(side * 0.8, 4.8, 4.9),
+			color = Color3.new(1, 1, 1),
+			outline = 0.1,
+			name = "TagEye",
+		})
+		kit:add({
+			shape = "ball",
+			size = Vector3.new(0.4, 0.4, 0.2),
+			at = CFrame.new(side * 0.7, 4.75, 5.05),
+			color = ModelKit.INK,
+			name = "TagPupil",
+		})
+	end
+	splat(kit, 4.4, 4, 4.6, 1.2, BLUE, 5)
+	splat(kit, -4.6, 4, 4.6, 1.2, GREEN, 4)
+	-- Un cône de chantier oublié sur le toit
+	for step = 0, 3 do
+		kit:add({
+			shape = "tube",
+			size = Vector3.new(0.75, 2.2 - step * 0.55, 2.2 - step * 0.55),
+			at = CFrame.new(-6, 11.9 + step * 0.7, 0) * ModelKit.UPRIGHT,
+			color = if step == 2 then Color3.new(1, 1, 1) else RUST,
+			outline = 0.14,
+			name = "Cone",
 		})
 	end
 end
@@ -251,29 +300,49 @@ local function bridge(kit)
 			collide = true,
 		})
 	end
-	local bays, high = 4, 6
+	local bays = 8
+	-- Cette méthode permet de situer l'arc du treillis au-dessus du tablier, de -1 à 1.
+	local function arch(t: number): number
+		return 1.4 + 6 * (1 - t * t)
+	end
 	for _, side in { -1, 1 } do
 		local x = side * (wide / 2 + 0.2)
-		beam(Vector3.new(x, 0.8, -half), Vector3.new(x, 0.8, half), 0.9, STEEL_DARK)
-		beam(Vector3.new(x, high, -half * 0.75), Vector3.new(x, high, half * 0.75), 0.9, RUST)
-		beam(Vector3.new(x, 0.8, half), Vector3.new(x, high, half * 0.75), 0.8, RUST)
-		beam(Vector3.new(x, 0.8, -half), Vector3.new(x, high, -half * 0.75), 0.8, RUST)
+		beam(Vector3.new(x, 0.9, -half), Vector3.new(x, 0.9, half), 1.2, RUST)
 		for bay = 1, bays do
-			local z1 = ((bay - 1) / bays * 2 - 1) * half * 0.75
-			local z2 = (bay / bays * 2 - 1) * half * 0.75
-			local low, top = if bay % 2 == 0 then 0.8 else high, if bay % 2 == 0 then high else 0.8
-			beam(Vector3.new(x, low, z1), Vector3.new(x, top, z2), 0.55, if side < 0 then BLUE else RED)
-			beam(Vector3.new(x, 0.8, z2), Vector3.new(x, high, z2), 0.5, STEEL)
+			local t1, t2 = (bay - 1) / bays * 2 - 1, bay / bays * 2 - 1
+			beam(Vector3.new(x, arch(t1), t1 * half), Vector3.new(x, arch(t2), t2 * half), 0.9, BLUE)
+			if bay < bays then
+				beam(Vector3.new(x, 1.2, t2 * half), Vector3.new(x, arch(t2), t2 * half), 0.5, STEEL)
+			end
+		end
+		for _, finish in { -1, 1 } do
 			kit:add({
-				shape = "ball",
-				size = Vector3.new(1.1, 1.1, 1.1),
-				at = CFrame.new(x, high, z2),
-				color = YELLOW,
-				outline = 0.14,
-				name = "Bolt",
+				shape = "tube",
+				size = Vector3.new(2.4, 2.6, 2.6),
+				at = CFrame.new(x, 0.8, finish * half) * ModelKit.UPRIGHT,
+				color = if finish > 0 then RED else YELLOW,
+				outline = 0.2,
+				name = "Pier",
+				collide = true,
 			})
 		end
 	end
+	-- Le panneau jaune à l'entrée
+	kit:add({
+		shape = "box",
+		size = Vector3.new(2.4, 2.4, 0.3),
+		at = CFrame.new(wide / 2 + 0.4, 5, half + 0.6) * CFrame.Angles(0, 0, math.pi / 4),
+		color = YELLOW,
+		outline = 0.18,
+		name = "Warning",
+	})
+	kit:add({
+		shape = "tube",
+		size = Vector3.new(3.4, 0.4, 0.4),
+		at = CFrame.new(wide / 2 + 0.4, 2.6, half + 0.4) * ModelKit.UPRIGHT,
+		color = STEEL_DARK,
+		name = "WarningPost",
+	})
 end
 
 local BUILDERS = { ramp = ramp, bus = bus, bridge = bridge }

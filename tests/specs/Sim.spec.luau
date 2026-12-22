@@ -116,6 +116,9 @@ return function(T, Loader)
 				for i = 1, Page.SLOTS do
 					local a = page.items[i]
 					T.expect(Layout.onPage(a.x, a.z, -5), `graine {seed} : dessin {i} hors de la page`)
+					local gapX = math.abs(a.x - Layout.BIG.x) - Drawings.BIG_SIZE.x / 2
+					local gapZ = math.abs(a.z - Layout.BIG.z) - Drawings.BIG_SIZE.z / 2
+					T.expect(math.max(gapX, gapZ) > a.radius * 0.7, `graine {seed} : {i} mord sur le grand dessin`)
 					for j = i + 1, Page.SLOTS do
 						local b = page.items[j]
 						local distance = math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)

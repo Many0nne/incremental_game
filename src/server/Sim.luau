@@ -168,7 +168,7 @@ end
 
 -- Cette méthode permet de colorier le décor lorsqu'un coup de pinceau tombe à côté de la page, sur une silhouette.
 function Sim:strokeScenery(player, tipX: number, tipZ: number)
-	local index = Layout.sceneryAt(tipX, tipZ, Balance.stroke.offset)
+	local index = Layout.sceneryAt(tipX, tipZ, Balance.sceneryReach)
 	if not index then
 		return
 	end

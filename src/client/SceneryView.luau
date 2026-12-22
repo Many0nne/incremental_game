@@ -20,11 +20,11 @@ local GROW_SECONDS, SPILL_SECONDS = 0.7, 1.6
 -- Largeur du papier (studs), images, couleur et rayon de la tache qui déborde
 local STYLES = {
 	ramp = {
-		width = 18,
+		width = 25,
 		line = "decor/rampe_trait",
 		fill = "decor/rampe_rempli",
-		spill = Color3.fromRGB(206, 184, 255),
-		reach = 13,
+		spill = Color3.fromRGB(255, 220, 160),
+		reach = 17,
 	},
 	bus = {
 		width = 28,
@@ -34,7 +34,7 @@ local STYLES = {
 		reach = 19,
 	},
 	bridge = {
-		width = 28,
+		width = 25,
 		line = "decor/pont_trait",
 		fill = "decor/pont_rempli",
 		spill = Color3.fromRGB(255, 206, 170),
