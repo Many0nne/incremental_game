@@ -16,8 +16,9 @@ local SKY = CFrame.lookAt(Vector3.new(0, 4000, 0), Vector3.new(0, 5000, 1))
 -- Variantes : { nom, dossiers de workspace retirés, réglage optionnel, remise en état }. En ajouter pour chercher un coupable.
 local variants = {
 	{ "complet", {} },
-	{ "sans champ", { "Flowers" } },
+	{ "sans dessins", { "Drawings" } },
 	{ "sans gribouillis", { "Scribbles" } },
+	{ "sans décor à colorier", { "Scenery" } },
 	{
 		"avec ombres",
 		{},

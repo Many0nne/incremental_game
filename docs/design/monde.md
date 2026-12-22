@@ -22,7 +22,8 @@
 
 - Le quadrillage et les fleurs.
 - Les bulles au sol : **le dessin terminé déclenche l'effet** (soleil : la troupe accélère ; fusée : de l'encre part à
-  l'atelier ; nuage : pluie de peinture autour ; étoile : paillettes).
+  l'atelier ; nuage : pluie de peinture autour ; étoile : paillettes). Au Terrain vague : la boombox accélère la troupe,
+  la bombe de peinture fait la pluie.
 - Les zones à « N gribouillis » : elles s'ouvrent par **pages tournées**.
 
 Gardé : le pinceau unique qui s'améliore, la peinture fraîche (tu touches, ils finissent, ça paie double), les pots,
@@ -30,9 +31,12 @@ l'atelier, la troupe.
 
 ## Zones à thème
 
+Ton street art, cahier d'ado. La première zone devait être un jardin (pommes, papillons) : rejeté le 23 décembre, trop
+enfantin. Les autres zones sont à relire avec ce ton.
+
 | Zone | Pages | Grand dessin | Décor à colorier |
 |---|---|---|---|
-| Le Jardin | pommes, escargots, arrosoirs | une chenille | cabane, pommiers, pont |
+| Le Terrain vague | crânes à crête, skates, boombox, rats punks, requins | un dragon endormi | half-pipes, bus tagué, pont en ferraille |
 | La Mer | poissons, bateaux, crabes | une baleine | phare, port, épave |
 | La Fête foraine | glaces, ballons, tickets | un manège | grande roue, stands |
 | La Préhistoire | œufs, os, fougères | un diplodocus | volcan, grotte |

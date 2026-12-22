@@ -1,5 +1,5 @@
 -- Les pinceaux du joueur, géants pour que chaque achat se voie. Prise en main à l'origine, poils vers -Z.
--- La pièce nommée "Paint" prend la couleur de la dernière fleur peinte.
+-- La pièce nommée "Paint" prend la couleur du dernier dessin peint.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ModelKit = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelKit"))

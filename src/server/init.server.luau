@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
 local Wallet = require(script:WaitForChild("Wallet"))
 local World = require(script:WaitForChild("World"))
@@ -34,8 +35,10 @@ local function publish(player: Player, state)
 		BrushTier = wallet.BrushTier,
 		BrushNotch = wallet.BrushNotch,
 		Scribbles = wallet.Scribbles,
-		CheerStacks = state.cheerStacks,
-		CheerLeft = math.max(0, math.ceil(state.cheerUntil - sim.now)),
+		BeatStacks = state.beatStacks,
+		BeatLeft = math.max(0, math.ceil(state.beatUntil - sim.now)),
+		PagesTurned = state.pagesTurned,
+		ZonesDone = state.page.zonesDone,
 		Painting = sim.now - state.lastStrokeAt < Balance.stroke.interval + 0.25,
 	}
 	for name, value in values do
@@ -52,17 +55,21 @@ local function logPace(player: Player, state, label: string)
 	end
 	local stats = state.stats
 	local ink = stats.ink
-	local total = math.max(ink.brush + ink.scribble + ink.splash, 1)
+	local total = math.max(ink.brush + ink.scribble + ink.rain, 1)
 	print(
 		string.format(
-			"[Pace] %s, %s at %.0f s after first stroke | ink %d, troop %.0f %% | %d flowers, %d doubled",
+			"[Pace] %s, %s at %.0f s after first stroke | ink %d, troop %.0f %% | %d drawings, %d doubled, %d pages | nothing to paint nearby %.1f %% of %.0f s on page, longest %.1f s",
 			player.Name,
 			label,
 			sim.now - (stats.startedAt or sim.now),
 			total,
-			(ink.scribble + ink.splash) / total * 100,
+			(ink.scribble + ink.rain) / total * 100,
 			stats.pops,
-			stats.doubles
+			stats.doubles,
+			state.pagesTurned,
+			stats.blank / math.max(stats.onPage, 1) * 100,
+			stats.onPage,
+			stats.blankLongest
 		)
 	)
 end
@@ -85,7 +92,8 @@ Remotes.Ready.OnServerEvent:Connect(function(player)
 	local state = sim.players[player.UserId]
 	if state and not ready[player] then
 		ready[player] = true
-		Remotes.Cells:FireClient(player, state.field:describeAll())
+		Remotes.Drawings:FireClient(player, state.page:describeAll())
+		Remotes.Scenery:FireClient(player, Scenery.drain(state.scenery, true))
 	end
 end)
 
@@ -99,7 +107,7 @@ Remotes.Bookmark.OnServerEvent:Connect(function(player)
 	local state = sim.players[player.UserId]
 	local character = player.Character
 	if state and character and Layout.inside(Layout.WORKSHOP, state.x, state.z) then
-		character:PivotTo(CFrame.new(Layout.SPAWN.x, Layout.FIELD_Y + 3.5, Layout.SPAWN.z))
+		character:PivotTo(CFrame.new(Layout.SPAWN.x, Layout.PAGE_Y + 3.5, Layout.SPAWN.z))
 	end
 end)
 
@@ -123,15 +131,21 @@ local function readPositions()
 	end
 end
 
--- Cette méthode permet d'envoyer aux clients ce qui vient de changer : leurs fleurs, puis les événements.
+-- Cette méthode permet d'envoyer aux clients ce qui vient de changer : leurs dessins, leur décor, puis les événements.
 local function flush()
 	for _, player in Players:GetPlayers() do
 		local state = sim.players[player.UserId]
 		if state then
 			publish(player, state)
-			local cells = state.field:drainChanges()
-			if ready[player] and #cells > 0 then
-				Remotes.Cells:FireClient(player, cells)
+			if ready[player] then
+				local drawings = state.page:drainChanges()
+				if #drawings > 0 then
+					Remotes.Drawings:FireClient(player, drawings)
+				end
+				local scenery = Scenery.drain(state.scenery)
+				if #scenery > 0 then
+					Remotes.Scenery:FireClient(player, scenery)
+				end
 			end
 		end
 	end
@@ -148,6 +162,8 @@ local function flush()
 			if event.playerId == player.UserId then
 				if event.type == "poured" then
 					logPace(player, sim.players[player.UserId], "jars poured")
+				elseif event.type == "turn" then
+					logPace(player, sim.players[player.UserId], "page turned")
 				elseif event.type == "buy" and event.ok then
 					logPace(player, sim.players[player.UserId], `bought {event.kind}`)
 				end

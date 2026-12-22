@@ -1,9 +1,7 @@
--- Flèche au sol devant le joueur, puis chemin de points qui défilent, du joueur vers sa prochaine étape (cuve ou présentoir).
+-- Flèche au sol devant le joueur, puis chemin de points qui défilent, du joueur vers sa prochaine étape (cuve, présentoir, décor).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Balance = require(Shared:WaitForChild("Balance"))
-local Grid = require(Shared:WaitForChild("Grid"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
@@ -45,7 +43,20 @@ end
 
 -- Cette méthode permet de trouver le point visé lorsqu'une consigne a une destination.
 local function goalOf(name: string)
-	return if name == "pour" then Layout.POUR else Layout.STANDS[name]
+	if name == "pour" then
+		return Layout.POUR
+	elseif name == "big" then
+		return Layout.BIG
+	elseif Layout.STANDS[name] then
+		return Layout.STANDS[name]
+	end
+	for _, spot in Layout.SCENERY do
+		if spot.id == name then
+			-- Devant la silhouette, du côté d'où vient le joueur
+			return { x = spot.x, z = spot.z + spot.radius }
+		end
+	end
+	return nil
 end
 
 -- Cette méthode permet de dérouler les points vers la destination (nil : aucun chemin) à chaque image.
@@ -62,7 +73,7 @@ function Trail.step(dt: number, from: Vector3?, goalName: string?)
 		if from and length > 7 then
 			local reach = 4 + math.sin(clock * 6) * 0.4
 			local x, z = from.X + dirX * reach, from.Z + dirZ * reach
-			local ground = if Grid.contains(Balance.field, x, z, 3) then Layout.FIELD_Y + 0.45 else 0.45
+			local ground = Layout.groundAt(x, z) + 0.45
 			local tip = Vector3.new(x, ground, z)
 			bar.part.CFrame = CFrame.lookAt(tip, tip + Vector3.new(dirX, 0, dirZ)) * bar.offset
 			bar.part.Parent = workspace
@@ -74,7 +85,7 @@ function Trail.step(dt: number, from: Vector3?, goalName: string?)
 		local along = (index - 1) * SPACING + (clock * 7) % SPACING + 6
 		if from and along < length - 1 then
 			local x, z = from.X + dirX * along, from.Z + dirZ * along
-			local ground = if Grid.contains(Balance.field, x, z, 3) then Layout.FIELD_Y + 0.35 else 0.35
+			local ground = Layout.groundAt(x, z) + 0.35
 			local size = 1.3 * math.clamp((along - 5) / 4, 0.2, 1)
 			dot.Size = Vector3.new(0.1, size, size)
 			dot.CFrame = CFrame.new(x, ground, z) * ModelKit.UPRIGHT

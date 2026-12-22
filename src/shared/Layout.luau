@@ -1,19 +1,38 @@
--- Plan de la carte, partagé par la simulation, le décor et le client : le champ est centré sur l'origine, l'atelier au sud.
+-- Plan du terrain vague, partagé par la simulation, le décor et le client : la page de carnet est centrée sur l'origine,
+-- l'atelier au sud, la rivière et son pont au nord, derrière la spirale.
 local Layout = {
 	GROUND_Y = 0,
-	-- Dessus de la feuille du champ
-	FIELD_Y = 0.4,
-	SPAWN = { x = 0, z = 34 },
+	-- Demi-dimensions de la page, et hauteur de son dessus
+	PAGE = { halfX = 70, halfZ = 54 },
+	PAGE_Y = 0.4,
+	-- Côté d'un motif du papier, en studs : 16 lignes de cahier par motif
+	PAGE_TILE = 48,
+	-- Place du grand dessin sur la page
+	BIG = { x = 0, z = -20 },
+	SPAWN = { x = 0, z = 46 },
 
-	WORKSHOP = { x = 0, z = 88, radius = 30 },
-	POUR = { x = 0, z = 87, radius = 8 },
-	VAT = { x = 0, z = 106 },
-	BOOKMARK = { x = 21, z = 74, radius = 4 },
+	WORKSHOP = { x = 0, z = 96, radius = 30 },
+	POUR = { x = 0, z = 95, radius = 8 },
+	VAT = { x = 0, z = 114 },
+	BOOKMARK = { x = 21, z = 82, radius = 4 },
 	STANDS = {
-		pot = { x = -21, z = 77 },
-		brush = { x = -21, z = 95 },
-		notch = { x = -12.5, z = 107 },
-		scribble = { x = 21, z = 95 },
+		pot = { x = -21, z = 85 },
+		brush = { x = -21, z = 103 },
+		notch = { x = -12.5, z = 115 },
+		scribble = { x = 21, z = 103 },
+	},
+
+	-- Rivière d'est en ouest ; seul le pont la franchit
+	RIVER = { z = -96, halfWidth = 7 },
+	EDGE = { minX = -150, maxX = 150, minZ = -172, maxZ = 146 },
+
+	-- Décor à colorier : `radius` est la distance à laquelle le pinceau le touche, `turn` son orientation en degrés
+	SCENERY = {
+		{ id = "ramp1", kind = "ramp", x = 48, z = -74, radius = 10, turn = 0, scale = 1 },
+		{ id = "ramp2", kind = "ramp", x = 98, z = -18, radius = 11, turn = -60, scale = 1.1 },
+		{ id = "ramp3", kind = "ramp", x = -100, z = 10, radius = 13, turn = 65, scale = 1.35 },
+		{ id = "bus", kind = "bus", x = -54, z = -74, radius = 12, turn = 14, scale = 1 },
+		{ id = "bridge", kind = "bridge", x = 8, z = -96, radius = 12, turn = 0, scale = 1 },
 	},
 }
 
@@ -23,11 +42,41 @@ function Layout.inside(zone: { x: number, z: number, radius: number }, x: number
 	return dx * dx + dz * dz <= zone.radius * zone.radius
 end
 
+-- Cette méthode permet de savoir si un point est sur la page, à une marge près, lorsque le joueur ou sa pointe bouge.
+function Layout.onPage(x: number, z: number, margin: number?): boolean
+	local extra = margin or 0
+	return math.abs(x) <= Layout.PAGE.halfX + extra and math.abs(z) <= Layout.PAGE.halfZ + extra
+end
+
+-- Cette méthode permet de connaître la hauteur du sol sous un point lorsqu'on y pose une ombre ou un gribouillis.
+function Layout.groundAt(x: number, z: number): number
+	return if Layout.onPage(x, z, 0) then Layout.PAGE_Y else Layout.GROUND_Y + 0.1
+end
+
+-- Cette méthode permet de trouver l'élément de décor que touche un pinceau dont la pointe est en (x, z) ; renvoie son numéro.
+function Layout.sceneryAt(x: number, z: number, reach: number): number?
+	local best, bestDistance = nil, reach
+	for index, spot in Layout.SCENERY do
+		local distance = math.sqrt((x - spot.x) ^ 2 + (z - spot.z) ^ 2) - spot.radius
+		if distance <= bestDistance then
+			best, bestDistance = index, distance
+		end
+	end
+	return best
+end
+
 -- Cette méthode permet de placer le n-ième gribouillis autour de son joueur lorsqu'il le suit,
 -- au même endroit pour la simulation et pour l'affichage.
 function Layout.followOffset(index: number): (number, number)
-	local angle = math.rad(90 + (index - 1) * 120)
-	return math.cos(angle) * 5.5, math.sin(angle) * 5.5
+	local angle = math.rad(45 + (index - 1) * 90)
+	return math.cos(angle) * 6.5, math.sin(angle) * 6.5
+end
+
+-- Cette méthode permet de placer le n-ième gribouillis au bord d'un dessin lorsqu'il le peint : la troupe l'entoure
+-- au lieu de s'empiler.
+function Layout.workOffset(index: number, radius: number): (number, number)
+	local angle = math.rad(20 + (index - 1) * 105)
+	return math.cos(angle) * radius * 0.75, math.sin(angle) * radius * 0.75
 end
 
 return table.freeze(Layout)

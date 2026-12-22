@@ -1,19 +1,21 @@
--- Joueur simulé : trace des lacets sur le champ, ramasse les bulles proches, achète le moins cher. Il rentre pots pleins,
--- ou après 1 min 30 de peinture dès que son encre suffit au prochain achat (l'encart de l'interface le lui dit).
+-- Joueur simulé : va de dessin en dessin, en commence un, le laisse à sa troupe dès qu'elle peut le finir, puis passe au
+-- suivant ; un tiers du temps il avance le grand dessin. Il rentre pots pleins, ou après 1 min 30 de peinture dès que son
+-- encre suffit au prochain achat (l'encart de l'interface le lui dit), et achète le moins cher.
 -- Sert aux tests de rythme et à `lune run tools/pace.luau`. Il joue sans temps mort : un débutant est plus lent.
 local Bot = {}
 
 local WALK_SPEED = 20
 
 -- Cette méthode permet de jouer `minutes` minutes et de renvoyer les mesures de la partie ;
--- options : `idle` (reste immobile sans peindre), `seed`, `chaseBubbles`, `hesitation` (secondes perdues par trajet et
--- achat), `maxed` (tout l'équipement dès le départ, pots vidés sur place : compare des gains sans les trajets),
--- `drain` (pots vidés sur place seulement).
+-- options : `idle` (reste immobile sans peindre), `seed`, `hesitation` (secondes perdues par trajet et achat), `maxed`
+-- (tout l'équipement dès le départ, pots vidés sur place : compare des gains sans les trajets), `drain` (pots vidés sur
+-- place seulement), `finisher` (finit tout lui-même, sans jamais compter sur sa troupe).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
 	local Layout = loader:require("src/shared/Layout")
 	local Upgrades = loader:require("src/shared/Upgrades")
+	local Page = loader:require("src/server/Page")
 	local Wallet = loader:require("src/server/Wallet")
 	local Sim = loader:require("src/server/Sim")
 
@@ -30,19 +32,17 @@ function Bot.play(loader, minutes: number, options)
 	if options.maxed then
 		wallet.PotTier, wallet.BrushTier, wallet.Scribbles = #Balance.pots, #Balance.brushes, #Balance.scribbles
 		sim:syncTroop(player)
-		player.field:setCoats(Balance.brushes[wallet.BrushTier].coats)
 	end
 	local dt, nextStroke, waitUntil = 1 / 30, 0, options.hesitation or 0
-	local mode, lane, lanes = "paint", 1, { -36, -27, -18, -9, 0, 9, 18, 27, 36 }
-	local goalX, goalZ, heading = player.x, player.z, -1
+	local mode, heading, target, leaveAt, choices = "paint", -1, nil, 0, 0
 	local paintingSince = 0
 	-- Cette méthode permet de lire un palier du joueur simulé lorsqu'il consulte le catalogue.
 	local function tierOf(name: string): number
 		return wallet[Upgrades.FIELDS[name]]
 	end
-	local log = { purchases = {}, returns = 0, earned = 0 }
+	local log = { purchases = {}, returns = 0, waits = 0 }
 
-	-- Cette méthode permet d'avancer le joueur simulé vers un point ; renvoie vrai à l'arrivée.
+	-- Cette méthode permet d'avancer le joueur simulé vers un point ; renvoie vrai à l'arrivée, et sa direction.
 	local function walk(x: number, z: number): (boolean, number, number)
 		local dx, dz = x - player.x, z - player.z
 		local length = math.sqrt(dx * dx + dz * dz)
@@ -56,39 +56,62 @@ function Bot.play(loader, minutes: number, options)
 		return false, dx / length, dz / length
 	end
 
+	-- Cette méthode permet de choisir le dessin suivant : le plus proche que personne n'a commencé, sinon le plus proche ;
+	-- une fois sur trois, une zone du grand dessin.
+	local function choose()
+		choices += 1
+		local wantsBig = choices % 3 == 0
+		local best, bestScore = nil, math.huge
+		for _, item in player.page.items do
+			if Page.isAlive(item) then
+				local score = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2)
+				if Page.isFresh(item, sim.now) then
+					score += 40
+				end
+				if wantsBig and not item.zone then
+					score += 1000
+				end
+				if score < bestScore then
+					best, bestScore = item, score
+				end
+			end
+		end
+		return best
+	end
+
 	for _ = 1, minutes * 60 / dt do
 		if options.idle then
-			player.x, player.z = 0, 0
+			player.x, player.z = 0, 6
 		elseif sim.now < waitUntil then
 			-- hésitation simulée : le joueur regarde sans rien faire
 		elseif mode == "paint" then
-			local tx, tz = goalX, goalZ
-			if options.chaseBubbles ~= false then
-				for _, bubble in player.bubbles do
-					if (bubble.x - player.x) ^ 2 + (bubble.z - player.z) ^ 2 < 25 ^ 2 then
-						tx, tz = bubble.x, bubble.z
-					end
-				end
+			-- Sa part faite, il laisse la troupe finir : assez pour qu'elle y arrive avant que la peinture sèche
+			local share = if options.finisher then 1 else math.max(0.3, 0.8 - 0.15 * #player.scribbles)
+			if target and (not Page.isAlive(target) or target.painted >= leaveAt) then
+				target = nil
 			end
-			local arrived, dirX, dirZ = walk(tx, tz)
-			if arrived and tx == goalX and tz == goalZ then
-				if math.abs(player.z) > 30 and player.z * heading > 0 then
-					lane = lane % #lanes + 1
-					heading = -heading
-					goalX, goalZ = lanes[lane], player.z
-				else
-					goalX, goalZ = player.x, 36 * heading
+			if not target then
+				target = choose()
+				leaveAt = if target then target.painted + (target.work - target.painted) * share else 0
+			end
+			local dirX, dirZ = 0, heading
+			if target then
+				local arrived
+				arrived, dirX, dirZ = walk(target.x, target.z + Balance.stroke.offset)
+				if arrived then
+					dirX, dirZ = 0, -1
 				end
 			end
 			if sim.now >= nextStroke then
 				nextStroke = sim.now + Upgrades.strokeInterval(wallet.BrushNotch)
-				sim:stroke(1, player.x, player.z, dirX, if dirX == 0 and dirZ == 0 then heading else dirZ)
+				sim:stroke(1, player.x, player.z, dirX, dirZ)
 			end
 			local _, wanted = Upgrades.cheapest(tierOf)
 			local worth = wallet.Coins + wallet.Ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 			local enough = wanted and worth >= wanted.price and sim.now - paintingSince > 90
 			if wallet.Ink >= Wallet.capacity(wallet) or enough then
 				mode = "return"
+				target = nil
 				waitUntil = sim.now + (options.hesitation or 0)
 			end
 		elseif mode == "return" then
@@ -110,8 +133,6 @@ function Bot.play(loader, minutes: number, options)
 				end
 			elseif walk(Layout.BOOKMARK.x, Layout.BOOKMARK.z) then
 				player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
-				lane, heading = 5, -1
-				goalX, goalZ = player.x, player.z
 				mode = "paint"
 				paintingSince = sim.now
 			end
@@ -121,13 +142,14 @@ function Bot.play(loader, minutes: number, options)
 		end
 		sim:step(dt)
 		sim:drainEvents()
-		player.field:drainChanges()
+		player.page:drainChanges()
 	end
 
 	local ink = player.stats.ink
+	log.player = player
 	log.stats = player.stats
-	log.total = ink.brush + ink.scribble + ink.splash
-	log.troopShare = (ink.scribble + ink.splash) / math.max(log.total, 1)
+	log.total = ink.brush + ink.scribble + ink.rain
+	log.troopShare = (ink.scribble + ink.rain) / math.max(log.total, 1)
 	return log
 end
 

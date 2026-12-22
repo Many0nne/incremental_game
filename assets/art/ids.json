@@ -1,0 +1,174 @@
+{
+	"gribouillis/blot_repos": {
+		"id": "96095779278953",
+		"empreinte": "c3de551c8817"
+	},
+	"gribouillis/blot_peinture": {
+		"id": "78043997021779",
+		"empreinte": "a2a8f6972484"
+	},
+	"gribouillis/zippy_repos": {
+		"id": "89408739715986",
+		"empreinte": "8eb19a5d3b76"
+	},
+	"gribouillis/zippy_peinture": {
+		"id": "82034189329161",
+		"empreinte": "c938b76eee71"
+	},
+	"gribouillis/grumpf_repos": {
+		"id": "108352267125456",
+		"empreinte": "63ec0d0e582a"
+	},
+	"gribouillis/grumpf_peinture": {
+		"id": "116801980265165",
+		"empreinte": "cb6708ccc47f"
+	},
+	"gribouillis/plume_repos": {
+		"id": "115373372381990",
+		"empreinte": "4f539167cbf7"
+	},
+	"gribouillis/plume_peinture": {
+		"id": "109086518550484",
+		"empreinte": "0ed385b5aac7"
+	},
+	"page/crane_trait": {
+		"id": "83947460738161",
+		"empreinte": "6408a3f2a35e"
+	},
+	"page/crane_rempli": {
+		"id": "129855333540562",
+		"empreinte": "ccfe4eb0dcd8"
+	},
+	"page/bombe_trait": {
+		"id": "71620442476983",
+		"empreinte": "5fde0fb8828a"
+	},
+	"page/bombe_rempli": {
+		"id": "122974658006304",
+		"empreinte": "e489bb064397"
+	},
+	"page/oeil_trait": {
+		"id": "121276422401652",
+		"empreinte": "dfe87802bc17"
+	},
+	"page/oeil_rempli": {
+		"id": "107464179496535",
+		"empreinte": "53a2fb0fdf0c"
+	},
+	"page/skate_trait": {
+		"id": "92677015636038",
+		"empreinte": "13624d32adeb"
+	},
+	"page/skate_rempli": {
+		"id": "112601843652959",
+		"empreinte": "8f27e44fdc3f"
+	},
+	"page/boombox_trait": {
+		"id": "93111332332332",
+		"empreinte": "d7a403ba8a6d"
+	},
+	"page/boombox_rempli": {
+		"id": "91512585615022",
+		"empreinte": "23ae3492edb4"
+	},
+	"page/rat_trait": {
+		"id": "75400736210287",
+		"empreinte": "beea0e3856fb"
+	},
+	"page/rat_rempli": {
+		"id": "78581583035892",
+		"empreinte": "78402b71fa03"
+	},
+	"page/requin_trait": {
+		"id": "116602296279303",
+		"empreinte": "7067c43b54fb"
+	},
+	"page/requin_rempli": {
+		"id": "77476970437585",
+		"empreinte": "46ec773abbfc"
+	},
+	"page/truck_trait": {
+		"id": "134925802733326",
+		"empreinte": "22f069718999"
+	},
+	"page/truck_rempli": {
+		"id": "93577417898640",
+		"empreinte": "a1dbdab96c29"
+	},
+	"dragon/dragon_trait": {
+		"id": "101445590503008",
+		"empreinte": "86a75ba52b16"
+	},
+	"dragon/dragon_rempli": {
+		"id": "72380980591089",
+		"empreinte": "7a8c6b772828"
+	},
+	"dragon/dragon_zone_01": {
+		"id": "105662938677209",
+		"empreinte": "1c9597cf1ac4"
+	},
+	"dragon/dragon_zone_02": {
+		"id": "129799996629433",
+		"empreinte": "c58986aba496"
+	},
+	"dragon/dragon_zone_03": {
+		"id": "87729559384714",
+		"empreinte": "cd09b1f9a126"
+	},
+	"dragon/dragon_zone_04": {
+		"id": "130874624626656",
+		"empreinte": "5cecff787e6f"
+	},
+	"dragon/dragon_zone_05": {
+		"id": "84725806643726",
+		"empreinte": "cb097ec8d771"
+	},
+	"dragon/dragon_zone_06": {
+		"id": "117555984932566",
+		"empreinte": "aa83bc2a4dcd"
+	},
+	"dragon/dragon_zone_07": {
+		"id": "80457500160597",
+		"empreinte": "371403862935"
+	},
+	"dragon/dragon_zone_08": {
+		"id": "75000643592548",
+		"empreinte": "529ff742b695"
+	},
+	"dragon/dragon_zone_09": {
+		"id": "132066725596229",
+		"empreinte": "678c08e94eb3"
+	},
+	"dragon/dragon_zone_10": {
+		"id": "86432201969570",
+		"empreinte": "55e32966ed79"
+	},
+	"decor/rampe_trait": {
+		"id": "105291852805273",
+		"empreinte": "2200f6542afb"
+	},
+	"decor/rampe_rempli": {
+		"id": "75144165394525",
+		"empreinte": "04eb998a3750"
+	},
+	"decor/bus_trait": {
+		"id": "135236744360144",
+		"empreinte": "9b8ee7fcdf38"
+	},
+	"decor/bus_rempli": {
+		"id": "74799588382501",
+		"empreinte": "7d1a7a90e988"
+	},
+	"decor/pont_trait": {
+		"id": "86692310251514",
+		"empreinte": "bdca55a99528"
+	},
+	"decor/pont_rempli": {
+		"id": "88765897678109",
+		"empreinte": "9eeecae1cfde"
+	},
+	"page/carnet_fond_lignes": {
+		"id": "134802016834676",
+		"empreinte": "a11cbc0564cb"
+	}
+}
