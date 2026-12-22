@@ -1,0 +1,25 @@
+# Références locales (captures de jeux tiers : jamais versionnées, dépôt public)
+/references/
+# Worktrees de travail en parallèle (scripts/game-worktree.ps1)
+/worktrees/
+
+# Fichier de place généré par rojo build
+/Game.rbxlx
+
+# Fichiers de verrou de Roblox Studio
+/*.rbxlx.lock
+/*.rbxl.lock
+
+sourcemap.json
+
+# Définitions de types Roblox pour luau-lsp (téléchargées par tools/check.sh)
+tools/globalTypes*.d.luau
+
+# Sauvegardes automatiques de Blender
+*.blend1
+
+# Cache Python
+__pycache__/
+
+# Réglages Claude propres au poste
+.claude/settings.local.json
