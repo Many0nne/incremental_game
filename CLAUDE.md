@@ -1,9 +1,9 @@
-# Jeu incrémental (nom et thème à choisir)
+# Gribouillis (titre de travail)
 
 ## Overview
 
-Jeu Roblox incrémental / de collection, synchronisé par Rojo depuis l'arborescence `src/`. Thème et nom pas encore
-choisis : le préfixe neutre `game` nomme les scripts et la place. **Dépôt public** : ne jamais versionner de secret ni
+Jeu Roblox incrémental / de collection (monde dessiné à recolorier, voir `docs/design/gribouillis.md`), synchronisé par
+Rojo depuis `src/`. Le préfixe neutre `game` nomme les scripts et la place. **Dépôt public** : ne jamais versionner de secret ni
 de capture d'un jeu tiers (`references/` est ignoré).
 
 Documentation : `docs/research/` (recherches) et `docs/design/` (décisions de conception). Lire le document du sujet
