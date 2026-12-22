@@ -1,0 +1,48 @@
+return function(T, Loader)
+	local Objective = Loader.new():require("src/shared/Objective")
+
+	-- Cette méthode permet de partir d'un joueur en plein champ et de ne changer que ce que le test regarde.
+	local function pick(changes)
+		local state = {
+			ink = 10,
+			capacity = 180,
+			coins = 0,
+			nextPrice = 150,
+			nextName = "Big Jar",
+			nextKind = "pot",
+			hasBought = false,
+			inWorkshop = false,
+			inPour = false,
+			pops = 50,
+			doubles = 50,
+			bubbles = 0,
+			bubblesTaken = 5,
+		}
+		for key, value in changes do
+			state[key] = value
+		end
+		return Objective.pick(state)
+	end
+
+	T.describe("Objective.pick", function()
+		T.it("pots pleins : envoie à la cuve", function()
+			local _, goal = pick({ ink = 180 })
+			T.expectEqual(goal, "pour")
+		end)
+
+		T.it("assez de pièces à l'atelier : envoie au bon présentoir", function()
+			local text, goal = pick({ coins = 150, inWorkshop = true, ink = 0 })
+			T.expectEqual(goal, "pot")
+			T.expect(string.find(text, "Big Jar", 1, true) ~= nil, text)
+		end)
+
+		T.it("se tait une fois les gestes appris", function()
+			T.expectEqual(pick({}), "")
+		end)
+
+		T.it("ne propose plus d'achat quand tout est possédé", function()
+			local _, goal = pick({ coins = 1e6, inWorkshop = true, ink = 0, nextPrice = false })
+			T.expectEqual(goal, nil)
+		end)
+	end)
+end
