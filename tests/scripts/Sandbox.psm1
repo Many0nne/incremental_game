@@ -114,6 +114,8 @@ function Set-FakeGh($Sb, [hashtable]$Prs = @{}, [switch]$Fail) {
 function Use-SandboxEnv($Sb, [string]$Session, [scriptblock]$Action) {
   $vars = @{
     PATH = "$($Sb.Bin);$env:PATH"; GAME_FAKE_T3 = $Sb.T3File; GAME_FAKE_GH = $Sb.GhFile
+    # Registre du plugin Rojo du bac a sable, sans serveur : ni le vrai registre ni la vraie fenetre Studio.
+    ROJO_AUTOCONNECT_DIR = Join-Path $Sb.Root 'autoconnect'
     # Transcripts des sessions Claude : ceux du bac a sable (Set-SbTranscript), jamais ceux du poste.
     CLAUDE_CONFIG_DIR = Join-Path $Sb.Root 'claude'
     CLAUDE_CODE_SESSION_ID = $(if ($Session) { $Session } else { $null }); GH_CONFIG_DIR = $null

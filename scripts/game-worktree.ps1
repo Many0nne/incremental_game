@@ -14,7 +14,9 @@
   Le worktree recoit un .claude\settings.local.json (exclu de git) qui autorise sa session Claude a ecrire dans
   worktrees\.briefs (compte rendu du brief /delegate) et dans %TEMP%, malgre blockWritesOutsideWorkingDirectories.
 
-  Studio ne suit qu'un serveur Rojo par fenetre : connexion a la main (mode Edit, plugin Rojo, port, Connect).
+  Studio ne suit qu'un serveur Rojo par fenetre. Avec le plugin Rojo a connexion automatique installe sur le poste (depot
+  CSGO_surf_combat, tools\rojo-plugin), -AcquireStudio connecte la place du jeu au worktree et la liberation la renvoie
+  sur 35100 (deconnectee si le checkout principal ne sert pas) ; sinon connexion a la main (mode Edit, port, Connect).
 
   Registre de nettoyage (worktrees\.owners.json, lu par game-worktree-cleanup.ps1) : la session Claude qui lance le
   script est inscrite comme utilisatrice du worktree. Quand ses threads T3 ne sont plus actifs, Rojo est arrete ;
@@ -281,12 +283,100 @@ function Invoke-StudioLocked([scriptblock]$Action) {
   try { & $Action } finally { $m.ReleaseMutex() }
 }
 
-# Cette methode permet de liberer le verrou Studio lorsqu'il est tenu par la branche courante (fin de verification, -Stop, -Remove).
+$studioTarget = Join-Path $runDir 'studio.target'
+$studioStateFile = Join-Path $runDir 'studio.status'
+# Serveur de commande du plugin, commun aux projets du poste : il ne donne a chaque place que la cible du projet qui l'a
+# declaree. Installe par CSGO_surf_combat (tools\rojo-plugin). ROJO_AUTOCONNECT_DIR : autre dossier (tests).
+$controlDir = if ($env:ROJO_AUTOCONNECT_DIR) { $env:ROJO_AUTOCONNECT_DIR } else { Join-Path $env:LOCALAPPDATA 'RojoAutoconnect' }
+$controlUrl = 'http://127.0.0.1:34870/health'
+# Place « jeu incrementiel » : aucune autre place ne suit les cibles de ce script.
+$placeId = '131145369943400'
+
+# Cette methode permet d'inscrire le jeu dans le registre du serveur de commande lorsqu'une cible est publiee, par
+# fichier temporaire puis remplacement, pour que le serveur ne lise jamais une inscription a moitie ecrite.
+function Register-AutoconnectProject {
+  $projects = Join-Path $controlDir 'projects'
+  New-Item -ItemType Directory -Force $projects | Out-Null
+  $entry = [pscustomobject]@{ name = 'gribouillis'; placeIds = @($placeId); mainPort = $basePort; target = $studioTarget; status = $studioStateFile }
+  $file = Join-Path $projects 'gribouillis.json'
+  [IO.File]::WriteAllText("$file.tmp", ($entry | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
+  for ($i = 0; $i -lt 10; $i++) {
+    try { Move-Item -Force "$file.tmp" $file; return } catch { Start-Sleep -Milliseconds 100 }
+  }
+  Write-Warning "Inscription $file non mise a jour (fichier occupe)."
+}
+
+# Cette methode permet de savoir si le serveur de commande repond dans une version compatible (rojo-control 3 ou plus).
+function Test-RojoControl {
+  try { $health = (Invoke-WebRequest $controlUrl -TimeoutSec 3).Content } catch { return $false }
+  return ("$health" -match '^rojo-control (\d+)$' -and [int]$Matches[1] -ge 3)
+}
+
+# Cette methode permet de demarrer la copie commune du serveur de commande lorsqu'il ne repond pas (poste redemarre),
+# sans jamais arreter un processus existant ; renvoie $false si la connexion automatique est indisponible.
+function Start-RojoControl {
+  $server = Join-Path $controlDir 'control-server.luau'
+  if (-not (Test-Path $server)) { return $false }
+  # Mutex commun a tous les projets : un seul d'entre eux demarre le serveur.
+  $m = New-Object System.Threading.Mutex($false, 'Local\rojo-autoconnect-control')
+  $owned = $false
+  try {
+    try { $owned = $m.WaitOne(60000) } catch [System.Threading.AbandonedMutexException] { $owned = $true }
+    if (-not $owned) { return $false }
+    if (Test-RojoControl) { return $true }
+    $lune = (Get-Command lune -ErrorAction SilentlyContinue).Source
+    if (-not $lune -or (Test-PortBusy 34870)) { return $false }
+    # Chemins entre apostrophes dans -Command : une apostrophe du chemin y est doublee.
+    $q = { param($s) "'" + ($s -replace "'", "''") + "'" }
+    $command = "& $(& $q $lune) run $(& $q $server) $(& $q $controlDir) *>$(& $q (Join-Path $controlDir 'control.log'))"
+    # Dossier de travail = checkout principal (rokit.toml pour lune), pas un worktree que le serveur bloquerait.
+    $proc = Start-Process -FilePath (Get-Command pwsh).Source -WorkingDirectory $root -WindowStyle Hidden -PassThru `
+      -ArgumentList '-NoProfile', '-NonInteractive', '-Command', $command
+    Set-Content -Path (Join-Path $controlDir 'control.pid') -Value $proc.Id
+    for ($i = 0; $i -lt 40; $i++) {
+      if (Test-RojoControl) { return $true }
+      Start-Sleep -Milliseconds 500
+    }
+    return $false
+  } finally {
+    if ($owned) { $m.ReleaseMutex() }
+    $m.Dispose()
+  }
+}
+
+# Cette methode permet de publier le port Rojo que la place doit suivre lorsque le verrou change de main ('' = deconnecter).
+# Renvoie la revision publiee, ou $null si la connexion automatique est indisponible.
+function Set-StudioTarget([string]$Port) {
+  New-Item -ItemType Directory -Force $runDir | Out-Null
+  $rev = [string](Get-Date).Ticks
+  [pscustomobject]@{ port = $Port; rev = $rev } | ConvertTo-Json -Compress | Set-Content $studioTarget
+  # Sans serveur de commande installe sur le poste, rien a inscrire : connexion a la main.
+  if (-not (Test-Path (Join-Path $controlDir 'control-server.luau'))) { return $null }
+  Register-AutoconnectProject
+  if (Start-RojoControl) { return $rev }
+  return $null
+}
+
+# Cette methode permet d'attendre que le plugin signale sa connexion a cette cible lorsque Studio vient d'etre reserve ;
+# renvoie $false apres le delai (plugin absent, Studio ferme ou en Play).
+function Wait-StudioConnected([string]$Rev, [int]$Port, [int]$Seconds = 15) {
+  for ($i = 0; $i -lt $Seconds; $i++) {
+    $s = try { Get-Content $studioStateFile -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null }
+    if ($s -and $s.rev -eq $Rev -and $s.state -eq 'connected' -and $s.port -eq "$Port") { return $true }
+    Start-Sleep -Seconds 1
+  }
+  return $false
+}
+
+# Cette methode permet de liberer le verrou Studio lorsqu'il est tenu par la branche courante (fin de verification, -Stop,
+# -Remove) ; la place est alors renvoyee sur le checkout principal s'il sert, sinon deconnectee.
 function Release-StudioLock {
   Invoke-StudioLocked {
     $lock = Get-StudioLock
     if ($lock -and $lock.branch -eq $Branch) {
       Remove-Item -Force $studioLock
+      $mainUp = (Get-UrlCode "http://localhost:$basePort/api/rojo") -eq 200
+      [void](Set-StudioTarget $(if ($mainUp) { "$basePort" } else { '' }))
       return $true
     }
     return $false
@@ -334,7 +424,8 @@ if ($AcquireStudio) {
       $threads = @(@(if ($same) { $lock.threads }) + @($holderThread) | Where-Object { $_ } | Select-Object -Unique)
       [pscustomobject]@{ branch = $Branch; port = $currentPort; since = $since; sessions = $sessions; threads = $threads } |
         ConvertTo-Json | Set-Content $studioLock
-      return @{ ok = $true; taken = $taken }
+      $rev = Set-StudioTarget "$currentPort"
+      return @{ ok = $true; taken = $taken; rev = $rev }
     }
     if ($result.ok) { break }
     if ((Get-Date) -ge $deadline) {
@@ -346,9 +437,11 @@ if ($AcquireStudio) {
   }
   if ($result.taken) { Write-Host "Note : $($result.taken)." }
   Write-Host "Studio reserve pour '$Branch' (port $currentPort). Liberer des la verification finie : -ReleaseStudio."
-  $conn = Get-StudioConnectedPorts
-  if ($conn -contains $currentPort) { Write-Host "Studio deja connecte au port $currentPort." }
-  else {
+  if ($result.rev -and (Wait-StudioConnected $result.rev $currentPort)) {
+    Write-Host "Studio connecte au port $currentPort (connexion automatique)."
+  } else {
+    $conn = Get-StudioConnectedPorts
+    Write-Host "Studio ne s'est pas connecte seul (plugin absent, place fermee ou en Play)."
     $from = if ($conn) { "Disconnect dans le plugin Rojo (connecte au port $($conn -join ', ')), puis " } else { '' }
     Write-Host "Connexion (mode Edit, pas en Play) : $($from)plugin Rojo > port $currentPort > Connect."
   }
@@ -450,5 +543,5 @@ function Format-State($Code) { if ($NoUp) { '' } elseif ($Code -eq 200) { '  [OK
 Write-Host "  rojo : http://localhost:$port$(Format-State $rojoCode)"
 if ($NoUp) { Write-Host "Rojo non demarre (-NoUp) : relancer sans -NoUp pour le demarrer."; return }
 Write-Host "  journal : $logFile"
-Write-Host "  Studio : -AcquireStudio pour le reserver, puis plugin Rojo > port $port > Connect (mode Edit)."
+Write-Host "  Studio : -AcquireStudio le reserve et connecte la place du jeu (sinon plugin Rojo > port $port > Connect, mode Edit)."
 if ($rojoCode -ne 200) { throw "Rojo ne repond pas sur le port $port : voir $logFile." }

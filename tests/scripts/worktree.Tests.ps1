@@ -242,6 +242,12 @@ Describe 'game-worktree.ps1 : verrou Studio' {
     (Invoke-Wt $sb @('feature/7-studio-b', '-AcquireStudio')).Code | Should Be 0
   }
 
+  It 'publie le port de la branche comme cible de la place, sans serveur de commande installe' {
+    $target = Join-Path (Get-SbPaths $sb 'feature/7-studio-b').Run 'studio.target'
+    (Get-Content $target -Raw | ConvertFrom-Json).port | Should Be "$(Get-Content (Get-SbPaths $sb 'feature/7-studio-b').Port)"
+    Test-Path (Join-Path $sb.Root 'autoconnect\projects') | Should Be $false
+  }
+
   It '-ReleaseStudio d''une autre branche ne libere pas le verrou' {
     Invoke-Wt $sb @('feature/7-studio-a', '-ReleaseStudio') | Out-Null
     (Get-Content $a.Lock -Raw | ConvertFrom-Json).branch | Should Be 'feature/7-studio-b'
@@ -252,7 +258,15 @@ Describe 'game-worktree.ps1 : verrou Studio' {
     $b.Lock | Should Not Exist
   }
 
+  It 'la liberation deconnecte la place quand le checkout principal ne sert pas' {
+    $target = Join-Path (Get-SbPaths $sb 'feature/7-studio-b').Run 'studio.target'
+    $port = (Get-Content $target -Raw | ConvertFrom-Json).port
+    # Un vrai rojo du poste sur 35100 renverrait la cible dessus : les deux issues sont admises.
+    ($port -eq '' -or $port -eq '35100') | Should Be $true
+  }
+
   Remove-Sandbox $sb
+
 }
 
 Describe 'game-worktree-cleanup.ps1 : decisions' {

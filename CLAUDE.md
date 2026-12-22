@@ -32,8 +32,9 @@ les tâches. Si le code contredit une doc, corriger la doc.
    courant est inscrit comme propriétaire pour le nettoyage). Travailler uniquement dans ce worktree.
 2. Implémenter, puis `bash tools/check.sh` dans le worktree. Vérifier en jeu via le MCP Studio si le changement le demande,
    en réservant Studio d'abord (voir « Studio et Blender partagés ») et en le libérant dès la vérification finie.
-3. Besoin d'un avis de l'utilisateur (gameplay, rendu) : lui donner le port Rojo du worktree (`35100+N`), la procédure de
-   connexion Studio ci-dessous, et le scénario à suivre (étapes, ce qu'il faut observer). Attendre son retour.
+3. Besoin d'un avis de l'utilisateur (gameplay, rendu) : réserver Studio (la place se connecte seule au worktree) et lui
+   donner le scénario à suivre (étapes, ce qu'il faut observer). Ne lui demander aucun branchement, sauf si
+   `-AcquireStudio` annonce que la connexion automatique a échoué. Attendre son retour.
 4. Fonctionnement vérifié (et validé par l'utilisateur si l'étape 3 s'appliquait) : commit, push, `gh pr create --base main`
    avec `Closes #<n>` dans la description si une issue est liée.
 5. Merger soi-même, sans attendre d'ordre (règle propre à ce dépôt, elle remplace le « pas de merge sans ordre explicite »
@@ -108,10 +109,8 @@ Script idempotent, à relancer au début de chaque tâche (PowerShell, depuis la
 - Port, pid et journal du serveur d'un worktree : `worktrees/.run/<slug>.port|.pid|.log` (rien de versionné).
 - Le script écrit `.claude/settings.local.json` dans le worktree (exclu de git) : la session peut écrire dans
   `worktrees/.briefs` (compte rendu du brief) et `%TEMP%`. Les réglages déjà présents sont conservés.
-- Connecter Studio à un worktree (le plugin Rojo ne se connecte qu'en mode **Edit**) :
-  1. Studio en mode Edit (arrêter le playtest), Disconnect dans le plugin Rojo s'il est connecté ailleurs.
-  2. Plugin Rojo : saisir le port du worktree (affiché par le script), Connect.
-  3. Pour revenir au checkout principal : Disconnect, port `35100`, Connect.
+- Connexion de Studio : automatique (section « Connexion automatique »). Secours à la main, en mode **Edit** seulement :
+  Disconnect dans le plugin Rojo, saisir le port du worktree (ou `35100`), Connect.
 - Lancer `bash tools/check.sh`, `rojo build` et `lune run …` depuis le worktree concerné.
 - Nettoyage auto (registre `worktrees/.owners.json`) : `scripts/game-worktree-cleanup.ps1` arrête Rojo quand les threads
   T3 du worktree ne sont plus actifs (settled, archivés), et supprime le worktree quand la PR de la branche est mergée
@@ -140,13 +139,29 @@ par un verrou, `worktrees/.run/studio.lock`. Faire d'abord tout ce qui se passe 
 - Réserver avant toute action Studio (MCP, connexion du plugin, demande de test à l'utilisateur), libérer juste après.
   Code 2 : continuer le travail sans Studio et réessayer plus tard. Ne jamais déconnecter Studio d'un autre worktree sans
   le verrou.
-- La connexion du plugin Rojo se fait à la main (voir « Worktrees »).
+- `-AcquireStudio` connecte la place au worktree, la libération la renvoie sur `35100` (voir « Connexion automatique »).
 - Le verrou est repris d'office si son worktree est supprimé ou son Rojo arrêté, ou si ni les sessions qui le tiennent ni
   les threads inscrits de la branche ne sont plus actifs. Une session seule à le tenir peut le déplacer.
 - Une tâche qui attend l'avis de l'utilisateur garde le verrou jusqu'à son retour : regrouper ces demandes.
 - Blender : la session avec interface (MCP `blender`) est unique et sert une tâche à la fois. Les traitements par script
   passent par `blender -b --factory-startup`. Blender n'est pas dans le PATH : `blender` désigne
   `"/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"` (bash).
+
+## Connexion automatique
+
+Le plugin Rojo du poste est celui de `CSGO_surf_combat` (`tools/rojo-plugin/`, voir son README), commun à tous les projets :
+chaque fenêtre Studio ne suit que la cible du projet qui a déclaré sa place. Ne pas installer de second plugin Rojo (les
+deux se disputeraient la session).
+
+- `game-worktree.ps1` inscrit le jeu (`%LOCALAPPDATA%\RojoAutoconnect\projects\gribouillis.json`, place
+  `131145369943400`), écrit le port dans `worktrees/.run/studio.target` et démarre au besoin le serveur de commande
+  (`34870`, partagé : ne jamais l'arrêter). Le plugin répond dans `worktrees/.run/studio.status`.
+- À la libération, la place revient sur `35100` si le `rojo serve` du checkout principal répond, sinon elle est déconnectée.
+- Le plugin accepte le patch de connexion sans fenêtre : une instance ajoutée à la main sous un dossier synchronisé est
+  supprimée.
+- Une fois par poste : `tools\rojo-plugin\install.ps1` depuis `CSGO_surf_combat`, puis redémarrer Studio (déjà fait ici).
+  `rojo plugin install` remet le plugin officiel et coupe la connexion automatique.
+- Si `-AcquireStudio` annonce un échec : Studio en Play, place fermée, ou plugin officiel.
 
 ## Rojo Mapping
 
