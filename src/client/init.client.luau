@@ -1,6 +1,345 @@
--- Point d'entrée client.
+-- Point d'entrée client : branche les événements du serveur sur l'affichage et envoie les coups de pinceau.
+local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
-local GameConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GameConfig"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Art = require(Shared:WaitForChild("Art"))
+local Balance = require(Shared:WaitForChild("Balance"))
+local Drawings = require(Shared:WaitForChild("Drawings"))
+local Layout = require(Shared:WaitForChild("Layout"))
+local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Objective = require(Shared:WaitForChild("Objective"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
-print(`[{GameConfig.NAME}] client prêt`)
+local Audio = require(script:WaitForChild("Audio"))
+local DrawingView = require(script:WaitForChild("DrawingView"))
+local Effects = require(script:WaitForChild("Effects"))
+local GearView = require(script:WaitForChild("GearView"))
+local Hud = require(script:WaitForChild("Hud"))
+local PageView = require(script:WaitForChild("PageView"))
+local PaintInput = require(script:WaitForChild("PaintInput"))
+local PencilView = require(script:WaitForChild("PencilView"))
+local PuffView = require(script:WaitForChild("PuffView"))
+local SceneryView = require(script:WaitForChild("SceneryView"))
+local ShopView = require(script:WaitForChild("ShopView"))
+local Trail = require(script:WaitForChild("Trail"))
+local TroopView = require(script:WaitForChild("TroopView"))
+
+local player = Players.LocalPlayer
+local tierOf = Upgrades.reader(player)
+local WHITE = Color3.new(1, 1, 1)
+local WARNING = Color3.fromRGB(255, 120, 90)
+local VAT_TOP = Vector3.new(Layout.VAT.x, 8.2, Layout.VAT.z)
+-- Temps qu'un dessin fini passe debout avant d'éclater, et altitude où flottent la boombox et la bombe
+local STAND_SECONDS, SKY = 0.95, 17
+
+-- Ce que le joueur a déjà fait, pour ne lui montrer que la consigne suivante
+local progress = { strokes = 0, pops = 0, doubles = 0, hasBought = false, colored = 0 }
+local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
+
+-- Cette méthode permet de connaître la position du joueur lorsqu'un effet part de lui ou va vers lui.
+local function rootPosition(): Vector3?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return root and root.Position
+end
+
+-- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate.
+local function sendInk(at: Vector3, event, color: Color3, count: number)
+	if event.full then
+		Hud.shakeFull()
+		Effects.label(at, "FULL!", WARNING)
+		return
+	end
+	for _ = 1, count do
+		local spread = Vector3.new(math.random() * 4 - 2, math.random() * 3, math.random() * 4 - 2)
+		Effects.drop(at + spread, function()
+			return GearView.potTop(player)
+		end, if event.double then ModelKit.GOLD else color, 0.45 + math.random() * 0.3, 3 + math.random() * 3, 0.75)
+	end
+	-- Les dessins enchaînés montent la gamme
+	combo = if os.clock() - comboAt < 1.6 then math.min(combo + 1, 14) else 0
+	comboAt = os.clock()
+	if event.double then
+		Audio.play("double", 1 + combo * 0.04)
+		Effects.burst(at, { ModelKit.GOLD, color, WHITE }, 10, 6)
+		Effects.label(at, `x2  +{event.ink}`, ModelKit.GOLD, true)
+	else
+		Audio.play("pop", 1 + combo * 0.04)
+		Effects.burst(at, { color, WHITE }, 6, 5)
+		Effects.label(at, `+{event.ink}`, WHITE)
+	end
+end
+
+-- Cette méthode permet de montrer un dessin fini : il se lève en volume, puis éclate en encre. La boombox et la bombe
+-- donnent leur encre tout de suite et s'envolent le temps de leur effet.
+local function onPop(event)
+	local drawing = DrawingView.drawings[event.index]
+	if not drawing then
+		return
+	end
+	local at, color = DrawingView.position(event.index), DrawingView.color(event.index)
+	progress.pops += 1
+	progress.doubles += if event.double then 1 else 0
+	GearView.tint(player, color)
+	Hud.tint(color)
+	if drawing.zone then
+		sendInk(at + Vector3.new(0, 1, 0), event, color, 6)
+		return
+	end
+	local kind = Drawings.KINDS[drawing.kind]
+	local size = Drawings.CLASS_SIZE[kind.class] * 0.85
+	Audio.play("rise", 1.1 + math.random() * 0.15)
+	if kind.effect then
+		sendInk(at + Vector3.new(0, 2, 0), event, color, 6)
+		PuffView.rise(kind.fill, {
+			at = at,
+			width = size * 0.85,
+			height = size * 0.85,
+			hold = if kind.effect == "beat" then 5 else Balance.rain.seconds + 0.6,
+			flyTo = SKY,
+			onBurst = function(where)
+				Effects.burst(where, { color, WHITE }, 10, 6)
+			end,
+		})
+		return
+	end
+	PuffView.rise(kind.fill, {
+		at = at,
+		width = size,
+		height = size,
+		hold = STAND_SECONDS,
+		onBurst = function(where)
+			sendInk(where, event, color, if event.double then 9 else 6)
+		end,
+	})
+end
+
+-- Cette méthode permet de tourner la page à l'écran : le grand dessin se lève, bondit, puis la feuille s'en va.
+local function onTurn(event)
+	local settings = Balance.page
+	turningUntil = os.clock() + settings.riseSeconds + settings.turnSeconds
+	PageView.turn(settings.riseSeconds, settings.turnSeconds, DrawingView.visibleSheets, DrawingView.clear)
+	DrawingView.hideBig()
+	local center = Vector3.new(Layout.BIG.x, Layout.PAGE_Y, Layout.BIG.z)
+	PuffView.rise(Drawings.BIG_FILL, {
+		at = center,
+		width = Drawings.BIG_SIZE.x * 0.8,
+		height = Drawings.BIG_SIZE.z * 0.8,
+		hold = settings.riseSeconds + 0.25,
+		-- Il dort encore : il s'arrache de la page en bondissant, sans se mettre debout
+		noLegs = true,
+		onBurst = function(where)
+			Effects.burst(where, { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], WHITE }, 40, 24)
+			Effects.label(where, `PAGE {event.pages} DONE!  +{event.coins} coins`, ModelKit.GOLD, true)
+			Audio.play("page")
+		end,
+	})
+	Audio.play("cheer")
+	TroopView.cheer(player.UserId, settings.riseSeconds + settings.turnSeconds)
+end
+
+-- Cette méthode permet de fêter un achat, ou d'expliquer un refus, lorsque le serveur a répondu.
+local function onBuy(event)
+	local at = ShopView.position(event.kind)
+	if event.ok then
+		progress.hasBought = true
+		Audio.play("buy")
+		Effects.burst(at, { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], WHITE }, 30, 8)
+		Effects.label(at + Vector3.new(0, 3, 0), "NEW!", ModelKit.GOLD, true)
+		TroopView.cheer(player.UserId, 1.8)
+	else
+		Audio.play("deny")
+		Effects.label(at + Vector3.new(0, 3, 0), "Not enough coins", WARNING)
+	end
+end
+
+local HANDLERS = {
+	pop = onPop,
+	turn = onTurn,
+	scribble = TroopView.onEvent,
+	buy = onBuy,
+	beat = function(event)
+		local at = Vector3.new(event.x, Layout.PAGE_Y, event.z)
+		Audio.play("cheer")
+		Effects.ring(at, ModelKit.GOLD, 26)
+		Effects.label(at + Vector3.new(0, 5, 0), "BOOMBOX!", ModelKit.GOLD, true)
+		TroopView.cheer(player.UserId, 1.2)
+	end,
+	rain = function(event)
+		local at = Vector3.new(event.x, Layout.PAGE_Y, event.z)
+		Audio.play("splash")
+		Effects.label(at + Vector3.new(0, 5, 0), "PAINT RAIN!", ModelKit.PAINTS[2], true)
+		Effects.rain(at, SKY + 1, Balance.rain.radius, ModelKit.PAINTS, 0.8, event.seconds)
+	end,
+	scenery = function(event)
+		progress.colored += if event.result == "finish" then 1 else 0
+		SceneryView.onStroke(event, GearView.potTop(player))
+	end,
+	poured = function()
+		Audio.play("buy", 1.2)
+		Effects.burst(VAT_TOP, { ModelKit.GOLD, WHITE }, 18, 7)
+		TroopView.cheer(player.UserId, 1)
+	end,
+}
+
+-- Cette méthode permet de donner un coup de pinceau lorsque le bouton est actif et que la cadence le permet.
+local function paint(root: BasePart)
+	if not PaintInput.active or os.clock() < nextStroke then
+		return
+	end
+	nextStroke = os.clock() + Upgrades.strokeInterval(tierOf("notch"))
+	GearView.swing(player)
+	local position, look = root.Position, root.CFrame.LookVector
+	local reach = Balance.sceneryReach + Balance.stroke.offset
+	if Layout.onPage(position.X, position.Z, 5) or Layout.sceneryAt(position.X, position.Z, reach) then
+		progress.strokes += 1
+		Remotes.Stroke:FireServer(position.X, position.Z, look.X, look.Z)
+		Audio.play("stroke", 0.95 + math.random() * 0.15)
+	end
+end
+
+-- Cette méthode permet de faire couler l'encre des bocaux vers la cuve lorsque le joueur verse.
+local function pourDrops(root: BasePart)
+	if os.clock() < nextPourDrop then
+		return
+	end
+	nextPourDrop = os.clock() + 0.06
+	Effects.drop(GearView.potTop(player), function()
+		return VAT_TOP
+	end, ModelKit.PAINTS[math.random(1, 3)], 0.5, 5, 0.8)
+	Effects.drop(VAT_TOP, function()
+		return root.Position
+	end, ModelKit.GOLD, 0.55, 4, 0.55)
+	Audio.play("coin", 0.9 + math.random() * 0.3)
+end
+
+-- Cette méthode permet de résumer l'état du joueur lorsque la consigne et l'interface se rafraîchissent.
+local function describe(root: BasePart?)
+	local x, z = 0, 0
+	if root then
+		x, z = root.Position.X, root.Position.Z
+	end
+	local kind, item = Upgrades.cheapest(tierOf)
+	local ink, pages = player:GetAttribute("Ink") or 0, player:GetAttribute("PagesTurned") or 0
+	local colorable = SceneryView.affordable(ink, pages)
+	return {
+		ink = ink,
+		capacity = player:GetAttribute("Capacity") or 1,
+		coins = player:GetAttribute("Coins") or 0,
+		nextKind = kind,
+		nextName = item and item.name,
+		nextPrice = item and item.price,
+		hasBought = progress.hasBought,
+		inWorkshop = Layout.inside(Layout.WORKSHOP, x, z),
+		inPour = Layout.inside(Layout.POUR, x, z),
+		pops = progress.pops,
+		doubles = progress.doubles,
+		pages = pages,
+		zones = player:GetAttribute("ZonesDone") or 0,
+		turning = os.clock() < turningUntil,
+		colored = progress.colored,
+		canColor = colorable and Layout.SCENERY[colorable].id,
+		bridgeReady = SceneryView.isReady("bridge", pages),
+	}
+end
+
+-- Cette méthode permet de cadrer la page de haut lorsque le personnage apparaît : on voit son chemin, les dessins et la
+-- troupe. Le joueur garde ensuite la main sur la caméra.
+local function frameCamera(character: Model)
+	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
+	player.CameraMaxZoomDistance = 60
+	player.CameraMinZoomDistance = 27
+	task.wait(0.3)
+	local camera = workspace.CurrentCamera
+	local look = root.CFrame.LookVector
+	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(look.X, -0.68, look.Z))
+	task.wait(0.3)
+	player.CameraMinZoomDistance = 8
+end
+
+player.CharacterAdded:Connect(frameCamera)
+if player.Character then
+	task.spawn(frameCamera, player.Character)
+end
+
+Audio.start()
+PaintInput.start(Hud.start(function()
+	Remotes.Bookmark:FireServer()
+end))
+PencilView.start()
+SceneryView.start()
+-- En parallèle : la page n'attend ni l'atelier, ni les images
+task.spawn(ShopView.start)
+task.spawn(function()
+	-- Par des ImageLabel, pas par adresse : une adresse nue demande une version « texture » que Roblox ne prépare pas tout
+	-- de suite, et l'appel échoue sans rien charger
+	local labels = {}
+	for _, id in Art.all() do
+		local label = Instance.new("ImageLabel")
+		label.Image = id
+		table.insert(labels, label)
+	end
+	ContentProvider:PreloadAsync(labels)
+end)
+
+local sceneryKnown = false
+Remotes.Drawings.OnClientEvent:Connect(function(list)
+	DrawingView.apply(list, rootPosition())
+end)
+Remotes.Scenery.OnClientEvent:Connect(function(list)
+	SceneryView.apply(list, not sceneryKnown)
+	sceneryKnown = true
+end)
+Remotes.Events.OnClientEvent:Connect(function(events)
+	for _, event in events do
+		local handler = HANDLERS[event.type]
+		if handler then
+			handler(event)
+		end
+	end
+end)
+Players.PlayerRemoving:Connect(function(leaving)
+	TroopView.remove(leaving)
+	GearView.remove(leaving)
+end)
+Remotes.Ready:FireServer()
+
+local onBookmark = false
+RunService.RenderStepped:Connect(function(dt)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local state = describe(root)
+	local objective, goal = Objective.pick(state)
+	if root then
+		paint(root)
+		if state.inPour and state.ink > 0 then
+			pourDrops(root)
+		end
+		-- Marcher sur le marque-page suffit ; un seul envoi par passage
+		local standing = Layout.inside(Layout.BOOKMARK, root.Position.X, root.Position.Z)
+		if standing and not onBookmark then
+			Remotes.Bookmark:FireServer()
+		end
+		onBookmark = standing
+	end
+	DrawingView.step(dt)
+	PencilView.step(dt)
+	PuffView.step(dt)
+	PageView.step(dt)
+	SceneryView.step(dt)
+	TroopView.step(dt)
+	GearView.step(dt)
+	ShopView.step(dt)
+	Effects.step(dt)
+	Trail.step(dt, root and root.Position, goal)
+	Hud.step(dt, {
+		objective = objective,
+		inWorkshop = state.inWorkshop,
+		showHint = progress.strokes < 4,
+		painting = PaintInput.active,
+	})
+end)

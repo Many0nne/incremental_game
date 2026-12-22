@@ -1,0 +1,220 @@
+-- Effets ponctuels, tous puisés dans des réserves fixes : gouttes d'encre, nombres, éclaboussure, confettis.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ModelKit = require(Shared:WaitForChild("ModelKit"))
+
+local DROPS, LABELS = 140, 22
+
+local Effects = {}
+
+local folder = Instance.new("Folder")
+folder.Name = "Effects"
+folder.Parent = workspace
+
+local screen = Players.LocalPlayer:WaitForChild("PlayerGui")
+local random = Random.new()
+local drops, labels, rings, rains = {}, {}, {}, {}
+local dropCursor, labelCursor = 0, 0
+
+-- Cette méthode permet de créer une pièce d'effet inerte lorsqu'une réserve se remplit.
+local function effectPart(shape: Enum.PartType): Part
+	local part = Instance.new("Part")
+	part.Shape = shape
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Size = Vector3.new(0.4, 0.4, 0.4)
+	return part
+end
+
+for index = 1, DROPS do
+	local part = effectPart(Enum.PartType.Ball)
+	part.Name = "Drop"
+	drops[index] = { part = part, life = 0 }
+end
+
+for index = 1, LABELS do
+	local anchor = effectPart(Enum.PartType.Ball)
+	anchor.Name = "Label"
+	anchor.Transparency = 1
+	local gui = Instance.new("BillboardGui")
+	-- Taille en pixels : lisible de loin, et jamais géante près de la caméra. C'est le texte qui grandit, pas le cadre
+	gui.Adornee = anchor
+	gui.ResetOnSpawn = false
+	gui.LightInfluence = 0
+	gui.MaxDistance = 130
+	gui.Enabled = false
+	local text = Instance.new("TextLabel")
+	text.AnchorPoint = Vector2.new(0.5, 0.5)
+	text.Position = UDim2.fromScale(0.5, 0.5)
+	text.Size = UDim2.fromScale(0.5, 0.5)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.FredokaOne
+	text.TextScaled = true
+	text.Parent = gui
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 3
+	stroke.Color = ModelKit.INK
+	stroke.Parent = text
+	anchor.Parent = folder
+	gui.Parent = screen
+	labels[index] = { anchor = anchor, gui = gui, text = text, stroke = stroke, life = 0 }
+end
+
+-- Cette méthode permet de lancer une goutte en cloche lorsqu'un dessin éclate ou que l'encre se verse ;
+-- `target` est une fonction, car le dos du joueur bouge pendant le vol.
+function Effects.drop(
+	from: Vector3,
+	target: () -> Vector3,
+	color: Color3,
+	seconds: number,
+	height: number,
+	size: number
+)
+	dropCursor = dropCursor % DROPS + 1
+	local drop = drops[dropCursor]
+	drop.from, drop.target, drop.seconds, drop.height, drop.size = from, target, seconds, height, size
+	drop.life, drop.age = seconds, 0
+	drop.part.Color = color
+	drop.part.Size = Vector3.new(size, size, size)
+	drop.part.CFrame = CFrame.new(from)
+	drop.part.Parent = folder
+end
+
+-- Cette méthode permet de projeter des gouttes tout autour d'un point lorsqu'il faut un éclat franc.
+function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radius: number)
+	for _ = 1, count do
+		local angle, distance = random:NextNumber(0, math.pi * 2), random:NextNumber(0.4, 1) * radius
+		local landing = center + Vector3.new(math.cos(angle) * distance, 0.1, math.sin(angle) * distance)
+		Effects.drop(
+			center + Vector3.new(0, 0.6, 0),
+			function()
+				return landing
+			end,
+			colors[random:NextInteger(1, #colors)],
+			random:NextNumber(0.35, 0.65),
+			random:NextNumber(2.5, 5.5),
+			random:NextNumber(0.3, 0.7)
+		)
+	end
+end
+
+-- Cette méthode permet d'afficher un nombre ou un mot qui monte et disparaît ; `big` pour les gains doublés.
+function Effects.label(at: Vector3, message: string, color: Color3, big: boolean?)
+	labelCursor = labelCursor % LABELS + 1
+	local label = labels[labelCursor]
+	local height = math.max(workspace.CurrentCamera.ViewportSize.Y * 0.15, 64)
+	label.gui.Size = UDim2.fromOffset(height * 3.4, height)
+	label.life, label.age, label.big = if big then 1.05 else 0.75, 0, big == true
+	label.from = at + Vector3.new(random:NextNumber(-0.7, 0.7), 2, random:NextNumber(-0.7, 0.7))
+	label.text.Text = message
+	label.text.TextColor3 = color
+	label.anchor.CFrame = CFrame.new(label.from)
+	label.gui.Enabled = true
+end
+
+-- Cette méthode permet de faire grandir un anneau de couleur au sol lorsqu'un effet se déclenche.
+function Effects.ring(center: Vector3, color: Color3, radius: number)
+	local part = effectPart(Enum.PartType.Cylinder)
+	part.Name = "Ring"
+	part.Color = color
+	part.Material = Enum.Material.Neon
+	part.Parent = folder
+	table.insert(rings, { part = part, center = center, radius = radius, age = 0 })
+end
+
+-- Cette méthode permet de faire pleuvoir de la peinture sous une bombe : `center` au sol, `height` d'où tombent les gouttes.
+function Effects.rain(
+	center: Vector3,
+	height: number,
+	radius: number,
+	colors: { Color3 },
+	delay: number,
+	seconds: number
+)
+	table.insert(rains, {
+		center = center,
+		height = height,
+		radius = radius,
+		colors = colors,
+		age = -delay,
+		seconds = seconds,
+		nextAt = 0,
+	})
+end
+
+-- Cette méthode permet de lâcher les gouttes d'une pluie lorsque leur heure est venue ; renvoie faux quand elle est finie.
+local function stepRain(rain, dt: number): boolean
+	rain.age += dt
+	while rain.age >= rain.nextAt and rain.nextAt < rain.seconds do
+		rain.nextAt += 0.045
+		local angle = random:NextNumber(0, math.pi * 2)
+		local reach = math.sqrt(random:NextNumber()) * rain.radius
+		local landing = rain.center + Vector3.new(math.cos(angle) * reach, 0.2, math.sin(angle) * reach)
+		local from = rain.center
+			+ Vector3.new(math.cos(angle) * reach * 0.3, rain.height, math.sin(angle) * reach * 0.3)
+		Effects.drop(from, function()
+			return landing
+		end, rain.colors[random:NextInteger(1, #rain.colors)], 0.55, 0, random:NextNumber(0.6, 1))
+	end
+	return rain.age < rain.seconds
+end
+
+-- Cette méthode permet d'avancer tous les effets à chaque image.
+function Effects.step(dt: number)
+	for index = #rains, 1, -1 do
+		if not stepRain(rains[index], dt) then
+			table.remove(rains, index)
+		end
+	end
+	for _, drop in drops do
+		if drop.life > 0 then
+			drop.life -= dt
+			drop.age += dt
+			local t = math.min(drop.age / drop.seconds, 1)
+			local at = drop.from:Lerp(drop.target(), t * t) + Vector3.new(0, 4 * drop.height * t * (1 - t), 0)
+			drop.part.CFrame = CFrame.new(at)
+			if drop.life <= 0 then
+				drop.part.Parent = nil
+			end
+		end
+	end
+	for _, label in labels do
+		if label.life > 0 then
+			label.life -= dt
+			label.age += dt
+			local rise = 1 - math.exp(-label.age * 5)
+			label.anchor.CFrame = CFrame.new(label.from + Vector3.new(0, rise * (if label.big then 3 else 2), 0))
+			local pop = math.min(label.age / 0.12, 1)
+			local scale = (if label.big then 0.78 else 0.5) * (pop + 0.35 * math.sin(pop * math.pi))
+			label.text.Size = UDim2.fromScale(scale, scale)
+			local fade = math.clamp(1 - label.life / 0.25, 0, 1)
+			label.text.TextTransparency = fade
+			label.stroke.Transparency = fade
+			if label.life <= 0 then
+				label.gui.Enabled = false
+			end
+		end
+	end
+	for index = #rings, 1, -1 do
+		local ring = rings[index]
+		ring.age += dt
+		local t = ring.age / 0.45
+		if t >= 1 then
+			ring.part:Destroy()
+			table.remove(rings, index)
+		else
+			local diameter = ring.radius * 2 * (1 - (1 - t) ^ 3)
+			ring.part.Size = Vector3.new(0.1, diameter, diameter)
+			ring.part.CFrame = CFrame.new(ring.center + Vector3.new(0, 0.5, 0)) * ModelKit.UPRIGHT
+			ring.part.Transparency = 0.25 + 0.75 * t
+		end
+	end
+end
+
+return Effects

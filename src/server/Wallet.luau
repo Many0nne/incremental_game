@@ -1,0 +1,85 @@
+-- Encre, pièces et paliers d'un joueur : règles pures, sans service Roblox. Seul le serveur modifie un portefeuille.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Upgrades = require(Shared:WaitForChild("Upgrades"))
+
+local Wallet = {}
+
+-- Cette méthode permet de créer le portefeuille de départ lorsqu'un joueur arrive.
+function Wallet.new()
+	return {
+		Ink = 0,
+		Coins = 0,
+		PotTier = 1,
+		BrushTier = 1,
+		BrushNotch = 0,
+		Scribbles = 1,
+		pourRate = nil,
+		pourPart = 0,
+	}
+end
+
+-- Cette méthode permet de connaître la contenance des pots lorsqu'on remplit ou qu'on affiche la jauge.
+function Wallet.capacity(wallet): number
+	return Balance.pots[wallet.PotTier].capacity
+end
+
+-- Cette méthode permet d'ajouter de l'encre lorsqu'un dessin est fini ; renvoie ce qui est vraiment entré dans les pots.
+function Wallet.addInk(wallet, amount: number): number
+	local stored = math.clamp(Wallet.capacity(wallet) - wallet.Ink, 0, amount)
+	wallet.Ink += stored
+	return stored
+end
+
+-- Cette méthode permet de changer l'encre en pièces petit à petit lorsque le joueur se tient devant la cuve ;
+-- le débit est fixé au début du versement pour durer au plus `pourSeconds`. Renvoie les pièces gagnées.
+function Wallet.pour(wallet, dt: number): number
+	if wallet.Ink <= 0 then
+		wallet.pourRate = nil
+		return 0
+	end
+	if not wallet.pourRate then
+		wallet.pourRate = Wallet.capacity(wallet) / Balance.workshop.pourSeconds
+		wallet.pourPart = 0
+	end
+	wallet.pourPart += wallet.pourRate * dt
+	local poured = math.min(math.floor(wallet.pourPart), wallet.Ink)
+	wallet.pourPart -= poured
+	wallet.Ink -= poured
+	local coins = poured * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+	wallet.Coins += coins
+	return coins
+end
+
+-- Cette méthode permet d'arrêter un versement lorsque le joueur quitte la cuve.
+function Wallet.stopPour(wallet)
+	wallet.pourRate = nil
+end
+
+-- Cette méthode permet d'acheter le palier suivant d'une famille lorsque le joueur a assez de pièces ;
+-- renvoie la réussite et, sinon, la raison ("unknown", "max" ou "poor").
+function Wallet.buy(wallet, kind: string): (boolean, string?)
+	local field = Upgrades.FIELDS[kind]
+	if not field then
+		return false, "unknown"
+	end
+	local item = Upgrades.next(kind, function(name)
+		return wallet[Upgrades.FIELDS[name]]
+	end)
+	if not item then
+		return false, "max"
+	end
+	if wallet.Coins < item.price then
+		return false, "poor"
+	end
+	wallet.Coins -= item.price
+	wallet[field] += 1
+	if kind == "brush" then
+		wallet.BrushNotch = 0
+	end
+	return true, nil
+end
+
+return table.freeze(Wallet)

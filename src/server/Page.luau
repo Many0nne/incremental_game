@@ -1,0 +1,360 @@
+-- La page d'un joueur (chacun a la sienne, au même endroit) : ses dessins, le grand dessin en zones, la peinture fraîche,
+-- le grand crayon qui redessine, et la page qui se tourne. Règles pures, sans service Roblox.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Drawings = require(Shared:WaitForChild("Drawings"))
+local Layout = require(Shared:WaitForChild("Layout"))
+
+local settings = Balance.page
+local SLOTS = settings.small + settings.medium
+
+local Page = {}
+Page.__index = Page
+
+Page.SLOTS = SLOTS
+
+-- Cette méthode permet de disposer les emplacements en vrac, sans chevauchement, lorsqu'une page commence : des points
+-- tirés au hasard se repoussent jusqu'à laisser la place à chacun et au grand dessin.
+local function scatter(random: () -> number)
+	local halfX, halfZ = Layout.PAGE.halfX, Layout.PAGE.halfZ
+	local spots = {}
+	for index = 1, SLOTS do
+		local class = if index <= settings.medium then "medium" else "small"
+		local radius = Drawings.CLASS_SIZE[class] * 0.5 + 1
+		table.insert(spots, {
+			class = class,
+			radius = radius,
+			x = (random() * 2 - 1) * (halfX - radius),
+			z = (random() * 2 - 1) * (halfZ - radius),
+		})
+	end
+	local big = Layout.BIG
+	for round = 1, 260 do
+		local push = if round < 200 then 0.5 else 0.3
+		for i, a in spots do
+			for j = i + 1, #spots do
+				local b = spots[j]
+				local dx, dz = b.x - a.x, b.z - a.z
+				local distance = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
+				local overlap = a.radius + b.radius - distance
+				if overlap > 0 then
+					local ux, uz = dx / distance, dz / distance
+					a.x -= ux * overlap * push
+					a.z -= uz * overlap * push
+					b.x += ux * overlap * push
+					b.z += uz * overlap * push
+				end
+			end
+			-- Le grand dessin repousse par son bord le plus proche
+			local overX = Drawings.BIG_SIZE.x / 2 + a.radius - math.abs(a.x - big.x)
+			local overZ = Drawings.BIG_SIZE.z / 2 + a.radius - math.abs(a.z - big.z)
+			if overX > 0 and overZ > 0 then
+				if overX < overZ then
+					a.x += (if a.x < big.x then -1 else 1) * overX
+				else
+					-- Au nord s'il y tient, sinon au sud
+					local fits = big.z - Drawings.BIG_SIZE.z / 2 + halfZ >= a.radius * 2
+					a.z += (if fits and a.z < big.z then -1 else 1) * overZ
+				end
+			end
+			a.x = math.clamp(a.x, -halfX + a.radius, halfX - a.radius)
+			a.z = math.clamp(a.z, -halfZ + a.radius, halfZ - a.radius)
+		end
+	end
+	return spots
+end
+
+-- Cette méthode permet de créer la première page lorsqu'un joueur arrive ; `random` renvoie un nombre dans [0, 1[
+-- (injecté pour rendre les tests reproductibles).
+function Page.new(random: () -> number)
+	local self = setmetatable({ random = random, number = 1, items = {}, changed = {}, zonesDone = 0 }, Page)
+	self:layout(0, Layout.SPAWN.x, Layout.SPAWN.z)
+	return self
+end
+
+-- Cette méthode permet de choisir le prochain dessin d'un emplacement : jamais le même deux fois de suite, plutôt un
+-- dessin absent de la page, et de quoi garder toujours une boombox et une bombe à peindre.
+function Page:pickKind(class: string, previous: string?): string
+	local count = {}
+	for _, item in self.items do
+		if item.kind and item.state ~= "rest" then
+			count[item.kind] = (count[item.kind] or 0) + 1
+		end
+	end
+	local best, bestScore = nil, math.huge
+	for _, kind in Drawings.byClass(class) do
+		if kind ~= previous then
+			local score = (count[kind] or 0) + self.random() * 0.9
+			if Drawings.KINDS[kind].effect and not count[kind] then
+				score -= 0.5
+			end
+			if score < bestScore then
+				best, bestScore = kind, score
+			end
+		end
+	end
+	return best or Drawings.byClass(class)[1]
+end
+
+-- Cette méthode permet de connaître le travail d'un dessin ("small", "medium") ou d'une zone ("zone") sur cette page.
+function Page:workOf(class: string): number
+	local rate = if class == "zone" then settings.growth.zone else settings.growth.drawing
+	return math.round(settings.work[class] * math.min(1 + rate * (self.number - 1), settings.growth.max))
+end
+
+-- Cette méthode permet de poser une nouvelle page de dessins : les petits se tracent en cascade en partant du joueur, en
+-- (`x`, `z`) ; le grand est déjà là.
+function Page:layout(now: number, x: number, z: number)
+	self.items = {}
+	self.zonesDone = 0
+	self.pencil = nil
+	self.turnAt = nil
+	for index, spot in scatter(self.random) do
+		local item = {
+			index = index,
+			class = spot.class,
+			x = spot.x,
+			z = spot.z,
+			radius = Drawings.CLASS_SIZE[spot.class] * Drawings.TOUCH_RATIO,
+			angle = (self.random() * 2 - 1) * 16,
+			work = self:workOf(spot.class),
+			state = "draw",
+		}
+		self:reset(item)
+		self.items[index] = item
+		item.kind = self:pickKind(spot.class, nil)
+		local distance = math.sqrt((spot.x - x) ^ 2 + (spot.z - z) ^ 2)
+		item.seconds = 0.2 + math.min(distance / Layout.PAGE.halfX, 1) * settings.introSeconds
+		item.readyAt = now + item.seconds
+	end
+	for zone, spot in Drawings.ZONES do
+		local index = SLOTS + zone
+		local item = {
+			index = index,
+			zone = zone,
+			class = "zone",
+			kind = "zone",
+			x = Layout.BIG.x + spot.x,
+			z = Layout.BIG.z + spot.z,
+			radius = spot.radius,
+			angle = 0,
+			work = self:workOf("zone"),
+			state = "alive",
+		}
+		self:reset(item)
+		self.items[index] = item
+	end
+	for index in self.items do
+		self.changed[index] = true
+	end
+end
+
+-- Cette méthode permet de rendre un dessin à son trait nu lorsqu'il se dessine.
+function Page:reset(item)
+	item.painted = 0
+	item.by = { brush = 0, scribble = 0, rain = 0 }
+	item.freshUntil = 0
+	item.wasFresh = false
+	item.claims = 0
+end
+
+-- Cette méthode permet de savoir si un dessin peut être peint lorsqu'un pinceau ou un gribouillis cherche du travail.
+function Page.isAlive(item): boolean
+	return item.state == "alive"
+end
+
+-- Cette méthode permet de savoir si un dessin porte de la peinture fraîche lorsqu'un gribouillis cherche du travail.
+function Page.isFresh(item, now: number): boolean
+	return item.state == "alive" and now < item.freshUntil
+end
+
+-- Cette méthode permet de garder un dessin frais lorsqu'un gribouillis est déjà en train de le peindre :
+-- arrivé à temps, il ne perd jamais le double parce que la peinture sèche sous son pinceau.
+function Page.keepFresh(item, seconds: number, now: number)
+	if now < item.freshUntil then
+		item.freshUntil = math.max(item.freshUntil, now + seconds)
+	end
+end
+
+-- Cette méthode permet de passer des couches sur un dessin lorsque le joueur ("brush"), sa troupe ("scribble") ou une
+-- bombe de peinture ("rain") le touche. Renvoie, s'il vient d'être fini (sinon nil), l'encre gagnée et si elle est doublée.
+function Page:paint(index: number, work: number, source: string, now: number): (number?, boolean)
+	local item = self.items[index]
+	if not Page.isAlive(item) then
+		return nil, false
+	end
+	local byTroop = source ~= "brush"
+	local double = byTroop and Page.isFresh(item, now)
+	local added = math.min(work, item.work - item.painted)
+	item.painted += added
+	item.by[source] += added
+	self.changed[index] = true
+
+	if item.painted < item.work then
+		if not byTroop then
+			item.freshUntil = now + settings.freshSeconds
+			item.wasFresh = true
+		end
+		return nil, false
+	end
+
+	item.freshUntil = 0
+	item.wasFresh = false
+	if item.zone then
+		item.state = "done"
+		self.zonesDone += 1
+	else
+		item.state = "rest"
+		item.readyAt = now + settings.restSeconds
+	end
+	local ink = item.work * settings.inkPerWork
+	return if double then ink * settings.freshMultiplier else ink, double
+end
+
+-- Cette méthode permet de savoir si le grand dessin est fini lorsqu'une zone vient de l'être.
+function Page:isComplete(): boolean
+	return self.zonesDone == #Drawings.ZONES
+end
+
+-- Cette méthode permet de commencer à tourner la page lorsque le grand dessin est fini ; plus rien ne se peint jusqu'à
+-- la suivante. Renvoie l'encre des dessins en cours, pour que le travail commencé ne soit pas perdu.
+function Page:startTurn(now: number): number
+	local refund = 0
+	for index, item in self.items do
+		if item.state == "alive" then
+			refund += item.painted * settings.inkPerWork
+		end
+		item.state = "gone"
+		item.wasFresh = false
+		self.changed[index] = true
+	end
+	self.pencil = nil
+	self.turnAt = now + settings.riseSeconds + settings.turnSeconds
+	return refund
+end
+
+-- Cette méthode permet de faire avancer le grand crayon : il trace un dessin à la fois, plutôt près du joueur (`x`, `z`) ou
+-- qui attend depuis longtemps, d'autant plus vite que la troupe est grande ou que la file est longue.
+function Page:stepPencil(now: number, troopSize: number, x: number, z: number)
+	if self.pencil then
+		local item = self.items[self.pencil]
+		if now < item.readyAt then
+			return
+		end
+		item.state = "alive"
+		self.changed[item.index] = true
+		self.pencil = nil
+	end
+	local chosen, bestScore, waiting = nil, math.huge, 0
+	for index = 1, SLOTS do
+		local item = self.items[index]
+		if item.state == "rest" and now >= item.readyAt then
+			waiting += 1
+			local distance = math.sqrt((item.x - x) ^ 2 + (item.z - z) ^ 2)
+			local score = distance - (now - item.readyAt) * settings.drawPatience
+			if score < bestScore then
+				chosen, bestScore = item, score
+			end
+		end
+	end
+	if not chosen then
+		return
+	end
+	local kind = self:pickKind(chosen.class, chosen.kind)
+	self:reset(chosen)
+	chosen.kind = kind
+	chosen.state = "draw"
+	chosen.angle = (self.random() * 2 - 1) * 16
+	local speed = 1 + settings.drawPerScribble * math.max(troopSize - 1, 0)
+	chosen.seconds = settings.drawSeconds / speed / math.max(1, waiting / 2)
+	chosen.readyAt = now + chosen.seconds
+	self.pencil = chosen.index
+	self.changed[chosen.index] = true
+end
+
+-- Cette méthode permet de faire sécher, redessiner et tourner la page lorsque le temps avance, le joueur étant en (x, z). Renvoie vrai quand une
+-- nouvelle page vient d'arriver.
+function Page:step(now: number, troopSize: number, x: number, z: number): boolean
+	if self.turnAt then
+		if now < self.turnAt then
+			return false
+		end
+		self.number += 1
+		self:layout(now, x, z)
+		return true
+	end
+	for index, item in self.items do
+		if item.wasFresh and now >= item.freshUntil then
+			item.wasFresh = false
+			self.changed[index] = true
+		elseif item.state == "draw" and self.pencil ~= index and now >= item.readyAt then
+			-- Dessins de la nouvelle page, tracés en cascade
+			item.state = "alive"
+			self.changed[index] = true
+		end
+	end
+	self:stepPencil(now, troopSize, x, z)
+	return false
+end
+
+-- Cette méthode permet de lister les dessins à peindre dont le bord est à moins de `reach` d'un point, du plus proche au
+-- plus lointain, lorsqu'un pinceau ou la pluie cherche ses cibles.
+function Page:near(x: number, z: number, reach: number): { { index: number, distance: number } }
+	local found = {}
+	for index, item in self.items do
+		if Page.isAlive(item) then
+			local distance = math.sqrt((item.x - x) ^ 2 + (item.z - z) ^ 2) - item.radius
+			if distance <= reach then
+				table.insert(found, { index = index, distance = distance })
+			end
+		end
+	end
+	table.sort(found, function(a, b)
+		if a.distance == b.distance then
+			return a.index < b.index
+		end
+		return a.distance < b.distance
+	end)
+	return found
+end
+
+-- Cette méthode permet de résumer un dessin pour le client lorsqu'il change : { numéro, état, genre, x, z, angle,
+-- couches à passer, couches passées, peinture fraîche, durée du tracé }.
+function Page:describe(index: number)
+	local item = self.items[index]
+	return {
+		index,
+		item.state,
+		item.kind,
+		item.x,
+		item.z,
+		item.angle,
+		item.work,
+		item.painted,
+		item.wasFresh == true,
+		item.seconds or 0,
+	}
+end
+
+-- Cette méthode permet de décrire toute la page lorsqu'un client vient de charger le jeu.
+function Page:describeAll()
+	local list = {}
+	for index in self.items do
+		table.insert(list, self:describe(index))
+	end
+	return list
+end
+
+-- Cette méthode permet de récupérer puis d'oublier les dessins modifiés lorsque le serveur les envoie au client.
+function Page:drainChanges()
+	local list = {}
+	for index in self.changed do
+		table.insert(list, self:describe(index))
+	end
+	table.clear(self.changed)
+	return list
+end
+
+return Page

@@ -1,0 +1,137 @@
+-- Toutes les valeurs d'équilibrage du prototype : c'est le seul fichier à modifier pour changer le rythme du jeu.
+-- Distances en studs, durées en secondes. Le rythme obtenu se mesure avec `lune run tools/pace.luau`.
+local Balance = {
+	-- MULTIPLICATEUR DE TEST : pièces reçues par pièce normale. Les prix restent ceux du vrai jeu ; ce seul nombre
+	-- accélère le prototype pour voir les 3 pinceaux et les 4 gribouillis en une quinzaine de minutes. Vrai jeu : 1.
+	testCoinMultiplier = 9,
+
+	page = {
+		-- Dessins posés en vrac sur la page, en plus du grand dessin : petits et moyens
+		small = 14,
+		medium = 8,
+		-- Travail d'un dessin, en couches ; chaque couche vaut `inkPerWork` d'encre
+		work = { small = 10, medium = 18, zone = 40 },
+		inkPerWork = 1,
+		-- Chaque page est plus riche que la précédente : ses dessins demandent plus de couches et rapportent autant de plus.
+		-- Sans cela, un joueur bien équipé vide la page plus vite que le crayon ne la remplit
+		growth = { drawing = 0.1, zone = 0.3, max = 8 },
+		-- Peinture fraîche : durée de brillance, et gain si un gribouillis finit le dessin pendant ce temps
+		freshSeconds = 6,
+		freshMultiplier = 2,
+
+		-- Grand crayon : pause après l'éclatement, puis durée du tracé. Il trace plus vite quand la troupe grandit et
+		-- quand plusieurs dessins l'attendent
+		restSeconds = 1,
+		drawSeconds = 0.95,
+		drawPerScribble = 0.35,
+		-- Il préfère tracer près du joueur : une seconde d'attente vaut ce nombre de studs
+		drawPatience = 8,
+
+		-- Page tournée : le grand dessin se lève, la feuille passe, puis les nouveaux dessins se tracent en cascade
+		riseSeconds = 1.3,
+		turnSeconds = 1.2,
+		introSeconds = 1.2,
+		-- Récompense de la page, en pièces normales (multipliées comme les autres)
+		turnCoins = 40,
+
+		-- « À portée » : bord du dessin à moins d'une demi-seconde de marche. Sert à mesurer les temps morts
+		handyDistance = 10,
+	},
+
+	-- Effets déclenchés par un dessin terminé
+	-- La boombox accélère la troupe ; la bombe de peinture arrose les dessins autour d'elle
+	beat = { seconds = 15, speedPerStack = 0.6, maxStacks = 3 },
+	rain = { seconds = 5, radius = 30, interval = 0.25, work = 3 },
+
+	-- `nearest` : les `count` dessins les plus proches de la pointe ; `band` : tout ce que touche une bande devant le joueur
+	brushes = {
+		{
+			name = "Small Brush",
+			perk = "Paints 1 drawing",
+			price = 0,
+			shape = "nearest",
+			count = 1,
+			reach = 2.5,
+			work = 2,
+		},
+		{
+			name = "Wide Brush",
+			perk = "Paints 2 drawings, faster",
+			price = 1500,
+			shape = "nearest",
+			count = 2,
+			reach = 5,
+			work = 3,
+		},
+		{
+			name = "Paint Roller",
+			perk = "Paints a whole band",
+			price = 40000,
+			shape = "band",
+			width = 26,
+			depth = 9,
+			work = 5,
+		},
+	},
+	-- Crans : entre deux pinceaux, on accélère celui qu'on tient. Prix en progression régulière du prix du pinceau tenu
+	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier). Ils repartent de zéro au pinceau suivant
+	notches = { count = 4, gain = 0.12, first = 200, after = 800000 },
+	stroke = {
+		interval = 0.45,
+		-- Distance entre le joueur et la pointe du pinceau
+		offset = 4.5,
+		-- Tolérances du serveur face à la latence du client
+		earlyTolerance = 0.1,
+		maxDrift = 16,
+	},
+
+	pots = {
+		{ name = "Jam Jar", perk = "Holds 150 ink", price = 0, capacity = 150 },
+		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400 },
+		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 600, capacity = 1000 },
+		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 2500, capacity = 2500 },
+		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 8000, capacity = 5000 },
+	},
+
+	-- Le gribouillis n°i est possédé quand le joueur en a au moins i
+	scribbles = {
+		{ name = "Blot", perk = "Always hungry for paint", price = 0 },
+		{ name = "Zippy", perk = "Way too much energy", price = 400 },
+		{ name = "Grumpf", perk = "Picks fights with air", price = 620 },
+		{ name = "Plume", perk = "Head in the clouds", price = 960 },
+	},
+	scribble = {
+		speed = 24,
+		-- Une couche toutes les `paintSeconds`
+		paintSeconds = 0.5,
+		-- Distance au joueur au-delà de laquelle il abandonne son dessin
+		leash = 48,
+		-- Sans peinture fraîche, il s'occupe seul, lentement, tout près du joueur
+		idleRadius = 18,
+		idleDelay = 1.6,
+		idlePace = 0.3,
+		-- Détour accepté pour ne pas peindre le même dessin qu'un autre
+		crowdPenalty = 16,
+	},
+
+	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées
+	scenery = {
+		ramp1 = { name = "Half-pipe", ink = 50 },
+		ramp2 = { name = "Half-pipe", ink = 140 },
+		ramp3 = { name = "Mega pipe", ink = 300 },
+		bus = { name = "Old bus", ink = 600 },
+		bridge = { name = "Scrap bridge", pages = 2 },
+	},
+	-- Coups de pinceau pour colorier un élément du décor, si l'encre suit
+	sceneryStrokes = 8,
+	-- Distance à laquelle la peinture atteint une silhouette depuis la pointe du pinceau : large, elle est projetée
+	sceneryReach = 9,
+
+	workshop = {
+		coinsPerInk = 1,
+		-- Verser des pots pleins prend toujours ce temps, quelle que soit leur taille
+		pourSeconds = 2.5,
+	},
+}
+
+return table.freeze(Balance)
