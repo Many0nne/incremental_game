@@ -167,6 +167,7 @@ deux se disputeraient la session).
 
 - `src/shared` -> `ReplicatedStorage/Shared`
 - `src/server` -> `ServerScriptService/Server`
+- `vendor` -> `ServerScriptService/Vendor` (code tiers, jamais modifié ici ; version et licence dans chaque dossier)
 - `src/client` -> `StarterPlayerScripts/Client`
 - `src/first` -> `ReplicatedFirst`
 
