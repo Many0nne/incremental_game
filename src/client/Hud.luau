@@ -7,6 +7,7 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Format = require(script.Parent:WaitForChild("Format"))
@@ -15,6 +16,9 @@ local PAPER, INK, GOLD = ModelKit.PAPER, ModelKit.INK, ModelKit.GOLD
 local FULL = Color3.fromRGB(255, 84, 60)
 
 local player = Players.LocalPlayer
+local tierOf = Upgrades.reader(player)
+-- Pièces que donne une unité d'encre une fois versée
+local INK_VALUE = Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 local Hud = {}
 local ui = {}
 local shown = { ink = 0, coins = 0, bump = 0, color = ModelKit.PAINTS[1], fullShake = 0 }
@@ -301,17 +305,24 @@ function Hud.step(dt: number, view)
 	ui.coins.Text = Format.number(shown.coins)
 	ui.coinsScale.Scale = 1 + shown.bump * 0.1
 
-	local kind, item = Upgrades.cheapest(function(name)
-		return player:GetAttribute(Upgrades.FIELDS[name]) or 1
-	end)
+	local kind, item = Upgrades.cheapest(tierOf)
 	ui.nextCard.Visible = kind ~= nil
 	if item then
 		local ready = coins >= item.price
-		ui.nextTitle.Text = if ready then "READY AT THE WORKSHOP" else "NEXT"
+		-- L'encre des bocaux compte dans la barre : on voit qu'il est temps de rentrer sans attendre qu'ils soient pleins
+		local worth = shown.coins + shown.ink * INK_VALUE
+		local pourable = not ready and worth >= item.price
+		ui.nextTitle.Text = if ready
+			then "READY AT THE WORKSHOP"
+			elseif pourable then "POUR YOUR INK TO GET IT"
+			else "NEXT"
 		ui.nextName.Text = item.name
-		ui.nextFill.Size = UDim2.fromScale(math.clamp(shown.coins / item.price, 0, 1), 1)
-		ui.nextText.Text = `{Format.number(math.min(shown.coins, item.price))} / {Format.number(item.price)}`
-		ui.nextCard.BackgroundColor3 = if ready then Color3.fromRGB(214, 255, 214) else PAPER
+		ui.nextFill.Size = UDim2.fromScale(math.clamp(worth / item.price, 0, 1), 1)
+		ui.nextText.Text = `{Format.number(math.min(worth, item.price))} / {Format.number(item.price)}`
+		ui.nextCard.BackgroundColor3 = if ready
+			then Color3.fromRGB(214, 255, 214)
+			elseif pourable then Color3.fromRGB(255, 240, 190)
+			else PAPER
 	end
 
 	ui.objective.Visible = view.objective ~= ""

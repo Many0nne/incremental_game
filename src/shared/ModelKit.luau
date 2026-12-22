@@ -120,6 +120,24 @@ function ModelKit:add(spec): Part
 	return part
 end
 
+-- Cette méthode permet de créer une pastille d'ombre à poser sous un personnage : les ombres du moteur sont coupées,
+-- 3 à 5 % de la cadence (à la limite du bruit de mesure), pour un style qui vit d'aplats.
+function ModelKit.blob(diameter: number): Part
+	local part = Instance.new("Part")
+	part.Name = "Blob"
+	part.Shape = Enum.PartType.Cylinder
+	part.Size = Vector3.new(0.05, diameter, diameter)
+	part.Color = ModelKit.INK
+	part.Transparency = 0.78
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	return part
+end
+
 -- Cette méthode permet de souder toutes les pièces à une racine invisible lorsque le modèle est porté par un personnage.
 function ModelKit:weld(): Part
 	local root = rawPart(self, "Root", "box", Vector3.new(0.2, 0.2, 0.2), CFrame.new(), ModelKit.INK)

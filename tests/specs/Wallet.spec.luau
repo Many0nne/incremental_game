@@ -60,18 +60,53 @@ return function(T, Loader)
 
 	T.describe("Upgrades", function()
 		T.it("annonce le prochain achat le moins cher, puis rien quand tout est acheté", function()
-			local tiers = { pot = 1, brush = 1, scribble = 1 }
+			local tiers = { pot = 1, brush = 1, notch = 0, scribble = 1 }
 			local kind, item = Upgrades.cheapest(function(name)
 				return tiers[name]
 			end)
 			T.expect(kind ~= nil)
 			for _, other in Upgrades.KINDS do
-				T.expect(item.price <= Upgrades.next(other, 1).price)
+				T.expect(item.price <= Upgrades.next(other, function(name)
+					return tiers[name]
+				end).price)
 			end
 			kind = Upgrades.cheapest(function(name)
-				return #Upgrades.LISTS[name]
+				return if name == "notch" then Balance.notches.count else #Upgrades.LISTS[name]
 			end)
 			T.expectEqual(kind, nil)
+		end)
+
+		T.it(
+			"les crans montent du prix du pinceau tenu à celui du suivant, et repartent de zéro à l'achat",
+			function()
+				local wallet = Wallet.new()
+				wallet.Coins = 1e9
+				for brush = 1, #Balance.brushes do
+					local previous = Balance.brushes[brush].price
+					for notch = 1, Balance.notches.count do
+						local before = wallet.Coins
+						T.expect(Wallet.buy(wallet, "notch"))
+						local price = before - wallet.Coins
+						T.expect(price > previous, `cran {notch} du pinceau {brush} : {price}`)
+						previous = price
+					end
+					local ok, reason = Wallet.buy(wallet, "notch")
+					T.expect(not ok)
+					T.expectEqual(reason, "max")
+					if Balance.brushes[brush + 1] then
+						T.expect(previous < Balance.brushes[brush + 1].price)
+						T.expect(Wallet.buy(wallet, "brush"))
+						T.expectEqual(wallet.BrushNotch, 0)
+					end
+				end
+			end
+		)
+
+		T.it("quatre crans accélèrent la cadence comme annoncé", function()
+			T.expectNear(
+				Balance.stroke.interval / Upgrades.strokeInterval(Balance.notches.count),
+				1 + Balance.notches.gain * Balance.notches.count
+			)
 		end)
 
 		T.it("chaque palier coûte plus cher et fait mieux que le précédent", function()

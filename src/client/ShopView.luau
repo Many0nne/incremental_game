@@ -10,12 +10,14 @@ local Format = require(script.Parent:WaitForChild("Format"))
 local Models = Shared:WaitForChild("Models")
 local BrushModel = require(Models:WaitForChild("BrushModel"))
 local PotModel = require(Models:WaitForChild("PotModel"))
+local WatchModel = require(Models:WaitForChild("WatchModel"))
 local ScribbleModel = require(Models:WaitForChild("ScribbleModel"))
 
 local ShopView = {}
 
 local GREEN, GREY = Color3.fromRGB(86, 214, 110), Color3.fromRGB(214, 214, 224)
 local player = Players.LocalPlayer
+local tierOf = Upgrades.reader(player)
 local stands = {}
 local clock = 0
 
@@ -28,6 +30,8 @@ local function buildItem(kind: string, tier: number)
 		local kit, liquids = PotModel.build(tier)
 		PotModel.setLevel(liquids, 0.65)
 		return kit, CFrame.new(0, 2.3, -1.2)
+	elseif kind == "notch" then
+		return WatchModel.build(), CFrame.new(0, 2.2, 0)
 	end
 	return ScribbleModel.build(tier), CFrame.new()
 end
@@ -96,15 +100,15 @@ local function buildTag(part: BasePart)
 	border.Color = ModelKit.INK
 	border.Parent = price
 	gui.Parent = player:WaitForChild("PlayerGui")
-	return { name = name, perk = perk, price = price }
+	return { gui = gui, anchor = anchor, name = name, perk = perk, price = price }
 end
 
 -- Cette méthode permet de mettre un présentoir à jour lorsque les pièces ou les paliers du joueur changent.
 local function refresh(kind: string)
 	local stand = stands[kind]
-	local tier = player:GetAttribute(Upgrades.FIELDS[kind]) or 1
+	local tier = tierOf(kind)
 	local coins = player:GetAttribute("Coins") or 0
-	local item = Upgrades.next(kind, tier)
+	local item = Upgrades.next(kind, tierOf)
 	if stand.tier ~= tier then
 		stand.tier = tier
 		if stand.kit then
@@ -125,7 +129,7 @@ local function refresh(kind: string)
 		stand.prompt.ObjectText = item.name
 		stand.prompt.ActionText = if affordable then "Buy!" else `Need {Format.number(item.price - coins)} more`
 	else
-		stand.tag.name.Text = "All yours!"
+		stand.tag.name.Text = if kind == "notch" then "Full speed!" else "All yours!"
 		stand.tag.perk.Text = "More coming soon"
 		stand.tag.price.Text = "MAX"
 		stand.tag.price.BackgroundColor3 = ModelKit.GOLD
@@ -147,7 +151,7 @@ function ShopView.start()
 			refresh(kind)
 		end
 	end
-	for _, name in { "Coins", "PotTier", "BrushTier", "Scribbles" } do
+	for _, name in { "Coins", "PotTier", "BrushTier", "BrushNotch", "Scribbles" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshAll)
 	end
 	refreshAll()
@@ -164,6 +168,8 @@ function ShopView.step(dt: number)
 	clock += dt
 	local camera = workspace.CurrentCamera.CFrame.Position
 	for kind, stand in stands do
+		-- Une étiquette collée à la caméra boucherait la vue (joueur qui rentre à reculons)
+		stand.tag.gui.Enabled = (camera - stand.tag.anchor.Position).Magnitude > 12
 		if stand.kit and (camera - stand.part.Position).Magnitude < 130 then
 			local bob = if kind == "scribble" then math.abs(math.sin(clock * 4)) * 0.6 else math.sin(clock * 2) * 0.2
 			local base = CFrame.new(stand.part.Position + Vector3.new(0, 0.2 + bob, 0))

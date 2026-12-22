@@ -9,7 +9,16 @@ local Wallet = {}
 
 -- Cette méthode permet de créer le portefeuille de départ lorsqu'un joueur arrive.
 function Wallet.new()
-	return { Ink = 0, Coins = 0, PotTier = 1, BrushTier = 1, Scribbles = 1, pourRate = nil, pourPart = 0 }
+	return {
+		Ink = 0,
+		Coins = 0,
+		PotTier = 1,
+		BrushTier = 1,
+		BrushNotch = 0,
+		Scribbles = 1,
+		pourRate = nil,
+		pourPart = 0,
+	}
 end
 
 -- Cette méthode permet de connaître la contenance des pots lorsqu'on remplit ou qu'on affiche la jauge.
@@ -56,7 +65,9 @@ function Wallet.buy(wallet, kind: string): (boolean, string?)
 	if not field then
 		return false, "unknown"
 	end
-	local item = Upgrades.next(kind, wallet[field])
+	local item = Upgrades.next(kind, function(name)
+		return wallet[Upgrades.FIELDS[name]]
+	end)
 	if not item then
 		return false, "max"
 	end
@@ -65,6 +76,9 @@ function Wallet.buy(wallet, kind: string): (boolean, string?)
 	end
 	wallet.Coins -= item.price
 	wallet[field] += 1
+	if kind == "brush" then
+		wallet.BrushNotch = 0
+	end
 	return true, nil
 end
 

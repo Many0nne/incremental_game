@@ -29,9 +29,12 @@ end
 local function spawnScribble(index: number, at: Vector3)
 	local kit = ScribbleModel.build(index)
 	kit.model.Parent = folder
+	local shadow = ModelKit.blob(2.7)
+	shadow.Parent = kit.model
 	local dx, dz = Layout.followOffset(index)
 	return {
 		kit = kit,
+		shadow = shadow,
 		index = index,
 		x = at.X + dx,
 		z = at.Z + dz,
@@ -110,6 +113,9 @@ local function pose(scribble, moving: number, painting: boolean, joyful: boolean
 	local root = CFrame.new(scribble.x, groundAt(scribble.x, scribble.z) + hop, scribble.z)
 		* CFrame.Angles(0, scribble.yaw + (if joyful then math.sin(clock * 6) * 0.5 else 0), 0)
 		* CFrame.Angles(lean, 0, math.sin(beat) * 0.09 * moving)
+
+	table.insert(parts, scribble.shadow)
+	table.insert(frames, CFrame.new(scribble.x, groundAt(scribble.x, scribble.z) + 0.04, scribble.z) * ModelKit.UPRIGHT)
 
 	local swing = math.sin(beat) * 0.9 * moving
 	local reach = 1.3

@@ -24,6 +24,7 @@ local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
 
 local player = Players.LocalPlayer
+local tierOf = Upgrades.reader(player)
 local WHITE = Color3.new(1, 1, 1)
 local VAT_TOP = Vector3.new(Layout.VAT.x, 8.2, Layout.VAT.z)
 
@@ -119,7 +120,7 @@ local function paint(root: BasePart)
 	if not PaintInput.active or os.clock() < nextStroke then
 		return
 	end
-	nextStroke = os.clock() + Balance.stroke.interval
+	nextStroke = os.clock() + Upgrades.strokeInterval(tierOf("notch"))
 	GearView.swing(player)
 	local position, look = root.Position, root.CFrame.LookVector
 	if Grid.contains(Balance.field, position.X, position.Z, 5) then
@@ -150,9 +151,7 @@ local function describe(root: BasePart?)
 	if root then
 		x, z = root.Position.X, root.Position.Z
 	end
-	local kind, item = Upgrades.cheapest(function(name)
-		return player:GetAttribute(Upgrades.FIELDS[name]) or 1
-	end)
+	local kind, item = Upgrades.cheapest(tierOf)
 	return {
 		ink = player:GetAttribute("Ink") or 0,
 		capacity = player:GetAttribute("Capacity") or 1,
@@ -183,28 +182,6 @@ local function frameCamera(character: Model)
 	player.CameraMinZoomDistance = 8
 end
 
--- Direction (z) vers laquelle la caméra se tourne, tant que le joueur n'a pas bougé
-local cameraTurn: number? = nil
-local hasTurned = false
-
--- Cette méthode permet de tourner doucement la caméra vers le nord (-1) ou l'atelier (1) lorsque le joueur est immobile :
--- sans cela, rentrer à reculons laisse la cuve entre lui et la caméra. Elle s'interrompt quand il bouge : tourner
--- pendant qu'il marche inverserait ses commandes.
-local function turnCamera(dt: number, moving: boolean)
-	if not cameraTurn or moving then
-		return
-	end
-	local camera = workspace.CurrentCamera
-	local look = camera.CFrame.LookVector
-	local heading, goal = math.atan2(look.X, look.Z), if cameraTurn > 0 then 0 else math.pi
-	local gap = (goal - heading + math.pi) % (math.pi * 2) - math.pi
-	if math.abs(gap) < 0.05 then
-		cameraTurn = nil
-		return
-	end
-	camera.CFrame = CFrame.Angles(0, gap * math.min(dt * 5, 1), 0) * camera.CFrame.Rotation + camera.CFrame.Position
-end
-
 player.CharacterAdded:Connect(frameCamera)
 if player.Character then
 	task.spawn(frameCamera, player.Character)
@@ -214,7 +191,8 @@ Audio.start()
 PaintInput.start(Hud.start(function()
 	Remotes.Bookmark:FireServer()
 end))
-ShopView.start()
+-- En parallèle : le champ n'attend pas que l'atelier soit arrivé
+task.spawn(ShopView.start)
 
 Remotes.Cells.OnClientEvent:Connect(FieldView.apply)
 Remotes.Events.OnClientEvent:Connect(function(events)
@@ -240,18 +218,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local objective, goal = Objective.pick(state)
 	if root then
 		paint(root)
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		local moving = humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0.05
 		if state.inPour and state.ink > 0 then
 			pourDrops(root)
-			if not moving and not hasTurned then
-				cameraTurn, hasTurned = 1, true
-			end
 		end
-		if not state.inWorkshop then
-			hasTurned, cameraTurn = false, nil
-		end
-		turnCamera(dt, moving)
 		-- Marcher sur le marque-page suffit ; un seul envoi par passage
 		local standing = Layout.inside(Layout.BOOKMARK, root.Position.X, root.Position.Z)
 		if standing and not onBookmark then

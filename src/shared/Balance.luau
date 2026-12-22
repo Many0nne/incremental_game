@@ -3,7 +3,7 @@
 local Balance = {
 	-- MULTIPLICATEUR DE TEST : pièces reçues par pièce normale. Les prix restent ceux du vrai jeu ; ce seul nombre
 	-- accélère le prototype pour voir les 3 pinceaux et les 3 gribouillis en une quinzaine de minutes. Vrai jeu : 1.
-	testCoinMultiplier = 8,
+	testCoinMultiplier = 9,
 
 	field = {
 		columns = 18,
@@ -50,6 +50,9 @@ local Balance = {
 			coats = 2,
 		},
 	},
+	-- Crans : entre deux pinceaux, on accélère celui qu'on tient. Prix en progression régulière du prix du pinceau tenu
+	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier). Ils repartent de zéro au pinceau suivant
+	notches = { count = 4, gain = 0.12, first = 200, after = 800000 },
 	stroke = {
 		interval = 0.45,
 		-- Distance entre le joueur et la pointe du pinceau

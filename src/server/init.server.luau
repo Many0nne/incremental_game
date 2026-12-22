@@ -32,6 +32,7 @@ local function publish(player: Player, state)
 		Coins = wallet.Coins,
 		PotTier = wallet.PotTier,
 		BrushTier = wallet.BrushTier,
+		BrushNotch = wallet.BrushNotch,
 		Scribbles = wallet.Scribbles,
 		CheerStacks = state.cheerStacks,
 		CheerLeft = math.max(0, math.ceil(state.cheerUntil - sim.now)),

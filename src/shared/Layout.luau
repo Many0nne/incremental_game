@@ -12,6 +12,7 @@ local Layout = {
 	STANDS = {
 		pot = { x = -21, z = 77 },
 		brush = { x = -21, z = 95 },
+		notch = { x = -12.5, z = 107 },
 		scribble = { x = 21, z = 95 },
 	},
 }

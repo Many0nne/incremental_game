@@ -1,4 +1,5 @@
--- Joueur simulé : trace des lacets sur le champ, ramasse les bulles proches, rentre pots pleins et achète le moins cher.
+-- Joueur simulé : trace des lacets sur le champ, ramasse les bulles proches, achète le moins cher. Il rentre pots pleins,
+-- ou après 1 min 30 de peinture dès que son encre suffit au prochain achat (l'encart de l'interface le lui dit).
 -- Sert aux tests de rythme et à `lune run tools/pace.luau`. Il joue sans temps mort : un débutant est plus lent.
 local Bot = {}
 
@@ -34,6 +35,11 @@ function Bot.play(loader, minutes: number, options)
 	local dt, nextStroke, waitUntil = 1 / 30, 0, options.hesitation or 0
 	local mode, lane, lanes = "paint", 1, { -36, -27, -18, -9, 0, 9, 18, 27, 36 }
 	local goalX, goalZ, heading = player.x, player.z, -1
+	local paintingSince = 0
+	-- Cette méthode permet de lire un palier du joueur simulé lorsqu'il consulte le catalogue.
+	local function tierOf(name: string): number
+		return wallet[Upgrades.FIELDS[name]]
+	end
 	local log = { purchases = {}, returns = 0, earned = 0 }
 
 	-- Cette méthode permet d'avancer le joueur simulé vers un point ; renvoie vrai à l'arrivée.
@@ -75,10 +81,13 @@ function Bot.play(loader, minutes: number, options)
 				end
 			end
 			if sim.now >= nextStroke then
-				nextStroke = sim.now + Balance.stroke.interval
+				nextStroke = sim.now + Upgrades.strokeInterval(wallet.BrushNotch)
 				sim:stroke(1, player.x, player.z, dirX, if dirX == 0 and dirZ == 0 then heading else dirZ)
 			end
-			if wallet.Ink >= Wallet.capacity(wallet) then
+			local _, wanted = Upgrades.cheapest(tierOf)
+			local worth = wallet.Coins + wallet.Ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+			local enough = wanted and worth >= wanted.price and sim.now - paintingSince > 90
+			if wallet.Ink >= Wallet.capacity(wallet) or enough then
 				mode = "return"
 				waitUntil = sim.now + (options.hesitation or 0)
 			end
@@ -92,13 +101,11 @@ function Bot.play(loader, minutes: number, options)
 				mode = "shop"
 			end
 		elseif mode == "shop" then
-			local kind, item = Upgrades.cheapest(function(name)
-				return wallet[Upgrades.FIELDS[name]]
-			end)
+			local kind, item = Upgrades.cheapest(tierOf)
 			if kind and wallet.Coins >= item.price then
 				if walk(Layout.STANDS[kind].x, Layout.STANDS[kind].z) then
 					sim:buy(1, kind)
-					table.insert(log.purchases, { name = item.name, at = sim.now })
+					table.insert(log.purchases, { name = item.name, kind = kind, at = sim.now })
 					waitUntil = sim.now + (options.hesitation or 0)
 				end
 			elseif walk(Layout.BOOKMARK.x, Layout.BOOKMARK.z) then
@@ -106,6 +113,7 @@ function Bot.play(loader, minutes: number, options)
 				lane, heading = 5, -1
 				goalX, goalZ = player.x, player.z
 				mode = "paint"
+				paintingSince = sim.now
 			end
 		end
 		if options.maxed or options.drain then

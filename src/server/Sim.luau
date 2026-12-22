@@ -6,6 +6,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
@@ -123,7 +124,7 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	if self.now < player.nextStrokeAt - Balance.stroke.earlyTolerance then
 		return false
 	end
-	player.nextStrokeAt = math.max(self.now, player.nextStrokeAt) + Balance.stroke.interval
+	player.nextStrokeAt = math.max(self.now, player.nextStrokeAt) + Upgrades.strokeInterval(player.wallet.BrushNotch)
 	player.lastStrokeAt = self.now
 	player.stats.startedAt = player.stats.startedAt or self.now
 

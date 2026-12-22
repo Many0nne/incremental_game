@@ -34,7 +34,8 @@ local function setLight()
 	Lighting.Brightness = 1.9
 	Lighting.Ambient = Color3.fromRGB(138, 138, 156)
 	Lighting.OutdoorAmbient = Color3.fromRGB(144, 144, 162)
-	Lighting.GlobalShadows = true
+	-- Pastilles sous les personnages à la place (ModelKit.blob)
+	Lighting.GlobalShadows = false
 	Lighting.ShadowSoftness = 0.6
 	Lighting.ExposureCompensation = 0
 	Lighting.FogEnd = 100000
@@ -231,7 +232,7 @@ local function floorDisc(kit, x: number, z: number, radius: number, top: number,
 end
 
 -- Cette méthode permet de construire l'atelier : la cuve souriante, son auvent, les trois présentoirs et le marque-page.
-local function buildWorkshop(kit, stands: Folder)
+local function buildWorkshop(kit, stands: Model)
 	local shop, pour, vat = Layout.WORKSHOP, Layout.POUR, Layout.VAT
 	floorDisc(kit, shop.x, shop.z, shop.radius, 0.14, Color3.fromRGB(255, 244, 214), "ShopFloor")
 	floorDisc(kit, pour.x, pour.z, pour.radius - 1, 0.24, Color3.fromRGB(150, 216, 255), "PourZone")
@@ -320,6 +321,7 @@ local function buildWorkshop(kit, stands: Folder)
 
 	-- Les présentoirs : le client y pose l'article suivant et son prix
 	local tints = {
+		notch = Color3.fromRGB(255, 190, 60),
 		pot = Color3.fromRGB(96, 206, 160),
 		brush = Color3.fromRGB(255, 120, 120),
 		scribble = Color3.fromRGB(176, 134, 255),
@@ -461,17 +463,20 @@ local function buildScenery(kit)
 	end
 end
 
--- Cette méthode permet de construire toute la carte lorsque le serveur démarre ; renvoie le dossier des présentoirs.
-function World.build(): Folder
+-- Cette méthode permet de construire toute la carte lorsque le serveur démarre ; renvoie le modèle des présentoirs.
+function World.build(): Model
 	clearTemplate()
 	setLight()
 	local folder = Instance.new("Folder")
 	folder.Name = "World"
-	local stands = Instance.new("Folder")
+	-- Persistants : la carte est petite, et le client attend les présentoirs dès son chargement
+	local stands = Instance.new("Model")
 	stands.Name = "Stands"
+	stands.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	stands.Parent = folder
 
 	local kit = ModelKit.new("Map")
+	kit.model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	kit:add({
 		shape = "box",
 		size = Vector3.new(700, 4, 700),

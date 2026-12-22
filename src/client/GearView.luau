@@ -5,7 +5,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Grid = require(Shared:WaitForChild("Grid"))
+local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Models = Shared:WaitForChild("Models")
 local BrushModel = require(Models:WaitForChild("BrushModel"))
 local PotModel = require(Models:WaitForChild("PotModel"))
@@ -26,11 +29,14 @@ local function attach(kit, part: BasePart, offset: CFrame, parent: Instance): We
 	return weld
 end
 
--- Cette méthode permet de préparer l'équipement d'un personnage lorsqu'il apparaît.
+-- Cette méthode permet de préparer l'équipement d'un personnage, et la pastille d'ombre à ses pieds, lorsqu'il apparaît.
 local function newGear(character: Model, root: BasePart)
+	local shadow = ModelKit.blob(3)
+	shadow.Parent = character
 	return {
 		character = character,
 		root = root,
+		shadow = shadow,
 		level = 0,
 		sweep = 1,
 		sweepAt = -10,
@@ -123,6 +129,9 @@ function GearView.step(dt: number)
 		end
 		if gear and character and root then
 			refresh(gear, player)
+			local at = root.Position
+			local ground = if Grid.contains(Balance.field, at.X, at.Z, 3) then Layout.FIELD_Y else 0.4
+			gear.shadow.CFrame = CFrame.new(at.X, ground + 0.03, at.Z) * ModelKit.UPRIGHT
 			local blend = math.min(dt * 9, 1)
 
 			-- Niveau d'encre
@@ -142,11 +151,12 @@ function GearView.step(dt: number)
 
 			-- Pinceau : porté à l'épaule, ou balayant devant soi. Les autres joueurs sont animés sur leur seul attribut
 			local isPainting = player:GetAttribute("Painting") == true or os.clock() - gear.sweepAt < 0.5
-			if isPainting and player ~= Players.LocalPlayer and os.clock() - gear.sweepAt > Balance.stroke.interval then
+			local interval = Upgrades.strokeInterval(player:GetAttribute("BrushNotch") or 0)
+			if isPainting and player ~= Players.LocalPlayer and os.clock() - gear.sweepAt > interval then
 				GearView.swing(player)
 			end
 			gear.painting += ((if isPainting then 1 else 0) - gear.painting) * math.min(dt * 14, 1)
-			local t = math.clamp((os.clock() - gear.sweepAt) / (Balance.stroke.interval * 0.8), 0, 1)
+			local t = math.clamp((os.clock() - gear.sweepAt) / (interval * 0.8), 0, 1)
 			local eased = t * t * (3 - 2 * t)
 			local yaw = gear.sweep * (0.95 - 1.9 * eased)
 			local dip = -0.62 - 0.12 * math.sin(t * math.pi)
