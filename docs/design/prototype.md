@@ -21,14 +21,16 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 ## Choix faits en route
 
 - **Assez à peindre.** Mesuré : temps passé sur la page sans dessin à moins d'une demi-seconde de marche. Premier réglage :
-  21 à 25 %. Ce qui l'a fait tomber à 7 à 10 %, dont près de la moitié est la page qui tourne : le crayon redessine d'abord
-  **près du joueur** et accélère avec la troupe, et chaque page demande plus de couches que la précédente. Sans cette
-  croissance, un joueur bien équipé vide la page plus vite que le crayon ne la remplit.
+  21 à 25 % avec le joueur simulé. Ce qui l'a fait tomber à 7 %, dont plus de la moitié est la page qui tourne : le crayon
+  redessine d'abord **près du joueur** et accélère avec la troupe, chaque page demande plus de couches que la précédente
+  (sinon un joueur bien équipé vide la page plus vite que le crayon ne la remplit), et le grand dessin reste modeste : une
+  fois peint, son milieu est une surface vide. Dans une vraie partie Studio menée par `tools/studio/pilot.luau`, 12 à 13 %,
+  et 2,8 s d'affilée au plus.
 - **Page tournée.** Le travail commencé sur les autres dessins est rendu en encre : finir le grand dessin ne punit jamais.
 - **Effets.** La boombox accélère la troupe, la bombe de peinture arrose les dessins autour d'elle. Une page contient
   toujours au moins une de chaque.
 - **Pluie de peinture** : compte comme un travail de la troupe, donc paie double sur la peinture fraîche.
-- Une fleur de la v1, un dessin de la v2 : aucun pinceau ne finit un dessin neuf d'un seul coup, sinon la troupe n'a rien
+- Aucun pinceau ne finit un dessin neuf d'un seul coup, sinon la troupe n'a rien
   à finir et le double disparaît.
 - **Décor** : le même geste que le farm (on peint la silhouette), sans menu. L'encre versée reste acquise même si les pots se
   vident avant la fin. Le mur invisible du pont est ouvert par le client de chaque joueur : la colorisation est personnelle,
@@ -45,6 +47,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   de `Paper.flat`, et une taille de pièce écrite (hauteur, épaisseur, largeur).
 - **`EditableMesh`** (gonfler un dessin en vrai volume rond) marche en mode Edit mais est refusé en jeu tant que « Allow Mesh
   / Image APIs » n'est pas activé dans la sécurité de l'expérience. Le volume est donc une pile de découpes de l'image.
+- **Image fraîchement envoyée** : elle s'affiche tout de suite dans une `ImageLabel`, mais un `Decal` ou une `Texture` peut la
+  refuser un moment (« No asset content representation found »). D'où des volumes en `SurfaceGui`, et un préchargement qui
+  passe par des `ImageLabel`.
 - **`SurfaceAppearance`** ne se modifie pas en jeu : ses textures sont réservées aux plugins.
 - **Contour au feutre** (`ModelKit`) : une copie agrandie et retournée. Roblox **ignore une échelle négative sur ses formes
   de base** (Sphere, Brick, Cylinder) : la copie devient une peau opaque. Elle ne marche que sur un `FileMesh`. On emploie
@@ -67,5 +72,7 @@ Sonde : `tools/studio/perf.luau`. Portable à puce Intel, sur batterie, Studio e
   un régime plein (97 à 100 % du vide, 60 images/s, plafond) et un régime bridé (environ 65 %, 20 à 25 images/s), avec le
   même code. En régime bridé, ajouter ou retirer des pièces ne changeait rien de mesurable : le coût vient de l'image
   éclairée elle-même.
+- **Version 2** (page de dessins, troupe de 4, décor colorié) : 59 à 66 % du vide en régime bridé, 118 000 triangles, 1 889
+  pièces. Retirer les dessins, la troupe ou le décor ne change rien de mesurable.
 - Rester sous 2 000 pièces et 300 000 triangles affichés suffit sur ce poste. Non mesuré sur téléphone.
 - **Mesurer** : retirer puis remettre des milliers de pièces ralentit les images suivantes. Comparer en tournant la caméra.

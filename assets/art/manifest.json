@@ -1,0 +1,979 @@
+{
+	"note": "Genere par build.mjs. boite = [x, y, largeur, hauteur] reellement dessines, en pixels de l'image.",
+	"images": {
+		"gribouillis/blot_repos": {
+			"fichier": "png/gribouillis/blot_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"famille": "blot",
+			"couleur": "bleu",
+			"pose": "repos",
+			"boite": [
+				87,
+				75,
+				347,
+				430
+			]
+		},
+		"gribouillis/blot_peinture": {
+			"fichier": "png/gribouillis/blot_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"famille": "blot",
+			"couleur": "bleu",
+			"pose": "peinture",
+			"boite": [
+				87,
+				75,
+				416,
+				430
+			]
+		},
+		"gribouillis/zippy_repos": {
+			"fichier": "png/gribouillis/zippy_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Supporter",
+			"famille": "zippy",
+			"couleur": "jaune",
+			"pose": "repos",
+			"boite": [
+				28,
+				71,
+				448,
+				431
+			]
+		},
+		"gribouillis/zippy_peinture": {
+			"fichier": "png/gribouillis/zippy_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Supporter",
+			"famille": "zippy",
+			"couleur": "jaune",
+			"pose": "peinture",
+			"boite": [
+				61,
+				50,
+				420,
+				452
+			]
+		},
+		"gribouillis/grumpf_repos": {
+			"fichier": "png/gribouillis/grumpf_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"famille": "grumpf",
+			"couleur": "rouge",
+			"pose": "repos",
+			"boite": [
+				21,
+				93,
+				447,
+				411
+			]
+		},
+		"gribouillis/grumpf_peinture": {
+			"fichier": "png/gribouillis/grumpf_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"famille": "grumpf",
+			"couleur": "rouge",
+			"pose": "peinture",
+			"boite": [
+				53,
+				93,
+				442,
+				411
+			]
+		},
+		"gribouillis/plume_repos": {
+			"fichier": "png/gribouillis/plume_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Porteur",
+			"famille": "plume",
+			"couleur": "violet",
+			"pose": "repos",
+			"boite": [
+				19,
+				36,
+				490,
+				468
+			]
+		},
+		"gribouillis/plume_peinture": {
+			"fichier": "png/gribouillis/plume_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Porteur",
+			"famille": "plume",
+			"couleur": "violet",
+			"pose": "peinture",
+			"boite": [
+				30,
+				33,
+				452,
+				471
+			]
+		},
+		"page/crane_trait": {
+			"fichier": "png/page/crane_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"famille": "crane",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				67,
+				27,
+				249,
+				321
+			]
+		},
+		"page/crane_rempli": {
+			"fichier": "png/page/crane_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"famille": "crane",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				65,
+				25,
+				252,
+				324
+			]
+		},
+		"page/bombe_trait": {
+			"fichier": "png/page/bombe_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"famille": "bombe",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "jaune",
+			"effet": "pluie de peinture autour",
+			"boite": [
+				62,
+				38,
+				254,
+				322
+			]
+		},
+		"page/bombe_rempli": {
+			"fichier": "png/page/bombe_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"famille": "bombe",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "jaune",
+			"effet": "pluie de peinture autour",
+			"boite": [
+				61,
+				36,
+				256,
+				325
+			]
+		},
+		"page/oeil_trait": {
+			"fichier": "png/page/oeil_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"famille": "oeil",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				27,
+				78,
+				328,
+				257
+			]
+		},
+		"page/oeil_rempli": {
+			"fichier": "png/page/oeil_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"famille": "oeil",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				26,
+				76,
+				330,
+				259
+			]
+		},
+		"page/skate_trait": {
+			"fichier": "png/page/skate_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "skate",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				42,
+				127,
+				422,
+				321
+			]
+		},
+		"page/skate_rempli": {
+			"fichier": "png/page/skate_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "skate",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				42,
+				126,
+				421,
+				322
+			]
+		},
+		"page/boombox_trait": {
+			"fichier": "png/page/boombox_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "boombox",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "bleu",
+			"effet": "la troupe accelere",
+			"boite": [
+				41,
+				78,
+				427,
+				343
+			]
+		},
+		"page/boombox_rempli": {
+			"fichier": "png/page/boombox_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "boombox",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "bleu",
+			"effet": "la troupe accelere",
+			"boite": [
+				40,
+				78,
+				430,
+				344
+			]
+		},
+		"page/rat_trait": {
+			"fichier": "png/page/rat_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "rat",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				34,
+				34,
+				428,
+				439
+			]
+		},
+		"page/rat_rempli": {
+			"fichier": "png/page/rat_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "rat",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				33,
+				33,
+				430,
+				441
+			]
+		},
+		"page/requin_trait": {
+			"fichier": "png/page/requin_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "requin",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "bleu",
+			"boite": [
+				44,
+				94,
+				428,
+				310
+			]
+		},
+		"page/requin_rempli": {
+			"fichier": "png/page/requin_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "requin",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "bleu",
+			"boite": [
+				43,
+				93,
+				430,
+				312
+			]
+		},
+		"page/truck_trait": {
+			"fichier": "png/page/truck_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "truck",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				65,
+				112,
+				387,
+				319
+			]
+		},
+		"page/truck_rempli": {
+			"fichier": "png/page/truck_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "truck",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				63,
+				112,
+				390,
+				320
+			]
+		},
+		"dragon/dragon_trait": {
+			"fichier": "png/dragon/dragon_trait.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "dragon",
+			"version": "trait",
+			"boite": [
+				20,
+				61,
+				977,
+				406
+			]
+		},
+		"dragon/dragon_rempli": {
+			"fichier": "png/dragon/dragon_rempli.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "dragon",
+			"version": "rempli",
+			"boite": [
+				18,
+				59,
+				981,
+				410
+			]
+		},
+		"dragon/dragon_zone_01": {
+			"fichier": "png/dragon/dragon_zone_01.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "tete",
+			"famille": "dragon",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 1,
+			"boite": [
+				18,
+				235,
+				329,
+				231
+			]
+		},
+		"dragon/dragon_zone_02": {
+			"fichier": "png/dragon/dragon_zone_02.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "cou",
+			"famille": "dragon",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 2,
+			"boite": [
+				264,
+				218,
+				132,
+				206
+			]
+		},
+		"dragon/dragon_zone_03": {
+			"fichier": "png/dragon/dragon_zone_03.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "poitrail",
+			"famille": "dragon",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 3,
+			"boite": [
+				329,
+				203,
+				295,
+				220
+			]
+		},
+		"dragon/dragon_zone_04": {
+			"fichier": "png/dragon/dragon_zone_04.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "croupe",
+			"famille": "dragon",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 4,
+			"boite": [
+				583,
+				161,
+				273,
+				254
+			]
+		},
+		"dragon/dragon_zone_05": {
+			"fichier": "png/dragon/dragon_zone_05.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "aile",
+			"famille": "dragon",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 5,
+			"boite": [
+				462,
+				59,
+				315,
+				218
+			]
+		},
+		"dragon/dragon_zone_06": {
+			"fichier": "png/dragon/dragon_zone_06.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "queue (base)",
+			"famille": "dragon",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 6,
+			"boite": [
+				823,
+				291,
+				113,
+				114
+			]
+		},
+		"dragon/dragon_zone_07": {
+			"fichier": "png/dragon/dragon_zone_07.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "queue (bout)",
+			"famille": "dragon",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 7,
+			"boite": [
+				887,
+				103,
+				112,
+				301
+			]
+		},
+		"dragon/dragon_zone_08": {
+			"fichier": "png/dragon/dragon_zone_08.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "patte avant",
+			"famille": "dragon",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 8,
+			"boite": [
+				323,
+				372,
+				159,
+				97
+			]
+		},
+		"dragon/dragon_zone_09": {
+			"fichier": "png/dragon/dragon_zone_09.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "patte arriere",
+			"famille": "dragon",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 9,
+			"boite": [
+				639,
+				300,
+				190,
+				165
+			]
+		},
+		"dragon/dragon_zone_10": {
+			"fichier": "png/dragon/dragon_zone_10.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "tas de bombes",
+			"famille": "dragon",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 10,
+			"boite": [
+				477,
+				344,
+				170,
+				121
+			]
+		},
+		"decor/rampe_trait": {
+			"fichier": "png/decor/rampe_trait.png",
+			"px": [
+				1024,
+				640
+			],
+			"studs": [
+				24,
+				15
+			],
+			"famille": "rampe",
+			"version": "trait",
+			"boite": [
+				52,
+				46,
+				925,
+				565
+			]
+		},
+		"decor/rampe_rempli": {
+			"fichier": "png/decor/rampe_rempli.png",
+			"px": [
+				1024,
+				640
+			],
+			"studs": [
+				24,
+				15
+			],
+			"famille": "rampe",
+			"version": "rempli",
+			"boite": [
+				51,
+				45,
+				920,
+				563
+			]
+		},
+		"decor/bus_trait": {
+			"fichier": "png/decor/bus_trait.png",
+			"px": [
+				1024,
+				620
+			],
+			"studs": [
+				28,
+				17
+			],
+			"famille": "bus",
+			"version": "trait",
+			"boite": [
+				64,
+				59,
+				929,
+				534
+			]
+		},
+		"decor/bus_rempli": {
+			"fichier": "png/decor/bus_rempli.png",
+			"px": [
+				1024,
+				620
+			],
+			"studs": [
+				28,
+				17
+			],
+			"famille": "bus",
+			"version": "rempli",
+			"boite": [
+				62,
+				57,
+				925,
+				533
+			]
+		},
+		"decor/pont_trait": {
+			"fichier": "png/decor/pont_trait.png",
+			"px": [
+				1024,
+				600
+			],
+			"studs": [
+				24,
+				14
+			],
+			"famille": "pont",
+			"version": "trait",
+			"boite": [
+				39,
+				141,
+				955,
+				433
+			]
+		},
+		"decor/pont_rempli": {
+			"fichier": "png/decor/pont_rempli.png",
+			"px": [
+				1024,
+				600
+			],
+			"studs": [
+				24,
+				14
+			],
+			"famille": "pont",
+			"version": "rempli",
+			"boite": [
+				38,
+				141,
+				950,
+				429
+			]
+		},
+		"page/carnet_fond": {
+			"fichier": "png/page/carnet_fond.png",
+			"px": [
+				1024,
+				1024
+			],
+			"studs": [
+				16,
+				16
+			],
+			"repetable": "horizontal et vertical",
+			"opaque": true,
+			"boite": [
+				0,
+				0,
+				1024,
+				1024
+			]
+		},
+		"page/carnet_fond_lignes": {
+			"fichier": "png/page/carnet_fond_lignes.png",
+			"px": [
+				1024,
+				1024
+			],
+			"studs": [
+				16,
+				16
+			],
+			"repetable": "horizontal et vertical",
+			"lignes": "une par stud, a y = 32 + 64 n",
+			"opaque": true,
+			"boite": [
+				0,
+				0,
+				1024,
+				1024
+			]
+		},
+		"page/carnet_spirale": {
+			"fichier": "png/page/carnet_spirale.png",
+			"px": [
+				1024,
+				256
+			],
+			"studs": [
+				16,
+				4
+			],
+			"repetable": "horizontal, 8 anneaux",
+			"bordDePage": "y = 112 px (0,4375 de la hauteur)",
+			"boite": [
+				24,
+				10,
+				969,
+				185
+			]
+		},
+		"page/carnet_anneau": {
+			"fichier": "png/page/carnet_anneau.png",
+			"px": [
+				128,
+				256
+			],
+			"studs": [
+				2,
+				4
+			],
+			"bordDePage": "y = 112 px",
+			"boite": [
+				24,
+				10,
+				73,
+				185
+			]
+		},
+		"page/carnet_griffonnages": {
+			"fichier": "png/page/carnet_griffonnages.png",
+			"px": [
+				1024,
+				1024
+			],
+			"studs": [
+				16,
+				16
+			],
+			"usage": "calque transparent a poser sur le fond, 16 griffonnages au stylo (un par case de 256 px)",
+			"boite": [
+				12,
+				23,
+				964,
+				972
+			]
+		}
+	}
+}

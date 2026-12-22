@@ -275,7 +275,15 @@ SceneryView.start()
 -- En parallèle : la page n'attend ni l'atelier, ni les images
 task.spawn(ShopView.start)
 task.spawn(function()
-	ContentProvider:PreloadAsync(Art.all())
+	-- Par des ImageLabel, pas par adresse : une adresse nue demande une version « texture » que Roblox ne prépare pas tout
+	-- de suite, et l'appel échoue sans rien charger
+	local labels = {}
+	for _, id in Art.all() do
+		local label = Instance.new("ImageLabel")
+		label.Image = id
+		table.insert(labels, label)
+	end
+	ContentProvider:PreloadAsync(labels)
 end)
 
 local sceneryKnown = false

@@ -268,7 +268,8 @@ end
 -- Cette méthode permet de mesurer le temps passé sur la page sans rien à peindre à portée : la crainte du testeur.
 function Sim:measureBlank(player, dt: number)
 	local stats = player.stats
-	if not Layout.onPage(player.x, player.z) then
+	-- L'attente du départ (chargement, lecture de la consigne) ne compte pas
+	if not stats.startedAt or not Layout.onPage(player.x, player.z) then
 		stats.blankRun = 0
 		return
 	end
