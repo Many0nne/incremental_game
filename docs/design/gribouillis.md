@@ -106,3 +106,8 @@ Une chose à la fois : peindre avec un premier gribouillis (0 min), bulle (1 min
 première gomme (10 min), familles (20 min), couleurs (à la page 3), brillants (quand le premier apparaît).
 
 **À prototyper d'abord** : peinture fraîche, bulles et retour à l'atelier, avec 3 gribouillis et 3 pinceaux.
+
+## Règles ajoutées par l'équilibrage
+
+En cas de désaccord, [equilibrage.md](equilibrage.md) prime : fleurs de 2 couches au moins et propres à chaque joueur,
+tailles de pots, quatre crans entre deux pinceaux, boulettes vendues à part des cases du carnet, une ouverture à 40.
