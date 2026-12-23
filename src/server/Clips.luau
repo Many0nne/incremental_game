@@ -266,8 +266,7 @@ function Clips.notify(sim, player, event)
 				seconds = seconds,
 			})
 		end
-	elseif event.type == "pop" and event.isStarted and clips.trace and event.move == clips.trace.id then
-		-- `move` : il l'a fini lui-même, le joueur à l'œuvre (Moves.isEarned) ; `isStarted` : c'est ce dessin-là que le joueur a commencé
+	elseif event.type == "pop" and clips.trace and event.helper == clips.trace.id then
 		clips.trace.count += 1
 		clips.isChanged = true
 	elseif event.type == "quest" then

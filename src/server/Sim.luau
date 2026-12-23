@@ -562,8 +562,12 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 		full = gained < due,
 		-- Qui fait son coup sur ce dessin (voir Moves), et l'effet qu'il déclenche
 		move = if hasMove then scribble.id else nil,
-		-- Son joueur a peint ce dessin-là, pas seulement un autre à côté
-		isStarted = item.by.brush > 0,
+		-- Qui l'a fini, si son joueur l'a commencé et peint encore ; même sans coup : Zippy souffle entre deux cris
+		helper = if source == "scribble"
+				and scribble
+				and Page.isInHand(item, player, self.now)
+			then scribble.id
+			else nil,
 		effect = effect,
 	})
 	if item.zone then

@@ -1,11 +1,11 @@
 # Se balader, et continuer après deux heures
 
-23 décembre 2026, issue #77. **Lots 1 et 2 construits**, vus dans Studio sur PC et Galaxy A06. « Mesuré » : simulé avec les vraies règles de 361febe, **avant** les changements du lot A
-(boombox, bombes, Buvard, Plume), donc à refaire après lui. « Estimé » : calculé à partir de ces mesures. Le reste est un choix.
+23 décembre 2026, issue #77. **Lots 1 et 2 construits**, vus dans Studio sur PC et Galaxy A06. « Mesuré » : simulé le 24 décembre 2026 avec les règles
+finales du lot A (portes 4, 8 et 11, main du joueur 9 s, coups relevés), 40 parties par profil : `tools/portes.luau 40 180 balade=1` et `tools/portes.luau 40 90`. « Estimé » : calculé à partir de ces mesures. Le reste est un choix.
 
 ## Où en est le joueur moyen, et ce qu'il lui reste
 
-Mesuré sur 3 parties de 4 h, portes à 3, 6 et 10 comme le prévoit le lot A.
+Constat de départ, mesuré **avant** le lot A sur 3 parties de 4 h : c'est ce qui a motivé ce document, pas l'état du jeu.
 
 | | 1 h | 2 h | 4 h |
 |---|---|---|---|
@@ -17,8 +17,7 @@ Mesuré sur 3 parties de 4 h, portes à 3, 6 et 10 comme le prévoit le lot A.
 | **Reste avec ce document** | 13 quêtes, Smudge, ses commandes, les trombones de 3 ou 4 zones | la moitié des quêtes, les étoiles de ses préférés | étoiles choisies une par une, monstres à moustache, commandes sans fin |
 
 - **Le trou est net** : avec les portes d'aujourd'hui (5 parties), la dernière quête est rendue entre 37 et 47 min. C'est ce qu'il a vécu.
-- **Alerte pour le lot A** : à 10 gribouillis, la porte de la colline s'est ouverte à 24, 70 et 107 min. La chance des boulettes décide.
-  Deux des quêtes ci-dessous donnent donc une boulette, à portée de qui n'a pas encore la colline.
+- **La chance des boulettes décidait de la colline** : à 10 gribouillis, elle s'ouvrait à 24, 70 et 107 min. Deux des quêtes ci-dessous donnent donc une boulette, à portée de qui n'a pas encore la colline.
 
 ## Smudge, au bord de la ruelle
 
@@ -73,8 +72,8 @@ Six places ont bougé pour cela après l'essai Studio (`couch`, `cliffTrees`, `f
 
 | Source | Trombones par heure | D'où vient le chiffre |
 |---|---:|---|
-| Cachettes et monstres | 30 au plus ; 22 à 29 la première heure, 14 à 19 la deuxième | mesuré, 6 parties : il connaît une place sur deux et ne se détourne que de 90 studs |
-| Commandes | 12 à 18 la première heure, 10 à 12 ensuite | mesuré : 6 à 9 commandes, puis 5 ou 6 par heure |
+| Cachettes et monstres | 30 au plus ; 27 la première heure (23 à 31), 18 ensuite (14 à 23) | mesuré : il connaît une place sur deux et ne se détourne que de 90 studs |
+| Commandes | 16 la première heure, 12 ensuite | mesuré : 8 commandes, puis 6 par heure |
 
 Faire le tour d'une zone prend 33 s (quais, fête), 35 s (colline) ou 49 s (ville), mesuré avec les baskets. Tout ramasser coûte donc 5 à 8 min par heure : une promenade, pas un second métier.
 
@@ -88,11 +87,12 @@ carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur
 - **À l'écran** : « Stick it on a scribble. It traces itself, and you get one more copy! »
 - On le colle depuis l'écran d'équipe, chez soi. Le gribouillis doit ensuite **finir des dessins que tu as commencés** : 60 (crayon), 75 (feutre),
   90 (aquarelle), 120 (néon) ; 40, 50, 60 et 80 pour la toute première feuille, qui montre vite ce qu'il fait. Au bout, un exemplaire de plus, donc une avancée vers son étoile. Son compte se lit sur sa carte.
-- **Durée**, mesurée (6 parties de 2 h 30) : la première feuille est finie vers 33 min, puis une toutes les 31 min environ. Avec 40 dessins par feuille, le prix seul n'y menait pas : 23 min à 18 trombones, 27 à 25.
+- **Durée**, mesurée : la première feuille est finie à 29 min (25 à 37), les suivantes à 72, 126 et 173 min, soit une toutes les 45 à 50 min. C'était 31 min avant les règles du lot A.
+  **Proposé, pas appliqué** : 40, 50, 60 et 80 dessins pour toutes les feuilles. Mesuré sur 10 parties : 28, 58, 88 et 122 min, soit une toutes les 30 min.
 - **Limites** : une seule feuille à la fois, toutes équipes confondues. Rangé au carnet, le gribouillis garde son compte. Refusé à qui a déjà ses 4 étoiles.
 - **Pourquoi il vaut son prix** : après la collection complète, une boulette donne un doublon au hasard. Ici, on choisit.
 - **Pire combinaison** : le coller toujours sur Mégalo. Il faut 15 doublons pour 4 étoiles, donc 270 trombones, et cela donne + 40 % de vitesse à **un** gribouillis sur treize. Les dessins
-  finis par la pluie, un coup ou le joueur ne comptent pas : rester immobile ne trace rien.
+  finis par la pluie, un coup ou le joueur ne comptent pas : rester immobile ne trace rien. Il compte même un dessin fini sans coup : Zippy souffle entre deux cris.
 
 ### 2. Wet paint sign (panneau « peinture fraîche »), 1 trombone : on le pose sur la page
 
@@ -121,16 +121,16 @@ carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur
 
 ### Ce que vaut chacun, bien et mal utilisé
 
-`lune run tools/pocket.luau`, 8 parties de 20 min par ligne, sans puis avec l'objet, équipement fixe, **avant les lots A et C, donc à relancer après le lot A**. « Travail » : le temps qu'il faut pour gagner autant sans lui.
+`lune run tools/pocket.luau`, 8 parties de 20 min par ligne, sans puis avec l'objet, équipement fixe, règles finales du lot A. « Travail » : le temps qu'il faut pour gagner autant sans lui.
 
 | Objet | Bien utilisé | Mal utilisé | Par trombone, au mieux |
 |---|---|---|---:|
-| Panneau, 1 | pots vides, en restant dans le cercle : 12 à 16 s de travail (parc, fantômes, nid) | pots aux trois quarts pleins : 1 à 12 s ; en sortant du cercle : 5 à 11 s | 12 à 16 s |
-| Pochoir, 1 | pour finir une quête : 12 trains 19 à 21 s plus tôt avec 2 pochoirs, 25 poulpes 25 à 29 s plus tôt avec 4 | sans raison : 1 s de perdue | 6 à 10 s |
-| Moustache, 2 | jetons en plus : 5 s de travail à la fête, 15 s sur la colline, et une boulette toutes les 8 environ | équipe trop faible (4 gribouillis sur la colline) : combat de 31 s au lieu de 22, 6,8 coups reçus au lieu de 4,7 | 3 à 8 s, plus la boulette |
+| Panneau, 1 | pots vides, en restant dans le cercle : 8 à 12 s de travail (parc, fantômes, prairie, nid) | pots aux trois quarts pleins : 0 à 11 s ; en sortant du cercle : 3 à 14 s | 8 à 12 s |
+| Pochoir, 1 | pour finir une quête : 12 trains 25 à 27 s plus tôt avec 2 pochoirs, 25 poulpes 32 à 40 s plus tôt avec 4 | sans raison : 1 s de perdue au plus | 8 à 13 s |
+| Moustache, 2 | jetons en plus : 6 s de travail à la fête, 20 s sur la colline (2 combats par partie : fragile) ; à la fête, une boulette toutes les 8 environ | équipe trop faible (4 gribouillis sur la colline) : combat de 26 s au lieu de 19, 6,1 coups reçus au lieu de 2,2 | 3 à 10 s, plus la boulette |
 
-- **Non concluant** : le revenu total sur la prairie, avec panneau ou moustache. Une page tournée de plus ou de moins y pèse plus que l'objet (erreur de 5 000 à 34 000 pièces).
-- **Essayé, sans effet net** : un cercle de 35 studs au lieu de 25 (7 à 18 s).
+- **Non concluant** : le revenu total sur la colline avec la moustache (erreur égale au gain). Une page tournée de plus ou de moins y pèse plus que l'objet.
+- **Essayé avant le lot A, sans effet net** : un cercle de 35 studs au lieu de 25 (7 à 18 s).
 - Une boulette au hasard revient donc à 16 trombones environ, à côté d'un calque choisi pour 18.
 
 ### Trois idées écartées
@@ -185,29 +185,32 @@ Six phrases d'introduction suffisent, à tour de rôle : « Somebody needs this 
 | `smudgeCopy` | Trace {count} scribble | `traced`, 1 | 5 trombones | chez soi | vérifier que sa marchandise marche |
 | `smudgeCoat` | Find {count} more paper clips | `clip`, 6 | **boulette** | partout | un manteau neuf. Enfin, plus vieux |
 
-- **Les deux boulettes peuvent se gagner avant la colline**, avec un gribouillis nouveau garanti tant qu'il en manque. Médianes sur 8 parties, avant le lot A : `mamieSkatepark` à 38 min, `smudgeCoat` à 48 ; `mamieTent` tombait à
-  71 min ou plus tard, trop tard pour aider.
-- **Durée**, mesurée (3 parties de 4 h, joueur qui explore) : la dernière quête, hors trombones à trouver, est rendue entre 81 et 101 min, au lieu de 37 à 47 min. Depuis que les trombones sont plus fréquents (6 parties) : `zazaClips` à 73 min et
-  `smudgeCoat` à 51 min en médiane.
+- **Les deux boulettes se gagnent avant ou autour de la colline** (44 min), avec un gribouillis nouveau garanti tant qu'il en manque : `mamieSkatepark` à 28 min (25 à 35), `smudgeCoat` à 49 (41 à 57).
+- **Durée**, mesurée : `smudgeCopy` à 32 min, `mamieTent` à 58, `zazaClips` à 79 (64 à 105), `rockyPark` à 94. **La dernière quête est rendue à 95 min** (87 à 114), au lieu de 37 à 47 min avant ce lot. `sketPipe` et
+  `rockyMustache` n'y sont pas : le joueur simulé ne les fait pas.
+- **À savoir** : `pigeonNest` envoie au nid, sur la colline, et peut être proposée avant que sa porte soit ouverte (après `pigeonCrabs`, à 45 min au milieu).
 - `sketTrains` et `zazaOctopus` n'ont pas de `needs` : le test `Quests` exige qu'un genre demandé existe dans la zone de celui qui le demande. Les dessins sont assez fréquents sans cela.
 
 ## La première heure ne bouge pas
 
 Qui n'y touche pas ne perd rien : aucun prix, aucune porte, aucun gain ne dépend des trombones. Qui s'y met tôt gagne au mieux un calque (`smudgeClips`) et deux boulettes, au prix de ses détours : la colline peut alors s'ouvrir plus tôt.
 
-Mesuré par `tools/clips.luau`, 9 parties de 60 min de chaque, portes d'aujourd'hui (3, 5, 8), médianes :
+Médianes sur 40 parties de chaque ; entre parenthèses, huit parties sur dix, ou la plus tôt et la plus tard pour les portes.
 
-| | Il ignore les trombones | Il explore à fond |
+| | Il ignore Smudge, les trombones et ces quêtes | Il explore à fond |
 |---|---:|---:|
-| Portes des quais, de la fête, de la colline | 4,8 ; 13,2 ; 27,0 min | 5,5 ; 13,7 ; 30,0 min |
-| Cases ; crans du rouleau | 7 ; 4 | 7 ; 3 |
-| Quêtes rendues | 15 | 18 |
-| Encre, pièces des quêtes comprises | 225 k | 168 k |
-| Trombones trouvés | 0 | 28 |
-| Calques finis | 0 | 2 |
+| Porte des quais | 10 min (4 à 11) | 12 min (4 à 13) |
+| Porte de la fête | 20 min (17 à 30) | 22 min (18 à 30) |
+| Porte de la colline | **44 min** (30 à plus de 90) | **44 min** (27 à 58) |
+| Colline entre 30 et 65 min | **32 parties sur 40** | 39 parties sur 40 |
+| Rouleau | 38 min | 45 min |
+| À 60 min : cases ; trouvés ; quêtes rendues | 7 ; 13 ; 15 | 7 ; 13 ; 19 |
+| À 60 min : encre | 131 k (119 à 147) | 86 k (75 à 96) |
 
-La partie de qui les ignore est la même qu'avant, à la minute près. Explorer à fond dès la première heure coûte 25 % de gains (18 % quand les trombones étaient plus rares) :
-c'est un détour, pas un raccourci. Le joueur simulé se détourne à chaque trajet et n'utilise pas les objets de poche.
+- **Cible de la colline (38 à 45 min, 9 parties sur 10 entre 30 et 65)** : tenue pour qui explore. Pour qui ignore tout, le milieu y est, mais pas l'étendue : sans boulette de quête, la malchance peut fermer la colline plus de 90 min.
+  **Proposé, pas appliqué** : une boulette vers 40 min sur une quête de base, par exemple `zazaClowns` (38 min chez qui explore). Mesuré avec une boulette offerte à 40 min : 40 min au milieu, 38 parties sur 40 dans la fourchette.
+  À 28 min, elle ouvrirait trop tôt : 33 min au milieu, 31 parties sur 40. Reste à mesurer ce qu'une boulette de plus ferait à qui explore.
+- Explorer à fond coûte 34 % d'encre la première heure : c'est un détour, pas un raccourci. Le joueur simulé se détourne à chaque trajet et n'utilise pas les objets de poche.
 
 ## Ce qui s'enregistre
 
@@ -230,7 +233,7 @@ Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quit
 - `server/Clips` : toutes les règles, branchées dans `Sim` par `join`, `step`, `notify`, `talk` et `request`. Son hasard est à part (`sim.luck`) : cacher un trombone ne change aucun dessin.
 - `shared/Pocket` et `server/Pocket` : les trois objets de poche. `Pocket.finish` relève ce que paie un dessin sous le panneau, `Page.pickKind` suit le pochoir, `Pocket.notify` double les jetons d'un monstre à moustache.
 - `client/ClipView` : les trombones du monde. `CoatView` : le manteau, qui emprunte la fiche des boutiques (`ShopPanel.lend`). `TraceTag` : le calque dans l'écran de l'équipe. `PocketView` : la poche. `SignView` : le panneau et son cercle. `MonsterView.anger` : la moustache.
-- `lune run tools/clips.luau 60 with 1 2 3` (ou `without`) : la même partie, avec et sans trombones.
+- `lune run tools/clips.luau 60 with 1 2 3` (ou `without`) : la même partie, avec et sans trombones. `lune run tools/portes.luau 40 180 balade=1` : portes, quêtes et calques sur beaucoup de parties. Les cachettes y sont tirées sans graine : deux séries diffèrent un peu.
 
 ## Vu dans Studio
 
@@ -240,8 +243,8 @@ Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quit
 
 ## Banc des combinaisons
 
-Entrées `panneau`, `pochoir`, `moustache` et `poche` (les trois) de `Combo.EXTRAS`, objets jamais épuisés, monstres présents avec la moustache. Équipes et gribouillis seuls sur les six pages à 3 h, paires sur trois : un seul dépassement, blot + volt sur la
-colline avec les trois objets (élan 3,33 pour 3). Sur dix hasards il ne revient pas (0,93 en moyenne, 0,63 avec le décor seul), et aucun objet seul ne dépasse : écart isolé accepté, ni les objets ni la limite ne changent.
+Entrées `panneau`, `pochoir`, `moustache` et `poche` (les trois) de `Combo.EXTRAS`, objets jamais épuisés, monstres présents avec la moustache. Équipes et gribouillis seuls sur les six pages à 3 h et deux à 40 min, paires sur trois, règles finales du lot A :
+**aucun dépassement**. Au plus haut : boombox 35 % du temps (limite 38), x3 22 % (25), élan 2,8 (3), force 1,6 (2). Avant ces règles, blot + volt sur la colline dépassait l'élan une partie sur dix (3,33) : écart isolé, accepté, disparu depuis.
 
 ## Les images : 7
 
@@ -253,6 +256,6 @@ Tout le reste existe : fiche de boutique, bulles, onglet, carrés d'effets, cerc
 **Lot 1, se joue seul.** Les trombones et leurs places (`shared/Clips` pour les données, `server/Clips` pour les règles, une vue chez le client), Smudge et son manteau avec le seul papier calque, ses commandes, les douze
 quêtes sans moustache, la sauvegarde. Il y a déjà de quoi chercher, dépenser et revenir. Tests : chaque place atteinte à pied (`Walk`), plafonds, regarnissage, commande toujours faisable, première heure inchangée.
 
-**Lot 2.** La poche et ses trois objets, leurs carrés en haut à droite (`shared/Buffs`, lot B), `rockyMustache`. Reste à faire **après l'intégration du lot A** : les chiffres de ce document, refaits.
+**Lot 2.** La poche et ses trois objets, leurs carrés en haut à droite (`shared/Buffs`, lot B), `rockyMustache`.
 
 **À juger en jouant.** Panneau et moustache valent peu en pièces, même bien utilisés (tableau des objets) : leur prix est le chiffre le moins sûr. Les commandes donnent une direction, pas une surprise.

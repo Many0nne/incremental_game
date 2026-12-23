@@ -451,8 +451,14 @@ return function(T, Loader)
 				T.expectEqual(player.clips.trace.count, 0, "il peignait, mais pas ce dessin")
 				finish(true)
 				T.expectEqual(player.clips.trace.count, 1)
-				sim:emit({ type = "pop", playerId = 1, kind = "eye", move = "zippy", isStarted = true })
+				sim:emit({ type = "pop", playerId = 1, kind = "eye", helper = "zippy" })
 				T.expectEqual(player.clips.trace.count, 1, "un autre gribouillis ne compte pas")
+				-- Zippy, qui vient de crier : le dessin compte même sans coup
+				player.clips.trace.id, blot.id, player.hasteUntil = "zippy", "zippy", sim.now + 5
+				finish(true)
+				T.expectEqual(player.clips.trace.count, 2, "Zippy souffle, son calque avance")
+				player.clips.trace.id, blot.id, player.clips.trace.count = "blot", "blot", 1
+				player.clips.isChanged = true
 				T.expectEqual(published(player).trace.count, 1)
 				player.quests.active.smudgeCopy = { quest = Story.find("smudgeCopy"), count = 0, isReady = false }
 				T.expectEqual(
