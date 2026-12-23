@@ -1,29 +1,150 @@
--- Dino Hill, la préhistoire : sa terrasse à 36 studs, le nid et sa passerelle, la grande rampe depuis la fête, sa porte « 8 » et le volcan.
--- Squelette : l'habillage (palmiers, squelette, fougères, Fossil Shop) reste à construire ici, une ligne de données par décor.
+-- Dino Hill, la préhistoire : sa terrasse à 36 studs, la grande rampe depuis la fête, sa porte « 8 », le volcan qui domine la prairie et suit le joueur du
+-- regard, le squelette, le nid perché face à la ville et le Fossil Shop.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local Build = require(ServerScriptService:WaitForChild("Server"):WaitForChild("World"):WaitForChild("Build"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Motion = require(Shared:WaitForChild("Motion"))
+local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
+local Build = require(Here:WaitForChild("Build"))
+local Scenes = require(Here:WaitForChild("Scenes"))
 
 local Hill = {}
 
 -- Palette de assets/art/vues/ambiance_prehistoire.png
 Hill.SOIL = Color3.fromRGB(147, 214, 124)
+local MEADOW, DARK = Color3.fromRGB(124, 192, 106), Color3.fromRGB(104, 172, 92)
 local BODY = Color3.fromRGB(150, 92, 46)
 local ROCKS = { Color3.fromRGB(184, 115, 58), Color3.fromRGB(166, 101, 50), Color3.fromRGB(200, 134, 76) }
-local RAMP = Color3.fromRGB(255, 226, 150)
+local RAMP, EDGE = Color3.fromRGB(255, 226, 150), Color3.fromRGB(75, 224, 75)
+local SMOKE = Color3.fromRGB(200, 205, 220)
+
+-- Plantes et pierres : { image, x, z, largeur, rayon qui arrête, y? }. Hautes, elles restent au nord et à l'est des pages : au sud, elles
+-- passeraient entre le joueur et sa caméra
+local PLANTS = {
+	-- De part et d'autre de la porte, comme un rideau qu'on écarte
+	{ "fougere", 297, -134.5, 11 },
+	{ "fougere", 338, -134.5, 11 },
+	{ "rocher", 364, -137, 11, 3.6 },
+	{ "palmier", 429, -152, 18, 1.2 },
+	-- Le pied du volcan
+	{ "fougere", 233, -309, 13 },
+	{ "rocher", 186, -238, 14, 4.6 },
+	{ "fougere", 228, -238, 10 },
+	{ "palmier", 184, -322, 20, 1.2 },
+	-- Le fond de la prairie
+	{ "palmier", 262, -321, 21, 1.2 },
+	{ "fougere", 285, -318, 14 },
+	{ "rocher", 306, -323, 15, 5 },
+	{ "palmier", 392, -322, 19, 1.2 },
+	{ "fougere", 412, -317, 13 },
+	-- Le bord est
+	{ "palmier", 432, -292, 20, 1.2 },
+	{ "rocher", 431, -262, 12, 4 },
+	{ "fougere", 430, -240, 12 },
+	{ "palmier", 433, -206, 18, 1.2 },
+	{ "fougere", 431, -180, 12 },
+	-- Le nid, et ce qui l'entoure
+	{ "nid", 189, -153, 19, 6.4 },
+	{ "fougere", 181, -161, 9 },
+	-- Le ravin, sous la grande rampe : des cimes à hauteur des yeux
+	{ "palmier", 289, -92, 30, nil, 0 },
+	{ "palmier", 357, -84, 27, nil, 0 },
+	{ "palmier", 372, -108, 34, nil, 0 },
+	{ "palmier", 271, -112, 32, nil, 0 },
+	-- La rivière sort de sous une pierre
+	{ "rocher", 270, -96, 34, nil, 0 },
+	{ "fougere", 254, -106, 14, nil, 0 },
+	{ "fougere", 344, -104, 20, nil, 0 },
+	{ "fougere", 297, -76, 16, nil, 0 },
+}
+
+-- Bouffées au-dessus du cratère : { x, y, taille }, depuis le pied du volcan
+local PUFFS = { { 1, 66, 15 }, { 8, 74, 11 }, { 14, 81, 7 } }
+
+-- Cette méthode permet de dresser le volcan et sa fumée, qui flotte doucement.
+local function buildVolcano(stage)
+	local at = Scenes.landmark(stage, "volcano", -29, "prehistoire/volcan", 90)
+	local kit = Build.object(stage, "Smoke")
+	kit.model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	for index, puff in PUFFS do
+		local first = #kit.pieces + 1
+		kit:add({
+			shape = "ball",
+			size = Vector3.new(puff[3] * 1.35, puff[3] * 0.85, puff[3]),
+			at = CFrame.new(at.Position + Vector3.new(puff[1], puff[2], 0)),
+			color = SMOKE,
+			outline = 0.5,
+			name = "Puff",
+		})
+		for piece = first, #kit.pieces do
+			Motion.mark(kit.pieces[piece].part, "smoke", at, index * 0.9)
+		end
+	end
+end
 
 -- Cette méthode permet de bâtir la zone lorsque le serveur démarre ; `terraces` : celles de Layout, par leur nom.
 function Hill.build(stage, terraces)
 	local kit = stage.ground
 	Build.terrace(kit, terraces.hill, 0, Hill.SOIL, BODY)
 	Build.terrace(kit, terraces.nest, 36, Hill.SOIL, BODY)
-	Build.ramp(kit, terraces.nestWalk, 36, RAMP, BODY, Color3.fromRGB(75, 224, 75))
-	Build.ramp(kit, terraces.hillRamp, 0, RAMP, BODY, Color3.fromRGB(75, 224, 75))
+	Build.ramp(kit, terraces.nestWalk, 36, RAMP, BODY, EDGE)
+	Build.ramp(kit, terraces.hillRamp, 0, RAMP, BODY, EDGE)
 	-- Face à la ville, puis aux quais ; le grand passage est au bout de la rampe
 	Build.cliff(kit, { 175, -130 }, { 440, -130 }, 0, 0, 36, ROCKS, { { 131, 159 } }, 7)
 	Build.cliff(kit, { 175, -335 }, { 175, -130 }, -90, 0, 36, ROCKS, nil, 8)
+	-- Le socle du nid, vu de la prairie ; sa passerelle y arrive
+	Build.cliff(kit, { 175, -142 }, { 236, -142 }, 0, 36, 43.6, ROCKS, nil, 9)
+	Build.cliff(kit, { 236, -142 }, { 236, -215 }, 90, 36, 43.6, ROCKS, { { 2, 14 } }, 10)
+	Build.cliff(kit, { 236, -215 }, { 175, -215 }, 180, 36, 43.6, ROCKS, nil, 11)
 	Build.gate(stage)
-	Build.landmark(stage, "volcano", -31, { { image = "prehistoire/volcan", width = 90 } })
+
+	-- Les chemins de terre : de la porte à la boutique, et au nid
+	Build.slab(kit, 268, 390, -162, -140, Build.LAYER.walk, MEADOW)
+	Build.slab(kit, 309, 331, -140, -131, Build.LAYER.walk, MEADOW)
+	-- Le ravin, entre la fête et la colline
+	for _, side in { { 256, 307 }, { 333, 440 } } do
+		Build.slab(kit, side[1], side[2], -129.8, -60.2, Build.LAYER.walk, DARK)
+	end
+	Build.slab(kit, 175.2, 256, -129.8, -103.5, Build.LAYER.walk, DARK)
+
+	buildVolcano(stage)
+	Build.cards(stage, { { image = "prehistoire/squelette", x = 346, z = -323, width = 46, solid = 5 } })
+	for _, row in PLANTS do
+		Build.cards(stage, {
+			{
+				image = "prehistoire/" .. row[1],
+				x = row[2],
+				z = row[3],
+				width = row[4],
+				solid = row[5],
+				y = row[6],
+			},
+		})
+	end
+	Scenes.shop(stage, "fossil", {
+		image = "prehistoire/fossilshop_devanture",
+		wall = Color3.fromRGB(184, 192, 212),
+		floor = Color3.fromRGB(255, 233, 184),
+		tint = Build.ZONES.hill,
+		name = "FOSSIL SHOP",
+		ink = ModelKit.INK,
+		door = { 399, 501, 624 },
+		text = { 292, 98, 441, 103 },
+	})
+	-- Le bord sud, au-dessus du ravin, de part et d'autre de la porte
+	Build.fence(stage, 238, -131.5, 300, -131.5, Color3.fromRGB(255, 244, 214))
+	Build.fence(stage, 340, -131.5, 388, -131.5, Color3.fromRGB(255, 244, 214))
+	Scenes.plain(stage, 175, 785, -690, -335, DARK)
+	Scenes.plain(stage, 440, 785, -335, -62, DARK)
+	Scenes.hills(stage, { MEADOW, DARK }, {
+		{ 190, -470, 210, 70, 130 },
+		{ 345, -490, 230, 88, 140 },
+		{ 500, -455, 190, 66, 130 },
+		{ 585, -330, 130, 82, 210 },
+		{ 580, -170, 130, 62, 190 },
+	})
 end
 
 return Hill

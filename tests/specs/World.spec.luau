@@ -169,6 +169,110 @@ return function(T, _Loader)
 		end)
 	end)
 
+	T.describe("Habillage des zones hautes", function()
+		T.it("personnages, comptoirs, décors à colorier et bus : rien de solide à leur pied", function()
+			local spots = {}
+			for id, npc in Layout.CHARACTERS do
+				table.insert(spots, { id, npc.x, npc.z, 3 })
+			end
+			for _, id in { "prize", "fossil" } do
+				local shop = Layout.SHOPS[id]
+				table.insert(spots, { id, shop.counter.x, shop.counter.z, 2 })
+				table.insert(spots, { id, shop.x, shop.z, 9 })
+			end
+			for _, spot in Layout.SCENERY do
+				table.insert(spots, { spot.id, spot.x, spot.z, 3 })
+			end
+			table.insert(spots, { "BUS_POUR", Layout.BUS_POUR.x, Layout.BUS_POUR.z, 6 })
+			for _, spot in spots do
+				for dx = -spot[4], spot[4], 1.5 do
+					for dz = -spot[4], spot[4], 1.5 do
+						expectClear(spot[2] + dx, spot[3] + dz, spot[1])
+					end
+				end
+			end
+		end)
+
+		T.it("on entre dans les deux boutiques par leur porte, du comptoir au fond", function()
+			for _, id in { "prize", "fossil" } do
+				local shop = Layout.SHOPS[id]
+				for step = 0, 20 do
+					local x = shop.counter.x + (shop.x - shop.counter.x) * step / 20
+					local z = shop.counter.z + (shop.z - shop.counter.z) * step / 20
+					for side = -2, 2 do
+						local isAlongZ = shop.x == shop.counter.x
+						expectClear(x + (if isAlongZ then side else 0), z + (if isAlongZ then 0 else side), id)
+					end
+				end
+			end
+		end)
+
+		T.it("sur les pages des zones hautes, presque rien ne coupe la caméra du joueur", function()
+			-- Ce qui fait bondir la caméra de Roblox : le visible et solide. Recul et plongée de l'arrivée en jeu (init.client, frameCamera)
+			local BACK, UP, HEAD = 24.5, 11.3, 5
+			for _, field in Fields.LIST do
+				if field.zone == "downtown" then
+					continue
+				end
+				local total, cut, last = 0, 0, ""
+				for x = field.x - field.halfX + 2, field.x + field.halfX - 2, 14 do
+					for z = field.z - field.halfZ + 2, field.z + field.halfZ - 2, 14 do
+						for turn = 0, 3 do
+							local angle = turn * math.pi / 2
+							total += 1
+							for step = 1, 8 do
+								local t = step / 10
+								local y = field.y + HEAD + UP * t
+								local isCut = false
+								local atX, atZ = x + math.sin(angle) * BACK * t, z + math.cos(angle) * BACK * t
+								for _, hit in Built.drill(solids, atX, atZ) do
+									if hit.solid.isSeen and hit.top > y and hit.low < y then
+										isCut, last = true, hit.solid.name
+									end
+								end
+								if isCut then
+									cut += 1
+									break
+								end
+							end
+						end
+					end
+				end
+				T.expect(cut / total < 0.05, `{field.id} : {cut} vues sur {total} coupées, dont {last}`)
+			end
+		end)
+
+		T.it("la roue fait un tour complet, et chaque nacelle reste droite, à la même distance de l'axe", function()
+			local Motion = loader:require("src/shared/Motion")
+			local count = { spin = 0, ride = 0, sail = 0, smoke = 0 }
+			for _, part in folder:GetDescendants() do
+				if not (part:IsA("BasePart") and part:HasTag(Motion.TAG)) then
+					continue
+				end
+				local kind, pivot = part:GetAttribute(Motion.KIND), part:GetAttribute(Motion.PIVOT)
+				local phase = part:GetAttribute(Motion.PHASE)
+				local home = part.CFrame
+				count[kind] += 1
+				for step = 0, 12 do
+					local at = Motion.pose(kind, pivot, home, Motion.TURN_SECONDS * step / 12, phase)
+					local far = (at.Position - pivot.Position).Magnitude - (home.Position - pivot.Position).Magnitude
+					if kind == "ride" then
+						T.expect(math.abs(far) < 0.01 and at.UpVector.Y > 0.999, "nacelle penchée ou décrochée")
+					elseif kind ~= "spin" then
+						T.expect((at.Position - home.Position).Magnitude < 3, `{kind} : mouvement trop ample`)
+					end
+				end
+				if kind == "spin" then
+					local back = Motion.pose(kind, pivot, home, Motion.TURN_SECONDS, phase)
+					T.expect((back.RightVector - home.RightVector).Magnitude < 1e-3)
+				end
+			end
+			T.expectEqual(count.spin, 2)
+			T.expectEqual(count.ride, 16)
+			T.expect(count.sail > 0 and count.smoke > 0)
+		end)
+	end)
+
 	T.describe("Portes", function()
 		T.it(
 			"un passage dégagé, à plat, plus large que haut est l'arche ; le chiffre tient dans la vitre",

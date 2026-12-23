@@ -1,5 +1,6 @@
 -- Décor commun à tous, construit au lancement d'après Layout ; rien n'est enregistré dans la place. Ce fichier n'est que le sommaire : la lumière, les
--- pages, les murs invisibles et les points d'apparition ; chaque zone a son module (Downtown, Docks, Fair, Hill) et tous se servent dans Build.
+-- pages, les murs invisibles et les points d'apparition ; chaque zone a son module (Downtown, Docks, Fair, Hill) et tous se servent dans Build (Scenes en plus, pour
+-- les trois zones hautes).
 -- Les silhouettes à colorier, les vitres des portes et les lance-pierres sont au client (SceneryView, ZoneView, SlingView).
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

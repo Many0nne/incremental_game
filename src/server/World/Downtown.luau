@@ -181,6 +181,10 @@ end
 local function buildShops(kit, stands: Model)
 	local names = { art = "ART SHOP", kiosk = "PAPER BALLS", prize = "PRIZE BOOTH", fossil = "FOSSIL SHOP" }
 	for id, shop in Layout.SHOPS do
+		-- Celles des zones hautes se bâtissent avec leur zone (Scenes.shop)
+		if id == "prize" or id == "fossil" then
+			continue
+		end
 		local floor = Layout.floorAt(shop.x, shop.z)
 		local at = CFrame.new(shop.x, floor, shop.z) * CFrame.Angles(0, math.rad(shop.turn) + math.pi, 0)
 		local wall = kit:add({
