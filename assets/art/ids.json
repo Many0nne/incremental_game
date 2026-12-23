@@ -1286,5 +1286,17 @@
 	"objets/bottes_fusees": {
 		"id": "86998254834982",
 		"empreinte": "6894d565591d"
+	},
+	"ciel/jour_cote": {
+		"id": "106410615013091",
+		"empreinte": "dad1aa639110"
+	},
+	"ciel/jour_haut": {
+		"id": "85818927932928",
+		"empreinte": "dc56c57ec410"
+	},
+	"ciel/jour_bas": {
+		"id": "98964323907833",
+		"empreinte": "6d4c441959a9"
 	}
 }

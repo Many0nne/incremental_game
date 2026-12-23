@@ -406,7 +406,7 @@ return {
 	["butin/jeton_piece"] = { id = "122849910811686", width = 128, height = 128, box = { 7, 9, 114, 114 } },
 	["butin/goutte_encre"] = { id = "119037481442392", width = 128, height = 128, box = { 21, 9, 86, 110 } },
 	["butin/mini_boulette"] = { id = "126894111727747", width = 128, height = 128, box = { 8, 7, 115, 118 } },
-	["ciel/jour_cote"] = { id = "", width = 512, height = 512, box = { 0, 0, 512, 512 } },
-	["ciel/jour_haut"] = { id = "", width = 512, height = 512, box = { 0, 0, 512, 512 } },
-	["ciel/jour_bas"] = { id = "", width = 512, height = 512, box = { 0, 0, 512, 512 } },
+	["ciel/jour_cote"] = { id = "106410615013091", width = 512, height = 512, box = { 0, 0, 512, 512 } },
+	["ciel/jour_haut"] = { id = "85818927932928", width = 512, height = 512, box = { 0, 0, 512, 512 } },
+	["ciel/jour_bas"] = { id = "98964323907833", width = 512, height = 512, box = { 0, 0, 512, 512 } },
 }

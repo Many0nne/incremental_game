@@ -29,7 +29,7 @@ local STICKER = 1.12
 local FREE, DULL = Color3.fromRGB(150, 152, 162), Color3.fromRGB(172, 174, 184)
 local WALL, ROOF = Color3.fromRGB(255, 232, 186), Color3.fromRGB(195, 201, 216)
 -- Le drapeau et le nom de l'occupant, au-dessus du toit : on reconnaît le sien de l'autre bout du parc
-local FLAG, POLE, NAME = Vector3.new(9, 5.4, 0.3), 32, Vector3.new(17, 4, 0.5)
+local FLAG, POLE, NAME = Vector3.new(9, 5.4, 0.3), 36, Vector3.new(17, 4, 0.5)
 -- Celui qui verse : une goutte toutes les tant de secondes chez les autres, jusqu'à tant de studs de la caméra
 local DROP_EVERY, SEEN = 0.13, 170
 -- La cuve gonfle quand elle est pleine de nouvelle encre, pendant ce temps
@@ -128,7 +128,7 @@ local function newShop(index: number)
 	local banner = crown:add({
 		shape = "box",
 		size = NAME,
-		at = at * CFrame.new(2.4, 22.6, -1.4),
+		at = at * CFrame.new(2.4, 26, -1.4),
 		color = ModelKit.PAPER,
 		outline = 0.25,
 		lineColor = ModelKit.INK,
