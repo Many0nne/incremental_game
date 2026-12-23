@@ -4126,6 +4126,270 @@
 				435,
 				304
 			]
+		},
+		"monstres/gomme_repos": {
+			"fichier": "png/monstres/gomme_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Eraser",
+			"lieu": "Downtown",
+			"famille": "gomme",
+			"pose": "repos",
+			"boite": [
+				83,
+				155,
+				352,
+				349
+			]
+		},
+		"monstres/gomme_attaque": {
+			"fichier": "png/monstres/gomme_attaque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Eraser",
+			"lieu": "Downtown",
+			"famille": "gomme",
+			"pose": "attaque",
+			"boite": [
+				19,
+				80,
+				475,
+				427
+			]
+		},
+		"monstres/gomme_touche": {
+			"fichier": "png/monstres/gomme_touche.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Eraser",
+			"lieu": "Downtown",
+			"famille": "gomme",
+			"pose": "touche",
+			"boite": [
+				50,
+				67,
+				405,
+				443
+			]
+		},
+		"monstres/crabe_repos": {
+			"fichier": "png/monstres/crabe_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Stapler Crab",
+			"lieu": "The Docks",
+			"famille": "crabe",
+			"pose": "repos",
+			"boite": [
+				21,
+				154,
+				462,
+				352
+			]
+		},
+		"monstres/crabe_attaque": {
+			"fichier": "png/monstres/crabe_attaque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Stapler Crab",
+			"lieu": "The Docks",
+			"famille": "crabe",
+			"pose": "attaque",
+			"boite": [
+				9,
+				64,
+				487,
+				442
+			]
+		},
+		"monstres/crabe_touche": {
+			"fichier": "png/monstres/crabe_touche.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Stapler Crab",
+			"lieu": "The Docks",
+			"famille": "crabe",
+			"pose": "touche",
+			"boite": [
+				35,
+				208,
+				426,
+				298
+			]
+		},
+		"monstres/clown_repos": {
+			"fichier": "png/monstres/clown_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Balloon Clown",
+			"lieu": "Haunted Fair",
+			"famille": "clown",
+			"pose": "repos",
+			"boite": [
+				62,
+				46,
+				414,
+				450
+			]
+		},
+		"monstres/clown_attaque": {
+			"fichier": "png/monstres/clown_attaque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Balloon Clown",
+			"lieu": "Haunted Fair",
+			"famille": "clown",
+			"pose": "attaque",
+			"boite": [
+				37,
+				16,
+				442,
+				482
+			]
+		},
+		"monstres/clown_touche": {
+			"fichier": "png/monstres/clown_touche.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Balloon Clown",
+			"lieu": "Haunted Fair",
+			"famille": "clown",
+			"pose": "touche",
+			"boite": [
+				30,
+				59,
+				432,
+				439
+			]
+		},
+		"monstres/crayosaure_repos": {
+			"fichier": "png/monstres/crayosaure_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Sharpenosaur",
+			"lieu": "Dino Hill",
+			"famille": "crayosaure",
+			"pose": "repos",
+			"boite": [
+				59,
+				103,
+				440,
+				409
+			]
+		},
+		"monstres/crayosaure_attaque": {
+			"fichier": "png/monstres/crayosaure_attaque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Sharpenosaur",
+			"lieu": "Dino Hill",
+			"famille": "crayosaure",
+			"pose": "attaque",
+			"boite": [
+				29,
+				74,
+				468,
+				432
+			]
+		},
+		"monstres/crayosaure_touche": {
+			"fichier": "png/monstres/crayosaure_touche.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Sharpenosaur",
+			"lieu": "Dino Hill",
+			"famille": "crayosaure",
+			"pose": "touche",
+			"boite": [
+				43,
+				75,
+				452,
+				437
+			]
 		}
 	}
 }
