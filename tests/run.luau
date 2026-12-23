@@ -17,10 +17,10 @@ local SPECS_DIR = "tests/specs"
 local RESULT = "@@RESULT "
 
 -- Cette méthode permet à un processus fils d'exécuter sa spec, ou la seule part de son `itSplit` demandée.
-local function work(name: string, mode: string, split: number?, case: number?)
+local function work(name: string, mode: string, split: number?, case: number?, file: string?)
 	Test.mode, Test.split, Test.case = mode, split, case
 	if mode == "merge" then
-		Test.results = serde.decode("json", stdio.readToEnd())
+		Test.results = serde.decode("json", fs.readFile(file :: string))
 	end
 	local path = SPECS_DIR .. "/" .. name
 	local env = { Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Instance = roblox.Instance }
@@ -40,8 +40,8 @@ local function work(name: string, mode: string, split: number?, case: number?)
 end
 
 if process.args[1] == "@work" then
-	local _, name, mode, split, case = table.unpack(process.args)
-	work(name, mode, tonumber(split), tonumber(case))
+	local _, name, mode, split, case, file = table.unpack(process.args)
+	work(name, mode, tonumber(split), tonumber(case), file)
 	process.exit(0)
 end
 
@@ -74,17 +74,13 @@ local limit = math.max(1, math.floor(tonumber(process.env.CHECK_JOBS) or math.mi
 local queue: { () -> () } = {}
 
 -- Cette méthode permet de lancer un processus fils et de relire son résultat ; un plantage devient un échec.
-local function spawn(label: string, args: { string }, input: string?)
+local function spawn(label: string, args: { string })
 	local child = process.create("lune", { "run", "tests/run.luau", "@work", table.unpack(args) })
 	-- Les deux tubes sont vidés pendant que le fils tourne : un tube plein le figerait (`process.exec` aussi)
 	local stderr: string? = nil
 	task.spawn(function()
 		stderr = child.stderr:readToEnd() or ""
 	end)
-	if input then
-		child.stdin:write(input)
-	end
-	child.stdin:close()
 	local stdout = child.stdout:readToEnd() or ""
 	while not stderr do
 		task.wait(0.01)
@@ -112,7 +108,12 @@ local function enqueueSplit(name: string, split: number, count: number, store)
 	local results, failures, outputs, remaining = {}, {}, {}, count
 	local function merge()
 		table.insert(queue, function()
-			local reply = spawn(label, { name, "merge", tostring(split) }, serde.encode("json", results))
+			-- Par un fichier : sous Linux, fermer l'entrée d'un fils ne lui en signale pas la fin, et il attendrait sans fin
+			local temp = process.env.TMPDIR or process.env.TEMP or "/tmp"
+			local file = `{temp}/check-{os.time()}-{math.random(1e9)}.json`
+			fs.writeFile(file, serde.encode("json", results))
+			local reply = spawn(label, { name, "merge", tostring(split), "0", file })
+			fs.removeFile(file)
 			-- ce que les parts ont écrit précède le jugement, dans l'ordre des cas
 			reply.output = table.concat(outputs) .. reply.output
 			store(reply)
