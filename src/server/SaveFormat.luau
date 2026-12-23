@@ -1,11 +1,15 @@
 -- Format de la sauvegarde d'un joueur : lecture, validation, migrations et écriture. Règles pures, sans service Roblox ;
 -- PlayerSaves s'occupe des DataStores. Voir docs/design/sauvegarde.md avant de changer le format.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Drawings = require(Shared:WaitForChild("Drawings"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Quests = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Quests"))
 
 local SaveFormat = {}
 
@@ -69,6 +73,68 @@ local function readScenery(entry, cost): (number, number)
 	return spent / cost.ink, spent
 end
 
+-- Cette méthode permet de lire une table de la sauvegarde lorsqu'elle peut manquer ou être abîmée ; elle est alors remplacée
+-- par du vide dans `data`.
+local function readTable(data, name: string, repairs: { string })
+	if type(data[name]) ~= "table" then
+		if data[name] ~= nil then
+			table.insert(repairs, name)
+		end
+		data[name] = {}
+	end
+	return data[name]
+end
+
+-- Cette méthode permet de lire l'avancement de chaque quête connue : { done, count }.
+local function readQuests(data, repairs: { string })
+	local result, saved = {}, readTable(data, "quests", repairs)
+	for _, quest in QuestList do
+		local entry = saved[quest.id]
+		if type(entry) == "table" then
+			local wrong = {}
+			local count = readCount(entry, "count", 0, 0, Quests.target(quest), wrong)
+			if #wrong > 0 then
+				table.insert(repairs, `quests.{quest.id}.count`)
+			end
+			result[quest.id] = { done = entry.done == true, count = count }
+		elseif entry ~= nil then
+			table.insert(repairs, "quests." .. quest.id)
+			saved[quest.id] = nil
+		end
+	end
+	return result
+end
+
+-- Cette méthode permet de lire les affiches du mur. Une sauvegarde d'avant le mur a au moins fini le dragon, seul grand
+-- dessin de l'époque, si une page y est tournée.
+local function readPosters(data, pagesTurned: number, repairs: { string })
+	if data.posters == nil and pagesTurned > 0 then
+		return { dragon = true }
+	end
+	local result, saved = {}, readTable(data, "posters", repairs)
+	for _, id in Drawings.BIGS do
+		result[id] = saved[id] == true or nil
+	end
+	return result
+end
+
+-- Cette méthode permet de savoir si un joueur a déjà peint : écrit dans la sauvegarde, ou déduit de ce qu'il possède si elle
+-- date d'avant l'accueil.
+local function readWelcomed(data, progress): boolean
+	if type(data.welcomed) == "boolean" then
+		return data.welcomed
+	end
+	if progress.ink + progress.coins + progress.pagesTurned > 0 or next(progress.scenery) then
+		return true
+	end
+	for name, tier in TIERS do
+		if progress[name] > Upgrades.START[tier.kind] then
+			return true
+		end
+	end
+	return false
+end
+
 -- Cette méthode permet d'amener une sauvegarde à la version `target` lorsque le format a changé depuis son écriture.
 function SaveFormat.migrate(data, migrations, target: number)
 	for version = data.version, target - 1 do
@@ -105,12 +171,7 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.ink = readCount(data, "ink", 0, 0, Balance.pots[progress.potTier].capacity, repairs)
 	progress.coins = readCount(data, "coins", 0, 0, MAX_COUNT, repairs)
 	progress.pagesTurned = readCount(data, "pagesTurned", 0, 0, MAX_COUNT, repairs)
-	if type(data.scenery) ~= "table" then
-		if data.scenery ~= nil then
-			table.insert(repairs, "scenery")
-		end
-		data.scenery = {}
-	end
+	readTable(data, "scenery", repairs)
 	for _, spot in Layout.SCENERY do
 		local entry = data.scenery[spot.id]
 		if type(entry) == "table" then
@@ -121,6 +182,9 @@ function SaveFormat.read(raw): (any, any, { string }?)
 			data.scenery[spot.id] = nil
 		end
 	end
+	progress.quests = readQuests(data, repairs)
+	progress.posters = readPosters(data, progress.pagesTurned, repairs)
+	progress.welcomed = readWelcomed(data, progress)
 	return progress, data, repairs
 end
 
@@ -138,6 +202,14 @@ function SaveFormat.restore(sim, state, progress)
 			item.fill, item.spent, item.changed = saved.fill, saved.spent, true
 		end
 	end
+	for id in progress.posters do
+		state.posters[id] = true
+	end
+	if progress.welcomed then
+		state.welcome = nil
+	end
+	Quests.restore(state.quests, progress.quests)
+	state.page.wantedKinds, state.page.wantedCount = Quests.wanted(state.quests)
 	if progress.pagesTurned > 0 then
 		state.pagesTurned = progress.pagesTurned
 		state.page.number = progress.pagesTurned + 1
@@ -166,6 +238,24 @@ function SaveFormat.write(data, state)
 			entry.fill, entry.spent = item.fill, item.spent
 			result.scenery[item.id] = entry
 		end
+	end
+	result.welcomed = state.welcome == nil
+	result.posters = result.posters or {}
+	for id in state.posters do
+		result.posters[id] = true
+	end
+	result.quests = result.quests or {}
+	local quests = state.quests
+	for id in quests.done do
+		local entry = result.quests[id] or {}
+		entry.done, entry.count = true, nil
+		result.quests[id] = entry
+	end
+	local current = quests.quest
+	if current and (quests.count > 0 or result.quests[current.id]) then
+		local entry = result.quests[current.id] or {}
+		entry.count = quests.count
+		result.quests[current.id] = entry
 	end
 	return result
 end

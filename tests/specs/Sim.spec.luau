@@ -388,6 +388,8 @@ return function(T, Loader)
 
 		T.it("un joueur immobile qui ne peint pas gagne, mais ne tourne pas la page", function()
 			local sim, player = setup()
+			-- Il a déjà peint une fois : avant ce premier geste, la troupe l'attend (voir Welcome.spec)
+			player.welcome = nil
 			sim:syncTroop(player)
 			player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
 			run(sim, 90)

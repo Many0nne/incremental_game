@@ -30,6 +30,9 @@ local Drawings = {
 
 	-- Le grand dessin, un dragon endormi : encombrement et images. ZONES : centre et rayon de chaque zone par rapport au
 	-- sien, déduits de la boîte de son image, et la taille de cette boîte
+	-- `BIG` : son nom dans la sauvegarde (affiches du mur) ; `BIGS` : tous ceux qui ont une affiche, dans l'ordre du mur
+	BIG = "dragon",
+	BIGS = { "dragon" },
 	BIG_SIZE = { x = 62, z = 31 },
 	BIG_LINE = "dragon/dragon_trait",
 	BIG_FILL = "dragon/dragon_rempli",

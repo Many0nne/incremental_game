@@ -10,7 +10,10 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   prix ; le vrai jeu vaut 1.
 - **Règles** : `src/server/Sim.luau` et ses modules (`Page`, `Troop`, `Brush`, `Scenery`, `Wallet`), sans service Roblox.
   Le serveur y verse positions et coups de pinceau ; les tests y font jouer un joueur simulé.
-- **Rythme** : `lune run tools/pace.luau <scénario> [minutes]`. `tests/specs/Pace.spec.luau` échoue si le premier retour
+- **Quêtes** : `QuestList` (les données : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
+  n'en connaît aucune). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
+- **Élan** : `Boost`, mêmes calculs pour le client, qui fait sauter le personnage, et le serveur, qui vérifie la traversée.
+- **Rythme** : `lune run tools/pace.luau <scénario> [minutes]` ; `quests` compare les quêtes aux cibles de la première heure. `tests/specs/Pace.spec.luau` échoue si le premier retour
   dépasse 1 min, le premier achat 2 min, ou si le joueur manque de dessins à peindre.
 - **Client** : ne décide de rien. Un module par sujet affiché (`DrawingView`, `PuffView`, `PageView`, `PencilView`,
   `SceneryView`, `TroopView`…).
@@ -29,6 +32,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   (sinon un joueur bien équipé vide la page plus vite que le crayon ne la remplit), et le grand dessin reste modeste : une
   fois peint, son milieu est une surface vide. Dans une vraie partie Studio menée par `tools/studio/pilot.luau`, 12 à 13 %,
   et 2,8 s d'affilée au plus.
+- **Accueil.** Tant qu'un nouveau joueur n'a rien touché, Blot ne peint pas : il finirait le crâne à sa place. Et comme le
+  pinceau est allumé dès l'arrivée, aucun dessin n'est posé à portée du point d'apparition : sinon il se peindrait tout seul.
+- **Élan : le serveur accepte les coups de pinceau de plus loin** pendant un saut. À 54 studs/s et 0,5 s de retard, il voit le
+  joueur jusqu'à 27 studs derrière sa vraie place, pour 16 tolérés d'ordinaire. Vers la rivière, le saut garde sa hauteur mais
+  se raccourcit : 11 studs pour la rampe de Sket, contre 44 vers la page.
 - **Page tournée.** Le travail commencé sur les autres dessins est rendu en encre : finir le grand dessin ne punit jamais.
 - **Effets.** La boombox accélère la troupe, la bombe de peinture arrose les dessins autour d'elle. Une page contient
   toujours au moins une de chaque.

@@ -9,15 +9,19 @@ local Layout = require(Shared:WaitForChild("Layout"))
 
 local settings = Balance.page
 local SLOTS = settings.small + settings.medium
+-- Premier dessin d'un nouveau joueur : le premier des petits
+local WELCOME_SLOT = settings.medium + 1
 
 local Page = {}
 Page.__index = Page
 
 Page.SLOTS = SLOTS
+Page.WELCOME_SLOT = WELCOME_SLOT
 
 -- Cette méthode permet de disposer les emplacements en vrac, sans chevauchement, lorsqu'une page commence : des points
 -- tirés au hasard se repoussent jusqu'à laisser la place à chacun et au grand dessin.
-local function scatter(random: () -> number)
+-- `isWelcome` : première page d'un nouveau joueur, un petit dessin est cloué devant lui et rien d'autre à portée de pinceau.
+local function scatter(random: () -> number, isWelcome: boolean?)
 	local halfX, halfZ = Layout.PAGE.halfX, Layout.PAGE.halfZ
 	local spots = {}
 	for index = 1, SLOTS do
@@ -30,6 +34,15 @@ local function scatter(random: () -> number)
 			z = (random() * 2 - 1) * (halfZ - radius),
 		})
 	end
+	if isWelcome then
+		local first = spots[WELCOME_SLOT]
+		first.x, first.z, first.isPinned = Layout.WELCOME.x, Layout.WELCOME.z, true
+		-- La pointe du pinceau d'un joueur qui n'a pas bougé : une place vide, retirée à la fin
+		table.insert(
+			spots,
+			{ radius = 3, x = Layout.SPAWN.x, z = Layout.SPAWN.z - Balance.stroke.offset, isPinned = true }
+		)
+	end
 	local big = Layout.BIG
 	for round = 1, 260 do
 		local push = if round < 200 then 0.5 else 0.3
@@ -41,11 +54,17 @@ local function scatter(random: () -> number)
 				local overlap = a.radius + b.radius - distance
 				if overlap > 0 then
 					local ux, uz = dx / distance, dz / distance
-					a.x -= ux * overlap * push
-					a.z -= uz * overlap * push
-					b.x += ux * overlap * push
-					b.z += uz * overlap * push
+					-- Un dessin cloué ne bouge pas : l'autre fait tout le chemin
+					local pushA = if a.isPinned then 0 elseif b.isPinned then push * 2 else push
+					local pushB = if b.isPinned then 0 elseif a.isPinned then push * 2 else push
+					a.x -= ux * overlap * pushA
+					a.z -= uz * overlap * pushA
+					b.x += ux * overlap * pushB
+					b.z += uz * overlap * pushB
 				end
+			end
+			if a.isPinned then
+				continue
 			end
 			-- Le grand dessin repousse par son bord le plus proche
 			local overX = Drawings.BIG_SIZE.x / 2 + a.radius - math.abs(a.x - big.x)
@@ -63,25 +82,90 @@ local function scatter(random: () -> number)
 			a.z = math.clamp(a.z, -halfZ + a.radius, halfZ - a.radius)
 		end
 	end
+	if isWelcome then
+		table.remove(spots)
+	end
 	return spots
 end
 
 -- Cette méthode permet de créer la première page lorsqu'un joueur arrive ; `random` renvoie un nombre dans [0, 1[
 -- (injecté pour rendre les tests reproductibles).
 function Page.new(random: () -> number)
-	local self = setmetatable({ random = random, number = 1, items = {}, changed = {}, zonesDone = 0 }, Page)
+	local self = setmetatable({
+		random = random,
+		number = 1,
+		items = {},
+		changed = {},
+		zonesDone = 0,
+		-- Genres demandés par la quête en cours, et combien la page doit en contenir (voir Page:want)
+		wantedKinds = nil,
+		wantedCount = 0,
+	}, Page)
 	self:layout(0, Layout.SPAWN.x, Layout.SPAWN.z)
 	return self
 end
 
--- Cette méthode permet de choisir le prochain dessin d'un emplacement : jamais le même deux fois de suite, plutôt un
--- dessin absent de la page, et de quoi garder toujours une boombox et une bombe à peindre.
-function Page:pickKind(class: string, previous: string?): string
+-- Cette méthode permet de compter les dessins présents par genre, tracés ou en train de l'être.
+function Page:countKinds(): { [string]: number }
 	local count = {}
 	for _, item in self.items do
 		if item.kind and item.state ~= "rest" then
 			count[item.kind] = (count[item.kind] or 0) + 1
 		end
+	end
+	return count
+end
+
+-- Cette méthode permet de savoir quel dessin demandé par la quête manque à la page dans cette taille ; nil si elle en a
+-- assez.
+function Page:missingKind(class: string, count: { [string]: number }): string?
+	local present, best = 0, nil
+	for _, kind in self.wantedKinds or {} do
+		present += count[kind] or 0
+		if Drawings.KINDS[kind].class == class and (not best or (count[kind] or 0) < (count[best] or 0)) then
+			best = kind
+		end
+	end
+	return if present < self.wantedCount then best else nil
+end
+
+-- Cette méthode permet de garantir `count` dessins des genres `kinds` lorsqu'une quête en demande : s'il en manque, le
+-- crayon remplace tout de suite des dessins que personne n'a touchés, les plus proches du joueur en (x, z) sans être sous
+-- ses pieds.
+function Page:want(kinds: { string }?, count: number, now: number, x: number, z: number)
+	self.wantedKinds, self.wantedCount = kinds, count
+	if not kinds or self.turnAt then
+		return
+	end
+	while true do
+		local present = self:countKinds()
+		local best, bestKind, bestDistance = nil, nil, math.huge
+		for index = 1, SLOTS do
+			local item = self.items[index]
+			local kind = self:missingKind(item.class, present)
+			local isFree = item.state == "alive" and item.painted == 0 and item.claims == 0
+			if kind and isFree and not table.find(kinds, item.kind) and not Drawings.KINDS[item.kind].effect then
+				local distance = math.sqrt((item.x - x) ^ 2 + (item.z - z) ^ 2) - item.radius
+				if distance > settings.handyDistance and distance < bestDistance then
+					best, bestKind, bestDistance = item, kind, distance
+				end
+			end
+		end
+		if not best then
+			return
+		end
+		self:redraw(best, bestKind :: string, now, settings.drawSeconds)
+	end
+end
+
+-- Cette méthode permet de choisir le prochain dessin d'un emplacement : d'abord ce que demande la quête ; sinon jamais le
+-- même deux fois de suite, plutôt un dessin absent de la page, et de quoi garder toujours une boombox et une bombe à
+-- peindre.
+function Page:pickKind(class: string, previous: string?): string
+	local count = self:countKinds()
+	local missing = self:missingKind(class, count)
+	if missing then
+		return missing
 	end
 	local best, bestScore = nil, math.huge
 	for _, kind in Drawings.byClass(class) do
@@ -105,13 +189,13 @@ function Page:workOf(class: string): number
 end
 
 -- Cette méthode permet de poser une nouvelle page de dessins : les petits se tracent en cascade en partant du joueur, en
--- (`x`, `z`) ; le grand est déjà là.
-function Page:layout(now: number, x: number, z: number)
+-- (`x`, `z`) ; le grand est déjà là. `isWelcome` : pour un nouveau joueur, le crayon trace d'abord un crâne juste devant lui.
+function Page:layout(now: number, x: number, z: number, isWelcome: boolean?)
 	self.items = {}
 	self.zonesDone = 0
 	self.pencil = nil
 	self.turnAt = nil
-	for index, spot in scatter(self.random) do
+	for index, spot in scatter(self.random, isWelcome) do
 		local item = {
 			index = index,
 			class = spot.class,
@@ -128,6 +212,17 @@ function Page:layout(now: number, x: number, z: number)
 		local distance = math.sqrt((spot.x - x) ^ 2 + (spot.z - z) ^ 2)
 		item.seconds = 0.2 + math.min(distance / Layout.PAGE.halfX, 1) * settings.introSeconds
 		item.readyAt = now + item.seconds
+		if isWelcome and index == WELCOME_SLOT then
+			item.kind = "skull"
+			item.angle = 0
+			item.seconds = Balance.welcome.drawSeconds
+			item.readyAt = now + item.seconds
+			self.pencil = index
+		elseif isWelcome then
+			item.state = "wait"
+			item.drawAt = now + Balance.welcome.drawSeconds
+			item.readyAt = item.drawAt + item.seconds
+		end
 	end
 	for zone, spot in Drawings.ZONES do
 		local index = SLOTS + zone
@@ -235,6 +330,17 @@ function Page:startTurn(now: number): number
 	return refund
 end
 
+-- Cette méthode permet de retracer un emplacement avec un nouveau dessin, en `seconds` secondes.
+function Page:redraw(item, kind: string, now: number, seconds: number)
+	self:reset(item)
+	item.kind = kind
+	item.state = "draw"
+	item.angle = (self.random() * 2 - 1) * 16
+	item.seconds = seconds
+	item.readyAt = now + seconds
+	self.changed[item.index] = true
+end
+
 -- Cette méthode permet de faire avancer le grand crayon : il trace un dessin à la fois, plutôt près du joueur (`x`, `z`) ou
 -- qui attend depuis longtemps, d'autant plus vite que la troupe est grande ou que la file est longue.
 function Page:stepPencil(now: number, troopSize: number, x: number, z: number)
@@ -263,15 +369,9 @@ function Page:stepPencil(now: number, troopSize: number, x: number, z: number)
 		return
 	end
 	local kind = self:pickKind(chosen.class, chosen.kind)
-	self:reset(chosen)
-	chosen.kind = kind
-	chosen.state = "draw"
-	chosen.angle = (self.random() * 2 - 1) * 16
 	local speed = 1 + settings.drawPerScribble * math.max(troopSize - 1, 0)
-	chosen.seconds = settings.drawSeconds / speed / math.max(1, waiting / 2)
-	chosen.readyAt = now + chosen.seconds
+	self:redraw(chosen, kind, now, settings.drawSeconds / speed / math.max(1, waiting / 2))
 	self.pencil = chosen.index
-	self.changed[chosen.index] = true
 end
 
 -- Cette méthode permet de faire sécher, redessiner et tourner la page lorsque le temps avance, le joueur étant en (x, z). Renvoie vrai quand une
@@ -288,6 +388,9 @@ function Page:step(now: number, troopSize: number, x: number, z: number): boolea
 	for index, item in self.items do
 		if item.wasFresh and now >= item.freshUntil then
 			item.wasFresh = false
+			self.changed[index] = true
+		elseif item.state == "wait" and now >= item.drawAt then
+			item.state = "draw"
 			self.changed[index] = true
 		elseif item.state == "draw" and self.pencil ~= index and now >= item.readyAt then
 			-- Dessins de la nouvelle page, tracés en cascade

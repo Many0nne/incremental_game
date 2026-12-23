@@ -5,6 +5,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Boost = require(Shared:WaitForChild("Boost"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
@@ -12,6 +13,7 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
 local Page = require(Server:WaitForChild("Page"))
+local Quests = require(Server:WaitForChild("Quests"))
 local Scenery = require(Server:WaitForChild("Scenery"))
 local Troop = require(Server:WaitForChild("Troop"))
 local Wallet = require(Server:WaitForChild("Wallet"))
@@ -24,9 +26,14 @@ function Sim.new(random: () -> number)
 	return setmetatable({ now = 0, random = random, players = {}, events = {} }, Sim)
 end
 
--- Cette méthode permet de noter un événement à transmettre aux clients lorsqu'il se passe quelque chose de visible.
+-- Cette méthode permet de noter un événement à transmettre aux clients lorsqu'il se passe quelque chose de visible ; la
+-- quête de son joueur en tient compte.
 function Sim:emit(event)
 	table.insert(self.events, event)
+	local player = self.players[event.playerId]
+	if player then
+		Quests.notify(player.quests, event)
+	end
 end
 
 -- Cette méthode permet de récupérer puis d'oublier les événements lorsque le serveur les envoie.
@@ -46,6 +53,17 @@ function Sim:addPlayer(id: number)
 		page = Page.new(self.random),
 		scenery = Scenery.new(),
 		pagesTurned = 0,
+		quests = Quests.new(),
+		-- Grands dessins finis au moins une fois : leur affiche est sur le mur
+		posters = {},
+		-- Accueil d'un nouveau joueur, jusqu'à son premier coup de pinceau sur un dessin ; `since` : instant où il voit la
+		-- page, `step` : aides déjà données
+		welcome = { since = nil, step = 0 },
+		-- Position au pas précédent, et fin du dernier saut de rampe
+		lastX = Layout.SPAWN.x,
+		lastZ = Layout.SPAWN.z,
+		boostUntil = 0,
+		boostSpeed = 0,
 		scribbles = {},
 		rains = {},
 		beatStacks = 0,
@@ -60,6 +78,7 @@ function Sim:addPlayer(id: number)
 			doubles = 0,
 			pops = 0,
 			pageTurns = {},
+			quests = {},
 			onPage = 0,
 			blank = 0,
 			blankRun = 0,
@@ -70,6 +89,16 @@ function Sim:addPlayer(id: number)
 	self.players[id] = player
 	self:syncTroop(player)
 	return player
+end
+
+-- Cette méthode permet de commencer l'accueil lorsqu'un nouveau joueur voit enfin la page : le crayon la trace sous ses
+-- yeux, en commençant par un crâne devant lui. Sans effet sur un joueur qui revient.
+function Sim:arrive(id: number)
+	local player = self.players[id]
+	if player and player.welcome and not player.welcome.since then
+		player.welcome.since = self.now
+		player.page:layout(self.now, player.x, player.z, true)
+	end
 end
 
 -- Cette méthode permet d'oublier un joueur, sa page et sa troupe lorsqu'il quitte le serveur.
@@ -123,6 +152,10 @@ function Sim:turnPage(player)
 	player.wallet.Coins += coins
 	table.insert(player.stats.pageTurns, self.now)
 	self:emit({ type = "turn", playerId = player.id, pages = player.pagesTurned, coins = coins })
+	if not player.posters[Drawings.BIG] then
+		player.posters[Drawings.BIG] = true
+		self:emit({ type = "poster", playerId = player.id, id = Drawings.BIG })
+	end
 end
 
 -- Cette méthode permet de peindre un dessin d'un joueur et de le payer lorsqu'il est fini ; `source` vaut "brush",
@@ -130,6 +163,10 @@ end
 function Sim:paint(player, index: number, work: number, source: string): boolean
 	local item = player.page.items[index]
 	local ink, double = player.page:paint(index, work, source, self.now)
+	if source == "brush" then
+		-- Il a compris le geste : l'accueil est fini
+		player.welcome = nil
+	end
 	if not ink then
 		return false
 	end
@@ -144,6 +181,7 @@ function Sim:paint(player, index: number, work: number, source: string): boolean
 	stats.ink[source] += bonus * kept
 	stats.lost += ink - stored
 	stats.pops += 1
+	stats.firstPopAt = stats.firstPopAt or self.now
 	if double then
 		stats.doubles += 1
 	end
@@ -151,6 +189,7 @@ function Sim:paint(player, index: number, work: number, source: string): boolean
 		type = "pop",
 		playerId = player.id,
 		index = index,
+		kind = item.kind,
 		ink = stored,
 		double = double,
 		source = source,
@@ -187,7 +226,11 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	if not player or not (length > 0.01 and length < 10) then
 		return false
 	end
-	if not ((x - player.x) ^ 2 + (z - player.z) ^ 2 <= Balance.stroke.maxDrift ^ 2) then
+	local drift = Balance.stroke.maxDrift
+	if self.now < player.boostUntil then
+		drift += player.boostSpeed * Balance.boost.lagSeconds
+	end
+	if not ((x - player.x) ^ 2 + (z - player.z) ^ 2 <= drift ^ 2) then
 		return false
 	end
 	if self.now < player.nextStrokeAt - Balance.stroke.earlyTolerance then
@@ -265,6 +308,48 @@ function Sim:stepPour(player, dt: number)
 	end
 end
 
+-- Cette méthode permet d'aider un nouveau joueur qui ne peint toujours pas : une aide de plus à chaque palier.
+function Sim:stepWelcome(player)
+	local welcome = player.welcome
+	local after = welcome and Balance.welcome.helpAt[welcome.step + 1]
+	if after and welcome.since and self.now - welcome.since >= after then
+		welcome.step += 1
+		self:emit({ type = "help", playerId = player.id, step = welcome.step, index = Page.WELCOME_SLOT })
+	end
+end
+
+-- Cette méthode permet de lancer le joueur lorsqu'il franchit une rampe qu'il a coloriée.
+function Sim:stepBoost(player)
+	local fromX, fromZ = player.lastX, player.lastZ
+	player.lastX, player.lastZ = player.x, player.z
+	if self.now < player.boostUntil then
+		return
+	end
+	for index, spot in Layout.SCENERY do
+		local side = if spot.kind == "ramp" and player.scenery[index].fill >= 1
+			then Boost.crosses(spot, fromX, fromZ, player.x, player.z)
+			else nil
+		if side then
+			local launch = Boost.launch(spot, side)
+			player.boostUntil = self.now + launch.seconds + Balance.boost.graceSeconds
+			player.boostSpeed = launch.speed
+			self:emit({ type = "boost", playerId = player.id, index = index, side = side })
+			return
+		end
+	end
+end
+
+-- Cette méthode permet de payer la quête en cours lorsque le joueur la rend à son personnage.
+function Sim:stepQuest(player)
+	local quest = Quests.step(player.quests, player, self.now)
+	if quest then
+		local coins = (Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier
+		player.wallet.Coins += coins
+		table.insert(player.stats.quests, { id = quest.id, at = self.now })
+		self:emit({ type = "quest", playerId = player.id, id = quest.id, coins = coins })
+	end
+end
+
 -- Cette méthode permet de mesurer le temps passé sur la page sans rien à peindre à portée : la crainte du testeur.
 function Sim:measureBlank(player, dt: number)
 	local stats = player.stats
@@ -290,6 +375,8 @@ end
 function Sim:step(dt: number)
 	self.now += dt
 	for _, player in self.players do
+		local kinds, count = Quests.wanted(player.quests)
+		player.page:want(kinds, count, self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then
 			self:emit({ type = "page", playerId = player.id, number = player.page.number })
 		end
@@ -301,6 +388,9 @@ function Sim:step(dt: number)
 		end
 		self:stepRains(player)
 		self:stepPour(player, dt)
+		self:stepWelcome(player)
+		self:stepBoost(player)
+		self:stepQuest(player)
 		self:measureBlank(player, dt)
 	end
 end

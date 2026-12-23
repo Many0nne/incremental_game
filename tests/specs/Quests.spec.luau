@@ -1,0 +1,365 @@
+local Bot = require("../lib/Bot")
+
+return function(T, Loader)
+	local loader = Loader.new()
+	local Art = loader:require("src/shared/Art")
+	local ArtIds = loader:require("src/shared/ArtIds")
+	local Balance = loader:require("src/shared/Balance")
+	local Drawings = loader:require("src/shared/Drawings")
+	local Layout = loader:require("src/shared/Layout")
+	local QuestList = loader:require("src/shared/QuestList")
+	local Page = loader:require("src/server/Page")
+	local Quests = loader:require("src/server/Quests")
+	local Sim = loader:require("src/server/Sim")
+
+	local SKET = Layout.CHARACTERS.sket
+	local PAUSE = Balance.quests.pauseSeconds
+
+	-- Cette méthode permet d'obtenir un hasard reproductible.
+	local function dice(seed: number)
+		return function(): number
+			seed = (seed * 1103515245 + 12345) % 2147483648
+			return seed / 2147483648
+		end
+	end
+
+	-- Cette méthode permet de faire avancer la partie par petits pas.
+	local function run(sim, seconds: number)
+		for _ = 1, math.round(seconds * 30) do
+			sim:step(1 / 30)
+		end
+	end
+
+	-- Cette méthode permet de préparer un joueur sans troupe, page dessinée ; `list` remplace les quêtes du jeu.
+	local function setup(seed: number?, list)
+		local sim = Sim.new(dice(seed or 7))
+		local player = sim:addPlayer(1)
+		player.welcome, player.scribbles = nil, {}
+		if list then
+			player.quests = Quests.new(list)
+		end
+		run(sim, 3)
+		sim:drainEvents()
+		return sim, player
+	end
+
+	-- Cette méthode permet de colorier d'un coup un élément du décor.
+	local function color(player, id: string)
+		for _, item in player.scenery do
+			if item.id == id then
+				item.fill = 1
+			end
+		end
+	end
+
+	-- Cette méthode permet d'aller voir Sket, assez longtemps pour lui rendre une quête, puis de revenir au loin.
+	local function visit(sim, player)
+		player.x, player.z = SKET.x, SKET.z
+		run(sim, 0.1)
+		player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
+		run(sim, PAUSE + 0.1)
+	end
+
+	-- Cette méthode permet de finir un dessin d'un genre donné.
+	local function pop(sim, player, kind: string, source: string?)
+		for index = 1, Page.SLOTS do
+			local item = player.page.items[index]
+			if item.kind == kind and item.state == "alive" then
+				sim:paint(player, index, 1e6, source or "brush")
+				return
+			end
+		end
+		error("absent de la page : " .. kind)
+	end
+
+	-- Cette méthode permet de finir le grand dessin et d'attendre la page suivante.
+	local function turnPage(sim, player)
+		for index = Page.SLOTS + 1, Page.SLOTS + #Drawings.ZONES do
+			sim:paint(player, index, 1e6, "brush")
+		end
+		run(sim, 5)
+	end
+
+	-- Cette méthode permet de compter les dessins d'un genre que l'on peut peindre ou qui se tracent.
+	local function present(player, kind: string): number
+		return player.page:countKinds()[kind] or 0
+	end
+
+	T.describe("Quêtes de Sket", function()
+		T.it(
+			"chaque entrée est complète : id unique, personnage placé, récompense, image, dessins qui existent",
+			function()
+				local seen = {}
+				for _, quest in QuestList do
+					T.expect(not seen[quest.id], `{quest.id} en double`)
+					seen[quest.id] = true
+					T.expect(Layout.CHARACTERS[quest.npc] ~= nil, `{quest.id} : personnage sans place`)
+					T.expect(Balance.quests.coins[quest.id] ~= nil, `{quest.id} : sans récompense`)
+					T.expect(ArtIds[quest.icon] ~= nil and Art.id(quest.icon) ~= "", `{quest.id} : image`)
+					local goal, forms = quest.goal, 0
+					for _, form in { "scenery", "stat", "on" } do
+						forms += if goal[form] then 1 else 0
+					end
+					T.expectEqual(forms, 1, `{quest.id} : un seul but`)
+					T.expect(not goal.scenery or Balance.scenery[goal.scenery] ~= nil, `{quest.id} : décor inconnu`)
+					for _, kind in quest.needs or {} do
+						T.expect(Drawings.KINDS[kind] ~= nil, `{quest.id} : dessin inconnu`)
+					end
+				end
+			end
+		)
+
+		T.it("les trois se suivent, une à la fois, et paient 100, 250 puis 400 pièces normales", function()
+			local sim, player = setup()
+			local quests = player.quests
+			local function earned(): number
+				local coins = player.wallet.Coins / Balance.testCoinMultiplier
+				player.wallet.Coins = 0
+				return coins
+			end
+			T.expectEqual(quests.quest.id, "sketRamp")
+			visit(sim, player)
+			T.expectEqual(quests.quest.id, "sketRamp", "rien à rendre : passer devant lui ne fait rien")
+			color(player, "ramp1")
+			run(sim, 0.1)
+			T.expect(quests.isReady)
+			T.expectEqual(earned(), 0, "pas de récompense à distance")
+			visit(sim, player)
+			T.expectEqual(earned(), 100)
+
+			T.expectEqual(quests.quest.id, "sketSkates")
+			for count = 1, 3 do
+				T.expect(not quests.isReady)
+				pop(sim, player, "skate", if count == 2 then "scribble" else "brush")
+				T.expectEqual(quests.count, count, "le joueur ou sa troupe, peu importe")
+			end
+			visit(sim, player)
+			T.expectEqual(earned(), 250)
+
+			T.expectEqual(quests.quest.id, "sketPages")
+			turnPage(sim, player)
+			T.expectEqual(quests.count, 1)
+			T.expect(not quests.isReady)
+			turnPage(sim, player)
+			earned()
+			visit(sim, player)
+			T.expectEqual(earned(), 400)
+			T.expectEqual(quests.quest, nil)
+			turnPage(sim, player)
+			visit(sim, player)
+			T.expectEqual(#player.stats.quests, 3, "plus rien à rendre, et rien ne plante")
+		end)
+
+		T.it("les skates d'avant la demande ne comptent pas, les autres dessins non plus", function()
+			local sim, player = setup()
+			pop(sim, player, "skate")
+			color(player, "ramp1")
+			visit(sim, player)
+			T.expectEqual(player.quests.count, 0)
+			pop(sim, player, "skull")
+			pop(sim, player, "rat")
+			T.expectEqual(player.quests.count, 0)
+		end)
+
+		T.it("une demande déjà remplie se valide aussitôt, mais les récompenses ne s'empilent pas", function()
+			local sim, player = setup()
+			player.pagesTurned = 6
+			color(player, "ramp1")
+			player.quests.done.sketSkates = true
+			player.x, player.z = SKET.x, SKET.z
+			run(sim, 0.1)
+			T.expectEqual(#player.stats.quests, 1)
+			T.expectEqual(player.quests.quest.id, "sketPages")
+			T.expect(player.quests.isReady, "déjà deux pages : validée sans rien refaire")
+			run(sim, PAUSE - 0.3)
+			T.expectEqual(#player.stats.quests, 1, "le temps de voir la première récompense")
+			run(sim, 0.4)
+			T.expectEqual(#player.stats.quests, 2)
+		end)
+
+		T.it("chaque joueur a les siennes", function()
+			local sim, player = setup()
+			local friend = sim:addPlayer(2)
+			color(player, "ramp1")
+			visit(sim, player)
+			T.expectEqual(player.quests.quest.id, "sketSkates")
+			T.expectEqual(friend.quests.quest.id, "sketRamp")
+			pop(sim, player, "skate")
+			T.expectEqual(friend.quests.count, 0)
+		end)
+	end)
+
+	T.describe("Page garantie", function()
+		T.it("tant que la quête en demande, la page contient assez de skates, quelle que soit la graine", function()
+			for seed = 1, 30 do
+				local sim, player = setup(seed)
+				player.wallet.PotTier = #Balance.pots
+				local rng = dice(seed + 100)
+				-- Au pire moment : la page n'en a plus un seul
+				for index = 1, Page.SLOTS do
+					local item = player.page.items[index]
+					if item.kind == "skate" then
+						item.kind = "eye"
+					end
+				end
+				color(player, "ramp1")
+				player.x, player.z = SKET.x, SKET.z
+				run(sim, 0.1)
+				T.expectEqual(player.quests.quest.id, "sketSkates")
+				player.x, player.z = 0, 20
+				local turned = false
+				for _ = 1, 400 do
+					sim:step(1 / 30)
+					local quests = player.quests
+					if quests.isReady then
+						break
+					end
+					local left = 3 - quests.count
+					if not player.page.turnAt then
+						T.expect(
+							present(player, "skate") >= left,
+							`graine {seed} : {present(player, "skate")} pour {left}`
+						)
+					end
+					-- Il finit n'importe quoi sauf des skates, puis tourne la page, puis s'y met
+					local index = math.floor(rng() * Page.SLOTS) + 1
+					if player.page.items[index].kind ~= "skate" or turned then
+						sim:paint(player, index, 1e6, "brush")
+					elseif not turned and sim.now > 9 then
+						turned = true
+						for zone = Page.SLOTS + 1, Page.SLOTS + #Drawings.ZONES do
+							sim:paint(player, zone, 1e6, "brush")
+						end
+					end
+				end
+				T.expect(player.quests.isReady, `graine {seed} : quête finie, {player.quests.count} sur 3`)
+			end
+		end)
+
+		T.it(
+			"ne remplace ni un dessin commencé, ni un dessin à effet, ni ce que le joueur a sous les pieds",
+			function()
+				local changed = 0
+				for seed = 1, 30 do
+					local sim, player = setup(seed)
+					player.x, player.z = 0, 20
+					local before = {}
+					for index = 1, Page.SLOTS do
+						local item = player.page.items[index]
+						if item.kind == "skate" then
+							item.kind = "eye"
+						end
+						if index % 2 == 0 then
+							sim:paint(player, index, 1, "brush")
+						end
+						before[index] = { kind = item.kind, painted = item.painted }
+					end
+					player.page:want({ "skate" }, 3, sim.now, player.x, player.z)
+					for index = 1, Page.SLOTS do
+						local item, old = player.page.items[index], before[index]
+						if item.kind ~= old.kind then
+							changed += 1
+							local gap = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2) - item.radius
+							T.expectEqual(old.painted, 0, `graine {seed}`)
+							T.expect(not Drawings.KINDS[old.kind].effect, `graine {seed} : {old.kind} remplacé`)
+							T.expect(gap > Balance.page.handyDistance, `graine {seed} : à {gap} studs`)
+						end
+					end
+				end
+				T.expect(changed > 60, `{changed} remplacements seulement`)
+			end
+		)
+
+		T.it("sans quête qui demande un dessin, la page ne change rien d'elle-même", function()
+			local sim, player = setup()
+			player.page:drainChanges()
+			run(sim, 5)
+			T.expectEqual(#player.page:drainChanges(), 0)
+		end)
+	end)
+
+	T.describe("Moteur : les sept quêtes suivantes ne sont que des données", function()
+		-- Cette méthode permet de jouer une seule quête, celle dont on donne le but.
+		local function play(goal, needs)
+			local sim, player = setup(7, { { id = "test", npc = "sket", goal = goal, needs = needs } })
+			return sim, player, player.quests
+		end
+
+		T.it("4, 6 et 10 : le pont, le bus, douze pages", function()
+			for _, id in { "bridge", "bus" } do
+				local sim, player, quests = play({ scenery = id })
+				run(sim, 0.1)
+				T.expect(not quests.isReady, id)
+				color(player, id)
+				run(sim, 0.1)
+				T.expect(quests.isReady, id)
+			end
+			local sim, player, quests = play({ stat = "pagesTurned", count = 12 })
+			player.pagesTurned = 11
+			run(sim, 0.1)
+			T.expectEqual(quests.count, 11)
+			player.pagesTurned = 12
+			run(sim, 0.1)
+			T.expect(quests.isReady)
+		end)
+
+		T.it("5 et 7 : battre une gomme, trois rouges finis par des rouges", function()
+			local sim, _, quests = play({ on = "eraser", where = { beaten = true } })
+			sim:emit({ type = "eraser", playerId = 1, beaten = false })
+			sim:emit({ type = "eraser", playerId = 2, beaten = true })
+			T.expect(not quests.isReady, "manquée, ou battue par un autre")
+			sim:emit({ type = "eraser", playerId = 1, beaten = true })
+			T.expect(quests.isReady)
+			sim, _, quests = play({ on = "pop", where = { color = "red", by = "red" }, count = 3 })
+			for _, by in { "red", "blue", "red", "red" } do
+				T.expect(not quests.isReady)
+				sim:emit({ type = "pop", playerId = 1, color = "red", by = by })
+			end
+			T.expect(quests.isReady)
+		end)
+
+		T.it("8 : dix dessins payés double sur une même page, le compte repart à la page suivante", function()
+			local sim, player, quests = play({ on = "pop", where = { double = true }, count = 10, samePage = true })
+			for _ = 1, 9 do
+				sim:emit({ type = "pop", playerId = 1, double = true })
+			end
+			turnPage(sim, player)
+			T.expectEqual(quests.count, 0)
+			for _ = 1, 10 do
+				sim:emit({ type = "pop", playerId = 1, double = true })
+			end
+			turnPage(sim, player)
+			T.expect(quests.isReady, "gagnée, elle le reste")
+		end)
+
+		T.it("9 : trois boombox en même temps, et la page en garde assez", function()
+			local sim, player, quests = play({ stat = "beatStacks", count = 3 }, { "boombox" })
+			run(sim, 2)
+			T.expect(present(player, "boombox") >= 3)
+			pop(sim, player, "boombox")
+			run(sim, Balance.beat.seconds + 2)
+			T.expectEqual(quests.count, 0, "l'effet est passé")
+			T.expect(present(player, "boombox") >= 3)
+			for _ = 1, 3 do
+				pop(sim, player, "boombox")
+			end
+			run(sim, Balance.beat.seconds + 1)
+			T.expect(quests.isReady, "les trois ont sonné ensemble : acquis")
+		end)
+	end)
+
+	T.describe("Rythme des quêtes (robot, 4 s d'hésitation)", function()
+		T.it("rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen", function()
+			-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds
+			local limits = { sketRamp = 5, sketSkates = 6, sketPages = 8 }
+			for seed = 1, 3 do
+				local quests = Bot.play(Loader.new(), 9, { seed = seed, hesitation = 4 }).stats.quests
+				T.expectEqual(#quests, #QuestList, `graine {seed}`)
+				for index, quest in quests do
+					T.expectEqual(quest.id, QuestList[index].id)
+					T.expect(quest.at < limits[quest.id] * 60, `graine {seed}, {quest.id} : {quest.at} s`)
+				end
+			end
+		end)
+	end)
+end

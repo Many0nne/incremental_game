@@ -6,6 +6,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Drawings = require(Shared:WaitForChild("Drawings"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
@@ -31,7 +32,13 @@ local ready: { [Player]: boolean } = {}
 -- Cette méthode permet de publier l'état d'un joueur en attributs lorsqu'il a changé : l'interface et les autres joueurs
 -- (bocaux, pinceau) les lisent directement.
 local function publish(player: Player, state)
-	local wallet = state.wallet
+	local wallet, quests = state.wallet, state.quests
+	local posters = {}
+	for _, id in Drawings.BIGS do
+		if state.posters[id] then
+			table.insert(posters, id)
+		end
+	end
 	local values = {
 		Ink = wallet.Ink,
 		Capacity = Wallet.capacity(wallet),
@@ -44,6 +51,13 @@ local function publish(player: Player, state)
 		BeatLeft = math.max(0, math.ceil(state.beatUntil - sim.now)),
 		PagesTurned = state.pagesTurned,
 		ZonesDone = state.page.zonesDone,
+		-- Quête en cours ("" : plus aucune), cases cochées, prête à rendre ; affiches du mur, séparées par des virgules
+		Quest = if quests.quest then quests.quest.id else "",
+		QuestCount = quests.count,
+		QuestReady = quests.isReady,
+		Posters = table.concat(posters, ","),
+		-- Faux tant qu'un nouveau joueur n'a rien peint
+		Welcomed = state.welcome == nil,
 		Painting = sim.now - state.lastStrokeAt < Balance.stroke.interval + 0.25,
 	}
 	for name, value in values do
@@ -83,6 +97,9 @@ end
 local function onPlayerAdded(player: Player)
 	local state = saves:join(player)
 	if state then
+		if ready[player] then
+			sim:arrive(player.UserId)
+		end
 		publish(player, state)
 	end
 end
@@ -102,6 +119,7 @@ Remotes.Ready.OnServerEvent:Connect(function(player)
 	end
 	ready[player] = true
 	-- Sauvegarde encore en chargement : `flush` enverra tout dès son arrivée, car tout y est marqué comme modifié
+	sim:arrive(player.UserId)
 	local state = sim.players[player.UserId]
 	if state then
 		Remotes.Drawings:FireClient(player, state.page:describeAll())
@@ -176,6 +194,8 @@ local function flush()
 					logPace(player, sim.players[player.UserId], "jars poured")
 				elseif event.type == "turn" then
 					logPace(player, sim.players[player.UserId], "page turned")
+				elseif event.type == "quest" then
+					logPace(player, sim.players[player.UserId], `quest {event.id} done`)
 				elseif event.type == "buy" and event.ok then
 					logPace(player, sim.players[player.UserId], `bought {event.kind}`)
 				end

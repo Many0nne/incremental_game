@@ -132,6 +132,34 @@ local Balance = {
 		-- Verser des pots pleins prend toujours ce temps, quelle que soit leur taille
 		pourSeconds = 2.5,
 	},
+
+	-- ACCUEIL, QUÊTES, ÉLAN (premiere-heure.md, lot 1)
+
+	-- Premier dessin tracé devant un nouveau joueur, puis aides s'il ne peint toujours pas : le crayon repasse, Blot montre le
+	-- dessin, une phrase s'affiche (secondes depuis son arrivée)
+	welcome = { drawSeconds = 1.2, helpAt = { 5, 10, 15 } },
+
+	quests = {
+		-- Récompenses en pièces normales (multipliées comme les autres), par `id` de QuestList
+		coins = { sketRamp = 100, sketSkates = 250, sketPages = 400 },
+		-- Entre deux quêtes rendues d'affilée : le temps de voir la récompense, puis la demande suivante
+		pauseSeconds = 2.5,
+	},
+
+	-- Saut d'une rampe coloriée : hauteur et longueur en studs. `gravity` est celle de Roblox (Workspace.Gravity)
+	boost = {
+		height = 16,
+		distance = 44,
+		gravity = 196.2,
+		-- Demi-largeur du passage entre les tours d'une rampe de taille 1, et distance gardée avec les bords et la rivière
+		halfWidth = 6,
+		margin = 4,
+		longestStep = 12,
+		-- Pendant le vol et juste après, le serveur voit le joueur en retard : on accepte ses coups de pinceau d'autant plus
+		-- loin qu'il va vite (retard toléré, en secondes)
+		lagSeconds = 0.35,
+		graceSeconds = 0.5,
+	},
 }
 
 return table.freeze(Balance)
