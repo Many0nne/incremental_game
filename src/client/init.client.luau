@@ -24,17 +24,20 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
+local BrawlView = require(script:WaitForChild("BrawlView"))
 local BusView = require(script:WaitForChild("BusView"))
 local Cast = require(script:WaitForChild("Cast"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
 local DialogueView = require(script:WaitForChild("DialogueView"))
 local DispenserView = require(script:WaitForChild("DispenserView"))
 local DrawingView = require(script:WaitForChild("DrawingView"))
+local DropView = require(script:WaitForChild("DropView"))
 local Effects = require(script:WaitForChild("Effects"))
 local GearView = require(script:WaitForChild("GearView"))
-local GumView = require(script:WaitForChild("GumView"))
 local Hud = require(script:WaitForChild("Hud"))
+local HurtView = require(script:WaitForChild("HurtView"))
 local MarkView = require(script:WaitForChild("MarkView"))
+local MonsterView = require(script:WaitForChild("MonsterView"))
 local MoveView = require(script:WaitForChild("MoveView"))
 local NotebookView = require(script:WaitForChild("NotebookView"))
 local OpeningView = require(script:WaitForChild("OpeningView"))
@@ -363,17 +366,23 @@ end
 local HANDLERS = {
 	pop = onPop,
 	turn = onTurn,
-	scribble = function(event)
-		-- En attendant ses gestes de combat (#84, étape 2), il frappe comme il peint
-		event.mode = if event.mode == "fight" then "paint" else event.mode
-		TroopView.onEvent(event)
-	end,
+	scribble = TroopView.onEvent,
 	move = MoveView.onEvent,
 	monster = function(event)
-		GumView.onEvent(event, rootPosition(), onBeaten)
+		if event.act == "strike" and event.isHit then
+			HurtView.flash()
+		end
+		MonsterView.onEvent(event, onBeaten)
 	end,
-	drop = GumView.onDrop,
-	take = GumView.onTake,
+	drop = function(event)
+		local gear = GearView.gears[player]
+		DropView.onDrop(event, GearView.potTop(player), if gear then gear.color else ModelKit.PAINTS[1])
+	end,
+	take = function(event)
+		DropView.onTake(event, function()
+			return GearView.potTop(player)
+		end)
+	end,
 	buy = onBuy,
 	boulette = onBoulette,
 	slot = onCrew,
@@ -383,7 +392,7 @@ local HANDLERS = {
 		local left = DrawingView.here
 		if left.field.id ~= event.field then
 			DrawingView.enter(event.field)
-			GumView.enter()
+			MonsterView.enter()
 			Effects.stopRains()
 		end
 	end,
@@ -781,7 +790,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local screen = camera.ViewportSize
 	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
 	DrawingView.step(dt, root and root.Position)
-	GumView.step(dt, view)
+	MonsterView.step(dt, view)
+	DropView.step(dt)
+	HurtView.step(dt)
 	PencilView.step(dt, view)
 	PuffView.step(dt, view)
 	PageView.step(dt)
@@ -790,6 +801,7 @@ RunService.RenderStepped:Connect(function(dt)
 	PerkView.step(dt, root and root.Position)
 	PropView.step(dt)
 	TroopView.step(dt)
+	BrawlView.step(dt)
 	MoveView.step(dt, view)
 	MarkView.step(dt)
 	GearView.step(dt)

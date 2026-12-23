@@ -46,13 +46,8 @@ function Monsters.of(page)
 		page.monsters = {}
 		local lairs: { Species.Lair } = Species.PAGES[page.field.id] or {}
 		for id, lair in lairs do
-			local species, field = Species.BY_ID[lair.species], page.field
-			local homeX, homeZ = clampToPage(
-				field,
-				field.x + lair.x * field.halfX,
-				field.z + lair.z * field.halfZ,
-				species.radius + settings.edge
-			)
+			local species = Species.BY_ID[lair.species]
+			local homeX, homeZ = Species.homeOf(page.field, lair)
 			page.monsters[id] = {
 				id = id,
 				species = species,

@@ -277,6 +277,56 @@ return function(T, Loader)
 			T.expectEqual(player.wallet.Ink, 1000)
 		end)
 
+		T.it("chaque annonce laisse le temps de réagir : un enfant met 0,4 s à bouger", function()
+			local lines = {}
+			for _, field in TrialWorld.planned(loader) do
+				local species = Species.BY_ID[(Species.PAGES[field.id] or { { species = "none" } })[1].species]
+				if species and not lines[species.id] then
+					-- Le plus long retard qui laisse esquiver, droit de côté puis en reculant, depuis là où il l'a rattrapé
+					local slack = {}
+					for way = 0, 1 do
+						slack[way] = 0
+						for late = 0, 30 do
+							local sim, player, monster = meet(12, 3, { field })
+							while monster.state ~= "windup" do
+								run(sim, STEP)
+							end
+							local dx, dz = player.x - monster.x, player.z - monster.z
+							local length = math.sqrt(dx * dx + dz * dz)
+							dx, dz = dx / length, dz / length
+							local goX, goZ = if way == 0 then dz else dx, if way == 0 then -dx else dz
+							local isHit = nil
+							for frame = 1, 40 do
+								if frame > late then
+									player.x += goX * 16 * STEP
+									player.z += goZ * 16 * STEP
+								end
+								for _, event in run(sim, STEP, "strike") do
+									isHit = if isHit == nil then event.isHit else isHit
+								end
+							end
+							if isHit == false then
+								slack[way] = late * STEP
+							else
+								break
+							end
+						end
+					end
+					lines[species.id] = true
+					print(
+						string.format(
+							"  %s : esquive en partant au plus tard %.2f s après l'annonce, de côté ; %.2f s en reculant",
+							species.id,
+							slack[0],
+							slack[1]
+						)
+					)
+					T.expect(slack[0] >= 0.4, `{species.id} : {slack[0]} s de côté`)
+					T.expect(slack[1] >= 0.4, `{species.id} : {slack[1]} s en reculant`)
+				end
+			end
+		end)
+
 		T.it("jamais deux coups en 1,5 s, même face à deux monstres", function()
 			local sim, player, monsters = setup()
 			for _, monster in monsters do

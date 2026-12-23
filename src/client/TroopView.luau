@@ -15,6 +15,8 @@ local StickerModel = require(Shared:WaitForChild("Models"):WaitForChild("Sticker
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Gait = require(script.Parent:WaitForChild("Gait"))
+local MonsterPoses = require(script.Parent:WaitForChild("MonsterPoses"))
+local MonsterView = require(script.Parent:WaitForChild("MonsterView"))
 local PerkView = require(script.Parent:WaitForChild("PerkView"))
 local Tics = require(script.Parent:WaitForChild("Tics"))
 
@@ -37,6 +39,8 @@ local DASH_WIDE, DASH_TALL = 4.6, 3.6
 local SHADOW = 2.7
 -- Sa vitesse la plus grande, en part de celle que lui donne le serveur ; plus loin que `LOST` studs, il est téléporté
 local HASTE, LOST = 1.25, 70
+-- Il se bat dès qu'il est à tant de studs de sa place contre le monstre, même si celui-ci bouge ; et il se tient à tant de studs de lui
+local GRIPS, ELBOW = 3.2, 1
 
 -- Cette méthode permet de faire naître un gribouillis près de son joueur lorsqu'il rejoint la troupe, dans la case `index`.
 local function spawnScribble(id: string, index: number, at: Vector3)
@@ -134,7 +138,27 @@ function TroopView.onEvent(event)
 	if scribble then
 		scribble.mode, scribble.pace = event.mode, event.pace
 		scribble.goalX, scribble.goalZ, scribble.faceX = event.x, event.z, event.faceX
+		scribble.foe = event.monster
 	end
+end
+
+-- Cette méthode permet de lister les bagarres des autres joueurs : où est la mêlée, par joueur et par monstre. Leurs monstres ne sont qu'à eux.
+function TroopView.brawls(): { [string]: { x: number, z: number } }
+	local brawls: { [string]: any } = {}
+	for playerId, troop in TroopView.troops do
+		for _, scribble in if playerId == Players.LocalPlayer.UserId then {} else troop do
+			if scribble.isBrawling and scribble.faceX then
+				local key = `{playerId}:{scribble.foe}`
+				local brawl = brawls[key] or { x = 0, z = 0, count = 0 }
+				brawl.x, brawl.z, brawl.count = brawl.x + scribble.x, brawl.z + scribble.z, brawl.count + 1
+				brawls[key] = brawl
+			end
+		end
+	end
+	for _, brawl in brawls do
+		brawl.x, brawl.z = brawl.x / brawl.count, brawl.z / brawl.count
+	end
+	return brawls
 end
 
 -- Cette méthode permet de faire sauter de joie toute une troupe lorsqu'il y a de quoi.
@@ -334,6 +358,10 @@ local function pose(
 		hop = math.abs(math.sin(clock * 9 + scribble.index)) * 1.4
 		roll = math.sin(clock * 9 + scribble.index) * 0.22
 		squash = 0.12 - hop * 0.16
+	elseif scribble.isBrawling then
+		activity = "fight"
+		local blow = MonsterPoses.brawl(clock * (if isHurried then 1.5 else 1), scribble.index)
+		slide, hop, roll, squash = blow.slide, blow.hop, blow.roll, blow.squash
 	elseif moving then
 		activity = if isHurried then "rush" else "walk"
 		hop, roll, squash = Gait.stridePose(scribble)
@@ -395,7 +423,7 @@ local function pose(
 	-- Son penché suit le demi-tour ; un tour complet, lui, ne change pas de sens en route
 	local lean = if math.abs(shown.roll) > 1 then scribble.facing else scribble.turn
 	local sticker = scribble.sticker
-	StickerModel.show(sticker, painting or act ~= nil, side < 0)
+	StickerModel.show(sticker, painting or act ~= nil or scribble.isBrawling, side < 0)
 
 	scale *= scribble.size
 	hop *= scribble.size
@@ -424,12 +452,34 @@ local function pose(
 	if math.abs(scribble.shadow.Size.Y - round) > 0.05 then
 		scribble.shadow.Size = Vector3.new(0.05, round, round)
 	end
-	poseDashes(scribble, isHurried and moving and not act and not leap, feet, facingCamera, right)
+	poseDashes(
+		scribble,
+		isHurried and moving and not scribble.isBrawling and not act and not leap,
+		feet,
+		facingCamera,
+		right
+	)
+end
+
+-- Cette méthode permet de situer la place d'un combattant contre le monstre tel qu'on le voit ; chez les autres joueurs, là où le serveur l'envoie.
+local function fightSpot(scribble, isOurs: boolean): (number, number)
+	local foe, radius = nil, 0
+	if isOurs and scribble.foe then
+		foe, radius = MonsterView.place(scribble.foe)
+	end
+	if not foe then
+		return scribble.goalX, scribble.goalZ
+	end
+	-- La même place qu'au serveur (Troop)
+	local dx, dz = Layout.workOffset(scribble.index, (radius + ELBOW) / 0.75)
+	scribble.faceX = foe.X
+	return foe.X + dx, foe.Z + dz
 end
 
 -- Cette méthode permet de mener un gribouillis vers son but, à sa place derrière le joueur ou au dessin que le serveur lui donne ; renvoie
 -- vrai tant qu'il marche, dernier bond compris.
-local function advance(scribble, root: BasePart, dt: number): boolean
+local function advance(scribble, root: BasePart, dt: number, isOurs: boolean): boolean
+	scribble.isBrawling = false
 	-- Il fait son coup sur place
 	if scribble.act then
 		Gait.stay(scribble)
@@ -439,6 +489,9 @@ local function advance(scribble, root: BasePart, dt: number): boolean
 	if scribble.mode == "follow" or not goalX then
 		goalX, goalZ = Layout.followSpot(scribble.index, root.Position.X, root.Position.Z)
 		manner = Gait.FOLLOW
+	elseif scribble.mode == "fight" then
+		goalX, goalZ = fightSpot(scribble, isOurs)
+		scribble.isBrawling = (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 < GRIPS * GRIPS
 	end
 	if (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 > LOST * LOST then
 		Gait.place(scribble, goalX, goalZ, Layout.groundAt)
@@ -465,19 +518,19 @@ function TroopView.step(dt: number)
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
 			for _, scribble in sync(player, root.Position) do
-				local moving = advance(scribble, root, dt)
+				local moving = advance(scribble, root, dt, player == Players.LocalPlayer)
 				local painting = not moving and scribble.mode == "paint"
 				local toward = scribble.act and scribble.act.toward
 				if toward then
 					scribble.facing = if (toward.X - scribble.x) * right.X >= 0 then 1 else -1
-				elseif moving then
+				elseif moving and not scribble.isBrawling then
 					Gait.faceRoad(scribble, right.X, right.Z)
 				elseif scribble.mode == "point" then
 					scribble.facing = if (Layout.WELCOME.x - scribble.x) * right.X >= 0 then 1 else -1
-				elseif painting and scribble.faceX then
+				elseif (painting or scribble.isBrawling) and scribble.faceX then
 					scribble.facing = if (scribble.faceX - scribble.x) * right.X >= 0 then 1 else -1
 				end
-				if moving or painting then
+				if moving or painting or scribble.isBrawling then
 					scribble.idleSince = clock
 				end
 				local isLoud = painting and player == Players.LocalPlayer and PerkView.isLoud(scribble.x, scribble.z)
