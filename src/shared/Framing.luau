@@ -17,23 +17,6 @@ local LEAN = math.rad(50)
 local REST_ROOM = 50
 -- Distance à la caméra sous laquelle le crayon rapetisse
 local CLOSE = 28
--- Places d'une bulle, la préférée d'abord : au-dessus (`shift` : décalée de tant de sa largeur), puis à côté, à hauteur de la tête ou
--- relevée (`lift`, en part de sa hauteur), enfin dessous, quand tout le reste cache quelque chose. `cost` : part d'elle-même qu'elle accepte de cacher pour éviter cette place
-local PLACES = {
-	{ side = "above", shift = 0, lift = 1, cost = 0 },
-	{ side = "above", shift = -0.36, lift = 1, cost = 0.02 },
-	{ side = "above", shift = 0.36, lift = 1, cost = 0.02 },
-	{ side = "left", shift = 0, lift = 0, cost = 0.05 },
-	{ side = "right", shift = 0, lift = 0, cost = 0.05 },
-	{ side = "left", shift = 0, lift = 0.5, cost = 0.08 },
-	{ side = "right", shift = 0, lift = 0.5, cost = 0.08 },
-	{ side = "left", shift = 0, lift = 1, cost = 0.12 },
-	{ side = "right", shift = 0, lift = 1, cost = 0.12 },
-	{ side = "below", shift = 0, lift = 0, cost = 0.15 },
-	{ side = "below", shift = -0.36, lift = 0, cost = 0.16 },
-	{ side = "below", shift = 0.36, lift = 0, cost = 0.16 },
-}
-
 -- Cette méthode permet de décrire la caméra lorsqu'une image commence ; `fov` vertical en degrés, `aspect` largeur sur
 -- hauteur de l'écran, `player` position du joueur (absente s'il n'est pas apparu).
 function Framing.view(camera: CFrame, fov: number, aspect: number, player: Vector3?)
@@ -191,50 +174,6 @@ function Framing.rest(view, spots: { Vector3 }, current: number?): number
 		end
 	end
 	return best
-end
-
--- Cette méthode permet de mesurer la surface commune de deux rectangles de l'écran { left, top, right, bottom }.
-local function overlap(a, b): number
-	local wide = math.min(a.right, b.right) - math.max(a.left, b.left)
-	local tall = math.min(a.bottom, b.bottom) - math.max(a.top, b.top)
-	return math.max(wide, 0) * math.max(tall, 0)
-end
-
--- Cette méthode permet de placer une bulle de `wide` sur `tall` pixels autour de celui qui parle (`body`, son rectangle à l'écran), là
--- où elle couvre le moins `avoid` (rectangles, `weight` : leur importance ; `isWhole` : quelqu'un, à voir en entier) sans sortir de `area`. `last` : la place (numéro) de l'image
--- d'avant, qu'elle ne quitte pas pour un rien. Renvoie son centre, son côté ("above", "left", "right" ou "below") et le numéro de sa place.
-function Framing.bubble(body, wide: number, tall: number, area, avoid, last: number?): (number, number, string, number)
-	local middle = (body.left + body.right) / 2
-	-- Celui qui parle est hors de l'écran : sa bulle y reste avec lui
-	local isSeen = middle > area.left and middle < area.right
-	local bestX, bestY, best, bestCost = 0, 0, 1, math.huge
-	for index, place in PLACES do
-		local x = middle + place.shift * wide
-		if place.side == "left" then
-			x = body.left - wide / 2
-		elseif place.side == "right" then
-			x = body.right + wide / 2
-		end
-		local y = if place.side == "below" then body.bottom + tall * 0.6 else body.top + (0.5 - place.lift) * tall
-		if isSeen then
-			x = math.max(math.min(x, area.right - wide / 2), area.left + wide / 2)
-		end
-		y = math.max(math.min(y, area.bottom - tall / 2), area.top + tall / 2)
-		local own = { left = x - wide / 2, top = y - tall / 2, right = x + wide / 2, bottom = y + tall / 2 }
-		local cost = overlap(own, body) + (place.cost - if index == last then 0.03 else 0) * wide * tall
-		for _, box in avoid do
-			local hidden = overlap(own, box)
-			if box.isWhole then
-				-- Vu de loin, il ne fait que quelques pixels : c'est la part cachée de lui qui compte, pas leur nombre
-				hidden *= wide * tall / math.max((box.right - box.left) * (box.bottom - box.top), 1)
-			end
-			cost += hidden * (box.weight or 1)
-		end
-		if cost < bestCost then
-			bestX, bestY, best, bestCost = x, y, index, cost
-		end
-	end
-	return bestX, bestY, PLACES[best].side, best
 end
 
 -- Cette méthode permet de savoir à quelle distance de la caméra accrocher une étiquette pour que rien ne la couvre :

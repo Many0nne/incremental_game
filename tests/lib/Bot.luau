@@ -1,7 +1,8 @@
 -- Joueur simulé : va de dessin en dessin, en commence un, le laisse à sa troupe dès qu'elle peut le finir, puis passe au
 -- suivant ; un tiers du temps il avance le grand dessin. Il rentre pots pleins, ou après 1 min 30 de peinture dès que son
 -- encre suffit au prochain achat (l'encart de l'interface le lui dit), et achète le moins cher. Après sa première page, il
--- fait les quêtes dès qu'il le peut, et ouvre aussitôt les boulettes qu'elles offrent.
+-- fait les quêtes dès qu'il le peut : il va les accepter, les fait, revient les rendre, et lit ce qu'on lui dit (`READ_SECONDS`). Il
+-- ouvre aussitôt les boulettes qu'elles offrent.
 -- Sert aux tests de rythme et à `lune run tools/pace.luau`. Il joue sans temps mort : un débutant est plus lent.
 local Bot = {}
 
@@ -11,6 +12,8 @@ local QUESTS_FROM_PAGE = 1
 -- Collection (`collect`), comme dans la simulation du document : part des pièces mise de côté pour les boulettes à partir de
 -- cette quête, et secondes pour en ouvrir une
 local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
+-- Secondes pour lire une réplique et appuyer : une douzaine de mots, un enfant en lit deux à trois par seconde
+local READ_SECONDS = 4
 
 -- Cette méthode permet de jouer `minutes` minutes et de renvoyer les mesures de la partie ;
 -- options : `idle` (reste immobile sans peindre), `seed`, `hesitation` (secondes perdues par trajet et achat), `maxed`
@@ -219,12 +222,12 @@ function Bot.play(loader, minutes: number, options)
 	end
 
 	-- Cette méthode permet de savoir si la quête en cours mérite de quitter la page : "color" (son décor, l'encre est là),
-	-- "visit" (elle est à rendre) ou nil.
+	-- "visit" (elle est à accepter ou à rendre) ou nil.
 	local function errand(): string?
 		local quests = player.quests
 		if not hasQuests or not quests.isOpen or player.pagesTurned < QUESTS_FROM_PAGE or player.page.turnAt then
 			return nil
-		elseif quests.isReady then
+		elseif quests.isReady or not quests.isAccepted then
 			return "visit"
 		end
 		local cost = Balance.scenery[quests.quest.goal.scenery or ""]
@@ -324,11 +327,15 @@ function Bot.play(loader, minutes: number, options)
 		elseif mode == "visit" then
 			local quest = player.quests.quest
 			local npc = quest and Story.place(quest.npc, quest.id)
-			if not player.quests.isReady then
+			if not quest or not player.quests.isOpen or (player.quests.isAccepted and not player.quests.isReady) then
 				mode = "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
-			elseif not Layout.inside(npc.desk or npc, player.x, player.z) then
+			elseif not Story.canTalk(quest.npc, quest.id, player.x, player.z) then
 				walk(npc.x, npc.z)
+			else
+				local isReady = player.quests.isReady
+				sim:talk(1, if isReady then "finish" else "accept", quest.id)
+				waitUntil = sim.now + READ_SECONDS * #(if isReady then quest.thanks else quest.offer)
 			end
 		elseif mode == "return" then
 			local spot = if vat == "bus" then Layout.BUS_POUR else Layout.POUR

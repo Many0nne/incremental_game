@@ -98,12 +98,6 @@ local function buildCorner()
 	kit.model.Parent = workspace
 end
 
--- Cette méthode permet de connaître la place et la taille de la fresque lorsque rien ne doit la couvrir à l'écran.
-function SiloView.box(): (CFrame, Vector3)
-	local low, high = pixelAt(LEFT, BOTTOM), pixelAt(RIGHT, TOP)
-	return BASE * CFrame.new(low:Lerp(high, 0.5)), Vector3.new(high.X - low.X, high.Y - low.Y, 0.1)
-end
-
 -- Cette méthode permet de poser le silo, penché de `lean` radians quand la bombe le secoue.
 local function place(lean: number)
 	for _, piece in silo.pieces do

@@ -281,12 +281,6 @@ function SceneryView.position(index: number): Vector3
 	return item.sheet.Position
 end
 
--- Cette méthode permet de connaître la place et la taille d'une silhouette lorsque rien ne doit la couvrir à l'écran.
-function SceneryView.box(id: string): (CFrame, Vector3)
-	local sheet = items[Layout.SCENERY_INDEX[id]].sheet
-	return sheet.CFrame, sheet.Size
-end
-
 -- Cette méthode permet de savoir ce qu'un élément a déjà reçu de peinture, de 0 à 1 (fini).
 function SceneryView.level(id: string): number
 	return items[Layout.SCENERY_INDEX[id]].level

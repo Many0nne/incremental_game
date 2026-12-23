@@ -2,7 +2,7 @@
 
 Un joueur qui revient retrouve encre, pièces, pots, pinceau et crans, collection (exemplaires, cases, équipe, compteur
 garanti, boulettes achetées et offertes, encre rapportée par chacun), pages tournées, décor (fini ou en
-cours), parts de pizza qui attendent au camion (`slices`), quêtes (rendues, en cours et cases cochées) et affiches du mur ; il ne revoit pas l'accueil. La page en cours repart à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
+cours), parts de pizza qui attendent au camion (`slices`), quêtes (rendues, en cours, acceptée ou non, cases cochées) et affiches du mur ; il ne revoit pas l'accueil. La page en cours repart à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
 toutes deux des pages tournées, une page 1 payée comme une page 8 se rejouerait en boucle. Son grand dessin (`big`) est le
 même qu'au départ ; absent ou inconnu, `Page.pickBig` en choisit un.
 
@@ -34,6 +34,8 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
 - **Sauvegardes d'avant la collection** : `Collection.fill` rend les gribouillis des cases achetées, les mêmes dans le même ordre.
 - **Jamais de clés texte et de numéros dans une même table** : le DataStore refuserait tout l'enregistrement. `SaveFormat` retire
   les clés du mauvais type avant de compléter une table abîmée.
+- **Sauvegardes d'avant les dialogues** (#70) : une quête en cours a maintenant `accepted`. Absent, il vaut vrai : seule une quête commencée était
+  notée. Celle qui n'avait encore aucune case cochée est reproposée, sans rien perdre.
 - **Sauvegardes d'avant les quêtes** : l'affiche du dragon est donnée si une page est tournée, et le joueur compte comme
   accueilli dès qu'il possède quelque chose.
 

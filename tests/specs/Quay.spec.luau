@@ -52,6 +52,9 @@ return function(T, Loader)
 			function()
 				local sim, player = load(oldSave(3, { ramp1 = { fill = 1 } }))
 				T.expectEqual(player.quests.quest.id, "pigeonBridge")
+				T.expect(sim:talk(1, "accept", "pigeonBridge") == false, "trop loin")
+				player.x, player.z = PIGEON.x, PIGEON.z
+				T.expect(sim:talk(1, "accept", "pigeonBridge"))
 				T.expect(not player.quests.isReady)
 				-- Devant la silhouette, comme un joueur : la pointe du pinceau vers le nord
 				local spot = Layout.SCENERY[BRIDGE]
@@ -70,7 +73,10 @@ return function(T, Loader)
 				paint()
 				T.expectEqual(player.scenery[BRIDGE].fill, 1)
 				T.expectEqual(player.wallet.Ink, 90, "rien à payer")
-				-- Il est à deux pas : pas besoin d'aller le chercher
+				T.expectEqual(player.wallet.Coins, 0, "il faut le lui dire")
+				-- Il est à deux pas : on lui parle du bout du tapis, sans la marge du serveur
+				T.expect(Story.canTalk("pigeon", "pigeonBridge", player.x, player.z))
+				T.expect(sim:talk(1, "finish", "pigeonBridge"))
 				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
 				T.expect(player.quests.done.pigeonBridge)
 				run(sim, 5)
@@ -78,22 +84,19 @@ return function(T, Loader)
 			end
 		)
 
-		T.it(
-			"sauvegarde d'avant, pont déjà colorié : validée d'elle-même, payée en passant devant lui",
-			function()
-				local sim, player = load(oldSave(9, { ramp1 = { fill = 1 }, bridge = { fill = 1 } }))
-				T.expectEqual(player.quests.quest.id, "pigeonBridge")
-				T.expect(player.quests.isReady)
-				T.expectEqual(player.wallet.Coins, 0, "pas à distance")
-				player.x, player.z = PIGEON.x + 4, PIGEON.z + 6
-				run(sim, 0.1)
-				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
-				-- Et elle le reste
-				local _, again = load(SaveFormat.write({ scenery = {} }, player))
-				T.expectEqual(again.quests.quest.id, "pigeonGum")
-				T.expectEqual(again.quests.done.pigeonBridge, true)
-			end
-		)
+		T.it("sauvegarde d'avant, pont déjà colorié : prête dès l'accord, payée en lui parlant", function()
+			local sim, player = load(oldSave(9, { ramp1 = { fill = 1 }, bridge = { fill = 1 } }))
+			T.expectEqual(player.quests.quest.id, "pigeonBridge")
+			player.x, player.z = PIGEON.x + 4, PIGEON.z + 6
+			T.expect(sim:talk(1, "accept", "pigeonBridge"))
+			T.expect(player.quests.isReady)
+			T.expect(sim:talk(1, "finish", "pigeonBridge"))
+			T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
+			-- Et elle le reste
+			local _, again = load(SaveFormat.write({ scenery = {} }, player))
+			T.expectEqual(again.quests.quest.id, "pigeonGum")
+			T.expectEqual(again.quests.done.pigeonBridge, true)
+		end)
 
 		T.it("pont colorié avant même les quêtes de Sket : elles se suivent quand même dans l'ordre", function()
 			local _, player = load({

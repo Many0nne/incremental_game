@@ -1,21 +1,27 @@
--- Une demande en images : le dessin voulu et ses cases à cocher, ou une petite affiche par grand dessin à finir. Sert à la bulle du
--- personnage et au rappel de l'interface.
+-- La quête acceptée, dans l'interface : l'image de ce qu'on cherche, une phrase d'action, et ses cases à cocher ou une petite affiche par
+-- grand dessin à finir. Une fois remplie, elle dit chez qui retourner.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("Art"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
+local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local EMPTY, CHECKED = "interface/case_vide", "interface/case_cochee"
--- Part de la hauteur : case à cocher, espace entre deux éléments
-local BOX, GAP = 0.6, 0.08
+-- Marge, côté de l'image, largeur de la phrase, hauteur d'une de ses lignes et de la rangée de cases, en unités de l'interface
+local PAD, ICON, WORDS, LINE, ROW = 12, 62, 214, 27, 32
+-- Lettres qui tiennent sur une ligne
+local LETTERS = 19
+-- Espace entre deux cases, en part de leur côté
+local GAP = 0.14
 -- Affiches : hauteur (part de celle de la demande), largeur pour une hauteur de 1, écart, inclinaison (degrés), couleur du « ? »
-local SHEET, SHEET_WIDE, SHEET_GAP = 0.86, 1.6, 0.16
+local SHEET, SHEET_WIDE, SHEET_GAP = 0.92, 1.6, 0.2
 local TILTS = { -3, 2.5, -2 }
 local UNKNOWN = Color3.fromRGB(180, 160, 130)
 -- Le signe de la couleur qui compte (carnet : flamme, goutte, éclair), sa hauteur, et de combien il mord sur le dessin
@@ -39,6 +45,12 @@ function QuestCard.new(parent: GuiObject)
 	local badge = Ui.text({ TextColor3 = ModelKit.GOLD, Rotation = -8, ZIndex = 7 }, parent, true)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	local tally = Ui.text({ ZIndex = 5, TextXAlignment = Enum.TextXAlignment.Left }, parent)
+	local task = Ui.text({
+		ZIndex = 5,
+		TextSize = 24,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, parent)
 	-- La tête de celui qui appellera
 	local head = Paper.image(parent, "", 5)
 	head.ScaleType = Enum.ScaleType.Fit
@@ -48,6 +60,7 @@ function QuestCard.new(parent: GuiObject)
 		sign = sign,
 		badge = badge,
 		tally = tally,
+		task = task,
 		head = head,
 		boxes = {},
 		sheets = {},
@@ -154,39 +167,44 @@ local function showSheets(card, target: number, count: number, x: number, y: num
 	return target * wide + (target - 1) * gap
 end
 
--- Cette méthode permet d'afficher le dessin voulu et ses cases à cocher ; renvoie la largeur prise.
-local function showBoxes(card, quest, count: number, isReady: boolean, x: number, y: number, height: number): number
+-- Cette méthode permet d'afficher le dessin voulu, son mot (« x2 ») et le signe de la couleur qui compte ; renvoie la largeur prise.
+local function showIcon(card, quest, isReady: boolean, x: number, y: number, height: number): number
 	-- Au trait, comme sur la page où il faut le trouver ; en couleur une fois la demande remplie
 	local name = iconOf(quest, isReady)
 	if card.name ~= name then
 		card.name = name
 		Paper.setImage(card.icon, name)
 	end
-	local target = quest.goal.count or 1
 	local pixels = Art.size(name)
-	local width = height * math.clamp(pixels.X / pixels.Y, 1, 1.7)
+	local width = height * math.clamp(pixels.X / pixels.Y, 1, 1.5)
+	card.icon.Visible = true
 	card.icon.Position = UDim2.fromOffset(x, y)
 	card.icon.Size = UDim2.fromOffset(width, height)
 	if quest.badge then
 		card.badge.Visible, card.badge.Text = true, quest.badge
 		card.badge.TextSize = math.round(height * 0.52)
 		card.badge.Size = UDim2.fromOffset(height, height * 0.6)
-		card.badge.Position = UDim2.fromOffset(x + width * 0.86, y + height * 0.76)
-		width += height * 0.22
+		card.badge.Position = UDim2.fromOffset(x + width * 0.8, y + height * 0.8)
+		width += height * 0.12
 	end
-	if quest.crew then
+	if quest.crew and not isReady then
 		width += showSign(card, quest.crew, x + width, y, height)
 	end
-	local side, gap = height * BOX, height * GAP
+	return width
+end
+
+-- Cette méthode permet d'afficher les cases à cocher, ou un compteur s'il y en a beaucoup ; renvoie la largeur prise.
+local function showBoxes(card, target: number, count: number, x: number, y: number, side: number): number
 	if target > MOST_BOXES then
 		local text = `{count}/{target}`
 		card.tally.Visible, card.tally.Text = true, text
-		card.tally.TextSize = math.round(height * 0.62 * (1 + 0.3 * (popOf(card, count) - 1)))
-		card.tally.Position = UDim2.fromOffset(x + width + gap * 2, y)
-		local wide = #`{target}/{target}` * height * 0.36
-		card.tally.Size = UDim2.fromOffset(wide, height)
-		return width + gap * 2 + wide
+		card.tally.TextSize = math.round(side * 0.95 * (1 + 0.3 * (popOf(card, count) - 1)))
+		card.tally.Position = UDim2.fromOffset(x, y)
+		local wide = #`{target}/{target}` * side * 0.6
+		card.tally.Size = UDim2.fromOffset(wide, side)
+		return wide
 	end
+	local gap = side * GAP
 	for index = 1, target do
 		local box = card.boxes[index]
 		if not box then
@@ -201,15 +219,15 @@ local function showBoxes(card, quest, count: number, isReady: boolean, x: number
 		end
 		local pop = popOf(card, index)
 		box.Size = UDim2.fromOffset(side * pop, side * pop)
-		box.Position = UDim2.fromOffset(x + width + gap + (index - 0.5) * (side + gap * 0.5), y + height / 2)
+		box.Position = UDim2.fromOffset(x + (index - 0.5) * side + (index - 1) * gap, y + side / 2)
 	end
-	return width + gap + target * (side + gap * 0.5)
+	return target * side + (target - 1) * gap
 end
 
--- Cette méthode permet de cacher la demande lorsque la réplique du personnage prend sa place.
+-- Cette méthode permet de tout cacher avant de montrer autre chose.
 function QuestCard.hide(card)
 	card.icon.Visible, card.head.Visible = false, false
-	card.sign.Visible, card.badge.Visible, card.tally.Visible = false, false, false
+	card.sign.Visible, card.badge.Visible, card.tally.Visible, card.task.Visible = false, false, false, false
 	for _, box in card.boxes do
 		box.Visible = false
 	end
@@ -234,28 +252,39 @@ function QuestCard.wait(card, face, page: number, x: number, y: number, height: 
 	local text = `Page {page}`
 	card.tally.Visible, card.tally.Text = true, text
 	card.tally.TextSize = math.round(height * 0.62)
-	card.tally.Position = UDim2.fromOffset(x + width + height * GAP * 2, y)
+	card.tally.Position = UDim2.fromOffset(x + width + height * 0.16, y)
 	local wide = #text * height * 0.33
 	card.tally.Size = UDim2.fromOffset(wide, height)
-	return width + height * GAP * 2 + wide
+	return width + height * 0.16 + wide
 end
 
--- Cette méthode permet d'afficher une quête à la hauteur `height` (pixels), en partant de (`x`, `y`) ; renvoie la largeur
--- prise. Ce qui vient d'être gagné rebondit.
-function QuestCard.show(card, quest, count: number, isReady: boolean, x: number, y: number, height: number): number
+-- Cette méthode permet d'afficher la quête acceptée ; renvoie la taille que prend la carte. Ce qui vient d'être gagné rebondit.
+function QuestCard.show(card, quest, count: number, isReady: boolean): Vector2
 	if card.quest ~= quest then
 		card.quest, card.count = quest, count
+		card.words = Dialogue.fill(quest, quest.task)
 	end
 	for index = card.count + 1, count do
 		card.popAt[index] = os.clock()
 	end
 	card.count = count
 	QuestCard.hide(card)
-	if quest.posters then
-		return showSheets(card, quest.goal.count or 1, count, x, y, height)
+	local words = if isReady then `Go back to {Layout.CHARACTERS[quest.npc].name}` else card.words
+	local lines = if #words > LETTERS then 2 else 1
+	local tall = math.max(lines * LINE + 6 + ROW, ICON)
+	local x = PAD
+	if quest.icon then
+		x += showIcon(card, quest, isReady, PAD, PAD + (tall - ICON) / 2, ICON) + 12
 	end
-	card.icon.Visible = true
-	return showBoxes(card, quest, count, isReady, x, y, height)
+	card.task.Visible, card.task.Text = true, words
+	card.task.Position, card.task.Size = UDim2.fromOffset(x, PAD - 1), UDim2.fromOffset(WORDS, lines * LINE)
+	local target, rowY = quest.goal.count or 1, PAD + lines * LINE + 6
+	if quest.posters then
+		showSheets(card, target, count, x, rowY, ROW)
+	else
+		showBoxes(card, target, count, x, rowY, ROW)
+	end
+	return Vector2.new(x + WORDS + PAD, tall + PAD * 2)
 end
 
 return QuestCard

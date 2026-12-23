@@ -308,6 +308,59 @@ return function(T, Loader)
 			T.expect(after.quests.isReady)
 		end)
 
+		T.it("acceptée ou non : la sauvegarde le retient, même sans une case cochée", function()
+			local _, before = newPlayer()
+			before.quests.done.sketRamp = true
+			Quests.restore(before.quests, {})
+			local after = rejoin(before)
+			T.expect(after.quests.isOpen and not after.quests.isAccepted, "jamais acceptée")
+			T.expectEqual(after.page.wantedCount, 0)
+			T.expect(Quests.accept(after.quests, after))
+			local back, data = rejoin(after)
+			T.expect(back.quests.isAccepted)
+			T.expectEqual(back.quests.count, 0)
+			T.expectEqual(back.page.wantedCount, 3)
+			-- Rendue, il ne reste d'elle que « rendue »
+			for _ = 1, 3 do
+				Quests.notify(back.quests, { type = "pop", kind = "skate" })
+			end
+			T.expectEqual(Quests.finish(back.quests, back).id, "sketSkates")
+			local entry = SaveFormat.write(data, back).quests.sketSkates
+			T.expect(entry.done and entry.accepted == nil and entry.count == nil)
+		end)
+
+		T.it("sauvegarde d'avant les dialogues : une quête commencée revient acceptée, avec ses cases", function()
+			for _, case in
+				{
+					{
+						quests = { sketRamp = { done = true }, sketSkates = { count = 2 } },
+						id = "sketSkates",
+						count = 2,
+					},
+					-- Cochée en entier, pas encore rendue
+					{ quests = { sketRamp = { count = 1 } }, id = "sketRamp", count = 1, isReady = true },
+					-- Commencée, puis décochée par la page tournée ou le silence : elle était bien en cours
+					{ quests = { sketRamp = { count = 0 } }, id = "sketRamp", count = 0 },
+					{ quests = { sketRamp = { done = true } }, id = "sketSkates", count = 0, isNew = true },
+				}
+			do
+				local raw = { version = 1, coins = 700, pagesTurned = 1, welcomed = true, quests = case.quests }
+				local progress, _, repairs = SaveFormat.read(raw)
+				T.expectEqual(#repairs, 0, "rien à réparer")
+				local sim, state = newPlayer()
+				SaveFormat.restore(sim, state, progress)
+				T.expectEqual(state.quests.quest.id, case.id)
+				T.expectEqual(state.quests.isAccepted, not case.isNew, case.id)
+				T.expectEqual(state.quests.count, case.count)
+				T.expectEqual(state.quests.isReady, case.isReady == true)
+				T.expectEqual(state.wallet.Coins, 700)
+			end
+			local progress, _, repairs =
+				SaveFormat.read({ version = 1, quests = { sketRamp = { count = 0, accepted = 3 } } })
+			T.expect(progress.quests.sketRamp.accepted, "abîmée : gardée")
+			T.expectEqual(repairs[1], "quests.sketRamp.accepted")
+		end)
+
 		T.it("tout rendu : plus de quête au retour, aucune récompense deux fois", function()
 			local _, before = newPlayer()
 			for _, quest in QuestList do

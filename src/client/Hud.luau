@@ -144,7 +144,7 @@ local function buildPage(row: Instance)
 	ui.pageCard = card
 end
 
--- Cette méthode permet de construire le rappel de la quête, sous les boutons de la collection : le dessin voulu et ses cases.
+-- Cette méthode permet de construire la carte de la quête acceptée, sous les boutons de la collection.
 local function buildQuest(root: Instance)
 	local frame = new("Frame", {
 		-- Sous les boutons : en haut à gauche, elle cachait le silo et sa fresque sur un téléphone
@@ -413,20 +413,6 @@ function Hud.top(): number
 	return frame.AbsolutePosition.Y + frame.AbsoluteSize.Y + GuiService:GetGuiInset().Y
 end
 
--- Cette méthode permet de connaître la place des boutons et du rappel de quête à l'écran, bandeau compris, en pixels, pour qu'une bulle du
--- monde ne se glisse pas dessous.
-function Hud.boxes()
-	local list = {}
-	local inset = GuiService:GetGuiInset()
-	for _, frame in { ui.quest, ui.notebook.button, ui.gift.button, ui.paint, ui.back } do
-		if frame.Visible then
-			local at, size = frame.AbsolutePosition + inset, frame.AbsoluteSize
-			table.insert(list, { left = at.X, top = at.Y, right = at.X + size.X, bottom = at.Y + size.Y, weight = 5 })
-		end
-	end
-	return list
-end
-
 -- Cette méthode permet de connaître le milieu d'une jauge ("ink" ou "coins"), en pixels depuis le coin de l'écran, lorsqu'un effet du
 -- monde y entre ou en sort.
 function Hud.spot(name: string): Vector2
@@ -463,7 +449,7 @@ local function chase(value: number, goal: number, dt: number): number
 	return value + gap * math.min(dt * 12, 1)
 end
 
--- Cette méthode permet d'afficher le rappel de la quête en cours, qui bat quand elle est à rendre, ou la promesse de la suivante (`promise` :
+-- Cette méthode permet d'afficher la quête acceptée, qui bat quand elle est à rendre, ou la promesse de la suivante (`promise` :
 -- face, page) ; caché s'il n'y a ni l'une ni l'autre.
 local function stepQuest(quest, count: number, isReady: boolean, promise)
 	ui.quest.Visible = quest ~= nil or promise ~= nil
@@ -472,8 +458,8 @@ local function stepQuest(quest, count: number, isReady: boolean, promise)
 		ui.quest.Size = UDim2.fromOffset(width + 24, 62)
 		ui.quest.BackgroundColor3, ui.questScale.Scale = PAPER, 1
 	elseif quest then
-		local width = QuestCard.show(ui.questCard, quest, count, isReady, 12, 8, 46)
-		ui.quest.Size = UDim2.fromOffset(width + 24, 62)
+		local size = QuestCard.show(ui.questCard, quest, count, isReady)
+		ui.quest.Size = UDim2.fromOffset(size.X, size.Y)
 		ui.quest.BackgroundColor3 = if isReady then GOLD else PAPER
 		ui.questScale.Scale = if isReady then 1 + 0.05 * math.sin(os.clock() * 8) else 1
 	end
