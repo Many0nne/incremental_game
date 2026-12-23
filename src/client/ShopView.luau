@@ -21,7 +21,7 @@ local tierOf = Upgrades.reader(player)
 local stands = {}
 local clock = 0
 -- Invite du présentoir des cases, quand il n'a plus rien à vendre lui-même
-local notebookPrompt: ProximityPrompt
+local crewPrompt: ProximityPrompt
 
 -- Cette méthode permet de construire l'article exposé lorsqu'un nouveau palier est à vendre ; renvoie le kit et sa hauteur.
 local function buildItem(kind: string, tier: number, item)
@@ -143,36 +143,36 @@ local function refresh(kind: string)
 	end
 	stand.prompt.Enabled = item ~= nil
 	if kind == "scribble" then
-		-- Après la dernière case du présentoir, les suivantes s'achètent dans le carnet
+		-- Après la dernière case du présentoir, les suivantes s'achètent dans l'écran de l'équipe, qui s'ouvre ici
 		local price = if item then nil else Upgrades.slotPrice(tier + 1)
-		notebookPrompt.Enabled = price ~= nil
 		if price then
 			stand.tag.name.Text = `Crew slot {tier + 1}`
-			stand.tag.perk.Text = "In your notebook"
+			stand.tag.perk.Text = "In your crew screen"
 			stand.tag.price.Text = `{Format.number(price)} coins`
 			stand.tag.price.BackgroundColor3 = if coins >= price then GREEN else GREY
 		end
 	end
 end
 
--- Cette méthode permet de relier les présentoirs du décor à l'état du joueur lorsque le client démarre ; `openNotebook` ouvre le
--- carnet.
-function ShopView.start(openNotebook: () -> ())
+-- Cette méthode permet de relier les présentoirs du décor à l'état du joueur lorsque le client démarre ; `openCrew` ouvre l'écran de
+-- l'équipe, qui n'existe que sur place.
+function ShopView.start(openCrew: () -> ())
 	local folder = workspace:WaitForChild("World"):WaitForChild("Stands")
 	for _, kind in Upgrades.KINDS do
 		local part = folder:WaitForChild(kind) :: BasePart
 		stands[kind] = { part = part, prompt = part:WaitForChild("Buy") :: ProximityPrompt, tag = buildTag(part) }
 	end
-	notebookPrompt = Instance.new("ProximityPrompt")
-	notebookPrompt.ObjectText = "Crew slots"
-	notebookPrompt.ActionText = "Open your notebook"
-	notebookPrompt.MaxActivationDistance = 11
-	notebookPrompt.RequiresLineOfSight = false
-	notebookPrompt.KeyboardKeyCode = Enum.KeyCode.E
-	notebookPrompt.GamepadKeyCode = Enum.KeyCode.ButtonX
-	notebookPrompt.Enabled = false
-	notebookPrompt.Parent = stands.scribble.part
-	notebookPrompt.Triggered:Connect(openNotebook)
+	-- Une autre touche que celle de l'achat, qui partage le même présentoir
+	crewPrompt = Instance.new("ProximityPrompt")
+	crewPrompt.ObjectText = "Your crew"
+	crewPrompt.ActionText = "Change it"
+	crewPrompt.MaxActivationDistance = 11
+	crewPrompt.RequiresLineOfSight = false
+	crewPrompt.KeyboardKeyCode = Enum.KeyCode.C
+	crewPrompt.GamepadKeyCode = Enum.KeyCode.DPadRight
+	crewPrompt.UIOffset = Vector2.new(0, 86)
+	crewPrompt.Parent = stands.scribble.part
+	crewPrompt.Triggered:Connect(openCrew)
 
 	-- Cette méthode permet de tout rafraîchir lorsqu'un attribut utile change.
 	local function refreshAll()

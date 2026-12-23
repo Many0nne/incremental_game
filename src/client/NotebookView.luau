@@ -1,6 +1,7 @@
--- Le carnet : une page de cahier avec les quatorze autocollants (en ombre, ceux qui manquent), l'équipe en haut, et à droite la
--- fiche de ce qu'on a touché. Toucher une case puis un autocollant, ou l'inverse, les échange ; seulement à l'atelier.
--- Tout tient sans défilement sur un téléphone. Ne décide de rien : il demande, le serveur répond par un événement.
+-- Le carnet (touche N) : un album ouvert en grand, qui ne sert qu'à regarder. Page de gauche, les quatorze gribouillis en autocollants,
+-- les plus rares en haut, ceux qui manquent en ombre (AlbumLayout) ; page de droite, la fiche de celui qu'on touche, comme une page de
+-- croquis : son coup joué en boucle, son caractère, sa couleur, ses étoiles, l'encre qu'il a rapportée.
+-- Aucun prix, aucun achat, aucune case : l'équipe se change sur place (CrewView). Il ne demande rien au serveur.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Album = require(Shared:WaitForChild("Album"))
+local AlbumLayout = require(Shared:WaitForChild("AlbumLayout"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
@@ -22,343 +24,287 @@ local Ui = require(script.Parent:WaitForChild("Ui"))
 local NotebookView = { isOpen = false }
 
 local INK, PAPER, GOLD = ModelKit.INK, ModelKit.PAPER, ModelKit.GOLD
-local GREEN, GREY = Color3.fromRGB(86, 214, 110), Color3.fromRGB(214, 214, 224)
-local WARNING, SOFT = Color3.fromRGB(255, 120, 90), Color3.fromRGB(110, 100, 145)
-local RULE = Color3.fromRGB(186, 214, 240)
--- Page dessinée à cette hauteur, large de MIN à MAX selon l'écran, puis mise à l'échelle
+local RED, GREEN = ModelKit.PAINTS[1], Color3.fromRGB(28, 154, 54)
+local SOFT, GREY = Color3.fromRGB(110, 100, 145), Color3.fromRGB(150, 146, 166)
+local TAPE = Color3.fromRGB(255, 233, 168)
+-- Album dessiné à cette hauteur, large de MIN à MAX selon l'écran, puis mis à l'échelle
 local HEIGHT, MIN, MAX = 680, 1180, 1420
--- Colonnes : reliure à gauche, fiche à droite
-local LEFT, SHEET = 62, 304
-local COLUMNS = 7
-local ROWS = math.ceil(#Characters.LIST / COLUMNS)
-local GRID_TOP = 176
--- Un doigt a besoin de 44 px : largeur au moins d'une case, une fois à l'échelle d'un téléphone
-local SLOT = 100
+-- Bord de la couverture, largeur de la reliure, part de la page de gauche, hauteur de son titre
+local COVER, SPINE, LEFT_SHARE, HEAD = 12, 46, 0.56, 56
 local SIGNS = { "interface/signe_rouge", "interface/signe_bleu", "interface/signe_jaune" }
-local TASTES = { "Runs to red first", "Runs to blue first", "Runs to yellow first" }
+local TASTES = { "Red first", "Blue first", "Yellow first" }
+-- La scène du coup (MoveDemo) est dessinée en 280 sur 168 : on la grossit
+local DEMO = 1.2
 
-local gui, scale, page, notice, count
-local sheet = {}
-local slots, cells = {}, {}
-local choice: any = {}
+local gui, scale, book, left, right, count
+local sheet: any = {}
+local cells = {}
+local tags = {}
+local chosen: string? = nil
 local album: any = nil
-local context = { isHere = false, coins = 0, earned = nil :: string? }
-local clock, shakeUntil, joyAt, joyId = 0, 0, -10, nil :: string?
-local message, messageUntil = "", 0
+local earned: string? = nil
+local clock, joyAt = 0, -10
 local width = MIN
 local isDirty = true
--- Envoie une demande au serveur ; posée par `NotebookView.start`
-local ask: any = nil
 
 -- Cette méthode permet de placer le signe de couleur d'un gribouillis : flamme, goutte, éclair, ou tache pour les violets.
 local function signOf(id: string): string
 	return SIGNS[Characters.BY_ID[id].ink or 0] or "interface/signe_tous"
 end
 
--- Cette méthode permet de dire au joueur ce qui ne va pas : la consigne le répète en rouge et tremble.
-function NotebookView.refuse(text: string)
-	message, messageUntil, shakeUntil = text, clock + 2.2, clock + 0.35
-	isDirty = true
-	Audio.play("deny")
-end
-
--- Cette méthode permet d'envoyer un échange, ou de rappeler qu'il se fait à l'atelier.
-local function swap(slot: number?, id: string?)
-	if not slot then
-		return
-	elseif not context.isHere then
-		NotebookView.refuse("Swap your crew at the workshop!")
-	elseif ask("equip", slot, id) then
-		Audio.play("pop", 1.2)
-	end
-end
-
--- Cette méthode permet de toucher une case de l'équipe.
-local function touchSlot(slot: number)
-	if not album or slot > album.slots + 1 then
-		return
-	end
-	local isArmed, wanted, id = Album.touchSlot(album, choice, slot)
-	choice = isArmed
-	isDirty = true
-	if wanted then
-		swap(wanted, id)
-	else
-		Audio.play("coin", 0.7)
-	end
-end
-
--- Cette méthode permet de toucher un autocollant de la page.
-local function touchSticker(id: string)
-	if not album then
-		return
-	end
-	local next, wanted, chosen = Album.touchSticker(album, choice, id)
-	choice = next
-	isDirty = true
-	joyAt, joyId = clock, id
-	if wanted then
-		swap(wanted, chosen)
-	else
+-- Cette méthode permet de regarder un gribouillis : sa fiche s'écrit à droite, et il fait son tic s'il est trouvé.
+local function look(id: string)
+	if chosen ~= id then
 		Audio.play("coin", 0.85)
 	end
+	chosen, isDirty = id, true
+	joyAt = clock
 end
 
--- Cette méthode permet d'acheter la case montrée par la fiche.
-local function buySlot()
-	if not album or not album.slotPrice or choice.slot ~= album.slots + 1 then
-		return
-	elseif not context.isHere then
-		NotebookView.refuse("Buy slots at the workshop!")
-	elseif context.coins < album.slotPrice then
-		NotebookView.refuse(`You need {Format.number(album.slotPrice - context.coins)} more coins`)
-	else
-		ask("slot", nil, nil)
-	end
+-- Cette méthode permet de poser une page de cahier : papier ligné, coins ronds, contour au feutre.
+local function buildSheet(name: string): ImageLabel
+	local page = Paper.image(book, "page/carnet_fond_lignes", 2)
+	page.Name = name
+	page.ScaleType = Enum.ScaleType.Tile
+	page.TileSize = UDim2.fromOffset(620, 620)
+	page.BackgroundColor3, page.BackgroundTransparency = ModelKit.PAGE, 0
+	page.Active = true
+	Ui.felt(page, 12, 4)
+	return page
 end
 
--- Cette méthode permet de construire la feuille : papier, lignes bleues, trous de la reliure, bouton de fermeture.
-local function buildPage(root: Instance)
-	page = Ui.new("Frame", {
-		Name = "Page",
+-- Cette méthode permet de construire la couverture, les deux pages et les anneaux de la reliure.
+local function buildBook(root: Instance)
+	book = Ui.new("Frame", {
+		Name = "Book",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		BackgroundColor3 = ModelKit.PAGE,
+		BackgroundColor3 = RED,
 		Active = true,
 	}, root)
-	Ui.felt(page, 26, 6)
-	for index = 1, 15 do
-		Ui.new("Frame", {
-			Position = UDim2.fromOffset(LEFT, 130 + (index - 1) * 36),
-			Size = UDim2.new(1, -LEFT - 14, 0, 2),
-			BackgroundColor3 = RULE,
-			BackgroundTransparency = 0.35,
-			BorderSizePixel = 0,
-		}, page)
-	end
-	Ui.new("Frame", {
-		Position = UDim2.fromOffset(LEFT - 8, 6),
-		Size = UDim2.new(0, 3, 1, -12),
-		BackgroundColor3 = Color3.fromRGB(255, 150, 160),
-		BorderSizePixel = 0,
-	}, page)
-	for index = 1, 8 do
-		local hole = Ui.new("Frame", {
-			Position = UDim2.fromOffset(16, 34 + (index - 1) * 82),
-			Size = UDim2.fromOffset(24, 24),
-			BackgroundColor3 = INK,
-		}, page)
-		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, hole)
-		local ring = Ui.new("Frame", {
-			Position = UDim2.fromOffset(-28, 5),
-			Size = UDim2.fromOffset(44, 13),
-			BackgroundColor3 = Color3.fromRGB(150, 158, 196),
-		}, hole)
-		Ui.felt(ring, 7, 3)
-	end
-	notice = Ui.text({
-		Position = UDim2.fromOffset(LEFT + 4, 126),
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 40),
-		BackgroundTransparency = 0,
-		TextSize = 27,
-	}, page)
-	Ui.felt(notice, 14, 3)
-	Ui.new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, notice)
+	Ui.felt(book, 22, 6)
+	left, right = buildSheet("Collection"), buildSheet("Sheet")
+	Ui.text({
+		Position = UDim2.fromOffset(18, 8),
+		Size = UDim2.fromOffset(300, 44),
+		Text = "Gribouillis",
+		TextSize = 38,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Rotation = -2,
+		ZIndex = 3,
+	}, left)
 	count = Ui.text({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -SHEET - 26, 0, 126),
-		Size = UDim2.fromOffset(180, 40),
-		TextSize = 27,
+		Position = UDim2.new(1, -18, 0, 16),
+		Size = UDim2.fromOffset(220, 30),
+		TextSize = 24,
+		TextColor3 = SOFT,
 		TextXAlignment = Enum.TextXAlignment.Right,
-	}, page)
+		ZIndex = 3,
+	}, left)
 end
 
--- Cette méthode permet de construire une case de l'équipe : son occupant, un « + » si elle est vide, ou son prix.
-local function buildSlot(index: number)
-	local button = Ui.new("TextButton", {
-		Name = `Slot{index}`,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = PAPER,
-		AutoButtonColor = false,
-		Text = "",
-		Visible = false,
-		SelectionOrder = index,
-	}, page)
-	local edge = Ui.felt(button, 18, 4)
-	local mark = Ui.text({ Size = UDim2.fromScale(1, 0.94), TextSize = 64, Text = "+" }, button)
-	local price = Ui.text({
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, 8),
-		Size = UDim2.new(1, 0, 0, 30),
-		BackgroundTransparency = 0,
-		TextSize = 23,
-		ZIndex = 4,
-	}, button)
-	Ui.felt(price, 12, 3)
-	button.Activated:Connect(function()
-		touchSlot(index)
-	end)
-	slots[index] = {
-		button = button,
-		edge = edge,
-		mark = mark,
-		price = price,
-		sticker = Ui.sticker(button, true, 2),
-		index = index,
-	}
+-- Cette méthode permet de poser les anneaux qui enjambent la reliure, une fois la largeur des pages connue.
+local function buildRings()
+	local rings = Ui.new("Frame", { Name = "Rings", BackgroundTransparency = 1, ZIndex = 6 }, book)
+	for index = 1, 9 do
+		local y = (index - 0.5) / 9
+		for _, side in { 0, 1 } do
+			local hole = Ui.new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(side, if side == 0 then -12 else 12, y, 0),
+				Size = UDim2.fromOffset(18, 18),
+				BackgroundColor3 = INK,
+				ZIndex = 6,
+			}, rings)
+			Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, hole)
+		end
+		local ring = Ui.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, y, -4),
+			Size = UDim2.new(1, 30, 0, 13),
+			BackgroundColor3 = Color3.fromRGB(197, 203, 217),
+			ZIndex = 7,
+		}, rings)
+		Ui.felt(ring, 7, 3)
+	end
+	return rings
 end
 
--- Cette méthode permet de construire l'emplacement d'un gribouillis sur la page : autocollant, nom, étoiles, signe.
-local function buildCell(index: number, character)
+-- Cette méthode permet de construire l'emplacement d'un gribouillis sur la page de gauche : rond au feutre s'il est choisi, autocollant,
+-- signe de sa couleur, scotch de l'équipe, nom, étoiles.
+local function buildCell(order: number, character)
 	local button = Ui.new("TextButton", {
 		Name = character.id,
-		BackgroundColor3 = GOLD,
+		AnchorPoint = Vector2.new(0.5, 0),
 		BackgroundTransparency = 1,
 		AutoButtonColor = false,
 		Text = "",
-		SelectionOrder = 100 + index,
-	}, page)
-	Ui.new("UICorner", { CornerRadius = UDim.new(0, 18) }, button)
+		SelectionOrder = order,
+		ZIndex = 3,
+	}, left)
+	local circle = Paper.image(button, "interface/entoure", 3)
+	circle.AnchorPoint = Vector2.new(0.5, 0.5)
+	circle.ImageColor3 = RED
 	local cell = {
 		id = character.id,
-		index = index,
 		button = button,
-		sticker = Ui.sticker(button, true, 2),
-		name = Ui.text({
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 1, -66),
-			Size = UDim2.new(1, 0, 0, 30),
-			TextSize = 27,
-			ZIndex = 4,
-		}, button),
-		sign = Paper.image(button, signOf(character.id), 5),
-		check = Paper.image(button, "interface/case_cochee", 5),
+		circle = circle,
+		sticker = Ui.sticker(button, true, 4),
+		mark = Ui.text({ Text = "?", TextColor3 = Color3.new(1, 1, 1), ZIndex = 6 }, button, true),
+		sign = Paper.image(button, signOf(character.id), 6),
+		tape = Ui.tape(button, 60, GOLD, "CREW", 7),
+		name = Ui.text({ AnchorPoint = Vector2.new(0.5, 0), ZIndex = 5 }, button),
 		stars = {},
 	}
-	cell.sign.Size, cell.sign.Position = UDim2.fromOffset(38, 38), UDim2.fromOffset(2, 4)
-	cell.check.Size, cell.check.Position = UDim2.fromOffset(38, 38), UDim2.new(1, -40, 0, 4)
+	cell.mark.AnchorPoint = Vector2.new(0.5, 0.5)
+	cell.tape.Rotation = 12
 	for star = 1, #Balance.stars.at do
-		local image = Paper.image(button, "interface/etoile_vide", 4)
-		image.Size = UDim2.fromOffset(25, 25)
-		image.Position = UDim2.new(0.5, (star - 1 - #Balance.stars.at / 2) * 26, 1, -36)
-		cell.stars[star] = image
+		cell.stars[star] = Paper.image(button, "interface/etoile_vide", 5)
 	end
 	button.Activated:Connect(function()
-		touchSticker(character.id)
+		look(character.id)
 	end)
-	cells[index] = cell
+	cells[character.id] = cell
 end
 
--- Cette méthode permet de construire la fiche de droite.
-local function buildSheet()
-	local frame = Ui.new("Frame", {
-		Name = "Sheet",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 112),
-		Size = UDim2.new(0, SHEET, 1, -126),
-		BackgroundColor3 = PAPER,
-	}, page)
-	sheet.frame = frame
-	Ui.felt(frame, 22, 4)
-	sheet.sticker = Ui.sticker(frame, true, 2)
-	sheet.sticker.frame.Size = UDim2.fromOffset(178, 178)
-	sheet.mark = Ui.text({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 180), TextSize = 130 }, frame)
-	sheet.name = Ui.text({ Position = UDim2.fromOffset(8, 182), Size = UDim2.new(1, -16, 0, 40), TextSize = 38 }, frame)
-	sheet.pill = Ui.text({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 224),
-		Size = UDim2.fromOffset(170, 32),
-		BackgroundTransparency = 0,
-		TextColor3 = Color3.new(1, 1, 1),
-		TextSize = 24,
-	}, frame)
-	Ui.felt(sheet.pill, 17, 3)
-	sheet.perk = Ui.text({
-		Position = UDim2.fromOffset(14, 288),
-		Size = UDim2.new(1, -28, 0, 56),
-		TextSize = 25,
+-- Cette méthode permet d'écrire un titre de note, en petit et en rouge, sur la page de droite.
+local function heading(words: string, x: number, y: number): TextLabel
+	return Ui.text({
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.fromOffset(200, 20),
+		Text = words,
+		TextColor3 = RED,
+		TextSize = 18,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 3,
+	}, right)
+end
+
+-- Cette méthode permet d'écrire une note à la main sous son titre.
+local function note(x: number, y: number, tall: number, size: number): TextLabel
+	return Ui.text({
+		Position = UDim2.fromOffset(x, y),
+		Size = UDim2.new(1, -x - 16, 0, tall),
+		TextSize = size,
 		TextWrapped = true,
-		TextColor3 = SOFT,
-	}, frame)
-	-- Son coup, joué en boucle en haut de la fiche, et ce qu'il fait en six mots au plus
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		ZIndex = 3,
+	}, right)
+end
+
+-- Cette méthode permet de construire la fiche, page de droite : le nom, le coup joué sur un papier scotché, puis les notes.
+local function buildFiche()
+	sheet.name = Ui.text({
+		Position = UDim2.fromOffset(20, 10),
+		Size = UDim2.fromOffset(260, 52),
+		TextSize = 48,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Rotation = -2,
+		ZIndex = 3,
+	}, right)
+	sheet.pill = Ui.tag(right, "", GREY, 19, 3, 4)
+	local wide, tall = 280 * DEMO + 20, 168 * DEMO + 20
+	sheet.card = Ui.new("Frame", {
+		Name = "Card",
+		Position = UDim2.fromOffset(18, 78),
+		Size = UDim2.fromOffset(wide, tall),
+		BackgroundColor3 = PAPER,
+		ZIndex = 3,
+	}, right)
+	Ui.felt(sheet.card, 10, 4)
+	for _, spot in { { 0.06, -24 }, { 0.94, 22 } } do
+		local tape = Ui.tape(sheet.card, 84, TAPE, nil, 8)
+		tape.Position, tape.Rotation = UDim2.new(spot[1], 0, 0, 2), spot[2]
+	end
 	sheet.move = Ui.new("Frame", {
 		Name = "Move",
-		Position = UDim2.fromOffset(12, 12),
-		Size = UDim2.new(1, -24, 0, 168),
-		BackgroundColor3 = ModelKit.PAGE,
-		Visible = false,
-	}, frame)
-	Ui.felt(sheet.move, 16, 3)
+		Position = UDim2.fromOffset(10, 10),
+		Size = UDim2.fromOffset(280, 168),
+		BackgroundTransparency = 1,
+		ZIndex = 4,
+	}, sheet.card)
+	Ui.new("UIScale", { Scale = DEMO }, sheet.move)
 	MoveDemo.start(sheet.move)
-	sheet.does = Ui.text({
-		Position = UDim2.fromOffset(12, 262),
-		Size = UDim2.new(1, -24, 0, 58),
-		TextSize = 26,
-		TextWrapped = true,
-	}, frame)
-	sheet.sign = Paper.image(frame, "", 2)
-	sheet.sign.Size, sheet.sign.Position = UDim2.fromOffset(36, 36), UDim2.fromOffset(20, 350)
-	sheet.taste = Ui.text({
-		Position = UDim2.fromOffset(64, 350),
-		Size = UDim2.new(1, -72, 0, 36),
-		TextSize = 23,
-		TextXAlignment = Enum.TextXAlignment.Left,
-	}, frame)
+	sheet.shadow = Ui.sticker(sheet.card, true, 4)
+	sheet.shadow.frame.Position = UDim2.fromScale(0.5, 0.52)
+	sheet.shadow.frame.Size = UDim2.fromOffset(tall * 0.74, tall * 0.74)
+	sheet.mark = Ui.text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "?",
+		TextColor3 = Color3.new(1, 1, 1),
+		TextSize = 96,
+		ZIndex = 6,
+	}, sheet.card, true)
+
+	-- À droite du papier : sa couleur et ses étoiles
+	local side = 18 + wide + 20
+	sheet.lovesTitle = heading("LOVES", side, 82)
+	sheet.sign = Paper.image(right, "", 3)
+	sheet.sign.Size, sheet.sign.Position = UDim2.fromOffset(40, 40), UDim2.fromOffset(side - 4, 104)
+	sheet.taste = note(side + 42, 110, 30, 26)
+	sheet.starsTitle = heading("STARS", side, 162)
 	sheet.stars = {}
 	for star = 1, #Balance.stars.at do
-		sheet.stars[star] = Paper.image(frame, "interface/etoile_vide", 2)
-		sheet.stars[star].Size = UDim2.fromOffset(40, 40)
-		sheet.stars[star].Position = UDim2.new(0.5, (star - 1 - #Balance.stars.at / 2) * 44, 0, 390)
+		sheet.stars[star] = Paper.image(right, "interface/etoile_vide", 3)
+		sheet.stars[star].Size = UDim2.fromOffset(42, 42)
+		sheet.stars[star].Position = UDim2.fromOffset(side - 4 + (star - 1) * 44, 184)
 	end
-	sheet.goal = Ui.text({ Position = UDim2.fromOffset(8, 432), Size = UDim2.new(1, -16, 0, 26), TextSize = 21 }, frame)
-	-- En bas, l'encre qu'il a rapportée depuis toujours : de quoi comparer
+	sheet.goal = note(side, 230, 50, 19)
+	sheet.goal.TextColor3 = SOFT
+	-- Sous le papier : qui il est, ce que fait son coup
+	local below = 78 + tall + 18
+	sheet.aboutTitle = heading("ABOUT", 22, below)
+	sheet.perk = note(22, below + 22, 32, 26)
+	sheet.moveTitle = heading("MOVE", 22, below + 64)
+	sheet.does = note(22, below + 86, 64, 26)
+	-- En bas : l'encre qu'il a rapportée depuis toujours, et le tampon de l'équipe
 	sheet.earned = Ui.new("Frame", {
 		Name = "Earned",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -14),
-		Size = UDim2.new(1, -28, 0, 66),
-		BackgroundColor3 = Color3.fromRGB(214, 234, 255),
-	}, frame)
-	Ui.felt(sheet.earned, 16, 3)
-	sheet.ink = Ui.text({
-		Position = UDim2.fromOffset(6, 3),
-		Size = UDim2.new(1, -12, 0, 36),
-		TextSize = 34,
-	}, sheet.earned)
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 20, 1, -18),
+		Size = UDim2.fromOffset(250, 86),
+		BackgroundColor3 = Color3.fromRGB(184, 220, 255),
+		Rotation = -2,
+		ZIndex = 3,
+	}, right)
+	Ui.felt(sheet.earned, 14, 4)
+	sheet.ink = Ui.text(
+		{ Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 44), TextSize = 40, ZIndex = 4 },
+		sheet.earned
+	)
 	Ui.text({
-		Position = UDim2.fromOffset(6, 38),
-		Size = UDim2.new(1, -12, 0, 22),
-		TextSize = 19,
+		Position = UDim2.fromOffset(6, 50),
+		Size = UDim2.new(1, -12, 0, 26),
 		Text = "ink brought back",
-		TextColor3 = SOFT,
+		TextColor3 = Color3.fromRGB(58, 79, 120),
+		TextSize = 22,
+		ZIndex = 4,
 	}, sheet.earned)
-	sheet.buy = Ui.new("TextButton", {
-		Name = "Buy",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 352),
-		Size = UDim2.new(1, -36, 0, 92),
-		AutoButtonColor = false,
-		Font = Enum.Font.FredokaOne,
-		TextSize = 34,
-		TextColor3 = INK,
-		SelectionOrder = 50,
-	}, frame)
-	Ui.felt(sheet.buy, 20, 4)
-	sheet.buy.Activated:Connect(buySlot)
+	sheet.stamp = Ui.text({
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -24, 1, -36),
+		Size = UDim2.fromOffset(210, 44),
+		Text = "IN YOUR CREW",
+		TextColor3 = GREEN,
+		TextSize = 25,
+		Rotation = 7,
+		ZIndex = 3,
+	}, right)
+	Ui.new("UICorner", { CornerRadius = UDim.new(0, 8) }, sheet.stamp)
+	Ui.new("UIStroke", { Thickness = 3.5, Color = GREEN, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, sheet.stamp)
 end
 
--- Cette méthode permet de construire le carnet, fermé, lorsque le client démarre ; `request` envoie une demande et renvoie faux
--- s'il faut attendre.
-function NotebookView.start(request: (action: string, a: any, b: any) -> boolean)
-	ask = request
+-- Cette méthode permet de construire le carnet, fermé, lorsque le client démarre.
+function NotebookView.start()
 	gui = Ui.new("ScreenGui", {
 		Name = "Notebook",
 		ResetOnSpawn = false,
 		DisplayOrder = 10,
 		Enabled = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		-- Sous les boutons de Roblox, qui sinon couvriraient les premières cases
+		-- Sous les boutons de Roblox, qui sinon couvriraient le haut de l'album
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 	})
 	local veil = Ui.new("TextButton", {
@@ -379,35 +325,30 @@ function NotebookView.start(request: (action: string, a: any, b: any) -> boolean
 		ZIndex = 2,
 	}, gui)
 	scale = Ui.new("UIScale", {}, root)
-	buildPage(root)
-	for index = 1, #Characters.LIST do
-		buildSlot(index)
+	buildBook(root)
+	local rings = buildRings()
+	for order, character in Characters.LIST do
+		buildCell(order, character)
 	end
-	for index, character in Characters.LIST do
-		buildCell(index, character)
+	for _, rarity in Rarity.LIST do
+		tags[rarity.id] = Ui.tag(left, rarity.name, rarity.color, 18, if rarity.rank % 2 == 0 then 3 else -3, 8)
 	end
-	buildSheet()
-	local close = Ui.new("TextButton", {
-		Name = "Close",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 8),
-		Size = UDim2.fromOffset(100, 98),
-		BackgroundColor3 = ModelKit.PAINTS[1],
-		AutoButtonColor = false,
-		Text = "",
-		SelectionOrder = 40,
-	}, page)
-	Ui.felt(close, 22, 5)
-	Ui.text({ Size = UDim2.fromScale(1, 1), Text = "X", TextSize = 54 }, close, true)
-	close.Activated:Connect(NotebookView.close)
+	buildFiche()
+	Ui.close(book, 84, NotebookView.close).SelectionOrder = 40
 
-	-- Cette méthode permet d'adapter la page à l'écran : le plus grand possible, sans rien couper.
+	-- Cette méthode permet d'adapter l'album à l'écran : le plus grand possible, sans rien couper.
 	local function relayout()
 		local size = gui.AbsoluteSize
-		scale.Scale = math.clamp(math.min(size.Y / (HEIGHT + 16), size.X / (MIN + 24)), 0.2, 1.3)
-		width = math.clamp(size.X / scale.Scale - 24, MIN, MAX)
+		scale.Scale = math.clamp(math.min(size.Y / (HEIGHT + 30), size.X / (MIN + 40)), 0.2, 1.3)
+		width = math.clamp(size.X / scale.Scale - 40, MIN, MAX)
 		root.Size = UDim2.fromOffset(width, HEIGHT)
-		page.Size = UDim2.fromOffset(width, HEIGHT)
+		book.Size = UDim2.fromOffset(width, HEIGHT)
+		local inner = width - COVER * 2 - SPINE
+		local wide = math.floor(inner * LEFT_SHARE)
+		left.Position, left.Size = UDim2.fromOffset(COVER, COVER), UDim2.fromOffset(wide, HEIGHT - COVER * 2)
+		right.Position = UDim2.fromOffset(COVER + wide + SPINE, COVER)
+		right.Size = UDim2.fromOffset(inner - wide, HEIGHT - COVER * 2)
+		rings.Position, rings.Size = UDim2.fromOffset(COVER + wide, COVER), UDim2.fromOffset(SPINE, HEIGHT - COVER * 2)
 		isDirty = true
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
@@ -415,23 +356,18 @@ function NotebookView.start(request: (action: string, a: any, b: any) -> boolean
 	relayout()
 end
 
--- Cette méthode permet d'ouvrir le carnet sur ce qui presse : une case vide, sinon un gribouillis qui attend.
+-- Cette méthode permet d'ouvrir le carnet sur le premier gribouillis de l'équipe.
 function NotebookView.open()
 	if NotebookView.isOpen or not album then
 		return
 	end
 	NotebookView.isOpen, gui.Enabled, isDirty = true, true, true
-	message = ""
-	if album.empty and #album.waiting > 0 then
-		choice = { slot = album.empty, isArmed = true }
-	elseif #album.waiting > 0 then
-		choice = { id = album.waiting[1] }
-	else
-		choice = { slot = 1, id = album.team[1], isArmed = false }
+	if not chosen or not album.copies[chosen] then
+		chosen = if album.team[1] ~= "" then album.team[1] else Characters.LIST[1].id
 	end
 	Audio.play("page", 1.3)
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-		GuiService.SelectedObject = slots[1].button
+		GuiService.SelectedObject = cells[chosen :: string].button
 	end
 end
 
@@ -447,133 +383,94 @@ function NotebookView.close()
 	Audio.play("page", 1.6)
 end
 
--- Cette méthode permet de fêter dans le carnet la réponse du serveur : case achetée (aussitôt choisie) ou échange fait.
-function NotebookView.confirm(event)
-	isDirty = true
-	if event.type == "slot" then
-		Audio.play("buy")
-		choice = { slot = event.slot, id = if event.id ~= "" then event.id else nil, isArmed = true }
-	else
-		Audio.play("double", 1.3)
-		choice = { slot = event.slot, id = event.id }
-		joyAt, joyId = clock, event.id
-	end
-end
-
--- Cette méthode permet de rafraîchir la rangée de l'équipe.
-local function drawSlots()
-	local shown = math.min(album.slots + (if album.slotPrice then 1 else 0), #slots)
-	local room = width - LEFT - SHEET + 180
-	local side = math.min(SLOT, room / shown - 8)
-	local isWaiting = Album.isFree(album, choice.id)
-	for index, slot in slots do
-		slot.button.Visible = index <= shown
-		if index <= shown then
-			local id = album.team[index] or ""
-			local isOwned = index <= album.slots
-			slot.side = side
-			slot.button.Size = UDim2.fromOffset(side, side)
-			slot.button.Position = UDim2.fromOffset(LEFT + 6 + (index - 0.5) * (side + 8), 14 + SLOT / 2)
-			Ui.showSticker(slot.sticker, if id ~= "" then id else nil)
-			slot.sticker.frame.Size = UDim2.fromOffset(side * 0.84, side * 0.84)
-			slot.sticker.frame.Position = UDim2.fromScale(0.5, 0.48)
-			slot.mark.Visible = id == ""
-			slot.mark.TextColor3 = if isOwned then SOFT else GREY
-			slot.mark.TextSize = math.round(side * 0.62)
-			slot.price.Visible = not isOwned
-			slot.price.Text = Format.number(album.slotPrice or 0)
-			slot.price.TextSize = if side < 90 then 19 else 23
-			slot.price.BackgroundColor3 = if context.coins >= (album.slotPrice or math.huge) then GREEN else GREY
-			local isChosen = choice.slot == index
-			slot.edge.Color = if isChosen then ModelKit.PAINTS[1] else INK
-			slot.edge.Thickness = if isChosen then 7 else 4
-			slot.button.BackgroundColor3 = if not isOwned
-				then Color3.fromRGB(240, 236, 226)
-				elseif id == "" then Color3.fromRGB(255, 246, 190)
-				else PAPER
-			-- Une case qui attend quelqu'un bat : vide, ou prête à recevoir l'autocollant choisi
-			slot.beats = context.isHere and isOwned and ((id == "" and #album.waiting > 0) or isWaiting)
-		end
-	end
-end
-
--- Cette méthode permet de rafraîchir les quatorze autocollants.
+-- Cette méthode permet de coller les quatorze autocollants à leur place sur la page de gauche, et les étiquettes de rareté.
 local function drawCells()
-	local wide = (width - LEFT - SHEET - 30) / COLUMNS
-	local tall = (HEIGHT - GRID_TOP - 8) / ROWS
-	for _, cell in cells do
+	local wide, tall = left.Size.X.Offset, left.Size.Y.Offset - HEAD - 8
+	local places = AlbumLayout.cells(wide, tall)
+	local firstOf = {}
+	for _, character in Characters.LIST do
+		local cell, place = cells[character.id], places[character.id]
 		local copies = album.copies[cell.id]
-		local column, row = (cell.index - 1) % COLUMNS, (cell.index - 1) // COLUMNS
-		cell.button.Size = UDim2.fromOffset(wide - 6, tall - 6)
-		cell.button.Position = UDim2.fromOffset(LEFT + 6 + column * wide, GRID_TOP + row * tall)
-		cell.side = math.min(wide * 0.98, tall - 84)
-		cell.x, cell.y = 0, tall / 2 - 74
+		local side = place.side
+		cell.side = side
+		cell.button.Position = UDim2.fromOffset(place.x, HEAD + place.y - side / 2)
+		cell.button.Size = UDim2.fromOffset(side, side + AlbumLayout.NAME + AlbumLayout.STARS)
 		Ui.showSticker(cell.sticker, cell.id, copies == nil)
-		cell.name.Text = if copies then Characters.BY_ID[cell.id].name else "???"
-		cell.name.TextColor3 = if copies then INK else SOFT
+		cell.mark.Visible = copies == nil
+		cell.mark.Position, cell.mark.Size = UDim2.new(0.5, 0, 0, side * 0.52), UDim2.fromOffset(side, side * 0.5)
+		cell.mark.TextSize = math.round(side * 0.4)
+		cell.circle.Visible = chosen == cell.id
+		cell.circle.Position, cell.circle.Size =
+			UDim2.new(0.5, 0, 0, side * 0.5), UDim2.fromOffset(side * 1.34, side * 1.3)
 		cell.sign.Visible = copies ~= nil
-		cell.check.Visible = album.slotOf[cell.id] ~= nil
+		cell.sign.Size, cell.sign.Position =
+			UDim2.fromOffset(side * 0.27, side * 0.27), UDim2.fromOffset(0, side * 0.02)
+		cell.tape.Visible = album.slotOf[cell.id] ~= nil
+		cell.tape.Position = UDim2.new(0.78, 0, 0, side * 0.08)
+		cell.tape.Size = UDim2.fromOffset(side * 0.5, side * 0.2);
+		(cell.tape:FindFirstChildOfClass("TextLabel") :: TextLabel).TextSize = math.round(side * 0.13)
+		cell.name.Text = if copies then character.name else "???"
+		cell.name.TextColor3 = if copies then INK else GREY
+		cell.name.Position, cell.name.Size = UDim2.new(0.5, 0, 0, side), UDim2.new(1.4, 0, 0, AlbumLayout.NAME)
+		cell.name.TextSize = AlbumLayout.NAME - 5
 		local stars = Album.progress(copies or 1)
-		for star, image in cell.stars do
+		local star = AlbumLayout.STARS - 2
+		for index, image in cell.stars do
 			image.Visible = copies ~= nil
-			local face = if star <= stars then "interface/etoile" else "interface/etoile_vide"
+			image.Size = UDim2.fromOffset(star, star)
+			image.Position = UDim2.new(0.5, (index - 1 - #cell.stars / 2) * star, 0, side + AlbumLayout.NAME - 2)
+			local face = if index <= stars then "interface/etoile" else "interface/etoile_vide"
 			if image.Name ~= face then
 				Paper.setImage(image, face)
 			end
 		end
-		cell.button.BackgroundTransparency = if choice.id == cell.id then 0.35 else 1
-		cell.beats = context.isHere and choice.isArmed and Album.isFree(album, cell.id)
+		-- L'étiquette de la rareté se colle au-dessus du premier de son groupe
+		if not firstOf[character.rarity] then
+			firstOf[character.rarity] = true
+			tags[character.rarity].Position = UDim2.fromOffset(
+				math.max(place.x - side * 0.62, 6),
+				HEAD + place.top + math.max(place.tall - side - 84, 0)
+			)
+		end
 	end
+	count.Text = `{album.found} / {#Characters.LIST} found`
 end
 
--- Cette méthode permet d'écrire la fiche d'un gribouillis possédé, d'une ombre, ou d'une case.
-local function drawSheet()
-	local id = choice.id
-	local copies = id and album.copies[id]
-	local isSale = id == nil and choice.slot == album.slots + 1 and album.slotPrice ~= nil
-	-- Un inconnu ne montre que son ombre : ni son coup, ni ce qu'il fait
-	Ui.showSticker(sheet.sticker, if copies then nil else id, true)
-	sheet.move.Visible, sheet.does.Visible, sheet.earned.Visible = copies ~= nil, copies ~= nil, copies ~= nil
-	sheet.perk.Position = UDim2.fromOffset(14, if copies then 320 else 288)
-	sheet.perk.Size = UDim2.new(1, -28, 0, if copies then 28 else 56)
-	sheet.perk.TextSize = if copies then 21 else 25
-	sheet.mark.Visible = id == nil
-	sheet.mark.Text = if isSale then "+" else "?"
-	sheet.mark.TextColor3 = GREY
-	sheet.pill.Visible = id ~= nil
-	sheet.sign.Visible, sheet.taste.Visible = copies ~= nil, copies ~= nil
-	sheet.goal.Visible = copies ~= nil
-	sheet.buy.Visible = isSale
-	for _, star in sheet.stars do
-		star.Visible = copies ~= nil
-	end
-	if not id then
-		sheet.name.Text = if isSale then `Crew slot {choice.slot}` else "Empty slot"
-		sheet.perk.Text = if isSale
-			then "One more friend painting with you"
-			elseif #album.waiting > 0 then "Tap a sticker to put it here"
-			else "Open paper balls to fill it"
-		if isSale then
-			sheet.buy.Text = `{Format.number(album.slotPrice)} coins`
-			sheet.buy.BackgroundColor3 = if context.isHere and context.coins >= album.slotPrice then GREEN else GREY
-		end
-		return
-	end
+-- Cette méthode permet d'écrire la fiche du gribouillis choisi : tout pour un trouvé, son ombre et sa rareté pour un inconnu.
+local function drawFiche()
+	local id = chosen :: string
 	local character = Characters.BY_ID[id]
+	local copies = album.copies[id]
 	local rarity = Rarity.BY_ID[character.rarity]
+	local isKnown = copies ~= nil
+	sheet.name.Text = if isKnown then character.name else "???"
 	sheet.pill.Text, sheet.pill.BackgroundColor3 = rarity.name, rarity.color
-	if not copies then
-		sheet.name.Text = "???"
+	sheet.pill.Position = UDim2.fromOffset(34 + #sheet.name.Text * 27, 24)
+	sheet.move.Visible = isKnown
+	Ui.showSticker(sheet.shadow, if isKnown then nil else id, true)
+	sheet.mark.Visible = not isKnown
+	for _, part in
+		{ sheet.lovesTitle, sheet.sign, sheet.taste, sheet.starsTitle, sheet.goal, sheet.moveTitle, sheet.does }
+	do
+		part.Visible = isKnown
+	end
+	for _, star in sheet.stars do
+		star.Visible = isKnown
+	end
+	sheet.earned.Visible = isKnown
+	sheet.stamp.Visible = album.slotOf[id] ~= nil
+	if not isKnown then
+		sheet.aboutTitle.Text = "NOT FOUND YET"
 		sheet.perk.Text = `Hides in {rarity.chance} of paper balls`
 		return
 	end
-	sheet.name.Text = character.name
+	sheet.aboutTitle.Text = "ABOUT"
 	sheet.perk.Text = character.perk
 	sheet.does.Text = character.move
-	sheet.ink.Text = Format.number(Album.earned(context.earned, id))
+	sheet.ink.Text = Format.number(Album.earned(earned, id))
 	MoveDemo.show(id)
 	Paper.setImage(sheet.sign, signOf(id))
-	sheet.taste.Text = TASTES[character.ink or 0] or "Runs to any color"
+	sheet.taste.Text = TASTES[character.ink or 0] or "Any color"
 	local stars, have, need = Album.progress(copies)
 	for star, image in sheet.stars do
 		Paper.setImage(image, if star <= stars then "interface/etoile" else "interface/etoile_vide")
@@ -584,80 +481,37 @@ local function drawSheet()
 		else `{need - have} doubles for the next star`
 end
 
--- Cette méthode permet d'écrire la consigne : ce qu'il faut toucher ensuite, ou où aller pour échanger.
-local function drawNotice()
-	local isWarning = clock < messageUntil and message ~= ""
-	if isWarning then
-		notice.Text = message
-	elseif not context.isHere then
-		notice.Text = "Swap your crew at the workshop"
-	elseif #album.waiting == 0 then
-		notice.Text = "Your crew"
-	elseif choice.isArmed and choice.slot and choice.slot <= album.slots then
-		notice.Text = "Now tap a sticker"
-	elseif Album.isFree(album, choice.id) then
-		notice.Text = `Now tap a slot for {Characters.BY_ID[choice.id].name}`
-	else
-		notice.Text = "Tap a slot, then a sticker"
-	end
-	notice.BackgroundColor3 = if isWarning
-		then WARNING
-		elseif context.isHere then GOLD
-		else Color3.fromRGB(255, 206, 190)
-	count.Text = `{album.found} / {#Characters.LIST}`
-end
-
--- Cette méthode permet d'animer et de rafraîchir le carnet ; `state` : isHere (à l'atelier), coins, earned (attribut `Earned`). Les textes et les images ne
--- changent que si quelque chose a changé.
-function NotebookView.step(dt: number, now, state)
+-- Cette méthode permet d'animer et de rafraîchir le carnet ; `now` : le carnet lu (Album.read), `earnedText` : l'attribut `Earned`. Les textes
+-- et les images ne changent que si quelque chose a changé.
+function NotebookView.step(dt: number, now, earnedText: string?)
 	clock += dt
-	if
-		album ~= now
-		or context.isHere ~= state.isHere
-		or context.coins ~= state.coins
-		or context.earned ~= state.earned
-	then
-		album, isDirty = now, true
-		context.isHere, context.coins, context.earned = state.isHere, state.coins, state.earned
+	if album ~= now or earned ~= earnedText then
+		album, earned, isDirty = now, earnedText, true
 	end
-	if not NotebookView.isOpen or not album then
+	if not NotebookView.isOpen or not album or not chosen then
 		return
-	end
-	if messageUntil > 0 and clock >= messageUntil then
-		messageUntil, isDirty = 0, true
 	end
 	if isDirty then
 		isDirty = false
-		drawSlots()
 		drawCells()
-		drawSheet()
-		drawNotice()
+		drawFiche()
 	end
-	notice.Rotation = if clock < shakeUntil then math.sin(clock * 60) * 2.5 else 0
-	local beat = 0.5 + 0.5 * math.sin(clock * 7)
-	for _, slot in slots do
-		if slot.button.Visible then
-			local side = slot.side + (if slot.beats then beat * 7 else 0)
-			slot.button.Size = UDim2.fromOffset(side, side)
-		end
-	end
-	for _, cell in cells do
+	for id, cell in cells do
 		local move: any = {}
-		if joyId == cell.id and album.copies[cell.id] then
-			local part = (clock - joyAt) / Characters.BY_ID[cell.id].lasts
+		if chosen == id and album.copies[id] then
+			-- Celui qu'on vient de toucher fait son tic, une fois
+			local part = (clock - joyAt) / Characters.BY_ID[id].lasts
 			if part < 1 then
-				move = Ui.tic(cell.id, part)
+				move = Ui.tic(id, part)
 			end
-		elseif cell.beats then
-			move = { hop = 0.35 * math.abs(math.sin(clock * 5 + cell.index)), roll = 0.05 * math.sin(clock * 5) }
 		end
-		Ui.poseSticker(cell.sticker, cell.x, cell.y, cell.side, move)
+		Ui.poseSticker(cell.sticker, 0, cell.side, cell.side, move)
+		-- Ses pieds au bas de sa case, quel que soit le haut du bouton
+		cell.sticker.frame.Position =
+			UDim2.new(0.5, cell.sticker.frame.Position.X.Offset, 0, cell.sticker.frame.Position.Y.Offset)
 	end
-	local shown = choice.id
-	if shown and album.copies[shown] then
+	if album.copies[chosen] then
 		MoveDemo.step(dt)
-	elseif shown then
-		Ui.poseSticker(sheet.sticker, 0, 180 - (HEIGHT - 126) / 2, 160, {})
 	end
 end
 
