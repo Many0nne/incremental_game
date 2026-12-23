@@ -1,6 +1,6 @@
 # Se balader, et continuer après deux heures
 
-23 décembre 2026, issue #77. **Lot 1 construit** (trombones, Smudge, calque, commandes, douze quêtes), pas encore vu dans Studio ; lot 2 à venir. « Mesuré » : simulé avec les vraies règles de 361febe, **avant** les changements du lot A
+23 décembre 2026, issue #77. **Lots 1 et 2 construits**, pas encore vus dans Studio. « Mesuré » : simulé avec les vraies règles de 361febe, **avant** les changements du lot A
 (boombox, bombes, Buvard, Plume), donc à refaire après lui. « Estimé » : calculé à partir de ces mesures. Le reste est un choix.
 
 ## Où en est le joueur moyen, et ce qu'il lui reste
@@ -79,7 +79,7 @@ Faire le tour d'une zone prend 33 s (quais, fête), 35 s (colline) ou 49 s (vill
 ## Les objets
 
 Il montre ses quatre objets dès le début, prix compris. On garde **3 exemplaires au plus** de chaque objet de poche : on les utilise, on ne les stocke pas. La poche est un seul bouton, à côté du
-carnet, qui n'apparaît qu'avec le premier objet ; sur PC, touches 1, 2, 3.
+carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur PC, les touches 1, 2, 3 s'en servent sans l'ouvrir. Un refus garde l'objet et dit pourquoi.
 
 ### 1. Tracing paper (papier calque), 10 trombones : fait progresser un gribouillis choisi
 
@@ -99,12 +99,12 @@ carnet, qui n'apparaît qu'avec le premier objet ; sur PC, touches 1, 2, 3.
 - **Effet mesuré** si le cercle couvrait toute la page, équipe forte de 11 : parc + 79 %, quai + 69 %, prairie + 79 %, nid + 74 %. Trente secondes valent donc au plus 24 s de travail en plus.
 - **Limites** : un seul panneau à la fois, et **3 min** entre deux. Toute l'encre passe par les pots : pots pleins, il ne sert à rien. On apprend à le poser les pots vides.
 - **Pire combinaison** : Tako (il mouille), Radin (+ 1), fête de boombox et mur d'enceintes. Posé toutes les 3 min, il ajoute 13 % au revenu et coûte 40 trombones par heure, deux fois ce
-  qu'on trouve. Qui s'arrête n'a plus de dessin frais 6 s plus tard, comme aujourd'hui. Radin s'ajoute au x4, il ne le multiplie pas.
+  qu'on trouve. Sans un coup de pinceau dans les 6 dernières secondes, il ne paie plus : la troupe finit jusqu'à 21 s ce qu'elle tenait déjà (mesuré, avec ou sans lui), et ces dessins-là restent à x2. Radin s'ajoute au x4, il ne le multiplie pas.
 
 ### 3. Stencil (pochoir), 1 trombone : on choisit ce que le crayon dessine
 
 - **À l'écran** : « The big pencil draws your last drawing 8 more times! »
-- Les 8 prochains dessins de la même taille que le crayon retrace sur cette page sont celui que le joueur vient de finir. Il sert à finir une quête ou une commande, ou à nourrir les rouges de Mamie.
+- Les 8 prochains dessins de la même taille que le crayon retrace sur cette page sont le dernier fini que sa main a touché. Il sert à finir une quête ou une commande, ou à nourrir les rouges de Mamie.
 - **Limites** : jamais une boombox, une bombe ni une zone du grand dessin. Il change le modèle, pas le nombre de dessins ni leur vitesse. Un à la fois, perdu si l'on change de page.
 - **Pire combinaison** : Mine, qui finit tous les jumeaux payés double. Mesuré avec une page réduite pour toujours à deux modèles, Mine dans l'équipe : prairie - 1 % (dans le bruit),
   nid - 54 % (sans doute faute de bombes et de boombox). Il ne rend donc pas plus riche, il rend plus précis.
@@ -112,8 +112,8 @@ carnet, qui n'apparaît qu'avec le premier objet ; sur PC, touches 1, 2, 3.
 ### 4. Fake mustache (fausse moustache), 3 trombones : on la colle sur un monstre
 
 - **À l'écran** : « Stick it on a monster. It gets SO angry, and drops double! »
-- Il faut un monstre réveillé, à moins de 20 studs. Il gagne 2 niveaux (+ 70 % de vie) et frappe 30 % plus fort. Battu : **double de jetons**, et une boulette dans **15 %** des cas (1 à 3 % sinon).
-- **Limites** : une par monstre et par apparition ; il revient au bout de 100 à 240 s comme d'habitude. S'il rentre chez lui ou nous met KO, la moustache est rendue.
+- Il faut un monstre réveillé, à moins de 20 studs. Il gagne 2 niveaux (+ 70 % de vie) et frappe 30 % plus fort (aujourd'hui : plus d'encre lâchée ; avec le lot C : plus de dégâts). Battu : **double de jetons**, et une boulette dans **15 %** des cas (1 à 3 % sinon).
+- **Limites** : une par monstre et par apparition ; il revient au bout de 100 à 240 s comme d'habitude. S'il rentre chez lui, la moustache est rendue.
 - **Pire combinaison** : quatre Bagarreurs (Grumpf, Krok, Piko, Mégalo) sur la colline. Un taille-crayosaure de niveau 9 rapporte alors 2 340 de plus, soit 15 à 20 s de revenu à 2 h. Il y en a trois, qui
   reviennent toutes les 4 min : 45 combats par heure demanderaient 135 trombones. Avec 10 trombones par heure, cela fait une boulette toutes les deux heures.
 
@@ -179,13 +179,15 @@ Mesuré par `tools/clips.luau`, 9 parties de 60 min de chaque, portes d'aujourd'
 
 | | Il ignore les trombones | Il explore à fond |
 |---|---:|---:|
-| Portes des quais, de la fête, de la colline | 4,8 ; 13,2 ; 27,0 min | 5,3 ; 14,2 ; 32,4 min |
+| Portes des quais, de la fête, de la colline | 4,8 ; 13,2 ; 27,0 min | 5,5 ; 13,7 ; 30,0 min |
 | Cases ; crans du rouleau | 7 ; 4 | 7 ; 3 |
-| Quêtes rendues | 15 | 19 |
-| Encre, pièces des quêtes comprises | 225 k | 185 k |
+| Quêtes rendues | 15 | 18 |
+| Encre, pièces des quêtes comprises | 225 k | 168 k |
+| Trombones trouvés | 0 | 28 |
 | Calques finis | 0 | 2 |
 
-La partie de qui les ignore est la même qu'avant, à la minute près. Explorer à fond dès la première heure coûte 18 % de gains : c'est un détour, pas un raccourci.
+La partie de qui les ignore est la même qu'avant, à la minute près. Explorer à fond dès la première heure coûte 25 % de gains (18 % quand les trombones étaient plus rares) :
+c'est un détour, pas un raccourci. Le joueur simulé se détourne à chaque trajet et n'utilise pas les objets de poche.
 
 ## Ce qui s'enregistre
 
@@ -195,7 +197,7 @@ Des champs en plus, absents par défaut : ni nouvelle version, ni migration ([sa
 |---|---|
 | `clips`, `clipsFound`, `clipWait` | trombones en poche ; trouvés depuis toujours ; secondes de jeu avant le prochain. Quitter et revenir ne regarnit rien |
 | `clipSpots` | `{ [id] = secondes }` : 0 ou moins, garnie depuis tant ; au-dessus, à rester vide ; absente : vide, peut être tirée. Les `id` ne changent jamais |
-| `items` | `{ sheet }` ; au lot 2, `sign`, `stencil`, `mustache`, bornés à 3 |
+| `items`, `signWait` | `{ sheet, sign, stencil, mustache }`, les trois derniers bornés à 3 ; secondes avant le panneau suivant |
 | `trace` | `{ id, count }` : le gribouillis calqué et son compte |
 | `order`, `orderTurn` | `{ kind, target, spot, count }` : la commande en cours, `spot` pour une devinette ; combien il en a donné |
 
@@ -205,8 +207,8 @@ Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quit
 
 - `shared/Clips` : places, devinettes, délais, prix. **Ajouter une cachette = une ligne** ; `Clips.spec` vérifie qu'on y va à pied. `shared/Orders` : les commandes. `shared/ExploreQuests` : les quêtes, ajoutées à `QuestList`.
 - `server/Clips` : toutes les règles, branchées dans `Sim` par `join`, `step`, `notify`, `talk` et `request`. Son hasard est à part (`sim.luck`) : cacher un trombone ne change aucun dessin.
-- `client/ClipView` : les trombones du monde. `CoatView` : le manteau, qui emprunte la fiche des boutiques (`ShopPanel.lend`). `TraceTag` : le calque dans l'écran de l'équipe.
-- `shared/ClipArt` : le nom définitif des images, et ce qui les remplace tant qu'elles ne sont pas sur Roblox.
+- `shared/Pocket` et `server/Pocket` : les trois objets de poche. `Pocket.finish` relève ce que paie un dessin sous le panneau, `Page.pickKind` suit le pochoir, `Pocket.notify` double les jetons d'un monstre à moustache.
+- `client/ClipView` : les trombones du monde. `CoatView` : le manteau, qui emprunte la fiche des boutiques (`ShopPanel.lend`). `TraceTag` : le calque dans l'écran de l'équipe. `PocketView` : la poche. `SignView` : le panneau et son cercle. `MonsterView.anger` : la moustache.
 - `lune run tools/clips.luau 60 with 1 2 3` (ou `without`) : la même partie, avec et sans trombones.
 
 ## Les images : 7
@@ -219,7 +221,7 @@ Tout le reste existe : fiche de boutique, bulles, onglet, carrés d'effets, cerc
 **Lot 1, se joue seul.** Les trombones et leurs places (`shared/Clips` pour les données, `server/Clips` pour les règles, une vue chez le client), Smudge et son manteau avec le seul papier calque, ses commandes, les douze
 quêtes sans moustache, la sauvegarde. Il y a déjà de quoi chercher, dépenser et revenir. Tests : chaque place atteinte à pied (`Walk`), plafonds, regarnissage, commande toujours faisable, première heure inchangée.
 
-**Lot 2.** La poche et ses trois objets, leurs carrés en haut à droite (`shared/Buffs`, lot B), `rockyMustache`. À construire **après le lot A** : chaque objet entre dans son banc des combinaisons, et les chiffres
-de ce document y sont refaits.
+**Lot 2.** La poche et ses trois objets, leurs carrés en haut à droite (`shared/Buffs`, lot B), `rockyMustache`. Reste à faire **après l'intégration du lot A** : chaque objet dans son banc des combinaisons, et les chiffres
+de ce document refaits.
 
 **À juger en jouant.** Un panneau ou une moustache ne vaut que 15 à 25 s de travail en encre : leur prix est le chiffre le moins sûr. Les commandes donnent une direction, pas une surprise.

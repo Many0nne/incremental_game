@@ -8,6 +8,7 @@ local Album = require(Shared:WaitForChild("Album"))
 local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local Clips = require(Shared:WaitForChild("Clips"))
 local Orders = require(Shared:WaitForChild("Orders"))
+local Pocket = require(Shared:WaitForChild("Pocket"))
 local Story = require(Shared:WaitForChild("Story"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
@@ -18,8 +19,8 @@ local CoatView = { isOpen = false }
 
 -- L'appui qui ouvre ne compte ni pour sortir, ni pour acheter
 local DEAF = 0.25
--- Sa marchandise, dans l'ordre de la doublure. `id` : ce qu'on demande au serveur
-local WARES = {
+-- Sa marchandise, dans l'ordre de la doublure : le calque, puis les objets de poche. `id` : ce qu'on demande au serveur
+local WARES: { any } = {
 	{
 		id = "sheet",
 		kind = "ware",
@@ -30,6 +31,18 @@ local WARES = {
 		coin = ClipArt.clip,
 	},
 }
+for _, item in Pocket.LIST do
+	table.insert(WARES, {
+		id = item.id,
+		kind = "ware",
+		name = item.name,
+		effect = item.words,
+		price = item.price,
+		image = item.image,
+		coin = ClipArt.clip,
+		isPocket = true,
+	})
+end
 
 local clock, openedAt, at = 0, 0, 1
 local known: any = nil
@@ -43,11 +56,24 @@ function CoatView.turn(side: number)
 	end
 end
 
--- Cette méthode permet de presser le bouton : demander l'achat, ou refuser d'un tremblement si les trombones manquent.
+-- Cette méthode permet de connaître le bouton de l'objet qu'on regarde : ses mots, et son genre (ShopPanel).
+local function buttonOf(ware): (string, string)
+	local counts = Pocket.read(Players.LocalPlayer:GetAttribute("Pocket"))
+	if ware.isPocket and counts[ware.id] >= Pocket.most then
+		return `You have {Pocket.most}: use one!`, "wait"
+	elseif known.count < ware.price then
+		return `{known.count} / {ware.price} clips`, "poor"
+	end
+	return "Buy", "buy"
+end
+
+-- Cette méthode permet de presser le bouton : demander l'achat, ou refuser d'un tremblement si les trombones ou la place manquent.
 function CoatView.buy()
 	if not CoatView.isOpen or not known or clock - openedAt < DEAF then
 		return
-	elseif known.count >= WARES[at].price then
+	end
+	local _, mood = buttonOf(WARES[at])
+	if mood == "buy" then
 		ask("clips", "buy", WARES[at].id)
 	else
 		ShopPanel.refuse()
@@ -123,14 +149,13 @@ function CoatView.step(dt: number, clips, root: BasePart?)
 		return
 	end
 	local ware = WARES[at]
-	local hasEnough = clips.count >= ware.price
+	local words, mood = buttonOf(ware)
 	ShopPanel.step(dt, {
 		article = ware,
-		-- Ses trombones y sont : le bouton suit chaque trombone dépensé
 		key = `coat {ware.id}`,
 		effect = ware.effect,
-		button = if hasEnough then "Buy" else `{clips.count} / {ware.price} clips`,
-		mood = if hasEnough then "buy" else "poor",
+		button = words,
+		mood = mood,
 		pity = 0,
 		isAlone = #WARES == 1,
 		picture = function()

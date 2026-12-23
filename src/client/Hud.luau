@@ -10,6 +10,7 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -17,6 +18,7 @@ local QuestLog = require(Shared:WaitForChild("QuestLog"))
 local BuffView = require(script.Parent:WaitForChild("BuffView"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local InkGauge = require(script.Parent:WaitForChild("InkGauge"))
+local PocketView = require(script.Parent:WaitForChild("PocketView"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local new, felt, text = Ui.new, Ui.felt, Ui.text
@@ -136,7 +138,11 @@ local function buildButtons(root: Instance, on: { [string]: () -> () })
 	ui.gift.picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	ui.gift.picture.Size, ui.gift.picture.Position = UDim2.fromScale(1.7, 1.7), UDim2.fromScale(0.5, 0.12)
 	ui.giftCount = dot(ui.gift.button, "")
-	ui.buttons = { ui.notebook, ui.quests, ui.gift }
+	-- La poche n'existe qu'avec un objet dedans ; avant la boulette, qui va et vient
+	ui.pocket = drawnButton(root, "PocketButton", ClipArt.stencil, on.pocket)
+	ui.pocketCount = dot(ui.pocket.button, "")
+	ui.pocket.button.Visible = false
+	ui.buttons = { ui.notebook, ui.quests, ui.pocket, ui.gift }
 end
 
 -- Cette méthode permet de construire le message d'attente de la sauvegarde.
@@ -219,11 +225,14 @@ local function layout(scale: UIScale)
 	ui.notebook.key.Text = if isPad then "Y" else "N"
 	ui.quests.key.Text = if isPad then "←" else "J"
 	ui.gift.key.Text = if isPad then "↑" else "G"
+	-- Au clavier, 1, 2 et 3 s'en servent directement
+	ui.pocket.key.Text = if isPad then "↓" else "1-3"
+	PocketView.layout(12, BUTTONS_TOP + side + 22)
 end
 
--- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, quests, gift, les fonctions de ses
--- boutons. Renvoie le bouton tactile du pinceau.
-function Hud.start(on: { [string]: () -> () }): GuiButton
+-- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, quests, gift, pocket, les fonctions de ses
+-- boutons, et use, qui reçoit l'objet de poche choisi. Renvoie le bouton tactile du pinceau.
+function Hud.start(on: { [string]: (...any) -> () }): GuiButton
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	-- Le pinceau est toujours en main : rien à ranger
@@ -253,6 +262,7 @@ function Hud.start(on: { [string]: () -> () }): GuiButton
 	buildPaint(scaled)
 	buildButtons(scaled, on)
 	BuffView.start(scaled)
+	PocketView.start(scaled, on.use)
 
 	-- Cette méthode permet de garder le cadre à la taille de l'écran malgré son échelle.
 	local function relayout()
@@ -413,6 +423,9 @@ function Hud.step(dt: number, view)
 	ui.paintDot.BackgroundColor3 = shown.color
 
 	BuffView.step(dt, readAttribute, view.isReading or view.isOpening)
+	local pocket = PocketView.step(readAttribute, view.isReading or view.isOpening)
+	ui.pocket.button.Visible = pocket > 0
+	ui.pocketCount.Visible, ui.pocketCount.Text = pocket > 0, tostring(pocket)
 end
 
 return Hud

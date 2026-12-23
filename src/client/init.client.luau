@@ -20,6 +20,7 @@ local Objective = require(Shared:WaitForChild("Objective"))
 local Orders = require(Shared:WaitForChild("Orders"))
 local QuestBook = require(Shared:WaitForChild("QuestBook"))
 local PaintHold = require(Shared:WaitForChild("PaintHold"))
+local Pocket = require(Shared:WaitForChild("Pocket"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Story = require(Shared:WaitForChild("Story"))
@@ -56,6 +57,7 @@ local PaintInput = require(script:WaitForChild("PaintInput"))
 local PencilView = require(script:WaitForChild("PencilView"))
 local PerkView = require(script:WaitForChild("PerkView"))
 local PigeonCorner = require(script:WaitForChild("PigeonCorner"))
+local PocketView = require(script:WaitForChild("PocketView"))
 local PigeonHead = require(script:WaitForChild("PigeonHead"))
 local PropView = require(script:WaitForChild("PropView"))
 local PuffView = require(script:WaitForChild("PuffView"))
@@ -66,6 +68,7 @@ local SceneryView = require(script:WaitForChild("SceneryView"))
 local SkyView = require(script:WaitForChild("SkyView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
 local ShopView = require(script:WaitForChild("ShopView"))
+local SignView = require(script:WaitForChild("SignView"))
 local SiloView = require(script:WaitForChild("SiloView"))
 local SlingView = require(script:WaitForChild("SlingView"))
 local SluiceView = require(script:WaitForChild("SluiceView"))
@@ -172,7 +175,9 @@ local function sendInk(at: Vector3, event, color: Color3, count: number)
 		-- Un coup part, ou arrive : le gain s'allège pour le laisser voir
 		local isLight = event.move ~= nil or event.source == "move"
 		Effects.burst(at, { ModelKit.GOLD, color, WHITE }, if isLight then 3 else 7, 4.2, SPARK)
-		Effects.gain(at, event.ink, if event.move == "radin" then 3 else 2, not isLight and progress.doubles <= LESSON)
+		-- Le panneau « peinture fraîche » paie x4 au lieu de x2 (`times`), et Radin ajoute toujours une fois
+		local times = (event.times or 2) + (if event.move == "radin" then 1 else 0)
+		Effects.gain(at, event.ink, times, not isLight and progress.doubles <= LESSON)
 	else
 		Audio.play("pop", 1 + combo * 0.04)
 		Effects.burst(at, { color, WHITE }, 4, 3.5, SPARK)
@@ -439,8 +444,23 @@ local function onClips(event)
 	end
 end
 
+-- Cette méthode permet de montrer ce que fait un objet de poche, ou pourquoi il ne peut pas servir ici.
+local function onPocket(event)
+	askedUntil = 0
+	if not event.ok then
+		refuse(event.reason)
+	elseif event.item == "sign" then
+		SignView.place(event)
+	elseif event.item == "stencil" then
+		Audio.play("spray")
+	else
+		MonsterView.anger(event)
+	end
+end
+
 local HANDLERS = {
 	clips = onClips,
+	pocket = onPocket,
 	clipDrop = ClipView.onDrop,
 	clip = function(event)
 		ClipView.onTake(event, toPlayer)
@@ -841,7 +861,21 @@ local function openCrew()
 	end
 end
 
-PaintInput.start(Hud.start({ notebook = toggleNotebook, quests = toggleQuests, gift = openGift }), canPaint)
+-- Cette méthode permet de se servir d'un objet de poche.
+local function useItem(id: string)
+	ask("pocket", id)
+end
+
+PaintInput.start(
+	Hud.start({
+		notebook = toggleNotebook,
+		quests = toggleQuests,
+		gift = openGift,
+		pocket = PocketView.toggle,
+		use = useItem,
+	}),
+	canPaint
+)
 OpeningView.start(onReveal)
 NotebookView.start()
 CrewView.start(ask, openCrew)
@@ -853,6 +887,16 @@ CollectionInput.start({
 	toggle = toggleNotebook,
 	quests = toggleQuests,
 	gift = openGift,
+	pocket = PocketView.toggle,
+	item1 = function()
+		PocketView.use(Pocket.LIST[1].id)
+	end,
+	item2 = function()
+		PocketView.use(Pocket.LIST[2].id)
+	end,
+	item3 = function()
+		PocketView.use(Pocket.LIST[3].id)
+	end,
 	close = closePanels,
 	strike = OpeningView.press,
 	-- Une étagère ou le manteau de Smudge : celui des deux qui est fermé ne fait rien
@@ -1049,6 +1093,7 @@ RunService.RenderStepped:Connect(function(dt)
 	DropView.step(dt)
 	local clips = readClips()
 	ClipView.step(dt, clips.spots, root and root.Position)
+	SignView.step(dt)
 	CoatView.step(dt, clips, if PaintHold.isUp(character) then root else nil)
 	Cast.dress(Orders.NPC, if CoatView.isOpen then "open" else nil)
 	HurtView.step(dt)

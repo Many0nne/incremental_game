@@ -28,12 +28,15 @@ export type Style = {
 	lunge: number,
 	death: string,
 	tint: Color3,
+	-- Fausse moustache (#77) : son milieu, sa largeur et son penché, en pixels de l'image `_attaque` (512) et en degrés
+	mustache: { x: number, y: number, wide: number, turn: number },
 	chips: { Color3 },
 }
 
 local STYLES: { [string]: Style } = {
 	-- La gomme bondit, et s'use jusqu'au bout en frottant le papier
 	eraser = {
+		mustache = { x = 257, y = 262, wide = 176, turn = -5 },
 		art = "monstres/gomme",
 		side = 9,
 		faces = 1,
@@ -46,6 +49,7 @@ local STYLES: { [string]: Style } = {
 	},
 	-- Le crabe va de travers à petits pas pressés, et finit sur le dos, pattes en l'air
 	crab = {
+		mustache = { x = 249, y = 336, wide = 190, turn = 0 },
 		art = "monstres/crabe",
 		side = 9.5,
 		faces = 1,
@@ -58,6 +62,7 @@ local STYLES: { [string]: Style } = {
 	},
 	-- Le ballon flotte au bout de sa ficelle, et se dégonfle en zigzag dans le ciel
 	clown = {
+		mustache = { x = 268, y = 262, wide = 220, turn = 4 },
 		art = "monstres/clown",
 		side = 9.5,
 		faces = 1,
@@ -70,6 +75,7 @@ local STYLES: { [string]: Style } = {
 	},
 	-- Le dinosaure pèse lourd, et se taille lui-même jusqu'au dernier copeau
 	sharpener = {
+		mustache = { x = 240, y = 176, wide = 176, turn = -6 },
 		art = "monstres/crayosaure",
 		side = 13,
 		faces = -1,

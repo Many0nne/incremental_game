@@ -16,9 +16,11 @@ local Characters = require(Shared:WaitForChild("Characters"))
 local Data = require(Shared:WaitForChild("Clips"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Orders = require(Shared:WaitForChild("Orders"))
+local PocketData = require(Shared:WaitForChild("Pocket"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
+local Pocket = require(Server:WaitForChild("Pocket"))
 local Quests = require(Server:WaitForChild("Quests"))
 
 local Clips = {}
@@ -62,6 +64,7 @@ function Clips.join(player)
 	for _, id in Data.first do
 		player.clips.spots[id] = 0
 	end
+	Pocket.join(player)
 end
 
 -- Cette méthode permet de connaître la commande en cours d'un joueur : { quest, count, isReady }, ou nil.
@@ -225,6 +228,7 @@ function Clips.step(sim, player, dt: number)
 	if sim.now >= player.flyingUntil then
 		gather(sim, player)
 	end
+	Pocket.step(player, dt)
 	finishTrace(sim, player)
 	if not clips.offer and not activeOrder(clips) and player.quests.done[OPENS] then
 		prepareOrder(sim, player)
@@ -309,18 +313,26 @@ end
 
 -- Ce que le joueur peut demander ; chaque méthode renvoie nil si c'est fait, sinon la raison du refus (Album.why)
 local ACTS = {
-	-- Acheter un papier calque, devant Smudge
+	-- Acheter un papier calque ("sheet") ou un objet de poche (shared/Pocket), devant Smudge
 	buy = function(_, player, ware: any): string?
-		local clips = player.clips
-		if ware ~= "sheet" then
+		local clips, items = player.clips, player.pocket.items
+		local item = if type(ware) == "string" then PocketData.BY_ID[ware] else nil
+		local price = if ware == "sheet" then Data.sheet.price elseif item then item.price else nil
+		if not price then
 			return "unknown"
 		elseif not isAtSmudge(player, Story.LEAVE) then
 			return "far"
-		elseif clips.count < Data.sheet.price then
+		elseif item and items[ware] >= PocketData.most then
+			return "full"
+		elseif clips.count < price then
 			return "clips"
 		end
-		clips.count -= Data.sheet.price
-		clips.sheets += 1
+		clips.count -= price
+		if item then
+			items[ware] += 1
+		else
+			clips.sheets += 1
+		end
 		return nil
 	end,
 	-- Coller un papier calque sur un gribouillis, chez soi
@@ -417,6 +429,7 @@ function Clips.restore(sim, player, data)
 	player.clipsFound = math.floor(number(data.clipsFound, 0, MAX_COUNT))
 	clips.sheets = math.floor(number(list(data.items).sheet, 0, MAX_COUNT))
 	clips.turn = math.floor(number(data.orderTurn, 0, MAX_COUNT))
+	Pocket.restore(player, data.items, data.signWait)
 	if type(data.clipSpots) == "table" then
 		clips.wait = if data.clipWait == nil then Data.every else number(data.clipWait, 0, Data.every)
 		clips.spots = {}
@@ -452,7 +465,7 @@ function Clips.restore(sim, player, data)
 	clips.isChanged = true
 end
 
--- Cette méthode permet d'écrire les trombones du joueur dans sa sauvegarde `result` ; places et objets inconnus de cette version du jeu y restent.
+-- Cette méthode permet d'écrire les trombones et la poche du joueur dans sa sauvegarde `result` ; places et objets inconnus de cette version du jeu y restent.
 function Clips.write(result, player)
 	local clips = player.clips
 	result.clips, result.clipsFound, result.clipWait = clips.count, player.clipsFound, math.ceil(clips.wait)
@@ -463,6 +476,10 @@ function Clips.write(result, player)
 	end
 	result.items = list(result.items)
 	result.items.sheet = clips.sheets
+	for _, item in PocketData.LIST do
+		result.items[item.id] = player.pocket.items[item.id]
+	end
+	result.signWait = math.ceil(player.pocket.signWait)
 	result.trace = clips.trace and table.clone(clips.trace)
 	local order = activeOrder(clips)
 	result.order = order

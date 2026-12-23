@@ -13,10 +13,6 @@ local PigeonHead = require(script.Parent:WaitForChild("PigeonHead"))
 local SketRide = require(script.Parent:WaitForChild("SketRide"))
 local TalkView = require(script.Parent:WaitForChild("TalkView"))
 
--- Les images de Smudge sont-elles arrivées ; sinon Blot, carré, le remplace (ClipArt)
-local HAS_SMUDGE = ClipArt.smudge == "personnages/smudge"
-local SMUDGE_FACE = if HAS_SMUDGE then { 96, 40, 330, 330 } else { 87, 75, 347, 350 }
-
 -- `width`, `height` : taille de l'image en studs ; `pedestal` : hauteur de ce qui le porte ; `images` : une par allure (QuestList,
 -- `pose`), `first` : celle d'avant toute quête ; `heads` : haut de la tête dans l'image, en part de sa hauteur (son signe s'y pose) ;
 -- `faces` : cadre de sa tête dans chaque image { gauche, haut, largeur, hauteur } en pixels, pour son portrait ;
@@ -119,13 +115,13 @@ local SPECS = {
 	{
 		npc = "smudge",
 		width = 6.4,
-		height = if HAS_SMUDGE then 8 else 6.4,
+		height = 8,
 		pedestal = 0,
 		-- `open` : le temps de montrer sa marchandise (CoatView)
 		images = { start = ClipArt.smudge, open = ClipArt.smudgeOpen },
 		first = "start",
 		heads = { start = 0.92, open = 0.92 },
-		faces = { start = SMUDGE_FACE, open = SMUDGE_FACE },
+		faces = { start = { 96, 40, 330, 330 }, open = { 96, 40, 330, 330 } },
 		shadow = 5,
 		-- Il s'étale et se ramasse, comme une tache
 		beat = 1.4,

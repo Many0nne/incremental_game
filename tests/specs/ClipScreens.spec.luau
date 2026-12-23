@@ -69,7 +69,18 @@ return function(T)
 
 	T.describe("Le client", function()
 		T.it("son point d'entrée compile : Luau refuse au-delà de 200 variables locales", function()
-			for _, name in { "init.client", "ClipView", "CoatView", "TraceTag", "DialogueView" } do
+			for _, name in
+				{
+					"init.client",
+					"ClipView",
+					"CoatView",
+					"TraceTag",
+					"DialogueView",
+					"PocketView",
+					"SignView",
+					"MonsterView",
+				}
+			do
 				local ok, problem = pcall(luau.compile, fs.readFile(`src/client/{name}.luau`))
 				T.expect(ok, `{name} : {problem}`)
 			end
@@ -167,8 +178,8 @@ return function(T)
 						string.find(text, "Tracing Paper", 1, true) and string.find(text, "4 / 10 clips", 1, true),
 						text
 					)
-					T.expect(not find(panel, "Next").Visible, "un seul objet : pas de flèches")
-					T.expect(find(panel, "page/banane_rempli") or find(panel, "butin/trombone"), "payé en trombones")
+					T.expect(find(panel, "Next").Visible, "quatre objets : les flèches passent de l'un à l'autre")
+					T.expect(find(panel, "butin/trombone"), "payé en trombones")
 					find(panel, "Buy").Activated.fire()
 					T.expectEqual(#asked, 0, "il lui en manque")
 					stage.player:SetAttribute("Clips", 12)
@@ -179,6 +190,18 @@ return function(T)
 					CoatView.answer({ ok = false, reason = "clips" })
 					pass(0.05)
 					T.expect(string.find(words(panel), "Not enough clips", 1, true), words(panel))
+					-- Le panneau, la poche pleine : il faut d'abord s'en servir
+					find(panel, "Next").Activated.fire()
+					stage.player:SetAttribute("Pocket", "sign=3,stencil=0,mustache=1")
+					pass(2)
+					T.expect(string.find(words(panel), "Wet Paint Sign", 1, true), words(panel))
+					T.expect(string.find(words(panel), "use one!", 1, true), words(panel))
+					find(panel, "Buy").Activated.fire()
+					T.expectEqual(#asked, 1)
+					find(panel, "Next").Activated.fire()
+					pass(0.1)
+					find(panel, "Buy").Activated.fire()
+					T.expectEqual(asked[2], "clips buy stencil")
 					CoatView.answer({ ok = true })
 					find(panel, "Leave").Activated.fire()
 					T.expect(not CoatView.isOpen and not panel.Enabled)
@@ -208,6 +231,110 @@ return function(T)
 				end
 			end
 		)
+	end)
+
+	T.describe("La poche à l'écran", function()
+		T.it(
+			"vide, elle n'existe pas ; ouverte, chaque ligne dit ce que fait l'objet ; un appui s'en sert et referme",
+			function()
+				for _, size in { { 1280, 720 }, { 839, 378 } } do
+					local stage = setup(nil, size[1], size[2])
+					local PocketView = stage.loader:require("src/client/PocketView")
+					local root, used = Stage.instance("Frame"), {}
+					PocketView.start(root, function(id)
+						table.insert(used, id)
+					end)
+					PocketView.layout(12, 200)
+					local function get(name: string): any
+						return stage.player:GetAttribute(name)
+					end
+					T.expectEqual(PocketView.step(get, false), 0)
+					PocketView.toggle()
+					PocketView.use("sign")
+					T.expect(not PocketView.isOpen and #used == 0, "rien dedans")
+					stage.player:SetAttribute("Pocket", "sign=2,stencil=0,mustache=1")
+					stage.player:SetAttribute("SignWait", 40)
+					T.expectEqual(PocketView.step(get, false), 3)
+					PocketView.toggle()
+					PocketView.step(get, false)
+					local text = words(root)
+					T.expect(string.find(text, "Ready in 40 s", 1, true), text)
+					T.expect(string.find(text, "x2", 1, true) and string.find(text, "it gets ANGRY", 1, true), text)
+					-- Une ligne se touche au pouce sur le plus petit écran
+					T.expect(find(root, "sign").Size.Y.Offset * 0.58 >= 46)
+					find(root, "mustache").Activated.fire()
+					T.expectEqual(table.concat(used, ","), "mustache")
+					T.expect(not PocketView.isOpen and not find(root, "Pocket").Visible)
+					PocketView.toggle()
+					PocketView.step(get, true)
+					T.expect(not PocketView.isOpen, "un écran s'ouvre : elle se referme")
+				end
+			end
+		)
+
+		T.it("le panneau se plante au sol avec son cercle, puis s'en va avec son temps", function()
+			local stage = setup()
+			local SignView = stage.loader:require("src/client/SignView")
+			local Pocket = stage.loader:require("src/shared/Pocket")
+			SignView.step(STEP)
+			SignView.place({ x = 10, z = -5, seconds = 1 })
+			for _ = 1, 30 do
+				SignView.step(STEP)
+			end
+			local board, ring = find(stage.world, "WetPaintSign"), find(stage.world, "WetPaintRing")
+			T.expectEqual(ring.Size.X, Pocket.sign.radius * 2)
+			T.expect(math.abs(board.Position.X - 10) < 0.01 and board.Position.Y > 2, "debout sur la page")
+			for _ = 1, 60 do
+				SignView.step(STEP)
+			end
+			T.expect(not find(stage.world, "WetPaintSign") and not find(stage.world, "WetPaintRing"))
+		end)
+
+		T.it("la moustache se colle sur chaque monstre, du bon côté, avec sa vie et son niveau", function()
+			local stage = setup()
+			local Fields = stage.loader:require("src/shared/Fields")
+			local Framing = stage.loader:require("src/shared/Framing")
+			local Species = stage.loader:require("src/shared/Species")
+			stage.loader.cache["src/client/DrawingView.luau"] = { here = { field = Fields.LIST[1] } }
+			local MonsterView = stage.loader:require("src/client/MonsterView")
+			local MonsterStyles = stage.loader:require("src/client/MonsterStyles")
+			for id, species in Species.LIST do
+				for _, side in { -20, 20 } do
+					MonsterView.onEvent({
+						act = "appear",
+						id = id,
+						species = species.id,
+						level = 3,
+						health = 40,
+						x = 0,
+						z = 0,
+						seconds = 0.1,
+					}, function() end)
+					local function pass(seconds: number)
+						for _ = 1, math.ceil(seconds * 60) do
+							local camera = stage.camera
+							MonsterView.step(STEP, Framing.view(camera.CFrame, camera.FieldOfView, 1.7, V(side, 3, 0)))
+						end
+					end
+					pass(0.6)
+					MonsterView.anger({ monster = id, level = 5, health = 60, most = 68 })
+					pass(0.2)
+					local folder = stage.world:FindFirstChild("Monsters")
+					local mustache, face =
+						find(folder, "objets/moustache"), find(folder, `{MonsterStyles[species.id].art}_attaque`)
+					T.expect(mustache, species.id)
+					T.expect(face.Visible, `{species.id} montre les dents`)
+					local place = MonsterStyles[species.id].mustache
+					local x = mustache.Position.X.Scale * 512
+					T.expect(math.abs(x - place.x) < 0.01 or math.abs(x - (512 - place.x)) < 0.01, `{x}`)
+					T.expect(string.find(words(stage.gui), "5", 1, true), "son niveau")
+					MonsterView.onEvent({ act = "left", id = id, x = 0, z = 0 }, function() end)
+					pass(3)
+					T.expect(not find(folder, "objets/moustache"), "partie avec lui")
+				end
+			end
+			MonsterView.anger({ monster = 9, level = 5, health = 60, most = 68 })
+		end)
 	end)
 
 	T.describe("Le calque dans l'écran de l'équipe", function()

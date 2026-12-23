@@ -17,6 +17,7 @@ local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
 local Perks = require(script:WaitForChild("Perks"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
+local Pocket = require(script:WaitForChild("Pocket"))
 local Quests = require(script:WaitForChild("Quests"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
@@ -45,6 +46,8 @@ local ready: { [Player]: boolean } = {}
 -- (bocaux, pinceau) les lisent directement.
 local function publish(player: Player, state)
 	local wallet = state.wallet
+	local signLeft, signWait = Pocket.signTimes(state, sim.now)
+	local stencilLeft, stencilKind = Pocket.stencilOf(state)
 	local posters = {}
 	for _, id in Drawings.BIGS do
 		if state.posters[id] then
@@ -66,6 +69,12 @@ local function publish(player: Player, state)
 		-- Les autres effets que montre l'écran (shared/Buffs) : le cri de Zippy, et le mur d'enceintes à portée
 		HasteLeft = math.max(0, math.ceil(state.hasteUntil - sim.now)),
 		Loud = Perks.isLoud(state, state.x, state.z),
+		-- La poche (shared/Pocket) : combien de chaque, panneau posé, attente avant le suivant, pochoir en cours
+		Pocket = Pocket.describe(state),
+		SignLeft = signLeft,
+		SignWait = signWait,
+		StencilLeft = stencilLeft,
+		StencilKind = stencilKind,
 		PagesTurned = state.pagesTurned,
 		-- Son atelier (Layout.WORKSHOPS ; 0 : la place commune) : tous le lisent, avec son équipe (Team)
 		Workshop = state.workshop,

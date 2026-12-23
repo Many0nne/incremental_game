@@ -165,6 +165,23 @@ local ExploreQuests: { any } = {
 		thanks = { "Beautiful! I saw every one. Well, I saw colors. Well, I heard cheering." },
 	},
 	{
+		id = "rockyMustache",
+		npc = "rocky",
+		goal = { on = "pop", where = { angry = true }, count = 3 },
+		icon = { ClipArt.mustache, ClipArt.mustache },
+		coins = 40000,
+		sheets = 1,
+		offer = {
+			"In my day, monsters had style. They had MUSTACHES.",
+			"The stain in the alley sells fake ones. Stick them on monsters, and watch out: they get angry!",
+			"Beat {count} monsters with mustaches. {coins} coins, and something for your notebook.",
+		},
+		deal = "So elegant!",
+		task = "Beat {count} monsters with mustaches",
+		remind = "Mustaches! Smudge sells them, in the alley. Get close to a monster and stick one on. {count} times!",
+		thanks = { "What a face! What a fight! I shed a tear. It was a rock. I'm very old." },
+	},
+	{
 		id = "smudgeClips",
 		npc = "smudge",
 		-- Trouvés depuis toujours : ceux ramassés avant de le connaître comptent

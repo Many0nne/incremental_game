@@ -320,6 +320,13 @@ function Page:pickKind(class: string, previous: string?): string
 	if missing then
 		return missing
 	end
+	-- Le pochoir de Smudge (server/Pocket) : le crayon refait le même, tant qu'il en reste
+	local stencil = self.stencil
+	if stencil and stencil.class == class then
+		stencil.left -= 1
+		self.stencil = if stencil.left > 0 then stencil else nil
+		return stencil.kind
+	end
 	local best, bestScore = nil, math.huge
 	for _, kind in self.kinds[class] do
 		if kind ~= previous then

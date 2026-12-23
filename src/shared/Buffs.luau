@@ -12,6 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Drawings = require(Shared:WaitForChild("Drawings"))
+local Pocket = require(Shared:WaitForChild("Pocket"))
 
 export type Buff = {
 	id: string,
@@ -28,6 +30,12 @@ export type Buff = {
 }
 
 local Buffs = {}
+
+-- Le carré du pochoir montre le dessin que le crayon refait
+local stencils: { [string]: { icon: string?, rect: { number }?, name: string?, words: string? } } = {}
+for kind, drawing in Drawings.KINDS do
+	stencils[kind] = { icon = drawing.fill }
+end
 
 -- Du plus à droite au plus à gauche
 Buffs.LIST = {
@@ -59,6 +67,24 @@ Buffs.LIST = {
 		name = "Wall of sound",
 		words = "Your crew paints much faster near the speakers.",
 		on = "Loud",
+	},
+	{
+		id = "sign",
+		icon = Pocket.BY_ID.sign.image,
+		name = "Wet paint",
+		words = "Around the sign, x2 drawings pay x4!",
+		left = "SignLeft",
+		lasts = Pocket.sign.seconds,
+	},
+	{
+		id = "stencil",
+		icon = Pocket.BY_ID.stencil.image,
+		name = "Stencil",
+		words = "The pencil keeps drawing the same thing.",
+		on = "StencilLeft",
+		stacks = "StencilLeft",
+		from = "StencilKind",
+		looks = stencils,
 	},
 } :: { Buff }
 

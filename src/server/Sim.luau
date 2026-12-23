@@ -23,6 +23,7 @@ local Monsters = require(Server:WaitForChild("Monsters"))
 local Moves = require(Server:WaitForChild("Moves"))
 local Page = require(Server:WaitForChild("Page"))
 local Perks = require(Server:WaitForChild("Perks"))
+local Pocket = require(Server:WaitForChild("Pocket"))
 local Quests = require(Server:WaitForChild("Quests"))
 local Scenery = require(Server:WaitForChild("Scenery"))
 local Stride = require(Server:WaitForChild("Stride"))
@@ -74,6 +75,7 @@ function Sim:emit(event)
 	local player = self.players[event.playerId]
 	if player then
 		event.field = player.page.field.id
+		Pocket.notify(self, player, event)
 		Quests.notify(player.quests, event)
 		Clips.notify(self, player, event)
 	end
@@ -471,6 +473,7 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	if not ink then
 		return false
 	end
+	ink = Pocket.finish(self, player, item, ink, double)
 	local hasMove = Moves.isEarned(item, source, scribble)
 	-- `due` : ce que vaut le dessin, coup compris ; `gained` : ce qui n'a pas débordé
 	local toPots, sent = ink, 0
@@ -772,6 +775,7 @@ local REQUESTS = {
 	equip = Sim.equip,
 	sling = Sim.sling,
 	clips = Clips.request,
+	pocket = Pocket.request,
 }
 
 -- Cette méthode permet de traiter une demande d'un client (`action` de REQUESTS) au rythme où un joueur peut cliquer ; rien de
