@@ -63,9 +63,6 @@ local Layout = {
 		prize = { x = 290, z = 141, turn = 180, counter = { x = 290, z = 141, radius = 14 } },
 		fossil = { x = 401, z = -147, turn = -90, counter = { x = 401, z = -147, radius = 14 } },
 	},
-	-- Plus aucun présentoir : tout est sur les étagères. Vides tant que le constructeur du décor les parcourt encore (World)
-	STANDS = {} :: { [string]: { x: number, z: number } },
-	STANDS_AWAY = {} :: { [string]: { [string]: { x: number, z: number } } },
 	-- Distributeur de boulettes, au kiosque ; `z` : sa façade, tournée vers la page
 	DISPENSER = { x = -104, z = 106 },
 

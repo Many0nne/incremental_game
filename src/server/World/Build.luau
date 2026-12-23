@@ -583,51 +583,6 @@ function Build.landmark(stage, id: string, turn: number, rows)
 	end
 end
 
--- Couleur du socle de chaque famille d'achats
-local STANDS = {
-	notch = Color3.fromRGB(255, 190, 60),
-	pot = Color3.fromRGB(96, 206, 160),
-	brush = Color3.fromRGB(255, 120, 120),
-	scribble = Color3.fromRGB(176, 134, 255),
-	shoes = Color3.fromRGB(120, 190, 255),
-}
-
--- Cette méthode permet de poser le présentoir d'une famille d'achats dans une boutique, en attendant les étagères ; son nom dit lequel : « prize_pot ». Le
--- client y met l'article suivant et son prix (ShopView). `stands` : le modèle qui les réunit tous.
-function Build.stand(kit, stands: Model, shop: string, kind: string, spot)
-	local floor = Layout.floorAt(spot.x, spot.z)
-	Build.disc(kit, spot.x, spot.z, 5, ModelKit.GOLD, "StandZone")
-	kit:add({
-		shape = "tube",
-		size = Vector3.new(2, 6, 6),
-		at = CFrame.new(spot.x, floor + 1, spot.z) * ModelKit.UPRIGHT,
-		color = (STANDS :: any)[kind],
-		outline = LINE,
-		name = "Stand",
-		collide = true,
-	})
-	local top = kit:add({
-		shape = "tube",
-		size = Vector3.new(0.4, 6.6, 6.6),
-		at = CFrame.new(spot.x, floor + 2.1, spot.z) * ModelKit.UPRIGHT,
-		color = ModelKit.PAPER,
-		outline = LINE,
-		name = `{shop}_{kind}`,
-		collide = true,
-	})
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "Buy"
-	prompt.ActionText = "Buy"
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = 11
-	prompt.RequiresLineOfSight = false
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
-	prompt:SetAttribute("Kind", kind)
-	prompt.Parent = top
-	top.Parent = stands
-end
-
 Build.WOOD, Build.STONE = WOOD, STONE
 
 return table.freeze(Build)
