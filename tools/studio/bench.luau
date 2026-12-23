@@ -4,6 +4,7 @@
 -- Puis, côté Server : `game:GetService("ServerStorage").Bench:Invoke({ coins = 5000 })`. Champs, tous facultatifs :
 --   coins, ink, slots, pity, bought ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
 --   colored = true : tout le décor colorié ; slices : parts de pizza sur le comptoir du camion ;
+--   quest = "sketPages" : quête en cours, les précédentes rendues ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -14,6 +15,7 @@ end
 
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
+local Quests = require(Server:WaitForChild("Quests")) :: any
 local Sim = require(Server:WaitForChild("Sim")) :: any
 
 local sim: any = nil
@@ -60,6 +62,20 @@ bench.OnInvoke = function(order: any): string
 	end
 	for _, item in if order.colored then player.scenery else {} do
 		item.fill, item.spent, item.changed = 1, 0, true
+	end
+	if order.quest then
+		local done = player.quests.done
+		table.clear(done)
+		for _, quest in player.quests.list do
+			if quest.id == order.quest then
+				break
+			end
+			done[quest.id] = true
+		end
+		Quests.restore(player.quests, {})
+	end
+	for _, big in order.posters or {} do
+		player.posters[big] = true
 	end
 	player.slices = order.slices or player.slices
 	rolls = order.rolls or rolls

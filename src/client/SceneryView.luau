@@ -21,6 +21,8 @@ local SceneryView = {}
 local GROW_SECONDS, SPILL_SECONDS, BOUNCE_SECONDS = 0.7, 1.6, 0.4
 -- Une étiquette s'affiche à cette distance du joueur (studs) : du bord de la page, on lit les silhouettes d'en face
 local TAG_NEAR = 46
+-- Le pinceau reste allumé : ce qui manque se redit après ce délai, pas à chaque coup
+local DENY_SECONDS = 3
 -- Largeur du papier (studs), images, couleur et rayon de la tache qui déborde. `isGhost` : la caméra passe à travers le volume
 local STYLES = {
 	ramp = {
@@ -77,6 +79,7 @@ STYLES.ramp.isGhost = true
 
 local player = Players.LocalPlayer
 local items = {}
+local nextDeny = 0
 local gate: BasePart, river: BasePart
 local folder = Instance.new("Folder")
 folder.Name = "Scenery"
@@ -255,8 +258,19 @@ function SceneryView.position(index: number): Vector3
 	return item.sheet.Position
 end
 
--- Cette méthode permet de trouver le premier élément à colorier que le joueur peut s'offrir (encre ou pages), pour la
--- consigne ; renvoie son numéro.
+-- Cette méthode permet de connaître la place et la taille d'une silhouette lorsque rien ne doit la couvrir à l'écran.
+function SceneryView.box(id: string): (CFrame, Vector3)
+	local sheet = items[Layout.SCENERY_INDEX[id]].sheet
+	return sheet.CFrame, sheet.Size
+end
+
+-- Cette méthode permet de savoir ce qu'un élément a déjà reçu de peinture, de 0 à 1 (fini).
+function SceneryView.level(id: string): number
+	return items[Layout.SCENERY_INDEX[id]].level
+end
+
+-- Cette méthode permet de trouver le premier élément à colorier que le joueur peut s'offrir (encre ou pages), pour
+-- son étiquette ; renvoie son numéro.
 function SceneryView.affordable(ink: number, pages: number): number?
 	for index, item in items do
 		if item.level < 1 then
@@ -345,6 +359,13 @@ end
 function SceneryView.onStroke(event, from: Vector3?)
 	local item = items[event.index]
 	local at = item.sheet.Position
+	local isDenied = event.result == "dry" or event.result == "pages"
+	if isDenied then
+		if os.clock() < nextDeny then
+			return
+		end
+		nextDeny = os.clock() + DENY_SECONDS
+	end
 	if event.result == "dry" then
 		Audio.play("deny")
 		Effects.label(at, "Bring ink in your jars!", Color3.fromRGB(255, 120, 90))

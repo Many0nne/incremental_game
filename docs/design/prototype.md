@@ -34,6 +34,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Ce qui se voit à l'écran** : `Coverage` (part d'un dessin en couleur selon son avancement) et `Framing` (dessins levés,
   crayon et étiquettes, placés selon la caméra du joueur), calculs purs. Après un changement d'image à peindre : `lune run
   tools/art/masks.luau`, puis `lune run tools/art/coverage.luau` pour relire le tableau de couverture.
+- **Interface** : `HudLayout` range les jauges dans la place libre du bandeau de Roblox (calcul pur, testé aux tailles relevées sur
+  appareil) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter ; `Framing.bubble` place la bulle de Sket.
+  Un essai se relit avec `tools/studio/journal.luau` : consignes affichées, leur durée, et part de l'écran couverte.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
   envoi des adresses listées par l'outil `upload_image` du MCP Studio, `record`, `build`. `Drawings.luau` relie chaque
   dessin à ses images.
@@ -103,6 +106,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Quête 3** : une boulette au lieu de 400 pièces. Joueur moyen simulé, 12 parties de 60 min : quêtes aux mêmes instants (4,7, 6,2 et
   8,7 min), encre par minute - 2,2 %, achat suivant 4 s plus tard. S'il colorie aussi tous les grands décors : encre - 4,1 % (1 152 à
   1 105), pinceau large à 17,9 min au lieu de 16,8.
+- **Une consigne, la bonne** (#52). Elle se tait quand autre chose le dit déjà : la bulle de Sket quand on est devant lui, le bouton
+  « Back to the page », la page qui tourne, l'encre qui coule. Une consigne de la page ne s'affiche que sur la page. Le carnet ne réclame
+  une case que si elle est vide ou que le joueur peut la payer (`Album.call`) : avant, sa pastille restait allumée des dizaines de minutes.
+- **Bulle de Sket** : sa réplique seule 6 s, puis sa demande en images, petite. Elle se met au-dessus de lui, à gauche ou à droite, là où
+  elle ne couvre ni ce qu'il demande, ni le joueur, ni un bouton. Rejeté : toujours à droite, elle cachait la rampe à peindre.
 - La caméra n'est jamais tournée à la place du joueur : refusé à la relecture. Une flèche et des points au sol suffisent.
 
 ## Pièges de rendu
@@ -112,8 +120,13 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Caméra qui bondit** : celle de Roblox se rapproche d'un coup quand une pièce visible, solide (`CanCollide`) passe entre elle et
   le joueur. Ce qu'on traverse ou contourne souvent (les rampes) sépare donc ses volumes visibles de ses collisions
   invisibles (`SceneryView`, `splitColliders`).
-- **Horizon caché par l'interface** : avec la caméra d'arrivée, ce qui dépasse 11 studs au nord passe derrière la jauge du haut.
-  Un lieu à voir depuis la page est large et contrasté plutôt que haut, et les consignes s'affichent en bas de l'écran.
+- **Horizon caché par l'interface** : avec la caméra d'arrivée, Sket et le mur sont juste sous le bandeau de Roblox. Rien ne s'affiche
+  donc en haut de l'écran sous ce bandeau : jauges dedans, consignes en bas. Un lieu à voir de loin est large et contrasté plutôt que haut.
+- **Bandeau de Roblox** : `ScreenInsets.TopbarSafeInsets` et `GuiService.TopbarInset` donnent la place libre. Les boutons de Roblox y
+  prennent 208 px à gauche, sur tous les appareils : il reste 497 px sur un Galaxy A06, 458 sur un iPhone 7. Ils n'apparaissent pas dans
+  les captures du MCP Studio.
+- **Un modèle à plusieurs pièces ne pâlit pas** : à moitié transparent, il montre ses anneaux et ses contours intérieurs. Le grand
+  crayon rapetisse donc quand il gêne (`Framing.shrink`), et attend au coin de la page le plus loin du joueur (`Framing.rest`).
 - **Peinture dévoilée** : un `UIGradient` radial par tache, dont on n'anime que `Scale` et `Offset`. Changer `Transparency` à
   chaque image reconstruit la séquence, c'est cher. `Scale = 1` donne un cercle qui touche les bords du cadre ; il faut
   environ 1,7 pour couvrir les coins depuis une tache décentrée.
