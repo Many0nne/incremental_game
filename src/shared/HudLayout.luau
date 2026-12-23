@@ -8,7 +8,13 @@ local HudLayout = {
 	INK_BODY = 64,
 	-- Plus petit bouton qu'un pouce d'enfant touche à coup sûr, en pixels : 44, et de quoi survivre aux arrondis
 	THUMB = 46,
+	-- Effets du joueur (client/BuffView), en unités : écart avec le bord droit, et avec le bandeau de Roblox
+	BUFF_EDGE = 14,
+	BUFF_TOP = 12,
 }
+
+-- Côté d'un carré d'effet, écart entre deux, et part de la largeur de l'écran qu'une rangée prend au plus
+local BUFF, BUFF_GAP, BUFF_SHARE = 62, 12, 0.5
 
 -- La jauge garde ses proportions : seule sa largeur change. Les pièces : une image et jusqu'à sept chiffres
 local LEAST = { ink = 290, coins = 124 }
@@ -60,6 +66,23 @@ end
 -- Cette méthode permet de donner à un bouton prévu à `units` au moins la taille d'un pouce, une fois à l'échelle de l'écran.
 function HudLayout.thumb(units: number, scale: number): number
 	return math.max(units, HudLayout.THUMB / scale)
+end
+
+-- Cette méthode permet de ranger `count` carrés d'effets en haut à droite, sous le bandeau : du bord vers le milieu, puis sur une autre rangée. `width` :
+-- largeur de l'interface en unités, `scale` : son échelle. Renvoie `side`, `tall` (hauteur des rangées) et `places` : { x, y } du coin haut droit de
+-- chacun, depuis celui de la rangée, `x` vers la gauche.
+function HudLayout.buffs(count: number, width: number, scale: number)
+	local side = HudLayout.thumb(BUFF, scale)
+	local columns = math.max(math.floor((width * BUFF_SHARE + BUFF_GAP) / (side + BUFF_GAP)), 1)
+	local places = {}
+	for index = 0, count - 1 do
+		places[index + 1] = {
+			x = index % columns * (side + BUFF_GAP),
+			y = index // columns * (side + BUFF_GAP),
+		}
+	end
+	local rows = math.ceil(count / columns)
+	return { side = side, places = places, tall = math.max(rows * (side + BUFF_GAP) - BUFF_GAP, 0) }
 end
 
 return table.freeze(HudLayout)

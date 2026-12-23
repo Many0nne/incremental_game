@@ -15,6 +15,7 @@ local Clips = require(script:WaitForChild("Clips"))
 local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
+local Perks = require(script:WaitForChild("Perks"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Quests = require(script:WaitForChild("Quests"))
 local Scenery = require(script:WaitForChild("Scenery"))
@@ -61,6 +62,10 @@ local function publish(player: Player, state)
 		ShoeTier = wallet.ShoeTier,
 		BeatStacks = state.beatStacks,
 		BeatLeft = math.max(0, math.ceil(state.beatUntil - sim.now)),
+		BeatSource = state.beatSource,
+		-- Les autres effets que montre l'écran (shared/Buffs) : le cri de Zippy, et le mur d'enceintes à portée
+		HasteLeft = math.max(0, math.ceil(state.hasteUntil - sim.now)),
+		Loud = Perks.isLoud(state, state.x, state.z),
 		PagesTurned = state.pagesTurned,
 		-- Son atelier (Layout.WORKSHOPS ; 0 : la place commune) : tous le lisent, avec son équipe (Team)
 		Workshop = state.workshop,

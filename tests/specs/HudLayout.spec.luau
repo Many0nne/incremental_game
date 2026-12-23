@@ -62,6 +62,40 @@ return function(T, Loader)
 			T.expectNear(middle, 960, 1)
 		end)
 
+		T.it(
+			"les effets restent à droite, touchables, sans couvrir ni les pièces ni les boutons de gauche",
+			function()
+				for _, screen in SCREENS do
+					local scale = scaleOf(screen[1], screen[2])
+					local band = HudLayout.band({ x = screen[3], width = screen[4], height = 58 }, screen[1], scale)
+					local grid = HudLayout.buffs(6, screen[1] / scale, scale)
+					T.expect(grid.side * scale >= 44, `{screen.name} : carré de {grid.side * scale} px`)
+					T.expectEqual(#grid.places, 6)
+					for index, place in grid.places do
+						local left = screen[1] - (HudLayout.BUFF_EDGE + place.x + grid.side) * scale
+						T.expect(left >= screen[1] * 0.45, `{screen.name} : le carré {index} va jusqu'à {left} px`)
+					end
+					-- Le bas des pièces, depuis le bandeau, contre le haut des carrés
+					local coins = band.top + (HudLayout.INK_TOP + HudLayout.INK_BODY / 2 + 24) * band.scale - 58
+					T.expect(
+						HudLayout.BUFF_TOP * scale >= coins,
+						`{screen.name} : les pièces descendent à {coins} px`
+					)
+				end
+			end
+		)
+
+		T.it("un écran étroit passe les effets à la ligne, sans rangée vide", function()
+			local grid = HudLayout.buffs(5, 620, 0.58)
+			local rows = {}
+			for _, place in grid.places do
+				rows[place.y] = (rows[place.y] or 0) + 1
+			end
+			T.expectEqual(rows[0], 3)
+			T.expect(grid.tall > grid.side * 2)
+			T.expectEqual(HudLayout.buffs(0, 1060, 1).tall, 0)
+		end)
+
 		T.it("sans place dans le bandeau (téléphone debout), la ligne passe dessous, sur toute la largeur", function()
 			for _, free in { { x = 208, width = 152, height = 58 }, { x = 0, width = 0, height = 0 } } do
 				local band = HudLayout.band(free, 360, 0.58)
