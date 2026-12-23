@@ -147,9 +147,10 @@ function Cast.isPending(): boolean
 	return isPending
 end
 
--- Cette méthode permet de savoir si la bulle de celui qui demande se lit à l'écran : l'interface n'a pas à la répéter.
+-- Cette méthode permet de savoir si la bulle de celui qui demande se lit à l'écran, ou si un merci arrive : l'interface n'a pas à la
+-- répéter, ni à annoncer déjà la suite.
 function Cast.isShown(): boolean
-	return Bubble.isSeen()
+	return thanks ~= nil or Bubble.isSeen()
 end
 
 -- Cette méthode permet de situer la tête d'un personnage lorsque quelque chose vole jusqu'à elle.
