@@ -3,9 +3,9 @@
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
-Les images de la première planche sont dans le jeu (`ids.json`). Celles des lots 1 à 3 (Sket, bulle de quête, Krok, Tako,
-Mégalo, Roi Rat, Gorille DJ, banane, chat) ne sont pas envoyées sur Roblox : leurs tailles en studs, leur lisibilité sur
-téléphone et leur poids mémoire sont **non mesurés en jeu**.
+Les images de la première planche sont dans le jeu (`ids.json`). Celles des lots 1 à 3 (Sket, bulle de quête, les dix
+nouveaux gribouillis, boulettes, distributeur, bords de rareté, Roi Rat, Gorille DJ, banane, chat) ne sont pas envoyées
+sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone et leur poids mémoire sont **non mesurés en jeu**.
 
 ## Fabriquer les images
 
@@ -38,12 +38,15 @@ fin** de la liste `modules` de `build.mjs`, sinon les identifiants internes des 
   Empiler les zones peintes par-dessus le trait, dans n'importe quel ordre. Les 10 zones empilées donnent le rempli, qui
   ne sert que de référence.
 - **Gribouillis** : les deux poses d'un personnage ont le même cadrage. Le sol est le bas de l'image, le personnage est
-  centré en largeur : ancrer l'image par le milieu de son bord bas. Même règle pour Sket.
+  centré en largeur : ancrer l'image par le milieu de son bord bas. Même règle pour Sket et pour les boulettes.
+- **Bords de rareté** : l'image du bord (640 px) se pose **derrière** celle de l'autocollant (512 px), même centre,
+  1,25 fois plus grande. Elle déborde donc de 64 px de chaque côté, y compris sous le sol.
 
 ## Gribouillis (`png/gribouillis/`, 512 × 512)
 
 Autocollants à bord blanc, toujours face caméra. Taille conseillée : **3,4 studs** de côté pour l'image. La famille se lit
-à l'objet tenu (pinceau, mégaphone, gants, seaux). La rareté n'est pas dessinée ici : ce sera un bord à part.
+à l'objet tenu (pinceau, mégaphone, gants, seaux). La rareté n'est pas dessinée dans l'image : c'est un bord à part
+(voir « Bords de rareté »).
 
 | Nom | Rôle | `_repos` (le tic) | `_peinture` |
 |---|---|---|---|
@@ -53,11 +56,47 @@ Autocollants à bord blanc, toujours face caméra. Taille conseillée : **3,4 st
 | `plume` | Porteur | casque sur les oreilles, s'emmêle les bottes, renverse un seau | porte ses deux seaux pleins |
 | `krok` (agrafeuse-crocodile) | Bagarreur | claque des dents, gueule grande ouverte, une agrafe saute | croque : mâchoire fermée, la peinture gicle |
 | `tako` (poulpe à béret) | Peintre | juge, tête penchée, un pinceau tendu pour prendre la mesure | deux pinceaux au sol, deux en l'air, langue tirée |
-| `megalo` (mini-dinosaure couronné) | Bagarreur | rugit, tout petit, gants serrés | saute à pieds joints sur une flaque |
+| `megalo` (mini-dinosaure couronné) | Bagarreur | rugit, tout petit, gants serrés | piétine : un pied énorme levé au-dessus de la flaque, tête rejetée en arrière, poings armés derrière lui |
+| `mine` (crayon de bois à lunettes) | Peintre | se retaille la tête, taille-crayon vissé sur la mine, copeaux qui volent | penché sur son trait, une main sur ses lunettes |
+| `skwiz` (tube de peinture chenille) | Peintre | étiré, hoquette une goutte par le goulot | arqué en chenille arpenteuse, la peinture gicle, une traînée derrière lui |
+| `radin` (cochon tirelire à crête) | Porteur | se secoue pour s'écouter, une pièce saute par la fente, seau posé | l'anse du seau plein entre les dents, au trot |
+| `boucan` (mur d'enceintes sur baskets) | Supporter | chante les yeux fermés, mégaphone collé à sa membrane, larsen en zigzag | mégaphone braqué, un poing en l'air, ça crépite |
+| `buvard` (fantôme de papier taché) | Porteur | se cache derrière sa feuille, on ne voit que ses yeux | un seau plein au bout de chaque bras |
+| `piko` (cactus rond en gants cloutés) | Bagarreur | tend les bras, plein d'espoir | se serre tout seul, ses piquants partent dans tous les sens |
+| `volt` (anguille en zigzag) | Supporter | dressée sur sa queue, langue tirée, l'ampoule saute | lancée en éclair, un éclair sort du mégaphone |
 
 Zippy est en l'air dans `zippy_peinture` (c'est un saut) : ses pieds ne touchent pas le bas de l'image, le sol reste le bas.
-Même chose pour `megalo_peinture`. **Mégalo est dessiné plus petit que les autres** dans la même image (c'est son
-caractère) : ne pas le grossir pour compenser.
+**Mégalo est dessiné plus petit que les autres** dans la même image (c'est son caractère) : ne pas le grossir pour
+compenser. Skwiz, bas et allongé, paraît lui aussi plus petit. Buvard flotte : son bas dentelé ne touche pas le sol.
+
+## Bords de rareté (`png/bords/`, 640 × 640)
+
+Un bord **n'est pas dessiné** : il est calculé sur la silhouette de l'autocollant (`bordRarete`, `src/bordure.mjs`), donc il
+s'applique à n'importe quel gribouillis sans le redessiner. Chaque fonction de personnage accepte un « rendu » : le dessin
+(`autocollant`) ou un bord. Changer la rareté d'un gribouillis, c'est changer un mot dans sa liste `PERSOS`, puis relancer
+`node assets/art/build.mjs bords`.
+
+| Rareté | Bord | Couleur | Gribouillis |
+|---|---|---|---|
+| `crayon` | gris crayonné : deux passes de mine, grenues et décalées | gris `#8a8a99` | Blot, Zippy, Grumpf, Plume, Mine |
+| `feutre` | trait épais, plein, lisière plus foncée | vert `#3ddc55` | Krok, Skwiz, Radin, Boucan |
+| `aquarelle` | halo délavé : le bord bave et pâlit vers l'extérieur | turquoise `#2fc9ba` | Tako, Buvard, Piko |
+| `neon` | tube lumineux : lueur, tube, cœur blanc | magenta `#ff3df2` | Volt, Mégalo |
+
+- `bords/<nom>_<pose>_bord` : le bord d'un gribouillis à sa rareté (28 images), `pour` et `rarete` dans le manifeste.
+- `bords/boulette_<etat>_bord_<rarete>` : les quatre bords de chaque boulette (12 images), puisque la boulette prend la
+  couleur de ce qu'elle contient.
+- Les couleurs des raretés évitent exprès le rouge, le bleu, le jaune et le violet, qui disent déjà où court un gribouillis.
+
+## Boulettes (`png/boulettes/`, 512 × 512)
+
+Autocollants, sol au bas de l'image, 3 studs conseillés.
+
+| Nom | Ce qu'on voit |
+|---|---|
+| `boulette_froissee` | une boule de papier à facettes, les lignes du cahier encore visibles |
+| `boulette_ouverte` | à moitié ouverte : deux pans se relèvent, deux yeux regardent du fond |
+| `boulette_scotchee` | la même que froissée, fermée par deux rubans adhésifs en croix (boulette offerte) |
 
 ## Sket, personnage de quête (`png/personnages/`, 512 × 640)
 
@@ -157,6 +196,11 @@ Le pied du décor est au bas de l'image.
 | `rampe` (rampe de skate) | 1024 × 640 | 24 × 15 |
 | `bus` (carcasse de bus tagué) | 1024 × 620 | 28 × 17 |
 | `pont` (pont en ferraille) | 1024 × 600 | 24 × 14 |
+| `distributeur` (distributeur de boulettes) | 640 × 800 | 8 × 10 |
+
+Le distributeur ne porte ni mot ni chiffre : le jeu les écrit. `reperes` (manifeste, en pixels de l'image) donne le
+`panneau` blanc des chances (`[165, 476, 189, 121]`) et le centre des 12 `pastilles` du compteur garanti (y = 413, de
+x = 160 à x = 480, rayon 10).
 
 ## Page de cahier (`png/page/carnet_*`)
 
@@ -173,7 +217,7 @@ Le pied du décor est au bas de l'image.
 Une entrée par image : `fichier`, `px` (taille de l'image), `studs` (taille conseillée, absente pour l'interface), `boite`
 (`[x, y, largeur, hauteur]` réellement dessinés), et selon le cas `famille`, `version` (`trait`, `rempli`, `zone`),
 `taille` (`petit`, `moyen`), `couleur`, `effet`, `zone`, `partie`, `pose`, `role`, `rarete`, `quand`, `tranche`, `usage`,
-`opaque`.
+`pour` (l'image qu'un bord entoure), `reperes`, `opaque`. `version` vaut aussi `bord`.
 
 ## Choix à connaître
 

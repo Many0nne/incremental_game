@@ -50,7 +50,7 @@ export function pinceau(x, y, angle, L, teinte) {
 }
 
 // =========================== BLOT : la goutte d'encre gourmande (Peintre) ===========================
-function blot(pose) {
+function blot(pose, rendu = autocollant) {
 	const CORPS = 'M 212 182 C 224 138, 258 108, 306 90 C 290 120, 298 148, 320 172 C 384 212, 416 280, 404 358 C 392 438, 330 476, 256 476 C 182 476, 120 438, 108 358 C 98 284, 146 220, 212 182 Z';
 	const COULURES = ['M 118 386 C 112 420, 110 446, 121 449 C 133 447, 133 420, 132 396 Z', 'M 378 402 C 376 430, 376 452, 386 455 C 398 452, 396 428, 394 398 Z', 'M 150 430 C 147 446, 147 458, 154 460 C 162 458, 162 446, 160 434 Z'];
 	const PIED_G = 'M 166 462 C 146 470, 146 490, 170 490 L 228 490 C 246 488, 244 468, 228 462 Z';
@@ -93,11 +93,11 @@ function blot(pose) {
 		C.push({ plein: [BRAS_D, BRAS_G], art: colorie([BRAS_D, BRAS_G], 'bleu') });
 	}
 	C.push(trombone(318, 128, 38, 1.1));
-	return autocollant(W, H, C);
+	return rendu(W, H, C);
 }
 
 // =========================== ZIPPY : l'etincelle a casquette (Supporter) ===========================
-function zippy(pose) {
+function zippy(pose, rendu = autocollant) {
 	const CHAUSSURE = 'M 0 0 C -4 -24, 20 -26, 27 -13 C 46 -13, 60 -6, 60 7 C 60 13, 54 16, 48 16 L 2 16 C -7 16, -7 4, 0 0 Z';
 	const chaussure = (x, y, rot, mx = 1) => ({
 		tr: tr(x, y, rot, 1, mx), plein: [CHAUSSURE],
@@ -153,11 +153,11 @@ function zippy(pose) {
 		C.push(megaphone(286, 250, 0, 1.95));
 		C.push({ plein: [rond(322, 290, 15)], art: colorie([rond(322, 290, 15)], 'jaune', { w: 6 }) });
 	}
-	return autocollant(W, H, C, ECH(0.94));
+	return rendu(W, H, C, ECH(0.94));
 }
 
 // =========================== GRUMPF : le gros bloc grognon (Bagarreur) ===========================
-function grumpf(pose) {
+function grumpf(pose, rendu = autocollant) {
 	const CORPS = 'M 138 236 C 132 172, 186 138, 270 138 C 354 138, 408 172, 402 236 C 414 318, 406 398, 384 446 C 362 470, 178 470, 156 446 C 134 398, 126 318, 138 236 Z';
 	const CORNE_G = 'M 170 170 L 150 122 L 166 128 L 158 104 L 212 144 Z', CORNE_D = 'M 370 170 L 394 106 L 328 144 Z';
 	const JAMBE_G = 'M 190 450 L 186 476 C 168 478, 166 490, 180 490 L 238 490 C 248 490, 248 478, 240 476 L 242 450 Z';
@@ -207,11 +207,11 @@ function grumpf(pose) {
 		C.push(gant(414, 404, 236, TEINTE.jaune.base));
 		C.push({ plein: [rond(486, 392, 7), rond(366, 478, 6)], art: plat(rond(486, 392, 7), TEINTE.jaune.base, 4.5) + plat(rond(366, 478, 6), TEINTE.jaune.base, 4.5) });
 	}
-	return autocollant(W, H, C, ECH(0.95));
+	return rendu(W, H, C, ECH(0.95));
 }
 
 // =========================== PLUME : la grande reveuse au casque (Porteur) ===========================
-function plume(pose) {
+function plume(pose, rendu = autocollant) {
 	const CORPS = 'M 252 250 C 300 250, 340 296, 338 346 C 336 396, 300 420, 254 420 C 208 420, 172 396, 170 346 C 168 296, 204 250, 252 250 Z';
 	const COU = 'M 232 280 C 224 230, 244 198, 256 160 L 300 172 C 290 208, 276 238, 286 284 Z';
 	const TETE = 'M 288 80 C 318 78, 340 100, 338 128 C 336 156, 312 174, 284 172 C 256 170, 236 150, 238 122 C 240 98, 262 82, 288 80 Z';
@@ -289,14 +289,14 @@ function plume(pose) {
 		C.push({ plein: [N1, N2, N3], trait: [{ d: 'M 410 92 L 410 56 L 424 60', w: 6 }, { d: 'M 445 60 L 445 26 L 465 20 L 465 52', w: 6 }],
 			art: encre('M 410 92 L 410 56 L 424 60', 6) + encre('M 445 60 L 445 26 L 465 20 L 465 52', 6) + plat(N1, ENCRE, 3) + plat(N2, ENCRE, 3) + plat(N3, ENCRE, 3) });
 	}
-	return autocollant(W, H, C, ECH(0.93));
+	return rendu(W, H, C, ECH(0.93));
 }
 
-const PERSOS = [
-	{ nom: 'blot', fn: blot, famille: 'Peintre', couleur: 'bleu' },
-	{ nom: 'zippy', fn: zippy, famille: 'Supporter', couleur: 'jaune' },
-	{ nom: 'grumpf', fn: grumpf, famille: 'Bagarreur', couleur: 'rouge' },
-	{ nom: 'plume', fn: plume, famille: 'Porteur', couleur: 'violet' },
+export const PERSOS = [
+	{ nom: 'blot', fn: blot, famille: 'Peintre', couleur: 'bleu', rarete: 'crayon' },
+	{ nom: 'zippy', fn: zippy, famille: 'Supporter', couleur: 'jaune', rarete: 'crayon' },
+	{ nom: 'grumpf', fn: grumpf, famille: 'Bagarreur', couleur: 'rouge', rarete: 'crayon' },
+	{ nom: 'plume', fn: plume, famille: 'Porteur', couleur: 'violet', rarete: 'crayon' },
 ];
 
 // Cette methode permet de lister les images des gribouillis : deux poses par personnage, au meme cadrage.
@@ -304,7 +304,7 @@ export function images() {
 	const out = [];
 	for (const p of PERSOS) {
 		for (const pose of ['repos', 'peinture']) {
-			out.push({ groupe: 'gribouillis', nom: `${p.nom}_${pose}`, W, H, svg: p.fn(pose), studs: [3.4, 3.4], famille: p.nom, pose, couleur: p.couleur, meta: { role: p.famille } });
+			out.push({ groupe: 'gribouillis', nom: `${p.nom}_${pose}`, W, H, svg: p.fn(pose), studs: [3.4, 3.4], famille: p.nom, pose, couleur: p.couleur, meta: { role: p.famille, rarete: p.rarete } });
 		}
 	}
 	return out;

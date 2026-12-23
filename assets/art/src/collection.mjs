@@ -1,14 +1,14 @@
 // Les gribouillis de la collection (lot 2), en autocollants : Krok, Tako, Megalo. Deux poses chacun, comme les quatre du depart.
 // Image 512 x 512, sol au bas de l'image (y = 488 avant le bord blanc), personnage centre sur x = 256, meme cadrage par pose.
 // La famille se lit a l'objet tenu : pinceau (Peintre), gants (Bagarreur). La rarete n'est pas dessinee ici : c'est un bord a part.
-import { autocollant, blob, eclat, rond, ruban, f, ENCRE, TEINTE } from './style.mjs';
+import { autocollant, blob, eclat, rond, ruban, placer, f, ENCRE, TEINTE } from './style.mjs';
 import { encre, plat, colorie, oeil, tr, cicatrice, trombone, dents, pinceau } from './gribouillis.mjs';
 
 const W = 512, H = 512;
-const LANGUE = '#ff6f9c', CORNE = '#ffeeb8', METAL = '#cfd5e4', NUIT = '#3b3550';
-const ECH = (k, dx = 0) => ({ tr: `translate(${256 + dx} 488) scale(${k}) translate(-256 -488)` });
-const trait = (d, w = 8) => ({ trait: [{ d, w }], art: encre(d, w) });
-const tourne = (x, y, a, cx, cy) => {
+export const LANGUE = '#ff6f9c', CORNE = '#ffeeb8', METAL = '#cfd5e4', NUIT = '#3b3550';
+export const ECH = (k, dx = 0) => ({ tr: `translate(${256 + dx} 488) scale(${k}) translate(-256 -488)` });
+export const trait = (d, w = 8) => ({ trait: [{ d, w }], art: encre(d, w) });
+export const tourne = (x, y, a, cx, cy) => {
 	const r = (a * Math.PI) / 180, dx = x - cx, dy = y - cy;
 	return `${f(cx + dx * Math.cos(r) - dy * Math.sin(r))} ${f(cy + dx * Math.sin(r) + dy * Math.cos(r))}`;
 };
@@ -16,7 +16,7 @@ const tourne = (x, y, a, cx, cy) => {
 // Cette methode permet de poser un gant de boxe cloute, l'objet des Bagarreurs : le poing frappe vers -x, le poignet est en +x.
 const GANT = ['M 44 -28 L 70 -24 L 70 26 L 44 30 Z', 'M -50 0 C -52 -34, -22 -52, 10 -46 C 40 -42, 50 -18, 48 6 C 46 36, 20 50, -10 46 C -36 44, -50 26, -50 0 Z', 'M -14 -40 C -12 -64, 26 -66, 30 -40 C 24 -30, -6 -30, -14 -40 Z'];
 const PICS = ['M 48 -30 L 56 -46 L 64 -28 Z', 'M 48 32 L 57 48 L 66 30 Z'];
-function gant(x, y, rot, k = 1, peinture) {
+export function gant(x, y, rot, k = 1, peinture) {
 	const c = peinture || TEINTE.violet.base;
 	return {
 		tr: tr(x, y, rot, k), plein: [...GANT, ...PICS],
@@ -24,19 +24,19 @@ function gant(x, y, rot, k = 1, peinture) {
 			`<path d="M -34 -14 C -26 -30, -6 -36, 10 -32" fill="none" stroke="#fff" stroke-width="${f(6 / k)}" opacity=".7"/>` + encre('M -22 26 C -6 34, 16 32, 30 20', 4.5 / k),
 	};
 }
-const bras = (d, w = 30, teinte = 'rouge') => ({ trait: [{ d, w }], art: `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w}"/><path d="${d}" fill="none" stroke="${TEINTE[teinte].base}" stroke-width="${w - 15}"/>` });
-const goutte = (x, y, k = 1) => `M ${x} ${y} C ${f(x - 9 * k)} ${f(y + 13 * k)}, ${f(x - 10 * k)} ${f(y + 24 * k)}, ${x} ${f(y + 26 * k)} C ${f(x + 10 * k)} ${f(y + 24 * k)}, ${f(x + 9 * k)} ${f(y + 13 * k)}, ${x} ${y} Z`;
+export const bras = (d, w = 30, teinte = 'rouge') => ({ trait: [{ d, w }], art: `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w}"/><path d="${d}" fill="none" stroke="${TEINTE[teinte].base}" stroke-width="${w - 15}"/>` });
+export const goutte = (x, y, k = 1) => `M ${x} ${y} C ${f(x - 9 * k)} ${f(y + 13 * k)}, ${f(x - 10 * k)} ${f(y + 24 * k)}, ${x} ${f(y + 26 * k)} C ${f(x + 10 * k)} ${f(y + 24 * k)}, ${f(x + 9 * k)} ${f(y + 13 * k)}, ${x} ${y} Z`;
 // Cette methode permet de tracer une flaque etalee au sol : une eclaboussure plus large que haute.
-function flaque(cx, cy, rx, ry, n, seed) {
+export function flaque(cx, cy, rx, ry, n, seed) {
 	const g = eclat(0, 0, 100, 68, n, seed, 0.1).match(/-?\d+(\.\d+)?/g).map(Number);
 	let d = '';
 	for (let i = 0; i < g.length; i += 2) d += `${i ? ' L' : 'M'} ${f(cx + (g[i] / 100) * rx)} ${f(cy + (g[i + 1] / 100) * ry)}`;
 	return d + ' Z';
 }
-const sourcil = (x1, y1, x2, y2, e = 13) => `M ${x1} ${y1} L ${x2} ${y2} L ${x2} ${y2 + e} L ${x1} ${y1 + e} Z`;
+export const sourcil = (x1, y1, x2, y2, e = 13) => `M ${x1} ${y1} L ${x2} ${y2} L ${x2} ${y2 + e} L ${x1} ${y1 + e} Z`;
 
 // =========================== KROK : l'agrafeuse a gueule de crocodile (Bagarreur) ===========================
-function krok(pose) {
+function krok(pose, rendu = autocollant) {
 	const repos = pose === 'repos';
 	const A = repos ? 22 : 4, PX = 392, PY = 352, R = `rotate(${A} ${PX} ${PY})`;
 	const HAUT = 'M 92 296 C 120 282, 180 280, 250 284 C 300 286, 350 280, 392 284 C 420 286, 432 306, 430 328 C 428 346, 416 356, 398 356 L 96 356 C 72 356, 64 338, 68 322 C 70 308, 78 300, 92 296 Z';
@@ -92,11 +92,11 @@ function krok(pose) {
 		const G = [goutte(30, 296, 0.9), goutte(140, 462, 0.7)];
 		C.push({ plein: [...G, rond(26, 438, 7)], art: G.map((d) => plat(d, TEINTE.jaune.base, 5)).join('') + plat(rond(26, 438, 7), TEINTE.jaune.base, 4.5) });
 	}
-	return autocollant(W, H, C, ECH(0.9, repos ? -10 : 2));
+	return rendu(W, H, C, ECH(0.9, repos ? -10 : 2));
 }
 
 // =========================== TAKO : le poulpe artiste, un pinceau par bras (Peintre) ===========================
-function tako(pose) {
+function tako(pose, rendu = autocollant) {
 	const repos = pose === 'repos';
 	const TETE = 'M 256 104 C 344 104, 396 166, 392 240 C 390 292, 352 322, 256 322 C 160 322, 122 292, 120 240 C 116 166, 168 104, 256 104 Z';
 	const BERET = 'M 168 146 C 146 98, 234 58, 312 76 C 368 88, 394 130, 368 156 C 312 126, 232 124, 168 146 Z';
@@ -145,15 +145,16 @@ function tako(pose) {
 	C.push({ tr: T, plein: [BERET], trait: [{ d: TIGE, w: 9 }], art: encre(TIGE, 9) + plat(BERET, NUIT) + `<path d="M 204 110 C 236 88, 284 82, 326 94" fill="none" stroke="#fff" stroke-width="6" opacity=".45"/>` });
 	const tb = trombone(372, 118, 30, 1);
 	C.push({ ...tb, tr: `${T} ${tb.tr}` });
-	return autocollant(W, H, C, ECH(repos ? 0.9 : 0.92));
+	return rendu(W, H, C, ECH(repos ? 0.9 : 0.92));
 }
 
-// =========================== MEGALO : le mini-dinosaure qui se croit enorme (Bagarreur) ===========================
-function megalo(pose) {
+/////// =========================== MEGALO : le mini-dinosaure qui se croit enorme (Bagarreur) ===========================
+function megalo(pose, rendu = autocollant) {
 	const repos = pose === 'repos';
 	const PX = 320, PY = 290;
-	const AH = repos ? 16 : -7, AM = repos ? -11 : -7;
-	const SAUT = repos ? '' : 'translate(0,-58) ';
+	// repos : il rugit, bien droit ; peinture : tete rejetee en arriere, gueule grande ouverte, tout le haut du corps bascule
+	const AH = repos ? 16 : 30, AM = repos ? -11 : 3;
+	const BASC = repos ? '' : 'rotate(8 300 440) ';
 	const CRANE = 'M 306 180 C 342 186, 362 222, 354 262 C 350 286, 332 298, 308 298 L 170 292 C 142 290, 126 272, 134 250 C 140 232, 160 224, 186 222 C 206 198, 254 176, 306 180 Z';
 	const MACHOIRE = 'M 178 292 L 322 296 C 334 318, 320 342, 292 344 L 200 340 C 176 338, 164 314, 178 292 Z';
 	const COURONNE = 'M 262 192 L 248 118 L 284 152 L 308 98 L 330 152 L 368 122 L 358 198 Z';
@@ -169,63 +170,68 @@ function megalo(pose) {
 	const COL = 'M 232 318 C 262 304, 312 304, 340 324 L 334 344 C 306 328, 262 328, 238 340 Z';
 	const fonce = { fond: TEINTE.rouge.base, couleur: TEINTE.rouge.dark };
 	const C = [];
+	// tout ce qui tient au buste bascule avec lui ; les pattes et la queue restent d'aplomb
+	const haut = (...cs) => { for (const c of cs) C.push({ ...c, tr: BASC + (c.tr || '') }); };
 	if (!repos) {
-		// il pietine : une flaque de peinture gicle sous sa patte levee
-		const FLAQUE = flaque(262, 458, 132, 36, 9, 44);
+		// il pietine : la flaque attend sous sa patte levee
+		const FLAQUE = flaque(212, 472, 106, 22, 9, 44);
 		C.push({ plein: [FLAQUE], art: plat(FLAQUE, TEINTE.jaune.base, 6.5) });
 	}
-	C.push({ plein: [CAPE], art: plat(CAPE, NUIT) + `<path d="M 300 316 C 350 304, 400 290, 430 274" fill="none" stroke="#fff" stroke-width="6" opacity=".35"/>` +
-		[[400, 320], [436, 342], [382, 358]].map(([x, y], i) => plat(eclat(x + (repos ? 0 : 14), y - (repos ? 0 : 46), 11, 5, 5, 50 + i, -1.57, 0), TEINTE.jaune.base, 3.5)).join('') });
+	haut({ plein: [CAPE], art: plat(CAPE, NUIT) + `<path d="M 300 316 C 350 304, 400 290, 430 274" fill="none" stroke="#fff" stroke-width="6" opacity=".35"/>` +
+		[[400, 320], [436, 342], [382, 358]].map(([x, y], i) => plat(eclat(x + (repos ? 0 : 20), y - (repos ? 0 : 62), 11, 5, 5, 50 + i, -1.57, 0), TEINTE.jaune.base, 3.5)).join('') });
 	C.push({ plein: [QUEUE, ...PIQUANTS], art: PIQUANTS.map((d) => plat(d, CORNE, 6)).join('') + colorie([QUEUE], 'rouge', fonce) });
 	// la patte du fond, puis le corps
-	C.push({ tr: repos ? 'translate(52,-2)' : 'translate(52,-2) rotate(16 300 432)', plein: [PIED], art: colorie([PIED], 'rouge', fonce) });
-	C.push({ plein: [CORPS], art: colorie([CORPS], 'rouge', { dessus: `<ellipse cx="252" cy="404" rx="40" ry="58" fill="#ffe2b8" opacity=".95"/>` }) + encre('M 232 380 l 26 0 M 230 404 l 30 0 M 234 428 l 26 0', 4) });
-	const TP = repos ? '' : 'rotate(16 300 432)';
-	C.push({ tr: TP, plein: [PIED, ...GRIFFES, CUISSE], art: GRIFFES.map((d) => plat(d, '#fff', 5)).join('') + colorie([PIED], 'rouge') + colorie([CUISSE], 'rouge') + encre('M 272 420 C 290 404, 318 406, 332 424', 5) });
+	C.push({ tr: 'translate(52,-2)', plein: [PIED], art: colorie([PIED], 'rouge', fonce) });
+	if (!repos) haut(bras('M 336 384 C 350 380, 362 374, 372 368', 24), gant(398, 358, 165, 0.46));
+	haut({ plein: [CORPS], art: colorie([CORPS], 'rouge', { dessus: `<ellipse cx="252" cy="404" rx="40" ry="58" fill="#ffe2b8" opacity=".95"/>` }) + encre('M 232 380 l 26 0 M 230 404 l 30 0 M 234 428 l 26 0', 4) });
+	// la patte de devant : posee au repos, levee haut pour pietiner
+	if (repos) {
+		C.push({ plein: [PIED, ...GRIFFES, CUISSE], art: GRIFFES.map((d) => plat(d, '#fff', 5)).join('') + colorie([PIED], 'rouge') + colorie([CUISSE], 'rouge') + encre('M 272 420 C 290 404, 318 406, 332 424', 5) });
+	} else {
+		// cuisse a l'horizontale, tibia a la verticale, le pied a plat au-dessus de la flaque
+		const TIBIA = ruban([[224, 350], [212, 374], [206, 398]], 48, 42), CUISSE_L = placer(rond(260, 390, 60, 35), { rot: 46, cx: 260, cy: 390 });
+		C.push({ plein: [TIBIA], art: colorie([TIBIA], 'rouge') });
+		// (un pied enorme, grossi une fois et demie : c'est l'instant ou il se croit geant)
+		C.push({ tr: 'translate(224,386) scale(1.5) translate(-310,-470)', plein: [PIED, ...GRIFFES], art: GRIFFES.map((d) => plat(d, '#fff', 3.4)).join('') + colorie([PIED], 'rouge', { w: 5 }) });
+		C.push({ plein: [CUISSE_L], art: colorie([CUISSE_L], 'rouge') + encre('M 222 362 C 236 366, 252 378, 262 394', 5) });
+	}
 	// le col de la cape, ferme par une etoile
-	C.push({ plein: [COL], art: plat(COL, NUIT) + plat(eclat(250, 330, 15, 7, 5, 53, -1.57, 0), TEINTE.jaune.base, 4) });
-	// la tete : gueule ouverte pour rugir, ou dents serrees pour pietiner
+	haut({ plein: [COL], art: plat(COL, NUIT) + plat(eclat(250, 330, 15, 7, 5, 53, -1.57, 0), TEINTE.jaune.base, 4) });
+	// la tete : gueule ouverte, crocs dehors
 	const TH = `rotate(${AH} ${PX} ${PY})`, TM = `rotate(${AM} ${PX} ${PY})`;
 	const GUEULE = `M ${PX} ${PY} L ${tourne(160, 284, AH, PX, PY)} L ${tourne(180, 300, AM, PX, PY)} Z`;
 	const DENTS_H = dents(150, 292, 288, 22, 7), DENTS_B = dents(190, 296, 300, -20, 5);
 	const LANG = 'M 306 306 C 280 286, 236 284, 204 300 C 232 312, 276 316, 306 312 Z';
-	if (repos) {
-		C.push({ plein: [GUEULE], art: plat(GUEULE, ENCRE, 4) });
-		C.push({ tr: TM, plein: [LANG, DENTS_B], art: plat(LANG, LANGUE, 5.5) + plat(DENTS_B, '#fff', 4.5) });
-	}
-	C.push({ tr: TM, plein: [MACHOIRE], art: colorie([MACHOIRE], 'rouge') + encre('M 212 326 C 240 332, 270 332, 296 328', 4.5) });
-	C.push({ tr: TH, plein: [DENTS_H], art: plat(DENTS_H, '#fff', 4.5) });
-	C.push({
+	haut({ plein: [GUEULE], art: plat(GUEULE, ENCRE, 4) });
+	haut({ tr: TM, plein: [LANG, DENTS_B], art: plat(LANG, LANGUE, 5.5) + plat(DENTS_B, '#fff', 4.5) });
+	haut({ tr: TM, plein: [MACHOIRE], art: colorie([MACHOIRE], 'rouge') + encre('M 212 326 C 240 332, 270 332, 296 328', 4.5) });
+	haut({ tr: TH, plein: [DENTS_H], art: plat(DENTS_H, '#fff', 4.5) });
+	haut({
 		tr: TH, plein: [CRANE],
-		art: colorie([CRANE], 'rouge') + oeil(288, 240, 26, repos ? 278 : 276, repos ? 242 : 248, 11) + plat(sourcil(246, 220, 320, 198, 15), ENCRE, 4) +
-			encre('M 150 252 l 6 5 M 168 246 l 5 5', 6) + cicatrice(222, 256, -14, 34) +
-			(repos ? '' : encre('M 176 292 L 300 296', 5)),
+		art: colorie([CRANE], 'rouge') + oeil(288, 240, 26, repos ? 278 : 280, repos ? 242 : 236, 11) + plat(sourcil(246, 220, 320, 198, 15), ENCRE, 4) +
+			encre('M 150 252 l 6 5 M 168 246 l 5 5', 6) + cicatrice(222, 256, -14, 34),
 	});
 	// la couronne, trop grande, qui lui tombe sur l'oeil
-	C.push({ tr: `${TH} rotate(-9 310 190)`, plein: [COURONNE],
+	haut({ tr: `${TH} rotate(-9 310 190)`, plein: [COURONNE],
 		art: plat(COURONNE, TEINTE.jaune.base) + encre('M 264 176 L 358 180', 5) + plat(rond(308, 160, 8), TEINTE.bleu.base, 4) + plat(rond(280, 168, 5), TEINTE.rouge.base, 3.5) + plat(rond(338, 166, 5), TEINTE.rouge.base, 3.5) +
 			`<path d="M 300 118 L 292 140" stroke="#fff" stroke-width="5" opacity=".8" fill="none"/>` });
 	const tb = trombone(366, 240, 20, 0.95);
-	C.push({ ...tb, tr: `${TH} ${tb.tr}` });
-	// ses tout petits bras, et des gants bien trop serieux
+	haut({ ...tb, tr: `${TH} ${tb.tr}` });
 	if (repos) {
+		// ses tout petits bras, et des gants bien trop serieux ; il rugit, et ca ne fait pas grand bruit
 		C.push(bras('M 246 392 C 232 396, 220 398, 208 398', 24), gant(184, 398, -6, 0.5));
 		C.push(bras('M 240 366 C 226 362, 212 358, 200 352', 24), gant(178, 344, 14, 0.5));
-		// il rugit, et ca ne fait pas grand bruit
 		C.push(trait('M 96 186 l -22 -16', 7), trait('M 84 226 l -28 -2', 7), trait('M 96 266 l -22 14', 7));
 		C.push({ plein: [goutte(120, 318, 0.7)], art: plat(goutte(120, 318, 0.7), '#bfe6ff', 4.5) });
 	} else {
-		C.push(bras('M 246 392 C 232 392, 220 388, 208 382', 24), gant(184, 376, 18, 0.5));
-		C.push(bras('M 240 366 C 226 356, 214 346, 204 334', 24), gant(188, 316, 48, 0.5));
-		}
-	if (!repos) {
-		// tout ce qui precede saute en l'air ; restent au sol la flaque et ses gouttes
-		for (const c of C.slice(1)) c.tr = SAUT + (c.tr || '');
-		const G = [goutte(84, 396, 0.9), goutte(442, 404, 0.8)];
-		C.push({ plein: [...G, rond(120, 430, 7), rond(410, 436, 6)], art: G.map((d) => plat(d, TEINTE.jaune.base, 5)).join('') + plat(rond(120, 430, 7), TEINTE.jaune.base, 4.5) + plat(rond(410, 436, 6), TEINTE.jaune.base, 4.5) });
-		C.push(trait('M 232 452 l 0 -22', 7), trait('M 292 452 l 0 -22', 7), trait('M 352 452 l 0 -18', 7));
+		// le poing de devant arme en arriere, loin du museau (l'autre depasse deja derriere son dos)
+		haut(bras('M 262 376 C 280 374, 296 368, 310 360', 24), gant(336, 350, 160, 0.5));
+		const G = [goutte(338, 446, 0.6)];
+		C.push({ plein: G, art: G.map((d) => plat(d, TEINTE.jaune.base, 5)).join('') });
+		C.push(trait('M 150 432 l 0 16', 7), trait('M 188 430 l 0 18', 7));
+		C.push(trait('M 150 132 l -16 -22', 7), trait('M 112 176 l -28 -10', 7), trait('M 196 104 l -4 -28', 7));
 	}
-	return autocollant(W, H, C, ECH(0.84, -30));
+	return rendu(W, H, C, ECH(0.84, -30));
 }
 
 export const PERSOS = [
