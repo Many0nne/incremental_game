@@ -6,8 +6,8 @@
 -- Événement "monster", toujours avec `id` (rang du repaire sur la page) et `act` :
 --   appear  `species`, `level`, `health`, `x`, `z`, `seconds`   il surgit, et bougera dans `seconds`
 --   state   `x`, `z`, `health`, `hurt` (perdu depuis le dernier)   au plus toutes les Balance.monsters.tellEvery secondes, s'il a changé
---   windup  `x`, `z`, `seconds`   son coup part dans `seconds`
---   strike  `x`, `z`, `isHit`, `ink` (encre lâchée)   il a frappé, ou manqué
+--   windup  `x`, `z`, `seconds`   son coup part dans `seconds` ; le client le fait frapper à cet instant, sans attendre la suite
+--   strike  `x`, `z`, `isHit`, `ink` (encre lâchée)   il a frappé, ou manqué ; touché, on le sait `grace` secondes plus tard
 --   left    `x`, `z`   il a perdu le joueur et s'en va
 --   dead    `x`, `z`, `seconds` (avant son retour)
 -- Une mort émet aussi "pop" avec `monster` = son espèce et `level` : c'est ce que comptent les quêtes.
@@ -223,10 +223,14 @@ function Monsters.hurt(sim, player, monster, amount: number, source: string): bo
 	return true
 end
 
+-- Cette méthode permet de savoir si le joueur est à portée du coup d'un monstre.
+local function isInReach(player, monster): boolean
+	return Monsters.distance(monster, player.x, player.z) <= settings.reach + settings.slack
+end
+
 -- Cette méthode permet de faire tomber le coup annoncé : s'il touche, le joueur lâche une part de son encre, en flaque.
 local function strike(sim, player, monster)
-	local reach = settings.reach + settings.slack
-	local isClose = Monsters.distance(monster, player.x, player.z) <= reach
+	local isClose = isInReach(player, monster)
 	-- Un joueur en plein saut de rampe passe au-dessus
 	local isHit = isClose and sim.now >= player.safeUntil and sim.now >= player.boostUntil
 	monster.state, monster.strikeAt = "chase", sim.now + monster.species.every
@@ -277,7 +281,8 @@ local function live(sim, player, monster, dt: number, isHere: boolean)
 	end
 	monster.lostAt = nil
 	if monster.state == "windup" then
-		if sim.now >= monster.hitAt then
+		-- Déjà dehors, il est sauf ; encore dedans, on laisse à sa sortie le temps d'arriver jusqu'ici
+		if sim.now >= monster.hitAt + (if isInReach(player, monster) then settings.grace else 0) then
 			strike(sim, player, monster)
 		else
 			tell(sim, player, monster)

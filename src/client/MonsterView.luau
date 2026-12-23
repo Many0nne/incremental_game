@@ -30,8 +30,6 @@ local FIGHTING = 5
 -- Zone de danger : pixels de sa toile, hauteur au-dessus du sol, temps pour s'ouvrir et se refermer
 local ZONE_PIXELS, ZONE_LIFT, ZONE_FADE = 512, 0.34, 0.12
 local DANGER = ModelKit.PAINTS[1]
--- Son coup annoncé, il attend au plus ce temps la nouvelle du serveur, prêt à frapper : un message en retard ne le fait pas retomber
-local LATE = 0.3
 -- Débris d'un coup reçu, au plus un petit tas toutes les tant de secondes
 local CHIP_EVERY = 0.35
 
@@ -96,7 +94,7 @@ end
 
 -- Cette méthode permet de savoir si un monstre arme son coup.
 local function isArming(monster): boolean
-	return clock < monster.armedUntil + LATE
+	return clock < monster.armedUntil
 end
 
 -- Cette méthode permet de lancer un geste d'un monstre ; `seconds` : sa durée, sinon celle du geste.
@@ -250,7 +248,10 @@ function MonsterView.onEvent(event, onBurst: (Vector3) -> ())
 		Audio.play("swish", 0.75)
 	elseif event.act == "strike" then
 		monster.armedUntil, monster.foughtAt = -math.huge, clock
+		-- Il a déjà frappé, quand son disque était plein (poseOf) : on ne fait que changer la suite de son geste
+		local from = if monster.act and monster.act.name == "hit" then monster.act.from else clock
 		act(monster, if event.isHit then "hit" else "miss")
+		monster.act.from = from
 		Audio.play(if event.isHit then "bass" else "swish", if event.isHit then 0.9 else 1.3)
 	elseif event.act == "left" then
 		dismiss(monster, "left")
@@ -351,7 +352,7 @@ local function stepZone(monster, dt: number)
 	zone.whole.Size = UDim2.fromScale(size, size)
 	if isArmed then
 		-- Elle grandit d'un pas égal : pleine, le coup part
-		local full = math.min(1 - (monster.armedUntil - clock) / monster.armedFor, 1)
+		local full = 1 - (monster.armedUntil - clock) / monster.armedFor
 		zone.fill.Size = UDim2.fromScale(full, full)
 		local ground = Layout.groundAt(monster.x, monster.z)
 		zone.part.CFrame = CFrame.new(monster.x, ground + ZONE_LIFT, monster.z)
@@ -365,9 +366,12 @@ local function poseOf(monster): (any, string)
 	local playing = monster.act
 	if playing then
 		local t = (clock - playing.from) / playing.seconds
-		if t < 1 or playing.name == "windup" and isArming(monster) then
-			t = math.min(t, 1)
+		if t < 1 then
 			return playing.move.move(t), playing.move.look(t)
+		elseif playing.name == "windup" then
+			-- Le disque est plein : il frappe, sans attendre de savoir s'il touche
+			act(monster, "hit")
+			return monster.act.move.move(0), monster.act.move.look(0)
 		elseif playing.move.isLast then
 			return nil, "repos"
 		end

@@ -277,6 +277,41 @@ return function(T, Loader)
 			T.expectEqual(player.wallet.Ink, 1000)
 		end)
 
+		T.it(
+			"sorti de la zone à l'écran, il n'est pas touché, malgré le trajet des messages ; resté dedans, si",
+			function()
+				-- [secondes après la fin de l'annonce où le serveur voit le joueur sortir] = touché ; 0,12 s de trajet dans chaque sens font 0,24 s
+				for late, isHit in { [-0.1] = false, [0.1] = false, [0.2] = false, [0.4] = true, [99] = true } do
+					local sim, player, monster = meet(12)
+					while monster.state ~= "windup" do
+						run(sim, STEP)
+					end
+					local outAt, strikes = monster.hitAt + late, {}
+					for _ = 1, 45 do
+						if sim.now >= outAt then
+							player.x = monster.x - 20
+						end
+						for _, event in run(sim, STEP, "strike") do
+							table.insert(strikes, event.isHit)
+						end
+					end
+					T.expectEqual(strikes[1], isHit, `sorti à {late} s`)
+				end
+				-- Arrivé après la fin de l'annonce : trop tard pour être touché
+				local sim, player, monster = meet(12)
+				while monster.state ~= "windup" do
+					run(sim, STEP)
+				end
+				player.x = monster.x - 12
+				local events = {}
+				while #events == 0 do
+					events = run(sim, STEP, "strike")
+				end
+				T.expectEqual(events[1].isHit, false)
+				T.expect(sim.now <= monster.strikeAt - monster.species.every + STEP * 2)
+			end
+		)
+
 		T.it("chaque annonce laisse le temps de réagir : un enfant met 0,4 s à bouger", function()
 			local lines = {}
 			for _, field in TrialWorld.planned(loader) do
