@@ -685,7 +685,7 @@ local function remind()
 	PencilView.retrace(drawing, 1.2)
 end
 
--- À l'arrivée, la caméra regarde un peu à droite du parc (degrés) : on y voit la page, la porte 3, la rampe et la porte 5, la grande roue et le volcan
+-- À l'arrivée, la caméra regarde un peu à droite du parc (degrés) : on y voit la page, la porte des quais, la rampe et la porte de la fête, la grande roue et le volcan
 local ARRIVAL_TURN = 14
 -- De plus loin et moins penchée : l'horizon passe sous la jauge d'encre
 local ARRIVAL_ZOOM, ARRIVAL_TILT = 32, -0.2

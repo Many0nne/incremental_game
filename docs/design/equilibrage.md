@@ -54,6 +54,50 @@ offertes : celle de la quête 3, et trois aux minutes du document. À 60 min : 6
 qui manque encore au jeu : sans coups, ni gommes, ni quêtes 4 à 10, ce simulateur donne lui aussi 6 cases, et 9 boulettes dont 1
 offerte (7 achetées dans le jeu). Les prix n'ont pas à bouger.
 
+## Le jeu n'avance pas tout seul (#101)
+
+Troisième retour du bêta-testeur : boombox à x3 « à l'infini quasiment », dessins qui « continuent de se peindre tout seuls », Buvard qui dispense de rentrer. Mesuré par
+`tools/seul.luau` (`fete`, `suite`, `quete`, `encre`), une page à la fois, 15 min par partie : le joueur moyen, et un joueur équipé, sans temps mort, qui cherche les boombox.
+
+| Page | Sous boombox, moyen | équipé | À x3, moyen | équipé |
+|---|---:|---:|---:|---:|
+| `first` | 10 → 4 % | 96 → 18 % | 2 → 0 % | 85 → 4 % |
+| `skatepark` | 72 → 19 % | 99 → 20 % | 55 → 2 % | 97 → 12 % |
+| `quay` | 77 → 20 % | 99 → 21 % | 59 → 3 % | 97 → 14 % |
+| `deck` | 80 → 21 % | 99 → 20 % | 63 → 4 % | 97 → 14 % |
+| `bigtop` | 9 → 1 % | 65 → 21 % | 0 → 0 % | 18 → 1 % |
+| `ghosts` | 60 → 16 % | 98 → 21 % | 37 → 1 % | 93 → 10 % |
+| `hill` | 9 → 5 % | 78 → 16 % | 1 → 0 % | 51 → 1 % |
+| `nest` | 49 → 7 % | 96 → 24 % | 9 → 0 % | 87 → 9 % |
+
+- **La main du joueur d'abord** : boombox et bombe n'ont d'effet que si son pinceau a touché le dessin, comme un coup.
+- **Une fête a une fin** : 15 s à partir de la première boombox. Les suivantes ajoutent un cran, sans rallonger. Puis un calme de 25, 40 ou 60 s selon les crans atteints
+  (`Balance.beat.rest`) : les boombox quittent les pages avec la musique, le dessin commencé garde sa peinture, et le crayon n'en retrace qu'après. On n'en peint donc
+  jamais une pour rien. Les parts de pizza suivent la même règle : pendant le calme, ou à x3, elles attendent au comptoir.
+- **Pas de réaction en chaîne** : une goutte (bombe ou château d'eau) ne vise jamais une boombox ni une bombe. Joueur les bras ballants, la dernière goutte ou le dernier coup tombait
+  jusqu'à 60 s plus tard sur presque toutes les pages ; 8 s au pire aujourd'hui, **sauf sur les pages à grand dessin** (`first`, `bigtop`, `hill` : encore 25 à 57 s une fois sur
+  dix) : la troupe au repos y finit une zone que le joueur avait touchée, et fait son coup. À traiter avec le banc des combinaisons.
+- **Toute l'encre passe par les pots.** Part payée ailleurs, avant : Buvard 41 % (joueur moyen) et 89 % (équipé, qui ne rentrait plus jamais), Plume 13 et 5 %. Aujourd'hui 0 %,
+  pour les quatorze ; le test `Moves` le garde.
+- **Trois boombox à la fois** (quête de Sket) : 0,4 à 2,2 min au milieu selon la page. Sauf sous le chapiteau, joueur moyen : 5 min. Tant que la quête en demande, le calme reste à 25 s.
+- **Rejeté** : aucune boombox retracée pendant la fête. Le x3 disparaissait (0 à 2 %), et la quête devenait impossible au nid, qui n'a que deux places de cette taille.
+
+**Portes à 4, 9 et 12** gribouillis (3, 5 et 8 avant), `lune run tools/portes.luau 18 90`, joueur moyen :
+
+| Porte | Avant, au milieu | Après, au milieu | Au plus tôt, au plus tard |
+|---|---:|---:|---:|
+| Quais | 5 min | 11 min | 5 et 12 |
+| Fête | 13 min | 26 min | 20 et 35 |
+| Colline | 27 min | 52 min | 37 et 89 (9 sur 10 avant 86) |
+
+- **Le chiffre seul ne suffit pas** : à 3, 6 et 10, la colline s'ouvrait à 32 min au milieu, et jamais en 90 min dans certaines parties. D'où la garantie : **après un doublon, la boulette
+  suivante est nouvelle** (`Balance.boulettes.newAfter`), jamais un néon promis, sinon le 1 % affiché serait faux. Quatre : les cases du kiosque suffisent, sans chance.
+- **Deux boulettes offertes de plus** (nouvelles, à 30 et 45 min) : colline à 36 min au milieu, 33 à 45. À 45 et 60 min : 45 min, 37 à 48. Avec elles, revoir la garantie : après deux doublons,
+  45 min, 33 à 84.
+- **Rouleau** : 41 min au lieu de 33 (il se vend à la fête) ; l'objectif reste 42.
+- **Revenu de la première heure** (9 parties) : 3 238 d'encre par minute avant, 2 614 avec les règles seules (- 19 %), **2 059 avec les portes (- 36 %)**, car les pages riches s'ouvrent plus
+  tard. Aucun prix n'a bougé.
+
 ## Les quatre grands décors (#46, dans le jeu simulé)
 
 `lune run tools/pace.luau decor <plan> 9 <première graine>`, un plan par processus. Joueur moyen, 60 min, 18 parties ; il colorie un
@@ -105,6 +149,8 @@ décembre : 10 abeilles à 1,9 h, 25 à 11 h. Nous donnons 10 cases à 2,2 h et 
 
 ## Les coups dans le jeu (#43)
 
+**Depuis #101**, Plume et Buvard ont changé de coup : leurs deux lignes sont à jour, les douze autres datent d'avant (la troupe est un peu plus lente depuis).
+
 Mesurés par `tools/moves.luau` avec les vraies règles et les réglages de `Balance.moves` : pièces par minute dues au seul coup, dans une même
 équipe dont les autres n'en ont pas, joueur moyen, trajets compris, 30 parties de 20 min (Zippy à 40 min : 100). Ce tableau prime sur
 le suivant, qui reste celui du simulateur du document. À 40 min : 7 gribouillis, 1 760 sans coup. À 3 h : 11 gribouillis et le Rouleau,
@@ -115,14 +161,14 @@ le suivant, qui reste celui du simulateur du document. À 40 min : 7 gribouillis
 | Blot | crayon | +30 ± 13 (1,7 %) | +91 ± 32 (2,2 %) | 1,1 S par dessin au lieu de 1,4 |
 | Zippy | crayon | +49 ± 9 (2,8 %) | +67 ± 33 (1,6 %) | troupe + 85 % au lieu de + 70 % |
 | Grumpf | crayon | +49 ± 14 (2,8 %) | +106 ± 41 (2,5 %) | 3 S au lieu de 2,6 |
-| Plume | crayon | +111 ± 17 (6,3 %) | +91 ± 37 (2,2 %) | l'avion paie l'encre 1,2 fois (+28 ± 36 sans cela à 3 h) |
+| Plume | crayon | +62 ± 16 (3,7 %) | +163 ± 39 (4,1 %) | deux avions : un seul valait +7 ± 11 à 40 min |
 | Mine | crayon | +71 ± 17 (4,0 %) | +177 ± 38 (4,3 %) | |
 | Krok | feutre | +126 ± 21 (7,2 %) | +312 ± 27 (7,5 %) | |
 | Skwiz | feutre | +74 ± 19 (4,2 %) | +263 ± 42 (6,3 %) | 2 S et 4 studs, au lieu de 1,4 et 3 |
 | Radin | feutre | +102 ± 16 (5,8 %) | +179 ± 30 (4,3 %) | |
 | Boucan | feutre | +85 ± 18 (4,8 %) | +243 ± 28 (5,9 %) | 0,7 S au lieu de 0,3 |
 | Tako | aquarelle | +85 ± 20 (4,8 %) | +275 ± 31 (6,6 %) | peint aussi 0,3 S sur chaque dessin mouillé |
-| Buvard | aquarelle | +173 ± 18 (9,8 %) | +257 ± 36 (6,2 %) | l'encre livrée paie 1,03 fois |
+| Buvard | aquarelle | +105 ± 16 (6,3 %) | +120 ± 26 (3,0 %) | feuilles de 12 %, 6 au plus ; à 8 % et 5 : 4,1 et 2,6 %. À 3 h, les trajets ne pèsent plus assez pour mieux |
 | Piko | aquarelle | +119 ± 17 (6,7 %) | +270 ± 35 (6,5 %) | 1,2 S au lieu de 0,9 |
 | Volt | néon | +184 ± 21 (10,4 %) | +421 ± 41 (10,2 %) | 6 dessins au lieu de 5 |
 | Mégalo | néon | +184 ± 16 (10,3 %) | +404 ± 38 (9,7 %) | |

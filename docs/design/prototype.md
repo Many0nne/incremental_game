@@ -41,7 +41,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Monstres** (#84) : `docs/design/monstres.md`. La Gomme est l'un d'eux ; `PigeonHead`, la tête qu'elle recrache pour la quête 5.
 - **Encre de chaque gribouillis** (`Collection.earned`, attribut `Earned`) : ses propres couches, le double de ce qu'il finit, et ce que
   peint ou ajoute son coup. Zippy compte ce que la troupe peint de plus pendant son cri ; Tako, Boucan et Mine, le double des dessins qu'ils
-  ont mouillés ; Buvard, seulement son supplément, car l'encre qu'il livre est déjà au nom de qui l'a peinte. L'encre perdue, pots
+  ont mouillés ; Buvard, seulement ce qu'il peint : ses feuilles gardent une encre déjà au nom de qui l'a peinte. L'encre perdue, pots
   pleins, ne compte pour personne.
 - **Pinceau** (#68) : toujours en main, sans outil ni inventaire. `GearView` montre à tous celui de son palier. `PaintHold` (calcul pur) dit quand un
   coup part, `PaintInput` lui donne les commandes ; le serveur refuse seulement un joueur à terre (`PaintHold.isUp`).
@@ -88,8 +88,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   couleur des dessins, `collection` les cases et boulettes d'une heure de jeu, `seed <n>` une partie en une ligne (une
   par processus, pour comparer deux versions en parallèle), `decor` ce que change chaque grand décor. `tests/specs/Pace.spec.luau` échoue si le premier retour
   dépasse 1 min, le premier achat 2 min, ou si le joueur manque de dessins à peindre.
+- **Le jeu avance-t-il tout seul ?** (#101) `lune run tools/seul.luau fete`, `suite`, `quete` ou `encre`. **Portes** : `lune run tools/portes.luau 18 90`, et ses réglages à l'essai.
 - **Force des coups** : `lune run tools/moves.luau force heure` (ou `3h`), `partie` (première heure sans puis avec), `immobile`. Un réglage
-  s'essaie en ligne : `plume.gain=2`. Les mesures lisent `src/` au fil de l'eau : ne pas le modifier pendant qu'elles tournent.
+  s'essaie en ligne : `plume.count=1`. Les mesures lisent `src/` au fil de l'eau : ne pas le modifier pendant qu'elles tournent.
 - **Client** : ne décide de rien. Un module par sujet affiché (`DrawingView`, `PuffView`, `PageView`, `PencilView`,
   `SceneryView`, `TroopView`…).
 - **Ce qui se voit à l'écran** : `Coverage` (part d'un dessin en couleur selon son avancement) et `Framing` (dessins levés,
@@ -187,8 +188,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Le moment d'un grand dessin se joue à côté du joueur**, pas à sa place : au loin ou au milieu de l'écran, les jauges du haut
   le cachaient.
 - **Page tournée.** Le travail commencé sur les autres dessins est rendu en encre : finir le grand dessin ne punit jamais.
-- **Effets.** La boombox accélère la troupe, la bombe de peinture arrose les dessins autour d'elle. Une page contient
-  toujours au moins une de chaque.
+- **Effets.** La boombox accélère la troupe, la bombe de peinture arrose les dessins autour d'elle, si le joueur a touché le dessin. Une page contient
+  presque toujours une de chaque ; aucune boombox pendant le calme qui suit une fête (`Sim:addBeat`, `Page:hush`, #101).
 - **Pluie de peinture** : compte comme un travail de la troupe, donc paie double sur la peinture fraîche.
 - Aucun pinceau ne finit un dessin neuf d'un seul coup, sinon la troupe n'a rien
   à finir et le double disparaît.

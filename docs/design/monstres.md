@@ -23,7 +23,7 @@
 | Gomme `eraser` | `first` (2), `skatepark` | 1 à 3 | 26 | 5 % | 100 s | 45 + 20 | 1 % |
 | Crabe agrafeuse `crab` | `quay` (2), `deck` | 3 et 4 | 72 | 6 % | 130 s | 100 + 50 | 1,5 % |
 | Ballon clown `clown` | `bigtop` (2), `ghosts` | 5 et 6 | 76 | 7,5 % | 170 s | 270 + 135 | 2 % |
-| Taille-crayosaure `sharpener` | `nest`, `hill` (2) | 8 et 9 | 112 | 10 % | 240 s | 1 200 + 600 | 3 % |
+| Taille-crayosaure `sharpener` | `nest`, `hill` (2) | 8 et 9 | 94 (112 avant #101 : la troupe n'est plus sous boombox en permanence) | 10 % | 240 s | 1 200 + 600 | 3 % |
 
 Vie et jetons sont ceux du plus bas niveau ; un niveau de plus : + 35 % de vie, + 30 % de jetons.
 

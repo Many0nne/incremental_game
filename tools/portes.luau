@@ -109,10 +109,10 @@ local function spread(read: (any) -> number): string
 	end
 	table.sort(list)
 	local cells = {}
-	for _, at in { math.ceil(#list / 2), 1, #list } do
+	for _, at in { math.ceil(#list / 2), 1, math.ceil(#list * 0.9), #list } do
 		table.insert(cells, if list[at] > minutes then "   -" else string.format("%4.0f", list[at]))
 	end
-	return `{cells[1]} (de {cells[2]} à {cells[3]})`
+	return `{cells[1]} (de {cells[2]} à {cells[4]} ; 9 fois sur 10 avant {cells[3]})`
 end
 
 print(`{games} parties de {minutes} min : minute au milieu (au plus tôt, au plus tard)`)
@@ -126,17 +126,29 @@ for index, id in DOORS do
 		gear[at] = Jobs.median(list)
 	end
 	local line = "  porte %-6s %s ; en arrivant : %d cases, pinceau %d + %d crans, pots %d"
-	print(string.format(line, id, spread(function(row)
-		return row.doors[index]
-	end), gear[1], gear[2], gear[3], gear[4]))
+	print(string.format(
+		line,
+		id,
+		spread(function(row)
+			return row.doors[index]
+		end),
+		gear[1],
+		gear[2],
+		gear[3],
+		gear[4]
+	))
 end
 print("  Rouleau      " .. spread(function(row)
 	return row.roller
 end))
 for count = 2, MOST do
-	print(string.format("  %2d trouvés   %s", count, spread(function(row)
-		return row.found[count] or 1e9
-	end)))
+	print(string.format(
+		"  %2d trouvés   %s",
+		count,
+		spread(function(row)
+			return row.found[count] or 1e9
+		end)
+	))
 end
 print("  boulettes achetées " .. spread(function(row)
 	return row.bought

@@ -83,7 +83,7 @@ possible, avec un scénario clair. Un retour ambigu devient une question fermée
   part par page, le château d'eau arrose chaque nouvelle page. Écarté : qu'il remplisse les pots, trop généreux.
 - La quête 3 de Sket offre une boulette au lieu de 400 pièces. Le joueur frappe lui-même la boulette, qui s'ouvre à l'écran.
 - Les jauges montent dans le bandeau de Roblox, et le jeu reste en paysage sur téléphone. Quatre consignes supprimées.
-- Force des coups : 3,5 % du revenu pour un crayon, 10 % pour un néon, à 40 min. L'avion de Plume paie l'encre 1,2 fois ; Volt finit 6 dessins.
+- Force des coups : 3,5 % du revenu pour un crayon, 10 % pour un néon, à 40 min. Les deux avions de Plume finissent les dessins commencés au loin (#101) ; Volt finit 6 dessins.
 - La vanne se remplit d'une case par page et paraît plus grande vue de la page que du quai. À 12, elle ne s'ouvre pas encore : « COMING SOON ».
 - La rampe du quai (400 encre) renvoie sur la page par-dessus la rivière.
 

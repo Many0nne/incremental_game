@@ -51,6 +51,7 @@ local function listen(options, heard: (any) -> (), step: ((any, any, string, num
 end
 
 local PLAY: { [string]: (any) -> any } = {}
+local COUNTED: any = {}
 
 -- Cette méthode permet de relever le temps passé sous boombox par un joueur qui est sur sa page.
 function PLAY.fete(job)
@@ -132,17 +133,23 @@ function PLAY.encre(job)
 	if not table.find(team, job.id) then
 		team[#team] = job.id
 	end
-	local sent = 0
+	-- Pièces de la cuve et des pages tournées : tout le reste n'est pas passé par les pots
+	local known = 0
+	local Wallet = loader:require("src/server/Wallet")
+	local pour = Wallet.pour
+	table.clear(COUNTED)
+	COUNTED.pour = function(...)
+		local coins = pour(...)
+		known += coins
+		return coins
+	end
+	-- Le module est figé : Sim en reçoit une copie qui compte
+	loader.cache["src/server/Wallet.luau"] = setmetatable(COUNTED, { __index = Wallet })
 	listen(options, function(event)
-		-- Plume l'annonce au dessin fini, puis à son coup : une seule fois
-		if event.type == "pop" and event.sent and event.move == job.id then
-			sent += event.sent
-		elseif event.type == "move" and event.sent and event.id == job.id and job.id ~= "plume" then
-			sent += event.sent
-		end
+		known += if event.type == "turn" then event.coins else 0
 	end)
 	local log = Bot.play(loader, MINUTES, options)
-	return { share = sent / log.income * 100, returns = log.returns / MINUTES }
+	return { share = (log.player.wallet.Coins - known) / log.income * 100, returns = log.returns / MINUTES }
 end
 
 Jobs.reply(function(job)
