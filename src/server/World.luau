@@ -5,6 +5,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -83,29 +84,8 @@ local function groundLine(kit, x1: number, z1: number, x2: number, z2: number, w
 	})
 end
 
--- Cette méthode permet de construire la page de carnet : la feuille du dessus, la pile dessous, et la spirale au nord.
-local function buildPage(kit)
-	local width, depth = Layout.PAGE.halfX * 2, Layout.PAGE.halfZ * 2
-	local page = kit:add({
-		shape = "box",
-		size = Vector3.new(width, Layout.PAGE_Y, depth),
-		at = CFrame.new(0, Layout.PAGE_Y / 2, 0),
-		color = ModelKit.PAGE,
-		name = "Page",
-		collide = true,
-	})
-	Paper.tile(page, Enum.NormalId.Top, "page/carnet_fond_lignes", Layout.PAGE_TILE)
-	-- Les pages suivantes dépassent un peu : on voit que le carnet est épais
-	for layer = 1, 2 do
-		kit:add({
-			shape = "box",
-			size = Vector3.new(width + layer * 1.4, 0.12, depth + layer * 1.4),
-			at = CFrame.new(layer * 0.5, Layout.PAGE_Y - 0.13 * layer, layer * 0.6),
-			color = if layer == 1 then ModelKit.INK else Color3.fromRGB(228, 208, 158),
-			name = "PageStack",
-		})
-	end
-	local north = -Layout.PAGE.halfZ
+-- Cette méthode permet de construire la spirale d'un carnet, au nord de sa page ; `at` : le milieu de la feuille, à sa hauteur.
+local function buildSpiral(kit, at: CFrame, width: number, north: number)
 	for ring = 0, 17 do
 		local x = (ring - 8.5) * (width - 10) / 17
 		-- Un anneau : un arc de boudins qui sort du papier et repasse derrière
@@ -114,7 +94,8 @@ local function buildPage(kit)
 			kit:add({
 				shape = "tube",
 				size = Vector3.new(1.35, 0.62, 0.62),
-				at = CFrame.new(x, Layout.PAGE_Y + math.sin(angle) * 2 + 0.3, north - 0.4 + math.cos(angle) * 1.8)
+				at = at
+					* CFrame.new(x, math.sin(angle) * 2 + 0.3, north - 0.4 + math.cos(angle) * 1.8)
 					* CFrame.Angles(-angle, 0, 0)
 					* ModelKit.UPRIGHT,
 				color = Color3.fromRGB(150, 158, 196),
@@ -125,12 +106,44 @@ local function buildPage(kit)
 		kit:add({
 			shape = "tube",
 			size = Vector3.new(0.05, 1.7, 1.7),
-			at = CFrame.new(x, Layout.PAGE_Y + 0.02, north + 1.8) * ModelKit.UPRIGHT,
+			at = at * CFrame.new(x, 0.02, north + 1.8) * ModelKit.UPRIGHT,
 			color = ModelKit.INK,
 			name = "Hole",
 		})
 	end
-	-- Trois crayons oubliés autour, comme sur un bureau
+end
+
+-- Cette méthode permet de construire une page de shared/Fields : la feuille du dessus, la pile dessous, et sa spirale si elle en a une. Ce qui
+-- la porte, quand elle est en hauteur, revient au décor.
+local function buildPage(kit, field: Fields.Field)
+	local width, depth = field.halfX * 2, field.halfZ * 2
+	local at = CFrame.new(field.x, field.y, field.z)
+	local page = kit:add({
+		shape = "box",
+		size = Vector3.new(width, Layout.PAGE_Y, depth),
+		at = at * CFrame.new(0, -Layout.PAGE_Y / 2, 0),
+		color = ModelKit.PAGE,
+		name = "Page",
+		collide = true,
+	})
+	Paper.tile(page, Enum.NormalId.Top, "page/carnet_fond_lignes", Layout.PAGE_TILE)
+	-- Les pages suivantes dépassent un peu : on voit que le carnet est épais
+	for layer = 1, 2 do
+		kit:add({
+			shape = "box",
+			size = Vector3.new(width + layer * 1.4, 0.12, depth + layer * 1.4),
+			at = at * CFrame.new(layer * 0.5, -0.13 * layer, layer * 0.6),
+			color = if layer == 1 then ModelKit.INK else Color3.fromRGB(228, 208, 158),
+			name = "PageStack",
+		})
+	end
+	if field.hasSpiral then
+		buildSpiral(kit, at, width, -field.halfZ)
+	end
+end
+
+-- Cette méthode permet de poser trois crayons oubliés autour de la première page, comme sur un bureau.
+local function buildPencils(kit)
 	PencilModel.build(30, ModelKit.PAINTS[1], kit, CFrame.new(-104, 1.3, 58) * CFrame.Angles(0, 0.9, 0), true)
 	PencilModel.build(26, Color3.fromRGB(40, 184, 132), kit, CFrame.new(128, 1.3, 56) * CFrame.Angles(0, 2.2, 0), true)
 	PencilModel.build(28, ModelKit.PAINTS[3], kit, CFrame.new(94, 1.3, 78) * CFrame.Angles(0, -0.4, 0), true)
@@ -498,7 +511,7 @@ local function buildScenery(kit)
 	for _ = 1, 60 do
 		local x = random:NextNumber(Layout.EDGE.minX, Layout.EDGE.maxX)
 		local z = random:NextNumber(Layout.EDGE.minZ, Layout.EDGE.maxZ)
-		local free = not Layout.onPage(x, z, 5)
+		local free = not Fields.onAny(x, z, 5)
 			and not Layout.inside(Layout.WORKSHOP, x, z)
 			and math.abs(z - Layout.RIVER.z) > Layout.RIVER.halfWidth + 3
 			and not Layout.onQuay(x, z)
@@ -533,7 +546,10 @@ function World.build(): Model
 		name = "Ground",
 		collide = true,
 	})
-	buildPage(kit)
+	for _, field in Fields.LIST do
+		buildPage(kit, field)
+	end
+	buildPencils(kit)
 	buildRiver(kit, folder)
 	buildWorkshop(kit, stands)
 	buildScenery(kit)
@@ -542,7 +558,7 @@ function World.build(): Model
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "PageSpawn"
 	spawn.Size = Vector3.new(6, 0.2, 6)
-	spawn.CFrame = CFrame.new(Layout.SPAWN.x, Layout.PAGE_Y - 0.05, Layout.SPAWN.z)
+	spawn.CFrame = CFrame.new(Layout.SPAWN.x, Layout.groundAt(Layout.SPAWN.x, Layout.SPAWN.z) - 0.05, Layout.SPAWN.z)
 	spawn.Transparency = 1
 	spawn.Anchored = true
 	spawn.CanCollide = false

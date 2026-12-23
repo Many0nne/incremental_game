@@ -25,6 +25,8 @@ local SceneryView = {
 local GROW_SECONDS, SPILL_SECONDS, BOUNCE_SECONDS = 0.7, 1.6, 0.4
 -- Une étiquette s'affiche à cette distance du joueur (studs) : du bord de la page, on lit les silhouettes d'en face
 local TAG_NEAR = 46
+-- Dessus du papier au pied des silhouettes : une étiquette passe devant lui, d'où que le joueur la regarde
+local FLOOR = 0.4
 -- Le pinceau reste allumé : ce qui manque se redit après ce délai, pas à chaque coup
 local DENY_SECONDS = 3
 -- Largeur du papier (studs), images, couleur et rayon de la tache qui déborde. `isGhost` : la caméra passe à travers le volume
@@ -55,7 +57,7 @@ local STYLES = {
 		front = 22,
 		aside = 4,
 		-- De la page, elle se pose au pied du tapis : plus haut, elle couvrirait Pigeon, le pont ou Sket
-		far = Vector3.new(8, Layout.PAGE_Y, -57),
+		far = Vector3.new(8, FLOOR, -57),
 	},
 	truck = {
 		line = "decor/camion_trait",
@@ -188,7 +190,7 @@ local function hang(tag, sheet: BasePart, roof: number, style, away: number)
 	local through = camera:ScreenPointToRay(spot.X, y).Direction
 	local low = camera:ScreenPointToRay(spot.X, y + half).Direction
 	local front = Vector3.new(foot.X, foot.Y, sheet.Position.Z + ahead.Z)
-	local reach = Framing.reach(camera.CFrame, through, low, front, sheet.Position + ahead, Layout.PAGE_Y + 0.2)
+	local reach = Framing.reach(camera.CFrame, through, low, front, sheet.Position + ahead, FLOOR + 0.2)
 	local at = camera.CFrame.Position + through * reach
 	-- Malgré son nom, StudsOffsetWorldSpace suit l'orientation de la pièce
 	local offset = sheet.CFrame:PointToObjectSpace(at)

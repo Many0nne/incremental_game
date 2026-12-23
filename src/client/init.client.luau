@@ -13,6 +13,7 @@ local BrushTool = require(Shared:WaitForChild("BrushTool"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
+local Fields = require(Shared:WaitForChild("Fields"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
@@ -81,6 +82,8 @@ local ASK_SECONDS = 1.5
 local progress = { pops = 0, doubles = 0 }
 local said, isOnPage = Objective.memory(), false
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
+-- Page qui se tourne jusqu'à `turningUntil`
+local turningField: string? = nil
 local missedUntil = 0
 -- Un essai de peindre sans pinceau en main : la consigne dit comment le ressortir pendant ce temps
 local GRAB_SECONDS = 5
@@ -171,7 +174,7 @@ local function onPop(event)
 	progress.doubles += if event.double then 1 else 0
 	GearView.tint(player, color)
 	Hud.tint(color)
-	if event.index == Drawings.GUM then
+	if drawing.isGum then
 		-- C'est elle qui avait mangé la tête de Pigeon
 		local hasHead = Cast.isWaiting("pigeonGum")
 		if hasHead then
@@ -237,11 +240,13 @@ end
 -- Cette méthode permet de tourner la page à l'écran : le grand dessin se lève, joue son moment, puis la feuille s'en va.
 local function onTurn(event)
 	local settings = Balance.page
-	turningUntil = os.clock() + settings.riseSeconds + settings.turnSeconds
+	local id = event.field
+	turningUntil, turningField = os.clock() + settings.riseSeconds + settings.turnSeconds, id
 	MoveView.cut()
-	PageView.turn(settings.riseSeconds, settings.turnSeconds, DrawingView.visibleSheets, DrawingView.clear)
-	DrawingView.hideBig()
-	local center = Vector3.new(Layout.BIG.x, Layout.PAGE_Y, Layout.BIG.z)
+	PageView.turn(id, settings.riseSeconds, settings.turnSeconds, DrawingView.visibleSheets, DrawingView.clear)
+	DrawingView.hideBig(id)
+	local center = DrawingView.center(id)
+	WallView.origin, SluiceView.origin = center, center
 	PuffView.rise(Drawings.BIG_ART[event.big].fill, {
 		big = event.big,
 		at = center,
@@ -387,8 +392,17 @@ local HANDLERS = {
 	boulette = onBoulette,
 	slot = onCrew,
 	equip = onCrew,
+	-- Le joueur vient d'entrer sur une autre page à farmer
+	field = function(event)
+		local left = DrawingView.here
+		if left.field.id ~= event.field then
+			DrawingView.enter(event.field)
+			GumView.enter(left)
+			Effects.stopRains()
+		end
+	end,
 	beat = function(event)
-		local at = Vector3.new(event.x, Layout.PAGE_Y, event.z)
+		local at = Vector3.new(event.x, Layout.groundAt(event.x, event.z), event.z)
 		local isPizza = event.source == "truck"
 		if isPizza then
 			PerkView.takeSlices(rootPosition)
@@ -399,9 +413,12 @@ local HANDLERS = {
 		TroopView.cheer(player.UserId, 1.2)
 	end,
 	rain = function(event)
-		local at = Vector3.new(event.x, Layout.PAGE_Y, event.z)
-		Audio.play("splash")
-		Effects.word(at + Vector3.new(0, 5, 0), "PAINT RAIN!", ModelKit.PAINTS[2])
+		local at = Vector3.new(event.x, Layout.groundAt(event.x, event.z), event.z)
+		-- `isBack` : elle tombait déjà quand il est parti, elle reprend
+		if not event.isBack then
+			Audio.play("splash")
+			Effects.word(at + Vector3.new(0, 5, 0), "PAINT RAIN!", ModelKit.PAINTS[2])
+		end
 		Effects.rain(at, SKY + 1, Balance.rain.radius, ModelKit.PAINTS, event.delay + 0.2, event.seconds)
 		if event.source == "tower" then
 			PerkView.spit(at + Vector3.new(0, SKY + 1, 0), event.delay)
@@ -454,6 +471,21 @@ local HANDLERS = {
 	end,
 }
 
+-- Événements qui parlent de dessins par leur numéro sur la page
+local ABOUT_DRAWINGS = { pop = true, move = true, gum = true, help = true }
+
+-- Cette méthode permet de désigner les dessins d'un événement par leur clé (DrawingView.key) : il se joue ainsi sur sa page, même si le joueur
+-- l'a quittée entre-temps.
+local function locate(event)
+	if not ABOUT_DRAWINGS[event.type] then
+		return
+	end
+	event.index = event.index and DrawingView.key(event.field, event.index)
+	for at, index in event.targets or {} do
+		event.targets[at] = DrawingView.key(event.field, index)
+	end
+end
+
 -- Ce qui répond à une consigne : elle n'a plus à rester
 local DONE = { buy = true, slot = true, equip = true, boulette = true, quest = true, poured = true, turn = true }
 
@@ -477,7 +509,7 @@ local function paint(root: BasePart?)
 	GearView.swing(player)
 	local position, look = root.Position, root.CFrame.LookVector
 	local canReach = Layout.sceneryAt(position.X, position.Z, Balance.sceneryReach, Balance.stroke.offset)
-	if Layout.onPage(position.X, position.Z, 5) or canReach then
+	if Fields.onAny(position.X, position.Z, 5) or canReach then
 		Remotes.Stroke:FireServer(position.X, position.Z, look.X, look.Z)
 	end
 end
@@ -535,7 +567,7 @@ local function describe(root: BasePart?)
 		crew = if id then { name = Characters.BY_ID[id].name, isOwned = isOwned } else nil
 	end
 	-- On peint les dessins du bord en se tenant juste dehors ; on ne quitte la page qu'un peu plus loin, pour ne pas hésiter
-	isOnPage = Layout.onPage(x, z, if isOnPage then 10 else 5)
+	isOnPage = Fields.onAny(x, z, if isOnPage then 10 else 5)
 	return {
 		isNew = player:GetAttribute("Welcomed") == false,
 		-- Un joueur qui revient en a fini des dizaines (skipLessons)
@@ -565,7 +597,8 @@ local function describe(root: BasePart?)
 		pages = pages,
 		zones = player:GetAttribute("ZonesDone") or 0,
 		big = DrawingView.bigName(),
-		turning = os.clock() < turningUntil,
+		bigless = DrawingView.here.field.big == nil,
+		turning = os.clock() < turningUntil and DrawingView.here.field.id == turningField,
 		bridgeReady = SceneryView.isReady("bridge", pages),
 		-- La quête 5 rendue, il sait s'y prendre
 		gumIgnored = GumView.isIgnored() and select(2, Story.progress("pigeon", questId())) ~= "head",
@@ -711,8 +744,8 @@ SceneryView.onFinish = function(id: string, silent: boolean)
 	end
 end
 local sceneryKnown = false
-Remotes.Drawings.OnClientEvent:Connect(function(list)
-	DrawingView.apply(list, rootPosition())
+Remotes.Drawings.OnClientEvent:Connect(function(list, id)
+	DrawingView.apply(list, id, rootPosition())
 end)
 Remotes.Scenery.OnClientEvent:Connect(function(list)
 	SceneryView.apply(list, not sceneryKnown)
@@ -725,6 +758,7 @@ Remotes.Events.OnClientEvent:Connect(function(events)
 			Objective.done(said)
 		end
 		if handler then
+			locate(event)
 			handler(event)
 		end
 	end
@@ -783,7 +817,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local camera = workspace.CurrentCamera
 	local screen = camera.ViewportSize
 	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
-	DrawingView.step(dt)
+	DrawingView.step(dt, root and root.Position)
 	GumView.step(dt, view)
 	PencilView.step(dt, view)
 	PuffView.step(dt, view)
@@ -824,6 +858,8 @@ RunService.RenderStepped:Connect(function(dt)
 	local waits = coming ~= nil and Cast.isPending() and (state.pages >= 1 or Story.progress("sket", questId()) > 0)
 	local face = if isTold and waits then Cast.face(coming.npc) else nil
 	Hud.step(dt, {
+		field = DrawingView.here.field.id,
+		hasBig = not state.bigless,
 		loading = if player:GetAttribute("Coins") == nil then os.clock() - startedAt else nil,
 		quest = if isTold then quest else nil,
 		promise = if face then { face = face, words = Dialogue.left(coming, state.pages) } else nil,

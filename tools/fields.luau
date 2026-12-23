@@ -1,7 +1,7 @@
 -- Mesures d'un monde à plusieurs pages, sur le monde d'essai de tests/lib/TrialWorld : `lune run tools/fields.luau <mesure>`.
 --   blank [page]  temps sans rien à peindre à portée (Sim:measureBlank), 9 parties de 10 min, équipe de départ puis équipe forte
 --   cost          durée d'un pas de simulation avec 6 joueurs : chacun sur sa première page, puis sur 6 pages différentes
---   send          taille estimée de l'envoi quand un joueur change de page
+--   send          ouverture d'avance des pages (envoi, durée des pas), puis taille de l'envoi et durée du pas quand un joueur change de page
 local process = require("@lune/process")
 
 local Bot = require("../tests/lib/Bot")
@@ -137,7 +137,18 @@ local function weigh(value: any): number
 	return sum
 end
 
--- Cette méthode permet de peser l'envoi complet d'une page, et de chronométrer sa première ouverture et un retour.
+-- Cette méthode permet de peser ce que le serveur enverrait maintenant à un joueur : ses pages, puis les événements.
+local function flush(sim, player): (number, number)
+	local drawings, bytes = 0, weigh(sim:drainEvents())
+	for _, page in player.pages do
+		local list = page:drainChanges()
+		drawings += #list
+		bytes += if #list > 0 then weigh(list) else 0
+	end
+	return drawings, bytes / 1000
+end
+
+-- Cette méthode permet de peser et chronométrer l'ouverture d'avance du monde d'essai à l'arrivée d'un joueur, puis chaque changement de page.
 local function send()
 	local loader = Loader.new()
 	local Sim = loader:require("src/server/Sim")
@@ -147,29 +158,38 @@ local function send()
 	end, fields)
 	local player = sim:addPlayer(1)
 	player.welcome = nil
-	for round = 1, 2 do
-		for at, field in { fields[2], fields[4], fields[1] } do
-			player.x, player.z = field.x, field.z
-			player.page:drainChanges()
-			local start = os.clock()
+	flush(sim, player)
+	local steps, worst, drawings, size, most = 0, 0, 0, 0, 0
+	repeat
+		local start = os.clock()
+		sim:step(1 / 30)
+		steps += 1
+		worst = math.max(worst, os.clock() - start)
+		local count, bytes = flush(sim, player)
+		drawings, size, most = drawings + count, size + bytes, math.max(most, bytes)
+	until player.isWorldOpen
+	print(
+		string.format(
+			"ouverture de %d pages : %d pas, le pire %.1f ms ; %d dessins, environ %.1f ko, %.1f ko au plus d'un coup",
+			#fields - 1,
+			steps,
+			worst * 1000,
+			drawings,
+			size,
+			most
+		)
+	)
+	for _, field in { fields[2], fields[4], fields[1], fields[2], fields[4], fields[1] } do
+		player.x, player.z = field.x, field.z
+		local start = os.clock()
+		sim:step(1 / 30)
+		local elapsed = (os.clock() - start) * 1000
+		local count, bytes = flush(sim, player)
+		print(string.format("%-6s %2d dessins, environ %.2f ko, pas de %.2f ms", field.id, count, bytes, elapsed))
+		for _ = 1, 30 * 20 do
 			sim:step(1 / 30)
-			local elapsed = (os.clock() - start) * 1000
-			local list = player.page:drainChanges()
-			local isNew = round == 1 and at < 3
-			print(
-				string.format(
-					"%-6s %-15s %2d dessins, environ %.1f ko, pas de %.1f ms",
-					field.id,
-					if isNew then "première visite" else "retour",
-					#list,
-					weigh(list) / 1000,
-					elapsed
-				)
-			)
-			for _ = 1, 30 * 20 do
-				sim:step(1 / 30)
-			end
 		end
+		flush(sim, player)
 	end
 end
 

@@ -5,7 +5,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Framing = require(Shared:WaitForChild("Framing"))
-local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local PencilModel = require(Shared:WaitForChild("Models"):WaitForChild("PencilModel"))
 
@@ -25,6 +24,8 @@ local tip, lean = Vector3.zero, 0
 local presence, idle, last = 0, math.huge, Vector3.zero
 -- Dessin sur lequel il repasse : { drawing, seconds, age }
 local retraced
+-- Page où il a tracé pour la dernière fois : d'une page à l'autre, il revient du ciel au lieu de traverser le monde
+local lastPage
 local body, side, scale = Vector3.new(0.64, 0.77, 0), nil, 0
 
 -- Cette méthode permet de repasser sur un dessin déjà tracé, pour le montrer à un nouveau joueur qui ne peint pas.
@@ -67,12 +68,13 @@ function PencilView.step(dt: number, view)
 	if drawing then
 		local size = DrawingView.sizeOf(drawing) * 0.42
 		local local_ = Vector3.new((progress * 2 - 1) * size, 0, math.sin(progress * 34) * size * 0.75)
-		goal = CFrame.new(drawing.x, Layout.PAGE_Y, drawing.z)
+		goal = CFrame.new(DrawingView.position(drawing.index))
 			* CFrame.Angles(0, math.rad(drawing.angle), 0)
 			* CFrame.new(local_)
 		goal = goal.Position
 		tilt = math.sin(progress * 34) * 0.12
-		if presence == 0 then
+		if presence == 0 or drawing.page ~= lastPage then
+			presence, lastPage = 0, drawing.page
 			tip = goal + AWAY
 		end
 		idle, last = 0, goal

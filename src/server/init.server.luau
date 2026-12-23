@@ -12,6 +12,7 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
 local BrushGiver = require(script:WaitForChild("BrushGiver"))
 local Collection = require(script:WaitForChild("Collection"))
+local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Scenery = require(script:WaitForChild("Scenery"))
@@ -26,6 +27,7 @@ local EARNED_EVERY = 1
 local PUBLIC = { scribble = true, boost = true }
 
 local stands = World.build()
+Doodles.prepare()
 local random = Random.new()
 local sim = Sim.new(function()
 	return random:NextNumber()
@@ -151,6 +153,7 @@ Remotes.Ready.OnServerEvent:Connect(function(player)
 	local state = sim.players[player.UserId]
 	if state then
 		Remotes.Drawings:FireClient(player, state.page:describeAll(), state.page.field.id)
+		Remotes.Events:FireClient(player, { { type = "field", playerId = player.UserId, field = state.page.field.id } })
 		Remotes.Scenery:FireClient(player, Scenery.drain(state.scenery, true))
 	end
 end)
@@ -198,9 +201,11 @@ local function flush()
 		if state then
 			publish(player, state)
 			if ready[player] then
-				local drawings = state.page:drainChanges()
-				if #drawings > 0 then
-					Remotes.Drawings:FireClient(player, drawings, state.page.field.id)
+				-- Les autres pages aussi : on les voit de loin
+				for id, page in state.pages do
+					if next(page.changed) ~= nil then
+						Remotes.Drawings:FireClient(player, page:drainChanges(), id)
+					end
 				end
 				local scenery = Scenery.drain(state.scenery)
 				if #scenery > 0 then

@@ -75,7 +75,8 @@ function Quests.notify(state, event)
 	if goal.on == event.type and matches(event, goal.where) then
 		setCount(state, state.count + 1)
 	end
-	if goal.samePage and event.type == "turn" then
+	-- "field" : il change de page à farmer
+	if goal.samePage and (event.type == "turn" or event.type == "field") then
 		setCount(state, 0)
 	end
 end

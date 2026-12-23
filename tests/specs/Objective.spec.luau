@@ -53,6 +53,17 @@ return function(T, Loader)
 			expectPick({}, "", nil)
 		end)
 
+		T.it("arrivé hors d'une page : la flèche mène tout de suite au premier dessin", function()
+			expectPick({ isNew = true, isLearning = true, onPage = false }, "Follow the arrow!", "skull")
+			-- Il a déjà peint une fois, ou il revient : plus de flèche
+			expectPick({ isLearning = true, onPage = false }, "Hold click", nil)
+		end)
+
+		T.it("page sans grand dessin : rien à finir, rien à lire", function()
+			expectPick({ pages = 0, big = "the big dragon" }, "Finish the big dragon!", nil)
+			expectPick({ pages = 0, bigless = true }, "", nil)
+		end)
+
 		T.it("peindre sans pinceau en main : dit comment le ressortir, avant tout le reste", function()
 			for device, words in { mouse = "Press 1", pad = "Press R1", touch = "Tap your brush" } do
 				expectPick({ wantsBrush = true, device = device, isLearning = true, isNew = true }, words, nil)

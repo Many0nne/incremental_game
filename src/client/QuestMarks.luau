@@ -59,9 +59,9 @@ end
 
 -- Cette méthode permet de savoir si un dessin est à entourer : un genre demandé, sur la page et pas fini.
 local function isWanted(drawing, needs): boolean
-	-- Ni zone du grand dessin, ni griffonnage : la quête n'en demande pas
+	-- Ni zone du grand dessin, ni griffonnage : la quête n'en demande pas. Sur toutes les pages, même loin : on voit d'ici où aller
 	return drawing.sheet ~= nil
-		and drawing.sheet.part ~= nil
+		and drawing.sheet.root ~= nil
 		and (drawing.state == "alive" or drawing.state == "draw")
 		and table.find(needs, drawing.kind) ~= nil
 end

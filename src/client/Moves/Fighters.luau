@@ -5,7 +5,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Framing = require(Shared:WaitForChild("Framing"))
-local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
 local Client = script.Parent.Parent
@@ -169,7 +168,7 @@ Fighters.megalo = {
 			local character = Players.LocalPlayer.Character
 			local root = character and character.PrimaryPart
 			-- Le serveur l'arrête aussi quand son joueur quitte la page
-			local isAway = root and not Layout.onPage(root.Position.X, root.Position.Z, 6)
+			local isAway = root and not DrawingView.covers(root.Position.X, root.Position.Z, 6)
 			if not at or isCut or isAway or age >= seconds then
 				TroopView.onStep(show.owner, show.id, nil)
 				TroopView.setSize(show.owner, show.id, 1)

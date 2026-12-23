@@ -46,8 +46,9 @@ end
 local function nearestDrawing(): Vector3?
 	local best, bestDistance = nil, math.huge
 	for _, part in workspace.Drawings:GetChildren() do
-		if part.Name ~= "BigDrawing" then
-			for _, image in part:FindFirstChildOfClass("SurfaceGui"):GetChildren() do
+		-- Un dessin d'une page proche a sa propre feuille (DrawingView)
+		if string.find(part.Name, "^Drawing%d+$") then
+			for _, image in part:GetDescendants() do
 				if image:IsA("ImageLabel") and image.Visible and string.find(image.Name, "_trait") then
 					local distance = (part.Position - player.Character.PrimaryPart.Position).Magnitude
 					if distance < bestDistance then

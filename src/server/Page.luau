@@ -23,6 +23,8 @@ local GUM = Drawings.GUM
 local GUM_GRIP = 1.5
 -- Tours pour écarter les dessins d'une page neuve ; moins sur une page qui en a plus que la première, pour ne pas figer le serveur
 local ROUNDS = 260
+-- Un joueur ne voit pas tracer ce qui se redessine loin de lui : au moins tant de secondes par dessin, pour que son client l'anime
+local SHOWN_SECONDS = 0.3
 -- Ses instants (voir Gum), décalés d'autant quand le joueur a quitté la page un moment
 local GUM_CLOCKS = { "readyAt", "leavesAt", "biteAt", "dashAt", "toldAt", "pokedAt", "heardAt", "soakedAt" }
 
@@ -35,8 +37,7 @@ Page.WELCOME_SLOT = WELCOME_SLOT
 Page.FIRST_DOODLE = Page.SLOTS + Drawings.BIG_ZONES + 1
 Page.GUM = GUM
 
--- Cette méthode permet de disposer les emplacements en vrac, sans chevauchement, lorsqu'une page commence : des points
--- tirés au hasard se repoussent jusqu'à laisser la place à chacun et au grand dessin.
+-- Cette méthode permet de jeter au hasard les emplacements d'une page qui commence ; `settle` les écarte ensuite.
 -- `isWelcome` : première page d'un nouveau joueur, un petit dessin est cloué devant lui et rien d'autre à portée de pinceau.
 -- Tout se calcule depuis le centre de la page (`field`).
 local function scatter(field: Fields.Field, random: () -> number, isWelcome: boolean?)
@@ -63,9 +64,17 @@ local function scatter(field: Fields.Field, random: () -> number, isWelcome: boo
 			isPinned = true,
 		})
 	end
-	local big = field.big
 	local rounds = math.floor(ROUNDS * math.min(Page.SLOTS / (field.small + field.medium), 1))
-	for round = 1, rounds do
+	return { field = field, spots = spots, round = 0, rounds = rounds, isWelcome = isWelcome }
+end
+
+-- Cette méthode permet d'écarter des emplacements jetés en vrac, pendant `most` tours au plus : ils se repoussent jusqu'à laisser la place à
+-- chacun et au grand dessin. Renvoie vrai quand c'est fini.
+local function settle(cast, most: number): boolean
+	local field, spots, rounds = cast.field, cast.spots, cast.rounds
+	local halfX, halfZ, big = field.halfX, field.halfZ, field.big
+	local last = math.min(cast.round + most, rounds)
+	for round = cast.round + 1, last do
 		local push = if round < rounds * 10 // 13 then 0.5 else 0.3
 		local hasMoved = false
 		for i, a in spots do
@@ -111,13 +120,19 @@ local function scatter(field: Fields.Field, random: () -> number, isWelcome: boo
 		end
 		-- Chacun a sa place : les tours suivants n'y changeraient rien
 		if not hasMoved then
+			last = rounds
 			break
 		end
 	end
-	if isWelcome then
-		table.remove(spots)
+	cast.round = last
+	if last < rounds then
+		return false
 	end
-	return spots
+	if cast.isWelcome then
+		table.remove(spots)
+		cast.isWelcome = nil
+	end
+	return true
 end
 
 -- Cette méthode permet de lister les genres qu'une page accepte dans une taille.
@@ -152,6 +167,9 @@ function Page.open(random: () -> number, field: Fields.Field)
 		-- Coups partis et pluies en cours (voir Moves, Sim:addRain) : ils restent sur cette page si le joueur la quitte
 		strikes = {},
 		rains = {},
+		-- Emplacements préparés d'avance (Page:prepare), et une feuille neuve est arrivée sans que son joueur soit là pour la voir
+		cast = nil,
+		isUnseen = false,
 		random = random,
 		-- Rang de la page en cours sur ce carnet-ci : une de plus que celles qu'on y a tournées
 		number = 1,
@@ -172,6 +190,24 @@ function Page.new(random: () -> number, field: Fields.Field?)
 	local self = Page.open(random, field or FIRST)
 	self:layout(0, Layout.SPAWN.x, Layout.SPAWN.z)
 	return self
+end
+
+-- Cette méthode permet de préparer d'avance la place des dessins, `rounds` tours à la fois : d'un seul coup, une grande page fige le serveur.
+-- Renvoie vrai quand `layout` n'a plus qu'à les poser.
+function Page:prepare(rounds: number): boolean
+	self.cast = self.cast or scatter(self.field, self.random)
+	return settle(self.cast, rounds)
+end
+
+-- Cette méthode permet de montrer comme déjà tracée une page dont le joueur n'est pas là : de loin, elle est couverte de dessins.
+function Page:finishDrawing(now: number)
+	for index = 1, self.slots do
+		local item = self.items[index]
+		if item.state == "draw" then
+			item.state, item.readyAt = "alive", now
+			self.changed[index] = true
+		end
+	end
 end
 
 -- Cette méthode permet de savoir si un point est sur cette page, à une marge près.
@@ -314,7 +350,11 @@ function Page:layout(now: number, x: number, z: number, isWelcome: boolean?)
 	self.turnAt = nil
 	self.doodleAt = 0
 	local field = self.field
-	for index, spot in scatter(field, self.random, isWelcome) do
+	local cast = if isWelcome then nil else self.cast
+	cast = cast or scatter(field, self.random, isWelcome)
+	settle(cast, math.huge)
+	self.cast = nil
+	for index, spot in cast.spots do
 		local item = {
 			index = index,
 			class = spot.class,
@@ -656,24 +696,44 @@ function Page:stepPencil(now: number, troopSize: number, x: number, z: number)
 	self.pencil = chosen.index
 end
 
--- Cette méthode permet de figer la page lorsque le joueur la quitte : plus aucun calcul jusqu'à `resume`.
+-- Cette méthode permet de figer la page lorsque le joueur la quitte ; seuls le crayon et la feuille qui se tourne y finissent leur travail
+-- (`drift`), puis plus aucun calcul jusqu'à `resume`.
 function Page:pause(now: number)
-	self.pausedAt = now
+	self.pausedAt, self.caughtAt, self.isStill = now, now, false
+end
+
+-- Cette méthode permet de faire finir le crayon, et la feuille qui se tourne, lorsque le joueur est ailleurs, en (x, z) : vue de loin, la page
+-- n'est jamais vide, et rien n'y change d'un coup à son retour. Coûte quelques secondes de calcul, puis plus rien (`isStill`).
+function Page:drift(now: number, troopSize: number, x: number, z: number)
+	if self.isStill then
+		return
+	elseif self.turnAt then
+		if now >= self.turnAt then
+			self:nextSheet(now, x, z)
+			self:finishDrawing(now)
+			self.isUnseen, self.isStill = true, true
+		end
+		return
+	end
+	self.isStill = self:catchUp(now, troopSize)
 end
 
 -- Cette méthode permet de rendre la page au joueur qui revient, telle qu'il l'a laissée : peinture fraîche, gomme, coups et pluies
--- reprennent où ils en étaient ; seul le crayon a continué, au rythme qu'il aurait eu. Tout est à renvoyer au client.
+-- reprennent où ils en étaient ; seul le crayon a continué, au rythme qu'il aurait eu. Le client a déjà tout, sauf le temps de la gomme.
 function Page:resume(now: number, troopSize: number)
 	local away = now - self.pausedAt
-	for index, item in self.items do
+	for _, item in self.items do
 		item.freshUntil += if item.wasFresh then away else 0
-		self.changed[index] = true
 	end
 	local gum = self.items[GUM]
 	for _, name in GUM_CLOCKS do
 		if gum and gum[name] then
 			gum[name] += away
 		end
+	end
+	if gum then
+		gum.seconds = math.max(gum.leavesAt - now, 0)
+		self.changed[GUM] = true
 	end
 	for _, strike in self.strikes do
 		strike.at += away
@@ -687,8 +747,9 @@ function Page:resume(now: number, troopSize: number)
 	end
 end
 
--- Cette méthode permet de retracer ce que le crayon aurait redessiné pendant l'absence du joueur, du plus ancien au plus récent.
-function Page:catchUp(now: number, troopSize: number)
+-- Cette méthode permet de retracer ce que le crayon aurait redessiné depuis le dernier appel, du plus ancien au plus récent. Renvoie vrai quand
+-- plus rien n'attend.
+function Page:catchUp(now: number, troopSize: number): boolean
 	local waiting = {}
 	for index = 1, self.slots do
 		if self.items[index].state == "rest" then
@@ -698,16 +759,27 @@ function Page:catchUp(now: number, troopSize: number)
 	table.sort(waiting, function(a, b)
 		return if a.readyAt == b.readyAt then a.index < b.index else a.readyAt < b.readyAt
 	end)
-	local at = if self.pencil then self.items[self.pencil].readyAt else self.pausedAt
+	local at = self.caughtAt
+	if self.pencil then
+		at = math.max(at, self.items[self.pencil].readyAt)
+	end
 	for rank, item in waiting do
 		local seconds = self:drawSeconds(troopSize, #waiting - rank + 1)
 		at = math.max(at, item.readyAt) + seconds
 		if at > now then
-			return
+			return false
 		end
 		self:redraw(item, self:pickKind(item.class, item.kind), at - seconds, seconds)
-		item.state = "alive"
+		item.state, item.seconds, self.caughtAt = "alive", math.max(seconds, SHOWN_SECONDS), at
 	end
+	return true
+end
+
+-- Cette méthode permet de mettre la feuille suivante lorsque la précédente est partie.
+function Page:nextSheet(now: number, x: number, z: number)
+	self.number += 1
+	self.big, self.nextBig = self.nextBig, nil
+	self:layout(now, x, z)
 end
 
 -- Cette méthode permet de faire sécher, redessiner et tourner la page lorsque le temps avance, le joueur étant en (x, z). Renvoie vrai quand une
@@ -717,9 +789,11 @@ function Page:step(now: number, troopSize: number, x: number, z: number): boolea
 		if now < self.turnAt then
 			return false
 		end
-		self.number += 1
-		self.big, self.nextBig = self.nextBig, nil
-		self:layout(now, x, z)
+		self:nextSheet(now, x, z)
+		return true
+	elseif self.isUnseen then
+		-- Arrivée pendant qu'il était ailleurs : il la découvre maintenant
+		self.isUnseen = false
 		return true
 	end
 	for index, item in self.items do
