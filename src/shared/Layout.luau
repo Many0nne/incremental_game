@@ -29,19 +29,38 @@ local Layout = {
 	DISPENSER = { x = 12.5, z = 113 },
 
 	-- Personnages à compléter : `radius` est la distance à laquelle on leur rend une quête ; `places` : là où une allure
-	-- (QuestList, `pose`) les emmène, sur sa rampe pour Sket
+	-- (QuestList, `pose`) les emmène, sur sa rampe pour Sket, hors du passage pour Pigeon ; `name` : leur nom à l'écran ;
+	-- `desk` : là où l'on rend la quête, si ce n'est pas autour de lui
 	CHARACTERS = {
-		sket = { x = 30, z = -71, radius = 12, places = { skating = { x = 48, z = -70, radius = 14 } } },
+		sket = { name = "Sket", x = 30, z = -71, radius = 12, places = { skating = { x = 48, z = -70, radius = 14 } } },
+		-- À l'entrée du tapis, à la hauteur du mur et de la palissade : plus au nord, ils le cacheraient depuis la page. Écarté, il se
+		-- tient à côté du tapis
+		pigeon = {
+			name = "Pigeon",
+			x = 2.4,
+			z = -69,
+			radius = 14,
+			-- Tout le tapis, jusqu'au bout du pont : qui peint en marchant ne revient pas sur ses pas
+			desk = { x = 8, z = -79, radius = 17 },
+			places = { aside = { x = -1.9, z = -63.6, radius = 9 } },
+		},
 	},
 	-- Le mur des grands dessins, entre la page et la rivière, à gauche du chemin du pont
-	WALL = { x = -18.5, z = -66, slots = 3 },
+	WALL = { x = -25.5, z = -66, slots = 3 },
 
 	-- Rivière d'est en ouest ; seul le pont la franchit
 	RIVER = { z = -96, halfWidth = 7 },
 	EDGE = { minX = -150, maxX = 150, minZ = -172, maxZ = 146 },
+	-- Le quai, de l'autre côté du pont : son plancher et la hauteur de son dessus ; `north` : le bord du bassin, sur toute la carte
+	QUAY = { minX = -46, maxX = 92, south = -104, north = -131, y = 0.5 },
+	-- La jetée, dans l'axe du pont, mène au pied de la vanne
+	JETTY = { x = 8, halfWidth = 5, north = -141 },
+	-- La vanne et son barrage (`y` : le dessus) ; `width` : largeur du dessin vu de la page (Sluice.pose)
+	SLUICE = { x = 8, y = 6.2, z = -150, width = 50 },
 
 	-- Décor à colorier : `radius` est la distance à laquelle le pinceau le touche, `turn` son orientation en degrés ; `reach` : de
-	-- combien la peinture l'atteint au-delà (Balance.sceneryReach sinon)
+	-- combien la peinture l'atteint au-delà (Balance.sceneryReach sinon) ; `leap` : saut hors norme vers sa façade, par-dessus la
+	-- rivière ; `spill` : rayon de sa tache de couleur
 	SCENERY = {
 		{ id = "ramp1", kind = "ramp", x = 48, z = -74, radius = 10, turn = 0, scale = 1 },
 		{ id = "ramp2", kind = "ramp", x = 98, z = -18, radius = 11, turn = -60, scale = 1.1 },
@@ -53,10 +72,23 @@ local Layout = {
 		{ id = "hoop", kind = "hoop", x = -97, z = -38, radius = 11, turn = 60, scale = 1.2 },
 		{ id = "speakers", kind = "speakers", x = 95, z = 26, radius = 12, turn = -62, scale = 1 },
 		{ id = "tower", kind = "tower", x = 104, z = -68, radius = 9, turn = -24, scale = 1 },
+		-- Le raccourci du quai : elle renvoie le joueur sur la page
+		{
+			id = "ramp4",
+			kind = "ramp",
+			x = 72,
+			z = -117.5,
+			radius = 10,
+			turn = -10,
+			scale = 1,
+			leap = { distance = 72, height = 24 },
+			spill = 12.5,
+		},
 	},
 
 	-- Petits décors en couleur, par petites scènes : `image` de assets/art/ambiance, `turn` en degrés : la
-	-- façade au repos, vers la page et l'atelier (PropView la fait pivoter au besoin). On passe à travers
+	-- façade au repos, vers la page et l'atelier (PropView la fait pivoter au besoin) ; `y` : hauteur de son pied, le sol sinon.
+	-- On passe à travers
 	PROPS = {
 		-- Le salon, au coin de la page
 		{ image = "canape", x = 56, z = 71, turn = -132, scale = 1.35 },
@@ -79,9 +111,13 @@ local Layout = {
 		-- Derrière le camion, loin de la caméra de qui vient y manger
 		{ image = "lampadaire", x = -72, z = 88, turn = 60, scale = 1.5 },
 		{ image = "poubelle", x = -78, z = 92, turn = 66, scale = 1.3 },
-		-- Le bout du pont
-		{ image = "lampadaire", x = -4, z = -118, turn = 4, scale = 1.5 },
-		{ image = "botte", x = 20, z = -116, turn = -10, scale = 1.3 },
+		-- Le quai : un canapé pour pêcher, et la prise du jour au bout de la ligne (QuayView tient la canne)
+		{ image = "canape", x = -25, z = -125, turn = 14, scale = 1.4 },
+		{ image = "lampadaire", x = -37, z = -126, turn = 14, scale = 1.5 },
+		{ image = "botte", x = -15, z = -137, y = 2.2, turn = 10, scale = 1.1 },
+		-- Le caddie tombé à l'eau, sous les yeux de la borne qui fuit
+		{ image = "borne", x = 34, z = -125, turn = -8, scale = 1.3 },
+		{ image = "caddie", x = 42, z = -137, y = -1.6, turn = -14, scale = 1.3 },
 	},
 }
 
@@ -103,9 +139,32 @@ function Layout.onPage(x: number, z: number, margin: number?): boolean
 	return math.abs(x) <= Layout.PAGE.halfX + extra and math.abs(z) <= Layout.PAGE.halfZ + extra
 end
 
+-- Cette méthode permet de savoir si un point est sur les planches du quai ou de sa jetée.
+function Layout.onQuay(x: number, z: number): boolean
+	local quay, jetty = Layout.QUAY, Layout.JETTY
+	local isOnJetty = math.abs(x - jetty.x) <= jetty.halfWidth and z <= quay.north and z >= jetty.north
+	return isOnJetty or (x >= quay.minX and x <= quay.maxX and z <= quay.south and z >= quay.north)
+end
+
+-- Cette méthode permet de connaître la hauteur de ce qui porte un décor posé en un point : les planches du quai, sinon le terrain.
+function Layout.floorAt(x: number, z: number): number
+	return if Layout.onQuay(x, z) then Layout.QUAY.y else Layout.GROUND_Y
+end
+
+-- Cette méthode permet de savoir si un point est sur le tablier du pont, au-dessus de l'eau.
+local function onBridge(x: number, z: number): boolean
+	local bridge = Layout.SCENERY[Layout.SCENERY_INDEX.bridge]
+	return math.abs(x - bridge.x) <= 5 and z < Layout.RIVER.z + Layout.RIVER.halfWidth and z > bridge.z - 11
+end
+
 -- Cette méthode permet de connaître la hauteur du sol sous un point lorsqu'on y pose une ombre ou un gribouillis.
 function Layout.groundAt(x: number, z: number): number
-	return if Layout.onPage(x, z, 0) then Layout.PAGE_Y else Layout.GROUND_Y + 0.1
+	if Layout.onPage(x, z, 0) then
+		return Layout.PAGE_Y
+	elseif onBridge(x, z) then
+		return 1
+	end
+	return Layout.floorAt(x, z) + 0.1
 end
 
 -- Cette méthode permet de trouver l'élément de décor que touche un pinceau dont la pointe est en (x, z) ; renvoie son numéro.

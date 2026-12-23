@@ -186,48 +186,29 @@ local function buildRiver(kit, folder: Folder)
 	wall("Bank", edge.minX - 5, bridge.x - 5, z - half, z + half)
 	wall("Bank", bridge.x + 5, edge.maxX + 5, z - half, z + half)
 	wall("BridgeGate", bridge.x - 5, bridge.x + 5, z - half, z + half)
+	-- Le bassin du quai : on ne marche pas sur l'eau, sauf le long de la jetée
+	local quay, jetty = Layout.QUAY, Layout.JETTY
+	wall("Basin", edge.minX - 5, jetty.x - jetty.halfWidth, jetty.north, quay.north)
+	wall("Basin", jetty.x + jetty.halfWidth, edge.maxX + 5, jetty.north, quay.north)
+	wall("Basin", edge.minX - 5, edge.maxX + 5, jetty.north - 5, jetty.north)
 	wall("Edge", edge.minX - 5, edge.minX, edge.minZ, edge.maxZ)
 	wall("Edge", edge.maxX, edge.maxX + 5, edge.minZ, edge.maxZ)
-	wall("Edge", edge.minX, edge.maxX, edge.minZ - 5, edge.minZ)
 	wall("Edge", edge.minX, edge.maxX, edge.maxZ, edge.maxZ + 5)
 	walls.Parent = folder
 
-	-- De l'autre côté : le chemin continue vers la prochaine zone
-	for dash = 0, 9 do
-		if dash ~= 2 and dash ~= 3 then
-			local from = -Layout.PAGE.halfZ - 14 - dash * 9
-			groundLine(
-				kit,
-				bridge.x + math.sin(dash) * 2,
-				from,
-				bridge.x + math.sin(dash + 0.6) * 2,
-				from - 5,
-				0.8,
-				PENCIL_GREY
-			)
-		end
+	-- Le chemin du pont ; l'autre rive est au client, qui la colorie (QuayView)
+	for dash = 0, 1 do
+		local from = -Layout.PAGE.halfZ - 14 - dash * 9
+		groundLine(
+			kit,
+			bridge.x + math.sin(dash) * 2,
+			from,
+			bridge.x + math.sin(dash + 0.6) * 2,
+			from - 5,
+			0.8,
+			PENCIL_GREY
+		)
 	end
-	for _, side in { -1, 1 } do
-		kit:add({
-			shape = "tube",
-			size = Vector3.new(9, 1, 1),
-			at = CFrame.new(bridge.x + side * 6, 4.5, -150) * ModelKit.UPRIGHT,
-			color = WOOD,
-			outline = LINE,
-			name = "SignPost",
-			collide = true,
-		})
-	end
-	local board = kit:add({
-		shape = "box",
-		size = Vector3.new(20, 7, 0.6),
-		at = CFrame.new(bridge.x, 10, -149.4),
-		color = ModelKit.PAPER,
-		outline = LINE,
-		lineColor = Color3.fromRGB(47, 134, 221),
-		name = "NextSign",
-	})
-	write(board, Enum.NormalId.Back, "NEXT SPOT\ncoming soon", Color3.fromRGB(47, 134, 221), Enum.Font.LuckiestGuy)
 end
 
 -- Cette méthode permet de donner un visage à un objet lorsqu'il doit devenir un personnage : regard en coin, sourcils
@@ -542,6 +523,8 @@ local function buildScenery(kit)
 		local free = not Layout.onPage(x, z, 5)
 			and not Layout.inside(Layout.WORKSHOP, x, z)
 			and math.abs(z - Layout.RIVER.z) > Layout.RIVER.halfWidth + 3
+			and not Layout.onQuay(x, z)
+			and z > Layout.QUAY.north + 2
 		if free then
 			for blade = -1, 1 do
 				groundLine(kit, x, z, x + blade * 0.9, z - 1.6 + math.abs(blade) * 0.5, 0.2, PENCIL_GREY)

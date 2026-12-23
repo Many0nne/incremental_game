@@ -14,7 +14,10 @@ return function(T, Loader)
 			inWorkshop = false,
 			inPour = false,
 			onPage = true,
-			nearSket = false,
+			nearAsker = false,
+			asker = "sket",
+			askerName = "Sket",
+			wish = "Sket wants his ramp in color!",
 			pops = 50,
 			doubles = 50,
 			pages = 3,
@@ -76,7 +79,7 @@ return function(T, Loader)
 		end)
 
 		T.it("devant Sket, sa bulle suffit : plus de texte, mais toujours le chemin", function()
-			local here = { onPage = false, nearSket = true, pages = 0, zones = 1, doubles = 0 }
+			local here = { onPage = false, nearAsker = true, pages = 0, zones = 1, doubles = 0 }
 			expectPick(here, "", nil)
 			-- Le bord de la page est à deux pas de lui
 			here.onPage = true
@@ -135,6 +138,20 @@ return function(T, Loader)
 
 		T.it("le pont passe devant le reste dès qu'il est mérité", function()
 			expectPick({ ink = 180, questReady = true, bridgeReady = true }, "bridge", "bridge")
+		end)
+
+		T.it("devant Pigeon, sa bulle montre déjà le pont ; devant Sket, la consigne reste", function()
+			expectPick({ bridgeReady = true, nearAsker = true, wantsBridge = true }, "", "bridge")
+			expectPick({ bridgeReady = true, nearAsker = true, wantsBridge = false }, "bridge", "bridge")
+		end)
+
+		T.it("une quête à rendre nomme celui qui l'a demandée", function()
+			expectPick({ questReady = true, asker = "pigeon", askerName = "Pigeon" }, "Pigeon has something", "pigeon")
+		end)
+
+		T.it("pont ouvert : le chemin mène au quai, sans un mot, après la quête à rendre", function()
+			expectPick({ newQuay = true, ink = 180 }, "", "quay")
+			expectPick({ newQuay = true, questReady = true }, "Sket has something", "sket")
 		end)
 	end)
 

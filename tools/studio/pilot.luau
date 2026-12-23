@@ -144,7 +144,9 @@ local function color(): boolean
 		local cost = Balance.scenery[spot.id]
 		local sheet = workspace.Scenery:FindFirstChild(spot.id)
 		local enough = if cost.pages then read("PagesTurned") >= cost.pages else read("Ink") >= cost.ink
-		if sheet and enough then
+		-- L'autre rive attend que le pont soit ouvert
+		local canGo = spot.z > Layout.RIVER.z or not workspace.Scenery:FindFirstChild("bridge")
+		if sheet and enough and canGo then
 			workspace:SetAttribute("PilotDoing", "trajet")
 			walk(spot.x, spot.z + spot.radius + Balance.stroke.offset, 14)
 			local start = os.clock()

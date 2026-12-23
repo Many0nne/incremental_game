@@ -11,7 +11,7 @@
 -- `needs` : genres de dessins que la page doit toujours contenir tant qu'il en manque.
 -- `icon` : dessin montré dans la bulle, au trait (comme sur la page) puis en couleur une fois la demande remplie.
 -- `posters`, à la place d'`icon` : une petite affiche par grand dessin à finir, un « ? » tant qu'il ne l'est pas, comme sur le mur.
--- `line` : réplique facultative du personnage.
+-- `line` : réplique facultative du personnage ; `wish` : la consigne en bas de l'écran quand le joueur a l'encre qu'il faut.
 -- `pose` : allure du personnage une fois la quête rendue, pour toujours.
 local QuestList = {
 	{
@@ -20,6 +20,7 @@ local QuestList = {
 		goal = { scenery = "ramp1" },
 		icon = "decor/rampe",
 		line = "No legs, still the best. Color my ramp!",
+		wish = "Sket wants his ramp in color!",
 		pose = "legs",
 	},
 	{
@@ -37,6 +38,14 @@ local QuestList = {
 		goal = { stat = "pagesTurned", count = 2 },
 		posters = true,
 		line = "Two big ones on the wall, or you're a poser!",
+	},
+	{
+		id = "pigeonBridge",
+		npc = "pigeon",
+		goal = { scenery = "bridge" },
+		icon = "decor/pont",
+		line = "Can't see you. Still a no. Color my bridge!",
+		pose = "aside",
 	},
 }
 

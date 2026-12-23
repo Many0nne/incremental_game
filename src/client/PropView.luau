@@ -36,7 +36,7 @@ function PropView.step(dt: number)
 	table.clear(frames)
 	for _, prop in props do
 		local spot = prop.spot
-		local foot = Vector3.new(spot.x, Layout.GROUND_Y, spot.z)
+		local foot = Vector3.new(spot.x, spot.y or Layout.floorAt(spot.x, spot.z), spot.z)
 		local turn = Framing.swivel(camera, foot, prop.home, prop.turn, math.min(dt * TURN_SPEED, 1))
 		if not prop.turn or math.cos(turn - prop.shown) < math.cos(STILL) then
 			prop.shown = turn

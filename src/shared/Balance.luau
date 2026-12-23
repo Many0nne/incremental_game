@@ -188,7 +188,10 @@ local Balance = {
 		hoop = { name = "Hungry hoop", ink = 2200 },
 		speakers = { name = "Wall of sound", ink = 2600 },
 		tower = { name = "Water tower", ink = 3500 },
+		ramp4 = { name = "Dock pipe", ink = 400 },
 	},
+	-- La vanne du quai : une case par page tournée
+	sluice = { pages = 12 },
 	-- Ce que rend un grand décor une fois colorié (server/Perks). Le panier emploie `boost`
 	perks = {
 		-- La troupe peint `pace` fois plus vite à moins de `radius` studs du mur d'enceintes
@@ -218,7 +221,7 @@ local Balance = {
 
 	quests = {
 		-- Récompenses en pièces normales (multipliées comme les autres), par `id` de QuestList
-		coins = { sketRamp = 100, sketSkates = 250 },
+		coins = { sketRamp = 100, sketSkates = 250, pigeonBridge = 500 },
 		-- Boulettes offertes, par `id` de QuestList : la rareté promise, ou "any"
 		boulettes = { sketPages = "feutre" },
 		-- Entre deux quêtes rendues d'affilée : le temps de voir la récompense, puis la demande suivante

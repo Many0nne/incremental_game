@@ -3,7 +3,7 @@
 -- Copier donc ce fichier en `src/server/Bench.server.luau` le temps de l'essai, et l'y supprimer ensuite (jamais versionné là).
 -- Puis, côté Server : `game:GetService("ServerStorage").Bench:Invoke({ coins = 5000 })`. Champs, tous facultatifs :
 --   coins, ink, slots, pity, bought ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
---   colored = true : tout le décor colorié ; slices : parts de pizza sur le comptoir du camion ;
+--   colored = true : tout le décor colorié, ou la liste de ce qui l'est, { "bridge" } ; turn = true : la page se tourne ; slices : parts de pizza sur le comptoir du camion ;
 --   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
 --   touched = 5 : les cinq dessins les plus proches devant lui, à moitié peints par lui (pour Boucan) ;
 --   calm = true : page neuve, sans boombox ni bombe, ni pluie en cours, pour filmer un coup seul ; twins = "skull" : ce dessin sur trois
@@ -71,7 +71,12 @@ bench.OnInvoke = function(order: any): string
 		Collection.give(collection, rarity)
 	end
 	for _, item in if order.colored then player.scenery else {} do
-		item.fill, item.spent, item.changed = 1, 0, true
+		if order.colored == true or table.find(order.colored, item.id) then
+			item.fill, item.spent, item.changed = 1, 0, true
+		end
+	end
+	if order.turn then
+		sim:turnPage(player)
 	end
 	if order.quest then
 		local done = player.quests.done

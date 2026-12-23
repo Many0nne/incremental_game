@@ -552,6 +552,34 @@ return function(T, Loader)
 			T.expect(y + 35 <= body.top + 10, "elle ne mord que sur le haut de son bonnet")
 		end)
 
+		T.it("dessous, quand le haut de l'écran manque et qu'un voisin est de chaque côté", function()
+			-- De l'arrivée sur un Galaxy A06 : Sket contre les jauges, Pigeon à sa gauche, la rampe à sa droite
+			local body = { left = 380, right = 400, top = 62, bottom = 80 }
+			local pigeon = { left = 340, right = 358, top = 62, bottom = 82, weight = 3 }
+			local ramp = { left = 402, right = 450, top = 58, bottom = 80, weight = 3 }
+			local x, y, side = Framing.bubble(body, 150, 60, AREA, { pigeon, ramp }, nil)
+			T.expectEqual(side, "below")
+			T.expect(not covers(x, y, 150, 60, pigeon) and not covers(x, y, 150, 60, ramp), `{x}, {y}`)
+			T.expect(not covers(x, y, 150, 60, body))
+		end)
+
+		T.it(
+			"ne cache pas un personnage minuscule à l'écran : l'arrivée sur Galaxy A06, Pigeon à gauche de Sket",
+			function()
+				-- Scène projetée : 705 x 338, caméra par défaut, joueur au point d'arrivée
+				local body = { left = 401, top = 72, right = 413, bottom = 90 }
+				local pigeon = { left = 351, top = 71, right = 363, bottom = 90, isWhole = true }
+				local ramp = { left = 415, top = 59, right = 464, bottom = 89, weight = 3 }
+				local player = { left = 328, top = 148, right = 377, bottom = 214, weight = 3 }
+				local area = { left = 8, top = 53, right = 697, bottom = 330 }
+				for last = 1, 12 do
+					local x, y, side = Framing.bubble(body, 124, 69, area, { ramp, player, pigeon }, last)
+					T.expect(not covers(x, y, 124, 69, pigeon), `venue de la place {last} : {side}, {x}, {y}`)
+					T.expect(not covers(x, y, 124, 69, player), `sur le joueur, venue de {last}`)
+				end
+			end
+		)
+
 		T.it("ne change pas de côté pour un rien", function()
 			local body = { left = 380, right = 420, top = 80, bottom = 140 }
 			local near = { left = 260, right = 265, top = 60, bottom = 100 }

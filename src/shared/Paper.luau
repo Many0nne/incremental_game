@@ -101,8 +101,10 @@ end
 
 -- Cette méthode permet d'avancer un dégradé "wipe" : 0 cache tout, 1 montre tout.
 function Paper.wipe(gradient: UIGradient, amount: number)
-	-- Le bord part juste avant l'image et finit juste après
-	gradient.Offset = Vector2.new(-0.52 + 1.04 * amount, 0)
+	-- Le bord part juste avant l'image et finit juste après. Le décalage ne tourne pas avec le dégradé : tourné vers le haut (-90), il
+	-- se décale vers le haut
+	local shift = -0.52 + 1.04 * amount
+	gradient.Offset = if gradient.Rotation == -90 then Vector2.new(0, -shift) else Vector2.new(shift, 0)
 end
 
 -- Cette méthode permet de poser un disque de couleur doux (halo de peinture fraîche, tache laissée au sol) sur une toile.
