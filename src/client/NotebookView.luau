@@ -68,7 +68,6 @@ local function buildSheet(name: string): ImageLabel
 	page.ScaleType = Enum.ScaleType.Tile
 	page.TileSize = UDim2.fromOffset(620, 620)
 	page.BackgroundColor3, page.BackgroundTransparency = ModelKit.PAGE, 0
-	page.Active = true
 	Ui.felt(page, 12, 4)
 	return page
 end
@@ -80,8 +79,8 @@ local function buildBook(root: Instance)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		BackgroundColor3 = RED,
-		Active = true,
 	}, root)
+	Ui.stopPresses(book)
 	Ui.felt(book, 22, 6)
 	left, right = buildSheet("Collection"), buildSheet("Sheet")
 	Ui.text({

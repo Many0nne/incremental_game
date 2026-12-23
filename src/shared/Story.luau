@@ -43,6 +43,13 @@ function Story.current(npc: string, book): (any, string?)
 	return nil, nil
 end
 
+-- Cette méthode permet de savoir si un personnage est le tout premier à rencontrer, et que le joueur ne lui a encore rien accepté.
+function Story.isFirstMeeting(npc: string, book): boolean
+	local first = QuestList[1]
+	local entry = book[first.id]
+	return first.npc == npc and entry ~= nil and entry.state == "offer"
+end
+
 -- Cette méthode permet de compter les quêtes déjà rendues à un personnage, et de connaître l'allure qu'il y a gagnée.
 function Story.progress(npc: string, book): (number, string?)
 	local done, pose = 0, nil

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Boost = require(Shared:WaitForChild("Boost"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
@@ -19,6 +20,9 @@ local settings = Balance.perks
 local SPEAKERS = Layout.SCENERY[Layout.SCENERY_INDEX.speakers]
 local TRUCK = Layout.SCENERY[Layout.SCENERY_INDEX.truck]
 local TOWER = Layout.SCENERY[Layout.SCENERY_INDEX.tower]
+local HOOP = Layout.SCENERY[Layout.SCENERY_INDEX.hoop]
+-- Un décor fini met ce temps à surgir : sa démonstration attend
+local SHOW_AFTER = 1
 local VIOLET = Color3.fromRGB(145, 92, 255)
 -- Ondes : combien à la fois, leur vitesse (studs/s), pixels de toile par stud ; un battement du mur tous les `BEAT`
 local WAVES, WAVE_SPEED, WAVE_DENSITY, BEAT = 4, 17, 8, 0.9
@@ -28,7 +32,7 @@ local FAR = 130
 local SLICE = { x = 242, y = 40, width = 346, height = 200 }
 local SLICE_WIDTH, SLICE_AT, SLICE_Y, SLICE_Z = 4.4, { 374, 250, 498 }, 372, 5.7
 local FLY_SECONDS = 0.5
-local DROP_SIZE = 4.5
+local DROP_SIZE = 3
 
 local PerkView = {}
 local player = Players.LocalPlayer
@@ -170,6 +174,35 @@ function PerkView.spit(goal: Vector3, delay: number)
 		end)
 	end
 	table.insert(landings, { at = goal, left = delay })
+end
+
+-- Cette méthode permet de montrer à quoi sert un décor à l'instant où il vient d'être fini : le panier recrache de la peinture là où il enverra le
+-- joueur, le mur d'enceintes lance une grande onde. Le camion et le château d'eau servent pour de vrai (server/Perks), le bus se transforme (BusView).
+function PerkView.demo(id: string)
+	if id == "hoop" then
+		task.delay(SHOW_AFTER, function()
+			local x, z = Boost.origin(HOOP)
+			local launch = Boost.launch(HOOP, 1)
+			local from = Vector3.new(x, Layout.groundAt(x, z) + 3, z)
+			local goal = Vector3.new(launch.landX, Layout.groundAt(launch.landX, launch.landZ) + 0.2, launch.landZ)
+			SceneryView.bounce("hoop", 0.16)
+			Audio.play("bass", 1.8)
+			for index = 1, 9 do
+				local landing = goal + Vector3.new(math.random() * 8 - 4, 0, math.random() * 8 - 4)
+				Effects.drop(from, function()
+					return landing
+				end, ModelKit.PAINTS[index % 3 + 1], launch.seconds + index * 0.03, Balance.boost.height, 1.2)
+			end
+			table.insert(landings, { at = goal, left = launch.seconds })
+		end)
+	elseif id == "speakers" then
+		task.delay(SHOW_AFTER, function()
+			local ground = Vector3.new(SPEAKERS.x, Layout.floorAt(SPEAKERS.x, SPEAKERS.z), SPEAKERS.z)
+			SceneryView.bounce("speakers", 0.14)
+			Audio.play("bass", 0.9)
+			Effects.ring(ground, VIOLET, settings.speakers.radius, 0.6)
+		end)
+	end
 end
 
 -- Cette méthode permet de faire courir les ondes sur les pages et battre le mur d'enceintes.

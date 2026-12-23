@@ -245,16 +245,17 @@ local Balance = {
 	},
 
 	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau ; `quest` : il ne se peint pas, il
-	-- prend sa couleur quand cette quête est rendue
+	-- prend sa couleur quand cette quête est rendue ; `does` : à quoi il sert une fois fini, en deux lignes de 24 signes au plus, écrit à côté de lui
+	-- avant comme après (SceneryView)
 	scenery = {
 		ramp1 = { name = "Half-pipe", ink = 50 },
 		ramp2 = { name = "Half-pipe", ink = 140 },
 		ramp3 = { name = "Mega pipe", quest = "sketBoombox" },
-		bus = { name = "Old bus", ink = 600 },
-		truck = { name = "Pizza truck", ink = 1800 },
-		hoop = { name = "Hungry hoop", ink = 2200 },
-		speakers = { name = "Wall of sound", ink = 2600 },
-		tower = { name = "Water tower", ink = 3500 },
+		bus = { name = "Old bus", ink = 600, does = { "Pour your ink here too,", "no need to go home" } },
+		truck = { name = "Pizza truck", ink = 1800, does = { "Each new page: a slice", "that speeds up your crew" } },
+		hoop = { name = "Hungry hoop", ink = 2200, does = { "Jump in: it spits you", "onto the page" } },
+		speakers = { name = "Wall of sound", ink = 2600, does = { "Your crew paints", "much faster near it" } },
+		tower = { name = "Water tower", ink = 3500, does = { "Rains paint", "on every new page" } },
 		ramp4 = { name = "Dock pipe", ink = 400 },
 		planks = { name = "Plank walk", ink = 700 },
 		ladder = { name = "Cliff ladder", ink = 1200 },
@@ -266,10 +267,11 @@ local Balance = {
 		-- La troupe peint `pace` fois plus vite à moins de `radius` studs du mur d'enceintes
 		speakers = { radius = 74, pace = 2.5 },
 		-- Une part par page tournée, `most` au plus sur le comptoir ; passer à `radius` studs suffit pour les prendre. Chacune vaut
-		-- une boombox
-		truck = { radius = 16, most = 3 },
-		-- Averse sur chaque nouvelle page, celle d'une bombe de peinture, le temps que la goutte arrive et que la page se trace
-		tower = { delay = 1.6 },
+		-- une boombox. `first` : la toute première attend que le camion ait surgi, pour qu'on la voie sur le comptoir
+		truck = { radius = 16, most = 3, first = 2.2 },
+		-- Averse sur chaque nouvelle page, celle d'une bombe de peinture, le temps que la goutte arrive et que la page se trace. `first` : celle qu'il
+		-- crache dès qu'il est fini, le temps en plus qu'il surgisse
+		tower = { delay = 1.6, first = 3 },
 	},
 	-- Coups de pinceau pour colorier un élément du décor, si l'encre suit
 	sceneryStrokes = 8,

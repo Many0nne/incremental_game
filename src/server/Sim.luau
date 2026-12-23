@@ -134,6 +134,8 @@ function Sim:addPlayer(id: number)
 		beatUntil = 0,
 		beatRestUntil = 0,
 		isQuiet = false,
+		-- D'où vient la dernière fête : "truck" (pizza), ou "" (boombox)
+		beatSource = "",
 		-- Coups partis qui n'ont pas encore touché leurs dessins (ceux de la page courante), et cri de Zippy (voir Moves)
 		strikes = home.strikes,
 		hasteUntil = 0,
@@ -261,6 +263,11 @@ function Sim:stepField(player)
 	local field = Fields.current(self.fields, player.page.field, player.x, player.z, Sim.feet(player), function(one)
 		return one.zone == nil or player.zones[one.zone] == true
 	end)
+	self:enterField(player, field)
+end
+
+-- Cette méthode permet de donner au joueur une autre page à farmer lorsqu'il y entre, ou qu'un décor l'y appelle ; rien si c'est déjà la sienne.
+function Sim:enterField(player, field: Fields.Field)
 	if field == player.page.field then
 		return
 	end
@@ -377,6 +384,7 @@ function Sim:addBeat(player, x: number, z: number, stacks: number, source: strin
 		player.beatUntil = self.now + Balance.beat.seconds
 	end
 	player.beatStacks = math.min(player.beatStacks + stacks, Balance.beat.maxStacks)
+	player.beatSource = source or ""
 	self:emit({ type = "beat", playerId = player.id, x = x, z = z, stacks = player.beatStacks, source = source })
 	return true
 end
@@ -566,7 +574,7 @@ function Sim:strokeScenery(player, tipX: number, tipZ: number)
 		self:emit({ type = "scenery", playerId = player.id, index = index, result = result })
 	end
 	if result == "finish" then
-		Perks.onFinish(player, Layout.SCENERY[index].id)
+		Perks.onFinish(self, player, Layout.SCENERY[index].id)
 	end
 end
 

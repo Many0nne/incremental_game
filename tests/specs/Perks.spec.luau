@@ -135,6 +135,11 @@ return function(T, Loader)
 			end
 			T.expectEqual(player.wallet.Ink, 0, "le prix exact")
 			T.expectEqual(player.slices, 1)
+			-- Elle attend sur le comptoir, le temps que le camion surgisse, puis elle est prise
+			player.z = truck.z + 14
+			T.expectEqual(#run(sim, perks.truck.first - 0.2, "beat"), 0)
+			T.expectEqual(#run(sim, 0.4, "beat"), 1)
+			player.x, player.z = 0, 0
 			for _ = 1, 5 do
 				Perks.onTurn(player)
 			end
@@ -175,6 +180,17 @@ return function(T, Loader)
 			T.expectEqual(player.slices, 1)
 			T.expectEqual(#run(sim, Balance.beat.rest[3], "beat"), 1)
 			T.expectEqual(player.slices, 0)
+		end)
+
+		T.it("camion fini pendant le calme : sa première part attend que la troupe ait soufflé", function()
+			local sim, player = setup({ "truck" })
+			sim:addBeat(player, 0, 0, 1)
+			run(sim, Balance.beat.seconds + 0.1, "beat")
+			Perks.onFinish(sim, player, "truck")
+			player.x, player.z = truck.x, truck.z + 14
+			T.expectEqual(#run(sim, Balance.beat.rest[1] - 1, "beat"), 0)
+			T.expectEqual(player.slices, 1, "on la voit au comptoir")
+			T.expectEqual(#run(sim, 1.5, "beat"), 1)
 		end)
 
 		T.it("refuse de loin, ou un comptoir vide", function()
@@ -232,11 +248,57 @@ return function(T, Loader)
 			T.expect(Layout.onPage(rain.x, rain.z, -5), `{rain.x}, {rain.z}`)
 		end)
 
+		T.it("sa première averse et les suivantes ne touchent ni boombox ni bombe", function()
+			local sim, player = setup({ "tower" })
+			Perks.onFinish(sim, player, "tower")
+			for index = 1, player.page.slots do
+				local item = player.page.items[index]
+				item.kind = if item.class == "medium" then "boombox" else "spray"
+				sim:paint(player, index, 1, "brush")
+			end
+			run(sim, perks.tower.first + Balance.rain.seconds + 1, "rain")
+			for index = 1, player.page.slots do
+				T.expectEqual(player.page.items[index].by.rain, 0)
+			end
+			T.expectEqual(#player.rains, 0)
+		end)
+
 		T.it("rien tant qu'il est au trait", function()
 			local sim, player = setup()
 			finishBig(sim, player)
 			sim:drainEvents()
 			T.expectEqual(#run(sim, 4, "rain"), 0)
+		end)
+
+		T.it("à peine fini, il arrose la page à ses pieds, même pour qui venait du parc", function()
+			local sim, player = setup()
+			local tower, skatepark = spotOf("tower"), Fields.find("skatepark")
+			player.wallet.Ink = Balance.scenery.tower.ink
+			T.expect(player.page.field ~= skatepark, "il vient d'une autre page")
+			player.x, player.z = tower.x, tower.z - tower.radius - Balance.stroke.offset - 2
+			local order = {}
+			for _ = 1, Balance.sceneryStrokes do
+				player.nextStrokeAt = 0
+				sim:stroke(1, player.x, player.z, 0, 1)
+			end
+			for _, event in sim:drainEvents() do
+				if event.type == "field" or event.type == "rain" then
+					table.insert(order, event)
+				end
+			end
+			T.expectEqual(#order, 2)
+			T.expectEqual(order[1].type, "field", "la page d'abord : le client y joue la pluie")
+			T.expectEqual(order[2].source, "tower")
+			T.expectEqual(order[2].delay, perks.tower.first)
+			T.expectEqual(player.page.field, skatepark)
+			T.expect(Fields.covers(skatepark, order[2].x, order[2].z, -5), `{order[2].x}, {order[2].z}`)
+			player.scribbles = {}
+			run(sim, perks.tower.first + Balance.rain.seconds + 1, "pop")
+			local wet = player.stats.ink.rain
+			for _, item in player.page.items do
+				wet += item.by.rain or 0
+			end
+			T.expect(wet > 0, "aucune goutte n'a peint")
 		end)
 	end)
 

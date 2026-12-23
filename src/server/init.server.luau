@@ -14,6 +14,7 @@ local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForC
 local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
+local Perks = require(script:WaitForChild("Perks"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Quests = require(script:WaitForChild("Quests"))
 local Scenery = require(script:WaitForChild("Scenery"))
@@ -60,9 +61,10 @@ local function publish(player: Player, state)
 		ShoeTier = wallet.ShoeTier,
 		BeatStacks = state.beatStacks,
 		BeatLeft = math.max(0, math.ceil(state.beatUntil - sim.now)),
-		-- Calme après une fête, le temps que les boombox reviennent
-		BeatRest = math.max(0, math.ceil(state.beatRestUntil - sim.now)),
+		BeatSource = state.beatSource,
+		-- Les autres effets que montre l'écran (shared/Buffs) : le cri de Zippy, et le mur d'enceintes à portée
 		HasteLeft = math.max(0, math.ceil(state.hasteUntil - sim.now)),
+		Loud = Perks.isLoud(state, state.x, state.z),
 		-- Feuilles de Buvard sur ses pots : `Capacity` les compte déjà
 		BuvardSheets = wallet.Sheets,
 		PagesTurned = state.pagesTurned,
