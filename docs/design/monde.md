@@ -24,8 +24,12 @@
 
 ## Quatre grands décors, quatre usages (#46)
 
-Chacun dans la zone où il a un sens ([carte.md](carte.md)), à colorier après le bus. Chacun reprend un effet que le joueur connaît déjà, et **montre d'où il
-vient sans l'écrire**. Règles dans `src/server/Perks.luau`, réglages dans `Balance.perks`, affichage dans `PerkView`.
+Chacun dans la zone où il a un sens ([carte.md](carte.md)), à colorier après le bus. Chacun reprend un effet que le joueur connaît déjà, et montre d'où il
+vient. Règles dans `src/server/Perks.luau`, réglages dans `Balance.perks`, affichage dans `PerkView`.
+
+**Il dit aussi à quoi il sert** (#102) : le bêta-testeur a peint le château d'eau sans comprendre ce qu'il faisait, montrer ne suffisait pas. Une étiquette de deux lignes (`does`,
+dans `Balance.scenery`) se lit de près : avec le prix au trait, sans lui une fois fini. Et chacun fait une démonstration à l'instant où il est fini : le camion sert une part, le château d'eau
+crache une averse sur la page à ses pieds, le panier recrache de la peinture, les enceintes lancent une onde (`Perks.onFinish`, `PerkView.demo`).
 
 | Décor | Où | Une fois colorié | Ce qu'on voit |
 |---|---|---|---|

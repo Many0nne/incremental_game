@@ -33,11 +33,12 @@ function Framing.view(camera: CFrame, fov: number, aspect: number, player: Vecto
 end
 
 -- Cette méthode permet de réduire un dessin levé lorsqu'il est près de la caméra : renvoie l'échelle (1 au plus) qui le
--- garde sous la part d'écran voulue. `foot` : son pied ; `area` : sa surface dessinée ; `height` : sa hauteur.
-function Framing.fit(view, foot: Vector3, area: number, height: number): number
+-- garde sous la part d'écran voulue. `foot` : son pied ; `area` : sa surface dessinée ; `height` : sa hauteur ; `ratio` : côté voulu
+-- par rapport à celui d'un grand dessin (1 sinon) : sans lui, un petit dessin levé tout près grossirait jusqu'à la même place à l'écran.
+function Framing.fit(view, foot: Vector3, area: number, height: number, ratio: number?): number
 	local depth = math.max((foot - view.at):Dot(view.look), 0.5)
 	-- Côté du carré qui remplirait cette part d'écran à une unité de profondeur
-	local side = math.sqrt(SHARE * math.min(view.aspect, WIDEST)) * 2 * view.tangent
+	local side = math.sqrt(SHARE * math.min(view.aspect, WIDEST)) * 2 * view.tangent * (ratio or 1)
 	-- Plus il est haut, plus son milieu est près : la profondeur utile dépend de l'échelle cherchée
 	return math.min(1, side * depth / (math.sqrt(area) + side * view.pitch * height * 0.7))
 end

@@ -164,8 +164,8 @@ function QuestPanel.start(face: (npc: string) -> any)
 		Name = "Panel",
 		Position = UDim2.fromOffset(12, 10),
 		BackgroundColor3 = ModelKit.PAGE,
-		Active = true,
 	}, root)
+	Ui.stopPresses(panel)
 	Ui.felt(panel, 20, 5)
 	Ui.text({
 		Position = UDim2.fromOffset(PAD + 4, 8),

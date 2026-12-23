@@ -77,14 +77,14 @@ local player = Players.LocalPlayer
 local tierOf = Upgrades.reader(player)
 local WHITE = Color3.new(1, 1, 1)
 local WARNING = Color3.fromRGB(255, 120, 90)
--- Temps qu'un dessin fini passe debout avant d'éclater, et altitude où flottent la boombox et la bombe
-local STAND_SECONDS, SKY = 0.95, 17
+-- Altitude où flottent la boombox et la bombe
+local SKY = 17
+-- Grosseur des gouttes et des éclats d'un dessin fini : petits, comme lui (PuffView.SIZE)
+local SPARK = 0.7
 -- Le « x2 » reste en grand le temps de l'apprendre : le joueur moyen en voit une trentaine en cinq minutes
 local LESSON = 40
 -- Le même temps quand son encre part à l'atelier : elle doit rejoindre Plume avant qu'elle ne lance son avion
 local SENT_SECONDS = 0.2
--- Fini par un coup : ils sont plusieurs à la fois, ils restent debout moins longtemps
-local STRUCK_SECONDS = 0.6
 -- Fini à moins de tant de studs d'un monstre, un dessin se lève bien plus petit et éclate vite : c'est le monstre qu'on doit voir
 local FOE_NEAR, FOE_SIZE, FOE_SECONDS = 15, 0.42, 0.32
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
@@ -155,7 +155,7 @@ local function sendInk(at: Vector3, event, color: Color3, count: number)
 		Effects.drop(at + spread, function()
 			-- Plume emporte l'encre : elle vole vers elle, pas vers les pots
 			return event.sent and TroopView.place(player.UserId, event.move) or GearView.potTop(player)
-		end, if event.double then ModelKit.GOLD else color, 0.45 + math.random() * 0.3, 3 + math.random() * 3, 0.75)
+		end, if event.double then ModelKit.GOLD else color, 0.45 + math.random() * 0.3, 3 + math.random() * 3, 0.55)
 	end
 	if isTense then
 		return
@@ -167,11 +167,11 @@ local function sendInk(at: Vector3, event, color: Color3, count: number)
 		Audio.play("double", 1 + combo * 0.04)
 		-- Un coup part, ou arrive : le gain s'allège pour le laisser voir
 		local isLight = event.move ~= nil or event.source == "move"
-		Effects.burst(at, { ModelKit.GOLD, color, WHITE }, if isLight then 4 else 10, 6)
+		Effects.burst(at, { ModelKit.GOLD, color, WHITE }, if isLight then 3 else 7, 4.2, SPARK)
 		Effects.gain(at, event.ink, if event.move == "radin" then 3 else 2, not isLight and progress.doubles <= LESSON)
 	else
 		Audio.play("pop", 1 + combo * 0.04)
-		Effects.burst(at, { color, WHITE }, 6, 5)
+		Effects.burst(at, { color, WHITE }, 4, 3.5, SPARK)
 		Effects.gain(at, event.ink, 1)
 	end
 end
@@ -189,13 +189,13 @@ local function onPop(event)
 	GearView.tint(player, color)
 	Hud.tint(color)
 	if drawing.zone then
-		sendInk(at + Vector3.new(0, 1, 0), event, color, 6)
+		sendInk(at + Vector3.new(0, 1, 0), event, color, 4)
 		return
 	end
 	local kind = Drawings.KINDS[drawing.kind]
 	-- Celui dont le gribouillis fait un coup lui laisse la place
 	local isStruck = event.source == "move"
-	local size = DrawingView.sizeOf(drawing) * (if event.move or isStruck then 0.6 else 0.85)
+	local size = DrawingView.sizeOf(drawing) * (if event.move or isStruck then PuffView.STRUCK_SIZE else PuffView.SIZE)
 	-- Ni le monstre, ni les jetons qu'il vient de laisser ne se cachent derrière un dessin levé
 	local isByFoe = #MonsterView.around(at, FOE_NEAR) > 0 or DropView.isNear(at, FOE_NEAR)
 	size *= if isByFoe then FOE_SIZE else 1
@@ -204,20 +204,20 @@ local function onPop(event)
 		and (MonsterView.isTense(at) or view ~= nil and MonsterView.isHiddenBy(view, at, size * 0.5, size * 1.2))
 	if not kind.effect and MoveView.isEaten(event.index) or SiloView.isWatched(rootPosition()) or isInWay then
 		-- Krok l'a avalé, ou il cacherait la fresque que Mamie peint, ou un monstre : il ne se lève pas
-		sendInk(at + Vector3.new(0, 1, 0), event, color, 6)
+		sendInk(at + Vector3.new(0, 1, 0), event, color, 4)
 		return
 	end
 	Audio.play("rise", 1.1 + math.random() * 0.15)
 	if kind.effect then
-		sendInk(at + Vector3.new(0, 2, 0), event, color, 6)
+		sendInk(at + Vector3.new(0, 2, 0), event, color, 4)
 		PuffView.rise(kind.fill, {
 			at = at,
-			width = size * 0.85,
-			height = size * 0.85,
-			hold = if kind.effect == "beat" then 5 else Balance.rain.seconds + 0.6,
+			width = size * PuffView.EFFECT_SIZE,
+			height = size * PuffView.EFFECT_SIZE,
+			hold = if kind.effect == "beat" then PuffView.BEAT else Balance.rain.seconds + 0.6,
 			flyTo = SKY,
 			onBurst = function(where)
-				Effects.burst(where, { color, WHITE }, 10, 6)
+				Effects.burst(where, { color, WHITE }, 7, 4.2, SPARK)
 			end,
 		})
 		return
@@ -229,10 +229,10 @@ local function onPop(event)
 		hold = if event.sent
 			then SENT_SECONDS
 			elseif isByFoe then FOE_SECONDS
-			elseif isStruck then STRUCK_SECONDS
-			else STAND_SECONDS,
+			elseif isStruck then PuffView.STRUCK_STAND
+			else PuffView.STAND,
 		onBurst = function(where)
-			sendInk(where, event, color, if event.double and not event.move then 9 else 6)
+			sendInk(where, event, color, if event.double and not event.move then 6 else 4)
 		end,
 	})
 end
@@ -474,30 +474,33 @@ local HANDLERS = {
 	end,
 	beat = function(event)
 		local at = Vector3.new(event.x, Layout.groundAt(event.x, event.z), event.z)
-		local isPizza = event.source == "truck"
-		if isPizza then
+		if event.source == "truck" then
 			PerkView.takeSlices(rootPosition)
 		end
 		Audio.play("cheer")
 		if not MonsterView.isTense(at, 26) then
-			Effects.ring(at, ModelKit.GOLD, 26)
-			Effects.word(at + Vector3.new(0, 5, 0), if isPizza then "PIZZA!" else "BOOMBOX!", ModelKit.GOLD)
+			-- Pas de mot : le carré en haut à droite dit ce qui agit (BuffView)
+			Effects.ring(at, ModelKit.GOLD, 18)
 		end
 		TroopView.cheer(player.UserId, 1.2)
 	end,
 	rain = function(event)
 		local at = Vector3.new(event.x, Layout.groundAt(event.x, event.z), event.z)
-		-- `isBack` : elle tombait déjà quand il est parti, elle reprend
-		if not event.isBack then
-			Audio.play("splash")
-			if not MonsterView.isTense(at) then
-				Effects.word(at + Vector3.new(0, 5, 0), "PAINT RAIN!", ModelKit.PAINTS[2])
+		-- Le château d'eau tout juste fini surgit d'abord : sa goutte part ensuite, et vole toujours le même temps
+		local flight = if event.source == "tower" then math.min(event.delay, Balance.perks.tower.delay) else event.delay
+		task.delay(event.delay - flight, function()
+			-- `isBack` : elle tombait déjà quand il est parti, elle reprend
+			if not event.isBack then
+				Audio.play("splash")
+				if not MonsterView.isTense(at) then
+					Effects.word(at + Vector3.new(0, 5, 0), "PAINT RAIN!", ModelKit.PAINTS[2])
+				end
 			end
-		end
-		Effects.rain(at, SKY + 1, Balance.rain.radius, ModelKit.PAINTS, event.delay + 0.2, event.seconds)
-		if event.source == "tower" then
-			PerkView.spit(at + Vector3.new(0, SKY + 1, 0), event.delay)
-		end
+			if event.source == "tower" then
+				PerkView.spit(at + Vector3.new(0, SKY + 1, 0), flight)
+			end
+		end)
+		Effects.rain(at, SKY + 1, Balance.rain.radius, ModelKit.PAINTS, event.delay + 0.2, event.seconds, SPARK)
 	end,
 	-- Le serveur accepte, ou dit pourquoi pas ; le vol des autres emporte leur troupe
 	sling = function(event)
@@ -876,9 +879,15 @@ task.spawn(function()
 	player:GetAttributeChangedSignal("Posters"):Connect(WallView.refresh)
 end)
 
-SceneryView.onFinish = function(id: string)
+SceneryView.onFinish = function(id: string, silent: boolean)
 	if id == "bus" then
 		BusView.open()
+	end
+	if not silent then
+		PerkView.demo(id)
+		if id == "speakers" then
+			TroopView.cheer(player.UserId, 2)
+		end
 	end
 end
 local sceneryKnown = false

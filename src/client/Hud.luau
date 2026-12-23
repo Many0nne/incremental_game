@@ -1,5 +1,6 @@
--- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces (HudLayout), et la vie dessous quand il en manque ; à gauche, trois petits boutons dessinés
--- (carnet, quêtes, boulette offerte s'il y en a une) ; la consigne en bas, et le bouton de peinture au pouce.
+-- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces (HudLayout), et la vie dessous quand il en manque (LifeGauge) ; à gauche, trois
+-- petits boutons dessinés (carnet, quêtes, boulette offerte s'il y en a une) ; à droite, ce qui agit sur le joueur (BuffView) ; la consigne en bas, et le
+-- bouton de peinture au pouce. Le milieu reste libre : aucun texte ne s'y pose.
 -- Rien ne bat ni ne réclame : le joueur doit pouvoir jouer sans qu'on lui demande rien.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
@@ -14,6 +15,7 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local QuestLog = require(Shared:WaitForChild("QuestLog"))
+local BuffView = require(script.Parent:WaitForChild("BuffView"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local InkGauge = require(script.Parent:WaitForChild("InkGauge"))
 local LifeGauge = require(script.Parent:WaitForChild("LifeGauge"))
@@ -26,8 +28,6 @@ local PAPER, GOLD = ModelKit.PAPER, ModelKit.GOLD
 local BUTTON, BUTTON_GAP, BUTTONS_TOP = 76, 10, 118
 -- Une avancée de quête s'annonce pendant tant de secondes, puis plus rien
 local TOAST = 1.1
--- Haut de l'annonce de la boombox, et de combien elle descend quand la jauge de vie est là
-local CHEER_TOP, CHEER_DROP = 30, 48
 
 local player = Players.LocalPlayer
 local Hud = {}
@@ -64,7 +64,7 @@ local function buildInk(row: Instance)
 	ui.coinsScale = new("UIScale", {}, coins)
 end
 
--- Cette méthode permet de construire la consigne, en bas, et l'annonce de la boombox, sous le bandeau.
+-- Cette méthode permet de construire la consigne, en bas.
 local function buildWords(root: Instance)
 	ui.objective = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -79,15 +79,6 @@ local function buildWords(root: Instance)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) }, ui.objective)
 	ui.objectiveText =
 		text({ AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), TextSize = 25 }, ui.objective)
-
-	ui.cheer = text({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, CHEER_TOP),
-		Size = UDim2.fromOffset(360, 34),
-		TextColor3 = GOLD,
-		TextSize = 26,
-		Visible = false,
-	}, root, true)
 end
 
 -- Cette méthode permet de construire un petit bouton dessiné de la colonne de gauche : son image seule, et la touche qui fait pareil.
@@ -265,11 +256,13 @@ function Hud.start(on: { [string]: () -> () }): GuiButton
 	buildLoading(scaled)
 	buildPaint(scaled)
 	buildButtons(scaled, on)
+	BuffView.start(scaled)
 
 	-- Cette méthode permet de garder le cadre à la taille de l'écran malgré son échelle.
 	local function relayout()
 		layout(scale)
 		scaled.Size = UDim2.new(1 / scale.Scale, 0, 1 / scale.Scale, -scaled.Position.Y.Offset / scale.Scale)
+		BuffView.layout(gui.AbsoluteSize.X / scale.Scale, scale.Scale)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(relayout)
@@ -288,20 +281,14 @@ local function inkBottom(): number
 	return frame.AbsolutePosition.Y + frame.AbsoluteSize.Y * body
 end
 
--- Cette méthode permet de connaître le bas de ce qui occupe le haut et le milieu de l'écran (jauge, boombox), en pixels sous le
--- bandeau de Roblox, lorsqu'une étiquette du monde ne doit pas se cacher derrière.
+-- Cette méthode permet de connaître le bas de ce qui occupe le haut et le milieu de l'écran (la jauge), en pixels sous le bandeau de Roblox,
+-- lorsqu'une étiquette du monde ne doit pas se cacher derrière.
 function Hud.bottom(): number
-	if ui.cheer.Visible then
-		return math.max(ui.cheer.AbsolutePosition.Y + ui.cheer.AbsoluteSize.Y, 0)
-	end
 	return math.max(inkBottom(), 0)
 end
 
 -- Cette méthode permet de connaître la même limite depuis le haut de l'écran, bandeau compris.
 function Hud.top(): number
-	if ui.cheer.Visible then
-		return ui.cheer.AbsolutePosition.Y + ui.cheer.AbsoluteSize.Y + GuiService:GetGuiInset().Y
-	end
 	return inkBottom() + GuiService:GetGuiInset().Y
 end
 
@@ -332,6 +319,11 @@ end
 -- Cette méthode permet de secouer la jauge un tiers de seconde lorsque de l'encre est perdue parce que les bocaux sont pleins.
 function Hud.shakeFull()
 	shown.fullShake = 0.3
+end
+
+-- Cette méthode permet de lire un attribut du joueur, pour ses effets.
+local function readAttribute(name: string): any
+	return player:GetAttribute(name)
 end
 
 -- Cette méthode permet de faire défiler un compteur vers sa vraie valeur lorsqu'elle change.
@@ -425,12 +417,7 @@ function Hud.step(dt: number, view)
 	ui.paintDot.BackgroundColor3 = shown.color
 
 	LifeGauge.set(ui.life, player:GetAttribute("Health") or Balance.health.most, Balance.health.most, dt)
-	-- L'annonce de la boombox laisse sa place à la vie
-	ui.cheer.Position = UDim2.new(0.5, 0, 0, if ui.life.frame.Visible then CHEER_TOP + CHEER_DROP else CHEER_TOP)
-
-	local stacks, left = player:GetAttribute("BeatStacks") or 0, player:GetAttribute("BeatLeft") or 0
-	ui.cheer.Visible = stacks > 0
-	ui.cheer.Text = `Boombox! Fast crew x{stacks}  {left}s`
+	BuffView.step(dt, readAttribute, view.isReading or view.isOpening)
 end
 
 return Hud
