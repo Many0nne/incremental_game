@@ -770,5 +770,301 @@
 	"interface/entoure": {
 		"id": "82509592271355",
 		"empreinte": "800f6a37ccaf"
+	},
+	"atelier/facade_teinte": {
+		"id": "122696243890786",
+		"empreinte": "3adb23a4e5b3"
+	},
+	"atelier/facade_fixe": {
+		"id": "107510311879134",
+		"empreinte": "d2fa080b7868"
+	},
+	"atelier/cuve": {
+		"id": "88901353257992",
+		"empreinte": "a91a5d8959c2"
+	},
+	"atelier/plaque_nom": {
+		"id": "103645000770997",
+		"empreinte": "a831d0981fce"
+	},
+	"atelier/case_vide": {
+		"id": "109691492367716",
+		"empreinte": "ebb7d930dddb"
+	},
+	"atelier/case_prise": {
+		"id": "127455146884108",
+		"empreinte": "5452ea6c486e"
+	},
+	"atelier/case_verrou": {
+		"id": "76493964246078",
+		"empreinte": "afc5dae3ca2c"
+	},
+	"monde/disque_teinte": {
+		"id": "119169490728084",
+		"empreinte": "94ffe71231d2"
+	},
+	"monde/disque_fixe": {
+		"id": "117018878365117",
+		"empreinte": "68d157fd0938"
+	},
+	"monde/fleche_sol": {
+		"id": "126581900026596",
+		"empreinte": "449d60d8d873"
+	},
+	"porte/arche_teinte": {
+		"id": "82166947976051",
+		"empreinte": "b9b707171229"
+	},
+	"porte/arche_fixe": {
+		"id": "75876823653658",
+		"empreinte": "b980346a4ca7"
+	},
+	"porte/vitre": {
+		"id": "91940828855553",
+		"empreinte": "268e528327ea"
+	},
+	"porte/chiffre_0": {
+		"id": "127203481121374",
+		"empreinte": "15b7593a04fe"
+	},
+	"porte/chiffre_1": {
+		"id": "76256744566412",
+		"empreinte": "ae0766aab3eb"
+	},
+	"porte/chiffre_2": {
+		"id": "126117098719144",
+		"empreinte": "5739162d1415"
+	},
+	"porte/chiffre_3": {
+		"id": "75532595475676",
+		"empreinte": "1eb413a0b470"
+	},
+	"porte/chiffre_4": {
+		"id": "103527323395274",
+		"empreinte": "fa17816a27a9"
+	},
+	"porte/chiffre_5": {
+		"id": "71048332617950",
+		"empreinte": "24d15590ab33"
+	},
+	"porte/chiffre_6": {
+		"id": "107526829369572",
+		"empreinte": "71157aae1458"
+	},
+	"porte/chiffre_7": {
+		"id": "103236687984542",
+		"empreinte": "45bb6517ef67"
+	},
+	"porte/chiffre_8": {
+		"id": "89705858025253",
+		"empreinte": "2d035569f99f"
+	},
+	"porte/chiffre_9": {
+		"id": "103914353758157",
+		"empreinte": "1d9361fd2abc"
+	},
+	"ville/etage_a": {
+		"id": "81191981993077",
+		"empreinte": "06e933ecf598"
+	},
+	"ville/etage_b": {
+		"id": "121881854117222",
+		"empreinte": "c586624fcb4b"
+	},
+	"ville/etage_c": {
+		"id": "139309613144549",
+		"empreinte": "ef69f92ca291"
+	},
+	"ville/etage_d": {
+		"id": "86923824600723",
+		"empreinte": "deddc586243a"
+	},
+	"ville/rdc_a": {
+		"id": "115520163497361",
+		"empreinte": "fa6917c108eb"
+	},
+	"ville/rdc_b": {
+		"id": "132065333307108",
+		"empreinte": "280ccaeac4da"
+	},
+	"ville/rdc_c": {
+		"id": "96285698050677",
+		"empreinte": "c2d73c7e49ea"
+	},
+	"ville/rdc_d": {
+		"id": "84406439941789",
+		"empreinte": "fc0ff2c07902"
+	},
+	"ville/toit_a": {
+		"id": "140033856497718",
+		"empreinte": "f39076a6f53a"
+	},
+	"ville/toit_b": {
+		"id": "85573883434252",
+		"empreinte": "86f92721afd0"
+	},
+	"ville/reverbere": {
+		"id": "102490188634764",
+		"empreinte": "7c3ef5905932"
+	},
+	"ville/arbre": {
+		"id": "108441620158561",
+		"empreinte": "54214064581b"
+	},
+	"ville/banc": {
+		"id": "111756695115055",
+		"empreinte": "a53d8e60eac5"
+	},
+	"ville/panneau_rue": {
+		"id": "78116158902292",
+		"empreinte": "859caf2b9296"
+	},
+	"ville/arret_bus": {
+		"id": "132679856870626",
+		"empreinte": "e52a736c7a18"
+	},
+	"ville/passage_pieton": {
+		"id": "107018044399995",
+		"empreinte": "9aea794df3aa"
+	},
+	"ville/artshop_devanture": {
+		"id": "110531307702316",
+		"empreinte": "fa7f49d5e2b8"
+	},
+	"ville/artshop_enseigne": {
+		"id": "136377628381065",
+		"empreinte": "8d85a1f8d35a"
+	},
+	"ville/kiosque": {
+		"id": "95412907142051",
+		"empreinte": "a80b121e959b"
+	},
+	"fete/roue": {
+		"id": "82953922629518",
+		"empreinte": "3b543df04569"
+	},
+	"fete/roue_support": {
+		"id": "75939911383600",
+		"empreinte": "ccfd571fd9df"
+	},
+	"fete/nacelle": {
+		"id": "136978458090202",
+		"empreinte": "00002296274a"
+	},
+	"fete/chapiteau": {
+		"id": "136259368764964",
+		"empreinte": "a80a0f47ff54"
+	},
+	"fete/stand_boites": {
+		"id": "102096095444210",
+		"empreinte": "76e6f22e27b5"
+	},
+	"fete/stand_canards": {
+		"id": "83251479369802",
+		"empreinte": "a1ad391f234c"
+	},
+	"fete/stand_barbe": {
+		"id": "90044462897877",
+		"empreinte": "3db331734624"
+	},
+	"fete/guirlande": {
+		"id": "122682225923228",
+		"empreinte": "e909d94a5cac"
+	},
+	"fete/arbre_mort": {
+		"id": "134739832803205",
+		"empreinte": "5c4334eab269"
+	},
+	"fete/lune": {
+		"id": "114167355345165",
+		"empreinte": "ff97f2b50e98"
+	},
+	"fete/prizebooth_devanture": {
+		"id": "99607986852063",
+		"empreinte": "194fcdb50cb7"
+	},
+	"prehistoire/volcan": {
+		"id": "134673584169653",
+		"empreinte": "31c47c432886"
+	},
+	"prehistoire/fougere": {
+		"id": "122980670171651",
+		"empreinte": "85c23fdf4bca"
+	},
+	"prehistoire/palmier": {
+		"id": "101451595227999",
+		"empreinte": "f265dcced3e6"
+	},
+	"prehistoire/squelette": {
+		"id": "98327023851035",
+		"empreinte": "951b247c044a"
+	},
+	"prehistoire/nid": {
+		"id": "102879404970236",
+		"empreinte": "734542d5579b"
+	},
+	"prehistoire/rocher": {
+		"id": "128044209753105",
+		"empreinte": "04239976ff0f"
+	},
+	"prehistoire/fossilshop_devanture": {
+		"id": "79715970361516",
+		"empreinte": "f416b458db44"
+	},
+	"docks/grue": {
+		"id": "132380240204098",
+		"empreinte": "2f5bb5cb7cc6"
+	},
+	"docks/conteneur_teinte": {
+		"id": "134983099961977",
+		"empreinte": "43785ee6424f"
+	},
+	"docks/conteneur_fixe": {
+		"id": "103517822195519",
+		"empreinte": "c81b9ff8fa5d"
+	},
+	"docks/conteneur_bout_teinte": {
+		"id": "111658567793062",
+		"empreinte": "99511170760c"
+	},
+	"docks/conteneur_bout_fixe": {
+		"id": "101736161185407",
+		"empreinte": "c346fcb19857"
+	},
+	"docks/bateau": {
+		"id": "118196276582069",
+		"empreinte": "fafbedfbe8de"
+	},
+	"docks/caisse": {
+		"id": "99666587049367",
+		"empreinte": "ad35ec374015"
+	},
+	"docks/bouee": {
+		"id": "138554946601348",
+		"empreinte": "22cafe26f924"
+	},
+	"docks/bitte": {
+		"id": "118854656769332",
+		"empreinte": "7bc1597d3534"
+	},
+	"monde/lancepierre_support": {
+		"id": "70400304098462",
+		"empreinte": "5e81dab15bd0"
+	},
+	"monde/lancepierre_elastique": {
+		"id": "116716768606903",
+		"empreinte": "ceec2cea4299"
+	},
+	"objets/baskets": {
+		"id": "92471475996329",
+		"empreinte": "aee85f3c21e9"
+	},
+	"objets/patins": {
+		"id": "97919505100917",
+		"empreinte": "dc9a7eaeec1e"
+	},
+	"objets/bottes_fusees": {
+		"id": "86998254834982",
+		"empreinte": "6894d565591d"
 	}
 }
