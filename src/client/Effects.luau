@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
 local Words = require(script.Parent:WaitForChild("Words"))
@@ -25,6 +26,8 @@ local memory = Words.new()
 local gains = nil :: any
 -- Durée d'un grand mot, et d'un petit
 local LONG, SHORT = 1.05, 0.75
+-- Une goutte de pluie qui manque la page tombe jusqu'au sol, s'il est au moins à tant de studs plus bas ou plus haut
+local DROP_OFF = 1
 
 -- Cette méthode permet de créer une pièce d'effet inerte lorsqu'une réserve se remplit.
 local function effectPart(shape: Enum.PartType): Part
@@ -199,6 +202,11 @@ function Effects.rain(
 	})
 end
 
+-- Cette méthode permet d'arrêter les pluies à l'écran lorsque le joueur quitte leur page : elles y reprendront à son retour.
+function Effects.stopRains()
+	table.clear(rains)
+end
+
 -- Cette méthode permet de lâcher les gouttes d'une pluie lorsque leur heure est venue ; renvoie faux quand elle est finie.
 local function stepRain(rain, dt: number): boolean
 	rain.age += dt
@@ -207,6 +215,10 @@ local function stepRain(rain, dt: number): boolean
 		local angle = random:NextNumber(0, math.pi * 2)
 		local reach = math.sqrt(random:NextNumber()) * rain.radius
 		local landing = rain.center + Vector3.new(math.cos(angle) * reach, 0.2, math.sin(angle) * reach)
+		local ground = Layout.groundAt(landing.X, landing.Z)
+		if math.abs(ground - rain.center.Y) > DROP_OFF then
+			landing = Vector3.new(landing.X, ground + 0.2, landing.Z)
+		end
 		local from = rain.center
 			+ Vector3.new(math.cos(angle) * reach * 0.3, rain.height, math.sin(angle) * reach * 0.3)
 		Effects.drop(from, function()

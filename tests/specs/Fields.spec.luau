@@ -147,6 +147,51 @@ return function(T, Loader)
 			T.expectEqual(at(NEIGHBOUR, 217), "small")
 			T.expectEqual(at(SMALL, 100), "small", "entre deux pages : la dernière quittée")
 		end)
+
+		T.it("à portée de pinceau du bord, la page est déjà la sienne : on y peint sans y poser le pied", function()
+			local edge = SMALL.x - SMALL.halfX
+			T.expectEqual(Fields.current(WORLD, FIRST, edge - 6, SMALL.z).id, "small")
+			T.expectEqual(Fields.current(WORLD, FIRST, edge - 9, SMALL.z).id, "first")
+			local sim, player = setup()
+			for _ = 1, 30 * 20 do
+				sim:step(1 / 30)
+			end
+			local page = player.pages.small
+			local item = page.items[1]
+			for index = 2, page.slots do
+				item = if page.items[index].x < item.x then page.items[index] else item
+			end
+			-- Juste dehors, tourné vers le dessin le plus proche du bord
+			player.x, player.z = math.min(item.x - Balance.stroke.offset, edge - 1), item.z
+			sim:step(1 / 30)
+			T.expectEqual(player.page, page)
+			if item.x - edge < 8 then
+				sim:stroke(1, player.x, player.z, 1, 0)
+				T.expect(item.painted > 0, "peint depuis le trottoir")
+			end
+		end)
+
+		T.it("hauteur du sol : les pages, les terrasses en pente, et le terrain partout ailleurs", function()
+			local own = Loader.new()
+			local layout = own:require("src/shared/Layout")
+			own:require("src/shared/Fields")
+			T.expectEqual(layout.groundAt(0, 0), layout.PAGE_Y, "déclarée par Fields")
+			T.expectEqual(layout.groundAt(200, 10), layout.GROUND_Y + 0.1)
+			layout.setSheets(WORLD)
+			T.expectEqual(layout.groundAt(SMALL.x, SMALL.z), SMALL.y)
+			T.expectEqual(layout.groundAt(LARGE.x, LARGE.z), LARGE.y)
+			table.insert(layout.TERRACES, { x = 120, z = 100, halfX = 20, halfZ = 4, y = 10, climbX = 0.5 })
+			T.expectNear(layout.groundAt(100, 100), 0, 1e-6)
+			T.expectNear(layout.groundAt(130, 102), 15, 1e-6)
+			for index = 1, 28 do
+				local x, z = layout.followSpot(index, 130, 100)
+				T.expect(math.abs(layout.groundAt(x, z) - 15) <= 3 or math.abs(z - 100) <= 6, `{index} : {x}, {z}`)
+				local dx, dz = layout.followOffset(index)
+				local plainX, plainZ = layout.followSpot(index, 0, 0)
+				T.expectEqual(plainX, dx)
+				T.expectEqual(plainZ, dz)
+			end
+		end)
 	end)
 
 	T.describe("Changer de page", function()
@@ -207,12 +252,18 @@ return function(T, Loader)
 				T.expectEqual(small.field.id, "small")
 				T.expectEqual(#player.strikes, 0, "le coup reste sur sa page")
 				T.expectEqual(#player.rains, 0)
+				-- Le crayon, lui, finit : son dessin ne fait pas partie de ce qui se fige
+				local photographed = table.clone(finished)
 				local before = photo(large)
 				for _, item in large.items do
 					T.expectEqual(item.claims, 0, "la troupe a lâché ses dessins")
 				end
 				run(sim, 60)
+				T.expectEqual(finished.state, "alive", "le crayon a fini sans lui")
+				T.expect(finished.kind ~= nil and large.isStill, "plus rien à calculer")
+				large.items[finished.index] = photographed
 				T.expectEqual(photo(large), before, "figée")
+				large.items[finished.index] = finished
 				T.expectEqual(large.zonesDone, 5)
 				T.expect(player.stats.pops > 10, "la troupe peint ici")
 				for _, scribble in player.scribbles do
@@ -247,22 +298,37 @@ return function(T, Loader)
 			end
 		)
 
-		T.it("parti pendant que la page se tourne : la suivante l'attend au retour", function()
-			local sim, player = setup(3)
-			visit(sim, player, LARGE)
-			local large = player.page
-			for zone = 1, Drawings.BIG_ZONES do
-				sim:paint(player, large.slots + zone, 1e6, "brush")
+		T.it(
+			"parti pendant que la page se tourne : la suivante arrive sans lui, et il la découvre au retour",
+			function()
+				local sim, player = setup(3)
+				visit(sim, player, LARGE)
+				local large = player.page
+				for zone = 1, Drawings.BIG_ZONES do
+					sim:paint(player, large.slots + zone, 1e6, "brush")
+				end
+				visit(sim, player, SMALL)
+				T.expectEqual(large.number, 1)
+				run(sim, Balance.page.riseSeconds + Balance.page.turnSeconds + 0.1)
+				T.expectEqual(large.number, 2)
+				T.expectEqual(large.zonesDone, 0)
+				for index = 1, large.slots do
+					T.expectEqual(large.items[index].state, "alive", "vue de loin, elle est couverte de dessins")
+				end
+				sim:drainEvents()
+				visit(sim, player, LARGE)
+				local arrivals = 0
+				for _, event in sim:drainEvents() do
+					arrivals += if event.type == "page" then 1 else 0
+				end
+				T.expectEqual(arrivals, 1, "annoncée une fois, à son retour")
+				run(sim, 4)
+				for _, event in sim:drainEvents() do
+					T.expect(event.type ~= "page")
+				end
+				T.expect(#large:near(LARGE.x, LARGE.z, 40) > 0)
 			end
-			visit(sim, player, SMALL)
-			run(sim, 10)
-			T.expectEqual(large.number, 1, "rien n'avance sans lui")
-			visit(sim, player, LARGE)
-			T.expectEqual(large.number, 2)
-			T.expectEqual(large.zonesDone, 0)
-			run(sim, 4)
-			T.expect(#large:near(LARGE.x, LARGE.z, 40) > 0)
-		end)
+		)
 
 		T.it("absence courte : le crayon n'a retracé que ce qu'il aurait eu le temps de tracer", function()
 			local sim, player = setup(5, { "blot" })
@@ -274,7 +340,7 @@ return function(T, Loader)
 				large.items[index].state, large.items[index].readyAt = "rest", sim.now
 			end
 			visit(sim, player, SMALL)
-			run(sim, 1)
+			run(sim, 2)
 			visit(sim, player, LARGE)
 			local resting = 0
 			for index = 1, 12 do
@@ -283,26 +349,128 @@ return function(T, Loader)
 			T.expect(resting > 0 and resting < 12, `{resting} encore à retracer`)
 		end)
 
-		T.it(
-			"le client reçoit toute la page où il entre, et chaque événement dit de quelle page il parle",
-			function()
-				local sim, player = setup()
-				run(sim, 2)
-				player.page:drainChanges()
-				for _, field in { SMALL, FIRST, LARGE, SMALL } do
-					sim:drainEvents()
-					player.x, player.z = field.x, field.z
-					sim:step(1 / 30)
-					local count = 0
-					for _ in player.page.items do
-						count += 1
+		T.it("le client connaît toutes les pages à tout instant, rien qu'avec ce qui change", function()
+			local sim, player = setup()
+			local known = {}
+			-- Cette méthode permet de recevoir comme le client, puis de comparer à ce que tient le serveur.
+			local function check(label: string)
+				for id, page in player.pages do
+					known[id] = known[id] or {}
+					for _, data in page:drainChanges() do
+						known[id][data[1]] =
+							table.concat({ data[2], tostring(data[3]), data[4], data[5], data[8] }, " ")
 					end
-					T.expectEqual(#player.page:drainChanges(), count, field.id)
-					run(sim, 3)
-					for _, event in sim:drainEvents() do
-						T.expectEqual(event.field, field.id, event.type)
+					for _, data in page:describeAll() do
+						local now = table.concat({ data[2], tostring(data[3]), data[4], data[5], data[8] }, " ")
+						T.expectEqual(known[id][data[1]], now, `{label}, {id}, dessin {data[1]}`)
 					end
 				end
+			end
+			for round, field in { SMALL, FIRST, LARGE, SMALL, LARGE } do
+				player.x, player.z = field.x, field.z
+				for _ = 1, 30 * 6 do
+					sim:stroke(1, player.x, player.z, 0, -1)
+					sim:step(1 / 30)
+					check(`tour {round}`)
+				end
+			end
+		end)
+
+		T.it("un événement annonce le changement de page, et chacun dit de quelle page il parle", function()
+			local sim, player = setup()
+			run(sim, 2)
+			local current = "first"
+			sim:drainEvents()
+			for _, field in { SMALL, FIRST, LARGE, SMALL } do
+				player.x, player.z = field.x, field.z
+				run(sim, 3)
+				local changes = 0
+				for _, event in sim:drainEvents() do
+					if event.type == "field" then
+						current, changes = event.field, changes + 1
+					end
+					T.expectEqual(event.field, current, event.type)
+				end
+				T.expectEqual(changes, 1)
+				T.expectEqual(current, field.id)
+			end
+		end)
+
+		T.it("une pluie quittée reprend au retour, et le client en est prévenu", function()
+			local sim, player = setup()
+			sim:addRain(player, 10, 10, 0)
+			run(sim, 1)
+			visit(sim, player, SMALL)
+			run(sim, 20)
+			sim:drainEvents()
+			visit(sim, player, FIRST)
+			local back
+			for _, event in sim:drainEvents() do
+				back = if event.type == "rain" then event else back
+			end
+			T.expect(back and back.isBack and back.x == 10, "annoncée")
+			T.expect(back.seconds > 1 and back.seconds < Balance.rain.seconds, `{back.seconds} s`)
+		end)
+
+		T.it(
+			"les pages jamais visitées s'ouvrent d'avance, un peu à chaque pas ; y entrer n'y change rien",
+			function()
+				local sim, player = setup(12)
+				player.savedPages = { large = { turned = 2, big = "gorille" } }
+				T.expectEqual(player.pages.large, nil)
+				run(sim, 3)
+				T.expect(player.isWorldOpen)
+				T.expectEqual(player.page, player.home, "il n'a pas bougé")
+				for _, field in { SMALL, NEIGHBOUR, LARGE } do
+					local page = player.pages[field.id]
+					T.expect(page, field.id)
+					for index = 1, page.slots do
+						T.expectEqual(page.items[index].state, "alive", `{field.id}, {index}`)
+					end
+					dismiss(player)
+					local before = photo(page)
+					visit(sim, player, field)
+					T.expectEqual(player.page, page)
+					T.expectEqual(photo(page), before, field.id)
+				end
+				T.expectEqual(player.pages.large.number, 3, "au niveau de la sauvegarde")
+				T.expectEqual(player.pages.large.big, "gorille")
+			end
+		)
+
+		T.it("entrer sur une page à moitié préparée la finit sur-le-champ, bien rangée", function()
+			local sim, player = setup(13)
+			-- Quelques pas : la petite, puis la voisine, puis le début de la grande
+			while not (player.opening and player.opening.field == LARGE) do
+				sim:step(1 / 30)
+			end
+			local page = player.opening
+			visit(sim, player, LARGE)
+			T.expectEqual(player.page, page)
+			T.expectEqual(player.opening, nil)
+			for i = 1, page.slots do
+				local a = page.items[i]
+				for j = i + 1, page.slots do
+					local b = page.items[j]
+					T.expect((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2 >= (a.radius + b.radius) ^ 2, `{i} et {j}`)
+				end
+			end
+			run(sim, 1)
+			T.expect(player.isWorldOpen)
+		end)
+
+		T.it(
+			"quête « sur une même page » : changer de page remet le compte à zéro, sauf si elle est gagnée",
+			function()
+				local sim, player = setup(14)
+				local quests = player.quests
+				quests.quest = { id = "test", npc = "sket", goal = { on = "pop", count = 15, samePage = true } }
+				quests.isOpen, quests.count, quests.isReady = true, 7, false
+				visit(sim, player, SMALL)
+				T.expectEqual(quests.count, 0)
+				quests.count, quests.isReady = 15, true
+				visit(sim, player, FIRST)
+				T.expectEqual(quests.count, 15)
 			end
 		)
 
@@ -317,6 +485,25 @@ return function(T, Loader)
 			run(sim, 1)
 			T.expectEqual(player.welcome.step, 3)
 			T.expectEqual(player.home.items[Page.WELCOME_SLOT].kind, "skull")
+		end)
+
+		T.it("un nouveau joueur apparu hors de toute page : son premier dessin l'attend sur la première", function()
+			local sim = Sim.new(dice(10), WORLD)
+			local player = sim:addPlayer(1)
+			-- La future place, au sud
+			player.x, player.z = 0, 160
+			sim:arrive(1)
+			run(sim, 12)
+			T.expectEqual(player.page, player.home)
+			local skull = player.home.items[Page.WELCOME_SLOT]
+			T.expectEqual(skull.kind, "skull")
+			T.expectEqual(skull.state, "alive")
+			T.expectEqual(player.scribbles[1].mode, "point", "Blot le montre")
+			player.x, player.z = skull.x, skull.z + Balance.stroke.offset
+			sim:step(1 / 30)
+			sim:stroke(1, player.x, player.z, 0, -1)
+			T.expect(skull.painted > 0)
+			T.expectEqual(player.welcome, nil)
 		end)
 	end)
 

@@ -52,7 +52,8 @@ local FLY_SECONDS, FILL_SECONDS, SPIN_SECONDS = 1.25, 0.6, 1.1
 local SHIVER, SHIVER_EVERY = 0.7, 2.8
 local DRIP_EVERY, SEEN_FROM = 1.4, 130
 
-local SluiceView = {}
+-- `origin` : d'où part une goutte, le grand dessin de la dernière page tournée
+local SluiceView = { origin = Vector3.zero }
 local player = Players.LocalPlayer
 local kit
 local blocks, panels, cells, wheel, sign = {}, {}, {}, {}, nil
@@ -305,7 +306,7 @@ local function stepDrops(dt: number)
 		if not drop.isThrown and drop.left <= FLY_SECONDS then
 			drop.isThrown = true
 			local cell = cells[drop.index]
-			local from = Vector3.new(Layout.BIG.x, Layout.PAGE_Y + 5, Layout.BIG.z)
+			local from = SluiceView.origin + Vector3.new(0, 5, 0)
 			for tail = 0, 5 do
 				Effects.drop(from, function()
 					return toWorld(cell.at)

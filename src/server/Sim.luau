@@ -31,6 +31,8 @@ Sim.__index = Sim
 local ASK_SECONDS = 0.15
 -- Événement qui répond à une demande, quand il n'a pas le nom de l'action
 local ANSWERS = { gift = "boulette" }
+-- Pages ouvertes d'avance : tours de rangement par pas de simulation, pour tout le serveur (environ 1 ms sur la plus grande page)
+local OPENING_ROUNDS = 8
 
 -- Cette méthode permet de démarrer une partie vide lorsque le serveur se lance ; `fields` remplace les pages du jeu dans les tests.
 function Sim.new(random: () -> number, fields: { Fields.Field }?)
@@ -69,6 +71,9 @@ function Sim:addPlayer(id: number)
 		pages = { [home.field.id] = home },
 		page = home,
 		home = home,
+		-- Celle qui se prépare avant sa visite, pour qu'on la voie de loin (voir stepOpening), et vrai quand toutes sont ouvertes
+		opening = nil,
+		isWorldOpen = false,
 		savedPages = {},
 		scenery = Scenery.new(),
 		pagesTurned = 0,
@@ -139,18 +144,54 @@ function Sim:arrive(id: number)
 	end
 end
 
--- Cette méthode permet d'ouvrir une page à un joueur qui y entre pour la première fois, au niveau que dit sa sauvegarde.
-function Sim:openPage(player, field: Fields.Field)
+-- Cette méthode permet de préparer une page qu'un joueur n'a jamais visitée, au niveau que dit sa sauvegarde ; ses dessins ne sont pas posés.
+function Sim:newPage(player, field: Fields.Field)
 	local page = Page.open(self.random, field)
 	local saved = player.savedPages[field.id]
 	page.number = if saved then saved.turned + 1 else 1
 	if field.big then
-		-- Pas celui qu'il a déjà sous les yeux ailleurs
-		page.big = saved and saved.big or Page.pickBig(player.posters, player.page.big, self.random)
+		-- Pas un de ceux qu'il a déjà sous les yeux ailleurs, tant qu'il en reste d'autres
+		local seen = table.clone(player.posters)
+		for _, other in player.pages do
+			seen[other.big] = seen[other.big] or other.field.big ~= nil
+		end
+		page.big = saved and saved.big or Page.pickBig(seen, player.page.big, self.random)
 	end
+	return page
+end
+
+-- Cette méthode permet de poser les dessins d'une page neuve et de la donner à son joueur.
+function Sim:openPage(player, page)
 	page.wantedKinds, page.wantedCount = Quests.wanted(player.quests)
 	page:layout(self.now, player.x, player.z)
-	return page
+	player.pages[page.field.id] = page
+	player.opening = nil
+end
+
+-- Cette méthode permet d'ouvrir d'avance, un peu à chaque pas, les pages que les joueurs n'ont pas encore visitées : de loin, on y voit déjà
+-- les dessins qu'on y trouvera. Un seul joueur à la fois.
+function Sim:stepOpening()
+	for _, player in self.players do
+		if player.isWorldOpen then
+			continue
+		end
+		local page = player.opening
+		for _, field in if page then {} else self.fields do
+			if not player.pages[field.id] then
+				page = self:newPage(player, field)
+				player.opening = page
+				break
+			end
+		end
+		if not page then
+			player.isWorldOpen = true
+		elseif page:prepare(OPENING_ROUNDS) then
+			self:openPage(player, page)
+			page:finishDrawing(self.now)
+			page:pause(self.now)
+		end
+		return
+	end
 end
 
 -- Cette méthode permet de changer la page courante lorsque le joueur entre sur une autre : celle qu'il quitte se fige avec ses coups
@@ -169,10 +210,37 @@ function Sim:stepField(player)
 	if page then
 		page:resume(self.now, #player.scribbles)
 	else
-		page = self:openPage(player, field)
-		player.pages[field.id] = page
+		page = player.opening
+		if not page or page.field ~= field then
+			page = self:newPage(player, field)
+		end
+		self:openPage(player, page)
 	end
 	player.page, player.strikes, player.rains = page, page.strikes, page.rains
+	-- Le client change de page à cet événement : tout ce qui le suit parle de la nouvelle
+	self:emit({ type = "field", playerId = player.id })
+	for _, rain in page.rains do
+		local delay = math.max(rain.nextAt - self.now, 0)
+		local seconds = math.max(rain.untilAt - self.now - delay, 0) + Balance.rain.lead
+		self:emit({
+			type = "rain",
+			playerId = player.id,
+			x = rain.x,
+			z = rain.z,
+			seconds = seconds,
+			delay = delay,
+			isBack = true,
+		})
+	end
+end
+
+-- Cette méthode permet de laisser les pages quittées finir ce qui se redessine, vues de loin.
+function Sim:driftPages(player)
+	for _, page in player.pages do
+		if page ~= player.page and not page.isStill then
+			page:drift(self.now, #player.scribbles, player.x, player.z)
+		end
+	end
 end
 
 -- Cette méthode permet d'oublier un joueur, ses pages et sa troupe lorsqu'il quitte le serveur.
@@ -698,8 +766,10 @@ end
 -- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, boombox, gribouillis, coups, pluies, versement.
 function Sim:step(dt: number)
 	self.now += dt
+	self:stepOpening()
 	for _, player in self.players do
 		self:stepField(player)
+		self:driftPages(player)
 		local kinds, count = Quests.wanted(player.quests)
 		player.page:want(kinds, count, self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then

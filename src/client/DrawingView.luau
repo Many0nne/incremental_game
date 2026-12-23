@@ -1,25 +1,37 @@
--- Dessins du joueur sur la page : trait au crayon, taches de peinture qui s'étalent, halo de la peinture fraîche, tache
+-- Dessins du joueur sur toutes les pages (shared/Fields) : trait au crayon, taches de peinture qui s'étalent, halo de la peinture fraîche, tache
 -- laissée au sol. Les griffonnages, sur leur autocollant, vivent sur la toile du grand dessin. L'état vient du serveur (canal Drawings) ; ce module ne décide de rien.
+-- Page proche : une feuille par dessin. Page lointaine : les mêmes images, au même endroit, sur une seule toile ; elles passent de l'une à
+-- l'autre telles quelles, rien ne change donc à l'écran quand on arrive.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Balance = require(Shared:WaitForChild("Balance"))
 local Coverage = require(Shared:WaitForChild("Coverage"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
-local Layout = require(Shared:WaitForChild("Layout"))
+local Fields = require(Shared:WaitForChild("Fields"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 
-local DrawingView = { drawings = {}, zones = {}, folder = Instance.new("Folder") }
+local DrawingView = {
+	-- [clé] = dessin, toutes pages confondues : le numéro que donne le serveur ne vaut que sur sa page (voir `key`)
+	drawings = {},
+	-- [id de Fields] = ce qu'on affiche d'une page ; `here` : celle où est le joueur, ou la dernière quittée
+	pages = {},
+	here = nil :: any,
+	folder = Instance.new("Folder"),
+}
 
 DrawingView.folder.Name = "Drawings"
 DrawingView.folder.Parent = workspace
 
 local random = Random.new()
--- Les zones du grand dessin sont numérotées à la suite des petits dessins
-local SLOTS = Balance.page.small + Balance.page.medium
--- Puis viennent les griffonnages, sur les zones déjà peintes
-local FIRST_DOODLE = SLOTS + Drawings.BIG_ZONES + 1
+-- Écart entre les clés de deux pages : bien plus que de dessins sur l'une d'elles
+local KEYS = 1000
+-- Distance au bord d'une page (studs) où ses dessins prennent chacun leur feuille, puis où ils la rendent ; et combien en changent par image
+local NEAR, LEAVE, MOVED = 40, 60, 4
+-- Pixels par stud de la toile d'une page lointaine
+local FAR_DENSITY = 8
+-- Chaque feuille est un rien plus haute que la précédente, sinon deux images au même niveau scintilleraient : ce pas, et la hauteur de toutes
+local STEP, STACK = 0.006, 0.132
 -- La gomme : son état arrive avec les dessins, mais GumView l'affiche
 local GUM = Drawings.GUM
 local PINK = Color3.fromRGB(255, 94, 174)
@@ -33,10 +45,52 @@ local JOLT_SECONDS, JOLT_DEGREES = 0.5, 13
 local clock = 0
 -- Dessins dont l'image change en ce moment : les seuls recalculés à chaque image
 local active = {}
-local big
+-- Dessins qui doivent changer de toile, et feuilles qui ne servent plus
+local moving, spare = {}, {}
+
+-- Le numéro d'un dessin suit son rang sur la page : les petits et moyens, les zones du grand dessin, puis les griffonnages
+for order, field in Fields.LIST do
+	local slots = field.small + field.medium
+	DrawingView.pages[field.id] = {
+		field = field,
+		base = (order - 1) * KEYS,
+		slots = slots,
+		firstDoodle = slots + (if field.big then Drawings.BIG_ZONES else 0) + 1,
+		step = math.min(STEP, STACK / math.max(slots, 1)),
+		isNear = order == 1,
+		-- Sa feuille se tourne : elle reste en détail jusqu'à ce que ses dessins soient partis avec
+		isTurning = false,
+		big = nil :: any,
+		far = nil :: any,
+	}
+end
+DrawingView.here = DrawingView.pages[Fields.LIST[1].id]
 
 -- Trois taches se partagent un dessin : chacune apparaît à son tour, puis toutes grandissent jusqu'à le couvrir
 local BLOTS = 3
+
+-- Cette méthode permet de retrouver un dessin dans `drawings` d'après sa page et le numéro que lui donne le serveur.
+function DrawingView.key(id: string, index: number): number
+	return DrawingView.pages[id].base + index
+end
+
+-- Cette méthode permet de connaître la gomme de la page où est le joueur, et sa clé ; nil s'il n'y en a pas.
+function DrawingView.gum(): (any, number)
+	local key = DrawingView.here.base + GUM
+	return DrawingView.drawings[key], key
+end
+
+-- Cette méthode permet de savoir si un point est sur la page où est le joueur, à une marge près.
+function DrawingView.covers(x: number, z: number, margin: number): boolean
+	return Fields.covers(DrawingView.here.field, x, z, margin)
+end
+
+-- Cette méthode permet de situer le milieu du grand dessin d'une page ; celui de la page s'il n'y en a pas.
+function DrawingView.center(id: string): Vector3
+	local field = DrawingView.pages[id].field
+	local big = field.big or { x = 0, z = 0 }
+	return Vector3.new(field.x + big.x, field.y, field.z + big.z)
+end
 
 -- Cette méthode permet de connaître la couleur de l'encre d'un dessin lorsque ses gouttes partent dans les bocaux.
 function DrawingView.color(index: number): Color3
@@ -50,59 +104,85 @@ end
 
 -- Cette méthode permet de connaître le côté d'un dessin, en studs, lorsqu'on le pose, le trace ou le fait se lever.
 function DrawingView.sizeOf(drawing): number
-	return Drawings.CLASS_SIZE[if drawing.index >= FIRST_DOODLE then "doodle" else Drawings.KINDS[drawing.kind].class]
+	return Drawings.CLASS_SIZE[if drawing.isDoodle then "doodle" else Drawings.KINDS[drawing.kind].class]
 end
 
 -- Cette méthode permet de connaître le centre d'un dessin au sol lorsqu'un effet doit partir de là.
 function DrawingView.position(index: number): Vector3
 	local drawing = DrawingView.drawings[index]
-	return Vector3.new(drawing.x, Layout.PAGE_Y, drawing.z)
+	return Vector3.new(drawing.x, drawing.page.field.y, drawing.z)
 end
 
 -- Cette méthode permet de connaître le point d'un dessin, ou d'une zone, où sa peinture se voit : là où un coup arrive.
 function DrawingView.heart(index: number): Vector3
 	local drawing = DrawingView.drawings[index]
-	if index == GUM then
+	if drawing.isGum then
 		return DrawingView.position(index) + Vector3.new(0, (drawing.tall or 0) * 0.4, 0)
 	elseif drawing.zone then
 		local touch = Drawings.BIG_ART[drawing.kind].zones[drawing.zone].touch[1]
-		return Vector3.new(Layout.BIG.x + touch.x, Layout.PAGE_Y, Layout.BIG.z + touch.z)
+		return DrawingView.center(drawing.page.field.id) + Vector3.new(touch.x, 0, touch.z)
 	end
 	return DrawingView.position(index)
 end
 
--- Cette méthode permet de fabriquer la feuille d'un petit dessin lorsque sa place apparaît : tache, halo, trait, peinture.
-local function newSheet(index: number)
-	-- Chaque feuille est un rien plus haute que la précédente : deux images au même niveau scintilleraient
-	local part = Paper.part(`Drawing{index}`, Vector3.new(1, 0.05, 1))
-	local canvas = Paper.canvas(part, Enum.NormalId.Top, 16, 16)
-	local sheet = {
-		part = part,
-		y = Layout.PAGE_Y + 0.04 + index * 0.006,
-		stain = Paper.disc(canvas, "Stain", ModelKit.GOLD, 1),
-		glow = Paper.disc(canvas, "Glow", ModelKit.GOLD, 2),
-		line = Paper.image(canvas, "", 3),
+-- Cette méthode permet de fabriquer un petit dessin lorsque sa place apparaît : son cadre et son trait. Le reste attend `complete` : une page
+-- qu'on ne voit que de loin n'en a pas besoin.
+local function newSheet(page, slot: number)
+	local root = Instance.new("Frame")
+	root.Name = "Art"
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.BackgroundTransparency = 1
+	local sheet: any = {
+		root = root,
+		slot = slot,
+		-- Sa feuille, seulement de près
+		part = nil,
+		y = page.field.y + 0.04 + slot * page.step,
+		line = Paper.image(root, "", 3),
 		blots = {},
 	}
 	sheet.pen = Paper.gradient(sheet.line, "wipe")
-	for at = 1, BLOTS do
-		local fill = Paper.image(canvas, "", 3 + at)
-		sheet.blots[at] = { fill = fill, gradient = Paper.gradient(fill, "blot") }
-	end
-	part.Parent = DrawingView.folder
 	return sheet
 end
 
--- Cette méthode permet de fabriquer la grande feuille des grands dessins : un trait, et une image par zone, que `dressBig`
+-- Cette méthode permet d'ajouter à un petit dessin sa tache, son halo et sa peinture, la première fois qu'il en a besoin.
+local function complete(drawing)
+	local sheet = drawing.sheet
+	if sheet.frame or sheet.stain then
+		return
+	end
+	sheet.stain = Paper.disc(sheet.root, "Stain", DrawingView.color(drawing.index), 1)
+	sheet.glow = Paper.disc(sheet.root, "Glow", ModelKit.GOLD, 2)
+	for at = 1, BLOTS do
+		local fill = Paper.image(sheet.root, Drawings.KINDS[drawing.kind].fill, 3 + at)
+		fill.Visible = false
+		sheet.blots[at] = { fill = fill, gradient = Paper.gradient(fill, "blot") }
+	end
+end
+
+-- Cette méthode permet d'ouvrir la toile unique où une page montre tous ses dessins de loin.
+local function farCanvas(page): SurfaceGui
+	if not page.far then
+		local field = page.field
+		local width, depth = field.halfX * 2, field.halfZ * 2
+		local part = Paper.part("FarDrawings", Vector3.new(depth, 0.05, width))
+		part.CFrame = Paper.flat(field.x, field.y + 0.04, field.z, 0)
+		page.far = Paper.canvas(part, Enum.NormalId.Top, width, depth)
+		page.far.CanvasSize = Vector2.new(width, depth) * FAR_DENSITY
+		part.Parent = DrawingView.folder
+	end
+	return page.far
+end
+
+-- Cette méthode permet de fabriquer la grande feuille des grands dessins d'une page : un trait, et une image par zone, que `dressBig`
 -- remplit.
-local function newBig()
-	local size = Drawings.BIG_SIZE
+local function newBig(page)
+	local size, center = Drawings.BIG_SIZE, DrawingView.center(page.field.id)
 	local part = Paper.part("BigDrawing", Vector3.new(size.z, 0.05, size.x))
-	part.CFrame = Paper.flat(Layout.BIG.x, Layout.PAGE_Y + 0.03, Layout.BIG.z, 0)
+	part.CFrame = Paper.flat(center.X, center.Y + 0.03, center.Z, 0)
 	local canvas = Paper.canvas(part, Enum.NormalId.Top, size.x, size.z)
 	canvas.CanvasSize = Vector2.new(size.x, size.z) * BIG_DENSITY
-	local sheet =
-		{ part = part, canvas = canvas, y = Layout.PAGE_Y + 0.03, line = Paper.image(canvas, "", 2), zones = {} }
+	local sheet: any = { part = part, canvas = canvas, center = center, line = Paper.image(canvas, "", 2), zones = {} }
 	for zone = 1, Drawings.BIG_ZONES do
 		local glow = Paper.disc(canvas, "Glow", ModelKit.GOLD, 1)
 		local fill = Paper.image(canvas, "", 3)
@@ -130,9 +210,9 @@ end
 -- Cette méthode permet de fabriquer la vignette d'un griffonnage lorsque sa place apparaît : un autocollant rond, plus blanc que
 -- la page pour ne pas ressembler à un trou, son trait et sa peinture. Sur la toile du grand dessin, et non sur sa propre
 -- pièce : deux images transparentes superposées se trient selon leur distance à la caméra, et le grand dessin la couvrirait.
-local function newDoodle(index: number)
+local function newDoodle(page, slot: number)
 	local frame = Instance.new("Frame")
-	frame.Name = `Doodle{index}`
+	frame.Name = `Doodle{slot}`
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.BackgroundTransparency = 1
 	frame.ZIndex = 4
@@ -161,7 +241,7 @@ local function newDoodle(index: number)
 		local fill = Paper.image(art, "", 1 + at)
 		sheet.blots[at] = { fill = fill, gradient = Paper.gradient(fill, "blot") }
 	end
-	frame.Parent = big.canvas
+	frame.Parent = page.big.canvas
 	return sheet
 end
 
@@ -194,21 +274,56 @@ end
 -- taille normale.
 local function place(drawing, scale: number)
 	local sheet, size = drawing.sheet, DrawingView.sizeOf(drawing) * scale
-	if sheet.frame then
-		local bigSize = Drawings.BIG_SIZE
-		sheet.frame.Visible = scale > 0
-		sheet.frame.Size = UDim2.fromOffset(size * BIG_DENSITY, size * BIG_DENSITY)
-		sheet.frame.Position =
-			UDim2.fromScale(0.5 + (drawing.x - Layout.BIG.x) / bigSize.x, 0.5 + (drawing.z - Layout.BIG.z) / bigSize.z)
-		sheet.frame.Rotation = -drawing.angle - (drawing.tilt or 0)
-	else
+	if sheet.part then
 		sheet.part.Size = Vector3.new(size, 0.05, size)
 		sheet.part.CFrame = Paper.flat(drawing.x, sheet.y, drawing.z, drawing.angle + (drawing.tilt or 0))
+		return
+	end
+	-- À plat sur une toile plus grande que lui : celle du grand dessin, ou celle de toute la page vue de loin
+	local field, frame = drawing.page.field, sheet.frame or sheet.root
+	local x, z, wide, deep, density = field.x, field.z, field.halfX * 2, field.halfZ * 2, FAR_DENSITY
+	if sheet.frame then
+		local center = drawing.page.big.center
+		x, z, wide, deep, density = center.X, center.Z, Drawings.BIG_SIZE.x, Drawings.BIG_SIZE.z, BIG_DENSITY
+		frame.Visible = scale > 0
+	end
+	frame.Size = UDim2.fromOffset(size * density, size * density)
+	frame.Position = UDim2.fromScale(0.5 + (drawing.x - x) / wide, 0.5 + (drawing.z - z) / deep)
+	frame.Rotation = -drawing.angle - (drawing.tilt or 0)
+end
+
+-- Cette méthode permet de donner sa propre feuille à un petit dessin dont la page est proche (`isNear`), ou de le remettre sur la toile
+-- commune ; ses images, elles, ne changent pas.
+local function mount(drawing, isNear: boolean)
+	local sheet = drawing.sheet
+	drawing.isMounted = true
+	if isNear then
+		complete(drawing)
+		local held = table.remove(spare)
+		if not held then
+			local part = Paper.part("Drawing", Vector3.new(1, 0.05, 1))
+			held = { part = part, canvas = Paper.canvas(part, Enum.NormalId.Top, 16, 16) }
+		end
+		held.part.Name = `Drawing{sheet.slot}`
+		sheet.part, sheet.canvas = held.part, held.canvas
+		sheet.root.Position, sheet.root.Size, sheet.root.Rotation = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), 0
+		place(drawing, 1)
+		sheet.root.Parent = held.canvas
+		held.part.Parent = DrawingView.folder
+		return
+	end
+	local part, canvas = sheet.part, sheet.canvas
+	sheet.part, sheet.canvas = nil, nil
+	place(drawing, 1)
+	sheet.root.Parent = farCanvas(drawing.page)
+	if part then
+		part.Parent = nil
+		table.insert(spare, { part = part, canvas = canvas })
 	end
 end
 
 -- Cette méthode permet de mettre un autre grand dessin sur sa feuille lorsqu'une page arrive.
-local function dressBig(id: string)
+local function dressBig(big, id: string)
 	local art, size = Drawings.BIG_ART[id], Drawings.BIG_SIZE
 	big.id = id
 	Paper.setImage(big.line, art.line)
@@ -224,8 +339,9 @@ local function dressBig(id: string)
 	end
 end
 
--- Cette méthode permet de connaître le nom du grand dessin de la page lorsque la consigne en parle ; nil avant la première.
+-- Cette méthode permet de connaître le nom du grand dessin de la page où est le joueur lorsque la consigne en parle ; nil s'il n'y en a pas.
 function DrawingView.bigName(): string?
+	local big = DrawingView.here.big
 	return big and big.id and Drawings.BIG_ART[big.id].name
 end
 
@@ -243,7 +359,7 @@ end
 -- Cette méthode permet d'étaler la peinture d'un dessin, petit ou zone du grand, jusqu'à la part `share` de sa surface.
 local function spread(drawing, share: number)
 	if drawing.zone then
-		grow(drawing, big.zones[drawing.zone], 1, share)
+		grow(drawing, drawing.page.big.zones[drawing.zone], 1, share)
 	else
 		for at, blot in drawing.sheet.blots do
 			grow(drawing, blot, at, share)
@@ -262,7 +378,7 @@ local function aimBlots(drawing, from: Vector3?)
 	if drawing.zone then
 		local spot, size = Drawings.BIG_ART[drawing.kind].zones[drawing.zone], Drawings.BIG_SIZE
 		name = spot.image
-		blots = { big.zones[drawing.zone] }
+		blots = { drawing.page.big.zones[drawing.zone] }
 		aimed = {
 			Coverage.aimZone(
 				{ x = spot.x / size.x, y = spot.z / size.z },
@@ -272,6 +388,7 @@ local function aimBlots(drawing, from: Vector3?)
 			),
 		}
 	else
+		complete(drawing)
 		name = Drawings.KINDS[drawing.kind].fill
 		blots = drawing.sheet.blots
 		aimed = Coverage.aim(angle, function()
@@ -297,34 +414,49 @@ local function dress(drawing)
 	end
 end
 
--- Cette méthode permet de noter l'état de la gomme pour GumView ; `told` change à chaque nouvelle, même identique.
-local function noteGum(data)
-	local gum = DrawingView.drawings[GUM] or { index = GUM, told = 0 }
+-- Cette méthode permet de noter l'état de la gomme d'une page pour GumView ; `told` change à chaque nouvelle, même identique.
+local function noteGum(page, data)
+	local key = page.base + GUM
+	local gum = DrawingView.drawings[key] or { index = key, page = page, isGum = true, told = 0 }
 	gum.state, gum.kind, gum.x, gum.z = data[2], data[3], data[4], data[5]
 	gum.level, gum.fresh, gum.seconds, gum.belly = data[8] / data[7], data[9], data[10], data[11]
 	gum.told += 1
-	DrawingView.drawings[GUM] = gum
+	DrawingView.drawings[key] = gum
 end
 
--- Cette méthode permet d'appliquer les dessins reçus du serveur (voir Page:describe) ; `from` : position du joueur.
-function DrawingView.apply(list, from: Vector3?)
-	big = big or newBig()
+-- Cette méthode permet de savoir si un dessin doit se tracer sous les yeux du joueur : le crayon y est, ou il a changé pendant que le joueur
+-- était ailleurs.
+local function isRedrawn(drawing, previous: string?, oldKind: string?): boolean
+	return drawing.state == "draw"
+		or previous == nil and drawing.state ~= "gone"
+		or drawing.state == "alive" and (previous == "rest" or previous == "gone" or oldKind ~= drawing.kind)
+end
+
+-- Cette méthode permet d'appliquer les dessins de la page `id` reçus du serveur (voir Page:describe) ; `from` : position du joueur.
+function DrawingView.apply(list, id: string, from: Vector3?)
+	local page = DrawingView.pages[id]
+	if page.field.big and not page.big then
+		page.big = newBig(page)
+	end
+	local big = page.big
 	for _, data in list do
-		local index = data[1]
-		if index == GUM then
-			noteGum(data)
+		local slot = data[1]
+		if slot == GUM then
+			noteGum(page, data)
 			continue
 		end
+		local index = page.base + slot
 		local drawing = DrawingView.drawings[index]
 		if not drawing then
-			drawing = { index = index, shown = 0, level = 0, drawnAt = -10, bumpAt = -10 }
+			drawing = { index = index, page = page, shown = 0, level = 0, drawnAt = -10, bumpAt = -10 }
 			DrawingView.drawings[index] = drawing
-			if index <= SLOTS then
-				drawing.sheet = newSheet(index)
-			elseif index >= FIRST_DOODLE then
-				drawing.sheet = newDoodle(index)
+			if slot <= page.slots then
+				drawing.sheet = newSheet(page, slot)
+			elseif slot >= page.firstDoodle then
+				drawing.isDoodle = true
+				drawing.sheet = newDoodle(page, slot)
 			else
-				drawing.zone = index - SLOTS
+				drawing.zone = slot - page.slots
 			end
 		end
 		local previous, oldKind = drawing.state, drawing.kind
@@ -335,7 +467,7 @@ function DrawingView.apply(list, from: Vector3?)
 
 		if drawing.zone then
 			if big.id ~= drawing.kind then
-				dressBig(drawing.kind)
+				dressBig(big, drawing.kind)
 			end
 			-- Page neuve, ou zone entièrement effacée par la gomme ; à moitié effacée, sa peinture recule sans repartir de zéro
 			if drawing.level == 0 and oldLevel > 0 or oldKind ~= drawing.kind then
@@ -343,12 +475,15 @@ function DrawingView.apply(list, from: Vector3?)
 				drawing.plan = nil
 			end
 			big.line.Visible = true
-		elseif drawing.state == "draw" or (previous == nil and drawing.state ~= "gone") then
+		elseif isRedrawn(drawing, previous, oldKind) then
+			if not drawing.isMounted and not drawing.isDoodle then
+				mount(drawing, page.isNear)
+			end
 			dress(drawing)
 			drawing.shown = 0
 			drawing.plan = nil
 			drawing.drawnAt = clock
-			if drawing.state ~= "draw" then
+			if previous == nil and drawing.state ~= "draw" then
 				drawing.seconds = 0.01
 			end
 			spread(drawing, 0)
@@ -376,14 +511,17 @@ end
 -- sur la toile du grand dessin, en pixels. Rien s'il a quitté la page.
 function DrawingView.host(index: number): (Instance?, UDim2, number?, number?)
 	local drawing, middle = DrawingView.drawings[index], UDim2.fromScale(0.5, 0.5)
-	if not drawing or drawing.state == "gone" or index == GUM then
+	if not drawing or drawing.state == "gone" or drawing.isGum then
 		return nil, middle, nil, nil
 	elseif drawing.zone then
 		local touch, size = Drawings.BIG_ART[drawing.kind].zones[drawing.zone].touch[1], Drawings.BIG_SIZE
 		local side = touch.radius * 2.4
-		return big.canvas, UDim2.fromScale(0.5 + touch.x / size.x, 0.5 + touch.z / size.z), side, side * BIG_DENSITY
+		return drawing.page.big.canvas,
+			UDim2.fromScale(0.5 + touch.x / size.x, 0.5 + touch.z / size.z),
+			side,
+			side * BIG_DENSITY
 	end
-	return drawing.sheet.frame or drawing.sheet.line.Parent, middle, DrawingView.sizeOf(drawing), nil
+	return drawing.sheet.frame or drawing.sheet.root, middle, DrawingView.sizeOf(drawing), nil
 end
 
 -- Cette méthode permet de faire sursauter un petit dessin sur sa feuille lorsqu'un coup le secoue.
@@ -399,12 +537,13 @@ end
 function DrawingView.splash(index: number, color: Color3)
 	local drawing = DrawingView.drawings[index]
 	-- La gomme encaisse à sa façon (GumView)
-	if not drawing or drawing.state == "gone" or index == GUM then
+	if not drawing or drawing.state == "gone" or drawing.isGum then
 		return
 	end
+	local big = drawing.page.big
 	local host = if drawing.zone then big.zones[drawing.zone] else drawing.sheet
 	if not host.splash then
-		host.splash = newSplash(if drawing.zone then big.canvas elseif host.frame then host.frame else host.line.Parent)
+		host.splash = newSplash(if drawing.zone then big.canvas else host.frame or host.root)
 	end
 	if drawing.zone then
 		local touch, size = Drawings.BIG_ART[drawing.kind].zones[drawing.zone].touch[1], Drawings.BIG_SIZE
@@ -441,24 +580,29 @@ local function stepSplash(drawing, splash): boolean
 	return true
 end
 
+-- Cette méthode permet de savoir si la peinture fraîche d'un dessin brille : sur une page quittée, le temps s'est arrêté, rien ne presse.
+local function isShining(drawing): boolean
+	return drawing.fresh == true and drawing.page == DrawingView.here
+end
+
 -- Cette méthode permet d'animer une zone du grand dessin ; renvoie vrai tant qu'elle bouge.
 local function stepZone(drawing, dt: number): boolean
-	local zone = big.zones[drawing.zone]
+	local zone, isFresh = drawing.page.big.zones[drawing.zone], isShining(drawing)
 	local goal = Coverage.visible(drawing.level)
 	drawing.shown += (goal - drawing.shown) * math.min(dt * 9, 1)
 	if math.abs(goal - drawing.shown) < 0.004 then
 		drawing.shown = goal
 	end
 	spread(drawing, drawing.shown)
-	zone.glow.Visible = drawing.fresh
-	if drawing.fresh then
+	zone.glow.Visible = isFresh
+	if isFresh then
 		zone.glow.BackgroundTransparency = 0.25 + 0.25 * math.sin(clock * 8 + drawing.index)
 	end
 	local isHit = stepSplash(drawing, zone.splash)
 	local jolt = if isHit then math.max(1 - (clock - drawing.splashAt) / 0.3, 0) else 0
 	local scale = 1 + 0.16 * jolt * math.cos((1 - jolt) * 9)
 	zone.fill.Size = UDim2.fromScale(scale, scale)
-	return isHit or drawing.fresh or drawing.shown ~= goal
+	return isHit or isFresh or drawing.shown ~= goal
 end
 
 -- Cette méthode permet de montrer la tache que laisse un dessin fini ; un griffonnage n'en laisse pas : il change de place.
@@ -546,17 +690,74 @@ local function stepDrawing(drawing, dt: number): boolean
 		end
 		drawing.bumpAt = -10
 	end
-	sheet.glow.Visible = drawing.fresh
-	if drawing.fresh then
+	local isFresh = isShining(drawing)
+	if sheet.glow then
+		sheet.glow.Visible = isFresh
+	end
+	if isFresh then
 		sheet.glow.BackgroundTransparency = 0.2 + 0.25 * math.sin(clock * 8 + drawing.index)
 		busy = true
 	end
 	return stepSplash(drawing, sheet.splash) or busy
 end
 
--- Cette méthode permet d'animer les dessins qui bougent à chaque image.
-function DrawingView.step(dt: number)
+-- Cette méthode permet de réveiller les dessins d'une page, dont l'éclat dépend de la présence du joueur.
+local function wake(page)
+	for index, drawing in DrawingView.drawings do
+		if drawing.page == page and not drawing.isGum then
+			active[index] = true
+		end
+	end
+end
+
+-- Cette méthode permet de suivre le joueur d'une page à l'autre lorsque le serveur annonce qu'il en a changé.
+function DrawingView.enter(id: string)
+	local left, page = DrawingView.here, DrawingView.pages[id]
+	if left ~= page then
+		DrawingView.here = page
+		wake(left)
+		wake(page)
+	end
+end
+
+-- Cette méthode permet de décider quelles pages se montrent en détail lorsque le joueur est en `from`.
+local function watch(from: Vector3)
+	for _, page in DrawingView.pages do
+		local gap = Fields.distance(page.field, from.X, from.Z)
+		local isNear = page.isTurning or gap <= (if page.isNear then LEAVE else NEAR)
+		if isNear ~= page.isNear then
+			page.isNear = isNear
+			for _, drawing in DrawingView.drawings do
+				if drawing.page == page and drawing.sheet and drawing.sheet.root then
+					moving[drawing] = true
+				end
+			end
+		end
+	end
+end
+
+-- Cette méthode permet de changer de toile les dessins qui l'attendent, quelques-uns par image : tous à la fois, l'image sauterait.
+local function shift()
+	local left = MOVED
+	for drawing in moving do
+		moving[drawing] = nil
+		if (drawing.sheet.part ~= nil) ~= drawing.page.isNear then
+			mount(drawing, drawing.page.isNear)
+			left -= 1
+			if left == 0 then
+				return
+			end
+		end
+	end
+end
+
+-- Cette méthode permet d'animer les dessins qui bougent à chaque image ; `from` : position du joueur.
+function DrawingView.step(dt: number, from: Vector3?)
 	clock += dt
+	if from then
+		watch(from)
+	end
+	shift()
 	for index in active do
 		local drawing = DrawingView.drawings[index]
 		local busy = if drawing.zone then stepZone(drawing, dt) else stepDrawing(drawing, dt)
@@ -566,8 +767,11 @@ function DrawingView.step(dt: number)
 	end
 end
 
--- Cette méthode permet de retirer le grand dessin du sol lorsqu'il se lève pour de bon.
-function DrawingView.hideBig()
+-- Cette méthode permet de retirer du sol le grand dessin d'une page lorsqu'il se lève pour de bon : elle va se tourner.
+function DrawingView.hideBig(id: string)
+	local page = DrawingView.pages[id]
+	local big = page.big
+	page.isTurning = true
 	if big then
 		big.line.Visible = false
 		for _, zone in big.zones do
@@ -578,7 +782,7 @@ function DrawingView.hideBig()
 			end
 		end
 		for index, drawing in DrawingView.drawings do
-			if drawing.zone then
+			if drawing.zone and drawing.page == page then
 				drawing.shown, drawing.level = 0, 0
 				active[index] = nil
 			end
@@ -586,21 +790,23 @@ function DrawingView.hideBig()
 	end
 end
 
--- Cette méthode permet de lister les feuilles encore visibles lorsque la page qui tourne doit les emporter.
-function DrawingView.visibleSheets(): { BasePart }
-	local list = {}
+-- Cette méthode permet de lister les feuilles encore visibles d'une page lorsque, en se tournant, elle doit les emporter.
+function DrawingView.visibleSheets(id: string): { BasePart }
+	local list, page = {}, DrawingView.pages[id]
 	for _, drawing in DrawingView.drawings do
-		if drawing.sheet and drawing.sheet.part and drawing.sheet.line.Visible then
+		if drawing.page == page and drawing.sheet and drawing.sheet.part and drawing.sheet.line.Visible then
 			table.insert(list, drawing.sheet.part)
 		end
 	end
 	return list
 end
 
--- Cette méthode permet de vider la page lorsque la feuille est partie avec ses dessins.
-function DrawingView.clear()
+-- Cette méthode permet de vider une page lorsque la feuille est partie avec ses dessins.
+function DrawingView.clear(id: string)
+	local page = DrawingView.pages[id]
+	page.isTurning = false
 	for _, drawing in DrawingView.drawings do
-		if drawing.sheet and drawing.state == "gone" then
+		if drawing.page == page and drawing.sheet and drawing.state == "gone" then
 			drawing.sheet.line.Visible = false
 			stainWith(drawing.sheet, false, 1)
 			drawing.shown = 0
@@ -610,11 +816,12 @@ function DrawingView.clear()
 	end
 end
 
--- Cette méthode permet de savoir ce que le grand crayon trace en ce moment : renvoie le dessin et l'avancement (0 à 1).
+-- Cette méthode permet de savoir ce que le grand crayon trace en ce moment sur la page du joueur : renvoie le dessin et l'avancement (0 à 1).
 function DrawingView.drawingNow()
 	local latest, progress = nil, 0
 	for _, drawing in DrawingView.drawings do
-		if drawing.state == "draw" and (not latest or drawing.drawnAt > latest.drawnAt) then
+		local isHere = drawing.state == "draw" and drawing.page == DrawingView.here
+		if isHere and (not latest or drawing.drawnAt > latest.drawnAt) then
 			latest = drawing
 			progress = math.clamp((clock - drawing.drawnAt) / math.max(drawing.seconds, 0.01), 0, 1)
 		end

@@ -20,6 +20,7 @@ local GRAB = {
 -- Cette méthode permet de choisir la consigne et la destination du chemin de points lorsque l'état du joueur change.
 -- Destination : "skull" (premier dessin), puis, une fois chacune dans la vie du joueur, "pour" (cuve) et le présentoir du premier achat
 -- ("pot", "brush", "notch", "scribble") ; nil le reste du temps.
+-- `bigless` : la page où il est n'a pas de grand dessin, rien à y finir.
 -- `device` : "mouse", "pad" ou "touch" ; `isLearning` : son premier dessin n'est pas encore fini ; `wantsBrush` : il vient d'essayer de peindre
 -- sans son pinceau ; `lesson` : ce qui reste à montrer (server/Guide).
 -- `crew` : { name, isOwned }, le gribouillis dont la couleur manque à la quête, `missed` : un dessin demandé vient de finir sans compter.
@@ -27,8 +28,11 @@ function Objective.pick(state): (string, string?)
 	if state.wantsBrush then
 		return GRAB[state.device], nil
 	end
-	-- Accueil : le geste tout de suite, une flèche si le joueur ne peint toujours pas
-	if state.isLearning then
+	-- Accueil : le geste tout de suite, une flèche si le joueur ne peint toujours pas. Arrivé hors d'une page, il n'a rien à peindre : la
+	-- flèche d'abord
+	if state.isLearning and state.isNew and not state.onPage then
+		return "Follow the arrow!", "skull"
+	elseif state.isLearning then
 		return HOLD[state.device], if state.isNew and state.help >= 1 then "skull" else nil
 	end
 	-- La page qui tourne et l'encre qui coule se voient : rien à lire, rien à faire
@@ -64,7 +68,7 @@ function Objective.pick(state): (string, string?)
 		return "Keep moving! Blot finishes for x2", nil
 	end
 	-- Dès qu'il s'y est mis, il a compris où va la page
-	if state.pages < 1 and state.zones < 2 then
+	if state.pages < 1 and state.zones < 2 and not state.bigless then
 		return `Finish {state.big or "the big drawing"}!`, nil
 	end
 	return "", nil

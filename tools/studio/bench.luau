@@ -129,14 +129,14 @@ bench.OnInvoke = function(order: any): string
 		table.clear(player.rains)
 		player.beatStacks, player.welcome = 0, nil
 		player.page:layout(sim.now, player.x, player.z)
-		for index = 1, 22 do
+		for index = 1, player.page.slots do
 			local item = player.page.items[index]
 			item.kind = if item.kind == "spray" then "banana" elseif item.kind == "boombox" then "cat" else item.kind
 		end
 	end
 	-- Dessins ordinaires devant le joueur, du plus proche au plus lointain, assez loin pour que son pinceau ne les finisse pas
 	local ahead = {}
-	for index = 1, 22 do
+	for index = 1, player.page.slots do
 		local item = player.page.items[index]
 		local distance = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2)
 		if item.state == "alive" and item.z < player.z - 6 and distance > item.radius + 7 and distance < 46 then

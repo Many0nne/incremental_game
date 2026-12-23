@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -32,7 +33,8 @@ local DROP_SIZE = 4.5
 local PerkView = {}
 local player = Players.LocalPlayer
 local clock, nextBeat, nextCall = 0, 0, 0
-local sound: { part: BasePart, waves: { any } }
+-- Une zone sonore par page que le mur d'enceintes atteint : { part, waves, first }
+local sounds = {}
 local slices, flying, landings = {}, {}, {}
 local folder = Instance.new("Folder")
 folder.Name = "Perks"
@@ -57,15 +59,22 @@ local function newCircle(canvas: SurfaceGui, center: Vector2, zIndex: number)
 	return { frame = circle, edge = edge }
 end
 
--- Cette méthode permet de poser sur la page la zone où la troupe peint plus vite, et les ondes qui la parcourent.
-local function buildSound()
-	local radius, page = settings.speakers.radius, Layout.PAGE
-	local west, east = math.max(SPEAKERS.x - radius, -page.halfX), page.halfX
-	local north, south = math.max(SPEAKERS.z - radius, -page.halfZ), math.min(SPEAKERS.z + radius, page.halfZ)
+-- Cette méthode permet de poser sur une page la zone où la troupe peint plus vite, et les ondes qui la parcourent ; rien si le son n'y
+-- arrive pas.
+local function buildSound(field: Fields.Field)
+	local radius = settings.speakers.radius
+	local first = Fields.distance(field, SPEAKERS.x, SPEAKERS.z)
+	if first >= radius then
+		return
+	end
+	local west = math.max(SPEAKERS.x - radius, field.x - field.halfX)
+	local east = math.min(SPEAKERS.x + radius, field.x + field.halfX)
+	local north = math.max(SPEAKERS.z - radius, field.z - field.halfZ)
+	local south = math.min(SPEAKERS.z + radius, field.z + field.halfZ)
 	local width, depth = east - west, south - north
 	local part = Paper.part("Sound", Vector3.new(depth, 0.05, width))
 	-- Sous tous les dessins, qui restent plus vifs qu'elle
-	part.CFrame = Paper.flat((west + east) / 2, Layout.PAGE_Y + 0.005, (north + south) / 2, 0)
+	part.CFrame = Paper.flat((west + east) / 2, field.y + 0.005, (north + south) / 2, 0)
 	local canvas = Paper.canvas(part, Enum.NormalId.Top, width, depth)
 	canvas.CanvasSize = Vector2.new(width, depth) * WAVE_DENSITY
 	canvas.ClipsDescendants = true
@@ -78,7 +87,8 @@ local function buildSound()
 	for index = 1, WAVES do
 		waves[index] = newCircle(canvas, center, 2)
 	end
-	sound = { part = part, waves = waves }
+	-- Elles entrent sur la page par son bord le plus proche : rien à dessiner avant
+	table.insert(sounds, { part = part, waves = waves, first = first })
 end
 
 -- Cette méthode permet de fabriquer une part de pizza qui se voit des deux côtés.
@@ -97,7 +107,9 @@ end
 
 -- Cette méthode permet de tout préparer, caché, lorsque le client démarre.
 function PerkView.start()
-	buildSound()
+	for _, field in Fields.LIST do
+		buildSound(field)
+	end
 	local art = PlaceModel.ART.truck
 	local frame = PlaceModel.frame(art.fill, art.width)
 	local base = CFrame.new(TRUCK.x, Layout.GROUND_Y, TRUCK.z) * CFrame.Angles(0, math.rad(TRUCK.turn), 0)
@@ -158,22 +170,25 @@ function PerkView.spit(goal: Vector3, delay: number)
 	table.insert(landings, { at = goal, left = delay })
 end
 
--- Cette méthode permet de faire courir les ondes sur la page et battre le mur d'enceintes.
+-- Cette méthode permet de faire courir les ondes sur les pages et battre le mur d'enceintes.
 local function stepSound(from: Vector3?)
 	local isOn = SceneryView.isColored(Layout.SCENERY_INDEX.speakers)
-	if (sound.part.Parent ~= nil) ~= isOn then
-		sound.part.Parent = if isOn then folder else nil
+	for _, sound in sounds do
+		if (sound.part.Parent ~= nil) ~= isOn then
+			sound.part.Parent = if isOn then folder else nil
+		end
 	end
 	if not isOn then
 		return
 	end
 	local radius = settings.speakers.radius
-	-- Elles entrent sur la page par son bord est : rien à dessiner avant
-	local first = SPEAKERS.x - Layout.PAGE.halfX
-	for index, wave in sound.waves do
-		local reach = first + (clock * WAVE_SPEED + (index - 1) * (radius - first) / WAVES) % (radius - first)
-		wave.frame.Size = UDim2.fromOffset(reach * 2 * WAVE_DENSITY, reach * 2 * WAVE_DENSITY)
-		wave.edge.Transparency = 0.25 + 0.6 * (reach - first) / (radius - first)
+	for _, sound in sounds do
+		local first = sound.first
+		for index, wave in sound.waves do
+			local reach = first + (clock * WAVE_SPEED + (index - 1) * (radius - first) / WAVES) % (radius - first)
+			wave.frame.Size = UDim2.fromOffset(reach * 2 * WAVE_DENSITY, reach * 2 * WAVE_DENSITY)
+			wave.edge.Transparency = 0.25 + 0.6 * (reach - first) / (radius - first)
+		end
 	end
 	if clock >= nextBeat and from and (from.X - SPEAKERS.x) ^ 2 + (from.Z - SPEAKERS.z) ^ 2 < FAR ^ 2 then
 		nextBeat = clock + BEAT

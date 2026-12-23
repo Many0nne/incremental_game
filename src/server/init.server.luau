@@ -150,6 +150,7 @@ Remotes.Ready.OnServerEvent:Connect(function(player)
 	local state = sim.players[player.UserId]
 	if state then
 		Remotes.Drawings:FireClient(player, state.page:describeAll(), state.page.field.id)
+		Remotes.Events:FireClient(player, { { type = "field", playerId = player.UserId, field = state.page.field.id } })
 		Remotes.Scenery:FireClient(player, Scenery.drain(state.scenery, true))
 	end
 end)
@@ -193,9 +194,11 @@ local function flush()
 		if state then
 			publish(player, state)
 			if ready[player] then
-				local drawings = state.page:drainChanges()
-				if #drawings > 0 then
-					Remotes.Drawings:FireClient(player, drawings, state.page.field.id)
+				-- Les autres pages aussi : on les voit de loin
+				for id, page in state.pages do
+					if next(page.changed) ~= nil then
+						Remotes.Drawings:FireClient(player, page:drainChanges(), id)
+					end
 				end
 				local scenery = Scenery.drain(state.scenery)
 				if #scenery > 0 then

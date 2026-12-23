@@ -147,7 +147,31 @@ local Layout = {
 		{ image = "borne", x = 34, z = -125, turn = -8, scale = 1.3 },
 		{ image = "caddie", x = 42, z = -137, y = -1.6, turn = -14, scale = 1.3 },
 	},
+
+	-- Sols en hauteur hors des pages (toits, rampes d'accès), alignés sur les axes : { x, z, halfX, halfZ, y }, `y` au centre ; `climbX`,
+	-- `climbZ` : ce qu'on monte par stud vers +x et vers +z. Aucun dans la carte d'aujourd'hui
+	TERRACES = {} :: { Terrace },
 }
+
+type Terrace = {
+	x: number,
+	z: number,
+	halfX: number,
+	halfZ: number,
+	y: number,
+	climbX: number?,
+	climbZ: number?,
+}
+
+-- Un compagnon ne se tient pas sur un sol à plus de tant de studs au-dessus ou au-dessous de celui de son joueur
+local LEDGE = 3
+-- Feuilles des pages, données par Fields au chargement : `groundAt` les connaît sans que les deux modules se demandent l'un l'autre
+local sheets: { Terrace } = {}
+
+-- Cette méthode permet de déclarer les pages du monde, dont le dessus porte joueurs, troupe et ombres.
+function Layout.setSheets(list: { Terrace })
+	sheets = list
+end
 
 -- Numéro de chaque élément du décor à colorier, par son nom
 Layout.SCENERY_INDEX = {}
@@ -177,7 +201,7 @@ function Layout.nearestVat(x: number, z: number, hasBus: boolean): string
 	return if hasBus and isBusNearer then "bus" else "pour"
 end
 
--- Cette méthode permet de savoir si un point est sur la page, à une marge près, lorsque le joueur ou sa pointe bouge.
+-- Cette méthode permet de savoir si un point est sur la première page, à une marge près ; pour une page quelconque : Fields.covers.
 function Layout.onPage(x: number, z: number, margin: number?): boolean
 	local extra = margin or 0
 	return math.abs(x) <= Layout.PAGE.halfX + extra and math.abs(z) <= Layout.PAGE.halfZ + extra
@@ -201,10 +225,23 @@ local function onBridge(x: number, z: number): boolean
 	return math.abs(x - bridge.x) <= 5 and z < Layout.RIVER.z + Layout.RIVER.halfWidth and z > bridge.z - 11
 end
 
--- Cette méthode permet de connaître la hauteur du sol sous un point lorsqu'on y pose une ombre ou un gribouillis.
+-- Cette méthode permet de trouver parmi des sols celui qui porte un point ; renvoie sa hauteur à cet endroit, ou nil.
+local function topOf(list: { Terrace }, x: number, z: number): number?
+	for _, ground in list do
+		local dx, dz = x - ground.x, z - ground.z
+		if math.abs(dx) <= ground.halfX and math.abs(dz) <= ground.halfZ then
+			return ground.y + dx * (ground.climbX or 0) + dz * (ground.climbZ or 0)
+		end
+	end
+	return nil
+end
+
+-- Cette méthode permet de connaître la hauteur du sol sous un point (page, terrasse, pont, quai ou terrain) lorsqu'on y pose une ombre
+-- ou un gribouillis.
 function Layout.groundAt(x: number, z: number): number
-	if Layout.onPage(x, z, 0) then
-		return Layout.PAGE_Y
+	local top = topOf(sheets, x, z) or topOf(Layout.TERRACES, x, z)
+	if top then
+		return top
 	elseif onBridge(x, z) then
 		return 1
 	end
@@ -234,6 +271,16 @@ function Layout.followOffset(index: number): (number, number)
 	end
 	local angle = math.rad(start + (index - 1) * 360 / count)
 	return math.cos(angle) * radius, math.sin(angle) * radius
+end
+
+-- Cette méthode permet de situer le n-ième gribouillis qui suit un joueur en (x, z) : à sa place autour de lui, ou serré contre lui quand
+-- elle tombe dans le vide (rampe étroite, bord d'un toit).
+function Layout.followSpot(index: number, x: number, z: number): (number, number)
+	local dx, dz = Layout.followOffset(index)
+	if math.abs(Layout.groundAt(x + dx, z + dz) - Layout.groundAt(x, z)) > LEDGE then
+		return x + dx * 0.3, z + dz * 0.3
+	end
+	return x + dx, z + dz
 end
 
 -- Cette méthode permet de placer le n-ième gribouillis au bord d'un dessin lorsqu'il le peint : la troupe l'entoure

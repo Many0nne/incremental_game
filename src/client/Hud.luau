@@ -39,6 +39,9 @@ local shown = {
 	bump = 0,
 	zones = -1,
 	pageBump = 0,
+	field = nil :: string?,
+	-- Changer de page change aussi le compte des zones : jusque-là, la jauge ne rebondit pas
+	quietUntil = 0,
 	color = ModelKit.PAINTS[1],
 	fullShake = 0,
 	inventory = nil :: boolean?,
@@ -476,7 +479,7 @@ end
 
 -- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, painting, hasBrush (pinceau en
 -- main), loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, promise (quête à venir : face, page), album, isOpening
--- (une boulette s'ouvre : le bas de l'écran lui laisse la place), isReading (le carnet est ouvert : il a ses propres consignes).
+-- (une boulette s'ouvre : le bas de l'écran lui laisse la place), field (nom de la page où est le joueur), hasBig (elle a un grand dessin), isReading (le carnet est ouvert : il a ses propres consignes).
 function Hud.step(dt: number, view)
 	-- Un chargement court ne montre rien : le message clignoterait
 	ui.loading.Visible = view.loading ~= nil and view.loading > 1
@@ -546,10 +549,15 @@ function Hud.step(dt: number, view)
 	ui.cheer.Visible = stacks > 0
 	ui.cheerText.Text = `Boombox! Fast crew x{stacks}  {left}s`
 
+	-- Rien à finir sur une page sans grand dessin : ni numéro, ni zones
+	ui.pageCard.Visible = view.hasBig
+	if view.field ~= shown.field then
+		shown.field, shown.quietUntil = view.field, os.clock() + 0.5
+	end
 	local done = player:GetAttribute("ZonesDone") or 0
 	if done ~= shown.zones then
 		shown.zones = done
-		shown.pageBump = 1
+		shown.pageBump = if os.clock() < shown.quietUntil then 0 else 1
 		for zone, box in ui.zones do
 			box.BackgroundColor3 = if zone <= done then GREEN else PAPER
 		end

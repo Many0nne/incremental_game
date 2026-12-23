@@ -34,6 +34,8 @@ local DASHES = { { 0.2, 0.62, 0.12 }, { 0.5, 0.9, 0 }, { 0.8, 0.5, 0.2 } }
 local DASH_WIDE, DASH_TALL = 4.6, 3.6
 -- Diamètre de l'ombre
 local SHADOW = 2.7
+-- Une marche plus haute que ça (studs) se franchit d'un bond au lieu de le faire sauter d'une image à l'autre ; et à quelle vitesse
+local LEDGE, CLIMB = 1, 11
 
 -- Cette méthode permet de faire naître un gribouillis près de son joueur lorsqu'il rejoint la troupe, dans la case `index`.
 local function spawnScribble(id: string, index: number, at: Vector3)
@@ -41,14 +43,16 @@ local function spawnScribble(id: string, index: number, at: Vector3)
 	sticker.part.Parent = folder
 	local shadow = ModelKit.blob(SHADOW)
 	shadow.Parent = folder
-	local dx, dz = Layout.followOffset(index)
+	local x, z = Layout.followSpot(index, at.X, at.Z)
 	return {
 		sticker = sticker,
 		shadow = shadow,
 		index = index,
 		style = Characters.BY_ID[id],
-		x = at.X + dx,
-		z = at.Z + dz,
+		x = x,
+		z = z,
+		-- Hauteur du sol sous ses pieds
+		y = Layout.groundAt(x, z),
 		mode = "follow",
 		pace = 1,
 		stride = random:NextNumber(0, 6),
@@ -275,7 +279,7 @@ end
 -- peint au son du mur d'enceintes.
 local function pose(scribble, moving: boolean, painting: boolean, facingCamera: CFrame, right: Vector3, isLoud: boolean)
 	local joyful = clock < scribble.joyUntil
-	local ground = Layout.groundAt(scribble.x, scribble.z)
+	local ground = scribble.y
 	local slide, hop, roll, squash, poke = 0, 0, 0, 0, 0
 	local offsetX, offsetZ = 0, 0
 	local scale = 1
@@ -413,8 +417,7 @@ local function advance(scribble, root: BasePart, dt: number): boolean
 	end
 	local goalX, goalZ = scribble.goalX, scribble.goalZ
 	if scribble.mode == "follow" or not goalX then
-		local dx, dz = Layout.followOffset(scribble.index)
-		goalX, goalZ = root.Position.X + dx, root.Position.Z + dz
+		goalX, goalZ = Layout.followSpot(scribble.index, root.Position.X, root.Position.Z)
 	end
 	local dx, dz = goalX - scribble.x, goalZ - scribble.z
 	local distance = math.sqrt(dx * dx + dz * dz)
@@ -443,6 +446,13 @@ local function advance(scribble, root: BasePart, dt: number): boolean
 	return true
 end
 
+-- Cette méthode permet de garder un gribouillis au niveau du sol sous ses pieds, sans à-coup d'une page à une autre plus haute.
+local function land(scribble, dt: number)
+	local ground = Layout.groundAt(scribble.x, scribble.z)
+	local gap = ground - scribble.y
+	scribble.y = if math.abs(gap) > LEDGE then scribble.y + gap * math.min(dt * CLIMB, 1) else ground
+end
+
 -- Cette méthode permet de déplacer et d'animer toutes les troupes à chaque image.
 function TroopView.step(dt: number)
 	clock += dt
@@ -456,6 +466,7 @@ function TroopView.step(dt: number)
 		if root then
 			for _, scribble in sync(player, root.Position) do
 				local moving = advance(scribble, root, dt)
+				land(scribble, dt)
 				local painting = not moving and scribble.mode == "paint"
 				local toward = scribble.act and scribble.act.toward
 				if toward then

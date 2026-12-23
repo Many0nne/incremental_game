@@ -209,8 +209,7 @@ end
 
 -- Cette méthode permet de suivre le joueur lorsqu'un gribouillis n'a rien à peindre.
 local function follow(sim, player, scribble, dt: number)
-	local dx, dz = Layout.followOffset(scribble.index)
-	local goalX, goalZ = player.x + dx, player.z + dz
+	local goalX, goalZ = Layout.followSpot(scribble.index, player.x, player.z)
 	-- Rattrapage après une téléportation (marque-page, réapparition)
 	if (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 > 70 ^ 2 then
 		scribble.x, scribble.z = goalX, goalZ
