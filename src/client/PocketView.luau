@@ -109,7 +109,7 @@ function PocketView.start(root: Instance, use: (id: string) -> ())
 	end
 end
 
--- Cette méthode permet de poser la liste sous son bouton lorsque l'écran change ; `x`, `y` : son coin, en unités.
+-- Cette méthode permet de poser la liste près de son bouton lorsque l'écran change ; `x`, `y` : son coin, en unités.
 function PocketView.layout(x: number, y: number)
 	tray.Position = UDim2.fromOffset(x, y)
 	shownKey = ""

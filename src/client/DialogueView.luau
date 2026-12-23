@@ -22,6 +22,8 @@ local GREEN = Color3.fromRGB(86, 214, 110)
 local Key = Enum.KeyCode
 -- L'appui qui ouvre la boîte ne compte pas pour la première réplique
 local DEAF_SECONDS = 0.2
+-- Bord droit des boutons du haut de la boîte, et place que prend un nom, en unités
+local EDGE, NAME = 18, 110
 -- Après l'avoir fermée, l'invite « Talk » attend : le même appui ne la rouvre pas
 local REST_SECONDS = 0.5
 -- Temps que la boîte passe à couvrir celui qui parle avant de changer de côté
@@ -170,6 +172,7 @@ function DialogueView.start(onOrder: (order: string, questId: string) -> (), onO
 	portrait.AnchorPoint = Vector2.new(0.5, 0.5)
 
 	name = text({
+		Name = "Who",
 		Position = UDim2.fromOffset(side + 28, -20),
 		Size = UDim2.fromOffset(0, 38),
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -220,8 +223,8 @@ function DialogueView.start(onOrder: (order: string, questId: string) -> (), onO
 	acceptScale = new("UIScale", {}, accept)
 	acceptText = text({ Size = UDim2.fromScale(1, 1), TextSize = 29, ZIndex = 7 }, accept, true)
 	accept.Activated:Connect(press)
-	newExtra("shop", "Show me", "Q", 18 + 212 + 14, 140, ModelKit.GOLD)
-	newExtra("drop", "Another one", "R", 18, 180, Color3.fromRGB(255, 150, 110))
+	newExtra("shop", "Show me", "Q", EDGE, 140, ModelKit.GOLD)
+	newExtra("drop", "Another one", "R", EDGE, 180, Color3.fromRGB(255, 150, 110))
 
 	buildInputs()
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -330,6 +333,12 @@ function DialogueView.step(dt: number, view, isNear: boolean, face, body, roof: 
 	for id, extra in extras do
 		extra.button.Visible = others[id] and not talk.waiting
 	end
+	-- Son étal se range à côté de l'autre bouton, ou prend sa place ; sur un petit téléphone, les deux ne laissent plus celle du nom
+	local beside = if canAccept then 212 elseif others.drop then 180 else 0
+	local right = EDGE + (if beside > 0 then beside + 14 else 0)
+	extras.shop.button.Position = UDim2.new(1, -right, 0, -14)
+	local free = box.Size.X.Offset - right - extras.shop.button.Size.X.Offset
+	name.Visible = not others.shop or free > name.Position.X.Offset + NAME
 	nextKey.Visible = isWritten and not talk.waiting
 	-- La touche se pose sur ce qu'elle fait : la suite, ou l'accord
 	nextKey.Position = if canAccept

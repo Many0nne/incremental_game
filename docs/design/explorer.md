@@ -1,6 +1,6 @@
 # Se balader, et continuer après deux heures
 
-23 décembre 2026, issue #77. **Lots 1 et 2 construits**, pas encore vus dans Studio. « Mesuré » : simulé avec les vraies règles de 361febe, **avant** les changements du lot A
+23 décembre 2026, issue #77. **Lots 1 et 2 construits**, vus dans Studio sur PC et Galaxy A06. « Mesuré » : simulé avec les vraies règles de 361febe, **avant** les changements du lot A
 (boombox, bombes, Buvard, Plume), donc à refaire après lui. « Estimé » : calculé à partir de ces mesures. Le reste est un choix.
 
 ## Où en est le joueur moyen, et ce qu'il lui reste
@@ -47,7 +47,7 @@ alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs.
 - Un monstre battu en laisse un dans **4 %** des cas.
 
 **Les 30 places.** Toutes vérifiées dans le décor bâti (`Built` et `Walk`) : on y va, on en revient, à 3 studs au moins d'une page. Chacune se voit à la caméra du joueur, à
-10 studs, d'un côté au moins : calculé dans le décor bâti (`Clips.spec`), à confirmer dans Studio.
+10 studs, d'un côté au moins : calculé dans le décor bâti (`Clips.spec`), vu dans Studio pour 28 sur 30 ; `cliffTrees` (un arbre) et `fossilBack` (une palme) étaient masquées sous les angles essayés.
 
 | Zone | Place (x ; z) | Pourquoi on le trouve | Place (x ; z) | Pourquoi on le trouve |
 |---|---|---|---|---|
@@ -227,6 +227,17 @@ Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quit
 - `client/ClipView` : les trombones du monde. `CoatView` : le manteau, qui emprunte la fiche des boutiques (`ShopPanel.lend`). `TraceTag` : le calque dans l'écran de l'équipe. `PocketView` : la poche. `SignView` : le panneau et son cercle. `MonsterView.anger` : la moustache.
 - `lune run tools/clips.luau 60 with 1 2 3` (ou `without`) : la même partie, avec et sans trombones.
 
+## Vu dans Studio
+
+- **Un trombone de 2,2 studs ne se reconnaissait pas à dix pas** : 3,2 (`ClipView`), encore discret de loin.
+- **Une fiche de boutique tient une ligne de 30 lettres**, au-delà le texte est coupé : `short` pour le manteau, `words` pour la liste de la poche.
+- **Le Galaxy A06 donne 705 × 338 au jeu**, pas 839 × 378, la taille de la capture : les tests d'écran du lot prennent les deux. Au doigt, la poche s'ouvre à côté de son bouton.
+
+## Banc des combinaisons
+
+Entrées `panneau`, `pochoir`, `moustache` et `poche` (les trois) de `Combo.EXTRAS`, objets jamais épuisés, monstres présents avec la moustache. Équipes et gribouillis seuls sur les six pages à 3 h, paires sur trois : un seul dépassement, blot + volt sur la
+colline avec les trois objets (élan 3,33 pour 3). Sur dix hasards il ne revient pas (0,93 en moyenne, 0,63 avec le décor seul), et aucun objet seul ne dépasse : rien n'est changé.
+
 ## Les images : 7
 
 Lot 1 : Smudge manteau fermé, Smudge manteau ouvert, trombone, papier calque. Lot 2 : panneau « peinture fraîche », pochoir, moustache.
@@ -237,7 +248,6 @@ Tout le reste existe : fiche de boutique, bulles, onglet, carrés d'effets, cerc
 **Lot 1, se joue seul.** Les trombones et leurs places (`shared/Clips` pour les données, `server/Clips` pour les règles, une vue chez le client), Smudge et son manteau avec le seul papier calque, ses commandes, les douze
 quêtes sans moustache, la sauvegarde. Il y a déjà de quoi chercher, dépenser et revenir. Tests : chaque place atteinte à pied (`Walk`), plafonds, regarnissage, commande toujours faisable, première heure inchangée.
 
-**Lot 2.** La poche et ses trois objets, leurs carrés en haut à droite (`shared/Buffs`, lot B), `rockyMustache`. Reste à faire **après l'intégration du lot A** : chaque objet dans son banc des combinaisons, et les chiffres
-de ce document refaits.
+**Lot 2.** La poche et ses trois objets, leurs carrés en haut à droite (`shared/Buffs`, lot B), `rockyMustache`. Reste à faire **après l'intégration du lot A** : les chiffres de ce document, refaits.
 
 **À juger en jouant.** Panneau et moustache valent peu en pièces, même bien utilisés (tableau des objets) : leur prix est le chiffre le moins sûr. Les commandes donnent une direction, pas une surprise.

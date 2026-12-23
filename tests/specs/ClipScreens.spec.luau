@@ -109,7 +109,8 @@ return function(T)
 			T.expectEqual(count(), 2)
 			for _, part in folder:GetChildren() do
 				if part.Name == "Clip" then
-					T.expect(part.Position.Y > 1 and part.Position.Y < 1.6, `debout au sol : {part.Position.Y}`)
+					local foot = part.Position.Y - part.Size.Y / 2
+					T.expect(foot > 0 and foot < 0.4, `debout au sol : {foot}`)
 				end
 			end
 			stage.player:SetAttribute("ClipSpots", "couch")
@@ -145,7 +146,7 @@ return function(T)
 		T.it(
 			"montre le calque et son prix en trombones, achète, refuse, se ferme, et rend la fiche aux boutiques",
 			function()
-				for _, size in { { 1280, 720 }, { 839, 378 } } do
+				for _, size in { { 1280, 720 }, { 839, 378 }, { 705, 338 } } do
 					local stage = setup(nil, size[1], size[2])
 					local Layout = stage.loader:require("src/shared/Layout")
 					local ShopView = stage.loader:require("src/client/ShopView")
@@ -238,7 +239,7 @@ return function(T)
 		T.it(
 			"vide, elle n'existe pas ; ouverte, chaque ligne dit ce que fait l'objet ; un appui s'en sert et referme",
 			function()
-				for _, size in { { 1280, 720 }, { 839, 378 } } do
+				for _, size in { { 1280, 720 }, { 839, 378 }, { 705, 338 } } do
 					local stage = setup(nil, size[1], size[2])
 					local PocketView = stage.loader:require("src/client/PocketView")
 					local root, used = Stage.instance("Frame"), {}
@@ -277,7 +278,12 @@ return function(T)
 			"sa liste ne couvre ni le carnet, ni la musique, et tient dans l'écran, sur PC comme sur Galaxy A06",
 			function()
 				for _, case in
-					{ { 1280, 720, "KeyboardAndMouse" }, { 1920, 1080, "KeyboardAndMouse" }, { 839, 378, "Touch" } }
+					{
+						{ 1280, 720, "KeyboardAndMouse" },
+						{ 1920, 1080, "KeyboardAndMouse" },
+						{ 839, 378, "Touch" },
+						{ 705, 338, "Touch" },
+					}
 				do
 					local stage = setup({ Pocket = "sign=1,stencil=1,mustache=1", Health = 100 }, case[1], case[2])
 					stage.input.PreferredInput = stage.enum.PreferredInput[case[3]]
@@ -319,7 +325,7 @@ return function(T)
 						T.expect(isApart, `{case[1]} : la liste couvre {name}`)
 					end
 					local scale = math.clamp(math.min(case[2] / 720, case[1] / 1060), 0.58, 1.25)
-					T.expect(tray.right * scale < case[1] * 0.6 and tray.bottom * scale < case[2] - 40, "dans l'écran")
+					T.expect(tray.right * scale < case[1] * 0.6 and tray.bottom * scale < case[2] - 73, "dans l'écran")
 				end
 			end
 		)
@@ -424,7 +430,7 @@ return function(T)
 			look()
 			T.expect(not tag.Visible)
 			find(stage.gui, "Slot1").Activated.fire()
-			T.expect(string.find(look(), "12 / 40 to a copy", 1, true), look())
+			T.expect(string.find(look(), "12 / 40", 1, true), look())
 			tag.Activated.fire()
 			T.expectEqual(#asked, 1, "déjà collé : l'étiquette n'est plus un bouton")
 		end)
@@ -434,7 +440,7 @@ return function(T)
 		T.it(
 			"« Show me » quand il parle, « Another one » pendant une commande, rien de tel chez les autres",
 			function()
-				for _, size in { { 1280, 720 }, { 839, 378 } } do
+				for _, size in { { 1280, 720 }, { 839, 378 }, { 705, 338 } } do
 					local stage = setup({ Order = "going:quay:60:12:0:" }, size[1], size[2])
 					-- Ses touches se rangent dans ReplicatedStorage, et il demande la hauteur du bandeau de Roblox
 					local storage = stage.loader.game:GetService("ReplicatedStorage")
@@ -468,6 +474,13 @@ return function(T)
 					pass(0.4)
 					local gui = stage.gui:FindFirstChild("Dialogue")
 					T.expect(find(gui, "shop").Visible and find(gui, "drop").Visible)
+					-- Les deux boutons tiennent côte à côte sur la boîte ; le nom aussi, ou bien il s'efface (petit téléphone)
+					local wide = find(gui, "Box").Size.X.Offset
+					local shop, drop = find(gui, "shop"), find(gui, "drop")
+					local shopRight = wide + shop.Position.X.Offset
+					T.expect(wide + drop.Position.X.Offset - drop.Size.X.Offset > shopRight, "se touchent")
+					local isCovered = shopRight - shop.Size.X.Offset < 128 + 28 + 110
+					T.expectEqual(find(gui, "Who").Visible, not isCovered, `nom : {wide}`)
 					find(gui, "drop").Activated.fire()
 					T.expectEqual(table.concat(chosen, ","), "drop")
 					T.expect(not DialogueView.isOpen(), "la boîte se ferme")
@@ -483,17 +496,6 @@ return function(T)
 					find(gui, "shop").Activated.fire()
 					T.expectEqual(#chosen, 2)
 					T.expectEqual(#sent, 0)
-					-- Les deux boutons et le nom tiennent côte à côte sur la boîte
-					local wide = find(gui, "Box").Size.X.Offset
-					local shop, drop = find(gui, "shop"), find(gui, "drop")
-					T.expect(
-						wide + drop.Position.X.Offset - drop.Size.X.Offset > wide + shop.Position.X.Offset,
-						"se touchent"
-					)
-					T.expect(
-						wide + shop.Position.X.Offset - shop.Size.X.Offset > 128 + 28 + 100,
-						`couvre le nom : {wide}`
-					)
 				end
 			end
 		)

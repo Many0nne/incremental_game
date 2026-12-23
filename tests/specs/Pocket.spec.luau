@@ -142,6 +142,8 @@ return function(T, Loader)
 			for _, item in Data.LIST do
 				T.expect(ArtIds[item.image] and ArtIds[item.image].id ~= "", item.image)
 				T.expect(#item.name <= 18 and #item.words <= 56, item.words)
+				-- Plus long, la fiche du manteau le coupait (vu dans Studio)
+				T.expect(#item.short <= 30, item.short)
 			end
 		end)
 	end)

@@ -203,6 +203,8 @@ bench.OnInvoke = function(order: any): string
 		for _, monster in Monsters.of(player.page) do
 			monster.species, monster.radius, monster.level = species, species.radius, order.level or species.level
 			monster.most = Species.health(species, monster.level)
+			-- Une moustache collée partirait avec l'ancienne espèce
+			monster.angry = nil
 			monster.state, monster.lostAt, monster.readyAt = "absent", nil, math.huge
 		end
 	end

@@ -36,7 +36,7 @@ for _, item in Pocket.LIST do
 		id = item.id,
 		kind = "ware",
 		name = item.name,
-		effect = item.words,
+		effect = item.short,
 		price = item.price,
 		image = item.image,
 		coin = ClipArt.clip,

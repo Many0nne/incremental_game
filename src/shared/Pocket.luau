@@ -18,11 +18,13 @@ local Pocket = {
 	mustache = { reach = 20, levels = 2, hit = 1.3, loot = 1, boulette = 0.15 },
 }
 
+-- `words` : dans la liste de la poche ; `short` : sur la fiche du manteau, une seule ligne
 Pocket.LIST = {
 	{
 		id = "sign",
 		name = "Wet Paint Sign",
 		words = "30 seconds: x2 drawings around it pay x4!",
+		short = "30 s: drawings here pay x4",
 		price = 1,
 		image = ClipArt.sign,
 	},
@@ -30,6 +32,7 @@ Pocket.LIST = {
 		id = "stencil",
 		name = "Stencil",
 		words = "The pencil draws your last drawing 8 more times!",
+		short = "8 copies of your last drawing",
 		price = 1,
 		image = ClipArt.stencil,
 	},
@@ -37,6 +40,7 @@ Pocket.LIST = {
 		id = "mustache",
 		name = "Fake Mustache",
 		words = "Stick it on a monster: it gets ANGRY and drops double!",
+		short = "Angry monster, double loot",
 		price = 2,
 		image = ClipArt.mustache,
 	},

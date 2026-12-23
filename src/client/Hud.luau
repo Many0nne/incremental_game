@@ -234,8 +234,12 @@ local function layout(scale: UIScale)
 	ui.gift.key.Text = if isPad then "↑" else "G"
 	-- Au clavier, 1, 2 et 3 s'en servent directement
 	ui.pocket.key.Text = if isPad then "L1" else "1-3"
-	-- Sous son bouton : à gauche, celui de la musique reste découvert
-	PocketView.layout(ui.pocket.button.Position.X.Offset, BUTTONS_TOP + side + 22)
+	-- Sous son bouton : à gauche, celui de la musique reste découvert. Au doigt, à côté : dessous, un petit téléphone coupait la dernière ligne
+	local pocketX = ui.pocket.button.Position.X.Offset
+	PocketView.layout(
+		if touch then pocketX + side + BUTTON_GAP else pocketX,
+		if touch then BUTTONS_TOP else BUTTONS_TOP + side + 22
+	)
 	local lesser = HudLayout.thumb(MUSIC, scale.Scale)
 	MusicView.layout(
 		12 + (side - lesser) / 2,
@@ -441,7 +445,7 @@ function Hud.step(dt: number, view)
 	LifeGauge.set(ui.life, player:GetAttribute("Health") or Balance.health.most, Balance.health.most, dt)
 	BuffView.step(dt, readAttribute, view.isReading or view.isOpening)
 	local pocket = PocketView.step(readAttribute, view.isReading or view.isOpening)
-	ui.pocket.button.Visible = pocket > 0
+	ui.pocket.button.Visible = pocket > 0 and not view.isReading
 	ui.pocketCount.Visible, ui.pocketCount.Text = pocket > 0, tostring(pocket)
 	MusicView.step(dt, view.isReading)
 end

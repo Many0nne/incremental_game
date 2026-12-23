@@ -15,7 +15,7 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 local ClipView = {}
 
 -- Hauteur d'un trombone, en studs ; plus loin que `FAR` studs du joueur, il ne se dessine pas
-local SIDE, FAR = 2.2, 220
+local SIDE, FAR = 3.2, 220
 -- Celui d'un monstre rapetisse ses dernières secondes, comme les jetons (DropView) ; ramassé, il file au joueur
 local SHRINK, SMALLEST, GRAB = 4, 0.35, 0.3
 -- Trombones d'une récompense : un tous les tant de secondes

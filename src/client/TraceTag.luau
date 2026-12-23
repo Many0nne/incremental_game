@@ -29,7 +29,7 @@ function TraceTag.describe(clips, id: string?, copies: number?): (string?, numbe
 		if trace.id ~= id then
 			return nil, 0, false
 		end
-		return `{trace.count} / {trace.target} to a copy`, trace.count / trace.target, false
+		return `{trace.count} / {trace.target}`, trace.count / trace.target, false
 	elseif clips.sheets > 0 and Upgrades.stars(copies) < #Balance.stars.at then
 		return "Trace me!", 0, true
 	end
