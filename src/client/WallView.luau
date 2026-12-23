@@ -160,7 +160,8 @@ function WallView.step(dt: number)
 			local eased = t * t * (3 - 2 * t)
 			if t < 1 then
 				local from = Vector3.new(Layout.BIG.x, Layout.PAGE_Y + 6, Layout.BIG.z)
-				local path = from:Lerp(goal.Position, eased) + Vector3.new(0, 15 * math.sin(t * math.pi), 0)
+				-- Une cloche basse : plus haut, elle passerait derrière la jauge
+				local path = from:Lerp(goal.Position, eased) + Vector3.new(0, 4 * math.sin(t * math.pi), 0)
 				local spin = CFrame.Angles((1 - eased) * 1.1, 0, (1 - eased) * math.pi * 4)
 				poster.CFrame = CFrame.new(path) * spin
 				local size = 0.75 + 0.75 * math.sin(math.min(t * 1.2, 1) * math.pi) + 0.25 * eased
@@ -173,7 +174,7 @@ function WallView.step(dt: number)
 					Audio.play("double", 0.8)
 					local front = goal.Position + Vector3.new(0, 0, 2)
 					Effects.burst(front, { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2] }, 30, 11)
-					Effects.label(front + Vector3.new(0, 5, 0), "ON THE WALL!", ModelKit.GOLD, true)
+					Effects.label(front - Vector3.new(0, 6, 0), "ON THE WALL!", ModelKit.GOLD, true)
 				end
 				-- Elle s'écrase contre le mur, puis reprend sa forme
 				local slap = math.min((flight.age - FLY_SECONDS) / SLAP_SECONDS, 1)

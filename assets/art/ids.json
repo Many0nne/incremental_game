@@ -171,6 +171,34 @@
 		"id": "134802016834676",
 		"empreinte": "a11cbc0564cb"
 	},
+	"personnages/sket_assis": {
+		"id": "84842751169010",
+		"empreinte": "9f7c4559dc9c"
+	},
+	"personnages/sket_debout": {
+		"id": "97076012967422",
+		"empreinte": "38a6cfb61223"
+	},
+	"personnages/sket_skate": {
+		"id": "81733569085876",
+		"empreinte": "5f02d9b8fa5d"
+	},
+	"interface/bulle_fond": {
+		"id": "117098789042208",
+		"empreinte": "d85852b95c73"
+	},
+	"interface/bulle_queue": {
+		"id": "93392392415684",
+		"empreinte": "d20ac7451992"
+	},
+	"interface/case_vide": {
+		"id": "78979651637890",
+		"empreinte": "f606613533e3"
+	},
+	"interface/case_cochee": {
+		"id": "124535567990707",
+		"empreinte": "e6a3bb60bcdf"
+	},
 	"roirat/roirat_trait": {
 		"id": "129036159146440",
 		"empreinte": "3027a06ce417"

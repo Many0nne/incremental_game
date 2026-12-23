@@ -23,7 +23,12 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   tools/art/masks.luau`, puis `lune run tools/art/coverage.luau` pour relire le tableau de couverture.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
   envoi des adresses listées par l'outil `upload_image` du MCP Studio, `record`, `build`. `Drawings.luau` relie chaque
-  dessin à ses images ; centre et rayon des zones du grand dessin sont déduits des boîtes du manifeste.
+  dessin à ses images.
+- **Grands dessins** : `Page.pickBig` choisit (page 1 le dragon, puis un jamais fini, puis au hasard sans répéter). Leurs zones,
+  images et couleurs viennent du manifeste par `ArtBigs`, généré. En ajouter un : dix zones en 2:1 dans le manifeste, puis
+  `import.mjs build` et `masks.luau`. Facultatif : son nom dans `Drawings` (consigne) et son moment dans `BigMoves`.
+  Le comparer aux autres : `lune run tools/pace.luau bigs <nom> average` (écart visé : 5 % d'encre au plus).
+- **Retouche d'une image déjà en jeu** : `import.mjs todo <nom>` ne liste que ce qui a changé, puis les mêmes étapes.
 
 ## Choix faits en route
 
@@ -38,6 +43,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Élan : le serveur accepte les coups de pinceau de plus loin** pendant un saut. À 54 studs/s et 0,5 s de retard, il voit le
   joueur jusqu'à 27 studs derrière sa vraie place, pour 16 tolérés d'ordinaire. Vers la rivière, le saut garde sa hauteur mais
   se raccourcit : 11 studs pour la rampe de Sket, contre 44 vers la page.
+- **Une zone se touche là où on la voit.** Un disque au milieu de sa boîte suffisait au dragon. Le trône du Roi Rat ou le casque
+  du Gorille entourent une autre zone : viser leur milieu peignait la voisine, et le Gorille payait 10 % de moins au joueur
+  moyen. La zone dessinée sous la pointe passe donc devant (`Drawings.zoneAt`), et une zone étalée a plusieurs disques.
+- **Le moment d'un grand dessin se joue à côté du joueur**, pas à sa place : au loin ou au milieu de l'écran, les jauges du haut
+  le cachaient.
 - **Page tournée.** Le travail commencé sur les autres dessins est rendu en encre : finir le grand dessin ne punit jamais.
 - **Effets.** La boombox accélère la troupe, la bombe de peinture arrose les dessins autour d'elle. Une page contient
   toujours au moins une de chaque.
@@ -52,6 +62,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 
 ## Pièges de rendu
 
+- **Caméra qui bondit** : celle de Roblox se rapproche d'un coup quand une pièce visible, solide (`CanCollide`) passe entre elle et
+  le joueur. Ce qu'on traverse ou contourne souvent (les rampes) sépare donc ses volumes visibles de ses collisions
+  invisibles (`SceneryView`, `splitColliders`).
+- **Horizon caché par l'interface** : avec la caméra d'arrivée, ce qui dépasse 11 studs au nord passe derrière la jauge du haut.
+  Un lieu à voir depuis la page est large et contrasté plutôt que haut, et les consignes s'affichent en bas de l'écran.
 - **Peinture dévoilée** : un `UIGradient` radial par tache, dont on n'anime que `Scale` et `Offset`. Changer `Transparency` à
   chaque image reconstruit la séquence, c'est cher. `Scale = 1` donne un cercle qui touche les bords du cadre ; il faut
   environ 1,7 pour couvrir les coins depuis une tache décentrée.
@@ -59,6 +74,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   75 % d'avancement. Leur taille se déduit donc de l'image (`ArtMasks`), et 14 % restent au crayon avant le dernier coup.
 - **Volume en découpes** : il doit faire face à la caméra depuis sa place réelle. De biais, sa tranche sombre le fait paraître
   plus gros ; près du bord de l'écran, la perspective l'étire encore. Mesurer toute la silhouette, pas la face avant.
+- **Petits détails détachés** (notes de musique, vapeur) : empilés sur toute l'épaisseur d'un grand volume, ils deviennent des
+  blocs noirs. Les grands dessins sont donc plus minces. Une toile coupe aussi ce qui en sort : prévoir une marge pour un bras levé.
 - **Image couchée au sol** : la toile de la face `Top` a sa droite sur l'axe Z de la pièce, pas sur X. D'où le quart de tour
   de `Paper.flat`, et une taille de pièce écrite (hauteur, épaisseur, largeur).
 - **`EditableMesh`** (gonfler un dessin en vrai volume rond) marche en mode Edit mais est refusé en jeu tant que « Allow Mesh

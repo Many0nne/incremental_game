@@ -22,7 +22,7 @@ local PLANKS = {
 local SPILL = Color3.fromRGB(196, 226, 255)
 -- La palissade : bord gauche, pas entre deux planches, profondeur
 local LEFT, PITCH, FENCE_Z = 15.6, 2.35, -80
-local HEIGHTS = { 9.4, 10.6, 9.8, 11.4, 10.2, 11, 9.6, 10.8, 8.8 }
+local HEIGHTS = { 11.4, 13, 12, 14, 12.4, 13.4, 11.8, 13.2, 10.8 }
 -- Une pièce prend sa couleur en tant de secondes ; la vague avance de Sket vers les bords
 local FADE_SECONDS, WAVE_SPEED = 0.35, 16
 
@@ -30,7 +30,7 @@ local SketCorner = {}
 local home = Layout.CHARACTERS.sket
 -- Pièces à colorier : { part, color, stage, delay }, et images : { line, fill, stage, delay }
 local pieces, tags = {}, {}
-local stage, waveAt, spill, cone = 0, nil, nil, nil
+local stage, waveAt, spill = 0, nil, nil
 local kit
 
 -- Cette méthode permet d'ajouter une pièce de papier qui prendra la couleur `spec.color` à l'étape `at`.
@@ -121,44 +121,65 @@ function SketCorner.start()
 		name = "Pallet",
 		collide = true,
 	})
-	addTag(1, "page/crane", 20.4, 5.4, 8.6, -6)
-	addName(1, 30, 6.6)
+	-- À gauche de lui : sa bulle cache ce qui est derrière sa tête
+	addName(1, 21.3, 8.8)
+	addTag(1, "page/crane", 33.6, 8.6, 6, 6)
 
 	-- Étape 2 : les pneus
 	for level, slide in { 0, 0.5, -0.3 } do
 		addTire(2, CFrame.new(17.6 + slide, level * 1.95 - 0.95, -73.5), ModelKit.UPRIGHT)
 	end
 	addTire(2, CFrame.new(22.2, 2.8, -76) * CFrame.Angles(0, 0.5, 0), CFrame.Angles(0, math.pi / 2, 0))
-	addTag(2, "page/skate", 31.5, 2.9, 5.6, 3)
+	addTag(2, "page/skate", 24.6, 3.4, 5.6, 8)
 
-	-- Étape 3 : le lampadaire s'allume sur lui
-	local pole = CFrame.new(14.2, 0, -78)
+	-- Étape 3 : le lampadaire. Lui s'aime sous un projecteur : la lumière brille dès le début, seule couleur du terrain blanc
+	local pole = CFrame.new(37.2, 0, -80.5)
 	for _, spec in
 		{
-			{ shape = "tube", size = Vector3.new(15, 0.9, 0.9), at = pole * CFrame.new(0, 7.5, 0) * ModelKit.UPRIGHT },
-			{ shape = "tube", size = Vector3.new(6, 0.8, 0.8), at = pole * CFrame.new(2.8, 14.8, 0) },
-			{ shape = "box", size = Vector3.new(3.4, 1.1, 2.4), at = pole * CFrame.new(6, 14.4, 0) },
+			{ shape = "tube", size = Vector3.new(21, 1, 1), at = pole * CFrame.new(0, 10.5, 0) * ModelKit.UPRIGHT },
+			{
+				shape = "tube",
+				size = Vector3.new(8, 0.9, 0.9),
+				at = CFrame.lookAt(pole * Vector3.new(0, 20.6, 0), pole * Vector3.new(-7, 20.6, 3))
+					* CFrame.new(0, 0, -4)
+					* ModelKit.FORWARD,
+			},
+			{ shape = "box", size = Vector3.new(4, 1.3, 3), at = pole * CFrame.new(-7, 20.2, 3.5) },
 		}
 	do
 		(spec :: any).color, (spec :: any).outline, (spec :: any).name = STEEL, 0.24, "Lamp"
 		add(3, spec)
 	end
-	add(3, {
+	local bulb = add(3, {
 		shape = "ball",
-		size = Vector3.new(2.6, 1.6, 2),
-		at = pole * CFrame.new(6, 13.7, 0),
+		size = Vector3.new(3, 1.8, 2.4),
+		at = pole * CFrame.new(-7, 19.4, 3.5),
 		color = ModelKit.GOLD,
 		outline = 0.16,
 		name = "Bulb",
 	})
-	cone = kit:add({
+	local cone = kit:add({
 		shape = "tube",
-		size = Vector3.new(0.05, 11, 11),
-		at = CFrame.new(20.2, 0.14, -75) * ModelKit.UPRIGHT,
-		color = Color3.fromRGB(255, 236, 150),
-		transparency = 1,
+		size = Vector3.new(0.05, 15, 15),
+		at = CFrame.new(home.x, 0.14, home.z + 0.5) * ModelKit.UPRIGHT,
+		color = Color3.fromRGB(255, 226, 110),
 		name = "LampLight",
 	})
+	-- Le faisceau, du lampadaire au sol : derrière Sket, sinon il le délave
+	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+	top.Position = Vector3.new(0, 0, 0)
+	top.Parent = bulb
+	bottom.WorldPosition = Vector3.new(home.x, 0.3, home.z - 3.5)
+	bottom.Parent = cone
+	local light = Instance.new("Beam")
+	light.Attachment0, light.Attachment1 = top, bottom
+	light.Width0, light.Width1 = 2, 14
+	light.FaceCamera = true
+	light.LightInfluence = 0
+	light.LightEmission = 0.2
+	light.Color = ColorSequence.new(Color3.fromRGB(255, 222, 90))
+	light.Transparency = NumberSequence.new(0.3, 0.7)
+	light.Parent = bulb
 	-- La couleur déborde au sol, un peu plus à chaque quête
 	spill = kit:add({
 		shape = "tube",
@@ -221,7 +242,6 @@ function SketCorner.step(dt: number)
 	local radius = (8 + 2.6 * stage) * (1 - (1 - flood) ^ 3)
 	spill.Transparency = 0
 	spill.Size = Vector3.new(0.05, radius * 2, radius * 2)
-	cone.Transparency = if stage >= 3 then 1 - 0.55 * flood else 1
 	if isOver and flood >= 1 then
 		waveAt = nil
 	end

@@ -3,9 +3,8 @@
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
-Les images de la première planche sont dans le jeu (`ids.json`). Celles des lots 1 à 3 (Sket, bulle de quête, Krok, Tako,
-Mégalo, Roi Rat, Gorille DJ, banane, chat) ne sont pas envoyées sur Roblox : leurs tailles en studs, leur lisibilité sur
-téléphone et leur poids mémoire sont **non mesurés en jeu**.
+Les images présentes dans `ids.json` sont dans le jeu. Celles de Krok, Tako et Mégalo ne sont pas envoyées sur Roblox : leurs
+tailles en studs, leur lisibilité sur téléphone et leur poids mémoire sont **non mesurés en jeu**.
 
 ## Fabriquer les images
 

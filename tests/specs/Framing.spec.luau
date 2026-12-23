@@ -4,7 +4,7 @@ return function(T, Loader)
 
 	-- Ordinateur, téléphone, et la fenêtre très large des captures Studio
 	local ASPECTS = { 16 / 9, 2.16, 2.8 }
-	local FOV, DISTANCE, PITCH = 70, 27, 0.68
+	local FOV, DISTANCE, PITCH = 70, 27, 0.46
 
 	-- `CFrame.lookAt` de Lune tourne le dos à sa cible, à l'inverse de Roblox : refait ici
 	local CFrame = setmetatable({

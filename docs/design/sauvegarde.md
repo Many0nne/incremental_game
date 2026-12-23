@@ -2,7 +2,8 @@
 
 Un joueur qui revient retrouve encre, pièces, pots, pinceau et crans, gribouillis, pages tournées, décor (fini ou en
 cours), quêtes (rendues, en cours et cases cochées) et affiches du mur ; il ne revoit pas l'accueil. La page en cours repart à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
-toutes deux des pages tournées, une page 1 payée comme une page 8 se rejouerait en boucle.
+toutes deux des pages tournées, une page 1 payée comme une page 8 se rejouerait en boucle. Son grand dessin (`big`) est le
+même qu'au départ ; absent ou inconnu, `Page.pickBig` en choisit un.
 
 ## Où est quoi
 

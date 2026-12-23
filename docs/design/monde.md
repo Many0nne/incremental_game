@@ -39,7 +39,7 @@ sans gore ni arme réaliste. **Aucun thème unique imposé :** plusieurs thèmes
 
 | Zone | Pages | Grand dessin | Décor à colorier |
 |---|---|---|---|
-| Le Terrain vague (départ) | crânes à crête, skates, boombox, rats punk, requins | un dragon endormi | rampe de skate, bus tagué, pont en ferraille |
+| Le Terrain vague (départ) | crânes à crête, skates, boombox, rats punk, requins | un dragon endormi, le Roi Rat, un gorille DJ | rampe de skate, bus tagué, pont en ferraille |
 | Les Abysses | poissons-lanternes, ancres, pieuvres | un léviathan | épave, phare englouti |
 | La Fête foraine hantée | clowns grimaçants, tickets, ballons | un train fantôme | grande roue, stands |
 | La Préhistoire | crânes, os, volcans | un tyrannosaure | volcan, grotte |
