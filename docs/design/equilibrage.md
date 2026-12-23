@@ -139,6 +139,25 @@ le suivant, qui reste celui du simulateur du document. À 40 min : 7 gribouillis
   minutes, 2,5 s d'affilée. Blot seul finit alors des dessins que le crayon n'a pas encore remplacés.
 - **Joueur immobile** : aucun coup ; 29 % du joueur moyen à 40 min, 17 % à 3 h (pots vidés sur place).
 
+## La gomme dans le jeu (#60)
+
+`lune run tools/moves.luau gomme <quart|heure|3h>` : joueur moyen, équipement fixe, 20 min, 60, 40 et 24 parties. Encre par minute, écart avec
+les mêmes parties sans gomme (± erreur type).
+
+| Ce que fait le joueur | À 15 min (1 127 sans) | À 40 min (2 266) | À 3 h (5 591) | Battue, à 15 min |
+|---|---:|---:|---:|---:|
+| Il l'ignore | - 0,6 ± 0,8 % | - 1,2 ± 1,2 % | + 1,2 ± 1,5 % | 8 % |
+| Il tape tout de suite | + 2,5 ± 0,9 % | + 2,1 ± 1,1 % | + 7,5 ± 1,3 % | 100 %, rend 85 |
+| Il attend qu'elle soit pleine | **+ 5,3 ± 0,9 %** | + 4,0 ± 1,2 % | + 5,6 ± 1,3 % | 92 %, rend 275 |
+| Il attend trop (4 dernières secondes) | - 0,9 ± 0,8 % | + 0,5 ± 1,1 % | non mesuré | 22 % |
+
+- **Première heure entière** (20 parties, médianes : sans gomme, ignorée, battue) : encre par minute 1 889, 1 846, 2 046 ; 12e page à 40,2, 41,1 et
+  40,8 min ; Rouleau à 41,6, 42,6 et 39,4 min ; sans rien à peindre 3,0, 3,0 et 3,3 % du temps sur la page.
+- **À 3 h, attendre ne vaut plus mieux que taper** : les pages passent en 80 s, et une troupe de onze n'a pas besoin d'elle.
+- **Joueur immobile** : sa troupe la bat 9 fois sur 100 à 15 min, 23 à 40 min, dans ses dix dernières secondes. À 15 min, il y perd 8 ± 3 %.
+- **Le triple se compte au prix de la peinture fraîche** (`payback` x `freshMultiplier`). Au prix simple, la battre rapportait moins que les
+  5 % visés : trois petits dessins ne pèsent pas assez.
+
 ## Force des 14 coups
 
 Encre par minute due au seul coup, trajets compris. À 40 min : 7 gribouillis, revenu sans coup 1 800 (±10). À 3 h : 11
