@@ -1,0 +1,343 @@
+-- Les coups des gribouillis : ce que fait chacun quand il finit un dessin que son joueur a touché. Un coup par entrée de LIST, au
+-- nom (`id`) de son gribouillis, et ses réglages dans Balance.moves : en ajouter un ne touche ni Troop, ni Sim.
+-- Règles pures, sans service Roblox. Un coup peint avec la source "move", qui n'en déclenche jamais un autre (Sim:paint).
+--
+-- Une entrée a au moins une de ces fonctions ; `turn` = { sim, player, scribble, item (le dessin fini), set (ses réglages) } :
+--   pay(turn, ink)   change ce que rapporte le dessin fini ; renvoie l'encre des pots, puis celle livrée tout droit à l'atelier
+--   start(turn)      le coup part ; renvoie les dessins à toucher, { item, work (en couches), wet (secondes de peinture fraîche) }
+--   step(turn, act, dt)   suite d'un coup qui dure, tant que `scribble.act` existe ; vrai s'il conduit lui-même le gribouillis
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Layout = require(Shared:WaitForChild("Layout"))
+local Server = ServerScriptService:WaitForChild("Server")
+local Collection = require(Server:WaitForChild("Collection"))
+local Page = require(Server:WaitForChild("Page"))
+local Stride = require(Server:WaitForChild("Stride"))
+local Wallet = require(Server:WaitForChild("Wallet"))
+
+local settings = Balance.moves
+-- Peinture fraîche tout juste assez longue pour payer double un dessin fini dans la foulée
+local DOUBLE_SECONDS = 0.1
+
+local LIST: { [string]: any } = {}
+local Moves = { LIST = LIST }
+
+-- Cette méthode permet de convertir un travail en S (petits dessins de la page) en couches entières : l'encre et les pièces ne
+-- comptent pas de fractions.
+local function layers(turn, work: number): number
+	return if work > 0 then math.max(1, math.round(work * turn.player.page:workOf("small"))) else 0
+end
+
+-- Cette méthode permet de trouver les `count` dessins à peindre les plus proches du dessin fini, parmi ceux que `accepts` retient.
+local function nearest(turn, count: number, accepts: ((any, number) -> boolean)?)
+	local found = {}
+	for index, item in turn.player.page.items do
+		if Page.isAlive(item) then
+			local distance = Page.distance(item, turn.item.x, turn.item.z)
+			if not accepts or accepts(item, distance) then
+				table.insert(found, { item = item, distance = distance, index = index })
+			end
+		end
+	end
+	table.sort(found, function(a, b)
+		return if a.distance == b.distance then a.index < b.index else a.distance < b.distance
+	end)
+	local list = {}
+	for at = 1, math.min(count, #found) do
+		list[at] = found[at].item
+	end
+	return list
+end
+
+-- Cette méthode permet de préparer le même coup sur plusieurs dessins ; `work` en S, absent : il les finit.
+local function hitAll(turn, items, work: number?, wet: number?)
+	local hits = {}
+	for _, item in items do
+		table.insert(hits, { item = item, work = if work then layers(turn, work) else item.work, wet = wet })
+	end
+	return hits
+end
+
+-- Cette méthode permet de savoir si un dessin est petit, griffonnages compris.
+local function isSmall(item): boolean
+	return item.class == "small" or item.class == "doodle"
+end
+
+-- Cette méthode permet de peindre ce que touche un gribouillis en mouvement (traînée, géant), une seule fois par dessin.
+local function sweep(turn, act, width: number)
+	local player, scribble = turn.player, turn.scribble
+	for _, item in player.page.items do
+		if Page.isAlive(item) and not act.done[item] and Page.distance(item, scribble.x, scribble.z) <= width then
+			act.done[item] = true
+			turn.sim:paint(player, item.index, layers(turn, turn.set.work), "move", scribble)
+		end
+	end
+end
+
+-- Blot éclabousse les dessins les plus proches
+LIST.blot = {
+	start = function(turn)
+		return hitAll(turn, nearest(turn, turn.set.count), turn.set.work)
+	end,
+}
+
+-- Zippy hurle : toute la troupe accélère
+LIST.zippy = {
+	start = function(turn)
+		turn.player.hasteUntil = turn.sim.now + turn.set.seconds
+		turn.player.hastePace = turn.set.pace
+		turn.player.hasteBy = turn.scribble.id
+		return nil
+	end,
+}
+
+-- Grumpf cogne la zone la plus proche du grand dessin
+LIST.grumpf = {
+	start = function(turn)
+		return hitAll(
+			turn,
+			nearest(turn, 1, function(item)
+				return item.zone ~= nil
+			end),
+			turn.set.work
+		)
+	end,
+}
+
+-- Plume envoie l'encre de ce dessin en avion à l'atelier : elle ne remplit pas les pots, et y gagne au passage
+LIST.plume = {
+	pay = function(turn, ink: number): (number, number)
+		return 0, math.round(ink * turn.set.gain)
+	end,
+}
+
+-- Mine finit d'un trait les dessins identiques, payés double ; une zone n'a pas de jumeau : sa voisine avance à la place
+LIST.mine = {
+	start = function(turn)
+		local model = turn.item
+		local twins = nearest(turn, if model.zone then 1 else 99, function(item)
+			return if model.zone then item.zone ~= nil else not item.zone and item.kind == model.kind
+		end)
+		return hitAll(turn, twins, turn.set.work, DOUBLE_SECONDS)
+	end,
+}
+
+-- Krok croque les petits dessins les plus proches
+LIST.krok = {
+	start = function(turn)
+		return hitAll(turn, nearest(turn, turn.set.count, isSmall))
+	end,
+}
+
+-- Skwiz fuit : sa prochaine course peint tout ce qu'elle traverse
+LIST.skwiz = {
+	start = function(turn)
+		turn.scribble.act = { done = {} }
+		return nil
+	end,
+	step = function(turn, act)
+		if turn.scribble.mode == "run" then
+			act.hasRun = true
+			sweep(turn, act, turn.set.width)
+		elseif act.hasRun then
+			turn.scribble.act = nil
+		end
+		return false
+	end,
+}
+
+-- Radin fait payer ce dessin plus cher
+LIST.radin = {
+	pay = function(turn, ink: number): (number, number)
+		return ink + math.round(turn.item.work * Balance.page.inkPerWork * turn.set.extra), 0
+	end,
+}
+
+-- Boucan rallume les dessins commencés les plus proches, même secs
+LIST.boucan = {
+	start = function(turn)
+		local started = nearest(turn, turn.set.count, function(item)
+			return item.painted > 0
+		end)
+		return hitAll(turn, started, turn.set.work, Balance.page.freshSeconds)
+	end,
+}
+
+-- Tako donne un coup de pinceau par bras : ces dessins restent mouillés, la troupe y court et ils paient double
+LIST.tako = {
+	start = function(turn)
+		local dry = nearest(turn, turn.set.count, function(item)
+			return not item.zone and not Page.isFresh(item, turn.sim.now)
+		end)
+		return hitAll(turn, dry, turn.set.work, turn.set.seconds)
+	end,
+}
+
+-- Buvard boit une part des pots et la rend à l'atelier
+LIST.buvard = {
+	start = function(turn)
+		local wallet = turn.player.wallet
+		local taken = math.floor(wallet.Ink * turn.set.share)
+		wallet.Ink -= taken
+		-- Déjà comptée quand elle est entrée dans les pots : seul le supplément est un gain
+		local sent = math.round(taken * turn.set.gain)
+		Wallet.deliver(wallet, sent)
+		turn.player.stats.ink.move += sent - taken
+		Collection.earn(turn.player.collection, turn.scribble.id, sent - taken)
+		turn.sent = sent
+		return nil
+	end,
+}
+
+-- Piko touche de ses piquants tous les dessins autour
+LIST.piko = {
+	start = function(turn)
+		return hitAll(
+			turn,
+			nearest(turn, 99, function(_, distance)
+				return distance <= turn.set.radius
+			end),
+			turn.set.work
+		)
+	end,
+}
+
+-- Volt finit d'un éclair les dessins les plus proches, petits ou moyens
+LIST.volt = {
+	start = function(turn)
+		return hitAll(
+			turn,
+			nearest(turn, turn.set.count, function(item)
+				return not item.zone
+			end)
+		)
+	end,
+}
+
+-- Mégalo devient géant et peint tout ce qu'il piétine, sans s'éloigner de son joueur
+LIST.megalo = {
+	start = function(turn)
+		turn.scribble.act = { done = {}, untilAt = turn.sim.now + settings.seconds + turn.set.seconds }
+		turn.seconds = turn.set.seconds
+		return nil
+	end,
+	step = function(turn, act, dt: number)
+		local sim, player, scribble = turn.sim, turn.player, turn.scribble
+		if sim.now >= act.untilAt or player.page.turnAt or not Layout.onPage(player.x, player.z, 6) then
+			scribble.act = nil
+			Stride.release(scribble)
+			scribble.mode = "done"
+			return false
+		end
+		local goal = scribble.target
+		if not goal or act.done[goal] or not Page.isAlive(goal) then
+			-- Le plus proche de lui, pas du dessin qu'il a fini
+			goal = nearest({ player = player, item = scribble }, 1, function(item)
+				return not act.done[item] and Page.distance(item, player.x, player.z) <= Balance.scribble.leash
+			end)[1]
+			if not goal then
+				Stride.release(scribble)
+				return false
+			end
+			Stride.claim(scribble, goal, false)
+		end
+		Stride.setMode(sim, player, scribble, "run", turn.set.speed / Balance.scribble.speed, goal.x, goal.z)
+		Stride.moveTo(scribble, goal.x, goal.z, turn.set.speed * dt)
+		sweep(turn, act, turn.set.radius)
+		return true
+	end,
+}
+
+-- Cette méthode permet de réunir ce dont un coup a besoin ; nil si ce gribouillis n'en a pas.
+local function turnOf(sim, player, scribble, item)
+	local move = LIST[scribble.id]
+	if not move then
+		return nil, nil
+	end
+	return move, { sim = sim, player = player, scribble = scribble, item = item, set = settings[scribble.id] }
+end
+
+-- Cette méthode permet de savoir si un dessin fini donne droit à un coup : un gribouillis le finit, et son joueur l'a touché.
+function Moves.isEarned(item, source: string, scribble): boolean
+	return source == "scribble" and scribble ~= nil and LIST[scribble.id] ~= nil and item.by.brush > 0
+end
+
+-- Cette méthode permet de changer ce que rapporte le dessin qui donne un coup ; renvoie l'encre des pots, puis l'encre livrée.
+function Moves.pay(sim, player, scribble, item, ink: number): (number, number)
+	local move, turn = turnOf(sim, player, scribble, item)
+	if move and move.pay then
+		return move.pay(turn, ink)
+	end
+	return ink, 0
+end
+
+-- Cette méthode permet de lancer un coup : le gribouillis s'arrête le temps de son geste, et ses effets touchent les dessins un peu
+-- après, quand on les voit arriver. Événement "move" : `x`, `z` d'où il part, `index` du dessin fini, `targets` les dessins
+-- touchés, `sent` l'encre partie à l'atelier, `seconds` la durée d'un coup qui se prolonge.
+function Moves.start(sim, player, scribble, item, sent: number)
+	local move, turn = turnOf(sim, player, scribble, item)
+	if not move or player.page.turnAt then
+		return
+	end
+	turn.sent = sent
+	local hits = if move.start then move.start(turn) or {} else {}
+	scribble.busyUntil = sim.now + settings.seconds
+	if #hits > 0 then
+		table.insert(player.strikes, { at = sim.now + settings.lands, hits = hits, scribble = scribble })
+	end
+	local targets = {}
+	for _, hit in hits do
+		table.insert(targets, hit.item.index)
+	end
+	player.stats.moves[scribble.id] = (player.stats.moves[scribble.id] or 0) + 1
+	sim:emit({
+		type = "move",
+		playerId = player.id,
+		id = scribble.id,
+		x = scribble.x,
+		z = scribble.z,
+		index = item.index,
+		targets = targets,
+		sent = if turn.sent > 0 then turn.sent else nil,
+		seconds = turn.seconds,
+	})
+end
+
+-- Cette méthode permet de faire arriver les coups partis un peu plus tôt : mouiller, puis peindre. Un dessin fini entre-temps, ou
+-- emporté par la page, n'est plus touché.
+function Moves.land(sim, player)
+	for at = #player.strikes, 1, -1 do
+		local strike = player.strikes[at]
+		if sim.now >= strike.at then
+			table.remove(player.strikes, at)
+			for _, hit in strike.hits do
+				if player.page.items[hit.item.index] == hit.item and Page.isAlive(hit.item) then
+					if hit.wet then
+						player.page:wet(hit.item.index, hit.wet, sim.now, strike.scribble.id)
+					end
+					if hit.work > 0 then
+						sim:paint(player, hit.item.index, hit.work, "move", strike.scribble)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Cette méthode permet de faire vivre le coup d'un gribouillis pendant `dt` secondes ; vrai s'il ne doit rien faire d'autre : il
+-- est en plein geste, ou son coup le conduit.
+function Moves.step(sim, player, scribble, dt: number): boolean
+	if sim.now < scribble.busyUntil then
+		return true
+	end
+	if not scribble.act then
+		return false
+	end
+	local move, turn = turnOf(sim, player, scribble, nil)
+	return move ~= nil and move.step(turn, scribble.act, dt)
+end
+
+return table.freeze(Moves)

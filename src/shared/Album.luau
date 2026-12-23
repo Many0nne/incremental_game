@@ -53,6 +53,18 @@ function Album.read(get: (name: string) -> any)
 	return album
 end
 
+-- Cette méthode permet de lire l'encre qu'un gribouillis a rapportée depuis toujours (attribut `Earned`, voir
+-- Collection.describeEarned).
+function Album.earned(text: string?, id: string): number
+	for _, entry in string.split(text or "", ",") do
+		local name, ink = string.match(entry, "^([^=]+)=(%d+)$")
+		if name == id then
+			return tonumber(ink) or 0
+		end
+	end
+	return 0
+end
+
 -- Cette méthode permet de savoir si le jeu réclame une case pour qui attend : seulement si le joueur peut la lui donner. "place" : une
 -- case est vide ; "buy" : il a de quoi acheter la suivante, et elle ne vient pas déjà avec son gribouillis ; nil : on se tait.
 function Album.call(album, coins: number): string?

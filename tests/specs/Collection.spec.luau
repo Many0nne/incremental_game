@@ -68,6 +68,19 @@ return function(T, Loader)
 	end
 
 	T.describe("Gribouillis en données", function()
+		T.it("le coup de chacun se dit en six mots au plus, avec les nombres du jeu", function()
+			for _, character in Characters.LIST do
+				local _, words = string.gsub(character.move, "%S+", "")
+				T.expect(words >= 3 and words <= 6, `{character.id} : {words} mots`)
+				T.expect(
+					not string.find(character.move, "[{}]") and not string.find(character.move, "nil"),
+					character.move
+				)
+				local count = (Balance.moves :: any)[character.id].count
+				T.expect(not count or string.find(character.move, tostring(count)), character.move)
+			end
+		end)
+
 		T.it("quatorze, chacun avec un nom, une rareté, une famille ; ceux du présentoir ont leurs images", function()
 			T.expectEqual(#Characters.LIST, 14)
 			local count, seen = {}, {}
@@ -575,7 +588,9 @@ return function(T, Loader)
 						local isBusy = target
 							and Page.isAlive(target)
 							and (scribble.targetFresh or Page.isFresh(target, sim.now))
-						isFree = isFree or not isBusy
+						-- En plein coup (Moves), il ne court nulle part
+						local isMoving = scribble.act ~= nil or sim.now < scribble.busyUntil
+						isFree = isFree or not (isBusy or isMoving)
 					end
 					for _, item in player.page.items do
 						if Page.isFresh(item, sim.now) and item.claims == 0 then

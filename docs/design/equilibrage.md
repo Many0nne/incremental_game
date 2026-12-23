@@ -94,6 +94,42 @@ décembre : 10 abeilles à 1,9 h, 25 à 11 h. Nous donnons 10 cases à 2,2 h et 
 2. **Après 10 h**, jusqu'à 37 min entre deux achats. Acceptable pour une séance longue, pas pour 25 min par jour.
 3. **Vers 21 h, la collection est complète** (39 sur 39) : c'est la place des versions brillantes.
 
+## Les coups dans le jeu (#43)
+
+Mesurés par `tools/moves.luau` avec les vraies règles et les réglages de `Balance.moves` : pièces par minute dues au seul coup, dans une même
+équipe dont les autres n'en ont pas, joueur moyen, trajets compris, 30 parties de 20 min (Zippy à 40 min : 100). Ce tableau prime sur
+le suivant, qui reste celui du simulateur du document. À 40 min : 7 gribouillis, 1 760 sans coup. À 3 h : 11 gribouillis et le Rouleau,
+4 140 sans coup.
+
+| Gribouillis | Rareté | À 40 min | À 3 h | Réglage, s'il s'écarte du document |
+|---|---|---:|---:|---|
+| Blot | crayon | +30 ± 13 (1,7 %) | +91 ± 32 (2,2 %) | 1,1 S par dessin au lieu de 1,4 |
+| Zippy | crayon | +49 ± 9 (2,8 %) | +67 ± 33 (1,6 %) | troupe + 85 % au lieu de + 70 % |
+| Grumpf | crayon | +49 ± 14 (2,8 %) | +106 ± 41 (2,5 %) | 3 S au lieu de 2,6 |
+| Plume | crayon | +111 ± 17 (6,3 %) | +91 ± 37 (2,2 %) | l'avion paie l'encre 1,2 fois (+28 ± 36 sans cela à 3 h) |
+| Mine | crayon | +71 ± 17 (4,0 %) | +177 ± 38 (4,3 %) | |
+| Krok | feutre | +126 ± 21 (7,2 %) | +312 ± 27 (7,5 %) | |
+| Skwiz | feutre | +74 ± 19 (4,2 %) | +263 ± 42 (6,3 %) | 2 S et 4 studs, au lieu de 1,4 et 3 |
+| Radin | feutre | +102 ± 16 (5,8 %) | +179 ± 30 (4,3 %) | |
+| Boucan | feutre | +85 ± 18 (4,8 %) | +243 ± 28 (5,9 %) | 0,7 S au lieu de 0,3 |
+| Tako | aquarelle | +85 ± 20 (4,8 %) | +275 ± 31 (6,6 %) | peint aussi 0,3 S sur chaque dessin mouillé |
+| Buvard | aquarelle | +173 ± 18 (9,8 %) | +257 ± 36 (6,2 %) | l'encre livrée paie 1,03 fois |
+| Piko | aquarelle | +119 ± 17 (6,7 %) | +270 ± 35 (6,5 %) | 1,2 S au lieu de 0,9 |
+| Volt | néon | +184 ± 21 (10,4 %) | +421 ± 41 (10,2 %) | 6 dessins au lieu de 5 |
+| Mégalo | néon | +184 ± 16 (10,3 %) | +404 ± 38 (9,7 %) | |
+
+- **Moyenne par rareté**, crayon, feutre, aquarelle, néon : 3,5, 5,5, 7,1, 10,4 % à 40 min ; 2,6, 6,0, 6,4, 10,0 % à 3 h. Aucun repli de Mine ni de Radin
+  n'a été nécessaire.
+- **Première heure**, 40 parties, boulettes offertes comprises, médianes sans puis avec les coups (cible) : cases 6 puis 7 (7) ; boulettes 11
+  puis 12 (12 à 13) ; gribouillis 10 puis 10 (11 à 12) ; pinceau large 17,8 puis 14,3 min (14) ; Rouleau 51,9 puis 41,3 min (42).
+- **Pages**, avec les coups (cible) : 3,3 (3), 6,7 (6), 9,4 (10), 12,3 (13), 15,7 (17), 18,9 (20), 22,1 (24), 25,5 (29), 29,1 (32), 33,0 (36), 36,8 (41),
+  40,3 (44) min. Quatre atteignent ou dépassent 10 % d'écart : la 1re (+ 10 %), la 2e (+ 12 %), la 8e (- 12 %) et la 11e (- 10 %).
+- **Quêtes de Sket** : 3,6, 4,7 et 6,9 min pour 5, 6 et 8 visées. Elles suivent les premières pages, et le document se contredit : il tourne la
+  page 1 à 3 min et la 2 à 6. Les ralentir demanderait de ralentir ces pages.
+- **Sans rien à peindre** : 2,4 % puis 3,0 % du temps sur la page, page qui tourne comprise ; 5,4 % puis 8,3 % pendant les cinq premières
+  minutes, 2,5 s d'affilée. Blot seul finit alors des dessins que le crayon n'a pas encore remplacés.
+- **Joueur immobile** : aucun coup ; 29 % du joueur moyen à 40 min, 17 % à 3 h (pots vidés sur place).
+
 ## Force des 14 coups
 
 Encre par minute due au seul coup, trajets compris. À 40 min : 7 gribouillis, revenu sans coup 1 800 (±10). À 3 h : 11

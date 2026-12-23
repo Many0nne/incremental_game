@@ -1,0 +1,511 @@
+-- Le coup d'un gribouillis joué en boucle dans le carnet, sur trois petits dessins. Son geste est celui du monde (Moves/Gestures) ; ce qui
+-- part de lui est redessiné à plat : des ronds, des traits, des jauges. Chaque image se redessine en entier : `scene.ball`, `scene.bar`…
+-- prennent dans une réserve, et ce qui n'a pas servi attend hors de l'écran.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Characters = require(Shared:WaitForChild("Characters"))
+local Drawings = require(Shared:WaitForChild("Drawings"))
+local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Paper = require(Shared:WaitForChild("Paper"))
+
+local Gestures = require(script.Parent:WaitForChild("Moves"):WaitForChild("Gestures"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
+
+local MoveDemo = {}
+
+local INK, GOLD, WHITE = ModelKit.INK, ModelKit.GOLD, Color3.new(1, 1, 1)
+local RED, BLUE, YELLOW = ModelKit.PAINTS[1], ModelKit.PAINTS[2], ModelKit.PAINTS[3]
+-- Une boucle : on voit les dessins, le geste (plus lent que dans le monde), puis le résultat
+local LOOP, WAIT, GESTURE = 2.9, 0.45, 0.95
+-- Instant du geste où les dessins sont touchés
+local LANDS = 0.66
+-- Pieds et taille du gribouillis ; milieu et côté des dessins (pixels de la fiche)
+local FEET_X, FEET_Y, SIDE = 64, 152, 104
+local SPOTS, SIZE = { { 158, 112 }, { 212, 46 }, { 250, 118 } }, 62
+local BALLS, BARS = 12, 26
+local UNSEEN = 0.99
+-- Ce qui ne sert pas attend loin de l'écran. Caché (`Visible`), il se remontrerait une image avec sa place et sa taille d'avant
+local AWAY = UDim2.fromOffset(-9000, 0)
+
+local scene: any = { drawings = {}, balls = {}, bars = {}, minis = {}, ball = nil }
+local clock = 0
+local shown = nil :: string?
+
+-- Cette méthode permet de situer ce qui vole en cloche entre deux instants du geste ; nil hors de cet intervalle.
+local function fly(g: number, from: number, to: number, a, b, height: number): (number?, number?)
+	local t = (g - from) / (to - from)
+	if t < 0 or t > 1 then
+		return nil, nil
+	end
+	return a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - height * 4 * t * (1 - t)
+end
+
+-- Cette méthode permet de dessiner un rond cerné d'encre.
+function scene.ball(x: number?, y: number?, size: number, color: Color3)
+	if not x or not y then
+		return
+	end
+	scene.usedBalls += 1
+	local ball = scene.balls[scene.usedBalls]
+	if ball then
+		ball.Position, ball.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(size, size)
+		ball.BackgroundColor3 = color
+	end
+end
+
+-- Cette méthode permet de tirer un trait entre deux points ; `isBare` : sans bord d'encre ; `layer` : son étage (5, devant tout ; 1,
+-- sous les dessins).
+function scene.bar(
+	x1: number,
+	y1: number,
+	x2: number,
+	y2: number,
+	thick: number,
+	color: Color3,
+	isBare: boolean?,
+	layer: number?
+)
+	scene.usedBars += 1
+	local bar = scene.bars[scene.usedBars]
+	if bar then
+		local length = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
+		bar.frame.Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2)
+		bar.frame.Size = UDim2.fromOffset(length + thick * 0.5, thick)
+		bar.frame.Rotation = math.deg(math.atan2(y2 - y1, x2 - x1))
+		bar.frame.BackgroundColor3 = color
+		bar.edge.Enabled = not isBare
+		bar.frame.ZIndex = layer or 5
+	end
+end
+
+-- Cette méthode permet de mettre un dessin en couleur jusqu'à la part `share` ; `tilt` : son inclinaison, `scale` : sa taille.
+function scene.paint(index: number, share: number, tilt: number?, scale: number?)
+	local drawing = scene.drawings[index]
+	drawing.fill.Visible = share > 0
+	drawing.wipe.Enabled = share < 1
+	Paper.wipe(drawing.wipe, share)
+	drawing.frame.Rotation = tilt or 0
+	drawing.scale = scale or 1
+end
+
+-- Cette méthode permet de finir un dessin touché à l'instant `at` du geste : il se remplit d'un coup, et bondit.
+function scene.finish(index: number, g: number, at: number)
+	local late = g - at
+	local jump = if late > 0 and late < 0.4 then math.sin(late / 0.4 * math.pi) else 0
+	scene.paint(index, math.clamp(late / 0.12, 0, 1), jump * 10, 1 + 0.22 * jump)
+end
+
+-- Cette méthode permet de montrer une jauge ("ink" ou "coins") à `y` pixels du haut, pleine à `share`.
+function scene.gauge(name: string, y: number, share: number, bump: number)
+	local gauge = scene.gauges[name]
+	gauge.frame.Visible = true
+	gauge.frame.Position = UDim2.fromOffset(222, y)
+	gauge.fill.Size = UDim2.fromScale(share, 1)
+	gauge.scale.Scale = 1 + 0.18 * bump
+end
+
+-- Cette méthode permet de tracer un zigzag entre deux points.
+local function zigzag(a, b, steps: number, wide: number, thick: number, color: Color3, flip: number)
+	local dx, dy = b[1] - a[1], b[2] - a[2]
+	local length = math.max(math.sqrt(dx * dx + dy * dy), 1)
+	local x, y = a[1], a[2]
+	for step = 1, steps do
+		local u = step / steps
+		local bend = if step == steps then 0 elseif step % 2 == 0 then -wide * flip else wide * flip
+		local nextX, nextY = a[1] + dx * u - dy / length * bend, a[2] + dy * u + dx / length * bend
+		scene.bar(x, y, nextX, nextY, thick, color)
+		x, y = nextX, nextY
+	end
+end
+
+local MOUTH = { FEET_X + 26, FEET_Y - 56 }
+
+-- Un coup par gribouillis : `g`, l'avancement de son geste (sous 0 avant, au-delà de 1 après). Peut renvoyer { x, y, side, hidden } pour
+-- déplacer le gribouillis
+local PLAYS: { [string]: (number) -> any } = {
+	blot = function(g)
+		for index = 1, 2 do
+			local x, y = fly(g, 0.26, LANDS, MOUTH, SPOTS[index], 22)
+			scene.ball(x, y, 24, BLUE)
+			scene.finish(index, g, LANDS)
+		end
+		return nil
+	end,
+	zippy = function(g)
+		for wave = 0, 2 do
+			local t = (g - 0.1 - wave * 0.2) / 0.6
+			if t > 0 and t < 1 then
+				-- Un arc : trois traits qui s'écartent en avançant
+				local x, tall = MOUTH[1] + 12 + 70 * t, 10 + 22 * t
+				local bow = tall * 0.35
+				scene.bar(x - bow, MOUTH[2] - tall, x, MOUTH[2] - tall * 0.4, 7, YELLOW)
+				scene.bar(x, MOUTH[2] - tall * 0.4, x, MOUTH[2] + tall * 0.4, 7, YELLOW)
+				scene.bar(x, MOUTH[2] + tall * 0.4, x - bow, MOUTH[2] + tall, 7, YELLOW)
+			end
+		end
+		for index, mini in scene.minis do
+			-- Ils trottinent, sursautent au cri, puis traversent la scène à toute allure
+			local rush = math.max(g - 0.62, 0)
+			local x = 132 + (index - 1) * 58 + rush * 230
+			x = if x > 320 then x - 230 else x
+			local y = 80 + (index - 1) * 62
+			local jump = if g > 0.35 and g < 0.62 then math.sin((g - 0.35) / 0.27 * math.pi) else 0
+			local step = math.abs(math.sin(clock * (if rush > 0 then 24 else 7) + index))
+			mini.frame.Visible = true
+			Ui.poseSticker(mini, x - 140, y - 84, 46, {
+				hop = step * 0.5 + jump * 2,
+				roll = if rush > 0 then 0.3 else 0,
+				squash = -0.3 * jump,
+			})
+			if rush > 0 then
+				for line = 0, 2 do
+					local length = 16 + 8 * math.sin(clock * 20 + line * 2)
+					local from = x - 30 - line % 2 * 6
+					scene.bar(from - length, y - 34 + line * 12, from, y - 34 + line * 12, 4, INK, true)
+				end
+			end
+		end
+		return nil
+	end,
+	grumpf = function(g)
+		local x, y = fly(g, 0.28, LANDS, MOUTH, SPOTS[1], 6)
+		if x and y then
+			scene.bar(x - 26, y, x - 12, y, 20, WHITE)
+			scene.ball(x, y, 34, RED)
+		end
+		-- Une seule zone, mais beaucoup de peinture : le dessin est grand
+		scene.finish(1, g, LANDS)
+		return nil
+	end,
+	plume = function(g)
+		scene.paint(1, if g < 0.3 then 1 else 0)
+		local late = g - 1.5
+		scene.gauge("coins", 24, 1, if late > 0 and late < 0.4 then math.sin(late / 0.4 * math.pi) else 0)
+		local t = (g - 0.5) / 1
+		if t > 0 and t < 1 then
+			local x, y, angle
+			if t < 0.45 then
+				-- Une boucle
+				local turn = t / 0.45 * math.pi * 2
+				x, y = 128 + math.sin(turn) * 24, 66 + math.cos(turn) * 24
+				angle = -turn
+			else
+				local own = (t - 0.45) / 0.55
+				x, y = 128 + 100 * own, 90 - 66 * own
+				angle = -0.58
+			end
+			local cx, cy = math.cos(angle), math.sin(angle)
+			local color = ModelKit.PAINTS[Drawings.KINDS[scene.drawings[1].kind].ink]
+			scene.bar(x - cx * 14 - cy * 9, y - cy * 14 + cx * 9, x + cx * 14, y + cy * 14, 9, color)
+			scene.bar(x - cx * 14 + cy * 9, y - cy * 14 - cx * 9, x + cx * 14, y + cy * 14, 9, color:Lerp(WHITE, 0.45))
+		end
+		return nil
+	end,
+	mine = function(g)
+		for index, spot in SPOTS do
+			local t = math.clamp((g - 0.45) / 0.45, 0, 1)
+			scene.finish(index, g, 0.9)
+			if t > 0 and g < 1.25 then
+				local x, y = spot[1] + 22, spot[2] - 22
+				for line = 1, 5 do
+					local own = math.clamp(t * 5 - (line - 1), 0, 1)
+					local toX = spot[1] + (if line % 2 == 1 then -22 else 22)
+					local toY = spot[2] - 22 + line * 9
+					if own > 0 then
+						scene.bar(x, y, x + (toX - x) * own, y + (toY - y) * own, 6, YELLOW, true)
+					end
+					x, y = toX, toY
+				end
+			end
+		end
+		return nil
+	end,
+	krok = function(g)
+		for index, spot in SPOTS do
+			local at = LANDS + 0.08 * (index - 1)
+			local x, y = fly(g, 0.2, at, MOUTH, { spot[1] - 18, spot[2] }, 20)
+			local late = g - at
+			if late > 0 and late < 0.45 then
+				x, y = spot[1] - 18, spot[2]
+			end
+			if x and y then
+				local open = if late < 0 then 20 else 5
+				scene.bar(x, y - 6, x + 38, y - 6 - open, 13, RED)
+				scene.bar(x, y + 6, x + 38, y + 6 + open * 0.5, 11, RED:Lerp(INK, 0.35))
+				scene.ball(x + 8, y - 17 - open * 0.3, 12, WHITE)
+			end
+			-- Avalé : il n'en reste rien
+			scene.paint(index, 0, 0, if late < 0.1 then 1 elseif g > 2.2 then 1 else 0)
+		end
+		return nil
+	end,
+	skwiz = function(g)
+		local t = math.clamp((g - 0.95) / 0.75, 0, 1)
+		local x = FEET_X + 210 * t
+		if t > 0 then
+			scene.bar(FEET_X, 118, x, 118, 30, BLUE, false, 1)
+		end
+		for index, spot in { { 158, 112 }, { 250, 118 } } do
+			local own = if index == 1 then 1 else 3
+			scene.finish(own, g, 0.95 + 0.75 * (spot[1] - FEET_X) / 210)
+		end
+		return { x = x, y = if t > 0 then 138 else FEET_Y, side = if t > 0 then 78 else SIDE }
+	end,
+	radin = function(g)
+		scene.finish(1, g, -0.1)
+		for coin = 0, 2 do
+			local x, y = fly(g, 0.1 + coin * 0.2, 0.58 + coin * 0.2, SPOTS[1], { FEET_X + 6, FEET_Y - 78 }, 26)
+			scene.ball(x, y, 26, GOLD)
+		end
+		return nil
+	end,
+	boucan = function(g)
+		for index, spot in SPOTS do
+			local x, y = fly(g, 0.2, LANDS, MOUTH, spot, 18)
+			if x and y then
+				scene.bar(x + 7, y, x + 7, y - 22, 4, INK, true)
+				scene.ball(x, y, 17, BLUE)
+			end
+			local late = g - LANDS
+			local isLit = late > 0 and g < 2.3
+			scene.drawings[index].glow.Visible = isLit
+			scene.paint(index, 0.45, if isLit then 12 * math.sin(late * 30) * math.max(1 - late, 0) else 0)
+		end
+		return nil
+	end,
+	tako = function(g)
+		for index, spot in SPOTS do
+			local reach = math.clamp((g - 0.1 - index * 0.05) / 0.45, 0, 1)
+			reach = if g > 0.85 then math.clamp(1 - (g - 0.85) / 0.35, 0, 1) else reach
+			if reach > 0 then
+				local x, y = MOUTH[1], MOUTH[2] + 14
+				for part = 1, 4 do
+					local u = part / 4 * reach
+					local toX = MOUTH[1] + (spot[1] - MOUTH[1]) * u
+					local toY = MOUTH[2] + 14 + (spot[2] - MOUTH[2] - 14) * u - 34 * u * (1 - u) * 2
+					scene.bar(x, y, toX, toY, 12 - part * 1.5, if part == 4 then YELLOW else BLUE)
+					x, y = toX, toY
+				end
+			end
+			scene.drawings[index].glow.Visible = g > 0.62 and g < 2.3
+			scene.paint(index, if g > 0.62 then 0.3 else 0)
+		end
+		return nil
+	end,
+	buvard = function(g)
+		local drunk = math.clamp(g / 0.75, 0, 1)
+		scene.gauge("ink", 28, 0.9 - 0.45 * drunk, if g > 0 and g < 0.75 then math.abs(math.sin(g * 16)) * 0.5 else 0)
+		for gulp = 0, 3 do
+			local x, y = fly(g, 0.02 + gulp * 0.14, 0.32 + gulp * 0.14, { 170, 34 }, MOUTH, 0)
+			scene.ball(x, y, 20, BLUE)
+		end
+		for coin = 0, 2 do
+			local x, y = fly(g, 0.9 + coin * 0.13, 1.4 + coin * 0.13, MOUTH, { 222, 122 }, 22)
+			scene.ball(x, y, 24, GOLD)
+		end
+		local late = g - 1.4
+		scene.gauge("coins", 122, 1, if late > 0 and late < 0.5 then math.sin(late / 0.5 * math.pi) else 0)
+		return nil
+	end,
+	piko = function(g)
+		for index, spot in SPOTS do
+			local x, y = fly(g, 0.22, LANDS, MOUTH, spot, 10)
+			if not x and g > LANDS and g < 1.3 then
+				x, y = spot[1], spot[2]
+			end
+			if x and y then
+				local dx, dy = spot[1] - MOUTH[1], spot[2] - MOUTH[2]
+				local length = math.sqrt(dx * dx + dy * dy)
+				scene.bar(x - dx / length * 26, y - dy / length * 26, x - dx / length * 8, y - dy / length * 8, 11, RED)
+				scene.bar(x - dx / length * 10, y - dy / length * 10, x, y, 6, WHITE)
+			end
+			scene.finish(index, g, LANDS)
+		end
+		return nil
+	end,
+	volt = function(g)
+		local last = MOUTH
+		local flip = if clock * 14 % 2 < 1 then 1 else -1
+		for index, spot in SPOTS do
+			local at = 0.3 + index * 0.13
+			if g > at and g < 1.15 then
+				zigzag(last, spot, 5, 10, 9, GOLD, flip)
+			end
+			scene.finish(index, g, at)
+			last = spot
+		end
+		return nil
+	end,
+	megalo = function(g)
+		local big = math.clamp(g / 0.8, 0, 1)
+		-- Il grandit en trois à-coups, comme dans le monde
+		local size = 58 + 82 * math.floor(big * 3 + 0.01) / 3
+		local walk = math.clamp((g - 0.95) / 0.9, 0, 1)
+		local x = FEET_X + 190 * walk
+		for print = 1, 3 do
+			local at = FEET_X + print * 56
+			if x > at then
+				scene.ball(at, 142, 22, RED:Lerp(INK, 0.2))
+			end
+		end
+		scene.finish(1, g, 0.95 + 0.9 * (SPOTS[1][1] - FEET_X) / 190)
+		scene.finish(3, g, 0.95 + 0.9 * (SPOTS[3][1] - FEET_X - 10) / 190)
+		return { x = x, y = FEET_Y, side = if g > 2.15 then 58 else size, hop = math.abs(math.sin(walk * 9.4)) }
+	end,
+}
+
+-- Cette méthode permet de fabriquer une jauge miniature : l'encre, ou les pièces.
+local function newGauge(parent: Instance, back: Color3, color: Color3, text: string)
+	local frame = Ui.new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(92, 30),
+		BackgroundColor3 = back,
+		Visible = false,
+		ZIndex = 5,
+	}, parent)
+	Ui.felt(frame, 12, 3)
+	local fill = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, ZIndex = 5 }, frame)
+	Ui.new("UICorner", { CornerRadius = UDim.new(0, 12) }, fill)
+	Ui.text({ Size = UDim2.fromScale(1, 1), Text = text, TextSize = 20, ZIndex = 6 }, frame)
+	return { frame = frame, fill = fill, scale = Ui.new("UIScale", {}, frame) }
+end
+
+-- Cette méthode permet de construire la scène, vide, dans un cadre de 280 sur 168 pixels.
+function MoveDemo.start(parent: Instance)
+	scene.root = Ui.new("Frame", {
+		Name = "Scene",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+	}, parent)
+	for index = 1, #SPOTS do
+		local frame = Ui.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(SPOTS[index][1], SPOTS[index][2]),
+			BackgroundTransparency = 1,
+			ZIndex = 2,
+		}, scene.root)
+		local glow = Paper.disc(frame, "Glow", GOLD, 1)
+		glow.Size = UDim2.fromScale(1.5, 1.5)
+		local fill = Paper.image(frame, "", 3)
+		scene.drawings[index] = {
+			frame = frame,
+			glow = glow,
+			line = Paper.image(frame, "", 2),
+			fill = fill,
+			wipe = Paper.gradient(fill, "wipe"),
+			scale = 1,
+		}
+	end
+	for index = 1, BARS do
+		local frame = Ui.new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = AWAY,
+			BorderSizePixel = 0,
+			ZIndex = 5,
+		}, scene.root)
+		scene.bars[index] = { frame = frame, edge = Ui.felt(frame, 5, 2.5) }
+	end
+	for index = 1, BALLS do
+		local ball = Ui.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = AWAY, ZIndex = 6 }, scene.root)
+		Ui.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ball)
+		Ui.new("UIStroke", { Thickness = 2.5, Color = INK }, ball)
+		scene.balls[index] = ball
+	end
+	scene.gauges = {
+		ink = newGauge(scene.root, WHITE, BLUE, "ink"),
+		coins = newGauge(scene.root, WHITE, GOLD, "coins"),
+	}
+	for index, id in { "blot", "grumpf" } do
+		scene.minis[index] = Ui.sticker(scene.root, false, 4)
+		Ui.showSticker(scene.minis[index], id)
+	end
+	scene.sticker = Ui.sticker(scene.root, true, 4)
+	-- Une image demandée au moment du geste arriverait trop tard : celles du geste sont toutes là d'avance, presque transparentes
+	scene.paints = {}
+	for _, character in Characters.LIST do
+		local image = Paper.image(scene.sticker.frame, (character :: any).paint, 3)
+		image.ImageTransparency = UNSEEN
+		scene.paints[character.id] = image
+	end
+end
+
+-- Dessins de la scène, s'ils ne sont pas les trois ordinaires ; vide : le coup se montre sans eux
+local KINDS = {
+	mine = { "eye", "eye", "eye" },
+	zippy = {},
+	plume = { "skate" },
+	buvard = {},
+	radin = { "skull" },
+	grumpf = { "shark" },
+	skwiz = { "banana", "", "eye" },
+	megalo = { "skate", "", "skull" },
+}
+
+-- Cette méthode permet de choisir qui joue son coup ; la boucle repart du début.
+function MoveDemo.show(id: string)
+	if shown == id then
+		return
+	end
+	shown, clock = id, 0
+	Ui.showSticker(scene.sticker, id)
+	for index, drawing in scene.drawings do
+		local kinds = KINDS[id] or { "skull", "eye", "banana" }
+		local kind = kinds[index]
+		drawing.isUsed = kind ~= nil and kind ~= ""
+		drawing.kind = kind
+		drawing.big = if id == "grumpf" then 1.7 else 1
+		drawing.glow.Visible = false
+		if drawing.isUsed then
+			Paper.setImage(drawing.line, Drawings.KINDS[kind].line)
+			Paper.setImage(drawing.fill, Drawings.KINDS[kind].fill)
+		end
+	end
+end
+
+-- Cette méthode permet d'avancer la boucle à chaque image, tant que la fiche est visible.
+function MoveDemo.step(dt: number)
+	if not shown then
+		return
+	end
+	clock = (clock + dt) % LOOP
+	scene.usedBalls, scene.usedBars = 0, 0
+	for _, gauge in scene.gauges do
+		gauge.frame.Visible = false
+	end
+	for _, mini in scene.minis do
+		mini.frame.Visible = false
+	end
+	for index in scene.drawings do
+		scene.paint(index, 0)
+	end
+	local g = (clock - WAIT) / GESTURE
+	local place = PLAYS[shown](g) or {}
+	local move: any = if g > 0 and g < 1 then Gestures.MOVES[shown](g) else {}
+	if g <= 0 or g >= 1 then
+		move.squash = 0.03 * math.sin(clock * 6)
+	end
+	move.hop = (move.hop or 0) + (place.hop or 0)
+	local tall = (place.side or SIDE) * (move.scale or 1)
+	Ui.poseSticker(scene.sticker, (place.x or FEET_X) - 140, (place.y or FEET_Y) - 84, tall, move)
+	-- Pendant son geste, il prend sa pose de peinture ; le bord de rareté, découpé sur l'autre, s'efface
+	local isActing = g > 0 and g < 1
+	scene.sticker.image.Visible, scene.sticker.border.Visible = not isActing, not isActing
+	for id, image in scene.paints do
+		image.ImageTransparency = if isActing and id == shown then 0 else UNSEEN
+	end
+	for _, drawing in scene.drawings do
+		local side = SIZE * drawing.scale * (drawing.big or 1)
+		drawing.frame.Visible = drawing.isUsed and drawing.scale > 0
+		drawing.frame.Size = UDim2.fromOffset(side, side)
+	end
+	for index = scene.usedBalls + 1, BALLS do
+		scene.balls[index].Position = AWAY
+	end
+	for index = scene.usedBars + 1, BARS do
+		scene.bars[index].frame.Position = AWAY
+	end
+end
+
+return MoveDemo

@@ -153,6 +153,30 @@ local Balance = {
 		colorPenalty = 20,
 	},
 
+	-- COUPS (server/Moves), par `id` de gribouillis. `work` en S (travail d'un petit dessin de la page) : ils pèsent autant à la page 40
+	-- qu'à la première. `seconds` : durée du geste, pendant laquelle le gribouillis ne fait rien d'autre ; `lands` : instant où ses
+	-- effets touchent les dessins
+	moves = {
+		seconds = 0.6,
+		lands = 0.4,
+		blot = { count = 2, work = 1.1 },
+		zippy = { seconds = 5, pace = 0.85 },
+		grumpf = { work = 3 },
+		-- `gain` : pièces par encre envoyée (1 : autant qu'à la cuve). À 1, son coup ne valait plus rien à 3 h de jeu
+		plume = { gain = 1.2 },
+		mine = { work = 1.8 },
+		krok = { count = 4 },
+		skwiz = { work = 2, width = 4 },
+		-- `extra` : 1 = x3 au lieu de x2
+		radin = { extra = 1 },
+		boucan = { count = 5, work = 0.7 },
+		tako = { count = 7, seconds = 12, work = 0.3 },
+		buvard = { share = 0.5, gain = 1.03 },
+		piko = { radius = 20, work = 1.2 },
+		volt = { count = 6 },
+		megalo = { seconds = 5, radius = 6, speed = 30, work = 0.8 },
+	},
+
 	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées
 	scenery = {
 		ramp1 = { name = "Half-pipe", ink = 50 },

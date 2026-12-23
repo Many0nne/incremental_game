@@ -109,6 +109,50 @@ return function(T, Loader)
 			end
 		)
 
+		T.it("encre de chaque gribouillis : aller-retour, en unités entières", function()
+			local _, before = newPlayer()
+			before.collection.earned.blot = 1234.6
+			local progress, _, repairs = SaveFormat.read(SaveFormat.write({ scenery = {} }, before))
+			T.expectEqual(#repairs, 0)
+			T.expectEqual(progress.collection.earned.blot, 1234)
+		end)
+
+		T.it("sauvegarde d'avant le compte de l'encre : rien n'est perdu ni signalé, chacun part de zéro", function()
+			local raw = {
+				version = 1,
+				coins = 900,
+				scribbles = 2,
+				collection = {
+					owned = { blot = { copies = 3 }, zippy = { copies = 1 }, futur = { copies = 2, ink = 7 } },
+					team = { "zippy", "blot" },
+					pity = 4,
+					bought = 2,
+					gifts = { "feutre" },
+				},
+			}
+			local progress, data, repairs = SaveFormat.read(raw)
+			T.expectEqual(#repairs, 0)
+			T.expectEqual(progress.collection.earned.blot, 0)
+			local sim, state = newPlayer()
+			SaveFormat.restore(sim, state, progress)
+			local saved = SaveFormat.write(data, state)
+			T.expectEqual(saved.coins, 900)
+			T.expectEqual(saved.collection.owned.blot.copies, 3)
+			T.expectEqual(saved.collection.owned.blot.ink, 0)
+			T.expectEqual(saved.collection.owned.futur.ink, 7, "un inconnu garde son encre")
+			T.expectEqual(table.concat(saved.collection.team, ","), "zippy,blot")
+			T.expectEqual(saved.collection.pity, 4)
+			T.expectEqual(saved.collection.gifts[1], "feutre")
+		end)
+
+		T.it("encre abîmée : remise à zéro et signalée, l'exemplaire reste", function()
+			local raw = { version = 1, collection = { owned = { blot = { copies = 2, ink = "?" } } } }
+			local progress, _, repairs = SaveFormat.read(raw)
+			T.expectEqual(progress.collection.earned.blot, 0)
+			T.expectEqual(progress.collection.copies.blot, 2)
+			T.expect(table.find(repairs, "collection.owned.blot"))
+		end)
+
 		T.it("sauvegarde vide : partie neuve, sans correction signalée", function()
 			local progress, data, repairs = SaveFormat.read({})
 			expectFields(progress, START)

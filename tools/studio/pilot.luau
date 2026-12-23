@@ -122,8 +122,20 @@ local function shop()
 		prompt:InputHoldEnd()
 		task.wait(0.5)
 	end
-	walk(Layout.BOOKMARK.x, Layout.BOOKMARK.z, 12)
-	task.wait(0.5)
+	-- Le marque-page le renvoie sur la page avant qu'il n'en touche le milieu : y remarcher le ferait tourner en rond
+	local start = os.clock()
+	while os.clock() - start < 12 and workspace:GetAttribute("Pilot") ~= "stop" do
+		local root = player.Character.PrimaryPart
+		if Layout.onPage(root.Position.X, root.Position.Z) then
+			break
+		end
+		player.Character
+			:FindFirstChildOfClass("Humanoid")
+			:MoveTo(Vector3.new(Layout.BOOKMARK.x, root.Position.Y, Layout.BOOKMARK.z))
+		task.wait(0.05)
+	end
+	local root = player.Character.PrimaryPart
+	player.Character:FindFirstChildOfClass("Humanoid"):MoveTo(root.Position)
 end
 
 -- Cette méthode permet de colorier le premier élément du décor que l'on peut s'offrir ; renvoie faux s'il n'y en a pas.
