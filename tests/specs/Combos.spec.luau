@@ -16,16 +16,21 @@ return function(T, Loader)
 			{ stage = "40min", field = "skatepark", movers = { "mine", "buvard" }, extra = "decor" },
 			{ stage = "3h", field = "ghosts", extra = "decor" },
 			{ stage = "3h", field = "hill", extra = "decor" },
+			-- La poche de Smudge, jamais vide
+			{ stage = "3h", field = "ghosts", extra = "poche" },
+			{ stage = "40min", field = "first", extra = "poche" },
 		}, function(job)
 			local size = Combo.STAGES[job.stage].size
 			job.team = Combo.crew(job.movers or { "volt", "megalo", "tako", "buvard", "piko" }, size)
 			local row = Combo.play(job)
+			row.extra = job.extra
 			row.name = `{table.concat(job.movers or { "équipe entière" }, " + ")}, {job.field}`
 			return row
 		end, function(rows)
 			for _, row in rows do
 				local wrong = Combo.judge(row)
 				T.expect(#wrong == 0, `{row.name} : {table.concat(wrong, ", ")}`)
+				T.expect(row.extra ~= "poche" or row.pocket >= 10, `{row.name} : {row.pocket} objets seulement`)
 				T.expect(
 					row.income > 0 and next(row.moves) ~= nil,
 					`{row.name} : rien ne s'est passé, le test ne prouve rien`

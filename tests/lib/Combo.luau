@@ -22,13 +22,46 @@ Combo.STAGES = {
 Combo.FIELDS = { "first", "skatepark", "quay", "bigtop", "ghosts", "hill" }
 
 -- CE QUI S'AJOUTE À UNE ÉQUIPE. Un objet de plus dans le jeu = une entrée ici, puis `lune run tools/combos.luau paires 3h first <nom>`.
---   given : décors déjà coloriés ;
+--   given : décors déjà coloriés ; monsters : les monstres sont là (sans quoi, aucun) ;
 --   step(sim, player, isPlaying, dt) : appelée à chaque pas ; c'est là qu'on pose ou lance l'objet, comme le ferait un joueur qui en abuse. `isPlaying` :
 --   faux pendant les pauses, où il ne touche à rien.
 Combo.EXTRAS = {
 	rien = {},
 	decor = { given = { "truck", "speakers", "tower" } },
 } :: { [string]: any }
+
+-- La poche de Smudge (shared/Pocket), jamais vide : le joueur se sert de chaque objet dès qu'il le peut, tant qu'il joue. Grands décors compris, pour le
+-- pire cas ; "poche" : les trois à la fois
+for name, items in
+	{
+		panneau = { "sign" },
+		pochoir = { "stencil" },
+		moustache = { "mustache" },
+		poche = { "sign", "stencil", "mustache" },
+	}
+do
+	Combo.EXTRAS[name] = {
+		given = Combo.EXTRAS.decor.given,
+		monsters = table.find(items, "mustache") ~= nil,
+		step = function(sim, player, isPlaying: boolean)
+			local pocket = player.pocket
+			for _, id in if isPlaying and sim.now >= player.nextAskAt then items else {} do
+				local isReady = if id == "sign"
+					then pocket.signWait <= 0
+					elseif id == "stencil" then player.page.stencil == nil and pocket.last ~= nil
+					else true
+				if isReady then
+					pocket.items[id] = 1
+					if sim:request(player.id, "pocket", id) then
+						player.stats.pocket = (player.stats.pocket or 0) + 1
+						break
+					end
+					player.nextAskAt = sim.now
+				end
+			end
+		end,
+	}
+end
 
 -- LIMITES. Au-delà de l'une d'elles, la combinaison joue à la place du joueur, ou écrase les autres
 Combo.LIMITS = {
@@ -84,7 +117,8 @@ function Combo.play(job)
 	options.gear.team = job.team
 	-- Sans grand dessin, une page ne se tourne pas : elle reste au premier niveau
 	options.gear.page = if field.big then options.gear.page else 1
-	options.fields, options.monsters, options.seed = { field }, "none", (job.seed or 1) * 97
+	options.fields, options.seed = { field }, (job.seed or 1) * 97
+	options.monsters = if extra.monsters then nil else "none"
 	options.given, options.rests = extra.given, { every = EVERY, lasts = LASTS }
 	-- Le pire cas : il cherche les boombox
 	options.seeks, options.shares = "boombox", true
@@ -131,6 +165,9 @@ function Combo.play(job)
 				paid = if event.type == "pop" or event.type == "turn" then earned() else paid
 				if event.type == "turn" then
 					known += event.coins
+				elseif event.type == "take" and event.kind == "coins" then
+					-- Les jetons d'un monstre battu
+					known += event.amount
 				elseif event.type == "pop" and since > Combo.LIMITS.tail then
 					rush += if since <= CALM_AFTER then 1 else 0
 					calm += if since > CALM_AFTER then 1 else 0
@@ -185,6 +222,8 @@ function Combo.play(job)
 		still = math.min(stillInk / math.max(stillSeconds, 1) * 60, room / STILL_MINUTES) / income,
 		isWhole = job.movers == nil or #job.movers == #job.team,
 		moves = log.stats.moves,
+		-- Objets de poche utilisés
+		pocket = log.stats.pocket or 0,
 	}
 end
 
