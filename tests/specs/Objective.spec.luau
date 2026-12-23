@@ -103,12 +103,6 @@ return function(T, Loader)
 			end
 		end)
 
-		T.it("première gomme laissée tranquille : trois mots, seulement sur la page", function()
-			expectPick({ gumIgnored = true, ink = 180 }, "Paint the eraser!", nil)
-			expectPick({ gumIgnored = true, onPage = false }, "", nil)
-			expectPick({ gumIgnored = true, turning = true }, "", nil)
-		end)
-
 		T.it("personne de la couleur demandée : dit pourquoi rien ne se coche, puis à l'atelier", function()
 			local state = { crew = { name = "Krok", isOwned = true } }
 			expectPick(state, "", nil)

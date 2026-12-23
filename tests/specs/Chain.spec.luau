@@ -9,6 +9,7 @@ return function(T, Loader)
 	local Layout = loader:require("src/shared/Layout")
 	local QuestList = loader:require("src/shared/QuestList")
 	local Story = loader:require("src/shared/Story")
+	local Monsters = loader:require("src/server/Monsters")
 	local Page = loader:require("src/server/Page")
 	local SaveFormat = loader:require("src/server/SaveFormat")
 	local Sim = loader:require("src/server/Sim")
@@ -92,24 +93,18 @@ return function(T, Loader)
 		error(`il en manque {left}`)
 	end
 
-	-- Cette méthode permet de battre une vraie gomme : elle vient pour un dessin commencé, puis encaisse les coups.
-	local function beatGum(sim, player)
-		local before = player.stats.gums.beaten
-		player.x, player.z = 0, 20
-		for tick = 1, 90 / STEP do
-			local gum = player.page.items[Page.GUM]
-			if gum and Page.isAlive(gum) then
-				sim:paint(player, Page.GUM, 5, "brush")
-			elseif tick % 30 == 0 then
-				local near = player.page:near(player.x, player.z, 40)
-				if near[1] and player.page.items[near[1].index].painted == 0 then
-					sim:paint(player, near[1].index, 1, "brush")
-				end
-			end
-			if player.stats.gums.beaten > before then
+	-- Cette méthode permet de battre une vraie gomme : elle surgit quand le joueur approche de son repaire, et `by` (absent : le pinceau)
+	-- la frappe.
+	local function beatGum(sim, player, by: any?)
+		local before, home = player.stats.monsters.beaten, Monsters.of(player.page)[1]
+		home.readyAt = 0
+		player.x, player.z = home.homeX - 20, home.homeZ
+		for _ = 1, 30 / STEP do
+			sim:step(STEP)
+			Monsters.hurt(sim, player, home, 0.5, if by then "scribble" else "brush")
+			if player.stats.monsters.beaten > before then
 				return
 			end
-			sim:step(STEP)
 		end
 		error("aucune gomme battue")
 	end
@@ -188,83 +183,20 @@ return function(T, Loader)
 	end)
 
 	T.describe("La gomme et les quêtes de Mamie", function()
-		-- Cette méthode permet de placer un joueur à la quête `id`, ouverte, avec une gomme en face de lui.
-		local function face(id: string)
-			local sim, player = start(3)
-			for _, quest in QuestList do
-				if quest.id == id then
-					break
-				end
-				player.quests.done[quest.id] = true
-			end
-			player.pagesTurned, player.page.number = 9, 10
-			loader:require("src/server/Quests").restore(player.quests, { [id] = { count = 0 } }, 9)
-			player.gumAt = sim.now
-			return sim, player
-		end
-
-		T.it(
-			"quête 7 : sans couleur, elle ne coche rien, même finie par un rouge, et ne lève pas d'erreur",
-			function()
-				local sim, player = face("mamieReds")
-				beatGum(sim, player)
-				sim:drainEvents()
-				T.expectEqual(player.quests.count, 0, "au pinceau")
-				player.gumAt = sim.now
-				for _ = 1, 60 / STEP do
-					local gum = player.page.items[Page.GUM]
-					if gum and Page.isAlive(gum) then
-						sim:paint(player, Page.GUM, 5, "scribble", GRUMPF)
-					else
-						local near = player.page:near(player.x, player.z, 40)
-						if near[1] and player.page.items[near[1].index].painted == 0 then
-							sim:paint(player, near[1].index, 1, "brush")
-						end
-					end
-					if player.stats.gums.beaten == 2 then
+		T.it("un monstre battu ne coche ni un dessin rouge, ni un dessin payé double", function()
+			for _, id in { "mamieReds", "mamieDoubles" } do
+				local sim, player = start(3)
+				for _, quest in QuestList do
+					if quest.id == id then
 						break
 					end
-					sim:step(STEP)
+					player.quests.done[quest.id] = true
 				end
-				T.expectEqual(player.stats.gums.beaten, 2)
-				for _, event in sim:drainEvents() do
-					if event.type == "pop" and event.kind == "gum" then
-						T.expectEqual(event.color, nil)
-						T.expectEqual(event.by, 1)
-					end
-				end
-				T.expectEqual(player.quests.count, 0, "par un rouge")
+				player.pagesTurned, player.page.number = 9, 10
+				loader:require("src/server/Quests").restore(player.quests, { [id] = { count = 0 } }, 9)
+				beatGum(sim, player, GRUMPF)
+				T.expectEqual(player.quests.count, 0, id)
 			end
-		)
-
-		T.it("quête 8 : payée double, elle compte pour un dessin, pas pour ce qu'elle a mangé", function()
-			local sim, player = face("mamieDoubles")
-			local gum
-			for _ = 1, 60 / STEP do
-				gum = player.page.items[Page.GUM]
-				if gum and Page.isAlive(gum) and gum.belly > 0.5 then
-					break
-				end
-				for _, found in player.page:near(player.x, player.z, 40) do
-					local item = player.page.items[found.index]
-					if found.index ~= Page.GUM and item.painted == 0 then
-						sim:paint(player, found.index, math.floor(item.work / 2), "brush")
-					end
-				end
-				sim:step(STEP)
-			end
-			T.expect(gum and gum.belly > 0.5, "elle a bien mangé")
-			local before = player.quests.count
-			gum.freshUntil = math.huge
-			for _ = 1, 20 / STEP do
-				sim:paint(player, Page.GUM, 5, "scribble", BLOT)
-				if player.stats.gums.beaten == 1 then
-					break
-				end
-				sim:step(STEP)
-			end
-			T.expectEqual(player.stats.gums.beaten, 1)
-			T.expectEqual(player.quests.count, before + 1)
 		end)
 	end)
 

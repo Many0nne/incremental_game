@@ -32,9 +32,6 @@ local NEAR, LEAVE, MOVED = 40, 60, 4
 local FAR_DENSITY = 8
 -- Chaque feuille est un rien plus haute que la précédente, sinon deux images au même niveau scintilleraient : ce pas, et la hauteur de toutes
 local STEP, STACK = 0.006, 0.132
--- La gomme : son état arrive avec les dessins, mais GumView l'affiche
-local GUM = Drawings.GUM
-local PINK = Color3.fromRGB(255, 94, 174)
 -- Pixels par stud de la toile du grand dessin
 local BIG_DENSITY = 12
 -- Secondes que met une vignette à se poser, puis à s'envoler quand le grand dessin se lève
@@ -74,12 +71,6 @@ function DrawingView.key(id: string, index: number): number
 	return DrawingView.pages[id].base + index
 end
 
--- Cette méthode permet de connaître la gomme de la page où est le joueur, et sa clé ; nil s'il n'y en a pas.
-function DrawingView.gum(): (any, number)
-	local key = DrawingView.here.base + GUM
-	return DrawingView.drawings[key], key
-end
-
 -- Cette méthode permet de savoir si un point est sur la page où est le joueur, à une marge près.
 function DrawingView.covers(x: number, z: number, margin: number): boolean
 	return Fields.covers(DrawingView.here.field, x, z, margin)
@@ -98,8 +89,7 @@ function DrawingView.color(index: number): Color3
 	local source = if drawing.zone
 		then Drawings.BIG_ART[drawing.kind].zones[drawing.zone]
 		else Drawings.KINDS[drawing.kind]
-	-- La gomme n'a pas d'encre à elle
-	return ModelKit.PAINTS[source.ink] or PINK
+	return ModelKit.PAINTS[source.ink]
 end
 
 -- Cette méthode permet de connaître le côté d'un dessin, en studs, lorsqu'on le pose, le trace ou le fait se lever.
@@ -116,9 +106,7 @@ end
 -- Cette méthode permet de connaître le point d'un dessin, ou d'une zone, où sa peinture se voit : là où un coup arrive.
 function DrawingView.heart(index: number): Vector3
 	local drawing = DrawingView.drawings[index]
-	if drawing.isGum then
-		return DrawingView.position(index) + Vector3.new(0, (drawing.tall or 0) * 0.4, 0)
-	elseif drawing.zone then
+	if drawing.zone then
 		local touch = Drawings.BIG_ART[drawing.kind].zones[drawing.zone].touch[1]
 		return DrawingView.center(drawing.page.field.id) + Vector3.new(touch.x, 0, touch.z)
 	end
@@ -414,16 +402,6 @@ local function dress(drawing)
 	end
 end
 
--- Cette méthode permet de noter l'état de la gomme d'une page pour GumView ; `told` change à chaque nouvelle, même identique.
-local function noteGum(page, data)
-	local key = page.base + GUM
-	local gum = DrawingView.drawings[key] or { index = key, page = page, isGum = true, told = 0 }
-	gum.state, gum.kind, gum.x, gum.z = data[2], data[3], data[4], data[5]
-	gum.level, gum.fresh, gum.seconds, gum.belly = data[8] / data[7], data[9], data[10], data[11]
-	gum.told += 1
-	DrawingView.drawings[key] = gum
-end
-
 -- Cette méthode permet de savoir si un dessin doit se tracer sous les yeux du joueur : le crayon y est, ou il a changé pendant que le joueur
 -- était ailleurs.
 local function isRedrawn(drawing, previous: string?, oldKind: string?): boolean
@@ -441,10 +419,6 @@ function DrawingView.apply(list, id: string, from: Vector3?)
 	local big = page.big
 	for _, data in list do
 		local slot = data[1]
-		if slot == GUM then
-			noteGum(page, data)
-			continue
-		end
 		local index = page.base + slot
 		local drawing = DrawingView.drawings[index]
 		if not drawing then
@@ -469,7 +443,7 @@ function DrawingView.apply(list, id: string, from: Vector3?)
 			if big.id ~= drawing.kind then
 				dressBig(big, drawing.kind)
 			end
-			-- Page neuve, ou zone entièrement effacée par la gomme ; à moitié effacée, sa peinture recule sans repartir de zéro
+			-- Page neuve
 			if drawing.level == 0 and oldLevel > 0 or oldKind ~= drawing.kind then
 				drawing.shown = 0
 				drawing.plan = nil
@@ -511,7 +485,7 @@ end
 -- sur la toile du grand dessin, en pixels. Rien s'il a quitté la page.
 function DrawingView.host(index: number): (Instance?, UDim2, number?, number?)
 	local drawing, middle = DrawingView.drawings[index], UDim2.fromScale(0.5, 0.5)
-	if not drawing or drawing.state == "gone" or drawing.isGum then
+	if not drawing or drawing.state == "gone" then
 		return nil, middle, nil, nil
 	elseif drawing.zone then
 		local touch, size = Drawings.BIG_ART[drawing.kind].zones[drawing.zone].touch[1], Drawings.BIG_SIZE
@@ -536,8 +510,7 @@ end
 -- Cette méthode permet d'éclabousser un dessin, ou une zone, lorsqu'un coup le touche ; la zone sursaute aussi.
 function DrawingView.splash(index: number, color: Color3)
 	local drawing = DrawingView.drawings[index]
-	-- La gomme encaisse à sa façon (GumView)
-	if not drawing or drawing.state == "gone" or drawing.isGum then
+	if not drawing or drawing.state == "gone" then
 		return
 	end
 	local big = drawing.page.big
@@ -704,7 +677,7 @@ end
 -- Cette méthode permet de réveiller les dessins d'une page, dont l'éclat dépend de la présence du joueur.
 local function wake(page)
 	for index, drawing in DrawingView.drawings do
-		if drawing.page == page and not drawing.isGum then
+		if drawing.page == page then
 			active[index] = true
 		end
 	end

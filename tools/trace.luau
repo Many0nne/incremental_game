@@ -22,8 +22,8 @@ local GAMES = {
 	maxed = { 20, { seed = 4, maxed = true, big = "mix", given = { "speakers", "truck", "tower" } } },
 	idle = { 10, { seed = 5, maxed = true, idle = true } },
 	fighters = { 20, { seed = 6, gear = { pot = 5, brush = 2, notch = 2, page = 10, team = FIGHTERS } } },
-	helpers = { 20, { seed = 7, gum = "now", gear = { pot = 5, brush = 3, notch = 4, page = 6, team = HELPERS } } },
-	latecomer = { 20, { seed = 8, noQuests = true, gum = "late", troop = 4 } },
+	helpers = { 20, { seed = 7, gear = { pot = 5, brush = 3, notch = 4, page = 6, team = HELPERS } } },
+	latecomer = { 20, { seed = 8, noQuests = true, monsters = "ignore", troop = 4 } },
 }
 local ORDER = {
 	"average1",
@@ -162,13 +162,13 @@ for _, name in if #process.args > 0 then process.args else ORDER do
 	local stats = player.stats
 	print(
 		string.format(
-			"%-10s %08x | %d pages, %d dessins, %d doubles, %d gommes, %d quêtes, vide %.2f %%",
+			"%-10s %08x | %d pages, %d dessins, %d doubles, %d monstres, %d quêtes, vide %.2f %%",
 			name,
 			hash,
 			player.pagesTurned,
 			stats.pops,
 			stats.doubles,
-			stats.gums.came,
+			stats.monsters.came,
 			#stats.quests,
 			stats.blank / math.max(stats.onPage, 1) * 100
 		)

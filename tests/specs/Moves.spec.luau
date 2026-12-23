@@ -1,5 +1,7 @@
 return function(T, Loader)
 	local loader = Loader.new()
+	-- Sans monstres : ils ont leurs propres tests (Monsters.spec)
+	table.clear(loader:require("src/shared/Species").PAGES)
 	local Balance = loader:require("src/shared/Balance")
 	local Characters = loader:require("src/shared/Characters")
 	local Layout = loader:require("src/shared/Layout")
