@@ -4126,6 +4126,577 @@
 				435,
 				304
 			]
+		},
+		"atelier/facade_teinte": {
+			"fichier": "png/atelier/facade_teinte.png",
+			"px": [
+				1024,
+				1004
+			],
+			"studs": [
+				24,
+				23.5
+			],
+			"usage": "silhouette",
+			"cases": [
+				7,
+				4
+			],
+			"couleurs": "voir COULEURS (monde_kit.mjs) : une par atelier, dans l'ordre du rang",
+			"reperes": {
+				"panneau": [
+					181,
+					562,
+					663,
+					379
+				],
+				"casePx": 95,
+				"plaque": [
+					273,
+					389,
+					478,
+					82
+				]
+			},
+			"pile": [
+				"atelier/facade_fixe",
+				"atelier/facade_teinte"
+			],
+			"famille": "facade",
+			"version": "teinte",
+			"boite": [
+				128,
+				28,
+				878,
+				961
+			]
+		},
+		"atelier/facade_fixe": {
+			"fichier": "png/atelier/facade_fixe.png",
+			"px": [
+				1024,
+				1004
+			],
+			"studs": [
+				24,
+				23.5
+			],
+			"usage": "silhouette",
+			"cases": [
+				7,
+				4
+			],
+			"couleurs": "voir COULEURS (monde_kit.mjs) : une par atelier, dans l'ordre du rang",
+			"reperes": {
+				"panneau": [
+					181,
+					562,
+					663,
+					379
+				],
+				"casePx": 95,
+				"plaque": [
+					273,
+					389,
+					478,
+					82
+				]
+			},
+			"pile": [
+				"atelier/facade_fixe",
+				"atelier/facade_teinte"
+			],
+			"famille": "facade",
+			"version": "fixe",
+			"boite": [
+				41,
+				29,
+				944,
+				963
+			]
+		},
+		"atelier/cuve": {
+			"fichier": "png/atelier/cuve.png",
+			"px": [
+				512,
+				544
+			],
+			"studs": [
+				11,
+				11.7
+			],
+			"usage": "silhouette",
+			"famille": "cuve",
+			"boite": [
+				51,
+				87,
+				408,
+				416
+			]
+		},
+		"atelier/plaque_nom": {
+			"fichier": "png/atelier/plaque_nom.png",
+			"px": [
+				512,
+				128
+			],
+			"studs": [
+				11.3,
+				2.8
+			],
+			"usage": "calque",
+			"tranche": [
+				96,
+				32,
+				416,
+				96
+			],
+			"famille": "plaque_nom",
+			"boite": [
+				5,
+				1,
+				507,
+				112
+			]
+		},
+		"atelier/case_vide": {
+			"fichier": "png/atelier/case_vide.png",
+			"px": [
+				256,
+				256
+			],
+			"studs": [
+				2.2,
+				2.2
+			],
+			"usage": "calque",
+			"famille": "case_vide",
+			"boite": [
+				18,
+				19,
+				220,
+				220
+			]
+		},
+		"atelier/case_prise": {
+			"fichier": "png/atelier/case_prise.png",
+			"px": [
+				256,
+				256
+			],
+			"studs": [
+				2.2,
+				2.2
+			],
+			"usage": "calque",
+			"famille": "case_prise",
+			"boite": [
+				0,
+				5,
+				256,
+				234
+			]
+		},
+		"atelier/case_verrou": {
+			"fichier": "png/atelier/case_verrou.png",
+			"px": [
+				256,
+				256
+			],
+			"studs": [
+				2.2,
+				2.2
+			],
+			"usage": "calque",
+			"famille": "case_verrou",
+			"boite": [
+				18,
+				19,
+				227,
+				224
+			]
+		},
+		"monde/disque_teinte": {
+			"fichier": "png/monde/disque_teinte.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"usage": "sol",
+			"code": "disque blanc cercle de couleur : tout ce qui s'utilise",
+			"pile": [
+				"monde/disque_fixe",
+				"monde/disque_teinte"
+			],
+			"famille": "disque",
+			"version": "teinte",
+			"boite": [
+				17,
+				20,
+				475,
+				473
+			]
+		},
+		"monde/disque_fixe": {
+			"fichier": "png/monde/disque_fixe.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"usage": "sol",
+			"code": "disque blanc cercle de couleur : tout ce qui s'utilise",
+			"pile": [
+				"monde/disque_fixe",
+				"monde/disque_teinte"
+			],
+			"famille": "disque",
+			"version": "fixe",
+			"boite": [
+				84,
+				84,
+				345,
+				344
+			]
+		},
+		"monde/fleche_sol": {
+			"fichier": "png/monde/fleche_sol.png",
+			"px": [
+				256,
+				256
+			],
+			"studs": [
+				3,
+				3
+			],
+			"usage": "sol",
+			"teinte": "blanche : prend la couleur donnee par le jeu",
+			"famille": "fleche_sol",
+			"boite": [
+				26,
+				27,
+				203,
+				205
+			]
+		},
+		"porte/arche_teinte": {
+			"fichier": "png/porte/arche_teinte.png",
+			"px": [
+				940,
+				1024
+			],
+			"studs": [
+				20.2,
+				22
+			],
+			"usage": "silhouette",
+			"lisible": "chiffre de 8,7 studs de haut : 44 px a 150 studs sur un ecran de 1080 px",
+			"reperes": {
+				"vitre": [
+					232,
+					310,
+					477,
+					623
+				],
+				"chiffre": {
+					"centre": [
+						470,
+						636
+					],
+					"hauteurPx": 390
+				}
+			},
+			"pile": [
+				"porte/arche_fixe",
+				"porte/arche_teinte"
+			],
+			"famille": "arche",
+			"version": "teinte",
+			"boite": [
+				68,
+				207,
+				802,
+				708
+			]
+		},
+		"porte/arche_fixe": {
+			"fichier": "png/porte/arche_fixe.png",
+			"px": [
+				940,
+				1024
+			],
+			"studs": [
+				20.2,
+				22
+			],
+			"usage": "silhouette",
+			"lisible": "chiffre de 8,7 studs de haut : 44 px a 150 studs sur un ecran de 1080 px",
+			"reperes": {
+				"vitre": [
+					232,
+					310,
+					477,
+					623
+				],
+				"chiffre": {
+					"centre": [
+						470,
+						636
+					],
+					"hauteurPx": 390
+				}
+			},
+			"pile": [
+				"porte/arche_fixe",
+				"porte/arche_teinte"
+			],
+			"famille": "arche",
+			"version": "fixe",
+			"boite": [
+				43,
+				128,
+				855,
+				877
+			]
+		},
+		"porte/vitre": {
+			"fichier": "png/porte/vitre.png",
+			"px": [
+				940,
+				1024
+			],
+			"studs": [
+				20.2,
+				22
+			],
+			"usage": "silhouette",
+			"pour": "porte/arche_fixe",
+			"note": "meme cadrage que l'arche : a poser telle quelle, derriere elle ; a retirer quand la porte s'ouvre",
+			"famille": "arche",
+			"version": "vitre",
+			"boite": [
+				227,
+				306,
+				483,
+				627
+			]
+		},
+		"porte/chiffre_0": {
+			"fichier": "png/porte/chiffre_0.png",
+			"px": [
+				320,
+				512
+			],
+			"studs": [
+				5.4,
+				8.7
+			],
+			"usage": "calque",
+			"chiffre": 0,
+			"teinte": "blanc : prend la couleur donnee par le jeu",
+			"famille": "chiffre",
+			"boite": [
+				32,
+				56,
+				255,
+				401
+			]
+		},
+		"porte/chiffre_1": {
+			"fichier": "png/porte/chiffre_1.png",
+			"px": [
+				320,
+				512
+			],
+			"studs": [
+				5.4,
+				8.7
+			],
+			"usage": "calque",
+			"chiffre": 1,
+			"teinte": "blanc : prend la couleur donnee par le jeu",
+			"famille": "chiffre",
+			"boite": [
+				55,
+				53,
+				166,
+				407
+			]
+		},
+		"porte/chiffre_2": {
+			"fichier": "png/porte/chiffre_2.png",
+			"px": [
+				320,
+				512
+			],
+			"studs": [
+				5.4,
+				8.7
+			],
+			"usage": "calque",
+			"chiffre": 2,
+			"teinte": "blanc : prend la couleur donnee par le jeu",
+			"famille": "chiffre",
+			"boite": [
+				35,
+				50,
+				255,
+				407
+			]
+		},
+		"porte/chiffre_3": {
+			"fichier": "png/porte/chiffre_3.png",
+			"px": [
+				320,
+				512
+			],
+			"studs": [
+				5.4,
+				8.7
+			],
+			"usage": "calque",
+			"chiffre": 3,
+			"teinte": "blanc : prend la couleur donnee par le jeu",
+			"famille": "chiffre",
+			"boite": [
+				34,
+				50,
+				256,
+				411
+			]
+		},
+		"porte/chiffre_4": {
+			"fichier": "png/porte/chiffre_4.png",
+			"px": [
+				320,
+				512
+			],
+			"studs": [
+				5.4,
+				8.7
+			],
+			"usage": "calque",
+			"chiffre": 4,
+			"teinte": "blanc : prend la couleur donnee par le jeu",
+			"famille": "chiffre",
+			"boite": [
+				29,
+				54,
+				270,
+				405
+			]
+		},
+		"porte/chiffre_5": {
+			"fichier": "png/porte/chiffre_5.png",
+			"px": [
+				320,
+				512
+			],
+			"studs": [
+				5.4,
+				8.7
+			],
+			"usage": "calque",
+			"chiffre": 5,
+			"teinte": "blanc : prend la couleur donnee par le jeu",
+			"famille": "chiffre",
+			"boite": [
+				33,
+				56,
+				254,
+				403
+			]
+		},
+		"porte/chiffre_6": {
+			"fichier": "png/porte/chiffre_6.png",
+			"px": [
+				320,
+				512
+			],
+			"studs": [
+				5.4,
+				8.7
+			],
+			"usage": "calque",
+			"chiffre": 6,
+			"teinte": "blanc : prend la couleur donnee par le jeu",
+			"famille": "chiffre",
+			"boite": [
+				38,
+				62,
+				246,
+				390
+			]
+		},
+		"porte/chiffre_7": {
+			"fichier": "png/porte/chiffre_7.png",
+			"px": [
+				320,
+				512
+			],
+			"studs": [
+				5.4,
+				8.7
+			],
+			"usage": "calque",
+			"chiffre": 7,
+			"teinte": "blanc : prend la couleur donnee par le jeu",
+			"famille": "chiffre",
+			"boite": [
+				32,
+				56,
+				259,
+				404
+			]
+		},
+		"porte/chiffre_8": {
+			"fichier": "png/porte/chiffre_8.png",
+			"px": [
+				320,
+				512
+			],
+			"studs": [
+				5.4,
+				8.7
+			],
+			"usage": "calque",
+			"chiffre": 8,
+			"teinte": "blanc : prend la couleur donnee par le jeu",
+			"famille": "chiffre",
+			"boite": [
+				39,
+				56,
+				242,
+				401
+			]
+		},
+		"porte/chiffre_9": {
+			"fichier": "png/porte/chiffre_9.png",
+			"px": [
+				320,
+				512
+			],
+			"studs": [
+				5.4,
+				8.7
+			],
+			"usage": "calque",
+			"chiffre": 9,
+			"teinte": "blanc : prend la couleur donnee par le jeu",
+			"famille": "chiffre",
+			"boite": [
+				35,
+				61,
+				247,
+				391
+			]
 		}
 	}
 }
