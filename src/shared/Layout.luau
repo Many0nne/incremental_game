@@ -10,6 +10,9 @@ local Layout = {
 	-- Place du grand dessin sur la page
 	BIG = { x = 0, z = -20 },
 	SPAWN = { x = 0, z = 46 },
+	-- Premier dessin d'un nouveau joueur, droit devant lui : hors de portée de pinceau tant qu'il n'a pas marché, et assez loin
+	-- pour dépasser au-dessus de sa tête à l'écran
+	WELCOME = { x = 0, z = 26 },
 
 	WORKSHOP = { x = 0, z = 96, radius = 30 },
 	POUR = { x = 0, z = 95, radius = 8 },
@@ -21,6 +24,14 @@ local Layout = {
 		notch = { x = -12.5, z = 115 },
 		scribble = { x = 21, z = 103 },
 	},
+
+	-- Personnages à compléter : `radius` est la distance à laquelle on leur rend une quête ; `places` : là où une allure
+	-- (QuestList, `pose`) les emmène, sur sa rampe pour Sket
+	CHARACTERS = {
+		sket = { x = 30, z = -71, radius = 12, places = { skating = { x = 48, z = -70, radius = 14 } } },
+	},
+	-- Le mur des grands dessins, entre la page et la rivière, à gauche du chemin du pont
+	WALL = { x = -18.5, z = -66, slots = 3 },
 
 	-- Rivière d'est en ouest ; seul le pont la franchit
 	RIVER = { z = -96, halfWidth = 7 },

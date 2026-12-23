@@ -1,5 +1,5 @@
--- Point d'entrée des tests : `lune run tests/run.luau [spec]` depuis la racine du repo.
--- Exécute tests/specs/*.spec.luau (ou la seule spec nommée) et sort en code 1 si un test échoue.
+-- Point d'entrée des tests : `lune run tests/run.luau [spec…]` depuis la racine du repo.
+-- Exécute tests/specs/*.spec.luau (ou les seules specs nommées) et sort en code 1 si un test échoue.
 -- Chaque spec tourne dans son processus, et chaque cas d'un `T.itSplit` aussi ; CHECK_JOBS borne leur nombre.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -53,15 +53,19 @@ for _, name in fs.readDir(SPECS_DIR) do
 end
 table.sort(specs)
 
--- Un nom de spec en argument (`Framing`, `Framing.spec.luau` ou son chemin) : elle seule
-if process.args[1] then
-	local wanted = string.gsub(string.match(process.args[1], "[^/\\]*$") :: string, "%.spec%.luau$", "")
-	local name = wanted .. ".spec.luau"
-	if not table.find(specs, name) then
-		print("Spec inconnue : " .. process.args[1])
-		process.exit(1)
+-- Des noms de specs en arguments (`Framing`, `Framing.spec.luau` ou son chemin) : elles seules
+if #process.args > 0 then
+	local wanted = {}
+	for _, argument in process.args do
+		local name = string.gsub(string.match(argument, "[^/\\]*$") :: string, "%.spec%.luau$", "") .. ".spec.luau"
+		if not table.find(specs, name) then
+			print("Spec inconnue : " .. argument)
+			process.exit(1)
+		end
+		table.insert(wanted, name)
 	end
-	specs = { name }
+	table.sort(wanted)
+	specs = wanted
 end
 
 local cores = tonumber(process.env.NUMBER_OF_PROCESSORS)

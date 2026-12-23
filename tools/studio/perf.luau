@@ -19,6 +19,7 @@ local variants = {
 	{ "sans dessins", { "Drawings" } },
 	{ "sans gribouillis", { "Scribbles" } },
 	{ "sans décor à colorier", { "Scenery" } },
+	{ "sans Sket, son coin ni le mur", { "Sket", "SketCorner", "Wall" } },
 	{
 		"avec ombres",
 		{},

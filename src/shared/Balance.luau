@@ -9,6 +9,9 @@ local Balance = {
 		-- Dessins posés en vrac sur la page, en plus du grand dessin : petits et moyens
 		small = 14,
 		medium = 8,
+		-- Boombox et bombe : un quart des dessins posés. Plus ce poids est petit, plus elles reviennent ; à recaler quand on ajoute
+		-- un dessin sans effet (le test « Banane et chat » le dit)
+		effectWeight = 0.65,
 		-- Travail d'un dessin, en couches ; chaque couche vaut `inkPerWork` d'encre
 		work = { small = 10, medium = 18, zone = 42 },
 		inkPerWork = 1,
@@ -137,6 +140,38 @@ local Balance = {
 		coinsPerInk = 1,
 		-- Verser des pots pleins prend toujours ce temps, quelle que soit leur taille
 		pourSeconds = 2.5,
+	},
+
+	-- ACCUEIL, QUÊTES, ÉLAN (premiere-heure.md, lot 1)
+
+	-- Premier dessin tracé devant un nouveau joueur, puis aides s'il ne peint toujours pas : le crayon repasse, Blot montre le
+	-- dessin, une phrase s'affiche (secondes depuis son arrivée)
+	welcome = { drawSeconds = 1.2, helpAt = { 5, 10, 15 } },
+
+	quests = {
+		-- Récompenses en pièces normales (multipliées comme les autres), par `id` de QuestList
+		coins = { sketRamp = 100, sketSkates = 250, sketPages = 400 },
+		-- Entre deux quêtes rendues d'affilée : le temps de voir la récompense, puis la demande suivante
+		pauseSeconds = 2.5,
+	},
+
+	-- Saut d'une rampe coloriée : hauteur et longueur en studs. `gravity` est celle de Roblox (Workspace.Gravity)
+	boost = {
+		height = 16,
+		distance = 44,
+		gravity = 196.2,
+		-- Demi-largeur du passage entre les tours d'une rampe de taille 1, et distance gardée avec les bords et la rivière
+		halfWidth = 6,
+		margin = 4,
+		longestStep = 12,
+		-- Vitesse de la troupe pendant le saut (1 = normale) : elle vole avec le joueur
+		troopPace = 2.4,
+		-- Ce que le joueur peut ajouter à sa trajectoire en se dirigeant, en studs par seconde
+		steer = 6,
+		-- Pendant le vol et juste après, le serveur voit le joueur en retard : on accepte ses coups de pinceau d'autant plus
+		-- loin qu'il va vite (retard toléré, en secondes)
+		lagSeconds = 0.35,
+		graceSeconds = 0.5,
 	},
 }
 

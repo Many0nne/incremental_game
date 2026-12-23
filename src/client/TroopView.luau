@@ -86,6 +86,21 @@ function TroopView.cheer(playerId: number, seconds: number)
 	end
 end
 
+-- Cette méthode permet de faire décoller avec son joueur la troupe qui le suit, le temps d'un saut de rampe.
+function TroopView.leap(playerId: number, seconds: number)
+	for _, scribble in TroopView.troops[playerId] or {} do
+		-- L'un après l'autre, comme une chenille
+		scribble.leapAt = clock + 0.06 * scribble.index
+		scribble.leapSeconds = seconds
+	end
+end
+
+-- Cette méthode permet de savoir où en est le vol d'un gribouillis : 0 à 1, ou nil s'il est au sol ou occupé à peindre.
+local function leapOf(scribble): number?
+	local t = scribble.leapAt and (clock - scribble.leapAt) / scribble.leapSeconds
+	return if t and t >= 0 and t <= 1 and scribble.mode == "follow" then t else nil
+end
+
 -- Un tic déforme l'autocollant : `slide` (à droite), `hop`, `roll` (penche dans son plan), `squash` (tasse), `poke` (vers
 -- la caméra). `t` va de 0 à 1 pendant le tic.
 local TICS = {
@@ -152,7 +167,16 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 	local slide, hop, roll, squash, poke = 0, 0, 0, 0, 0
 	local offsetX, offsetZ = 0, 0
 
-	if joyful then
+	local leap = leapOf(scribble)
+	if leap then
+		hop = Balance.boost.height * 0.8 * 4 * leap * (1 - leap)
+		roll = leap * leap * (3 - 2 * leap) * math.pi * 2
+	elseif scribble.mode == "point" and not moving then
+		-- Il montre le dessin : de grands bonds penchés vers lui
+		hop = math.abs(math.sin(clock * 6)) * 1.8
+		roll = 0.35 + 0.15 * math.sin(clock * 12)
+		squash = 0.1 - hop * 0.1
+	elseif joyful then
 		hop = math.abs(math.sin(clock * 9 + scribble.index)) * 1.4
 		roll = math.sin(clock * 9 + scribble.index) * 0.22
 		squash = 0.12 - hop * 0.16
@@ -231,7 +255,8 @@ local function advance(scribble, root: BasePart, dt: number): boolean
 	if distance < (if scribble.moving then 0.25 else 1.2) then
 		return false
 	end
-	local stride = math.min(distance, Balance.scribble.speed * scribble.pace * 1.12 * dt)
+	local leap = if leapOf(scribble) then Balance.boost.troopPace else 1
+	local stride = math.min(distance, Balance.scribble.speed * scribble.pace * leap * 1.12 * dt)
 	scribble.x += dx / distance * stride
 	scribble.z += dz / distance * stride
 	scribble.stride += stride * 0.62
@@ -264,6 +289,8 @@ function TroopView.step(dt: number)
 					if math.abs(across) > 0.4 then
 						scribble.facing = if across > 0 then 1 else -1
 					end
+				elseif scribble.mode == "point" then
+					scribble.facing = if (Layout.WELCOME.x - scribble.x) * right.X >= 0 then 1 else -1
 				elseif painting and scribble.faceX then
 					scribble.facing = if (scribble.faceX - scribble.x) * right.X >= 0 then 1 else -1
 				end

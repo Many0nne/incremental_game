@@ -180,7 +180,7 @@ rojo serve                  # checkout principal, port 35100 (worktrees : script
 rojo build -o "Game.rbxlx"
 bash tools/check.sh         # selene + stylua --check + luau-lsp analyze sur src/, puis tests Lune
 lune run tests/run.luau     # tests unitaires seuls
-lune run tests/run.luau Framing  # une seule spec
+lune run tests/run.luau Framing  # ces specs seules (plusieurs noms possibles)
 bash tools/check.sh --fix   # idem, en appliquant le formatage StyLua
 ```
 

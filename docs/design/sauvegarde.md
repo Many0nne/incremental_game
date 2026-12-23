@@ -1,8 +1,9 @@
 # Sauvegarde du joueur
 
-Un joueur qui revient retrouve encre, pièces, pots, pinceau et crans, gribouillis, pages tournées et décor (fini ou en
-cours). La page en cours repart à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
-toutes deux des pages tournées, une page 1 payée comme une page 8 se rejouerait en boucle.
+Un joueur qui revient retrouve encre, pièces, pots, pinceau et crans, gribouillis, pages tournées, décor (fini ou en
+cours), quêtes (rendues, en cours et cases cochées) et affiches du mur ; il ne revoit pas l'accueil. La page en cours repart à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
+toutes deux des pages tournées, une page 1 payée comme une page 8 se rejouerait en boucle. Son grand dessin (`big`) est le
+même qu'au départ ; absent ou inconnu, `Page.pickBig` en choisit un.
 
 ## Où est quoi
 
@@ -19,8 +20,12 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
 - **Ajouter un champ** : le lire avec une valeur par défaut dans `read`, l'écrire dans `write`. Pas de nouvelle version.
 - **Renommer, déplacer ou changer le sens d'un champ** : augmenter `VERSION` et ajouter l'étape à `MIGRATIONS`. Un ancien
   serveur encore ouvert refuse alors les sauvegardes déjà migrées et invite le joueur à se reconnecter.
-- **Ajouter un palier ou un décor** : rien à faire. Un décor se retrouve par son `id` : ne jamais en réutiliser un.
-- Ce qu'un serveur ne connaît pas (champ, décor, palier plus haut) est conservé tel quel.
+- **Ajouter un palier, un décor, une quête ou un grand dessin** : rien à faire. Un décor, une quête ou une affiche se retrouve
+  par son `id`, jamais par son rang : ne jamais en réutiliser un. Une quête ajoutée au milieu de la liste sera demandée aussi
+  aux joueurs qui ont déjà fini les suivantes.
+- Ce qu'un serveur ne connaît pas (champ, décor, quête, affiche, palier plus haut) est conservé tel quel.
+- **Sauvegardes d'avant les quêtes** : l'affiche du dragon est donnée si une page est tournée, et le joueur compte comme
+  accueilli dès qu'il possède quelque chose.
 
 ## Choix
 

@@ -1,5 +1,5 @@
 // Rendu des dessins de Gribouillis : ecrit les SVG (svg/), les PNG transparents (png/), manifest.json et planche.png.
-// Usage : node assets/art/build.mjs [filtre]   (filtre = morceau de nom, ex. « dragon » ; sans filtre : tout)
+// Usage : node assets/art/build.mjs [filtre...]   (filtre = morceau de nom, ex. « dragon » ; plusieurs possibles ; sans filtre : tout)
 // Aucune dependance npm : Node 22+ et Chrome (ou Edge) pilote sans interface. Chemin force : variable CHROME_PATH.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
@@ -8,7 +8,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RACINE = dirname(fileURLToPath(import.meta.url));
-const filtre = process.argv[2] || '';
+const filtres = process.argv.slice(2);
+const filtre = filtres[0] || '';
 
 // Cette methode permet de trouver un navigateur Chromium installe, quel que soit le poste.
 function navigateur() {
@@ -103,7 +104,8 @@ async function boite(S, base64) {
 	return JSON.parse(result.value);
 }
 
-const modules = ['gribouillis', 'dessins', 'dragon', 'decor', 'page'];
+// les modules ajoutes apres coup restent en fin de liste : les identifiants internes des SVG deja livres ne bougent pas
+const modules = ['gribouillis', 'dessins', 'dragon', 'decor', 'page', 'sket', 'collection', 'grands', 'dessins2', 'interface', 'collection2', 'boulettes', 'bords'];
 const toutes = [];
 for (const m of modules) {
 	const chemin = join(RACINE, 'src', `${m}.mjs`);
@@ -112,7 +114,7 @@ for (const m of modules) {
 	toutes.push(...mod.images());
 }
 // filtre « planche » : ne refait que la planche contact a partir des PNG deja rendus
-const choisies = filtre === 'planche' ? [] : toutes.filter((i) => !filtre || i.nom.includes(filtre) || i.groupe.includes(filtre));
+const choisies = filtre === 'planche' ? [] : toutes.filter((i) => !filtre || filtres.some((m) => i.nom.includes(m) || i.groupe.includes(m)));
 
 const S = await ouvrir();
 try {

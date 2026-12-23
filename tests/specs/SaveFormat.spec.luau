@@ -1,6 +1,8 @@
 return function(T, Loader)
 	local loader = Loader.new()
 	local Balance = loader:require("src/shared/Balance")
+	local QuestList = loader:require("src/shared/QuestList")
+	local Quests = loader:require("src/server/Quests")
 	local SaveFormat = loader:require("src/server/SaveFormat")
 	local Sim = loader:require("src/server/Sim")
 	local Wallet = loader:require("src/server/Wallet")
@@ -229,6 +231,127 @@ return function(T, Loader)
 				T.expectEqual(find(state, "ramp1").fill, 1, "fini à l'ancien prix, il le reste")
 				T.expectEqual(find(state, "ramp3").spent, 150)
 				T.expectEqual(find(state, "ramp3").fill, 150 / Balance.scenery.ramp3.ink, "l'encre versée fait foi")
+			end
+		)
+	end)
+
+	T.describe("Sauvegarde des quêtes, des affiches et de l'accueil", function()
+		-- Cette méthode permet de quitter puis de revenir : renvoie le joueur rendu par sa sauvegarde, et celle-ci.
+		local function rejoin(before, old)
+			local saved = SaveFormat.write(old or { scenery = {} }, before)
+			local progress, data, repairs = SaveFormat.read(saved)
+			T.expectEqual(#repairs, 0, repairs[1])
+			local sim, after = newPlayer()
+			SaveFormat.restore(sim, after, progress)
+			return after, data
+		end
+
+		T.it("quête en cours, avancée et quêtes rendues reviennent", function()
+			local _, before = newPlayer()
+			before.quests.done.sketRamp = true
+			Quests.restore(before.quests, { sketRamp = { done = true, count = 0 }, sketSkates = { count = 2 } })
+			local after, data = rejoin(before)
+			T.expectEqual(after.quests.quest.id, "sketSkates")
+			T.expectEqual(after.quests.count, 2)
+			T.expect(not after.quests.isReady)
+			T.expectEqual(after.page.wantedCount, 1, "la page lui doit encore un skate")
+			-- Cochée en entier mais pas encore rendue : elle attend toujours
+			Quests.notify(after.quests, { type = "pop", kind = "skate" })
+			after = rejoin(after, data)
+			T.expectEqual(after.quests.quest.id, "sketSkates")
+			T.expect(after.quests.isReady)
+		end)
+
+		T.it("tout rendu : plus de quête au retour, aucune récompense deux fois", function()
+			local _, before = newPlayer()
+			for _, quest in QuestList do
+				before.quests.done[quest.id] = true
+			end
+			Quests.restore(before.quests, {})
+			local after = rejoin(before)
+			T.expectEqual(after.quests.quest, nil)
+		end)
+
+		T.it("retrouvée par son nom : une quête ajoutée avant ou après ne décale rien", function()
+			local list = table.clone(QuestList)
+			table.insert(list, { id = "new", npc = "sket", goal = { stat = "pagesTurned", count = 9 } })
+			local state = Quests.new(list)
+			local saved = {}
+			for _, quest in QuestList do
+				saved[quest.id] = { done = true, count = 0 }
+			end
+			Quests.restore(state, saved)
+			T.expectEqual(state.quest.id, "new", "la nouvelle seulement")
+		end)
+
+		T.it("une quête à faire sur une seule page repart de zéro avec la page, sauf si elle est gagnée", function()
+			local list = { { id = "ten", npc = "sket", goal = { on = "pop", count = 10, samePage = true } } }
+			for saved, expected in { [7] = 0, [10] = 10 } do
+				local state = Quests.new(list)
+				Quests.restore(state, { ten = { count = saved } })
+				T.expectEqual(state.count, expected)
+			end
+		end)
+
+		T.it(
+			"affiches : gardées ; une sauvegarde d'avant le mur a déjà le dragon si une page y est tournée",
+			function()
+				local _, before = newPlayer()
+				before.posters.dragon = true
+				T.expectEqual(rejoin(before).posters.dragon, true)
+				T.expectEqual(SaveFormat.read({ version = 1, pagesTurned = 3 }).posters.dragon, true)
+				T.expectEqual(SaveFormat.read({ version = 1, pagesTurned = 0 }).posters.dragon, nil)
+			end
+		)
+
+		T.it("l'accueil n'est montré qu'à qui n'a jamais peint", function()
+			local _, state = newPlayer()
+			T.expect(rejoin(state).welcome ~= nil, "parti sans rien toucher : il le revoit")
+			state.welcome = nil
+			T.expectEqual(rejoin(state).welcome, nil)
+			-- Sauvegardes d'avant l'accueil : déduit de ce qu'il possède
+			T.expect(not SaveFormat.read({}).welcomed)
+			T.expect(not SaveFormat.read({ version = 1, ink = 0, coins = 0 }).welcomed)
+			for _, raw in
+				{
+					{ ink = 4 },
+					{ coins = 9 },
+					{ pagesTurned = 1 },
+					{ potTier = 2 },
+					{ scenery = { ramp1 = { spent = 6 } } },
+				}
+			do
+				raw.version = 1
+				T.expect(SaveFormat.read(raw).welcomed, next(raw))
+			end
+		end)
+
+		T.it(
+			"valeurs abîmées : signalées, le reste est gardé ; quêtes et affiches inconnues conservées",
+			function()
+				local raw = {
+					version = 1,
+					coins = 50,
+					welcomed = "yes",
+					quests = { sketRamp = "ok", sketSkates = { count = 1e9 }, later = { count = 2, note = "x" } },
+					posters = { dragon = 3, gorilla = true },
+				}
+				local progress, data, repairs = SaveFormat.read(raw)
+				T.expectEqual(progress.coins, 50)
+				T.expectEqual(progress.quests.sketRamp, nil)
+				T.expectEqual(progress.quests.sketSkates.count, 3)
+				T.expectEqual(progress.posters.dragon, nil)
+				T.expect(progress.welcomed)
+				for _, name in { "quests.sketRamp", "quests.sketSkates.count" } do
+					T.expect(table.find(repairs, name), `{name} doit être signalé`)
+				end
+				local sim, state = newPlayer()
+				SaveFormat.restore(sim, state, progress)
+				local saved = SaveFormat.write(data, state)
+				T.expectEqual(saved.quests.later.note, "x")
+				T.expectEqual(saved.posters.gorilla, true)
+				local _, _, wrong = SaveFormat.read({ version = 1, quests = 4, posters = "none" })
+				T.expect(table.find(wrong, "quests") and table.find(wrong, "posters"))
 			end
 		)
 	end)

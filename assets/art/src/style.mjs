@@ -91,6 +91,46 @@ export function placer(d, o = {}) {
 	});
 }
 
+// Cette methode permet de reecrire un trace en commandes absolues (M, L, C, Z), seules comprises par « placer ».
+export function absolu(d) {
+	let x = 0, y = 0, x0 = 0, y0 = 0, out = '';
+	for (const [, cmd, reste] of d.matchAll(/([MLCZmlcz])([^MLCZmlcz]*)/g)) {
+		const nb = (reste.match(/-?\d+(\.\d+)?/g) || []).map(Number), rel = cmd === cmd.toLowerCase(), C = cmd.toUpperCase();
+		if (C === 'Z') { out += ' Z'; x = x0; y = y0; continue; }
+		const pas = C === 'C' ? 6 : 2;
+		for (let i = 0; i < nb.length; i += pas) {
+			const p = nb.slice(i, i + pas).map((v, j) => f(v + (rel ? (j % 2 ? y : x) : 0)));
+			out += ` ${C === 'M' && i ? 'L' : C} ${p.join(' ')}`;
+			x = p[pas - 2]; y = p[pas - 1];
+			if (C === 'M' && !i) { x0 = x; y0 = y; }
+		}
+	}
+	return out.trim();
+}
+
+// Cette methode permet de tracer un membre qui s'affine (tentacule, queue, bras) : une ligne souple passant par des points,
+// epaissie de w0 a sa racine jusqu'a w1 a son bout.
+export function ruban(pts, w0, w1, n = 8) {
+	const P = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+	const S = [];
+	for (let s = 0; s < pts.length - 1; s++) {
+		const p0 = P(s - 1), p1 = P(s), p2 = P(s + 1), p3 = P(s + 2);
+		for (let j = 0; j < n; j++) {
+			const t = j / n, t2 = t * t, t3 = t2 * t;
+			S.push([0, 1].map((a) => 0.5 * (2 * p1[a] + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2 + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t3)));
+		}
+	}
+	S.push(pts[pts.length - 1]);
+	const G = [], D = [];
+	S.forEach((p, i) => {
+		const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)];
+		const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * (i / (S.length - 1))) / 2;
+		G.push([p[0] - (dy / l) * w, p[1] + (dx / l) * w]);
+		D.push([p[0] + (dy / l) * w, p[1] - (dx / l) * w]);
+	});
+	return 'M ' + [...G, ...D.reverse()].map((p) => `${f(p[0])} ${f(p[1])}`).join(' L ') + ' Z';
+}
+
 // Cette methode permet de declarer les filtres d'un document : tremble de la main (wob), grain du crayon, grain de bombe.
 // Les regions sont en coordonnees du document, pour que « trait » et « rempli » se deforment exactement pareil.
 export function filtres(W, H, o = {}) {
@@ -138,14 +178,17 @@ const obj3 = (e) => (Array.isArray(e) ? { x: e[0], y: e[1], r: e[2] } : e);
 
 // Cette methode permet de rendre un dessin dans une de ses deux versions superposables : « trait » ou « rempli ».
 // o.zone limite le rendu a une zone (grand dessin), o.papier ajoute la feuille blanche des silhouettes de decor.
+// o.exact (avec o.zone) : la zone est decoupee dans le rempli entier par un masque sans bord adouci, chaque pixel du
+// rempli revenant a une seule zone : les zones empilees redonnent le rempli au pixel pres.
 export function dessin(def, version, W, H, o = {}) {
+	const zone = o.exact ? undefined : o.zone;
 	const marge = o.marge ?? 26;
 	const c = cadrage(def, W, H, marge);
 	const k = c.k;
 	const t1 = (o.trait ?? 8) / k, t2 = (o.contour ?? 10.5) / k;
 	const P = def.pieces;
-	const garde = (i) => o.zone === undefined || P[i].zone === o.zone;
-	const gardeL = (l) => o.zone === undefined || l.zone === o.zone;
+	const garde = (i) => zone === undefined || P[i].zone === zone;
+	const gardeL = (l) => zone === undefined || l.zone === zone;
 	const reg = `maskUnits="userSpaceOnUse" x="${-60}" y="${-60}" width="${def.w + 120}" height="${def.h + 120}"`;
 	const blancFond = `<rect x="-60" y="-60" width="${def.w + 120}" height="${def.h + 120}" fill="#fff"/>`;
 	// masque i : cache ce qui passe sous les pieces posees par-dessus la piece i
@@ -187,7 +230,7 @@ export function dessin(def, version, W, H, o = {}) {
 			if (!garde(i)) return;
 			const T = TEINTE[p.c];
 			const id = uid('c');
-			const m = o.zone !== undefined ? ` mask="url(#${idMz[i]})"` : '';
+			const m = zone !== undefined ? ` mask="url(#${idMz[i]})"` : '';
 			let g = `<path d="${p.d}" fill="${T.base}"/>`;
 			if (!p.plat || p.motif) {
 				g += `<clipPath id="${id}"><path d="${p.d}"/></clipPath><g clip-path="url(#${id})">` +
@@ -209,6 +252,20 @@ export function dessin(def, version, W, H, o = {}) {
 			s += `<ellipse cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}" transform="rotate(${r.rot} ${r.x} ${r.y})" fill="#fff" opacity=".8"/>`;
 		});
 		corps += `<g filter="url(#wob)"><g filter="url(#bombe)"><g transform="${c.tr}" stroke-linecap="round" stroke-linejoin="round">${s}</g></g></g>`;
+		if (o.exact && o.zone !== undefined) {
+			// a qui appartient chaque pixel : on repeint tout dans l'ordre d'empilement, en blanc (cette zone) ou noir (les autres).
+			// Une premiere passe elargie attribue la frange exterieure du trait, la seconde suit le dessin exactement.
+			const ton = (z) => (z === o.zone ? '#fff' : '#000');
+			const passe = (plus) => P.map((p) => `<path d="${p.d}" fill="${ton(p.zone)}" stroke="${ton(p.zone)}" stroke-width="${f(t2 * (p.fin ? 0.7 : 1) + plus / k)}"/>`).join('') +
+				lignes.filter((l) => l.zone !== undefined).map((l) => `<path d="${l.d}" fill="none" stroke="${ton(l.zone)}" stroke-width="${f(t1 * (l.fin ? 0.58 : 0.86) + plus / k)}"${masqueL(l)}/>`).join('') +
+				yeux.filter((e) => e.zone !== undefined).map((e) => `<circle cx="${e.x}" cy="${e.y}" r="${e.r}" fill="${ton(e.zone)}" stroke="${ton(e.zone)}" stroke-width="${f(t1 * 0.72 + plus / k)}"/>`).join('');
+			const idZ = uid('k'), idN = uid('n');
+			const net = ['R', 'G', 'B', 'A'].map((x) => `<feFunc${x} type="discrete" tableValues="0 1"/>`).join('');
+			defs += `<filter id="${idN}" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" color-interpolation-filters="sRGB"><feComponentTransfer>${net}</feComponentTransfer></filter>` +
+				`<mask id="${idZ}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><g filter="url(#${idN})"><g filter="url(#wob)" shape-rendering="crispEdges">` +
+				`<g transform="${c.tr}" stroke-linecap="round" stroke-linejoin="round">${passe(8)}${passe(0)}</g></g></g></mask>`;
+			corps = `<g mask="url(#${idZ})">${corps}</g>`;
+		}
 	}
 	return document_(W, H, corps, { ...o, defs });
 }

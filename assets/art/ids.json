@@ -170,5 +170,145 @@
 	"page/carnet_fond_lignes": {
 		"id": "134802016834676",
 		"empreinte": "a11cbc0564cb"
+	},
+	"personnages/sket_assis": {
+		"id": "84842751169010",
+		"empreinte": "9f7c4559dc9c"
+	},
+	"personnages/sket_debout": {
+		"id": "97076012967422",
+		"empreinte": "38a6cfb61223"
+	},
+	"personnages/sket_skate": {
+		"id": "81733569085876",
+		"empreinte": "5f02d9b8fa5d"
+	},
+	"interface/bulle_fond": {
+		"id": "117098789042208",
+		"empreinte": "d85852b95c73"
+	},
+	"interface/bulle_queue": {
+		"id": "93392392415684",
+		"empreinte": "d20ac7451992"
+	},
+	"interface/case_vide": {
+		"id": "78979651637890",
+		"empreinte": "f606613533e3"
+	},
+	"interface/case_cochee": {
+		"id": "124535567990707",
+		"empreinte": "e6a3bb60bcdf"
+	},
+	"roirat/roirat_trait": {
+		"id": "129036159146440",
+		"empreinte": "3027a06ce417"
+	},
+	"roirat/roirat_rempli": {
+		"id": "128205129348705",
+		"empreinte": "48cf474f652a"
+	},
+	"roirat/roirat_zone_01": {
+		"id": "102687025309397",
+		"empreinte": "733129077626"
+	},
+	"roirat/roirat_zone_02": {
+		"id": "130300732467304",
+		"empreinte": "c93242508f60"
+	},
+	"roirat/roirat_zone_03": {
+		"id": "101039013467219",
+		"empreinte": "dfe03e458361"
+	},
+	"roirat/roirat_zone_04": {
+		"id": "96151603301538",
+		"empreinte": "543f6c415a2d"
+	},
+	"roirat/roirat_zone_05": {
+		"id": "101559088657679",
+		"empreinte": "7e8117e5fc32"
+	},
+	"roirat/roirat_zone_06": {
+		"id": "73555979587812",
+		"empreinte": "1606f8ec8209"
+	},
+	"roirat/roirat_zone_07": {
+		"id": "78183386688671",
+		"empreinte": "b303ca461951"
+	},
+	"roirat/roirat_zone_08": {
+		"id": "100846197068671",
+		"empreinte": "b9b43bbdc780"
+	},
+	"roirat/roirat_zone_09": {
+		"id": "92603538272039",
+		"empreinte": "83a42969e3be"
+	},
+	"roirat/roirat_zone_10": {
+		"id": "71949046984773",
+		"empreinte": "0d3e3539279b"
+	},
+	"gorille/gorille_trait": {
+		"id": "78323120781596",
+		"empreinte": "f1b2682e260d"
+	},
+	"gorille/gorille_rempli": {
+		"id": "123340587532311",
+		"empreinte": "0fb8f3974e8b"
+	},
+	"gorille/gorille_zone_01": {
+		"id": "139598062123259",
+		"empreinte": "a482524f6c3e"
+	},
+	"gorille/gorille_zone_02": {
+		"id": "138159489767961",
+		"empreinte": "98c62b89f8d3"
+	},
+	"gorille/gorille_zone_03": {
+		"id": "134469778374232",
+		"empreinte": "3bab374692ec"
+	},
+	"gorille/gorille_zone_04": {
+		"id": "91258869613292",
+		"empreinte": "39bcd9290cf3"
+	},
+	"gorille/gorille_zone_05": {
+		"id": "120625474780119",
+		"empreinte": "45d4312e5fd3"
+	},
+	"gorille/gorille_zone_06": {
+		"id": "118246965327724",
+		"empreinte": "6e6a51e51af2"
+	},
+	"gorille/gorille_zone_07": {
+		"id": "120031966492781",
+		"empreinte": "1cd269523efa"
+	},
+	"gorille/gorille_zone_08": {
+		"id": "109091895045642",
+		"empreinte": "a9f1a31e033e"
+	},
+	"gorille/gorille_zone_09": {
+		"id": "77352935785570",
+		"empreinte": "e1fc668296e0"
+	},
+	"gorille/gorille_zone_10": {
+		"id": "95853832984932",
+		"empreinte": "24b24261bfb2"
+	},
+	"page/banane_trait": {
+		"id": "102338008987181",
+		"empreinte": "e9e24f4eea4f"
+	},
+	"page/banane_rempli": {
+		"id": "77508277644320",
+		"empreinte": "089591ac6925"
+	},
+	"page/chat_trait": {
+		"id": "106436631669252",
+		"empreinte": "2aba1c8d6c8e"
+	},
+	"page/chat_rempli": {
+		"id": "123715335601167",
+		"empreinte": "17af2331b646"
 	}
 }

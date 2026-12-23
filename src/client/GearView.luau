@@ -101,6 +101,15 @@ function GearView.swing(player: Player)
 	end
 end
 
+-- Cette méthode permet de faire tourner le pinceau avec son joueur pendant un saut (nil : fini) ; les bocaux, eux, sont
+-- soudés à son dos et suivent d'eux-mêmes.
+function GearView.spin(player: Player, spin: CFrame?)
+	local gear = GearView.gears[player]
+	if gear then
+		gear.spin = spin
+	end
+end
+
 -- Cette méthode permet de connaître le haut des bocaux lorsqu'une goutte d'encre doit y tomber.
 function GearView.potTop(player: Player): Vector3
 	local gear = GearView.gears[player]
@@ -160,7 +169,8 @@ function GearView.step(dt: number)
 			local dip = -0.62 - 0.12 * math.sin(t * math.pi)
 			local paint = CFrame.new(0.75, -0.55, -1.35) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(dip, 0, 0)
 			if gear.brushWeld then
-				gear.brushWeld.C0 = CARRY:Lerp(paint, gear.painting)
+				local held = CARRY:Lerp(paint, gear.painting)
+				gear.brushWeld.C0 = if gear.spin then gear.spin * held else held
 			end
 		end
 	end

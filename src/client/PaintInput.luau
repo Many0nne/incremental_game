@@ -4,7 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 -- En dessous de cette durée, un appui bascule le pinceau ; au-dessus, c'est un maintien
 local TAP_SECONDS = 0.35
 
-local PaintInput = { active = false }
+-- Allumé dès l'arrivée : marcher sur un dessin suffit à le peindre
+local PaintInput = { active = true }
 
 -- Cette méthode permet de déclarer l'action et ses commandes (souris, clavier, manette, bouton tactile) lorsque
 -- l'interface est prête.

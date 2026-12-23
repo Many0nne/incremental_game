@@ -1,0 +1,281 @@
+-- Les grands dessins : lequel arrive, à travail égal, partout où on les voit, et leur moment.
+return function(T, Loader)
+	local loader = Loader.new()
+	local ArtIds = loader:require("src/shared/ArtIds")
+	local ArtMasks = loader:require("src/shared/ArtMasks")
+	local Balance = loader:require("src/shared/Balance")
+	local Drawings = loader:require("src/shared/Drawings")
+	local Layout = loader:require("src/shared/Layout")
+	local Objective = loader:require("src/shared/Objective")
+	local Brush = loader:require("src/server/Brush")
+	local Page = loader:require("src/server/Page")
+	local SaveFormat = loader:require("src/server/SaveFormat")
+	local Sim = loader:require("src/server/Sim")
+
+	-- Cette méthode permet d'obtenir un hasard reproductible.
+	local function dice(seed: number)
+		return function(): number
+			seed = (seed * 1103515245 + 12345) % 2147483648
+			return seed / 2147483648
+		end
+	end
+
+	-- Cette méthode permet de finir le grand dessin ; `wait` : jusqu'à l'arrivée de la page suivante.
+	local function turnPage(sim, player, wait: boolean?)
+		for index = Page.SLOTS + 1, Page.SLOTS + Drawings.BIG_ZONES do
+			sim:paint(player, index, 1e6, "brush")
+		end
+		for _ = 1, if wait then 150 else 0 do
+			sim:step(1 / 30)
+		end
+	end
+
+	-- Cette méthode permet d'enregistrer un joueur puis de le faire revenir dans une partie neuve.
+	local function rejoin(data, seed: number)
+		local progress, _, repairs = SaveFormat.read(data)
+		local sim = Sim.new(dice(seed))
+		local player = sim:addPlayer(1)
+		SaveFormat.restore(sim, player, progress)
+		return player, repairs
+	end
+
+	T.describe("Choix du grand dessin", function()
+		T.it("page 1 : le dragon ; puis les jamais finis d'abord ; puis jamais deux fois le même de suite", function()
+			for seed = 1, 20 do
+				local sim = Sim.new(dice(seed))
+				local player = sim:addPlayer(1)
+				T.expectEqual(player.page.big, "dragon")
+				local seen, count = {}, {}
+				for page = 1, 30 do
+					local big = player.page.big
+					T.expect(big ~= seen[page - 1], `graine {seed}, page {page} : {big} deux fois de suite`)
+					T.expectEqual(player.page.items[Page.SLOTS + 1].kind, big)
+					seen[page] = big
+					count[big] = (count[big] or 0) + 1
+					if page == #Drawings.BIGS then
+						for _, id in Drawings.BIGS do
+							T.expectEqual(count[id], 1, `graine {seed} : {id} dans les {page} premières pages`)
+						end
+					end
+					turnPage(sim, player, true)
+				end
+				for _, id in Drawings.BIGS do
+					T.expect(count[id] >= 5, `graine {seed} : {id} vu {count[id]} fois sur 30`)
+				end
+			end
+		end)
+
+		T.it("un joueur qui a déjà des affiches voit d'abord celui qui lui manque", function()
+			for seed = 1, 20 do
+				local random = dice(seed)
+				T.expectEqual(Page.pickBig({ dragon = true, gorille = true }, "dragon", random), "roirat")
+				T.expectEqual(Page.pickBig({ dragon = true, roirat = true }, "roirat", random), "gorille")
+			end
+		end)
+
+		T.it("chaque nouveau grand dessin colle son affiche, une seule fois", function()
+			local sim = Sim.new(dice(3))
+			local player = sim:addPlayer(1)
+			local posters, turns = {}, {}
+			for _ = 1, 7 do
+				turnPage(sim, player, true)
+				for _, event in sim:drainEvents() do
+					if event.type == "poster" then
+						table.insert(posters, event.id)
+					elseif event.type == "turn" then
+						table.insert(turns, event.big)
+					end
+				end
+			end
+			T.expectEqual(#posters, #Drawings.BIGS)
+			T.expectEqual(table.concat(posters, ","), table.concat(turns, ",", 1, #Drawings.BIGS))
+		end)
+	end)
+
+	T.describe("Sauvegarde du grand dessin", function()
+		T.it("on revient devant le même, et la suite s'enchaîne", function()
+			local sim = Sim.new(dice(5))
+			local player = sim:addPlayer(1)
+			turnPage(sim, player, true)
+			local big = player.page.big
+			T.expect(big ~= "dragon")
+			local back, repairs = rejoin(SaveFormat.write({ scenery = {} }, player), 9)
+			T.expectEqual(#repairs, 0)
+			T.expectEqual(back.page.big, big)
+			T.expectEqual(back.page.items[Page.SLOTS + 1].kind, big)
+		end)
+
+		T.it("parti pendant que la page se tourne : il ne refait pas celui qu'il vient de finir", function()
+			local sim = Sim.new(dice(5))
+			local player = sim:addPlayer(1)
+			turnPage(sim, player)
+			T.expect(player.page.turnAt ~= nil)
+			local back = rejoin(SaveFormat.write({ scenery = {} }, player), 9)
+			T.expect(back.page.big ~= "dragon")
+			T.expectEqual(back.page.big, player.page.nextBig)
+		end)
+
+		T.it("sauvegarde d'avant : rien n'est perdu, l'affiche du dragon reste, un nouveau dessin l'attend", function()
+			local old =
+				{ version = 1, coins = 740, ink = 12, pagesTurned = 9, posters = { dragon = true }, scenery = {} }
+			for _, posters in { old.posters, false } do
+				old.posters = posters or nil
+				local back, repairs = rejoin(old, 4)
+				T.expectEqual(#repairs, 0)
+				T.expectEqual(back.wallet.Coins, 740)
+				T.expectEqual(back.pagesTurned, 9)
+				T.expect(back.posters.dragon)
+				T.expectEqual(back.page.big, "roirat")
+			end
+		end)
+
+		T.it("un grand dessin inconnu ou abîmé ne bloque pas le joueur", function()
+			local back, repairs = rejoin({ version = 1, pagesTurned = 2, big = "kraken" }, 4)
+			T.expectEqual(#repairs, 0)
+			T.expect(Drawings.BIG_ART[back.page.big] ~= nil)
+			back, repairs = rejoin({ version = 1, pagesTurned = 2, big = 7 }, 4)
+			T.expectEqual(repairs[1], "big")
+			T.expect(Drawings.BIG_ART[back.page.big] ~= nil)
+		end)
+	end)
+
+	T.describe("Grands dessins, à égalité", function()
+		T.it("même nombre de zones, mêmes tailles d'image, tout est relevé ; un nom dans la consigne", function()
+			T.expect(table.find(Drawings.BIGS, Drawings.FIRST_BIG) ~= nil)
+			for _, id in Drawings.BIGS do
+				local art = Drawings.BIG_ART[id]
+				T.expectEqual(#art.zones, Drawings.BIG_ZONES, id)
+				for _, image in { art.line, art.fill } do
+					T.expectEqual(ArtIds[image].width / ArtIds[image].height, 2, image)
+				end
+				T.expect(ArtMasks[art.fill] ~= nil, art.fill)
+				for _, zone in art.zones do
+					T.expect(ArtMasks[zone.image] ~= nil, zone.image)
+				end
+				local line = Objective.pick({
+					ink = 0,
+					capacity = 10,
+					coins = 0,
+					pops = 9,
+					doubles = 9,
+					pages = 0,
+					zones = 0,
+					big = art.name,
+				})
+				T.expect(string.find(line, art.name, 1, true) ~= nil, line)
+			end
+		end)
+
+		T.it("le petit pinceau peint une zone presque partout où elle est dessinée", function()
+			for _, id in Drawings.BIGS do
+				local page = Page.new(dice(1))
+				page.big = id
+				page:layout(0, 0, 0)
+				for zone, spot in Drawings.BIG_ART[id].zones do
+					local cells, item = ArtMasks[spot.image].cells, page.items[Page.SLOTS + zone]
+					local grid, reached, total = math.sqrt(#cells), 0, 0
+					for cell = 1, #cells do
+						local weight = tonumber(string.sub(cells, cell, cell), 16) :: number
+						local x = Layout.BIG.x + spot.x + (((cell - 1) % grid + 0.5) / grid - 0.5) * spot.width
+						local z = Layout.BIG.z + spot.z + (((cell - 1) // grid + 0.5) / grid - 0.5) * spot.depth
+						total += weight
+						reached += if Page.distance(item, x, z) <= Balance.brushes[1].reach then weight else 0
+					end
+					T.expect(reached / total >= 0.85, `{id} zone {zone} : {reached / total}`)
+				end
+			end
+		end)
+
+		T.it("le rouleau touche aussi une zone par ses points ajoutés", function()
+			local page = Page.new(dice(1))
+			page.big = "roirat"
+			page:layout(0, 0, 0)
+			local tested = 0
+			for zone, spot in Drawings.BIG_ART.roirat.zones do
+				for _, touch in spot.touch do
+					local x, z = Layout.BIG.x + touch.x, Layout.BIG.z + touch.z + Balance.stroke.offset
+					T.expect(table.find(Brush.targets(page, 3, x, z, 0, -1), Page.SLOTS + zone), `zone {zone}`)
+					tested += 1
+				end
+			end
+			T.expect(tested > 0)
+		end)
+	end)
+
+	T.describe("Moment des grands dessins", function()
+		local BigMoves = loader:require("src/client/BigMoves")
+
+		T.it("chacun a le sien, il tient dans le lever de la page et reste sous 2 s", function()
+			T.expect(Balance.page.riseSeconds + 0.25 <= 2)
+			for _, id in Drawings.BIGS do
+				local move = BigMoves.MOVES[id]
+				T.expect(move ~= nil, id)
+				local last = 0
+				for _, cue in move.cues do
+					T.expect(cue.at > last, `{id} : temps forts dans l'ordre`)
+					last = cue.at
+				end
+				T.expect(BigMoves.START + last < Balance.page.riseSeconds, id)
+			end
+		end)
+
+		T.it("chaque membre a sa pose à tout instant, et ne quitte pas le corps", function()
+			for id, move in BigMoves.MOVES do
+				local moved = 0
+				for step = 0, 40 do
+					local act = move.pose(step / 30)
+					T.expect(math.abs(act.roll) < 0.2 and act.lift >= 0 and act.lift < 4, `{id} à {step}`)
+					for zone, pivot in move.pieces do
+						local own = act.zones[zone]
+						T.expect(own ~= nil, `{id} zone {zone}`)
+						-- Le pivot est l'attache : c'est lui qui dit de combien le membre se décolle
+						local x, y = BigMoves.place(pivot, pivot, own)
+						T.expect(math.abs(x - pivot.x) <= 20 and math.abs(y - pivot.y) <= 75, `{id} zone {zone}`)
+						moved = math.max(moved, math.abs(own.turn), math.abs(y - pivot.y))
+					end
+				end
+				T.expect(moved > 10, `{id} ne bouge presque pas`)
+			end
+		end)
+	end)
+
+	T.describe("Banane et chat", function()
+		T.it("tirés comme les autres, sans changer la part des dessins à effet", function()
+			local count, effects, total = {}, 0, 0
+			local redrawn, redraws = 0, 0
+			for seed = 1, 200 do
+				local page = Page.new(dice(seed * 31))
+				for index = 1, Page.SLOTS do
+					local kind = page.items[index].kind
+					count[kind] = (count[kind] or 0) + 1
+					effects += if Drawings.KINDS[kind].effect then 1 else 0
+					total += 1
+				end
+				-- Puis au fil du jeu : le crayon retrace des emplacements au hasard
+				for _ = 1, 60 do
+					local item = page.items[math.floor(page.random() * Page.SLOTS) + 1]
+					item.state = "rest"
+					item.kind = page:pickKind(item.class, item.kind)
+					item.state = "alive"
+					redrawn += if Drawings.KINDS[item.kind].effect then 1 else 0
+					redraws += 1
+				end
+			end
+			print(
+				string.format(
+					"  part des dessins à effet : %.1f %% | par page : banane %.2f, chat %.2f, boombox %.2f, bombe %.2f, skate %.2f",
+					effects / total * 100,
+					count.banana / 200,
+					count.cat / 200,
+					count.boombox / 200,
+					count.spray / 200,
+					count.skate / 200
+				)
+			)
+			T.expect(count.banana > 200 and count.cat > 200)
+			-- 24,9 % avant l'arrivée de la banane et du chat, à l'arrivée d'une page comme au fil du jeu
+			T.expectNear(effects / total, 0.249, 0.015, "à l'arrivée")
+			T.expectNear(redrawn / redraws, 0.249, 0.015, "au fil du jeu")
+		end)
+	end)
+end

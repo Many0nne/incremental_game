@@ -3,14 +3,18 @@
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
-Rien n'a été importé dans Studio : tailles en studs, lisibilité sur téléphone et poids mémoire sont **non mesurés en jeu**.
+Les images présentes dans `ids.json` sont dans le jeu. Les dix nouveaux gribouillis, les boulettes, le distributeur et les bords de
+rareté ne sont pas envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone et leur poids mémoire sont
+**non mesurés en jeu**.
 
 ## Fabriquer les images
 
 ```bash
-node assets/art/build.mjs            # tout : svg/, png/, manifest.json, planche.png
-node assets/art/build.mjs dragon     # seulement les images dont le nom ou le groupe contient « dragon »
-node assets/art/build.mjs planche    # seulement la planche, à partir des PNG déjà rendus
+node assets/art/build.mjs               # tout : svg/, png/, manifest.json, planche.png
+node assets/art/build.mjs dragon        # seulement les images dont le nom ou le groupe contient « dragon »
+node assets/art/build.mjs krok_ sket_   # plusieurs filtres à la fois
+node assets/art/build.mjs planche       # seulement la planche, à partir des PNG déjà rendus
+node assets/art/controle.mjs            # contrôle par pixels des grands dessins (zones empilées, tailles des zones)
 ```
 
 Il faut Node 22 ou plus et Chrome ou Edge (chemin forcé par la variable `CHROME_PATH`). Aucune dépendance npm.
@@ -22,20 +26,27 @@ Il faut Node 22 ou plus et Chrome ou Edge (chemin forcé par la variable `CHROME
 - `planche.html` et `planche.png` : planche contact générée à partir des PNG.
 - `ids.json` n'appartient pas à ce dossier de dessins : il est tenu par le prototype.
 
+Un rendu complet redonne les PNG existants à l'octet près (vérifié le 23 décembre 2026) : un nouveau module s'ajoute **en
+fin** de la liste `modules` de `build.mjs`, sinon les identifiants internes des SVG déjà livrés changent.
+
 ## Superposition
 
 - **Trait et rempli** d'un même dessin ont la même taille d'image et le même cadrage : on les empile sans calcul. Le
   rempli recouvre entièrement le trait (son contour noir est plus large que la mine). Pour faire monter la peinture,
   dévoiler le rempli de bas en haut par-dessus le trait.
-- **Dragon** : `dragon_trait` et les 10 `dragon_zone_NN` sont tous en 1024 × 512, au même cadrage. Empiler les zones
-  peintes par-dessus le trait, dans n'importe quel ordre : elles ne se chevauchent pas. Les 10 zones empilées donnent
-  `dragon_rempli`, qui ne sert que de référence.
+- **Grands dessins** (`dragon`, `roirat`, `gorille`) : le trait et les 10 zones sont tous en 1024 × 512, au même cadrage.
+  Empiler les zones peintes par-dessus le trait, dans n'importe quel ordre. Les 10 zones empilées donnent le rempli, qui
+  ne sert que de référence.
 - **Gribouillis** : les deux poses d'un personnage ont le même cadrage. Le sol est le bas de l'image, le personnage est
-  centré en largeur : ancrer l'image par le milieu de son bord bas.
+  centré en largeur : ancrer l'image par le milieu de son bord bas. Même règle pour Sket et pour les boulettes.
+- **Bords de rareté** : l'image du bord (640 px) se pose **derrière** celle de l'autocollant (512 px), même centre,
+  1,25 fois plus grande. Elle déborde donc de 64 px de chaque côté, y compris sous le sol.
 
 ## Gribouillis (`png/gribouillis/`, 512 × 512)
 
-Autocollants à bord blanc, toujours face caméra. Taille conseillée : **3,4 studs** de côté pour l'image.
+Autocollants à bord blanc, toujours face caméra. Taille conseillée : **3,4 studs** de côté pour l'image. La famille se lit
+à l'objet tenu (pinceau, mégaphone, gants, seaux). La rareté n'est pas dessinée dans l'image : c'est un bord à part
+(voir « Bords de rareté »).
 
 | Nom | Rôle | `_repos` (le tic) | `_peinture` |
 |---|---|---|---|
@@ -43,8 +54,70 @@ Autocollants à bord blanc, toujours face caméra. Taille conseillée : **3,4 st
 | `zippy` | Supporter | court, mégaphone brandi | saute et crie dans le mégaphone |
 | `grumpf` | Bagarreur | boxe le vide | écrase un gant plein de peinture |
 | `plume` | Porteur | casque sur les oreilles, s'emmêle les bottes, renverse un seau | porte ses deux seaux pleins |
+| `krok` (agrafeuse-crocodile) | Bagarreur | claque des dents, gueule grande ouverte, une agrafe saute | croque : mâchoire fermée, la peinture gicle |
+| `tako` (poulpe à béret) | Peintre | juge, tête penchée, un pinceau tendu pour prendre la mesure | deux pinceaux au sol, deux en l'air, langue tirée |
+| `megalo` (mini-dinosaure couronné) | Bagarreur | rugit, tout petit, gants serrés | piétine : un pied énorme levé au-dessus de la flaque, tête rejetée en arrière, poings armés derrière lui |
+| `mine` (crayon de bois à lunettes) | Peintre | se retaille la tête, taille-crayon vissé sur la mine, copeaux qui volent | penché sur son trait, une main sur ses lunettes |
+| `skwiz` (tube de peinture chenille) | Peintre | étiré, hoquette une goutte par le goulot | arqué en chenille arpenteuse, la peinture gicle, une traînée derrière lui |
+| `radin` (cochon tirelire à crête) | Porteur | se secoue pour s'écouter, une pièce saute par la fente, seau posé | l'anse du seau plein entre les dents, au trot |
+| `boucan` (mur d'enceintes sur baskets) | Supporter | chante les yeux fermés, mégaphone collé à sa membrane, larsen en zigzag | mégaphone braqué, un poing en l'air, ça crépite |
+| `buvard` (fantôme de papier taché) | Porteur | se cache derrière sa feuille, on ne voit que ses yeux | un seau plein au bout de chaque bras |
+| `piko` (cactus rond en gants cloutés) | Bagarreur | tend les bras, plein d'espoir | se serre tout seul, ses piquants partent dans tous les sens |
+| `volt` (anguille en zigzag) | Supporter | dressée sur sa queue, langue tirée, l'ampoule saute | lancée en éclair, un éclair sort du mégaphone |
 
 Zippy est en l'air dans `zippy_peinture` (c'est un saut) : ses pieds ne touchent pas le bas de l'image, le sol reste le bas.
+**Mégalo est dessiné plus petit que les autres** dans la même image (c'est son caractère) : ne pas le grossir pour
+compenser. Skwiz, bas et allongé, paraît lui aussi plus petit. Buvard flotte : son bas dentelé ne touche pas le sol.
+
+## Bords de rareté (`png/bords/`, 640 × 640)
+
+Un bord **n'est pas dessiné** : il est calculé sur la silhouette de l'autocollant (`bordRarete`, `src/bordure.mjs`), donc il
+s'applique à n'importe quel gribouillis sans le redessiner. Chaque fonction de personnage accepte un « rendu » : le dessin
+(`autocollant`) ou un bord. Changer la rareté d'un gribouillis, c'est changer un mot dans sa liste `PERSOS`, puis relancer
+`node assets/art/build.mjs bords`.
+
+| Rareté | Bord | Couleur | Gribouillis |
+|---|---|---|---|
+| `crayon` | gris crayonné : deux passes de mine, grenues et décalées | gris `#8a8a99` | Blot, Zippy, Grumpf, Plume, Mine |
+| `feutre` | trait épais, plein, lisière plus foncée | vert `#3ddc55` | Krok, Skwiz, Radin, Boucan |
+| `aquarelle` | halo délavé : le bord bave et pâlit vers l'extérieur | turquoise `#2fc9ba` | Tako, Buvard, Piko |
+| `neon` | tube lumineux : lueur, tube, cœur blanc | magenta `#ff3df2` | Volt, Mégalo |
+
+- `bords/<nom>_<pose>_bord` : le bord d'un gribouillis à sa rareté (28 images), `pour` et `rarete` dans le manifeste.
+- `bords/boulette_<etat>_bord_<rarete>` : les quatre bords de chaque boulette (12 images), puisque la boulette prend la
+  couleur de ce qu'elle contient.
+- Les couleurs des raretés évitent exprès le rouge, le bleu, le jaune et le violet, qui disent déjà où court un gribouillis.
+
+## Boulettes (`png/boulettes/`, 512 × 512)
+
+Autocollants, sol au bas de l'image, 3 studs conseillés.
+
+| Nom | Ce qu'on voit |
+|---|---|
+| `boulette_froissee` | une boule de papier à facettes, les lignes du cahier encore visibles |
+| `boulette_ouverte` | à moitié ouverte : deux pans se relèvent, deux yeux regardent du fond |
+| `boulette_scotchee` | la même que froissée, fermée par deux rubans adhésifs en croix (boulette offerte) |
+
+## Sket, personnage de quête (`png/personnages/`, 512 × 640)
+
+Squelette skateur à bonnet orange et dent en or. Taille conseillée : **5,6 × 7 studs** (non mesurée en jeu). Les trois
+images ont la même tête et la même échelle. Ce qui lui manque encore est en papier gris cerné de pointillés.
+
+| Nom | Quand | Ce qu'on voit |
+|---|---|---|
+| `sket_assis` | avant la quête 1 | posé au sol, pouce vers lui ; jambes et chaussures en pointillés |
+| `sket_debout` | après la quête 1 | debout, il gonfle le biceps ; son skate en pointillés devant ses pieds |
+| `sket_skate` | après la quête 2 | en équilibre sur les roues arrière, pouce levé |
+
+## Bulle de quête (`png/interface/`)
+
+| Nom | Image | Usage |
+|---|---|---|
+| `bulle_fond` | 256 × 256 | fond vide, **étirable en 9 tranches** : centre `[64, 64, 192, 192]` (`tranche` dans le manifeste). Le milieu de chaque bord est droit, les coins portent l'irrégularité. Zone utile : à 28 px des bords |
+| `bulle_queue` | 112 × 80 | pointe à coller sous la bulle, à la même échelle : le haut de l'image de la pointe se pose 22 px au-dessus du bas de l'image de la bulle (elle recouvre le bord) |
+| `case_vide`, `case_cochee` | 128 × 128 | même cadrage ; la coche verte déborde en haut à droite |
+
+Le jeu pose dans la bulle le `_trait` du dessin demandé et autant de cases qu'il faut (exemples dans la planche).
 
 ## Dessins de page (`png/page/`)
 
@@ -55,17 +128,21 @@ Chaque dessin existe en `_trait` et `_rempli`. La couleur est celle du crayon du
 | `crane` (crâne à crête) | 384 × 384 | 6 × 6 | rouge | |
 | `bombe` (bombe de peinture vivante) | 384 × 384 | 6 × 6 | jaune | pluie de peinture autour |
 | `oeil` (œil volant) | 384 × 384 | 6 × 6 | bleu | |
+| `banane` (banane punk) | 384 × 384 | 6 × 6 | jaune | |
 | `skate` | 512 × 512 | 8 × 8 | rouge | |
 | `boombox` | 512 × 512 | 8 × 8 | bleu | la troupe accélère |
 | `rat` (rat punk) | 512 × 512 | 8 × 8 | rouge | |
 | `requin` | 512 × 512 | 8 × 8 | bleu | |
 | `truck` (monster truck) | 512 × 512 | 8 × 8 | jaune | |
+| `chat` (chat de gouttière) | 512 × 512 | 8 × 8 | jaune | |
 
 Toutes ces images sont à 64 pixels par stud : le trait de crayon a donc la même épaisseur d'un dessin à l'autre.
 
-## Grand dessin : le dragon endormi (`png/dragon/`, 1024 × 512)
+## Grands dessins (1024 × 512, 36 × 18 studs conseillés)
 
-Taille conseillée : **36 × 18 studs**.
+Chacun : `<nom>_trait`, `<nom>_rempli` et `<nom>_zone_01` à `_10`, dans `png/<nom>/`.
+
+**Le dragon endormi** (`dragon`)
 
 | Zone | Partie | Couleur | | Zone | Partie | Couleur |
 |---|---|---|---|---|---|---|
@@ -75,7 +152,39 @@ Taille conseillée : **36 × 18 studs**.
 | 04 | croupe | rouge | | 09 | patte arrière | jaune |
 | 05 | aile | jaune | | 10 | tas de bombes de peinture | bleu |
 
-La zone 06 est la plus petite (environ 3 × 4 studs) : à surveiller au test, quitte à la fusionner avec la 07.
+**Le Roi Rat sur son trône de pneus** (`roirat`) : un sceptre-ventouse dans une main, une part de pizza dans l'autre.
+
+| Zone | Partie | Couleur | Studs | | Zone | Partie | Couleur | Studs |
+|---|---|---|---|---|---|---|---|---|
+| 01 | couronne | jaune | 7,0 × 5,1 | | 06 | bras à la pizza | rouge | 10,3 × 8,1 |
+| 02 | tête | rouge | 11,8 × 7,5 | | 07 | cape | jaune | 14,1 × 9,4 |
+| 03 | grand pneu du dossier | bleu | 13,9 × 10,3 | | 08 | jambes | rouge | 9,9 × 5,1 |
+| 04 | ventre | bleu | 9,2 × 6,7 | | 09 | siège de pneus | bleu | 22,7 × 8,6 |
+| 05 | bras au sceptre | rouge | 8,2 × 15,3 | | 10 | queue | jaune | 5,9 × 6,8 |
+
+**Le Gorille DJ derrière ses platines** (`gorille`)
+
+| Zone | Partie | Couleur | Studs | | Zone | Partie | Couleur | Studs |
+|---|---|---|---|---|---|---|---|---|
+| 01 | tête | rouge | 6,3 × 6,9 | | 06 | platine gauche | jaune | 8,5 × 5,1 |
+| 02 | casque audio | jaune | 10,0 × 6,8 | | 07 | platine droite | jaune | 8,7 × 5,0 |
+| 03 | torse | bleu | 10,7 × 4,6 | | 08 | table de mixage | rouge | 23,1 × 7,7 |
+| 04 | bras levé | rouge | 7,5 × 8,4 | | 09 | enceinte gauche | bleu | 7,5 × 16,0 |
+| 05 | bras au disque | rouge | 6,3 × 7,5 | | 10 | enceinte droite | bleu | 7,5 × 16,2 |
+
+Règles du Roi Rat et du Gorille DJ :
+
+- **Aucune zone sous 4 × 4 studs** (tailles ci-dessus : boîte des pixels de la zone, mesurée par `controle.mjs`).
+- **Deux zones qui se touchent n'ont jamais la même couleur** (vérifié par `controle.mjs` : contours à moins de 3 px).
+  Répartition : 4 rouges, 3 bleues, 3 jaunes.
+- **Découpe exacte** (`exact: true` dans `dessin`, `style.mjs`) : chaque zone est découpée dans le rempli par un masque sans
+  bord adouci, chaque pixel revenant à une seule zone. Empilées, les 10 zones redonnent le rempli au pixel près : 0 trou,
+  0 chevauchement, 0 écart de couleur.
+
+Le dragon, lui, garde sa découpe d'origine. Mesuré par le même contrôle : 52 px de trous, 2 407 px de chevauchement
+(1,1 %), trois zones sous 4 × 4 studs (06 : 4,0 × 4,0 ; 07 : 3,9 × 10,6 ; 08 : 5,6 × 3,4) et deux zones bleues qui se
+touchent (03 et 10). Le corriger change ses images, donc leurs identifiants Roblox : `controle.mjs` sans argument
+rend donc le code 1 tant que le dragon n'est pas repris.
 
 ## Décor à colorier (`png/decor/`)
 
@@ -87,6 +196,11 @@ Le pied du décor est au bas de l'image.
 | `rampe` (rampe de skate) | 1024 × 640 | 24 × 15 |
 | `bus` (carcasse de bus tagué) | 1024 × 620 | 28 × 17 |
 | `pont` (pont en ferraille) | 1024 × 600 | 24 × 14 |
+| `distributeur` (distributeur de boulettes) | 640 × 800 | 8 × 10 |
+
+Le distributeur ne porte ni mot ni chiffre : le jeu les écrit. `reperes` (manifeste, en pixels de l'image) donne le
+`panneau` blanc des chances (`[165, 476, 189, 121]`) et le centre des 12 `pastilles` du compteur garanti (y = 413, de
+x = 160 à x = 480, rayon 10).
 
 ## Page de cahier (`png/page/carnet_*`)
 
@@ -100,9 +214,10 @@ Le pied du décor est au bas de l'image.
 
 ## manifest.json
 
-Une entrée par image : `fichier`, `px` (taille de l'image), `studs` (taille conseillée), `boite` (`[x, y, largeur,
-hauteur]` réellement dessinés), et selon le cas `famille`, `version` (`trait`, `rempli`, `zone`), `taille` (`petit`,
-`moyen`), `couleur`, `effet`, `zone`, `partie`, `pose`, `role`, `opaque`.
+Une entrée par image : `fichier`, `px` (taille de l'image), `studs` (taille conseillée, absente pour l'interface), `boite`
+(`[x, y, largeur, hauteur]` réellement dessinés), et selon le cas `famille`, `version` (`trait`, `rempli`, `zone`),
+`taille` (`petit`, `moyen`), `couleur`, `effet`, `zone`, `partie`, `pose`, `role`, `rarete`, `quand`, `tranche`, `usage`,
+`pour` (l'image qu'un bord entoure), `reperes`, `opaque`. `version` vaut aussi `bord`.
 
 ## Choix à connaître
 
@@ -110,4 +225,12 @@ hauteur]` réellement dessinés), et selon le cas `famille`, `version` (`trait`,
 - Les couleurs de jeu (contours, zones) restent rouge, bleu, jaune. Le vert, le rose et l'orange n'apparaissent que dans
   les détails et les décors.
 - Ton : dents, crânes et cicatrices de gomme, mais ni sang, ni arme, ni alcool, ni marque, ni mot écrit.
+- **Aucun doigt levé seul.** Un poing d'où dépasse un seul doigt se lit comme un geste obscène, même quand c'est un pouce.
+  Un pouce levé se dessine court, épais, sur le côté du poing, les autres doigts repliés en travers (`poing`, `sket.mjs`).
+- **Une partie manquante** (jambes puis skate de Sket) : papier gris clair cerné de pointillés au crayon gris, jamais de
+  blanc sur le bord blanc de l'autocollant, où elle disparaît.
+- **Les traits d'un grand dessin passent par-dessus toutes les pièces** : un trait posé sur une pièce que d'autres
+  recouvrent doit porter `sous: <pièce>`, sinon il ressort sur ce qui la cache.
+- **`placer` ne comprend que les commandes absolues** : un tracé écrit en relatif (`l`, `c`) se convertit d'abord avec
+  `absolu`, sinon le miroir ou la rotation l'envoient n'importe où.
 - Les PNG sont suivis par Git LFS (règle `*.png` de `.gitattributes`).

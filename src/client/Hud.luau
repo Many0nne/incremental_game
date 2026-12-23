@@ -1,4 +1,4 @@
--- Interface : jauge d'encre et pièces en haut, consigne dessous, page en cours à gauche, prochain achat à droite, bouton de
+-- Interface : jauge d'encre et pièces en haut, consigne en bas (l'horizon reste libre : Sket et le mur y sont), page en cours à gauche, prochain achat à droite, bouton de
 -- peinture au pouce.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
@@ -13,6 +13,7 @@ local Drawings = require(Shared:WaitForChild("Drawings"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Format = require(script.Parent:WaitForChild("Format"))
+local QuestCard = require(script.Parent:WaitForChild("QuestCard"))
 
 local PAPER, INK, GOLD = ModelKit.PAPER, ModelKit.INK, ModelKit.GOLD
 local FULL = Color3.fromRGB(255, 84, 60)
@@ -108,8 +109,8 @@ local function buildTop(root: Instance)
 	ui.coinsScale = new("UIScale", {}, coins)
 
 	ui.objective = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 74),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -94),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, 42),
 		BackgroundColor3 = GOLD,
@@ -122,7 +123,7 @@ local function buildTop(root: Instance)
 
 	ui.cheer = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 124),
+		Position = UDim2.new(0.5, 0, 0, 72),
 		Size = UDim2.fromOffset(290, 36),
 		BackgroundColor3 = Color3.fromRGB(255, 176, 32),
 		Visible = false,
@@ -146,7 +147,7 @@ local function buildPage(root: Instance)
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, card)
 	ui.zones = {}
-	for zone = 1, #Drawings.ZONES do
+	for zone = 1, Drawings.BIG_ZONES do
 		local box = new("Frame", {
 			Position = UDim2.fromOffset(14 + (zone - 1) * 19.6, 38),
 			Size = UDim2.fromOffset(16, 16),
@@ -157,6 +158,34 @@ local function buildPage(root: Instance)
 	end
 	ui.pageScale = new("UIScale", {}, card)
 	ui.pageCard = card
+end
+
+-- Cette méthode permet de construire le rappel de la quête, sous l'encart de la page : le dessin voulu et ses cases.
+local function buildQuest(root: Instance)
+	local frame = new("Frame", {
+		Position = UDim2.fromOffset(12, 138),
+		Size = UDim2.fromOffset(100, 62),
+		BackgroundColor3 = PAPER,
+		Visible = false,
+	}, root)
+	felt(frame, 16, 4)
+	ui.quest = frame
+	ui.questCard = QuestCard.new(frame)
+	ui.questScale = new("UIScale", {}, frame)
+end
+
+-- Cette méthode permet de construire le message d'attente de la sauvegarde.
+local function buildLoading(root: Instance)
+	ui.loading = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromOffset(380, 72),
+		BackgroundColor3 = PAPER,
+		Rotation = -1,
+		Visible = false,
+	}, root)
+	felt(ui.loading, 18, 4)
+	ui.loadingText = text({ Size = UDim2.fromScale(1, 1), TextSize = 30 }, ui.loading)
 end
 
 -- Cette méthode permet de construire l'encart du prochain achat.
@@ -279,6 +308,8 @@ function Hud.start(onBookmark: () -> ()): GuiButton
 	local scale = new("UIScale", {}, scaled)
 	buildTop(scaled)
 	buildPage(scaled)
+	buildQuest(scaled)
+	buildLoading(scaled)
 	buildNext(scaled)
 	buildBottom(scaled, onBookmark)
 
@@ -299,12 +330,18 @@ end
 -- doit pas se cacher derrière eux.
 function Hud.bottom(): number
 	local lowest = 0
-	for _, frame in { ui.pageCard, ui.objective, ui.cheer } do
+	for _, frame in { ui.pageCard, ui.cheer } do
 		if frame.Visible then
 			lowest = math.max(lowest, frame.AbsolutePosition.Y + frame.AbsoluteSize.Y)
 		end
 	end
 	return lowest
+end
+
+-- Cette méthode permet de connaître le bas de ce qui occupe le haut et le milieu de l'écran (jauge, boombox), en pixels.
+function Hud.top(): number
+	local frame = if ui.cheer.Visible then ui.cheer else ui.bar
+	return frame.AbsolutePosition.Y + frame.AbsoluteSize.Y + GuiService:GetGuiInset().Y
 end
 
 -- Cette méthode permet de donner à la jauge la couleur du dernier dessin fini.
@@ -326,8 +363,26 @@ local function chase(value: number, goal: number, dt: number): number
 	return value + gap * math.min(dt * 12, 1)
 end
 
--- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, inWorkshop, showHint, painting.
+-- Cette méthode permet d'afficher le rappel de la quête en cours, qui bat quand elle est à rendre ; caché s'il n'y en a pas.
+local function stepQuest(quest, count: number, isReady: boolean)
+	ui.quest.Visible = quest ~= nil
+	if quest then
+		local width = QuestCard.show(ui.questCard, quest, count, isReady, 12, 8, 46)
+		ui.quest.Size = UDim2.fromOffset(width + 24, 62)
+		ui.quest.BackgroundColor3 = if isReady then GOLD else PAPER
+		ui.questScale.Scale = if isReady then 1 + 0.05 * math.sin(os.clock() * 8) else 1
+	end
+end
+
+-- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, inWorkshop, showHint, painting,
+-- loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady.
 function Hud.step(dt: number, view)
+	-- Un chargement court ne montre rien : le message clignoterait
+	ui.loading.Visible = view.loading ~= nil and view.loading > 1
+	if ui.loading.Visible then
+		ui.loadingText.Text = "Loading your save" .. string.rep(".", math.floor(view.loading * 2) % 4)
+	end
+	stepQuest(view.quest, view.questCount, view.questReady)
 	local ink, capacity = player:GetAttribute("Ink") or 0, player:GetAttribute("Capacity") or 1
 	local coins = player:GetAttribute("Coins") or 0
 	shown.ink = chase(shown.ink, ink, dt)

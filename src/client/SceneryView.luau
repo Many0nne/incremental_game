@@ -230,6 +230,12 @@ function SceneryView.affordable(ink: number, pages: number): number?
 	return nil
 end
 
+-- Cette méthode permet de savoir si un élément est colorié et a pris son volume, pour l'élan des rampes.
+function SceneryView.isColored(index: number): boolean
+	local item = items[index]
+	return item ~= nil and item.placed == true
+end
+
 -- Cette méthode permet de savoir si un élément payé en pages attend ses coups de pinceau, pour la consigne.
 function SceneryView.isReady(id: string, pages: number): boolean
 	for _, item in items do
@@ -318,6 +324,29 @@ function SceneryView.onStroke(event, from: Vector3?)
 	end
 end
 
+-- Cette méthode permet de séparer ce qui se voit de ce qui se touche une fois une rampe posée. La caméra de Roblox bondit vers
+-- le joueur dès qu'une pièce visible et solide passe devant lui : derrière la rampe, à chaque saut, elle s'y collerait.
+local function splitColliders(item)
+	for _, piece in item.kit.pieces do
+		local part = piece.part
+		if part.CanCollide then
+			local solid = Instance.new("Part")
+			solid.Name = "Collider"
+			solid.Shape = part.Shape
+			solid.Size = part.Size
+			solid.CFrame = part.CFrame
+			solid.Transparency = 1
+			solid.Anchored = true
+			solid.CanTouch = false
+			solid.CanQuery = false
+			solid.CastShadow = false
+			solid.Parent = item.kit.model
+			part.CanCollide = false
+			part.CanQuery = false
+		end
+	end
+end
+
 -- Cette méthode permet de poser le volume à la taille `scale` (rebond de l'apparition).
 local function place(item, scale: number)
 	local whole = scale * item.spot.scale
@@ -376,6 +405,9 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 			if not item.placed then
 				place(item, 1 - (1 - t) ^ 3 + 0.22 * math.sin(t * math.pi) * (1 - t * 0.5))
 				item.placed = t >= 1
+				if item.placed and item.spot.kind == "ramp" then
+					splitColliders(item)
+				end
 			end
 			local spilled = math.min(item.age / SPILL_SECONDS, 1)
 			local radius = item.style.reach * item.spot.scale * (1 - (1 - spilled) ^ 3)
