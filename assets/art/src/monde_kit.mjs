@@ -2,7 +2,7 @@
 // Trois sortes d'images : « silhouette » (carte dressee, pied en bas), « calque » (transparent, a coller sur une face
 // coloree, parfois repetable) et paires « teinte / fixe » (deux images au meme cadrage : la premiere est blanche et prend
 // la couleur que le jeu lui donne, la seconde garde les siennes ; empilees, elles redonnent le dessin entier).
-import { dessin, document_, cadrage, placer, absolu, f, TEINTE, ENCRE } from './style.mjs';
+import { dessin, document_, cadrage, placer, absolu, rond, f, TEINTE, ENCRE } from './style.mjs';
 
 export const rect = (x, y, w, h, r = 0) => (r
 	? `M ${x + r} ${y} L ${x + w - r} ${y} C ${x + w} ${y}, ${x + w} ${y}, ${x + w} ${y + r} L ${x + w} ${y + h - r} C ${x + w} ${y + h}, ${x + w} ${y + h}, ${x + w - r} ${y + h} L ${x + r} ${y + h} C ${x} ${y + h}, ${x} ${y + h}, ${x} ${y + h - r} L ${x} ${y + r} C ${x} ${y}, ${x} ${y}, ${x + r} ${y} Z`
@@ -11,6 +11,34 @@ export const poly = (...pts) => `M ${pts.map((p) => `${f(p[0])} ${f(p[1])}`).joi
 export const miroir = (d, cx) => placer(absolu(d), { miroir: true, cx });
 export const tourne = (d, rot, cx = 0, cy = 0, dx = 0, dy = 0) => placer(absolu(d), { rot, cx, cy, dx, dy });
 export const bouge = (d, dx, dy, k = 1, cx = 0, cy = 0) => placer(absolu(d), { dx, dy, k, cx, cy });
+
+// Cette methode permet de tracer un rond dans l'autre sens : ajoute a un trace, il y perce un trou.
+export function rondInverse(x, y, r, ry = r) {
+	const k = 0.5523;
+	return `M ${f(x - r)} ${f(y)} C ${f(x - r)} ${f(y + ry * k)}, ${f(x - r * k)} ${f(y + ry)}, ${f(x)} ${f(y + ry)} C ${f(x + r * k)} ${f(y + ry)}, ${f(x + r)} ${f(y + ry * k)}, ${f(x + r)} ${f(y)} ` +
+		`C ${f(x + r)} ${f(y - ry * k)}, ${f(x + r * k)} ${f(y - ry)}, ${f(x)} ${f(y - ry)} C ${f(x - r * k)} ${f(y - ry)}, ${f(x - r)} ${f(y - ry * k)}, ${f(x - r)} ${f(y)} Z`;
+}
+export const anneau = (x, y, R, r) => `${rond(x, y, R)} ${rondInverse(x, y, r)}`;
+// perce une porte rectangulaire dans un trace (a travers laquelle on voit l'interieur du batiment)
+export const troue = (d, x, y, w, h) => `${d} M ${x} ${y} L ${x} ${y + h} L ${x + w} ${y + h} L ${x + w} ${y} Z`;
+
+// Cette methode permet de tracer un auvent a festons : un trapeze du haut (x1..x2, y1) jusqu'a y2, borde de n demi-ronds.
+export function auvent(x1, x2, y1, y2, n, evase = 8) {
+	const pas = (x2 - x1 + 2 * evase) / n;
+	let d = `M ${x1} ${y1} L ${x2} ${y1} L ${x2 + evase} ${y2}`;
+	for (let i = 0; i < n; i++) {
+		const xa = x2 + evase - i * pas, xb = xa - pas;
+		d += ` C ${f(xa - pas * 0.1)} ${y2 + 13}, ${f(xb + pas * 0.1)} ${y2 + 13}, ${f(xb)} ${y2}`;
+	}
+	return d + ' Z';
+}
+// Cette methode permet de rayer un auvent : une bande de couleur sur deux, a glisser dans le « motif » de sa piece.
+export const rayures = (x1, x2, y1, y2, n, teinte, evase = 8) => Array.from({ length: Math.ceil(n / 2) }, (_, i) => {
+	const pas = (x2 - x1 + 2 * evase) / n, x = x1 - evase + 2 * i * pas;
+	return `<path d="M ${f(x + evase * 0.6)} ${y1 - 4} L ${f(x + pas + evase * 0.3)} ${y1 - 4} L ${f(x + pas)} ${y2 + 16} L ${f(x)} ${y2 + 16} Z" fill="${TEINTE[teinte].base}"/>`;
+}).join('');
+// Cette methode permet de tracer une fenetre : son cadre, puis sa vitre.
+export const fenetre = (x, y, w, h, o = {}) => [{ d: rect(x, y, w, h, o.r ?? 4), c: o.cadre || 'blanc' }, { d: rect(x + 6, y + 6, w - 12, h - 12, 2), c: o.vitre || 'bleuClair', fin: true, plat: o.vitre === 'encre' }];
 
 // Les six couleurs d'atelier, dans l'ordre du rang (aussi celles des conteneurs et des portes) : a passer telles quelles
 // a `Color3` sur l'image « teinte ».
