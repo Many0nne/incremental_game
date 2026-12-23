@@ -3,14 +3,6 @@
 23 décembre 2026, issue #77. **Conception, rien n'est construit.** « Mesuré » : simulé avec les vraies règles de 361febe, **avant** les changements du lot A
 (boombox, bombes, Buvard, Plume), donc à refaire après lui. « Estimé » : calculé à partir de ces mesures. Le reste est un choix.
 
-## En bref
-
-- Des **trombones** (« paper clips ») sont cachés dans 30 coins du monde. On apprend les places. Rien ne les signale à l'écran.
-- **Smudge**, une tache d'encre en imperméable, les reprend au fond de la ruelle. Il a toujours une commande à donner.
-- **Quatre objets** : un qui fait progresser le gribouillis qu'on préfère, trois qu'on utilise au bon moment. Aucun ne peint, aucun ne vend d'encre.
-- **Treize quêtes** : deux de plus pour chaque personnage, toutes loin de chez lui, et trois pour Smudge.
-- Rien contre de l'argent réel, aucune date limite, rien de perdu quand on ne vient pas.
-
 ## Où en est le joueur moyen, et ce qu'il lui reste
 
 Mesuré sur 3 parties de 4 h, portes à 3, 6 et 10 comme le prévoit le lot A.
@@ -25,13 +17,12 @@ Mesuré sur 3 parties de 4 h, portes à 3, 6 et 10 comme le prévoit le lot A.
 | **Reste avec ce document** | 13 quêtes, Smudge, ses commandes, les trombones de 3 ou 4 zones | la moitié des quêtes, les étoiles de ses préférés | étoiles choisies une par une, monstres à moustache, commandes sans fin |
 
 - **Le trou est net** : avec les portes d'aujourd'hui (5 parties), la dernière quête est rendue entre 37 et 47 min. C'est ce qu'il a vécu.
-- **Alerte pour le lot A** : à 10 gribouillis, la porte de la colline s'est ouverte à 24, 70 et 107 min. C'est la chance des boulettes qui décide. Deux des quêtes
-  ci-dessous donnent donc une boulette **avant** la colline, à qui les fait.
+- **Alerte pour le lot A** : à 10 gribouillis, la porte de la colline s'est ouverte à 24, 70 et 107 min. La chance des boulettes décide.
+  Deux des quêtes ci-dessous donnent donc une boulette, à portée de qui n'a pas encore la colline.
 
 ## Smudge, au fond de la ruelle
 
-- **Allure** : une grosse tache d'encre noire qui goutte, deux yeux méfiants, un chapeau mou, un imperméable beige trop long **tenu par des trombones**. Il l'ouvre pour montrer sa
-  marchandise, accrochée à la doublure. Noir et beige, il ne se confond pas avec Blot, bleu et tout rond.
+- **Allure** : une grosse tache d'encre noire qui goutte, deux yeux méfiants, un chapeau mou, un long imperméable beige **tenu par des trombones**, sa marchandise dans la doublure. Blot, lui, est bleu.
 - **Caractère** : il nie tout, y compris être là. Il se croit discret et laisse des traces partout. Louche pour rire : il ne vend que de la papeterie.
 - **Pourquoi des trombones** : sans eux, son manteau s'ouvre. La raison tient en une phrase et se voit sur lui.
 - **Place** : (-145 ; 14), rayon 7, contre les immeubles, à 3 studs de la page `alley` et 9 s de l'atelier. Aucun monstre n'y vient jamais. On y passe en rentrant verser.
@@ -47,56 +38,39 @@ alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs. Le pan
 
 ## Les trombones
 
-**Règles.** Chaque joueur a les siens, les autres ne les voient pas.
-
+- Chaque joueur a les siens, les autres ne les voient pas.
 - Un trombone de plus se cache toutes les **3 min de jeu**, tant qu'il y en a moins de **8** qui attendent. À 8, plus rien ne bouge : on ne perd rien, on n'accumule rien non plus.
 - La place est tirée au sort dans les zones ouvertes, à plus de 60 studs du joueur. Une place vidée reste vide **15 min**.
 - Un nouveau joueur en a trois en ville : arrêt de bus, canapé, poubelle. Une zone qui s'ouvre en reçoit deux d'un coup, même au-delà de 8.
 - On le prend en passant à 4 studs. Il fait 2 studs, jaune, cerné de noir, posé debout. Un petit bruit de métal quand on le prend. Ni lueur, ni clignotement, ni flèche.
 - Un monstre battu en laisse un dans **4 %** des cas.
 
-**Les 30 places.** Toutes vérifiées dans le décor bâti (`Built` et `Walk`) : on y va à pied, on en revient, et elles sont à 3 studs au moins d'une page. Ce qui les cache à la caméra
-n'est **pas vérifié** : à regarder dans Studio au premier lot.
+**Les 30 places.** Toutes vérifiées dans le décor bâti (`Built` et `Walk`) : on y va, on en revient, à 3 studs au moins d'une page. Leur vue à la caméra n'est **pas vérifiée** (Studio, lot 1).
 
-| Zone | `id` | x ; z | Pourquoi on le trouve |
-|---|---|---|---|
-| Downtown | `busStop` | 67 ; 66 | derrière l'arrêt de bus, sur le chemin du parc : le premier |
-| | `couch` | -125 ; 58 | derrière le canapé du vide-grenier : on fouille toujours un canapé |
-| | `alleyBin` | -145 ; -8 | derrière la poubelle qui a des yeux, à deux pas de Smudge |
-| | `kioskBack` | -125 ; 90 | dans le dos du kiosque |
-| | `artBack` | 131 ; 100 | derrière l'Art Shop, au pied de l'arbre |
-| | `hoop` | -103 ; -42 | sous le panier de basket |
-| | `tower` | 161 ; -72 | derrière le château d'eau |
-| | `riverCorner` | -145 ; -78 | le bout du trottoir, au bord de l'eau |
-| | `cliffTrees` | 241 ; 22 | entre les deux arbres et la falaise |
-| | `ladderFoot` | 245 ; -34 | au pied de la falaise, plus loin que l'échelle |
-| Docks | `jettyEnd` | 9 ; -182 | le bout de la jetée, face à la vanne |
-| | `fishing` | -53 ; -170 | à côté du canapé de pêche |
-| | `crates` | -125 ; -164 | derrière la pile de caisses |
-| | `silo` | -163 ; -164 | derrière le silo de Mamie |
-| | `quayWest` | -163 ; -112 | derrière le bus, au bout du quai |
-| | `quayEast` | 61 ; -168 | au bord de l'eau, près de la planche à colorier |
-| Fair | `overlook` | 257 ; -44 | le balcon sur la ville, sous l'arbre mort |
-| | `prizeBack` | 263 ; 144 | à côté du Prize Booth, sous l'arbre |
-| | `standsSouth` | 357 ; 142 | derrière les stands du sud |
-| | `speakers` | 403 ; 58 | derrière le mur d'enceintes |
-| | `wheelBack` | 433 ; 4 | derrière la grande roue |
-| | `fairNorth` | 435 ; -54 | le coin le plus loin de la porte |
-| | `palisade` | 435 ; 112 | au bout de l'allée des fantômes |
-| Hill | `hillEdge` | 247 ; -134 | derrière l'os planté, au bord du vide |
-| | `fossilBack` | 419 ; -138 | dans le dos du Fossil Shop |
-| | `nestBack` | 181 ; -148 | derrière le nid géant, avec la vue sur la ville |
-| | `ferns` | 435 ; -214 | sous les fougères géantes |
-| | `bigRock` | 435 ; -304 | derrière le gros rocher |
-| | `skeleton` | 331 ; -328 | sous le squelette |
-| | `volcano` | 181 ; -314 | derrière le volcan, le plus loin de tous : 32 s de l'atelier |
+| Zone | Place (x ; z) | Pourquoi on le trouve | Place (x ; z) | Pourquoi on le trouve |
+|---|---|---|---|---|
+| Downtown | `busStop` (67 ; 66) | derrière l'arrêt de bus, sur le chemin du parc : le premier | `couch` (-125 ; 58) | derrière le canapé du vide-grenier : on fouille toujours un canapé |
+|  | `alleyBin` (-145 ; -8) | derrière la poubelle qui a des yeux, à deux pas de Smudge | `kioskBack` (-125 ; 90) | dans le dos du kiosque |
+|  | `artBack` (131 ; 100) | derrière l'Art Shop, au pied de l'arbre | `hoop` (-103 ; -42) | sous le panier de basket |
+|  | `tower` (161 ; -72) | derrière le château d'eau | `riverCorner` (-145 ; -78) | le bout du trottoir, au bord de l'eau |
+|  | `cliffTrees` (241 ; 22) | entre les deux arbres et la falaise | `ladderFoot` (245 ; -34) | au pied de la falaise, plus loin que l'échelle |
+| Docks | `jettyEnd` (9 ; -182) | le bout de la jetée, face à la vanne | `fishing` (-53 ; -170) | à côté du canapé de pêche |
+|  | `crates` (-125 ; -164) | derrière la pile de caisses | `silo` (-163 ; -164) | derrière le silo de Mamie |
+|  | `quayWest` (-163 ; -112) | derrière le bus, au bout du quai | `quayEast` (61 ; -168) | au bord de l'eau, près de la planche à colorier |
+| Fair | `overlook` (257 ; -44) | le balcon sur la ville, sous l'arbre mort | `prizeBack` (263 ; 144) | à côté du Prize Booth, sous l'arbre |
+|  | `standsSouth` (357 ; 142) | derrière les stands du sud | `speakers` (403 ; 58) | derrière le mur d'enceintes |
+|  | `wheelBack` (433 ; 4) | derrière la grande roue | `fairNorth` (435 ; -54) | le coin le plus loin de la porte |
+|  | `palisade` (435 ; 112) | au bout de l'allée des fantômes |  |  |
+| Hill | `hillEdge` (247 ; -134) | derrière l'os planté, au bord du vide | `fossilBack` (419 ; -138) | dans le dos du Fossil Shop |
+|  | `nestBack` (181 ; -148) | derrière le nid géant, avec la vue sur la ville | `ferns` (435 ; -214) | sous les fougères géantes |
+|  | `bigRock` (435 ; -304) | derrière le gros rocher | `skeleton` (331 ; -328) | sous le squelette |
+|  | `volcano` (181 ; -314) | derrière le volcan, le plus loin de tous : 32 s de l'atelier |  |  |
 
 **Gains par heure de jeu.**
 
 | Source | Trombones par heure | D'où vient le chiffre |
 |---|---:|---|
-| Cachettes, joueur qui les cherche tous | 20 au plus | un toutes les 3 min |
-| Cachettes, joueur qui se détourne parfois | environ 10 | estimé : la moitié |
+| Cachettes | 20 au plus, environ 10 pour qui se détourne parfois | un toutes les 3 min ; la moitié : estimé |
 | Monstres | 1 à 2 | 33 à 42 battus par heure, mesuré, à 4 % |
 | Commandes | environ 8 | estimé : quatre par heure, 2 chacune |
 
@@ -109,10 +83,9 @@ carnet, qui n'apparaît qu'avec le premier objet ; sur PC, touches 1, 2, 3.
 
 ### 1. Tracing paper (papier calque), 10 trombones : fait progresser un gribouillis choisi
 
-> « Stick it on a scribble. It traces itself, and you get one more copy! »
-
-- On le colle depuis l'écran d'équipe, chez soi. Le gribouillis doit ensuite **finir des dessins que tu as commencés** : 40 (crayon), 50 (feutre), 60 (aquarelle), 80 (néon). Au bout, un
-  exemplaire de plus, donc une avancée vers son étoile. Son compte se lit sur sa carte.
+- **À l'écran** : « Stick it on a scribble. It traces itself, and you get one more copy! »
+- On le colle depuis l'écran d'équipe, chez soi. Le gribouillis doit ensuite **finir des dessins que tu as commencés** : 40 (crayon), 50 (feutre),
+  60 (aquarelle), 80 (néon). Au bout, un exemplaire de plus, donc une avancée vers son étoile. Son compte se lit sur sa carte.
 - **Durée** : un gribouillis de l'équipe en finit 70 à 150 par heure une fois bien installé (mesuré), donc 20 min à 1 h par feuille.
 - **Limites** : une seule feuille à la fois, toutes équipes confondues. Rangé au carnet, le gribouillis garde son compte. Refusé à qui a déjà ses 4 étoiles.
 - **Pourquoi il vaut son prix** : après la collection complète, une boulette donne un doublon au hasard. Ici, on choisit.
@@ -121,37 +94,32 @@ carnet, qui n'apparaît qu'avec le premier objet ; sur PC, touches 1, 2, 3.
 
 ### 2. Wet paint sign (panneau « peinture fraîche »), 2 trombones : on le pose sur la page
 
-> « Put it down. For 30 seconds, x2 drawings around it pay x4! »
-
+- **À l'écran** : « Put it down. For 30 seconds, x2 drawings around it pay x4! »
 - Cercle de 25 studs autour du panneau, dessiné au sol. Seuls comptent les dessins qui auraient payé double : commencés à la main, finis par la troupe pendant qu'ils brillent.
 - **Effet mesuré** si le cercle couvrait toute la page, équipe forte de 11 : parc + 79 %, quai + 69 %, prairie + 79 %, nid + 74 %. Trente secondes valent donc au plus 24 s de travail en plus.
 - **Limites** : un seul panneau à la fois, et **3 min** entre deux. Toute l'encre passe par les pots : pots pleins, il ne sert à rien. On apprend à le poser les pots vides.
-- **Pire combinaison** : Tako (il mouille), Radin (+ 1), fête de boombox et mur d'enceintes. Posé toutes les 3 min sans jamais y manquer, il ajoute 13 % au revenu et coûte 40 trombones par heure, deux fois ce
-  qu'on trouve. Le joueur qui s'arrête n'a plus de dessin frais 6 s plus tard, comme aujourd'hui. Radin s'ajoute au x4, il ne le multiplie pas.
+- **Pire combinaison** : Tako (il mouille), Radin (+ 1), fête de boombox et mur d'enceintes. Posé toutes les 3 min, il ajoute 13 % au revenu et coûte 40 trombones par heure, deux fois ce
+  qu'on trouve. Qui s'arrête n'a plus de dessin frais 6 s plus tard, comme aujourd'hui. Radin s'ajoute au x4, il ne le multiplie pas.
 
 ### 3. Stencil (pochoir), 1 trombone : on choisit ce que le crayon dessine
 
-> « The big pencil draws your last drawing 8 more times! »
-
+- **À l'écran** : « The big pencil draws your last drawing 8 more times! »
 - Les 8 prochains dessins de la même taille que le crayon retrace sur cette page sont celui que le joueur vient de finir. Il sert à finir une quête ou une commande, ou à nourrir les rouges de Mamie.
 - **Limites** : jamais une boombox, une bombe ni une zone du grand dessin. Il change le modèle, pas le nombre de dessins ni leur vitesse. Un à la fois, perdu si l'on change de page.
-- **Pire combinaison** : Mine, qui finit tous les jumeaux payés double. Mesuré avec une page réduite pour toujours à deux modèles, Mine dans l'équipe : prairie - 1 % (dans le bruit), nid - 54 %, car on perd
-  bombes et boombox. Il ne rend donc pas plus riche, il rend plus précis.
+- **Pire combinaison** : Mine, qui finit tous les jumeaux payés double. Mesuré avec une page réduite pour toujours à deux modèles, Mine dans l'équipe : prairie - 1 % (dans le bruit),
+  nid - 54 % (sans doute faute de bombes et de boombox). Il ne rend donc pas plus riche, il rend plus précis.
 
 ### 4. Fake mustache (fausse moustache), 3 trombones : on la colle sur un monstre
 
-> « Stick it on a monster. It gets SO angry, and drops double! »
-
-- Il faut un monstre réveillé, à moins de 20 studs. Il prend sa moustache, 2 niveaux (+ 70 % de vie), et frappe 30 % plus fort. Battu, il laisse **le double de jetons**, et une boulette dans **15 %** des cas au
-  lieu de 1 à 3 %.
+- **À l'écran** : « Stick it on a monster. It gets SO angry, and drops double! »
+- Il faut un monstre réveillé, à moins de 20 studs. Il gagne 2 niveaux (+ 70 % de vie) et frappe 30 % plus fort. Battu : **double de jetons**, et une boulette dans **15 %** des cas (1 à 3 % sinon).
 - **Limites** : une par monstre et par apparition ; il revient au bout de 100 à 240 s comme d'habitude. S'il rentre chez lui ou nous met KO, la moustache est rendue.
 - **Pire combinaison** : quatre Bagarreurs (Grumpf, Krok, Piko, Mégalo) sur la colline. Un taille-crayosaure de niveau 9 rapporte alors 2 340 de plus, soit 15 à 20 s de revenu à 2 h. Il y en a trois, qui
   reviennent toutes les 4 min : 45 combats par heure demanderaient 135 trombones. Avec 10 trombones par heure, cela fait une boulette toutes les deux heures.
 
 ### Trois idées écartées
 
-- **Le vernis qui empêche de sécher** (la première version du panneau) : mesuré, posé pour toujours, il donne 0 % au nid et + 8 % sur la prairie. La troupe finit déjà presque tout avant 6 s. Un objet
-  inutile là où on joue le plus.
+- **Le vernis qui empêche de sécher** (la première version du panneau) : mesuré, posé pour toujours, il donne 0 % au nid et + 8 % sur la prairie. Inutile là où on joue le plus.
 - **La gourde d'encre**, à vider n'importe où ou à envoyer à l'atelier : elle remplace les réservoirs et le retour à pied. C'est exactement le défaut de Buvard.
 - **Le stylo fou**, qui peint seul 20 s : le jeu joue à la place du joueur.
 
@@ -167,17 +135,12 @@ gratuitement en lui parlant. Elle se suit dans l'onglet J comme une quête. Deux
 | Finish {count} drawings on the containers | 80 ; 240 | 1 min ; 2 min |
 | Finish {count} drawings on Ghost Alley | 80 ; 240 | 1 à 3 min ; 2 min |
 | Finish {count} drawings in the nest | 100 ; 280 | 1 min 30 ; 2 min |
-| Finish {count} giant drawings in the park | 1 ; 2 | 3 min pour deux |
-| Finish {count} giant drawings at the fair | 1 ; 2 | 4 à 5 min pour deux |
-| Finish {count} giant drawings on the hill | 1 ; 2 | 4 à 6 min pour deux |
-| Beat {count} monsters by the docks | 2 ; 3 | non mesuré |
-| Beat {count} monsters at the fair | 2 ; 3 | non mesuré |
+| Finish {count} giant drawings in the park, at the fair, on the hill | 1 ; 2 | pour deux : 3 min, 4 à 5, 4 à 6 |
+| Beat {count} monsters by the docks, at the fair | 2 ; 3 | non mesuré |
 | Get {count} x2 on one page | 15 ; 25 | non mesuré |
 | Let your {color}s finish {count} drawings | 8 ; 20 de leur couleur | non mesuré |
 
-> Exemple : « Somebody needs the containers painted. Who? Nobody. Stop asking. »
-
-Six phrases d'introduction suffisent, tirées au sort et sans lien avec la tâche.
+Six phrases d'introduction suffisent, tirées au sort : « Somebody needs this painted. Who? Nobody. Stop asking. »
 
 ## Les quêtes de plus
 
@@ -199,14 +162,13 @@ Six phrases d'introduction suffisent, tirées au sort et sans lien avec la tâch
 | `smudgeCopy` | Trace {count} scribble | `traced`, 1 | 5 trombones | chez soi | vérifier que sa marchandise marche |
 | `smudgeCoat` | Find {count} paper clips | `clip`, 10 | **boulette** | partout | un manteau neuf. Enfin, plus vieux |
 
-- **Les deux boulettes se gagnent avant la colline**, avec un gribouillis nouveau garanti tant qu'il en manque.
+- **Les deux boulettes peuvent se gagner avant la colline**, avec un gribouillis nouveau garanti tant qu'il en manque.
 - **Durée** : environ 1 h 10 pour les treize, trajets compris. Estimé d'après les cadences mesurées ; `zazaClips` et `smudgeCoat` se font en passant.
 - `sketTrains` et `zazaOctopus` n'ont pas de `needs` : le test `Quests` exige qu'un genre demandé existe dans la zone de celui qui le demande. Les dessins sont assez fréquents sans cela.
 
 ## La première heure ne bouge pas
 
-Qui n'y touche pas ne perd rien : aucun prix, aucune porte, aucun gain ne dépend des trombones. Qui s'y met tôt gagne au mieux un calque (`smudgeClips`) et deux boulettes, au prix de ses détours : la colline peut alors s'ouvrir plus tôt.
-À vérifier au lot 1 : `tools/monde.luau`, avec et sans trombones, portes et achats à 60 min.
+Qui n'y touche pas ne perd rien : aucun prix, aucune porte, aucun gain ne dépend des trombones. Qui s'y met tôt gagne au mieux un calque (`smudgeClips`) et deux boulettes, au prix de ses détours : la colline peut alors s'ouvrir plus tôt. À vérifier au lot 1 : `tools/monde.luau`, avec et sans trombones, portes et achats à 60 min.
 
 ## Ce qui s'enregistre
 
@@ -214,9 +176,8 @@ Des champs en plus, absents par défaut : ni nouvelle version, ni migration ([sa
 
 | Champ | Contenu |
 |---|---|
-| `clips` | trombones en poche |
-| `clipSpots` | `{ [id] = secondes avant de pouvoir se regarnir, 0 : garnie }`. Les `id` du tableau ne changent jamais |
-| `clipWait` | secondes de jeu avant le prochain. Quitter et revenir ne regarnit rien |
+| `clips`, `clipWait` | trombones en poche ; secondes de jeu avant le prochain. Quitter et revenir ne regarnit rien |
+| `clipSpots` | `{ [id] = 0 }` : garnie ; au-dessus de 0 : secondes à rester vide ; absente : vide, peut être tirée. Les `id` ne changent jamais |
 | `items` | `{ sheet, sign, stencil, mustache }`, bornés à 3, sauf le calque |
 | `trace` | `{ id, count }` : le gribouillis calqué et son compte |
 | `order` | `{ kind, field, target, count }` : la commande en cours |
@@ -225,12 +186,8 @@ Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quit
 
 ## Les images : 7
 
-| Lot | À dessiner |
-|---|---|
-| 1 | Smudge manteau fermé, Smudge manteau ouvert, trombone, papier calque |
-| 2 | panneau « peinture fraîche », pochoir, moustache |
-
-Tout le reste existe : fiche de boutique, bulles, onglet, carrés d'effets, cercle au sol, jetons. Le monstre en colère est son image d'attaque avec la moustache par-dessus.
+Lot 1 : Smudge manteau fermé, Smudge manteau ouvert, trombone, papier calque. Lot 2 : panneau « peinture fraîche », pochoir, moustache.
+Tout le reste existe : fiche de boutique, bulles, onglet, carrés d'effets, cercle au sol, jetons. Le monstre en colère est son image d'attaque, moustache par-dessus.
 
 ## Ordre de construction
 
@@ -240,8 +197,4 @@ quêtes sans moustache, la sauvegarde. Il y a déjà de quoi chercher, dépenser
 **Lot 2.** La poche et ses trois objets, leurs carrés en haut à droite (`shared/Buffs`, lot B), `rockyMustache`. À construire **après le lot A** : chaque objet entre dans son banc des combinaisons, et les chiffres
 de ce document y sont refaits.
 
-## Points faibles
-
-- **Le prix des objets de poche est le moins sûr.** En encre, un panneau ou une moustache ne vaut que 20 à 25 s de travail. Leur intérêt tient au moment et à la boulette, et cela ne se juge qu'en jouant.
-- **Les commandes se ressemblent** : douze phrases, toutes « finis » ou « bats ». Elles donnent une direction, pas une surprise.
-- **Une cachette derrière un décor peut rester invisible** à la caméra sur téléphone. Repli : la poser au bord du décor plutôt que derrière.
+**À juger en jouant.** Un panneau ou une moustache ne vaut que 15 à 25 s de travail en encre : leur prix est le chiffre le moins sûr. Les commandes donnent une direction, pas une surprise.
