@@ -34,6 +34,10 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   peint ou ajoute son coup. Zippy compte ce que la troupe peint de plus pendant son cri ; Tako, Boucan et Mine, le double des dessins qu'ils
   ont mouillés ; Buvard, seulement son supplément, car l'encre qu'il livre est déjà au nom de qui l'a peinte. L'encre perdue, pots
   pleins, ne compte pour personne.
+- **Pinceau** (#68) : un `Tool` de l'inventaire (`BrushTool`), sans pièce, donné par `BrushGiver` à chaque apparition. `GearView` montre le pinceau de
+  son palier tant qu'il est en main. `PaintHold` (calcul pur) dit quand un coup part, `PaintInput` lui donne les commandes ; le serveur refuse
+  un coup sans outil en main.
+- **Sons** (#67) : fichiers, niveaux et densité dans `AudioMix` (calcul pur), joués par `Audio` ; tableau et mesures dans [sons.md](sons.md).
 - **Textes flottants** (`Words`, calcul pur) : deux grands mots à la fois au plus, pas deux fois le même en 3 s, et les gains d'un même
   instant (0,4 s) en un seul chiffre. Le « x2 » reste en grand pour les 40 premiers doubles : le joueur moyen simulé en voit 25 à 36 en
   cinq minutes.
@@ -67,7 +71,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   tools/art/masks.luau`, puis `lune run tools/art/coverage.luau` pour relire le tableau de couverture.
 - **Interface** : `HudLayout` range les jauges dans la place libre du bandeau de Roblox (calcul pur, testé aux tailles relevées sur
   appareil) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter ; `Framing.bubble` place la bulle de celui qui demande.
-  Un essai se relit avec `tools/studio/journal.luau` : consignes affichées, leur durée, et part de l'écran couverte.
+  Un essai se relit avec `tools/studio/journal.luau` : consignes et flèches affichées, leur durée, et part de l'écran couverte ; les sons, avec
+  `tools/studio/audio.luau`.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
   envoi des adresses listées par l'outil `upload_image` du MCP Studio, `record`, `build`. `Drawings.luau` relie chaque
   dessin à ses images.
@@ -124,8 +129,12 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Un coup touche ses dessins 0,4 s après être parti** (`Balance.moves.lands`), sur le serveur aussi : la goutte qui vole et la peinture qui
   s'étale arrivent ensemble. Le gribouillis reste sur place 0,6 s, le temps de son geste.
 - **« Touché » veut dire touché**, même séché depuis : la règle se dit en une phrase. Immobile, la troupe n'a plus de dessin touché à finir.
-- **Accueil.** Tant qu'un nouveau joueur n'a rien touché, Blot ne peint pas : il finirait le crâne à sa place. Et comme le
-  pinceau est allumé dès l'arrivée, aucun dessin n'est posé à portée du point d'apparition : sinon il se peindrait tout seul.
+- **Accueil.** Tant qu'un nouveau joueur n'a rien touché, Blot ne peint pas : il finirait le crâne à sa place. Aucun dessin n'est posé à
+  portée du point d'apparition : le premier se gagne en marchant jusqu'à lui.
+- **On peint bouton maintenu, pinceau en main** (#68). Allumé d'office, puis basculé par un clic, il peignait sans fin : rejeté par le
+  bêta-testeur. Un appui commencé pinceau rangé, ou coupé (menu, fenêtre quittée, mort), ne reprend jamais seul : il faut rappuyer. Un clic donné
+  pendant que le pinceau revient compte encore 0,15 s, sinon un enfant qui clique vite perdrait des coups. À la réapparition, le pinceau est
+  comme le joueur l'avait laissé, en main ou rangé.
 - **Élan : le serveur accepte les coups de pinceau de plus loin** pendant un saut. À 54 studs/s et 0,5 s de retard, il voit le
   joueur jusqu'à 27 studs derrière sa vraie place, pour 16 tolérés d'ordinaire. Vers la rivière, le saut garde sa hauteur mais
   se raccourcit : 11 studs pour la rampe de Sket, contre 44 vers la page.
@@ -154,13 +163,14 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Quête 3** : une boulette au lieu de 400 pièces. Joueur moyen simulé, 12 parties de 60 min : quêtes aux mêmes instants (4,7, 6,2 et
   8,7 min), encre par minute - 2,2 %, achat suivant 4 s plus tard. S'il colorie aussi tous les grands décors : encre - 4,1 % (1 152 à
   1 105), pinceau large à 17,9 min au lieu de 16,8.
-- **Une consigne, la bonne** (#52). Elle se tait quand autre chose le dit déjà : la bulle de Sket quand on est devant lui, le bouton
-  « Back to the page », la page qui tourne, l'encre qui coule. Une consigne de la page ne s'affiche que sur la page. Le carnet ne réclame
+- **Une consigne, la bonne** (#52, #69). Elle apprend un geste la première fois ou répond à un blocage (pinceau rangé, dessin rouge qui ne
+  compte pas), et se tait quand autre chose le dit déjà : la bulle de Sket quand on est devant lui, la page qui tourne, l'encre qui coule. Rejeté :
+  rappeler le quotidien (pots pleins, quête à rendre, boulette offerte), « trop assisté ». Une consigne de la page ne s'affiche que sur la page. Le carnet ne réclame
   une case que si elle est vide ou que le joueur peut la payer (`Album.call`) : avant, sa pastille restait allumée des dizaines de minutes.
 - **Bulle de Sket** : sa réplique seule 6 s, puis sa demande en images, petite. Elle se met au-dessus de lui, à gauche ou à droite, là où
   elle ne couvre ni ce qu'il demande, ni le joueur, ni un bouton. Rejeté : toujours à droite, elle cachait la rampe à peindre.
 - **Le pont mérité se comprend de la page** (#55) : tapis rouge qui se déroule jusqu'à elle, silhouette qui sautille, « PAINT! » (avant tout
-  décor payé en encre), points au sol. Pigeon se tait alors jusqu'à ce qu'on soit devant lui : sa bulle couvrait l'étiquette. Relevé en
+  décor payé en encre), une ligne en bas de l'écran. Pigeon se tait alors jusqu'à ce qu'on soit devant lui : sa bulle couvrait l'étiquette. Relevé en
   jeu, de la quatrième page tournée au bout de la jetée : 21 s, dont 10 pour rejoindre le pont et 3 pour le peindre.
 - **La vanne change de taille selon le joueur** (#55) : 50 studs de large vue de la page, 27,5 du quai. La borne du haut est le bas des jauges
   vu du quai (19 studs de haut sur Galaxy A06), celle du bas le mur des affiches vu de l'arrivée (9 studs). Une taille fixe tiendrait dans ces
@@ -174,7 +184,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   et y serait restée des minutes avec la promesse de la quête suivante. `Bubble.isSeen` garde une marge entre « lue » et « perdue ».
 - **La méga rampe est à côté de celle de Sket** (#62), et non plus à l'ouest de la carte : de là-bas, le quai était à 130 studs, et on ne la voyait pas se
   colorier de chez lui. La rampe du quai a glissé de 22 studs vers l'ouest : le saut retombe à côté d'elle, et elle ramène à deux pas de la méga.
-- La caméra n'est jamais tournée à la place du joueur : refusé à la relecture. Une flèche et des points au sol suffisent.
+- La caméra n'est jamais tournée à la place du joueur : refusé à la relecture.
 
 ## Pièges de rendu
 
@@ -189,7 +199,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   prennent 208 px à gauche, sur tous les appareils : il reste 497 px sur un Galaxy A06, 458 sur un iPhone 7. Ils n'apparaissent pas dans
   les captures du MCP Studio.
 - **Un modèle à plusieurs pièces ne pâlit pas** : à moitié transparent, il montre ses anneaux et ses contours intérieurs. Le grand
-  crayon rapetisse donc quand il gêne (`Framing.shrink`), et attend au coin de la page le plus loin du joueur (`Framing.rest`).
+  crayon rapetisse donc quand il gêne (`Framing.shrink`), et c'est aussi en rapetissant qu'il arrive et repart.
 - **Peinture dévoilée** : un `UIGradient` radial par tache, dont on n'anime que `Scale` et `Offset`. Changer `Transparency` à
   chaque image reconstruit la séquence, c'est cher. `Scale = 1` donne un cercle qui touche les bords du cadre ; il faut
   environ 1,7 pour couvrir les coins depuis une tache décentrée.
@@ -254,7 +264,12 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   Pigeon volait trop haut et trop petite (7 studs) : personne ne la voyait. Les grands mots aussi se posent à côté de la gomme, pas au-dessus.
 - **La bulle d'un personnage couvre ce qui passe devant lui** : lui donner la place de ce qu'elle doit éviter (`GumView.avoid`).
 - **Tache au sol** : entre le dessus du papier et la feuille du grand dessin, 0,03 stud à peine. Sa face du haut tient à 0,045.
-- **Clic sur un bouton** : le contexte de l'écran ouvert doit garder le clic (`Sink`), sinon il éteint aussi le pinceau.
+- **Clic sur un bouton** : le contexte de l'écran ouvert doit garder le clic (`Sink`), sinon il peint aussi.
+- **Un `Tool` est aussi un `Model`** : dans un personnage, le chercher par classe, pas par nom (le modèle du pinceau s'appelle aussi « Brush »).
+- **Barre d'inventaire de Roblox** : 70 px en bas au milieu, sur PC comme sur téléphone, absente des captures du MCP. `HudLayout.aboveInventory`
+  pose la consigne dessus ; elle est masquée sous le carnet et l'ouverture d'une boulette, car elle passe devant toute interface.
+- **`sed -i` ou un outil à fichier temporaire dans `src/` fait planter `rojo serve`** (7.7.1, « NotFound » dans `change_processor`) : le fichier créé
+  puis supprimé n'existe déjà plus quand Rojo le lit. Écrire sur place, et relancer `game-worktree.ps1 <branche>` si le serveur ne répond plus.
 
 ## Fluidité : ce qui a été mesuré
 

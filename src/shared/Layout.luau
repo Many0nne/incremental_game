@@ -19,7 +19,6 @@ local Layout = {
 	VAT = { x = 0, z = 114 },
 	-- Devant le vieux bus : une fois colorié, on y verse aussi son encre (Layout.vatAt). Tout près de la page, sans y toucher
 	BUS_POUR = { x = -55.5, z = -62.8, radius = 7 },
-	BOOKMARK = { x = 21, z = 82, radius = 4 },
 	STANDS = {
 		pot = { x = -21, z = 85 },
 		brush = { x = -21, z = 103 },

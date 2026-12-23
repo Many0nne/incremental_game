@@ -153,6 +153,7 @@ return function(T, Loader)
 					T.expect(ArtMasks[zone.image] ~= nil, zone.image)
 				end
 				local line = Objective.pick({
+					lesson = "",
 					ink = 0,
 					capacity = 10,
 					coins = 0,

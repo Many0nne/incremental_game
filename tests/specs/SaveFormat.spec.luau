@@ -43,6 +43,56 @@ return function(T, Loader)
 		end
 	end
 
+	T.describe("Flèche au sol : deux leçons dans la vie d'un joueur", function()
+		local Guide = loader:require("src/server/Guide")
+
+		-- Cette méthode permet de quitter le jeu et de revenir : la leçon qui reste à donner.
+		local function comeBack(before): string
+			local progress = SaveFormat.read(SaveFormat.write({ scenery = {} }, before))
+			local sim, after = newPlayer()
+			SaveFormat.restore(sim, after, progress)
+			return Guide.lesson(after)
+		end
+
+		T.it("verser, puis acheter, puis plus rien ; chaque étape survit à une reconnexion", function()
+			local _, state = newPlayer()
+			T.expectEqual(Guide.lesson(state), "pour")
+			T.expectEqual(comeBack(state), "pour")
+			state.stats.firstReturnAt = 12
+			T.expectEqual(Guide.lesson(state), "buy")
+			T.expectEqual(comeBack(state), "buy")
+			state.wallet.PotTier = 2
+			T.expectEqual(Guide.lesson(state), "")
+			T.expectEqual(comeBack(state), "")
+		end)
+
+		T.it("tout achat compte : pots, pinceau, cran, case ou boulette", function()
+			for _, field in { "PotTier", "BrushTier", "BrushNotch", "Slots" } do
+				local _, state = newPlayer()
+				state.wallet[field] += 1
+				T.expectEqual(Guide.lesson(state), "", field)
+			end
+			local _, state = newPlayer()
+			state.collection.bought = 1
+			T.expectEqual(Guide.lesson(state), "")
+		end)
+
+		T.it("sauvegarde d'avant : qui a déjà acheté ne revoit rien, qui a déjà gagné sait verser", function()
+			local cases = {
+				{ raw = { version = 1, potTier = 2 }, lesson = "" },
+				{ raw = { version = 1, scribbles = 3 }, lesson = "" },
+				{ raw = { version = 1, coins = 60 }, lesson = "buy" },
+				{ raw = { version = 1, ink = 40 }, lesson = "pour" },
+				{ raw = {}, lesson = "pour" },
+			}
+			for index, case in cases do
+				local sim, state = newPlayer()
+				SaveFormat.restore(sim, state, (SaveFormat.read(case.raw)))
+				T.expectEqual(Guide.lesson(state), case.lesson, `cas {index}`)
+			end
+		end)
+	end)
+
 	T.describe("Format de sauvegarde", function()
 		T.it("aller-retour : tout ce qui est acquis revient, la page repart à neuf au même niveau", function()
 			local _, before = newPlayer()

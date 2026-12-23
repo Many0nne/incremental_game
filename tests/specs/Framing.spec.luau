@@ -434,7 +434,6 @@ return function(T, Loader)
 		local Layout = loader:require("src/shared/Layout")
 		local LENGTH, THICK = 17, 2.4
 		local NORTH_EAST = Vector3.new(58, 9.4, -44)
-		local RESTS = { NORTH_EAST, Vector3.new(-58, 9.4, -44), Vector3.new(58, 9.4, 44), Vector3.new(-58, 9.4, 44) }
 
 		-- Cette méthode permet de mesurer la part d'un écran 16/9 que couvre le crayon, d'une mine et d'un corps donnés.
 		local function pencilShare(frame: CFrame, tip: Vector3, body: Vector3, scale: number): number
@@ -451,44 +450,6 @@ return function(T, Loader)
 			end
 			return sum / (4 * 16 / 9)
 		end
-
-		T.it("au bord de la page et chez Sket, il n'attend plus devant la caméra", function()
-			local before, after = 0, 0
-			local places = { Layout.CHARACTERS.sket, { x = 48, z = -60 } }
-			for x = -72, 72, 8 do
-				table.insert(places, { x = x, z = -58 })
-				table.insert(places, { x = x, z = 58 })
-			end
-			for z = -54, 54, 9 do
-				table.insert(places, { x = -72, z = z })
-				table.insert(places, { x = 72, z = z })
-			end
-			for _, place in places do
-				local player = Vector3.new(place.x, 3.4, place.z)
-				local rest = nil
-				for turn = 0, 330, 30 do
-					local frame = camera(player, turn)
-					local view = Framing.view(frame, FOV, 16 / 9, player)
-					local body = Framing.lean(view, NORTH_EAST)
-					before = math.max(before, pencilShare(frame, NORTH_EAST, body, 1))
-					rest = Framing.rest(view, RESTS, rest)
-					local tip = RESTS[rest]
-					T.expect((tip - player).Magnitude >= 45, `attend à côté du joueur en {place.x}, {place.z}`)
-					body = Framing.lean(view, tip)
-					local scale = Framing.shrink(view, tip, tip + body * LENGTH)
-					after = math.max(after, pencilShare(frame, tip, body, scale))
-				end
-			end
-			print(
-				string.format(
-					"  crayon au repos, vu du bord de la page : %.1f %% de l'écran avant, %.1f %% après",
-					before * 100,
-					after * 100
-				)
-			)
-			T.expect(before > 0.05, "le test doit voir la différence")
-			T.expect(after < 0.02, `{after}`)
-		end)
 
 		T.it("quand il trace tout près de la caméra, il rapetisse au lieu de boucher la vue", function()
 			local player = Vector3.new(0, 3.4, 0)
@@ -522,16 +483,6 @@ return function(T, Loader)
 				body, side = Framing.lean(view, Vector3.new((step / 20 - 1) * 5.9, 0.4, 26), side)
 				T.expect(body.X < 0, `à droite à l'étape {step}`)
 			end
-		end)
-
-		T.it("garde sa place tant qu'on n'en approche pas", function()
-			local far = Vector3.new(0, 3.4, 46)
-			local view = Framing.view(camera(far, 0), FOV, 16 / 9, far)
-			T.expectEqual(Framing.rest(view, RESTS, nil), 1, "au nord-est, visible à l'arrivée")
-			T.expectEqual(Framing.rest(view, RESTS, 2), 2)
-			local near = Vector3.new(38, 3.4, -62)
-			view = Framing.view(camera(near, 0), FOV, 16 / 9, near)
-			T.expectEqual(Framing.rest(view, RESTS, 1), 2, "chez Sket : l'autre coin")
 		end)
 	end)
 

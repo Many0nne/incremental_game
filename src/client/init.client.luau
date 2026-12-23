@@ -3,11 +3,13 @@ local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
+local BrushTool = require(Shared:WaitForChild("BrushTool"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Framing = require(Shared:WaitForChild("Framing"))
@@ -73,11 +75,12 @@ local MISSED_SECONDS = 6
 local ASK_SECONDS = 1.5
 
 -- Ce que le joueur a déjà fait, pour ne lui montrer que la consigne suivante
--- `newQuay` : le pont vient d'être colorié, et le joueur n'a pas encore vu l'autre rive
-local progress = { strokes = 0, pops = 0, doubles = 0, hasBought = false, newQuay = false }
+local progress = { pops = 0, doubles = 0 }
 local said, isOnPage = Objective.memory(), false
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
 local missedUntil = 0
+-- Un essai de peindre sans pinceau en main : la consigne dit comment le ressortir pendant ce temps
+local GRAB_SECONDS = 5
 -- Aides déjà données à un nouveau joueur (voir Balance.welcome), et prochain rappel du premier dessin
 local help, helpIndex, nextHelp = 0, nil, 0
 local startedAt = os.clock()
@@ -329,7 +332,6 @@ local function onCrew(event)
 	NotebookView.confirm(event)
 	TroopView.cheer(player.UserId, 1.6)
 	if event.type == "slot" then
-		progress.hasBought = true
 		Effects.burst(ShopView.position("scribble"), { ModelKit.GOLD, WHITE }, 24, 8)
 	end
 end
@@ -341,7 +343,6 @@ local function onBuy(event)
 	end
 	local at = ShopView.position(event.kind)
 	if event.ok then
-		progress.hasBought = true
 		Audio.play("buy")
 		Effects.burst(at, { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], WHITE }, 30, 8)
 		Effects.label(at + Vector3.new(0, 3, 0), "NEW!", ModelKit.GOLD, true)
@@ -421,7 +422,7 @@ local HANDLERS = {
 		TroopView.cheer(player.UserId, 1.8)
 	end,
 	poured = function(event)
-		Audio.play("buy", 1.2)
+		Audio.play("cash")
 		if event.vat == "bus" then
 			BusView.burp()
 		else
@@ -434,9 +435,16 @@ local HANDLERS = {
 -- Ce qui répond à une consigne : elle n'a plus à rester
 local DONE = { buy = true, slot = true, equip = true, boulette = true, quest = true, poured = true, turn = true }
 
--- Cette méthode permet de donner un coup de pinceau lorsque le bouton est actif et que la cadence le permet.
-local function paint(root: BasePart)
-	if not PaintInput.active or os.clock() < nextStroke then
+-- Cette méthode permet de savoir si le joueur a son pinceau en main et rien d'ouvert devant lui.
+local function canPaint(): boolean
+	return BrushTool.isHeld(player.Character) and not NotebookView.isOpen and not OpeningView.isBusy()
+end
+
+-- Cette méthode permet de donner un coup de pinceau lorsque le bouton est maintenu et que la cadence le permet.
+local function paint(root: BasePart?)
+	local isStroke = PaintInput.step(root ~= nil and canPaint(), os.clock() >= nextStroke)
+	GearView.isPainting = PaintInput.isActive()
+	if not isStroke or not root then
 		return
 	end
 	nextStroke = os.clock() + Upgrades.strokeInterval(tierOf("notch"))
@@ -444,9 +452,7 @@ local function paint(root: BasePart)
 	local position, look = root.Position, root.CFrame.LookVector
 	local canReach = Layout.sceneryAt(position.X, position.Z, Balance.sceneryReach, Balance.stroke.offset)
 	if Layout.onPage(position.X, position.Z, 5) or canReach then
-		progress.strokes += 1
 		Remotes.Stroke:FireServer(position.X, position.Z, look.X, look.Z)
-		Audio.play("stroke", 0.95 + math.random() * 0.15)
 	end
 end
 
@@ -463,7 +469,6 @@ local function pourDrops(root: BasePart, vat: string)
 	Effects.drop(top, function()
 		return root.Position
 	end, ModelKit.GOLD, 0.55, 4, 0.55)
-	Audio.play("coin", 0.9 + math.random() * 0.3)
 end
 
 -- Cette méthode permet de relire le carnet, seulement si un de ses attributs a changé : c'est demandé à chaque image.
@@ -478,6 +483,15 @@ local function readAlbum()
 	return knownAlbum
 end
 
+-- Cette méthode permet de nommer l'appareil de jeu, dont dépend la commande à écrire.
+local function deviceName(): string
+	local input = UserInputService.PreferredInput
+	return if input == Enum.PreferredInput.Touch
+		then "touch"
+		elseif input == Enum.PreferredInput.Gamepad then "pad"
+		else "mouse"
+end
+
 -- Cette méthode permet de résumer l'état du joueur lorsque la consigne et l'interface se rafraîchissent.
 local function describe(root: BasePart?)
 	local x, z = 0, 0
@@ -487,53 +501,36 @@ local function describe(root: BasePart?)
 	local kind, item = Upgrades.cheapest(tierOf)
 	local ink, pages = player:GetAttribute("Ink") or 0, player:GetAttribute("PagesTurned") or 0
 	local quest = openQuest()
-	local wanted = quest and quest.goal.scenery
-	local cost = wanted and Balance.scenery[wanted]
-	local level = if wanted then SceneryView.level(wanted) else 0
-	local nearAsker = quest ~= nil and Cast.isNear()
-	local coins, hasBus = player:GetAttribute("Coins") or 0, SceneryView.level("bus") >= 1
-	local vatIn = Layout.vatAt(x, z, hasBus)
+	local vatIn = Layout.vatAt(x, z, SceneryView.level("bus") >= 1)
+	local hasBrush = BrushTool.isHeld(player.Character)
 	local crew = nil
 	if quest and quest.crew then
 		local id, isOwned = Album.missing(album, quest.crew)
 		crew = if id then { name = Characters.BY_ID[id].name, isOwned = isOwned } else nil
 	end
-	if progress.newQuay and z < Layout.QUAY.south - 8 then
-		progress.newQuay = false
-	end
 	-- On peint les dessins du bord en se tenant juste dehors ; on ne quitte la page qu'un peu plus loin, pour ne pas hésiter
 	isOnPage = Layout.onPage(x, z, if isOnPage then 10 else 5)
 	return {
 		isNew = player:GetAttribute("Welcomed") == false,
+		-- Un joueur qui revient en a fini des dizaines (skipLessons)
+		isLearning = progress.pops == 0 and player:GetAttribute("Welcomed") ~= nil,
 		help = help,
+		device = deviceName(),
+		hasBrush = hasBrush,
+		wantsBrush = not hasBrush and os.clock() - PaintInput.refusedAt < GRAB_SECONDS,
+		lesson = player:GetAttribute("Lesson") or "",
 		questReady = player:GetAttribute("QuestReady") == true,
-		-- Demandé seulement après une première page : avant, l'encre sert à découvrir l'atelier. Sauf s'il est déjà venu le voir.
-		-- On compte ce qui manque encore : le chemin ne s'efface pas au milieu du coloriage
-		questColor = if cost
-				and cost.ink
-				and level < 1
-				and (pages >= 1 or nearAsker)
-				and ink >= (if level > 0 then 1 else cost.ink)
-			then wanted
-			else nil,
-		nearAsker = nearAsker,
-		asker = quest and quest.npc,
-		askerName = quest and Layout.CHARACTERS[quest.npc].name,
-		wish = quest and quest.wish,
-		wantsBridge = wanted == "bridge",
-		newQuay = progress.newQuay,
+		nearAsker = quest ~= nil and Cast.isNear(),
+		wantsBridge = quest ~= nil and quest.goal.scenery == "bridge",
 		onPage = isOnPage,
 		ink = ink,
 		capacity = player:GetAttribute("Capacity") or 1,
-		coins = coins,
-		worth = coins + ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier,
-		vat = Layout.nearestVat(x, z, hasBus),
+		coins = player:GetAttribute("Coins") or 0,
 		crew = crew,
 		missed = os.clock() < missedUntil,
 		nextKind = kind,
 		nextName = item and item.name,
 		nextPrice = item and item.price,
-		hasBought = progress.hasBought,
 		inWorkshop = Layout.inside(Layout.WORKSHOP, x, z),
 		inPour = vatIn ~= nil,
 		vatIn = vatIn,
@@ -546,10 +543,6 @@ local function describe(root: BasePart?)
 		bridgeReady = SceneryView.isReady("bridge", pages),
 		-- La quête 5 rendue, il sait s'y prendre
 		gumIgnored = GumView.isIgnored() and select(2, Story.progress("pigeon", questId())) ~= "head",
-		gifts = album.gifts,
-		-- Quelqu'un attend, et une case est vide
-		recruit = album.empty and album.waiting[1] and Characters.BY_ID[album.waiting[1]].name,
-		canTryBall = read("BoulettesBought") == 0 and (read("Coins") or 0) >= album.price,
 	}
 end
 
@@ -558,10 +551,7 @@ local function skipLessons()
 	if player:GetAttribute("Welcomed") ~= true then
 		return
 	end
-	progress.strokes, progress.pops, progress.doubles = 99, 99, 99
-	for _, kind in Upgrades.KINDS do
-		progress.hasBought = progress.hasBought or tierOf(kind) > Upgrades.START[kind]
-	end
+	progress.pops, progress.doubles = 99, 99
 end
 
 -- Cette méthode permet de réagir à l'arrivée de la sauvegarde, puis à chaque quête rendue : le monde se complète.
@@ -619,13 +609,9 @@ local function toggleNotebook()
 	end
 end
 
-PaintInput.start(Hud.start({
-	bookmark = function()
-		Remotes.Bookmark:FireServer()
-	end,
-	notebook = toggleNotebook,
-	gift = openGift,
-}))
+PaintInput.start(Hud.start({ notebook = toggleNotebook, gift = openGift }), function(): boolean
+	return BrushTool.isHeld(player.Character)
+end)
 OpeningView.start(onReveal)
 NotebookView.start(ask)
 CollectionInput.start({
@@ -683,7 +669,6 @@ end)
 SceneryView.onFinish = function(id: string, silent: boolean)
 	if id == "bridge" then
 		QuayView.color(silent)
-		progress.newQuay = not silent
 	elseif id == "bus" then
 		BusView.open()
 	end
@@ -723,7 +708,6 @@ local function actMamie(name: string)
 	Cast.act("mamie", name)
 end
 
-local onBookmark = false
 RunService.RenderStepped:Connect(function(dt)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -735,18 +719,12 @@ RunService.RenderStepped:Connect(function(dt)
 	local state = describe(root)
 	local text, wanted = Objective.pick(state)
 	local objective, goal = Objective.settle(said, text, wanted, os.clock())
-	if root then
-		paint(root)
-		if state.vatIn and state.ink > 0 then
-			pourDrops(root, state.vatIn)
-		end
-		-- Marcher sur le marque-page suffit ; un seul envoi par passage
-		local standing = Layout.inside(Layout.BOOKMARK, root.Position.X, root.Position.Z)
-		if standing and not onBookmark then
-			Remotes.Bookmark:FireServer()
-		end
-		onBookmark = standing
+	paint(root)
+	local isPouring = root ~= nil and state.vatIn ~= nil and state.ink > 0
+	if root and isPouring then
+		pourDrops(root, state.vatIn)
 	end
+	Audio.pour(dt, if isPouring then state.ink / state.capacity else nil)
 	-- Avant l'affichage : il règle le champ de vision dont dépend le cadrage
 	BoostView.step(dt, root)
 	local camera = workspace.CurrentCamera
@@ -770,7 +748,7 @@ RunService.RenderStepped:Connect(function(dt)
 	DispenserView.step(dt, album, state.coins, os.clock() < askedUntil or OpeningView.isBusy(), root and root.Position)
 	NotebookView.step(dt, album, { isHere = state.inWorkshop, coins = state.coins, earned = read("Earned") })
 	Effects.step(dt)
-	Trail.step(dt, root and root.Position, goal, questId())
+	Trail.step(dt, root and root.Position, goal)
 	remind()
 	WallView.step(dt)
 	SketCorner.step(dt)
@@ -805,10 +783,8 @@ RunService.RenderStepped:Connect(function(dt)
 		questCount = count,
 		questReady = state.questReady,
 		objective = objective,
-		inWorkshop = state.inWorkshop,
-		-- Pinceau allumé d'office : la commande ne s'explique qu'à qui l'a éteint
-		showHint = progress.strokes < 40 and not PaintInput.active,
-		painting = PaintInput.active,
+		painting = PaintInput.isActive(),
+		hasBrush = state.hasBrush,
 		album = album,
 		isOpening = OpeningView.isBusy(),
 		isReading = NotebookView.isOpen,

@@ -35,8 +35,10 @@ ou colorie le monde, et **tout ce qui est colorié se met à servir**.
 | 56 | L'aquarelle garantie tombe au plus tard ici | premier gribouillis vraiment rare | le compteur repart |
 | 60 | Il allume le phare : au large, une grande roue éteinte | la zone 3 en vue | revenir demain |
 
-**Accueil sans texte.** Ni fenêtre ni tutoriel. Joueur inactif : à 5 s le crayon repasse sur le dessin, à 10 s Blot le
-montre du doigt, à 15 s vient une phrase courte (`Objective.luau`). Pots pleins : la troupe le pousse vers l'atelier.
+**Accueil.** Ni fenêtre ni tutoriel : une ligne dit le geste (« Hold click (or F) to paint! », selon l'appareil) jusqu'au premier dessin fini.
+Joueur inactif : à 5 s une flèche au sol et le crayon qui repasse sur le dessin, à 10 s Blot le montre du doigt.
+**La flèche ne revient que deux fois dans la vie du joueur** (#69) : au premier réservoir plein, vers la cuve ; au premier achat payable, vers son
+présentoir. Au quotidien, rien ne le guide : jauges, boutons et bulles suffisent.
 **Rythme** : pages tournées à 3, 6, 10, 13, 17, 20, 24, 29, 32, 36, 41 et 44 min, puis Les Abysses ; 7 cases à 60 min.
 Les trois grands dessins alternent d'une page à l'autre, sans rien demander.
 
@@ -159,7 +161,7 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x
   on choisit où allumer, on y commence un maximum de dessins, puis on déménage.
 - **Jamais bloqué** : la page garde toujours 2 poissons-lanternes à peindre, et le joueur peint partout, même dans le noir.
 - **Gain** : 2 pièces par encre au lieu d'1, dessins plus longs. La zone compte ses propres pages, à partir de 1.
-- **Sur place** : une cuve, un marque-page vers l'atelier, une épave, le **phare** (colorié, il éclaire en permanence un
+- **Sur place** : une cuve, une épave, le **phare** (colorié, il éclaire en permanence un
   quart de la page), et **Scaph**, scaphandre sans visage, qui ouvre la chaîne suivante.
 
 ## 7. Ordre de fabrication

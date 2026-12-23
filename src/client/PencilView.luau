@@ -1,4 +1,5 @@
--- Le grand crayon : il plane au-dessus de la page, file vers le prochain dessin et le trace en zigzaguant. Son corps se
+-- Le grand crayon : il arrive du ciel, trace un dessin en zigzaguant, puis s'en va. Il n'attend jamais à l'écran : là en permanence, le
+-- bêta-testeur croyait à une mission. Son corps se
 -- couche du côté de l'écran où il travaille, loin du joueur, et rapetisse s'il gêne quand même (voir Framing).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,23 +12,20 @@ local PencilModel = require(Shared:WaitForChild("Models"):WaitForChild("PencilMo
 local DrawingView = require(script.Parent:WaitForChild("DrawingView"))
 
 local LENGTH = 17
--- Là où il attend quand tout est dessiné : au-dessus d'un coin de la page, ceux du nord d'abord, qu'on voit en jouant. Jamais celui
--- dont le joueur s'approche : le coin nord-est est à deux pas de Sket, le crayon y passait devant la caméra
-local REST_X, REST_Y, REST_Z = Layout.PAGE.halfX - 12, Layout.PAGE_Y + 9, Layout.PAGE.halfZ - 10
-local RESTS = {
-	Vector3.new(REST_X, REST_Y, -REST_Z),
-	Vector3.new(-REST_X, REST_Y, -REST_Z),
-	Vector3.new(REST_X, REST_Y, REST_Z),
-	Vector3.new(-REST_X, REST_Y, REST_Z),
-}
+-- D'où il arrive et par où il repart, par rapport au dessin ; et le temps qu'il lui faut, en secondes
+local AWAY = Vector3.new(5, 15, -9)
+local COME_SECONDS, LEAVE_SECONDS = 0.16, 0.3
+-- Un autre dessin suit souvent aussitôt : il patiente un instant sur place avant de repartir
+local LINGER = 0.25
 
 local PencilView = {}
 local kit
-local tip, lean, rest = RESTS[1], 0, 1
-local clock = 0
+local tip, lean = Vector3.zero, 0
+-- Présence à l'écran, de 0 (absent) à 1 ; `idle` : temps depuis son dernier trait, `last` : là où il l'a fini
+local presence, idle, last = 0, math.huge, Vector3.zero
 -- Dessin sur lequel il repasse : { drawing, seconds, age }
 local retraced
-local body, side, scale = Vector3.new(0.64, 0.77, 0), nil, 1
+local body, side, scale = Vector3.new(0.64, 0.77, 0), nil, 0
 
 -- Cette méthode permet de repasser sur un dessin déjà tracé, pour le montrer à un nouveau joueur qui ne peint pas.
 function PencilView.retrace(drawing, seconds: number)
@@ -38,7 +36,6 @@ end
 function PencilView.start()
 	kit = PencilModel.build(LENGTH, Color3.fromRGB(47, 157, 244))
 	kit.model.Name = "GiantPencil"
-	kit.model.Parent = workspace
 end
 
 -- Cette méthode permet de réduire ou d'agrandir le crayon autour de sa mine lorsqu'il gêne la vue ou s'en écarte.
@@ -57,7 +54,6 @@ end
 -- Cette méthode permet de déplacer le crayon à chaque image : sa mine suit le trait qui avance de gauche à droite.
 -- `view` : la caméra et le joueur (voir Framing).
 function PencilView.step(dt: number, view)
-	clock += dt
 	local drawing, progress = DrawingView.drawingNow()
 	if retraced then
 		retraced.age += dt
@@ -76,10 +72,22 @@ function PencilView.step(dt: number, view)
 			* CFrame.new(local_)
 		goal = goal.Position
 		tilt = math.sin(progress * 34) * 0.12
+		if presence == 0 then
+			tip = goal + AWAY
+		end
+		idle, last = 0, goal
+		presence = math.min(presence + dt / COME_SECONDS, 1)
 	else
-		rest = Framing.rest(view, RESTS, rest)
-		goal = RESTS[rest] + Vector3.new(math.sin(clock * 0.8) * 2, math.sin(clock * 1.7) * 0.8, 0)
-		tilt = math.sin(clock * 1.2) * 0.05
+		idle += dt
+		if idle > LINGER then
+			presence = math.max(presence - dt / LEAVE_SECONDS, 0)
+		end
+		if presence == 0 then
+			setScale(0)
+			return
+		end
+		goal = if idle > LINGER then last + AWAY else last
+		tilt = 0
 	end
 	-- Vite d'un dessin à l'autre, collé au trait une fois arrivé
 	local far = (goal - tip).Magnitude
@@ -97,7 +105,12 @@ function PencilView.step(dt: number, view)
 	local fitted = Framing.shrink(view, tip, pose * Vector3.new(-LENGTH, 0, 0))
 	-- Il s'efface plus vite qu'il ne revient : il file parfois d'un bout à l'autre de la page juste devant la caméra
 	local speed = if fitted < scale then 30 else 8
-	setScale(if math.abs(fitted - scale) < 0.01 then fitted else scale + (fitted - scale) * math.min(dt * speed, 1))
+	setScale(
+		math.min(
+			if math.abs(fitted - scale) < 0.01 then fitted else scale + (fitted - scale) * math.min(dt * speed, 1),
+			presence
+		)
+	)
 	for _, piece in kit.pieces do
 		piece.part.CFrame = pose * CFrame.new(piece.offset.Position * scale) * piece.offset.Rotation
 	end

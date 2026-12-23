@@ -34,6 +34,8 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
 - **Sauvegardes d'avant la collection** : `Collection.fill` rend les gribouillis des cases achetées, les mêmes dans le même ordre.
 - **Jamais de clés texte et de numéros dans une même table** : le DataStore refuserait tout l'enregistrement. `SaveFormat` retire
   les clés du mauvais type avant de compléter une table abîmée.
+- **Flèche au sol** : `poured` dit si le joueur a déjà versé son encre ; « a déjà acheté » se lit dans ce qu'il possède (`Guide`). Absent (avant
+  #69), `poured` se déduit de ses pièces et de ses pages : personne ne revoit une leçon apprise.
 - **Sauvegardes d'avant les quêtes** : l'affiche du dragon est donnée si une page est tournée, et le joueur compte comme
   accueilli dès qu'il possède quelque chose.
 

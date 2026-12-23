@@ -130,8 +130,8 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 		nextDrop = 0,
 	}
 	local at = root.Position
-	Audio.play("cheer", 0.85 + 0.09 * math.min(jumps, 8))
-	Audio.play("rise", 0.8)
+	-- Un souffle, et rien à l'atterrissage : on saute souvent, le splash était insupportable
+	Audio.play("rise", 0.85)
 	Effects.ring(Vector3.new(at.X, 0.4, at.Z), ModelKit.GOLD, 11)
 	Effects.burst(at, ModelKit.PAINTS, 16, 8)
 	Effects.label(
@@ -154,7 +154,6 @@ local function land()
 	flight = nil
 	landedAt = os.clock()
 	GearView.spin(player, nil)
-	Audio.play("splash", 1.1)
 	local ground = Vector3.new(at.X, Layout.groundAt(at.X, at.Z), at.Z)
 	Effects.ring(ground, ModelKit.PAINTS[jumps % 3 + 1], 9)
 	Effects.burst(ground, ModelKit.PAINTS, 22, 9)

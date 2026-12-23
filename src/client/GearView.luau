@@ -1,9 +1,10 @@
--- Équipement porté par chaque joueur : bocaux sur le dos (niveau d'encre visible) et pinceau géant, qui balaie le sol.
--- Tout se déduit des attributs du joueur ; rien n'est enregistré ni répliqué.
+-- Équipement porté par chaque joueur : bocaux sur le dos (niveau d'encre visible) et pinceau géant, qui balaie le sol tant qu'il l'a en
+-- main (BrushTool). Tout se déduit des attributs du joueur et de son outil ; rien n'est enregistré ni répliqué.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BrushTool = require(Shared:WaitForChild("BrushTool"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
@@ -13,7 +14,8 @@ local PotModel = require(Models:WaitForChild("PotModel"))
 
 local CARRY = CFrame.new(1.35, -0.1, -0.7) * CFrame.Angles(math.rad(62), 0, math.rad(-14))
 
-local GearView = { gears = {} }
+-- `isPainting` : notre joueur peint en ce moment (les autres : attribut `Painting`)
+local GearView = { gears = {}, isPainting = false }
 
 -- Cette méthode permet de souder un modèle au personnage lorsqu'il en change ou réapparaît.
 local function attach(kit, part: BasePart, offset: CFrame, parent: Instance): Weld
@@ -43,9 +45,10 @@ local function newGear(character: Model, root: BasePart)
 	}
 end
 
--- Cette méthode permet de changer les bocaux ou le pinceau affichés lorsque le palier du joueur a changé.
+-- Cette méthode permet de changer les bocaux ou le pinceau affichés lorsque le palier du joueur a changé, ou qu'il range son pinceau.
 local function refresh(gear, player: Player)
 	local potTier, brushTier = player:GetAttribute("PotTier"), player:GetAttribute("BrushTier")
+	local isHeld = BrushTool.find(gear.character) ~= nil
 	if potTier and gear.potTier ~= potTier then
 		if gear.pots then
 			gear.pots.model:Destroy()
@@ -80,6 +83,14 @@ local function refresh(gear, player: Player)
 			reach.SmoothTime = 0
 			reach.Parent = humanoid
 			gear.reach = reach
+		end
+		gear.isHeld = nil
+	end
+	if gear.brush and gear.isHeld ~= isHeld then
+		gear.isHeld = isHeld
+		gear.brush.model.Parent = if isHeld then gear.character else nil
+		if gear.reach then
+			gear.reach.Enabled = isHeld
 		end
 	end
 end
@@ -157,9 +168,12 @@ function GearView.step(dt: number)
 			end
 
 			-- Pinceau : porté à l'épaule, ou balayant devant soi. Les autres joueurs sont animés sur leur seul attribut
-			local isPainting = player:GetAttribute("Painting") == true or os.clock() - gear.sweepAt < 0.5
 			local interval = Upgrades.strokeInterval(player:GetAttribute("BrushNotch") or 0)
-			if isPainting and player ~= Players.LocalPlayer and os.clock() - gear.sweepAt > interval then
+			local isLocal = player == Players.LocalPlayer
+			-- Bouton relâché : le balayage commencé se finit, aucun autre ne part
+			local isPainting = os.clock() - gear.sweepAt < interval * 0.8
+				or (if isLocal then GearView.isPainting else gear.isHeld and player:GetAttribute("Painting") == true)
+			if isPainting and not isLocal and os.clock() - gear.sweepAt > interval then
 				GearView.swing(player)
 			end
 			gear.painting += ((if isPainting then 1 else 0) - gear.painting) * math.min(dt * 14, 1)

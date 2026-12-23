@@ -268,7 +268,7 @@ return function(T, Loader)
 			end
 		end)
 
-		T.it("aucun ne boit l'encre de qui peint sur la page, verse, achète ou prend le marque-page", function()
+		T.it("aucun ne boit l'encre de qui peint sur la page, verse ou achète", function()
 			local reach, offset = Balance.sceneryReach, Balance.stroke.offset
 			for _, id in NEW do
 				for x = -Layout.PAGE.halfX, Layout.PAGE.halfX, 2 do
@@ -276,7 +276,7 @@ return function(T, Loader)
 						T.expect(Layout.sceneryAt(x, z, reach) ~= Layout.SCENERY_INDEX[id], `{id} depuis {x}, {z}`)
 					end
 				end
-				local stops = { Layout.POUR, Layout.BOOKMARK }
+				local stops = { Layout.POUR }
 				for _, stand in Layout.STANDS do
 					table.insert(stops, stand)
 				end
