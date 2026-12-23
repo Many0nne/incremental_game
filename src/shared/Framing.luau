@@ -2,6 +2,9 @@
 -- l'inverse. Calcul pur, testé hors Roblox. Une `view` décrit la caméra du moment et le joueur qu'elle suit.
 local Framing = {}
 
+-- Une découpe de carton (Framing.swivel) garde sa façade au repos à cet écart près, et son retard sur la caméra est borné
+local SLACK, LAG = math.rad(12), math.rad(35)
+
 -- Part de l'écran visée par un dessin levé. Le rebond, la tranche et l'étirement au bord de l'image la doublent presque
 local SHARE = 0.055
 -- Un écran plus large que celui-ci montre plus de décor, pas des dessins plus gros
@@ -134,6 +137,28 @@ function Framing.reach(
 		reach = math.min(reach, (eye.Y - floor) / -low.Y * 0.97)
 	end
 	return math.max(reach, 1)
+end
+
+-- Cette méthode permet de ramener un angle entre -180° et 180°, pour tourner par le plus court chemin.
+local function wrap(angle: number): number
+	return (angle + math.pi) % (math.pi * 2) - math.pi
+end
+
+-- Cette méthode permet d'orienter une découpe de carton posée en `foot` pour qu'elle montre sa couleur, jamais ses tranches
+-- sombres : `home` sa façade au repos, `turn` son angle actuel (nil : pas encore posée), `step` la part du retard rattrapée.
+-- La face qu'on voit dépend de la place de la caméra, l'ordre de ses épaisseurs du regard : elle vise le milieu des deux.
+function Framing.swivel(camera: CFrame, foot: Vector3, home: number, turn: number?, step: number): number
+	local look, eye = camera.LookVector, camera.Position
+	local facing = math.atan2(-look.X, -look.Z)
+	local middle = facing + wrap(math.atan2(eye.X - foot.X, eye.Z - foot.Z) - facing) / 2
+	local gap = wrap(home - middle)
+	local goal = middle + math.clamp(gap, -SLACK, SLACK)
+	if not turn then
+		return goal
+	end
+	local late = wrap(turn + wrap(goal - turn) * step - middle)
+	-- Après un demi-tour, elle ne traverse pas sa tranche : elle repart tout de suite presque de face
+	return middle + math.clamp(late, -LAG, LAG)
 end
 
 return table.freeze(Framing)

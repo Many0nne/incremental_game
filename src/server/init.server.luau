@@ -51,6 +51,8 @@ local function publish(player: Player, state)
 		BeatStacks = state.beatStacks,
 		BeatLeft = math.max(0, math.ceil(state.beatUntil - sim.now)),
 		PagesTurned = state.pagesTurned,
+		-- Parts de pizza au comptoir du camion
+		Slices = state.slices,
 		ZonesDone = state.page.zonesDone,
 		-- Quête en cours ("" : plus aucune), cases cochées, prête à rendre ; affiches du mur, séparées par des virgules
 		Quest = if quests.quest then quests.quest.id else "",

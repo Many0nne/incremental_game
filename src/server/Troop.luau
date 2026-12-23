@@ -6,7 +6,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Layout = require(Shared:WaitForChild("Layout"))
-local Page = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Page"))
+local Server = ServerScriptService:WaitForChild("Server")
+local Page = require(Server:WaitForChild("Page"))
+local Perks = require(Server:WaitForChild("Perks"))
 
 local settings = Balance.scribble
 local ARRIVE_DISTANCE = 1.6
@@ -278,7 +280,8 @@ function Troop.step(sim, player, scribble, dt: number)
 		setMode(sim, player, scribble, "paint", goalX, goalZ)
 	end
 
-	scribble.work += dt * pace * scribble.power * (if scribble.targetFresh then 1 else settings.idlePace)
+	local loud = Perks.paintPace(player, scribble.x, scribble.z)
+	scribble.work += dt * pace * loud * scribble.power * (if scribble.targetFresh then 1 else settings.idlePace)
 	Page.keepFresh(item, settings.paintSeconds, sim.now)
 	while scribble.target == item and scribble.work >= settings.paintSeconds do
 		scribble.work -= settings.paintSeconds

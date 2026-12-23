@@ -9,6 +9,8 @@ local Paper = {}
 
 -- Pixels de toile par stud : assez pour un bord net, l'image elle-même garde sa résolution
 local DENSITY = 24
+-- Tranche des découpes de carton
+local EDGE = Color3.fromRGB(38, 32, 58)
 
 -- Dégradé opaque jusqu'à son bord, puis transparent : c'est lui qui découpe une tache ou un trait en cours.
 -- Construits une fois : changer `Transparency` à chaque image coûterait cher, on n'anime que `Offset` et `Scale`.
@@ -128,6 +130,34 @@ function Paper.tile(part: BasePart, face: Enum.NormalId, name: string, tile: num
 	texture.StudsPerTileV = tile
 	texture.Parent = part
 	return texture
+end
+
+-- Cette méthode permet de découper une image dans du carton : une face en couleur vers +Z, une au dos, et une tranche sombre entre
+-- les deux. `scale` : 1 à 64 pixels par stud. Renvoie ses pièces et leur place par rapport au pied du dessin.
+function Paper.cutout(name: string, scale: number): { { part: BasePart, offset: CFrame } }
+	local pixels, box = Art.size(name), Art.box(name)
+	local width, height = pixels.X / 64 * scale, pixels.Y / 64 * scale
+	-- La marge sous le dessin passe sous terre
+	local lift = height * (box.y + box.height - 0.5)
+	local layers = {}
+	-- Une pièce par épaisseur : Roblox trie les toiles selon le centre de leur pièce, une tranche sombre couvrirait la couleur
+	for layer = -2, 2 do
+		local part = Paper.part("Cutout", Vector3.new(width, height, 0.05))
+		for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+			local isBack = face == Enum.NormalId.Back
+			-- Une face en couleur ne se voit que de son côté
+			if layer == (if isBack then -2 else 2) then
+				continue
+			end
+			local image = Paper.image(Paper.canvas(part, face, width, height), name, 1)
+			if math.abs(layer) < 2 then
+				image.ImageColor3 = EDGE
+			end
+			Paper.mirror(image, name, not isBack)
+		end
+		table.insert(layers, { part = part, offset = CFrame.new(0, lift, layer * 0.2) })
+	end
+	return layers
 end
 
 -- Cette méthode permet de coucher une image au sol, haut du dessin vers le nord : la toile de la face du dessus a sa

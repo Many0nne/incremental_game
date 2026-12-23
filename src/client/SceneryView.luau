@@ -10,6 +10,7 @@ local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local PlaceModel = require(Shared:WaitForChild("Models"):WaitForChild("PlaceModel"))
 local SceneryModel = require(Shared:WaitForChild("Models"):WaitForChild("SceneryModel"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
@@ -17,10 +18,10 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 
 local SceneryView = {}
 
-local GROW_SECONDS, SPILL_SECONDS = 0.7, 1.6
+local GROW_SECONDS, SPILL_SECONDS, BOUNCE_SECONDS = 0.7, 1.6, 0.4
 -- Une étiquette s'affiche à cette distance du joueur (studs) : du bord de la page, on lit les silhouettes d'en face
 local TAG_NEAR = 46
--- Largeur du papier (studs), images, couleur et rayon de la tache qui déborde
+-- Largeur du papier (studs), images, couleur et rayon de la tache qui déborde. `isGhost` : la caméra passe à travers le volume
 local STYLES = {
 	ramp = {
 		width = 25,
@@ -45,7 +46,34 @@ local STYLES = {
 		-- La silhouette se dresse sur la berge sud, le vrai pont enjambe la rivière
 		forward = 9,
 	},
+	truck = {
+		line = "decor/camion_trait",
+		spill = Color3.fromRGB(255, 205, 196),
+		reach = 17,
+	},
+	hoop = {
+		line = "decor/panier_trait",
+		spill = Color3.fromRGB(222, 206, 255),
+		reach = 13,
+	},
+	speakers = {
+		line = "decor/enceintes_trait",
+		spill = Color3.fromRGB(214, 200, 255),
+		reach = 19,
+	},
+	tower = {
+		line = "decor/chateau_trait",
+		spill = Color3.fromRGB(176, 220, 255),
+		reach = 17,
+	},
 }
+for kind, art in PlaceModel.ART do
+	local style: any = STYLES[kind]
+	style.width, style.fill, style.isGhost = art.width, art.fill, true
+	-- Posés tout autour de la page, ils se voient aussi de dos ; leur dessin touche le sol, sans la marge de son image
+	style.hasBack, style.sink = true, PlaceModel.frame(art.fill, art.width).sink
+end
+STYLES.ramp.isGhost = true
 
 local player = Players.LocalPlayer
 local items = {}
@@ -175,13 +203,25 @@ local function newItem(index: number)
 	local base = CFrame.new(spot.x, Layout.GROUND_Y, spot.z) * CFrame.Angles(0, math.rad(spot.turn), 0)
 	local part = Paper.part(spot.id, Vector3.new(width, height, 0.05))
 	-- Face avant (-Z) tournée vers le sud
-	part.CFrame = base * CFrame.new(0, height / 2, style.forward or 0) * CFrame.Angles(0, math.pi, 0)
-	local canvas = Paper.canvas(part, Enum.NormalId.Front, width, height)
-	Paper.image(canvas, style.line, 1)
-	local fill = Paper.image(canvas, style.fill, 2)
-	local gradient = Paper.gradient(fill, "wipe")
-	gradient.Rotation = -90
-	fill.Visible = false
+	local lift = height / 2 - (style.sink or 0) * spot.scale
+	part.CFrame = base * CFrame.new(0, lift, style.forward or 0) * CFrame.Angles(0, math.pi, 0)
+	local fills = {}
+	local faces = { Enum.NormalId.Front }
+	if style.hasBack then
+		table.insert(faces, Enum.NormalId.Back)
+	end
+	for _, face in faces do
+		local canvas = Paper.canvas(part, face, width, height)
+		local line, fill = Paper.image(canvas, style.line, 1), Paper.image(canvas, style.fill, 2)
+		local gradient = Paper.gradient(fill, "wipe")
+		gradient.Rotation = -90
+		fill.Visible = false
+		if face == Enum.NormalId.Back then
+			Paper.mirror(line, style.line, true)
+			Paper.mirror(fill, style.fill, true)
+		end
+		table.insert(fills, { image = fill, gradient = gradient })
+	end
 	part.Parent = folder
 	local cost = Balance.scenery[spot.id]
 	return {
@@ -191,8 +231,7 @@ local function newItem(index: number)
 		cost = cost,
 		base = base,
 		sheet = part,
-		fill = fill,
-		gradient = gradient,
+		fills = fills,
 		tag = buildTag(part, cost.pages ~= nil),
 		level = 0,
 		shown = 0,
@@ -324,8 +363,8 @@ function SceneryView.onStroke(event, from: Vector3?)
 	end
 end
 
--- Cette méthode permet de séparer ce qui se voit de ce qui se touche une fois une rampe posée. La caméra de Roblox bondit vers
--- le joueur dès qu'une pièce visible et solide passe devant lui : derrière la rampe, à chaque saut, elle s'y collerait.
+-- Cette méthode permet de séparer ce qui se voit de ce qui se touche une fois un décor posé (`isGhost`). La caméra de Roblox bondit vers
+-- le joueur dès qu'une pièce visible et solide passe devant lui : derrière une rampe, à chaque saut, elle s'y collerait.
 local function splitColliders(item)
 	for _, piece in item.kit.pieces do
 		local part = piece.part
@@ -356,6 +395,24 @@ local function place(item, scale: number)
 	end
 end
 
+-- Cette méthode permet de faire sursauter un décor colorié lorsqu'il vient de servir ; `strength` : part de sa taille.
+function SceneryView.bounce(id: string, strength: number)
+	local item = items[Layout.SCENERY_INDEX[id]]
+	if item and item.placed then
+		item.bounce, item.bounceAge = strength, 0
+	end
+end
+
+-- Cette méthode permet d'animer un sursaut ; ses collisions, elles, ne bougent pas.
+local function stepBounce(item, dt: number)
+	item.bounceAge += dt
+	local t = math.min(item.bounceAge / BOUNCE_SECONDS, 1)
+	place(item, 1 + item.bounce * math.sin(t * math.pi * 3) * (1 - t))
+	if t >= 1 then
+		item.bounceAge = nil
+	end
+end
+
 -- Cette méthode permet de connaître ce qui manque à une silhouette, et si le joueur l'a, lorsque l'encre ou les pages
 -- changent.
 local function describe(item, pages: number): (string, boolean)
@@ -383,8 +440,10 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 				if math.abs(item.level - item.shown) < 0.004 then
 					item.shown = item.level
 				end
-				item.fill.Visible = item.shown > 0
-				Paper.wipe(item.gradient, item.shown)
+				for _, fill in item.fills do
+					fill.image.Visible = item.shown > 0
+					Paper.wipe(fill.gradient, item.shown)
+				end
 			end
 			if item.shown >= 1 then
 				finish(item, false)
@@ -405,7 +464,7 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 			if not item.placed then
 				place(item, 1 - (1 - t) ^ 3 + 0.22 * math.sin(t * math.pi) * (1 - t * 0.5))
 				item.placed = t >= 1
-				if item.placed and item.spot.kind == "ramp" then
+				if item.placed and item.style.isGhost then
 					splitColliders(item)
 				end
 			end
@@ -418,6 +477,9 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 			if spilled >= 1 then
 				item.age = -1
 			end
+		end
+		if item.bounceAge then
+			stepBounce(item, dt)
 		end
 	end
 end

@@ -387,4 +387,86 @@ return function(T, Loader)
 			T.expect(crossings.after < crossings.before / 2, "se penche encore sur la ligne")
 		end)
 	end)
+
+	T.describe("Petits décors en carton", function()
+		local Layout = loader:require("src/shared/Layout")
+		local STEP, GROUPS = 7 / 30, 6
+
+		-- Cette méthode permet de savoir si une découpe à l'écran montre ses tranches sombres : la face vue de la caméra n'est pas
+		-- celle dont l'épaisseur en couleur est la plus proche le long du regard. nil : elle n'est pas à l'écran.
+		local function isDark(frame: CFrame, foot: Vector3, turn: number, tangent: number, aspect: number): boolean?
+			local isSeen = false
+			for _, y in { 0, 4, 8 } do
+				local seen = frame:PointToObjectSpace(foot + Vector3.new(0, y, 0))
+				isSeen = isSeen
+					or seen.Z < -1
+						and math.abs(seen.X) < -seen.Z * tangent * aspect
+						and math.abs(seen.Y) < -seen.Z * tangent
+			end
+			if not isSeen then
+				return nil
+			end
+			local face = Vector3.new(math.sin(turn), 0, math.cos(turn))
+			return ((frame.Position - foot):Dot(face) > 0) ~= (frame.LookVector:Dot(face) < 0)
+		end
+
+		-- Cette méthode permet de compter les images noires : d'un peu partout, un demi-tour brusque, un virage, puis une caméra qui file
+		-- le long d'un saut, champ élargi. `swivel` : la règle jugée ; `first` : premier décor jugé, puis un sur `GROUPS`.
+		local function count(swivel, first: number): (number, number)
+			local dark, total = 0, 0
+			local tangent = math.tan(math.rad(FOV + 13) / 2)
+			for index = first, #Layout.PROPS, GROUPS do
+				local spot = Layout.PROPS[index]
+				local foot, home = Vector3.new(spot.x, 0, spot.z), math.rad(spot.turn)
+				for x = -130, 130, 26 do
+					for z = -84, 130, 26 do
+						for start = 0, 315, 45 do
+							for _, jump in { 180, 90, 60, 0 } do
+								local player = Vector3.new(x, 3.4, z)
+								local turn = swivel(camera(player, start), foot, home, nil, STEP)
+								for image = 1, 6 do
+									local moved = player + Vector3.new(0, image * 1.5, -image * 2.5)
+									local frame = camera(moved, start + jump)
+									turn = swivel(frame, foot, home, turn, STEP)
+									local result = isDark(frame, foot, turn, tangent, 2.8)
+									total += if result == nil then 0 else 1
+									dark += if result then 1 else 0
+								end
+							end
+						end
+					end
+				end
+			end
+			return dark, total
+		end
+
+		-- Cette méthode permet de rejouer la première règle, témoin du test : elle suivait le regard avec un retard sans limite.
+		local function oldRule(frame: CFrame, _, home: number, turn: number?, step: number): number
+			local look = frame.LookVector
+			local function wrap(angle: number): number
+				return (angle + math.pi) % (math.pi * 2) - math.pi
+			end
+			local gap = wrap(math.atan2(-look.X, -look.Z) - home)
+			local goal = home + math.sign(gap) * math.max(math.abs(gap) - math.rad(12), 0)
+			return if turn then turn + wrap(goal - turn) * step else goal
+		end
+
+		local title = "jamais leurs tranches sombres : demi-tour brusque, saut, bord d'un écran très large"
+		local cases = {}
+		for group = 1, GROUPS do
+			cases[group] = group
+		end
+		T.itSplit(title, cases, function(group)
+			local dark, total = count(Framing.swivel, group)
+			return { dark = dark, total = total, before = count(oldRule, group) }
+		end, function(results)
+			local dark, total, before = 0, 0, 0
+			for _, result in results do
+				dark, total, before = dark + result.dark, total + result.total, before + result.before
+			end
+			print(`  petits décors noirs : {before} images avant, {dark} après, sur {total}`)
+			T.expect(before > 0, "le test doit voir la différence")
+			T.expectEqual(dark, 0)
+		end)
+	end)
 end

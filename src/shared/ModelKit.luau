@@ -36,6 +36,8 @@ local HULLS = {
 		turn = CFrame.Angles(0, 0, math.pi / 2),
 	},
 }
+-- Un `drum` est un tube ovale. Le cylindre de Roblox reste rond : il lui faut le même mesh que son contour, à l'endroit
+HULLS.drum = HULLS.tube
 
 -- Rotations usuelles d'un `tube` : debout (axe Y) et couché vers l'avant (axe Z)
 ModelKit.UPRIGHT = CFrame.Angles(0, 0, math.pi / 2)
@@ -86,41 +88,62 @@ function ModelKit.resize(piece, size: Vector3)
 	end
 	-- `turn` échange les axes X et Y : le mesh du cylindre est debout, le tube est couché
 	local fitted = if hull.turn then Vector3.new(size.Y, size.X, size.Z) else size
-	local scale = Vector3.new(-fitted.X / hull.size.X, -fitted.Y / hull.size.Y, -fitted.Z / hull.size.Z)
+	local side = if piece.isSolid then 1 else -1
+	local scale = Vector3.new(fitted.X / hull.size.X, fitted.Y / hull.size.Y, fitted.Z / hull.size.Z) * side
 	piece.mesh.Scale = scale
 	piece.mesh.Offset = -(hull.center * scale)
 end
 
--- Cette méthode permet d'ajouter un volume lorsqu'on dessine un modèle ; champs : shape ("ball", "box", "tube"), size, at,
+-- Cette méthode permet d'habiller une pièce du mesh de sa forme : son contour, retourné, ou le tambour lui-même (`isSolid`).
+local function addMesh(
+	self,
+	name: string,
+	shape,
+	size: Vector3,
+	at: CFrame,
+	color: Color3,
+	group: string,
+	isSolid: boolean?
+): Part
+	local offset = if shape.turn then at * shape.turn else at
+	local extent = if shape.turn then Vector3.new(size.Y, size.X, size.Z) else size
+	local part = rawPart(self, name, "box", extent, offset, color)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.FileMesh
+	mesh.MeshId = shape.id
+	mesh.Parent = part
+	local piece =
+		{ part = part, offset = offset, size = size, group = group, hull = shape, mesh = mesh, isSolid = isSolid }
+	ModelKit.resize(piece, size)
+	part.Parent = self.model
+	table.insert(self.pieces, piece)
+	return part
+end
+
+-- Cette méthode permet d'ajouter un volume lorsqu'on dessine un modèle ; champs : shape ("ball", "box", "tube", "drum"), size, at,
 -- color, outline (épaisseur du trait, absente = sans trait), name, group (partie animée), material, transparency,
 -- collide, shadow. Renvoie la pièce colorée.
 function ModelKit:add(spec): Part
 	local at = spec.at or CFrame.new()
 	local name = spec.name or "Piece"
-	local part = rawPart(self, name, spec.shape, spec.size, at, spec.color)
+	local group = spec.group or "body"
+	local part
+	if spec.shape == "drum" then
+		part = addMesh(self, name, HULLS.drum, spec.size, at, spec.color, group, true)
+	else
+		part = rawPart(self, name, spec.shape, spec.size, at, spec.color)
+		part.Parent = self.model
+		table.insert(self.pieces, { part = part, offset = at, size = spec.size, group = group })
+	end
 	part.Material = spec.material or Enum.Material.SmoothPlastic
 	part.Transparency = spec.transparency or 0
 	part.CanCollide = spec.collide == true
 	part.CanQuery = spec.collide == true
 	part.CastShadow = spec.shadow == true
-	part.Parent = self.model
-	table.insert(self.pieces, { part = part, offset = at, size = spec.size, group = spec.group or "body" })
 
 	if spec.outline then
 		local size = spec.size + Vector3.new(1, 1, 1) * (spec.outline * 2)
-		local shape = HULLS[spec.shape]
-		local offset = if shape.turn then at * shape.turn else at
-		local extent = if shape.turn then Vector3.new(size.Y, size.X, size.Z) else size
-		local hull = rawPart(self, name .. "Line", "box", extent, offset, spec.lineColor or ModelKit.INK)
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.FileMesh
-		mesh.MeshId = shape.id
-		mesh.Parent = hull
-		local piece =
-			{ part = hull, offset = offset, size = size, group = spec.group or "body", hull = shape, mesh = mesh }
-		ModelKit.resize(piece, size)
-		hull.Parent = self.model
-		table.insert(self.pieces, piece)
+		addMesh(self, name .. "Line", HULLS[spec.shape], size, at, spec.lineColor or ModelKit.INK, group)
 	end
 	return part
 end

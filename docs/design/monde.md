@@ -14,11 +14,28 @@
 
 - Le farm **ne dépend pas des gommes** : un grand crayon redessine tout seul, quelques secondes après.
 - Il reste toujours des dessins à peindre : la cadence du crayon suit la taille de la troupe.
-- Tout décor colorié **sert** ensuite : élan, deuxième cuve, passage, raccourci.
+- Tout décor colorié **sert** ensuite : élan, deuxième cuve, passage, raccourci, et les quatre usages ci-dessous.
 - Un gribouillis qui finit un dessin commencé par le joueur fait son **coup**, un seul par personnage.
 - Chaque page a un **grand dessin** (8 à 12 zones). Fini, la page se tourne. Il n'y a pas de dernière page.
 - Les **gommes** ne s'attaquent qu'aux dessins en cours sur les pages, jamais au décor colorié.
 - Chacun voit ses propres couleurs ; les autres joueurs ne peuvent rien lui prendre.
+
+## Quatre grands décors, quatre usages (#46)
+
+Autour de la page du Terrain vague, à colorier après le bus. Chacun reprend un effet que le joueur connaît déjà, et **montre d'où il
+vient sans l'écrire**. Règles dans `src/server/Perks.luau`, réglages dans `Balance.perks`, affichage dans `PerkView`.
+
+| Décor | Où | Une fois colorié | Ce qu'on voit |
+|---|---|---|---|
+| Camion à pizzas | entre la page et l'atelier, à l'ouest | une part par page tournée, trois au plus ; passer à côté les donne à la troupe, une boombox chacune | les parts flottent au comptoir, un anneau doré les signale, elles volent vers le joueur |
+| Panier de basket | à l'ouest | sa gueule recrache le joueur sur la page, comme une rampe | la tête s'écrase et crie |
+| Mur d'enceintes | à l'est | la troupe peint 2,5 fois plus vite dans un rayon de 74 studs : on choisit où farmer | zone violette et ondes sur la page, gribouillis qui dansent en peignant |
+| Château d'eau | au nord-est, derrière la rampe | à chaque nouvelle page, une averse près du joueur | il crache une grosse goutte bleue qui éclate au-dessus de la page |
+
+- Le camion sert une part dès qu'il est fini, pour qu'on comprenne tout de suite. Les parts qui attendent sont sauvegardées.
+- Ses effets ne s'achètent pas : on n'y dépense jamais de pièces, contrairement à l'idée d'origine du dessin.
+- **Petits décors** (`Layout.PROPS`) : en couleur dès le départ, sans collision, groupés en petites scènes qui racontent quelque chose
+  (un salon au coin de la page, une borne qui fuit et arrose une botte fleurie, un chantier abandonné).
 
 ## Retiré ou remplacé
 

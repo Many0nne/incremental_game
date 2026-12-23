@@ -37,15 +37,56 @@ local Layout = {
 	RIVER = { z = -96, halfWidth = 7 },
 	EDGE = { minX = -150, maxX = 150, minZ = -172, maxZ = 146 },
 
-	-- Décor à colorier : `radius` est la distance à laquelle le pinceau le touche, `turn` son orientation en degrés
+	-- Décor à colorier : `radius` est la distance à laquelle le pinceau le touche, `turn` son orientation en degrés ; `reach` : de
+	-- combien la peinture l'atteint au-delà (Balance.sceneryReach sinon)
 	SCENERY = {
 		{ id = "ramp1", kind = "ramp", x = 48, z = -74, radius = 10, turn = 0, scale = 1 },
 		{ id = "ramp2", kind = "ramp", x = 98, z = -18, radius = 11, turn = -60, scale = 1.1 },
 		{ id = "ramp3", kind = "ramp", x = -100, z = 10, radius = 13, turn = 65, scale = 1.35 },
 		{ id = "bus", kind = "bus", x = -54, z = -74, radius = 12, turn = 14, scale = 1 },
 		{ id = "bridge", kind = "bridge", x = 8, z = -96, radius = 12, turn = 0, scale = 1 },
+		-- Entre l'atelier et la page : à courte portée, pour ne pas boire l'encre de qui passe
+		{ id = "truck", kind = "truck", x = -46, z = 74, radius = 11, turn = 14, scale = 0.85, reach = 5 },
+		{ id = "hoop", kind = "hoop", x = -97, z = -38, radius = 11, turn = 60, scale = 1.2 },
+		{ id = "speakers", kind = "speakers", x = 95, z = 26, radius = 12, turn = -62, scale = 1 },
+		{ id = "tower", kind = "tower", x = 104, z = -68, radius = 9, turn = -24, scale = 1 },
+	},
+
+	-- Petits décors en couleur, par petites scènes : `image` de assets/art/ambiance, `turn` en degrés : la
+	-- façade au repos, vers la page et l'atelier (PropView la fait pivoter au besoin). On passe à travers
+	PROPS = {
+		-- Le salon, au coin de la page
+		{ image = "canape", x = 56, z = 71, turn = -132, scale = 1.35 },
+		{ image = "lampadaire", x = 65, z = 67, turn = -122, scale = 1.5 },
+		{ image = "caddie", x = 45, z = 77, turn = -150, scale = 1.2 },
+		-- Le chantier abandonné, à l'ouest
+		{ image = "pneus", x = -92, z = 48, turn = 100, scale = 1.4 },
+		{ image = "cone", x = -84, z = 52, turn = 112, scale = 1.3 },
+		{ image = "cone", x = -99, z = 41, turn = 96, scale = 1.1 },
+		{ image = "poubelle", x = -103, z = 50, turn = 104, scale = 1.4 },
+		-- La borne qui fuit arrose la botte, à côté de l'atelier
+		{ image = "borne", x = 38, z = 100, turn = -30, scale = 1.3 },
+		{ image = "botte", x = 45, z = 103, turn = -36, scale = 1.2 },
+		-- Le ménage de Sket, derrière le vieux bus
+		{ image = "poubelle", x = -84, z = -72, turn = 42, scale = 1.4 },
+		{ image = "caddie", x = -93, z = -68, turn = 48, scale = 1.3 },
+		-- Au pied du son
+		{ image = "cone", x = 84, z = 47, turn = -108, scale = 1.2 },
+		{ image = "pneus", x = 91, z = 51, turn = -102, scale = 1.3 },
+		-- Derrière le camion, loin de la caméra de qui vient y manger
+		{ image = "lampadaire", x = -72, z = 88, turn = 60, scale = 1.5 },
+		{ image = "poubelle", x = -78, z = 92, turn = 66, scale = 1.3 },
+		-- Le bout du pont
+		{ image = "lampadaire", x = -4, z = -118, turn = 4, scale = 1.5 },
+		{ image = "botte", x = 20, z = -116, turn = -10, scale = 1.3 },
 	},
 }
+
+-- Numéro de chaque élément du décor à colorier, par son nom
+Layout.SCENERY_INDEX = {}
+for index, spot in Layout.SCENERY do
+	Layout.SCENERY_INDEX[spot.id] = index
+end
 
 -- Cette méthode permet de savoir si un point est dans un disque du plan lorsque le joueur se déplace.
 function Layout.inside(zone: { x: number, z: number, radius: number }, x: number, z: number): boolean
@@ -65,11 +106,12 @@ function Layout.groundAt(x: number, z: number): number
 end
 
 -- Cette méthode permet de trouver l'élément de décor que touche un pinceau dont la pointe est en (x, z) ; renvoie son numéro.
-function Layout.sceneryAt(x: number, z: number, reach: number): number?
-	local best, bestDistance = nil, reach
+-- `extra` : tolérance en plus de la portée, pour qui ne connaît que la place du joueur.
+function Layout.sceneryAt(x: number, z: number, reach: number, extra: number?): number?
+	local best, bestDistance = nil, math.huge
 	for index, spot in Layout.SCENERY do
 		local distance = math.sqrt((x - spot.x) ^ 2 + (z - spot.z) ^ 2) - spot.radius
-		if distance <= bestDistance then
+		if distance <= (spot.reach or reach) + (extra or 0) and distance <= bestDistance then
 			best, bestDistance = index, distance
 		end
 	end

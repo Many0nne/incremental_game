@@ -17,8 +17,10 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Quêtes** : `QuestList` (les données : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
   n'en connaît aucune). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
 - **Élan** : `Boost`, mêmes calculs pour le client, qui fait sauter le personnage, et le serveur, qui vérifie la traversée.
+- **Grands décors** (#46) : `Perks` (ce qu'ils rendent), `PerkView` (ce qu'on en voit), `PlaceModel` (leurs volumes, calés sur les pixels
+  de leur dessin). `Layout.PROPS` et `PropView` : les petits décors ; en ajouter un, c'est ajouter une ligne à `Layout.PROPS`.
 - **Rythme** : `lune run tools/pace.luau <scénario> [minutes]` ; `quests` compare les quêtes aux cibles de la première heure, `colors` les mêmes parties avec et sans la
-  couleur des dessins, `collection` les cases et boulettes d'une heure de jeu. `tests/specs/Pace.spec.luau` échoue si le premier retour
+  couleur des dessins, `collection` les cases et boulettes d'une heure de jeu, `decor` ce que change chaque grand décor. `tests/specs/Pace.spec.luau` échoue si le premier retour
   dépasse 1 min, le premier achat 2 min, ou si le joueur manque de dessins à peindre.
 - **Client** : ne décide de rien. Un module par sujet affiché (`DrawingView`, `PuffView`, `PageView`, `PencilView`,
   `SceneryView`, `TroopView`…).
@@ -102,6 +104,15 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   75 % d'avancement. Leur taille se déduit donc de l'image (`ArtMasks`), et 14 % restent au crayon avant le dernier coup.
 - **Volume en découpes** : il doit faire face à la caméra depuis sa place réelle. De biais, sa tranche sombre le fait paraître
   plus gros ; près du bord de l'écran, la perspective l'étire encore. Mesurer toute la silhouette, pas la face avant.
+- **Tranches empilées, toujours de face.** Roblox trie deux toiles transparentes par la profondeur du centre de leur pièce, le long du
+  regard. Une pile de découpes vue de biais, ou au bord d'un écran large, passe ses tranches sombres devant la couleur : elle
+  devient noire. Et la face qu'on voit, elle, dépend de la place de la caméra : les deux se contredisent au bord d'un écran large, ou
+  quand la découpe est en retard sur un demi-tour. Les petits décors visent donc le milieu des deux directions, à 35° de
+  retard au plus (`Framing.swivel`) ; les
+  grands, fixes, ont une façade en image sur de vrais volumes, sans tranches (`PlaceModel`).
+- **Un cylindre ne s'aplatit pas** : `Part` de forme Cylinder reste rond. Pour une cuve ovale, la forme `drum` de `ModelKit`.
+- **`CFrame.lookAt(a, b, nil)` lève une erreur** en jeu, alors que Lune l'accepte : toujours donner un axe. Une erreur dans
+  `SceneryView.step` revient à chaque image et fige tout l'affichage : ouvrir la console après avoir colorié chaque décor.
 - **Petits détails détachés** (notes de musique, vapeur) : empilés sur toute l'épaisseur d'un grand volume, ils deviennent des
   blocs noirs. Les grands dessins sont donc plus minces. Une toile coupe aussi ce qui en sort : prévoir une marge pour un bras levé.
 - **Image couchée au sol** : la toile de la face `Top` a sa droite sur l'axe Z de la pièce, pas sur X. D'où le quart de tour
@@ -137,5 +148,9 @@ Sonde : `tools/studio/perf.luau`. Portable à puce Intel, sur batterie, Studio e
   éclairée elle-même.
 - **Version 2** (page de dessins, troupe de 4, décor colorié) : 59 à 66 % du vide en régime bridé, 118 000 triangles, 1 889
   pièces. Retirer les dessins, la troupe ou le décor ne change rien de mesurable.
+- **Quatre grands décors et dix-sept petits** (#46), tout colorié : 1 854 pièces, 131 900 triangles au plus (vue de l'atelier vers le nord),
+  100 % du vide, 60 images/s aux trois vues mesurées, en régime plein. Avant, rien de colorié : 1 395 pièces, 93 100 triangles, 60
+  images/s à deux vues et 32 (83 % du vide) à la troisième, prise en régime bridé. Les fenêtres des immeubles, plus de deux cents pièces, sont
+  maintenant peintes sur leurs façades.
 - Rester sous 2 000 pièces et 300 000 triangles affichés suffit sur ce poste. Non mesuré sur téléphone.
 - **Mesurer** : retirer puis remettre des milliers de pièces ralentit les images suivantes. Comparer en tournant la caméra.
