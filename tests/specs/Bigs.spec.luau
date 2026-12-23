@@ -5,11 +5,15 @@ return function(T, Loader)
 	local ArtMasks = loader:require("src/shared/ArtMasks")
 	local Balance = loader:require("src/shared/Balance")
 	local Drawings = loader:require("src/shared/Drawings")
+	local Fields = loader:require("src/shared/Fields")
 	local Layout = loader:require("src/shared/Layout")
 	local Brush = loader:require("src/server/Brush")
 	local Page = loader:require("src/server/Page")
 	local SaveFormat = loader:require("src/server/SaveFormat")
 	local Sim = loader:require("src/server/Sim")
+
+	-- Ceux du Parc : le tyrannosaure n'y vient jamais
+	local TOWN = Fields.LIST[1].bigs
 
 	-- Cette méthode permet d'obtenir un hasard reproductible.
 	local function dice(seed: number)
@@ -51,14 +55,15 @@ return function(T, Loader)
 					T.expectEqual(player.page.items[Page.SLOTS + 1].kind, big)
 					seen[page] = big
 					count[big] = (count[big] or 0) + 1
-					if page == #Drawings.BIGS then
-						for _, id in Drawings.BIGS do
+					if page == #TOWN then
+						for _, id in TOWN do
 							T.expectEqual(count[id], 1, `graine {seed} : {id} dans les {page} premières pages`)
 						end
 					end
 					turnPage(sim, player, true)
 				end
-				for _, id in Drawings.BIGS do
+				T.expectEqual(count.tyranno, nil, "le tyrannosaure ne quitte pas sa colline")
+				for _, id in TOWN do
 					T.expect(count[id] >= 5, `graine {seed} : {id} vu {count[id]} fois sur 30`)
 				end
 			end
@@ -86,8 +91,63 @@ return function(T, Loader)
 					end
 				end
 			end
-			T.expectEqual(#posters, #Drawings.BIGS)
-			T.expectEqual(table.concat(posters, ","), table.concat(turns, ",", 1, #Drawings.BIGS))
+			T.expectEqual(#posters, #TOWN)
+			T.expectEqual(table.concat(posters, ","), table.concat(turns, ",", 1, #TOWN))
+		end)
+	end)
+
+	T.describe("Le tyrannosaure de la Grande Prairie", function()
+		local hill = Fields.find("hill")
+
+		T.it(
+			"il n'est qu'à elle ; il y est d'abord, puis presque toujours, et les autres y passent parfois",
+			function()
+				for _, field in Fields.LIST do
+					T.expectEqual(field.big ~= nil and Page.offers(field, "tyranno"), field.id == "hill", field.id)
+				end
+				local random, count, total = dice(11), {}, 3000
+				local finished, big = {}, Page.pickBig({}, "gorille", dice(3), hill)
+				T.expectEqual(big, "tyranno")
+				for _ = 1, total do
+					local after = Page.pickBig(finished, big, random, hill)
+					T.expect(big == "tyranno" or after == "tyranno", "un invité ne reste jamais")
+					finished[big] = true
+					big = after
+					count[big] = (count[big] or 0) + 1
+				end
+				local share = count.tyranno / total
+				print(string.format("  Grande Prairie : tyrannosaure %.0f %% des pages", share * 100))
+				T.expect(share > 0.68 and share < 0.82, `{share}`)
+				for _, id in TOWN do
+					T.expect(count[id] / total > 0.05, `{id} : {count[id]}`)
+				end
+			end
+		)
+
+		T.it("dans une partie : il attend sur la colline, son affiche se garde, et on le retrouve au retour", function()
+			local sim = Sim.new(dice(5))
+			local player = sim:addPlayer(1)
+			for _ = 1, 30 * 20 do
+				sim:step(1 / 30)
+			end
+			T.expect(player.isWorldOpen)
+			T.expectEqual(player.pages.hill.big, "tyranno")
+			T.expect(player.pages.bigtop.big ~= "tyranno")
+			player.posters.tyranno = true
+			local back, repairs = rejoin(SaveFormat.write({ scenery = {} }, player), 9)
+			T.expectEqual(#repairs, 0)
+			T.expect(back.posters.tyranno)
+			T.expectEqual(back.savedPages.hill.big, "tyranno")
+		end)
+
+		T.it("une sauvegarde qui le mettrait au Parc n'y pose que ceux du Parc", function()
+			local data = { version = 3, pagesTurned = 2, pages = { first = { turned = 2, big = "tyranno" } } }
+			local back = rejoin(data, 4)
+			T.expect(table.find(TOWN, back.page.big) ~= nil, back.page.big)
+		end)
+
+		T.it("le mur a un cadre pour chacun", function()
+			T.expect(Layout.WALL.slots >= #Drawings.BIGS)
 		end)
 	end)
 
@@ -212,7 +272,8 @@ return function(T, Loader)
 				local moved = 0
 				for step = 0, 40 do
 					local act = move.pose(step / 30)
-					T.expect(math.abs(act.roll) < 0.2 and act.lift >= 0 and act.lift < 4, `{id} à {step}`)
+					T.expect(math.abs(act.roll) < 0.25 and act.lift >= 0 and act.lift < 4, `{id} à {step}`)
+					T.expect(math.abs(act.slide or 0) <= 6, `{id} à {step} : il glisse hors du cadre`)
 					for zone, pivot in move.pieces do
 						local own = act.zones[zone]
 						T.expect(own ~= nil, `{id} zone {zone}`)

@@ -18,7 +18,7 @@ local TalkView = require(script.Parent:WaitForChild("TalkView"))
 -- `beat`, `sway` : rythme et ampleur de son balancement au repos.
 -- Facultatifs : `ride`, `ridePose` : l'allure où il ne tient plus en place, et son trajet ; `refuses` : il fait « non » de tout le corps
 -- à qui s'approche, tant qu'on ne lui a rien rendu ; `greets` : l'allure où il salue
--- qui passe
+-- qui passe ; `tic` : ce qu'il fait de temps en temps devant le joueur (CharacterTics)
 local SPECS = {
 	{
 		npc = "sket",
@@ -80,32 +80,36 @@ local SPECS = {
 		beat = 4.4,
 		sway = 0.03,
 	},
-	-- Zaza et Rocky : deux gribouillis à nous leur prêtent leur image, en attendant la leur
 	{
 		npc = "zaza",
 		width = 8,
-		height = 8,
+		height = 10,
+		-- Elle flotte déjà dans son image
 		pedestal = 0,
-		images = { start = "gribouillis/buvard_repos" },
+		images = { start = "personnages/zaza" },
 		first = "start",
-		heads = { start = 0.86 },
-		faces = { start = { 56, 40, 400, 406 } },
-		shadow = 4,
+		heads = { start = 0.96 },
+		faces = { start = { 106, 88, 300, 300 } },
+		shadow = 4.6,
 		beat = 1.8,
 		sway = 0.04,
+		tic = "wrongCard",
 	},
 	{
 		npc = "rocky",
-		width = 6,
-		height = 6,
+		-- Plus petit que le joueur : tout son caractère est là
+		width = 4.4,
+		height = 5.5,
 		pedestal = 0,
-		images = { start = "gribouillis/krok_repos" },
+		-- `toothless` : le temps de son tic seulement
+		images = { start = "personnages/rocky", toothless = "personnages/rocky_bouche" },
 		first = "start",
-		heads = { start = 0.86 },
-		faces = { start = { 56, 40, 400, 406 } },
-		shadow = 3.4,
+		heads = { start = 0.96, toothless = 0.96 },
+		faces = { start = { 102, 30, 324, 324 }, toothless = { 102, 30, 324, 324 } },
+		shadow = 3,
 		beat = 1.2,
 		sway = 0.02,
+		tic = "lostTeeth",
 	},
 }
 

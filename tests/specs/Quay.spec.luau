@@ -106,7 +106,7 @@ return function(T, Loader)
 			"le mur des affiches ne le cache pas : ni de l'arrivée, ni du centre, ni de la gauche de la page",
 			function()
 				-- Bout du mur et de son trait (WallView), demi-largeur du dessin de Pigeon
-				local wall, half = Layout.WALL.x + 21.7, 9.6 * 0.93 / 2
+				local wall, half = Layout.WALL.x + 24.6, 9.6 * 0.93 / 2
 				for _, place in { PIGEON, PIGEON.places.aside } do
 					for _, eye in { { x = 0, z = 70.5 }, { x = 0, z = 24.5 }, { x = -40, z = 24.5 } } do
 						-- Où passe, à hauteur du mur, la ligne vers son bord gauche ; devant le mur, rien ne le cache
@@ -182,7 +182,7 @@ return function(T, Loader)
 			local lowest = Sluice.CELLS[1].y + Sluice.CELL_RADIUS
 			for _, z in { SOUTH, 20, 0 } do
 				local eyeZ = z + BEHIND
-				for _, block in { { top = 11.6, z = Layout.WALL.z } } do
+				for _, block in { { top = 10.5, z = Layout.WALL.z } } do
 					local line = EYE_Y - (EYE_Y - block.top) / (eyeZ - block.z) * (eyeZ - Layout.SLUICE.z)
 					T.expect(
 						heightOf(lowest, z) > line,

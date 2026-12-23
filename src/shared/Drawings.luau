@@ -1,4 +1,4 @@
--- Catalogue des dessins de la zone Le Terrain vague : taille, effet, couleur de l'encre, images, et zones des grands dessins.
+-- Catalogue des dessins à peindre, ville, docks, fête et colline (Fields dit lesquels vont sur chaque page) : taille, effet, couleur de l'encre, images, et zones des grands dessins.
 -- Les noms d'images sont ceux de assets/art/ (voir Art.luau).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,9 +9,10 @@ local ArtMasks = require(Shared:WaitForChild("ArtMasks"))
 local Balance = require(Shared:WaitForChild("Balance"))
 
 -- Nom des grands dessins dans les consignes ; sans entrée ici, un nouveau s'appelle « the big drawing »
-local BIG_NAMES = { dragon = "the big dragon", roirat = "the Rat King", gorille = "DJ Gorilla" }
+local BIG_NAMES =
+	{ dragon = "the big dragon", roirat = "the Rat King", gorille = "DJ Gorilla", tyranno = "the skating T. rex" }
 -- Zone de leur visage : un griffonnage ne s'y pose que si le joueur n'a rien d'autre à portée ; sans entrée ici, partout
-local BIG_FACES = { dragon = 1, roirat = 2, gorille = 1 }
+local BIG_FACES = { dragon = 1, roirat = 2, gorille = 1, tyranno = 1 }
 
 local Drawings = {
 	-- Côté du carré de papier qu'occupe un dessin, en studs
@@ -38,6 +39,22 @@ local Drawings = {
 		eye = { class = "small", ink = 2, line = "page/oeil_trait", fill = "page/oeil_rempli" },
 		skate = { class = "small", ink = 1, line = "page/skate_trait", fill = "page/skate_rempli" },
 		banana = { class = "small", ink = 3, line = "page/banane_trait", fill = "page/banane_rempli" },
+		-- Les docks
+		anchor = { class = "small", ink = 1, line = "page/ancre_trait", fill = "page/ancre_rempli" },
+		bottle = { class = "small", ink = 2, line = "page/bouteille_trait", fill = "page/bouteille_rempli" },
+		gull = { class = "small", ink = 3, line = "page/mouette_trait", fill = "page/mouette_rempli" },
+		octopus = { class = "medium", ink = 1, line = "page/poulpe_trait", fill = "page/poulpe_rempli" },
+		-- La fête hantée
+		ghost = { class = "small", ink = 2, line = "page/fantome_trait", fill = "page/fantome_rempli" },
+		popcorn = { class = "small", ink = 1, line = "page/popcorn_trait", fill = "page/popcorn_rempli" },
+		ticket = { class = "small", ink = 3, line = "page/ticket_trait", fill = "page/ticket_rempli" },
+		train = { class = "medium", ink = 2, line = "page/train_trait", fill = "page/train_rempli" },
+		-- La colline
+		egg = { class = "small", ink = 3, line = "page/oeuf_trait", fill = "page/oeuf_rempli" },
+		bone = { class = "small", ink = 1, line = "page/os_trait", fill = "page/os_rempli" },
+		flint = { class = "small", ink = 2, line = "page/silex_trait", fill = "page/silex_rempli" },
+		ptero = { class = "medium", ink = 3, line = "page/ptero_trait", fill = "page/ptero_rempli" },
+		mammoth = { class = "medium", ink = 2, line = "page/mammouth_trait", fill = "page/mammouth_rempli" },
 	},
 
 	-- Grands dessins : leurs noms dans la sauvegarde (affiches du mur), dans l'ordre du mur, et le premier qu'on rencontre

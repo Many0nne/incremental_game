@@ -428,7 +428,9 @@ function SaveFormat.restore(sim, state, progress)
 	if saved and saved.turned > 0 then
 		home.number = saved.turned + 1
 		-- Sans grand dessin enregistré, le dernier vu était le dragon, longtemps le seul
-		home.big = saved.big or Page.pickBig(state.posters, Drawings.FIRST_BIG, sim.random)
+		home.big = if Page.offers(home.field, saved.big)
+			then saved.big
+			else Page.pickBig(state.posters, Drawings.FIRST_BIG, sim.random, home.field)
 		home:layout(sim.now, state.x, state.z)
 	end
 	sim:syncTroop(state)

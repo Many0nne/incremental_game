@@ -3,12 +3,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Art = require(Shared:WaitForChild("Art"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Story = require(Shared:WaitForChild("Story"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local CharacterTics = require(script.Parent:WaitForChild("CharacterTics"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
 -- Le joueur est devant lui ; il ne l'est plus qu'un peu plus loin, pour ne pas hésiter à la limite
@@ -24,6 +26,34 @@ local GREET_SECONDS, GREET_EVERY = 1.1, 6
 
 local CharacterView = {}
 CharacterView.__index = CharacterView
+
+-- Cette méthode permet de fabriquer l'objet d'un tic (CharacterTics), caché : une image par face, sur une carte blanche ou découpée.
+local function newProp(canvas: SurfaceGui, tic)
+	local frame = Instance.new("Frame")
+	frame.Name = "Prop"
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.BackgroundColor3 = ModelKit.PAGE
+	frame.BackgroundTransparency = if tic.isCard then 0 else 1
+	frame.BorderSizePixel = 0
+	frame.ZIndex = 3
+	frame.Visible = false
+	if tic.isCard then
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.1, 0)
+		corner.Parent = frame
+		local edge = Instance.new("UIStroke")
+		edge.Thickness = 3
+		edge.Color = ModelKit.INK
+		edge.Parent = frame
+	end
+	local faces = {}
+	for index, name in tic.images do
+		faces[index] = Paper.image(frame, name, 4)
+		faces[index].ScaleType = Enum.ScaleType.Fit
+	end
+	frame.Parent = canvas
+	return { frame = frame, faces = faces }
+end
 
 -- Cette méthode permet d'installer un personnage lorsque le client démarre ; `spec` : voir Cast.
 function CharacterView.new(spec)
@@ -58,6 +88,9 @@ function CharacterView.new(spec)
 	for pose, image in spec.images do
 		self.faces[pose] = Paper.image(canvas, image, 1)
 		self.faces[pose].Visible = false
+	end
+	if spec.tic then
+		self.prop = newProp(canvas, CharacterTics.LIST[spec.tic])
 	end
 	self.part.Parent = workspace
 	self.shadow = ModelKit.blob(spec.shadow)
@@ -183,6 +216,37 @@ function CharacterView:stepNear(quest, from: Vector3?)
 	end
 end
 
+-- Cette méthode permet de jouer son tic à cet instant, s'il en a un en cours : montre son objet et l'allure du moment ; renvoie penché,
+-- écrasement et bond à ajouter. `isIdle` : rien d'autre ne l'occupe ; sinon, tout se range aussitôt.
+function CharacterView:stepTic(isIdle: boolean): (number, number, number)
+	local prop = self.prop
+	if not prop then
+		return 0, 0, 0
+	end
+	local t = if isIdle and self.isNear then CharacterTics.at(self.spec.tic, self.clock - self.nearAt) else nil
+	local tic = CharacterTics.LIST[self.spec.tic]
+	local act = if t then tic.move(t) else nil
+	local at = if act then act.prop else nil
+	prop.frame.Visible = at ~= nil
+	if at then
+		-- Placé en part de son image : il suit sa taille et ses écrasements
+		local pixels = Art.size(self.spec.images[self.spec.first])
+		prop.frame.Position = UDim2.fromScale(at.x / pixels.X, at.y / pixels.Y)
+		prop.frame.Size = UDim2.fromScale(tic.width * at.wide / pixels.X, tic.height * at.tall / pixels.Y)
+		prop.frame.Rotation = at.turn
+		for index, face in prop.faces do
+			face.Visible = index == at.face
+		end
+	end
+	if not act then
+		return 0, 0, 0
+	end
+	for name, face in self.faces do
+		face.Visible = name == (act.pose or self.shownPose)
+	end
+	return act.lean, act.squash, act.hop
+end
+
 -- Cette méthode permet de changer d'allure au milieu de l'éclat, quand il est tassé sur lui-même.
 function CharacterView:stepPose(morph: number)
 	if self.shownPose ~= self.pose and morph >= 0.5 then
@@ -263,6 +327,11 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 			feet = Vector3.new(self.x, floor + spec.pedestal + jump, self.z)
 			lean, squash = tilt, crouch
 		end
+		local ticLean, ticSquash, ticHop = self:stepTic(hop == 0 and not jump and not self.isSpeaking and morph >= 1)
+		-- `lean` penche vers la gauche de l'écran, un tic vers la droite
+		lean -= ticLean
+		squash += ticSquash
+		feet += Vector3.new(0, ticHop, 0)
 		local no = (clock - self.nearAt) % NO_EVERY
 		if self.isSpeaking and hop == 0 then
 			-- Il parle avec tout le corps

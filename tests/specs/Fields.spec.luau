@@ -84,7 +84,7 @@ return function(T, Loader)
 			T.expectEqual(`{first.x},{first.z},{first.halfX},{first.halfZ},{first.y}`, "0,0,70,54,0.4")
 			T.expectEqual(`{first.small},{first.medium},{first.work},{first.gain}`, "14,8,1,1")
 			T.expectEqual(`{first.big.x},{first.big.z}`, "0,-20")
-			T.expectEqual(first.kinds, nil)
+			T.expectEqual(#first.kinds, 10, "les dix de la ville")
 			for index = 0, #Layout.WORKSHOPS do
 				local welcome = Layout.welcomeAt(index)
 				T.expect(Fields.covers(first, welcome.x, welcome.z, -Drawings.CLASS_SIZE.small / 2), `atelier {index}`)
@@ -202,6 +202,66 @@ return function(T, Loader)
 				T.expectEqual(plainZ, dz)
 			end
 		end)
+	end)
+
+	T.describe("Chaque zone a ses dessins", function()
+		-- Les dessins de la ville : ceux du Parc
+		local TOWN = Fields.LIST[1].kinds
+		-- Ceux de chaque autre zone
+		local OWN = {
+			docks = { "anchor", "bottle", "gull", "octopus" },
+			fair = { "ghost", "popcorn", "ticket", "train" },
+			hill = { "egg", "bone", "flint", "ptero", "mammoth" },
+		}
+
+		T.it("tous les siens y sont, et aucun d'une autre zone", function()
+			for _, field in Fields.LIST do
+				local own = OWN[field.zone] or {}
+				for _, kind in own do
+					T.expect(table.find(field.kinds, kind), `{field.id} : {kind} manque`)
+				end
+				local guests = 0
+				for _, kind in field.kinds do
+					local isTown = table.find(TOWN, kind) ~= nil
+					T.expect(isTown or table.find(own, kind), `{field.id} : {kind} n'est pas d'ici`)
+					guests += if isTown then 1 else 0
+				end
+				T.expect(field.zone == "downtown" or guests >= 2 and guests <= 3, `{field.id} : {guests} de la ville`)
+			end
+		end)
+
+		T.it(
+			"les siens dominent, autant d'effets qu'au Parc, trois couleurs, et les griffonnages suivent la page",
+			function()
+				for _, field in Fields.LIST do
+					local own, inks, total, effects = 0, { 0, 0, 0 }, 0, 0
+					for seed = 1, 60 do
+						local page = Page.new(dice(seed * 31), field)
+						for kind, count in page:countKinds() do
+							own += if table.find(TOWN, kind) then 0 else count
+							inks[Drawings.KINDS[kind].ink] += count
+							effects += if Drawings.KINDS[kind].effect then count else 0
+							total += count
+						end
+						local doodle = page:pickDoodle(nil)
+						T.expect(table.find(field.kinds, doodle), `{field.id} : {doodle} griffonné`)
+					end
+					if field.zone ~= "downtown" then
+						T.expect(own / total > 0.45, `{field.id} : {own / total} du lieu`)
+					end
+					-- Autant d'effets partout qu'au Parc, où ils ont été réglés ; la ruelle, toute petite, n'en a pas
+					if field.id ~= "alley" then
+						T.expect(
+							effects / total > 0.2 and effects / total < 0.33,
+							`{field.id} : {effects / total} d'effets`
+						)
+					end
+					for ink, count in inks do
+						T.expect(count / total > 0.2, `{field.id} : couleur {ink}, {count / total}`)
+					end
+				end
+			end
+		)
 	end)
 
 	T.describe("Changer de page", function()

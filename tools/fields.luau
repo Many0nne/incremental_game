@@ -1,6 +1,8 @@
 -- Mesures d'un monde à plusieurs pages, sur le monde d'essai de tests/lib/TrialWorld : `lune run tools/fields.luau <mesure>`.
 --   blank [page]  temps sans rien à peindre à portée (Sim:measureBlank), 9 parties de 10 min, équipe de départ puis équipe forte
---   game [page…]  la même chose sur les pages du jeu (shared/Fields), 5 parties de 6 min ; une ou deux pages par processus, en parallèle
+--   game [page…]  la même chose sur les pages du jeu (shared/Fields), 5 parties de 6 min ; une ou deux pages par processus, en parallèle.
+--                 Et ce qu'on y voit : part des dessins à effet, des dessins propres au lieu, de chaque couleur, et part du temps où un gribouillis
+--                 de chaque couleur a du travail à lui à portée
 --   cost          durée d'un pas de simulation avec 6 joueurs : chacun sur sa première page, puis sur 6 pages différentes
 --   send          ouverture d'avance des pages (envoi, durée des pas), puis taille de l'envoi et durée du pas quand un joueur change de page
 local process = require("@lune/process")
@@ -16,17 +18,57 @@ local GEARS = {
 	{ name = "forte, 10e", gear = { pot = 5, brush = 2, notch = 2, page = 10, team = STRONG } },
 }
 
+-- Un relevé de la page tous les tant de pas
+local SAMPLE = 15
+
+-- Cette méthode permet de préparer le relevé de ce que montre une page ; `look` se branche sur `onStep` du joueur simulé.
+local function newMix()
+	local mix = { drawn = 0, effects = 0, own = 0, inks = { 0, 0, 0 }, work = { 0, 0, 0 }, samples = 0, steps = 0 }
+	function mix.watch(loader)
+		local Drawings = loader:require("src/shared/Drawings")
+		local town = loader:require("src/shared/Fields").LIST[1].kinds
+		local leash = loader:require("src/shared/Balance").scribble.leash
+		local Page = loader:require("src/server/Page")
+		return function(_, player)
+			mix.steps += 1
+			if mix.steps % SAMPLE ~= 0 or player.page.turnAt then
+				return
+			end
+			mix.samples += 1
+			local near = {}
+			for index, item in player.page.items do
+				if Page.isAlive(item) then
+					local ink = Page.inkOf(item) :: number
+					near[ink] = near[ink] or Page.distance(item, player.x, player.z) <= leash
+					if index <= player.page.slots then
+						mix.drawn += 1
+						mix.inks[ink] += 1
+						mix.effects += if Drawings.KINDS[item.kind].effect then 1 else 0
+						mix.own += if town and not table.find(town, item.kind) then 1 else 0
+					end
+				end
+			end
+			for ink = 1, 3 do
+				mix.work[ink] += if near[ink] then 1 else 0
+			end
+		end
+	end
+	return mix
+end
+
 -- Cette méthode permet de mesurer les temps morts d'un joueur simulé qui ne quitte pas une page ; `list` donne les pages d'un chargeur, `wanted`
 -- les noms de celles à mesurer (aucun : toutes).
 local function blank(list: (any) -> { any }, wanted: { string }, seeds: number, minutes: number)
 	for at, field in list(Loader.new()) do
 		for _, player in if #wanted == 0 or table.find(wanted, field.id) then GEARS else {} do
 			local onPage, empty, turning, longest, pops, income = 0, 0, 0, 0, 0, 0
+			local mix = newMix()
 			for seed = 1, seeds do
 				local loader = Loader.new()
 				local own = list(loader)[at]
-				local options =
+				local options: any =
 					{ seed = seed * 97, drain = true, gear = player.gear, fields = { own }, hesitation = 0.5 }
+				options.onStep = mix.watch(loader)
 				local stats = Bot.play(loader, minutes, options).stats
 				onPage += stats.onPage
 				empty += stats.blank
@@ -45,6 +87,22 @@ local function blank(list: (any) -> { any }, wanted: { string }, seeds: number, 
 					longest,
 					pops / onPage * 60,
 					income / onPage * 60
+				)
+			)
+			local all = mix.drawn / 100
+			print(
+				string.format(
+					"%-10s %-11s effets %4.1f %%, dessins du lieu %4.1f %% | rouge %2.0f, bleu %2.0f, jaune %2.0f %% | du travail : rouges %3.0f, bleus %3.0f, jaunes %3.0f %% du temps",
+					"",
+					"",
+					mix.effects / all,
+					mix.own / all,
+					mix.inks[1] / all,
+					mix.inks[2] / all,
+					mix.inks[3] / all,
+					mix.work[1] / mix.samples * 100,
+					mix.work[2] / mix.samples * 100,
+					mix.work[3] / mix.samples * 100
 				)
 			)
 		end

@@ -206,7 +206,9 @@ function Sim:newPage(player, field: Fields.Field)
 		for _, other in player.pages do
 			seen[other.big] = seen[other.big] or other.field.big ~= nil
 		end
-		page.big = saved and saved.big or Page.pickBig(seen, player.page.big, self.random)
+		page.big = if saved and Page.offers(field, saved.big)
+			then saved.big
+			else Page.pickBig(seen, player.page.big, self.random, field)
 	end
 	return page
 end

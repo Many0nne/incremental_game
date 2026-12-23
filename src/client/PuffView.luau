@@ -34,6 +34,9 @@ local BESIDE, AHEAD, SMALLER = 15, 5, 0.85
 -- Couleur de la tranche : multiplie celle de l'image
 local EDGE = Color3.fromRGB(112, 100, 140)
 
+-- Une copie glissée derrière (BigMoves) n'est plus qu'une ombre d'encre : on y verrait une seconde langue
+local SHADE = Color3.fromRGB(26, 20, 44)
+
 local puffs = {}
 -- Piles rendues, par image : { parts, limbs, grow }
 local pool: { [string]: { any } } = {}
@@ -43,25 +46,35 @@ local clock = 0
 -- bougent, prêtes à être replacées par `moveLimbs`.
 local function addZones(canvas: SurfaceGui, big, moves, color: Color3)
 	local limbs = {}
-	for zone, spot in big.zones do
+	-- Cette méthode permet de poser une zone ; `key` : son nom dans la pose, `pivot` : nil si elle ne bouge pas.
+	local function add(key: any, spot, pivot, zIndex: number)
 		local pixels, box = Art.size(spot.image), Art.box(spot.image)
 		-- Pixels de toile par pixel d'image
 		local ratio = canvas.CanvasSize.X / (pixels.X + MARGIN * 2)
 		local center = { x = (box.x + box.width / 2) * pixels.X, y = (box.y + box.height / 2) * pixels.Y }
 		local size = Vector2.new(box.width * pixels.X, box.height * pixels.Y)
-		local pivot = moves.pieces[zone]
-		local image = Paper.image(canvas, spot.image, if pivot then 2 else 1)
+		local image = Paper.image(canvas, spot.image, zIndex)
 		image.ImageRectOffset = Vector2.new(box.x * pixels.X, box.y * pixels.Y)
 		image.ImageRectSize = size
 		image.AnchorPoint = Vector2.new(0.5, 0.5)
 		image.Position = UDim2.fromOffset((center.x + MARGIN) * ratio, (center.y + MARGIN) * ratio)
 		image.Size = UDim2.fromOffset(size.X * ratio, size.Y * ratio)
-		image.ImageColor3 = color
+		image.ImageColor3 = if pivot and pivot.zone then SHADE else color
 		if pivot then
 			table.insert(
 				limbs,
-				{ image = image, zone = zone, pivot = pivot, center = center, size = size, ratio = ratio }
+				{ image = image, zone = key, pivot = pivot, center = center, size = size, ratio = ratio }
 			)
+		end
+	end
+	for zone, spot in big.zones do
+		local pivot = moves.pieces[zone]
+		add(zone, spot, pivot, if pivot then 3 else 2)
+	end
+	-- Les copies, derrière tout le reste
+	for key, pivot in moves.pieces do
+		if pivot.zone then
+			add(key, big.zones[pivot.zone], pivot, 1)
 		end
 	end
 	return limbs
@@ -100,7 +113,8 @@ local function takeLayers(name: string, big, moves)
 		local canvas = Paper.canvas(part, Enum.NormalId.Front, canvasSize.X / 50, canvasSize.Y / 50)
 		local color = if index > 1 then EDGE else Color3.new(1, 1, 1)
 		if moves then
-			table.move(addZones(canvas, big, moves, color), 1, #big.zones, #stack.limbs + 1, stack.limbs)
+			local limbs = addZones(canvas, big, moves, color)
+			table.move(limbs, 1, #limbs, #stack.limbs + 1, stack.limbs)
 		else
 			Paper.image(canvas, name, 1).ImageColor3 = color
 		end
@@ -162,10 +176,10 @@ local function pose(puff, view)
 	local bounce = 1 + 0.28 * math.sin(math.min(puff.age / 0.38, 1.6) * math.pi) * math.max(1 - puff.age * 0.9, 0)
 	local joy = math.sin(puff.age * 13) * math.min(puff.age, 0.4) * 0.35
 
-	local lift = math.abs(math.sin(puff.age * 6.5)) * 1.1 * eased
+	local lift, slide = math.abs(math.sin(puff.age * 6.5)) * 1.1 * eased, 0
 	if puff.moves then
 		local act = puff.moves.pose(math.max(puff.age - BigMoves.START, 0))
-		joy, lift = act.roll, act.lift
+		joy, lift, slide = act.roll, act.lift, act.slide or 0
 		moveLimbs(puff.stack.limbs, act.zones)
 	end
 	if options.flyTo then
@@ -199,7 +213,8 @@ local function pose(puff, view)
 	local at = foot + aside * settled + Vector3.new(0, legs, 0)
 	local look = Vector3.new(camera.X - at.X, 0, camera.Z - at.Z)
 	local yaw = if look.Magnitude > 0.1 then CFrame.lookAt(Vector3.zero, look) else CFrame.new()
-	local base = CFrame.new(at) * yaw
+	-- Il glisse vers sa gauche à l'écran : la face avant regarde la caméra, donc vers son +X
+	local base = CFrame.new(at) * yaw * CFrame.new(slide * fit * eased, 0, 0)
 	-- Couché : dos au sol, tête au nord ; debout : face à la caméra
 	local tilt = CFrame.Angles(math.rad(90) * (1 - eased), 0, joy)
 	local tall, wide = height * bounce, width / math.sqrt(bounce)

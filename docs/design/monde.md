@@ -71,8 +71,8 @@ sans gore ni arme réaliste. **Aucun thème unique imposé :** plusieurs thèmes
 |---|---|---|---|
 | Le Terrain vague (départ) | crânes à crête, skates, boombox, rats punk, requins | un dragon endormi, le Roi Rat, un gorille DJ | rampe de skate, bus tagué, pont en ferraille |
 | Les Abysses | poissons-lanternes, ancres, pieuvres | un léviathan | épave, phare englouti |
-| La Fête foraine hantée | clowns grimaçants, tickets, ballons | un train fantôme | grande roue, stands |
-| La Préhistoire | crânes, os, volcans | un tyrannosaure | volcan, grotte |
+| La Fête foraine hantée | fantômes, pop-corn, tickets, trains fantômes | ceux de la ville | grande roue, stands |
+| La Préhistoire | œufs, os, silex, ptérodactyles, mammouths | un tyrannosaure en skate | volcan, grotte |
 | La Ville néon | robots, motos, casques | un mecha | tours, enseignes |
 | L'Espace | ovnis, météores, aliens | un vaisseau-mère | station, lune |
 
