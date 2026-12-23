@@ -91,7 +91,7 @@ return function(T, Loader)
 			for _, quest in QuestList do
 				table.insert(pages, quest.opensAt or 0)
 			end
-			T.expectEqual(table.concat(pages, " "), "0 0 0 0 6 7 8 10")
+			T.expectEqual(table.concat(pages, " "), "0 0 0 0 0 6 7 8 10")
 		end)
 
 		T.it("avant sa page, rien ne se compte, rien ne se demande à la page, rien ne se rend", function()
@@ -133,7 +133,7 @@ return function(T, Loader)
 
 		T.it("une quête déjà commencée dans une sauvegarde reste ouverte, même s'il manque des pages", function()
 			local state = Quests.new()
-			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonBridge", "mamieBus" } do
+			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonBridge", "pigeonGum", "mamieBus" } do
 				state.done[id] = true
 			end
 			Quests.restore(state, { mamieReds = { done = false, count = 2 } }, 6)
@@ -442,10 +442,10 @@ return function(T, Loader)
 	end)
 
 	T.describe("Sauvegardes d'avant Mamie", function()
-		-- Cette méthode permet de faire revenir un joueur qui a fini la quête du pont, avec le décor `scenery`.
+		-- Cette méthode permet de faire revenir un joueur qui a rendu sa tête à Pigeon, avec le décor `scenery`.
 		local function load(scenery)
 			local raw = { version = 1, coins = 900, pagesTurned = 9, welcomed = true, scenery = scenery, quests = {} }
-			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonBridge" } do
+			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonBridge", "pigeonGum" } do
 				raw.quests[id] = { done = true }
 			end
 			local progress, data, repairs = SaveFormat.read(raw)

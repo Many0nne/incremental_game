@@ -15,7 +15,8 @@
 -- `badge` : mot collé sur ce dessin (« x2 »).
 -- `posters`, à la place d'`icon` : une petite affiche par grand dessin à finir, un « ? » tant qu'il ne l'est pas, comme sur le mur.
 -- `line` : réplique facultative du personnage ; `wish` : la consigne en bas de l'écran quand le joueur a l'encre qu'il faut.
--- `pose` : allure du personnage une fois la quête rendue, pour toujours.
+-- `pose` : allure du personnage une fois la quête rendue, pour toujours ; `early` : il la prend dès que la demande est remplie, sans
+-- attendre qu'on la lui rende. `thanks` : ce qu'il dit une fois la quête rendue.
 local QuestList = {
 	{
 		id = "sketRamp",
@@ -49,6 +50,16 @@ local QuestList = {
 		icon = "decor/pont",
 		line = "Can't see you. Still a no. Color my bridge!",
 		pose = "aside",
+	},
+	{
+		id = "pigeonGum",
+		npc = "pigeon",
+		goal = { on = "pop", where = { kind = "gum" } },
+		icon = "gommes/gomme_maigre",
+		line = "My head? An eraser ate it. Go paint that thief!",
+		thanks = "I see you now. Still no.",
+		pose = "head",
+		early = true,
 	},
 	{
 		id = "mamieBus",

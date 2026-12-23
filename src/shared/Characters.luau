@@ -192,4 +192,9 @@ for _, character: any in LIST do
 	Characters.BY_ID[character.id] = character
 end
 
+-- Cette méthode permet de savoir si un gribouillis est un Bagarreur : lui et ses coups visent d'abord la gomme.
+function Characters.isFighter(id: string): boolean
+	return Characters.BY_ID[id].family == "bagarreur"
+end
+
 return table.freeze(Characters)

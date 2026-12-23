@@ -10,6 +10,8 @@
 --   feuilles devant lui (pour Mine) ;
 --   strike = "krok" (ou "krok,volt") : chacun court finir un dessin touché, devant le joueur, et fait son coup ;
 --   moves = false : plus aucun coup, jusqu'à `moves = true` (pour comparer avec et sans) ;
+--   gum = true : la gomme arrive tout de suite, près de dessins commencés pour elle devant le joueur ; false : plus aucune ;
+--   belly = 1 : elle a déjà le ventre plein ; gumLeft = 12 : secondes qui lui restent ; gumPaint = 0.9 : part déjà coloriée par le joueur ;
 --   log = true : renvoie combien de coups chacun a faits ;
 --   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
@@ -20,6 +22,7 @@ if not RunService:IsStudio() then
 	return
 end
 
+local Balance = require(game:GetService("ReplicatedStorage").Shared.Balance) :: any
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
 local Moves = require(Server:WaitForChild("Moves")) :: any
@@ -167,6 +170,41 @@ bench.OnInvoke = function(order: any): string
 				Stride.claim(scribble, item, true)
 			end
 		end
+	end
+	if order.gum ~= nil then
+		player.gumAt = if order.gum then sim.now else math.huge
+		if order.gum then
+			player.welcome = nil
+			-- Elle ne vient que pour un joueur qui vient de peindre
+			player.lastPaintAt = sim.now
+			player.page.number = math.max(player.page.number, 5)
+			player.page.items[0] = nil
+			for index = 1, math.min(5, #ahead) do
+				local item = ahead[index].item
+				sim:paint(player, item.index, math.floor((item.work - item.painted) * 0.8), "rain")
+			end
+		end
+	end
+	local gum = player.page.items[0]
+	if gum and gum.state == "alive" then
+		if order.belly then
+			local small = player.page:workOf("small")
+			gum.eaten = math.round(3 * small * order.belly)
+			gum.belly, gum.bonus = order.belly, gum.eaten * 6
+			gum.work = small + math.round(gum.eaten * Balance.gum.workPerEaten)
+			gum.radius = 1.2 + 2.3 * order.belly
+		end
+		if order.gumLeft then
+			gum.leavesAt = sim.now + order.gumLeft
+			gum.seconds = order.gumLeft
+		end
+		if order.gumPaint then
+			-- D'un coup, sans la laisser résister (Page.soak)
+			gum.painted = math.floor(gum.work * order.gumPaint) - 1
+			gum.by.brush, gum.room, gum.pokedAt = gum.painted, 2, sim.now - 1
+			sim:paint(player, 0, 1, "brush")
+		end
+		player.page.changed[0] = true
 	end
 	if order.log then
 		local lines = {}

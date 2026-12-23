@@ -31,10 +31,11 @@ local QUEST_TARGETS = {
 	sketSkates = 6,
 	sketPages = 8,
 	pigeonBridge = 13,
+	pigeonGum = 15,
 	mamieBus = 19,
-	mamieReds = 24,
-	mamieDoubles = 31,
-	sketBoombox = 38,
+	mamieReds = 25,
+	mamieDoubles = 29,
+	sketBoombox = 36,
 }
 
 -- Cette méthode permet de comparer aux cibles du document le moment où chaque quête est rendue : médiane et étendue de 9
@@ -292,7 +293,7 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 	end
 	print(
 		string.format(
-			"graine=%d;encre=%.1f;pages=%d;cases=%d;gribouillis=%d;rouleau=%s;atelier=%s;bus=%s;pages_doubles=%d;doubles=%s;tournees=%s;%s",
+			"graine=%d;encre=%.1f;pages=%d;cases=%d;gribouillis=%d;rouleau=%s;atelier=%s;bus=%s;gommes=%d/%d;pages_doubles=%d;doubles=%s;tournees=%s;%s",
 			seed,
 			log.total / minutes,
 			#log.stats.pageTurns,
@@ -301,6 +302,8 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 			roller,
 			mean(trips.atelier),
 			mean(trips.bus),
+			log.stats.gums.beaten,
+			log.stats.gums.came,
 			pagesOfDoubles,
 			table.concat(perPage, ","),
 			table.concat(turns, ","),

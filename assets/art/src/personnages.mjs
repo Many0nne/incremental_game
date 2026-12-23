@@ -1,8 +1,8 @@
 // Les personnages des lots 4 et 5, en autocollants : Pigeon le videur, Mamie Bombe la graffeuse, et la gomme a dents.
 // Pigeon et Mamie : 512 x 640 comme Sket, sol au bas de l'image (y = 616 avant le bord blanc), centres sur x = 256, meme tete
 // et meme echelle d'un etat a l'autre. Ce qui leur manque encore est en papier gris cerne de pointilles.
-// La gomme : 512 x 512, sol a y = 488, deux corps (maigre, gonflee), chacun en « trait » (rose pale, mine de crayon) et
-// en « rempli » (coloriee) : meme geometrie dans les deux versions, seuls la mine et les tons changent.
+// La gomme : 512 x 512, sol a y = 488, deux corps (maigre, gonflee), chacun en « trait » (rose franc, encre noire : elle se voit
+// des sa chute) et en « rempli » (barbouillee des trois peintures) : meme geometrie dans les deux versions, seuls les tons changent.
 import { autocollant, feutre, eclat, rond, ruban, f, ENCRE, TEINTE } from './style.mjs';
 import { encre, plat, colorie, tube, tr, dents, cicatrice, trombone } from './gribouillis.mjs';
 import { LANGUE, METAL, NUIT, goutte, trait } from './collection.mjs';
@@ -38,6 +38,28 @@ function mordu(cx, cy, r, morsures, n = 240) {
 		pts.push(`${f(cx + ux * t)} ${f(cy + uy * t)}`);
 	}
 	return 'M ' + pts.join(' L ') + ' Z';
+}
+
+// Penchee en arriere : le menton haut
+const PENCHE = 'rotate(-14 262 240)';
+const TETE = 'M 262 94 C 306 94, 338 128, 338 170 C 338 212, 306 246, 262 246 C 218 246, 186 212, 186 170 C 186 128, 218 94, 262 94 Z';
+const BEC_P = 'M 320 176 C 360 176, 398 196, 416 224 C 384 232, 350 234, 318 226 Z';
+const LUNETTES = 'M 222 126 L 350 140 L 344 172 C 314 186, 262 182, 230 166 Z';
+
+// Cette methode permet d'ajouter la tete de Pigeon aux calques C : sur ses epaules, ou seule quand elle s'envole (envol.mjs).
+export function teteDePigeon(C) {
+	const T = PENCHE;
+	// la tete de profil, le menton haut : il ne vous regarde meme pas
+	C.push({ tr: T, plein: [BEC_P], art: plat(BEC_P, BEC, 6.5) + encre('M 410 222 C 386 214, 352 208, 328 212 C 318 216, 312 226, 310 240', 4.5) + plat(rond(337, 181, 7.5), '#fff', 4) });
+	const oreillette = 'M 212 210 C 200 220, 220 228, 208 240 C 196 252, 216 258, 204 270 L 200 284';
+	const SOURCIL = 'M 212 110 C 258 100, 314 114, 358 142 L 354 154 L 220 132 Z';
+	C.push({
+		tr: T, plein: [TETE, LUNETTES, SOURCIL], trait: [{ d: oreillette, w: 5 }],
+		art: col([TETE], 'acier', { dessus: reflet('M 212 134 C 224 112, 248 102, 272 102', 7) }) +
+			encre('M 226 140 L 190 150', 8) + plat(LUNETTES, ENCRE, 6) + reflet('M 250 150 L 300 156', 6, 0.9) + reflet('M 314 158 L 328 160', 6, 0.9) + plat(SOURCIL, GRIS.dark, 5.5) +
+			encre(oreillette, 4.5) + plat(rond(214, 198, 11), METAL, 5),
+	});
+	C.push(trait('M 434 158 l 28 -12', 7), trait('M 440 188 l 30 0', 7));
 }
 
 // Cette methode permet de composer Pigeon dans un de ses deux etats : « sans_tete » (tete et cou en pointilles) ou « tete ».
@@ -83,27 +105,14 @@ function pigeon(etat) {
 	const DOIGTS = ['M 352 378 L 404 350', 'M 360 390 L 416 376', 'M 358 402 L 410 402'];
 	C.push({ trait: DOIGTS.map((d) => ({ d, w: 22 })), art: DOIGTS.map((d) => tube(d, 22, GRIS.dark)).join('') });
 	// le cou, puis le col de chemise et le noeud papillon, qui restent quand la tete manque
-	const T = 'rotate(-14 262 240)';
+	const T = PENCHE;
 	const COU = 'M 198 200 C 190 232, 180 260, 166 284 C 220 308, 292 308, 346 284 C 334 260, 330 232, 326 204 Z';
-	const TETE = 'M 262 94 C 306 94, 338 128, 338 170 C 338 212, 306 246, 262 246 C 218 246, 186 212, 186 170 C 186 128, 218 94, 262 94 Z';
-	const BEC_P = 'M 320 176 C 360 176, 398 196, 416 224 C 384 232, 350 234, 318 226 Z';
-	const LUNETTES = 'M 222 126 L 350 140 L 344 172 C 314 186, 262 182, 230 166 Z';
 	C.push({ plein: [COU], art: avecTete ? col([COU], 'vert', { fond: TEINTE.vert.base, couleur: EMERAUDE }) : esquisse(COU) });
 	const COL_G = 'M 256 292 L 198 264 L 172 300 L 230 322 Z', COL_D = 'M 256 292 L 314 264 L 340 300 L 282 322 Z';
 	const NOEUD = ['M 256 306 L 220 285 L 220 329 Z', 'M 256 306 L 292 285 L 292 329 Z', rond(256, 306, 9)];
 	C.push({ plein: [COL_G, COL_D, ...NOEUD], art: plat(COL_G, '#fff', 6) + plat(COL_D, '#fff', 6) + NOEUD.map((d) => plat(d, ENCRE, 5)).join('') + reflet('M 228 298 L 240 304 M 284 298 L 272 304', 3.5, 0.9) });
 	if (avecTete) {
-		// la tete de profil, le menton haut : il ne vous regarde meme pas
-		C.push({ tr: T, plein: [BEC_P], art: plat(BEC_P, BEC, 6.5) + encre('M 410 222 C 386 214, 352 208, 328 212 C 318 216, 312 226, 310 240', 4.5) + plat(rond(337, 181, 7.5), '#fff', 4) });
-		const oreillette = 'M 212 210 C 200 220, 220 228, 208 240 C 196 252, 216 258, 204 270 L 200 284';
-		const SOURCIL = 'M 212 110 C 258 100, 314 114, 358 142 L 354 154 L 220 132 Z';
-		C.push({
-			tr: T, plein: [TETE, LUNETTES, SOURCIL], trait: [{ d: oreillette, w: 5 }],
-			art: col([TETE], 'acier', { dessus: reflet('M 212 134 C 224 112, 248 102, 272 102', 7) }) +
-				encre('M 226 140 L 190 150', 8) + plat(LUNETTES, ENCRE, 6) + reflet('M 250 150 L 300 156', 6, 0.9) + reflet('M 314 158 L 328 160', 6, 0.9) + plat(SOURCIL, GRIS.dark, 5.5) +
-				encre(oreillette, 4.5) + plat(rond(214, 198, 11), METAL, 5),
-		});
-		C.push(trait('M 434 158 l 28 -12', 7), trait('M 440 188 l 30 0', 7));
+		teteDePigeon(C);
 	} else {
 		// sans tete : le dessin n'est pas fini, et la gomme a croque dedans (deux morsures en haut, le bout du bec en moins)
 		const CROQUEE = mordu(262, 170, 76, [[292, 104, 29], [326, 124, 29], [200, 122, 27]]);
@@ -224,28 +233,31 @@ function mamie(etat) {
 }
 
 // =========================== LA GOMME : rose, a dents et petites pattes, elle mange les dessins ===========================
-const WG = 512, SOLG = 488, MINE = '#3d4460';
+const WG = 512, SOLG = 488;
 const ECHG = (k) => ({ tr: `translate(256 ${SOLG}) scale(${k}) translate(-256 -${SOLG})` });
-// grain de la mine de crayon, pour la version « trait » (region large : le filtre sert aussi dans des reperes tournes)
-const GRAIN = `<filter id="mine" filterUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800" color-interpolation-filters="sRGB">` +
-	`<feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="1" seed="8" result="g"/>` +
-	`<feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.3 2.05" result="ga"/><feComposite in="SourceGraphic" in2="ga" operator="in"/></filter>`;
 
-// Cette methode permet d'obtenir les outils de dessin d'une version de la gomme : encre et couleurs vives (« rempli »),
-// ou mine de crayon et tons pales (« trait »). Les formes sont les memes, donc les deux images s'empilent.
-function outils(version) {
+// Cette methode permet de barbouiller la gomme des trois peintures du jeu, des pieds a la tete : bleu, jaune, puis rouge. Le bleu
+// d'abord : c'est lui qui tranche le plus sur le rose, le premier coup de pinceau se voit donc tout de suite.
+// hauts : la hauteur ou finit le bleu, puis le jaune.
+function bandes([bleu, jaune]) {
+	const vague = (y, couleur) => `<path d="M -20 ${y} C 40 ${y - 16}, 90 ${y + 18}, 150 ${y + 2} C 200 ${y - 12}, 240 ${y + 16}, 290 ${y} C 340 ${y - 16}, 390 ${y + 16}, 440 ${y} C 480 ${y - 12}, 510 ${y + 6}, 540 ${y} L 540 540 L -20 540 Z" fill="${couleur}" stroke="#fff" stroke-width="5"/>`;
+	const coups = [];
+	for (let y = 170; y < 480; y += 34) coups.push(`M 60 ${y + 22} C 190 ${y + 4}, 330 ${y + 10}, 460 ${y - 14}`);
+	return `<rect x="-20" y="-20" width="560" height="560" fill="${ROUGE}"/>` + vague(jaune, JAUNE) + vague(bleu, BLEU) +
+		`<path d="${coups.join(' ')}" fill="none" stroke="#fff" stroke-width="4" opacity=".32"/>`;
+}
+
+// Cette methode permet d'obtenir les outils de dessin d'une version de la gomme : rose (« trait ») ou barbouillee (« rempli »). Les
+// formes et l'encre sont les memes, donc les deux images s'empilent.
+function outils(version, hauts) {
 	const R = version === 'rempli';
-	const ton = (vif, pale) => (R ? vif : pale);
-	const ligne = (d, w = 7.5, extra = '') => (R
-		? `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w}"${extra}/>`
-		: `<g filter="url(#mine)"><path d="${d}" fill="none" stroke="${MINE}" stroke-width="${f(w * 0.9)}"${extra}/>` +
-			`<path d="${d}" fill="none" stroke="${MINE}" stroke-width="${f(w * 0.36)}" opacity=".6" transform="translate(1.8,-1.4)"${extra}/></g>`);
+	const ligne = (d, w = 7.5, extra = '') => `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w}"${extra}/>`;
 	const forme = (d, fill, w = 7.5) => `<path d="${d}" fill="${fill}"/>` + ligne(d, w);
-	const boyau = (d, w, couleur) => (R ? tube(d, w, couleur) : `<g filter="url(#mine)"><path d="${d}" fill="none" stroke="${MINE}" stroke-width="${w}"/></g><path d="${d}" fill="none" stroke="${couleur}" stroke-width="${f(w - 5.6)}"/>`);
-	const corps = (ds, dessus) => feutre(ds, 'rose', { W: WG, H: WG, ...(R ? {} : { fond: '#ffd9e8', couleur: '#ffabcd' }), dessus }) + ds.map((d) => ligne(d)).join('');
+	const corps = (ds, dessus) => feutre(ds, 'rose', { W: WG, H: WG, dessus: (R ? bandes(hauts) : '') + dessus }) + ds.map((d) => ligne(d)).join('');
 	const oeil = (x, y, r, px, py, pr) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>` + ligne(rond(x, y, r), 5.5) +
-		`<circle cx="${px}" cy="${py}" r="${pr}" fill="${R ? ENCRE : MINE}"/><circle cx="${f(px - pr * 0.34)}" cy="${f(py - pr * 0.38)}" r="${f(pr * 0.36)}" fill="#fff"/>`;
-	return { R, ton, ligne, forme, boyau, corps, oeil, ROSE: ton(TEINTE.rose.base, '#ffe3ef'), FONCE: ton(TEINTE.rose.dark, '#ff8fbe'), GUEULE: ton(ENCRE, '#b7aec4'), LANGUE: ton(LANGUE, '#ffd0de'), SALE: ton('#737a90', '#aab0c2') };
+		`<circle cx="${px}" cy="${py}" r="${pr}" fill="${ENCRE}"/><circle cx="${f(px - pr * 0.34)}" cy="${f(py - pr * 0.38)}" r="${f(pr * 0.36)}" fill="#fff"/>`;
+	const FONCE = TEINTE.rose.dark;
+	return { R, ligne, forme, boyau: tube, corps, oeil, PIED: R ? BLEU : FONCE, MAIN: R ? JAUNE : FONCE };
 }
 
 const PIED = 'M 0 0 C -2 -15, 15 -17, 21 -9 C 33 -9, 42 -3, 42 6 C 42 10, 38 12, 34 12 L 2 12 C -5 12, -5 2, 0 0 Z';
@@ -253,9 +265,9 @@ const PIED = 'M 0 0 C -2 -15, 15 -17, 21 -9 C 33 -9, 42 -3, 42 6 C 42 10, 38 12,
 // Cette methode permet de composer la gomme : corps « maigre » (affamee, gueule ouverte) ou « gonflee » (pleine de peinture
 // volee, pres d'eclater), dans la version « trait » ou « rempli ».
 function gomme(corps, version) {
-	const o = outils(version);
+	const o = outils(version, corps === 'maigre' ? [372, 282] : [366, 262]);
 	const C = [];
-	const pied = (x, mx, rot = 0) => ({ tr: tr(x, 476, rot, 1, mx), plein: [PIED], art: o.forme(PIED, o.FONCE, 6) });
+	const pied = (x, mx, rot = 0) => ({ tr: tr(x, 476, rot, 1, mx), plein: [PIED], art: o.forme(PIED, o.PIED, 6) });
 	const patte = (d, w = 11) => ({ trait: [{ d, w }], art: o.ligne(d, w) });
 	// une main a trois doigts ecartes autour de l'angle donne
 	const main = (x, y, angle) => {
@@ -263,9 +275,9 @@ function gomme(corps, version) {
 			const a = ((angle + da) * Math.PI) / 180;
 			return `M ${f(x + Math.cos(a) * 6)} ${f(y + Math.sin(a) * 6)} L ${f(x + Math.cos(a) * 22)} ${f(y + Math.sin(a) * 22)}`;
 		});
-		return { plein: [rond(x, y, 12)], trait: doigts.map((d) => ({ d, w: 11 })), art: doigts.map((d) => o.boyau(d, 11, o.FONCE)).join('') + o.forme(rond(x, y, 12), o.FONCE, 6) };
+		return { plein: [rond(x, y, 12)], trait: doigts.map((d) => ({ d, w: 11 })), art: doigts.map((d) => o.boyau(d, 11, o.MAIN)).join('') + o.forme(rond(x, y, 12), o.MAIN, 6) };
 	};
-	const miette = (x, y, rot) => ({ tr: tr(x, y, rot), trait: [{ d: 'M -8 0 C -3 -6, 3 6, 8 0', w: 10 }], art: o.boyau('M -8 0 C -3 -6, 3 6, 8 0', 10, o.ton('#ff9cc8', '#ffd9e8')) });
+	const miette = (x, y, rot) => ({ tr: tr(x, y, rot), trait: [{ d: 'M -8 0 C -3 -6, 3 6, 8 0', w: 10 }], art: o.boyau('M -8 0 C -3 -6, 3 6, 8 0', 10, '#ff9cc8') });
 	if (corps === 'maigre') {
 		// affamee : un bloc de gomme tout en hauteur, la taille creusee, la gueule grande ouverte, les mains en avant
 		const BLOC = 'M 204 226 L 300 196 C 312 194, 320 202, 320 214 C 310 280, 310 350, 324 420 C 326 438, 316 448, 302 448 L 210 448 C 196 448, 186 438, 188 420 C 204 350, 204 290, 192 246 C 190 236, 196 228, 204 226 Z';
@@ -273,14 +285,14 @@ function gomme(corps, version) {
 		C.push(pied(226, -1), pied(286, 1));
 		C.push(patte('M 200 322 C 174 322, 152 310, 140 292', 10), patte('M 316 322 C 342 322, 364 310, 376 292', 10));
 		C.push(main(136, 284, 236), main(380, 284, -56));
-		const sale = `<path d="M 262 180 L 340 180 L 340 262 C 316 240, 290 222, 262 208 Z" fill="${o.SALE}" opacity=".5"/>`;
+		const sale = `<path d="M 262 180 L 340 180 L 340 262 C 316 240, 290 222, 262 208 Z" fill="#737a90" opacity=".5"/>`;
 		const GUEULE = 'M 204 300 C 230 288, 282 286, 308 294 C 310 334, 296 362, 256 364 C 218 364, 204 336, 204 300 Z';
 		const LANGUE_P = 'M 238 350 C 246 334, 274 334, 282 348 C 290 376, 286 402, 268 404 C 250 404, 244 376, 238 350 Z';
 		C.push({
 			plein: [BLOC],
 			art: o.corps([BLOC], sale) + o.oeil(232, 264, 22, 226, 270, 7) + o.oeil(284, 254, 16, 280, 260, 5.5) + o.ligne('M 204 236 L 256 250', 8.5) + o.ligne('M 308 222 L 266 242', 8.5) +
-				o.forme(GUEULE, o.GUEULE, 6.5) + o.forme(dents(210, 304, 296, 22, 5), '#fff', 4) + o.forme(dents(220, 296, 362, -18, 4), '#fff', 4) +
-				o.forme(LANGUE_P, o.LANGUE, 5.5) + o.ligne('M 262 356 L 265 392', 3.5) +
+				o.forme(GUEULE, ENCRE, 6.5) + o.forme(dents(210, 304, 296, 22, 5), '#fff', 4) + o.forme(dents(220, 296, 362, -18, 4), '#fff', 4) +
+				o.forme(LANGUE_P, LANGUE, 5.5) + o.ligne('M 262 356 L 265 392', 3.5) +
 				o.ligne('M 204 402 C 214 408, 226 408, 236 404 M 308 402 C 298 408, 286 408, 276 404 M 206 422 C 216 428, 226 428, 234 424 M 306 422 C 296 428, 286 428, 278 424', 4),
 		});
 		const BAVE = goutte(300, 366, 0.75);
@@ -288,7 +300,7 @@ function gomme(corps, version) {
 		C.push(miette(150, 470, 20), miette(356, 462, -30), miette(376, 480, 10));
 		// le ventre qui gargouille
 		C.push(patte('M 346 396 C 356 402, 356 414, 346 420', 6.5), patte('M 362 386 C 378 398, 378 418, 362 430', 6.5));
-		return autocollant(WG, WG, C, { ...ECHG(1.08), defs: GRAIN });
+		return autocollant(WG, WG, C, ECHG(1.08));
 	}
 	// gonflee : un ballon. Le dessus en biseau de la gomme est toujours la, le reste a pris la forme de ce qu'elle a avale
 	const BALLON = 'M 172 186 L 306 150 C 330 146, 348 156, 356 172 C 410 200, 440 262, 436 330 C 432 410, 356 464, 256 464 C 156 464, 80 410, 76 330 C 72 262, 104 208, 152 190 C 158 188, 164 187, 172 186 Z';
@@ -303,13 +315,13 @@ function gomme(corps, version) {
 		`<path d="M 120 416 C 170 402, 210 430, 262 414 C 310 402, 350 428, 392 412 L 392 460 L 120 460 Z" fill="${BLEU}"/>` +
 		[[206, 366, 8], [294, 360, 5], [332, 398, 6], [186, 406, 4], [246, 430, 5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".85"/>`).join('') +
 		`<path d="M 156 366 C 186 342, 226 334, 262 336" fill="none" stroke="#fff" stroke-width="7" opacity=".7"/></g>`;
-	const sale = `<path d="M 290 130 L 372 130 L 372 214 C 350 190, 322 172, 290 160 Z" fill="${o.SALE}" opacity=".5"/>`;
+	const sale = `<path d="M 290 130 L 372 130 L 372 214 C 350 190, 322 172, 290 160 Z" fill="#737a90" opacity=".5"/>`;
 	const DENTS_S = 'M 188 292 C 230 306, 300 302, 338 280 L 340 306 C 300 328, 230 332, 190 318 Z';
 	const BAVURES = [['M 204 318 C 198 334, 198 346, 206 348 C 214 346, 214 334, 210 320 Z', ROUGE], ['M 318 310 C 314 328, 314 344, 323 346 C 332 344, 330 326, 326 308 Z', BLEU], ['M 262 324 C 258 336, 258 344, 264 345 C 270 344, 270 336, 268 324 Z', JAUNE]];
 	const RUSTINE = ['M -22 -7 L 22 -7 L 22 7 L -22 7 Z', 'M -7 -22 L 7 -22 L 7 22 L -7 22 Z'];
 	C.push({
 		plein: [BALLON],
-		art: o.corps([BALLON], sale + `<ellipse cx="150" cy="282" rx="24" ry="15" fill="#ff4f8b" opacity="${o.R ? 0.55 : 0.3}"/><ellipse cx="366" cy="266" rx="22" ry="14" fill="#ff4f8b" opacity="${o.R ? 0.55 : 0.3}"/>`) +
+		art: o.corps([BALLON], sale + `<ellipse cx="150" cy="282" rx="24" ry="15" fill="#ff4f8b" opacity="${o.R ? 0 : 0.55}"/><ellipse cx="366" cy="266" rx="22" ry="14" fill="#ff4f8b" opacity="${o.R ? 0 : 0.55}"/>`) +
 			peinture + o.ligne(HUBLOT, 5) + o.ligne('M 118 352 l -16 -8 M 112 382 l -18 0 M 394 348 l 16 -8 M 400 378 l 18 0', 4.5) +
 			o.oeil(214, 236, 25, 216, 230, 6.5) + o.oeil(292, 220, 19, 294, 215, 5) + o.ligne('M 184 202 C 198 190, 222 190, 238 200', 7.5) + o.ligne('M 270 186 C 284 176, 304 176, 316 186', 7.5) +
 			o.forme(DENTS_S, '#fff', 6) + o.ligne('M 214 300 L 215 324 M 240 303 L 241 328 M 266 303 L 266 328 M 292 299 L 292 324 M 316 291 L 317 315', 4) +
@@ -319,7 +331,7 @@ function gomme(corps, version) {
 	const SUEUR = [goutte(410, 150, 0.85), goutte(438, 184, 0.6)];
 	C.push({ plein: SUEUR, art: SUEUR.map((d) => o.forme(d, '#bfe6ff', 4.5)).join('') });
 	C.push(patte('M 100 190 l -24 -16', 7), patte('M 72 236 l -28 -6', 7));
-	return autocollant(WG, WG, C, { ...ECHG(0.94), defs: GRAIN });
+	return autocollant(WG, WG, C, ECHG(0.94));
 }
 
 export const PIGEON = [

@@ -177,6 +177,63 @@ local Balance = {
 		megalo = { seconds = 5, radius = 6, speed = 30, work = 0.8 },
 	},
 
+	-- GOMME (server/Gum ; premiere-heure.md, section 5). Les travaux sont en S, comme les coups
+	gum = {
+		-- Première page où elle vient, secondes avant la première, puis entre deux arrivées (à `jitter` près)
+		fromPage = 5,
+		first = 20,
+		every = 170,
+		jitter = 0.1,
+		-- Joueur qui n'a rien peint depuis `idle` secondes : elle ne vient pas, et ne mange plus. Sans personne pour choisir, elle ne serait
+		-- qu'une perte
+		idle = 20,
+		-- Quand une quête en demande une : la première arrive au bout de `hunt` secondes, quelle que soit la page ; ratée, la suivante
+		-- vient autant de secondes après son départ
+		hunt = 12,
+		-- Elle ne vient pas s'il reste ce nombre de zones ou moins à peindre au grand dessin
+		zonesLeft = 2,
+		-- Elle reste `stay` secondes et clignote les `warn` dernières ; joueur hors de la page, elle l'attend
+		stay = 40,
+		warn = 10,
+		-- Sa chute et son petit numéro d'entrée (client/GumPoses) : intouchable, on la regarde
+		fall = 1.5,
+		-- Elle vient pour un dessin commencé à moins de `sight` studs du joueur, et tombe à `landing` studs de lui, bien en vue
+		sight = 45,
+		landing = 15,
+		speed = 14,
+		-- Une bouchée de `bite` toutes les `biteEvery` secondes, jusqu'à `appetite` : trois petits dessins
+		bite = 0.15,
+		biteEvery = 0.8,
+		appetite = 3,
+		-- Travail pour la colorier : `work` à jeun, plus `workPerEaten` par S avalé
+		work = 1,
+		workPerEaten = 0.6,
+		-- Elle encaisse au plus `gulp` de son travail d'un coup, puis de quoi la finir en `lean` secondes à jeun, `full` le ventre plein. Sept
+		-- gribouillis rares l'achevaient en une ou deux secondes : on ne la voyait pas paniquer
+		gulp = 0.1,
+		lean = 1.5,
+		full = 5,
+		-- Gribouillis qui accourent, Bagarreurs en plus : davantage n'irait pas plus vite, les autres continuent la page
+		crowd = 4,
+		-- Coloriée, elle paie son travail comme tout dessin, et rend `payback` fois ce qu'elle a mangé, au prix de la peinture fraîche
+		payback = 3,
+		-- Rayon où le pinceau la touche, à jeun et le ventre plein : plus petit que son image, et elle mange à `elbow` studs du bord du
+		-- dessin. Sinon le pinceau large l'attaque sans que le joueur l'ait voulu, et il ne choisit plus son moment
+		thin = 1.2,
+		fat = 3.5,
+		elbow = 3,
+		-- Frôlée, elle bondit de surprise `startle` secondes et s'écarte. Un coup de pinceau au moins `poke` secondes plus tard, avant
+		-- `pokeMemory` secondes, engage le combat : la troupe accourt et elle détale, un bond de `dash` studs toutes les `dashEvery`
+		-- secondes, réduit de la part `weight` le ventre plein : maigre, elle est vive ; repue, elle peut à peine courir
+		startle = 0.4,
+		poke = 0.7,
+		pokeMemory = 3,
+		dash = 9,
+		weight = 0.85,
+		dashEvery = 3,
+		dashSpeed = 20,
+	},
+
 	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées ; `quest` : il ne se peint pas, il
 	-- prend sa couleur quand cette quête est rendue
 	scenery = {
@@ -222,7 +279,14 @@ local Balance = {
 
 	quests = {
 		-- Récompenses en pièces normales (multipliées comme les autres), par `id` de QuestList
-		coins = { sketRamp = 100, sketSkates = 250, pigeonBridge = 500, mamieReds = 1000, sketBoombox = 1500 },
+		coins = {
+			sketRamp = 100,
+			sketSkates = 250,
+			pigeonBridge = 500,
+			pigeonGum = 600,
+			mamieReds = 1000,
+			sketBoombox = 1500,
+		},
 		-- Boulettes offertes, par `id` de QuestList : la rareté promise, ou "any"
 		boulettes = { sketPages = "feutre", mamieBus = "any", mamieDoubles = "any" },
 		-- Entre deux quêtes rendues d'affilée : le temps de voir la récompense, puis la demande suivante

@@ -23,6 +23,8 @@ local SHAKE_SECONDS, SHAKE_EVERY = 0.9, 3.6
 local CALL_SECONDS = 3.5
 -- Un jet de bombe ; le lancer, élan compris, et l'instant où la bombe quitte sa main
 local SPRAY_SECONDS, THROW_SECONDS, THROW_AT = 0.45, 1.1, 0.3
+-- Son salut à qui passe : durée, et temps au moins entre deux
+local GREET_SECONDS, GREET_EVERY = 1.1, 6
 
 local CharacterView = {}
 CharacterView.__index = CharacterView
@@ -48,6 +50,7 @@ function CharacterView.new(spec)
 		talked = nil,
 		isNear = false,
 		nearAt = 0,
+		greetAt = -10,
 		-- Quêtes déjà rendues à ce personnage
 		done = 0,
 		place = home,
@@ -140,6 +143,35 @@ function CharacterView:rattle(): number
 	return 0.075 * math.sin(self.clock * 46) * math.sin(t * math.pi)
 end
 
+-- Cette méthode permet de lui donner une allure avant même qu'on lui rende sa quête (QuestList, `early`). `silent` : il l'avait déjà
+-- quand le joueur a chargé.
+function CharacterView:wear(pose: string, silent: boolean)
+	if self.pose == pose then
+		return
+	end
+	self.pose = pose
+	if silent then
+		self.shownPose = pose
+	else
+		self.morphAt, self.joyUntil = self.clock, self.clock + 2.2
+	end
+end
+
+-- Cette méthode permet de situer sa tête : là où elle se pose quand elle lui revient, et d'où part un mot.
+function CharacterView:crown(): Vector3
+	return self.part.CFrame * Vector3.new(0, self.part.Size.Y * 0.24, 0)
+end
+
+-- Cette méthode permet de le faire saluer celui qui arrive devant lui, une fois au complet : un grand coup de menton.
+function CharacterView:greet()
+	if self.shownPose ~= self.spec.greets or self.clock < self.greetAt + GREET_EVERY or self.clock < self.joyUntil then
+		return
+	end
+	self.greetAt = self.clock
+	Audio.play("rise", 0.7)
+	Effects.label(self:crown() + Vector3.new(0, 2, 0), self.spec.greeting, Color3.new(1, 1, 1))
+end
+
 -- Cette méthode permet de décrire le volume autour duquel placer sa bulle.
 function CharacterView:body()
 	local spec = self.spec
@@ -169,6 +201,9 @@ function CharacterView:stepNear(quest, from: Vector3?)
 	self.isNear = gap < (if wasNear then TALK_FAR else TALK_NEAR)
 	if self.isNear and not wasNear then
 		self.nearAt = self.clock
+		if not quest then
+			self:greet()
+		end
 	end
 	-- Il demande aussi quand sa quête commence alors que le joueur est déjà devant lui, un voisin l'ayant rendue
 	if quest and self.isNear and self.talked ~= quest and (not wasNear or self.spec.speaksUp) then
@@ -245,6 +280,10 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 		-- Il hoche la tête en rythme : sûr de lui, même incomplet
 		lean = math.sin(clock * beat) * (if hop > 0 then 0.12 else spec.sway)
 		ground += spec.pedestal
+		local hail = math.clamp((clock - self.greetAt) / GREET_SECONDS, 0, 1)
+		-- Il se redresse, puis pique du bec vers le visiteur
+		lean += 0.16 * math.sin(hail * math.pi) * (if from and from.X < self.x then -1 else 1)
+		squash += 0.16 * math.sin(hail * math.pi * 3) * (1 - hail)
 		lean += self:rattle()
 		local jump, tilt, crouch = self:gesture()
 		if jump then

@@ -141,6 +141,50 @@ return function(T, Loader)
 		return math.abs(area) / 2 / (4 * aspect)
 	end
 
+	T.describe("Gomme : quand elle se laisse voir au travers", function()
+		local Framing = world():require("src/shared/Framing")
+		local Balance = Loader.new():require("src/shared/Balance")
+
+		T.it("au combat, à portée de pinceau, seulement si elle est entre la caméra et le joueur", function()
+			local player = Vector3.new(6, 3, -12)
+			local reach, seen, hidden = Balance.stroke.offset, 0, 0
+			for turn = 0, 330, 30 do
+				local frame = camera(player, turn)
+				local view = Framing.view(frame, FOV, ASPECTS[1], player)
+				local ahead = Vector3.new(view.right.Z, 0, -view.right.X)
+				for _, tall in { 7, 10, 13.5 } do
+					-- Tout autour de lui ; 0 : derrière lui pour la caméra, 180 : entre les deux
+					for around = 0, 345, 15 do
+						local angle = math.rad(around)
+						local out = ahead * math.cos(angle) + view.right * math.sin(angle)
+						local foot = Vector3.new(player.X, 0.4, player.Z) + out * reach
+						local isHiding = Framing.hides(view, foot, tall * 0.4, tall)
+						if math.cos(angle) > -0.1 then
+							seen += 1
+							T.expect(
+								not isHiding,
+								`caméra {turn}, gomme à {around}, {tall} studs : voilée pour rien`
+							)
+						elseif around >= 150 and around <= 210 then
+							hidden += 1
+							T.expect(isHiding, `caméra {turn}, gomme à {around}, {tall} studs : elle cache le joueur`)
+						end
+					end
+				end
+			end
+			T.expect(seen > 400 and hidden > 100)
+		end)
+
+		T.it("plus loin devant lui, elle ne le cache que sur la même ligne", function()
+			local player = Vector3.new(0, 3, 0)
+			local view = Framing.view(camera(player, 0), FOV, ASPECTS[1], player)
+			T.expect(Framing.hides(view, Vector3.new(0, 0.4, 12), 5.4, 13.5))
+			T.expect(not Framing.hides(view, Vector3.new(12, 0.4, 12), 5.4, 13.5), "à côté")
+			T.expect(not Framing.hides(view, Vector3.new(0, 0.4, -20), 5.4, 13.5), "au fond")
+			T.expect(not Framing.hides(Framing.view(camera(player, 0), FOV, 1, nil), player, 5, 13), "sans joueur")
+		end)
+	end)
+
 	local loader, scene = world()
 	local Coverage = loader:require("src/shared/Coverage")
 	local Drawings = loader:require("src/shared/Drawings")

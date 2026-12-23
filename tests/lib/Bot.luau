@@ -22,7 +22,8 @@ local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
 -- l'ordre : une fois les quêtes rendues, un au plus entre deux achats, quand il allait rentrer et que son encre paie le suivant),
 -- `loud` (peint du côté du mur d'enceintes tant qu'il y a de quoi), `given` (décors déjà coloriés, sans
 -- rien payer : mesure ce que rend chacun), `gear` ({ brush, notch, pot, page, team } : équipement et équipe fixes, page toujours aussi dure, sans achat
--- ni quête, trajets compris : compare des gains), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
+-- ni quête, trajets compris : compare des gains), `gum` (face à la gomme : "wait", par défaut, la laisse s'engraisser puis l'attaque ; "now" :
+-- tout de suite ; "late" : à ses 4 dernières secondes ; "ignore" ; "none" : elle ne vient jamais), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
@@ -44,6 +45,10 @@ function Bot.play(loader, minutes: number, options)
 		return seed / 2147483648
 	end
 
+	if options.gum == "none" then
+		-- Même la quête 5 l'attend en vain
+		Balance.gum.fromPage, Balance.gum.first, Balance.gum.hunt = math.huge, math.huge, math.huge
+	end
 	if options.noColors then
 		Balance.scribble.colorPenalty = 0
 	end
@@ -165,14 +170,31 @@ function Bot.play(loader, minutes: number, options)
 		return false, dx / length, dz / length
 	end
 
-	-- Cette méthode permet de choisir le dessin suivant : le plus proche que personne n'a commencé, sinon le plus proche ;
+	-- Cette méthode permet de savoir si le joueur s'en prend maintenant à la gomme, selon son caractère (`options.gum`).
+	local function rival()
+		local gum, plan = player.page.items[Page.GUM], options.gum or "wait"
+		if not gum or not Page.isAlive(gum) or plan == "ignore" then
+			return nil
+		end
+		local left = gum.leavesAt - sim.now
+		local isTime = plan == "now"
+			or left <= (if plan == "late" then 4 else 14)
+			or plan == "wait" and gum.belly >= 0.9
+		return if isTime then gum else nil
+	end
+
+	-- Cette méthode permet de choisir le dessin suivant : la gomme si c'est le moment, sinon le plus proche que personne n'a commencé, sinon le plus proche ;
 	-- une fois sur trois, une zone du grand dessin.
 	local function choose()
+		local gum = rival()
+		if gum then
+			return gum
+		end
 		choices += 1
 		local wantsBig = choices % 3 == 0
 		local best, bestScore = nil, math.huge
 		for _, item in player.page.items do
-			if Page.isAlive(item) then
+			if Page.isAlive(item) and item.index ~= Page.GUM then
 				local score = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2)
 				if Page.isFresh(item, sim.now) then
 					score += 40
@@ -238,6 +260,11 @@ function Bot.play(loader, minutes: number, options)
 				local lost = options.lost or 0
 				waitUntil = sim.now + (sim.now - startedAt) * lost / (1 - lost)
 			end
+			local gum = rival()
+			if gum and target ~= gum and mode == "paint" then
+				-- C'est le moment : il lâche ce qu'il faisait
+				target, startedAt, waitUntil, leaveAt = gum, sim.now, sim.now, math.huge
+			end
 			local leaving = errand()
 			if leaving then
 				mode, target = leaving, nil
@@ -246,6 +273,10 @@ function Bot.play(loader, minutes: number, options)
 				startedAt = sim.now
 				target = choose()
 				leaveAt = if target then target.painted + (target.work - target.painted) * share else 0
+				if target and target.index == Page.GUM then
+					-- Un combat se mène jusqu'au bout
+					leaveAt = math.huge
+				end
 			end
 			local dirX, dirZ = 0, heading
 			if target then

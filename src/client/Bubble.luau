@@ -112,7 +112,7 @@ local function kept(quest, from: Vector3?, boxes, others)
 	end
 	-- Ce que cette quête fera gagner : la méga rampe de Sket
 	for id, cost in Balance.scenery do
-		local prize = cost.quest == quest.id and rectOf(SceneryView.box(id))
+		local prize = cost.quest and cost.quest == quest.id and rectOf(SceneryView.box(id))
 		if prize then
 			prize.weight = 2
 			table.insert(list, prize)

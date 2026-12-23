@@ -121,7 +121,7 @@ return function(T, Loader)
 		)
 
 		T.it(
-			"elles se suivent, une à la fois, et donnent 100 pièces, 250 pièces, une boulette, puis 500 pièces",
+			"elles se suivent, une à la fois, et donnent 100 pièces, 250 pièces, une boulette, puis 500 et 600 pièces",
 			function()
 				local sim, player = setup()
 				local quests = player.quests
@@ -178,6 +178,20 @@ return function(T, Loader)
 				earned()
 				visit(sim, player)
 				T.expectEqual(earned(), 500)
+				T.expectEqual(quests.quest.id, "pigeonGum")
+				turnPage(sim, player)
+				earned()
+				visit(sim, player)
+				T.expectEqual(earned(), 0, "il lui faut sa tête")
+				sim:emit({ type = "pop", playerId = 1, kind = "gum" })
+				T.expect(quests.isReady)
+				visit(sim, player)
+				T.expectEqual(earned(), 600)
+				T.expect(quests.done.pigeonGum)
+				T.expectEqual(#player.stats.quests, 5)
+				turnPage(sim, player)
+				visit(sim, player)
+				T.expectEqual(#player.stats.quests, 5, "rien de plus à rendre")
 				T.expectEqual(quests.quest.id, "mamieBus", "la suite : Mamie.spec")
 			end
 		)
@@ -420,10 +434,11 @@ return function(T, Loader)
 					sketSkates = 6,
 					sketPages = 8,
 					pigeonBridge = 13,
+					pigeonGum = 15,
 					mamieBus = 19,
 					mamieReds = 25,
-					mamieDoubles = 31,
-					sketBoombox = 38,
+					mamieDoubles = 29,
+					sketBoombox = 36,
 				}
 				for seed, quests in games do
 					T.expectEqual(#quests, #QuestList, `graine {seed}`)

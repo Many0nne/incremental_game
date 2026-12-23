@@ -3,9 +3,7 @@
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
-Les images présentes dans `ids.json` sont dans le jeu. La gomme n'est pas
-envoyée sur Roblox : sa taille en studs, sa lisibilité sur téléphone
-et son poids mémoire sont **non mesurés en jeu**.
+Les images présentes dans `ids.json` sont dans le jeu.
 
 ## Fabriquer les images
 
@@ -39,8 +37,8 @@ fin** de la liste `modules` de `build.mjs`, sinon les identifiants internes des 
   les autres dessins de page et les grands dessins (une frange de mine sur le bord) ; 5 202 à 9 978 px pour les quatre
   premiers décors (`rampe`, `bus`, `pont`, `distributeur`), dont l'ombre grise du papier dépasse en bas à droite du rempli
   (issue #39) ; **0 px** pour les lieux des lots 4 et 5, dont le rempli porte la même ombre que le trait.
-- **Gomme** : `_trait` et `_rempli` ont exactement la même silhouette d'autocollant (0 px d'écart d'opacité) et les mêmes
-  formes au même endroit : seuls la mine et les tons changent. Un rempli à moitié dévoilé reste donc un dessin juste.
+- **Gomme** : `_trait` et `_rempli` ont exactement la même silhouette d'autocollant (0 px d'écart d'opacité), les mêmes
+  formes et la même encre : seules les couleurs changent. Un rempli à moitié dévoilé reste donc un dessin juste.
 - **Grands dessins** (`dragon`, `roirat`, `gorille`) : le trait et les 10 zones sont tous en 1024 × 512, au même cadrage.
   Empiler les zones peintes par-dessus le trait, dans n'importe quel ordre. Les 10 zones empilées donnent le rempli, qui
   ne sert que de référence.
@@ -118,6 +116,9 @@ images ont la même tête et la même échelle. Ce qui lui manque encore est en 
 
 ## Pigeon et Mamie Bombe, personnages de quête (`png/personnages/`, 512 × 640)
 
+`pigeon_tete_seule` (512 × 512, `src/envol.mjs`) : sa tête sans corps, qui vole de la gomme éclatée jusqu'à lui. Même dessin que sur ses
+épaules (`teteDePigeon`).
+
 Même méthode que Sket : sol au bas de l'image, personnage centré, même tête et même échelle d'un état à l'autre, ce qui
 manque en papier gris cerné de pointillés. Pigeon, plus grand que Sket, mesure 9,6 × 12 studs en jeu ; taille de Mamie
 **non mesurée en jeu** : plus petite (**4,8 × 6 studs**).
@@ -139,15 +140,16 @@ vierge), tenue à pleine main.
 ## Gomme (`png/gommes/`, 512 × 512)
 
 Gomme rose à dents et petites pattes, en autocollant, sol au bas de l'image, centrée. Deux corps, chacun en deux
-versions qui s'empilent exactement. Taille conseillée de l'image : 3,4 studs, comme un gribouillis (**non mesurée en
-jeu**) ; c'est le jeu qui la fait grossir.
+versions qui s'empilent exactement. Contrairement aux autres dessins, son `_trait` est déjà à l'encre et en couleur : elle doit se
+voir de loin dès sa chute. En jeu, le dessin (pas l'image) mesure 8 studs de haut à
+jeun et 13,5 le ventre plein (`GumPoses.height`) ; le corps change à un quart de ventre.
 
 | Nom | Ce qu'on voit |
 |---|---|
-| `gomme_maigre_trait` | bloc de gomme tout en hauteur au dessus en biseau, taille creusée, gueule ouverte, langue pendante, mains en avant ; rose clair, mine de crayon sombre |
-| `gomme_maigre_rempli` | la même, coloriée : rose vif, encre noire |
+| `gomme_maigre_trait` | bloc de gomme tout en hauteur au dessus en biseau, taille creusée, gueule ouverte, langue pendante, mains en avant ; rose vif, encre noire |
+| `gomme_maigre_rempli` | la même, barbouillée des trois peintures du jeu : bleu aux pieds, jaune, puis rouge |
 | `gomme_gonflee_trait` | la même devenue ballon, dents serrées qui fuient, un pansement en croix ; son ventre tendu laisse voir la peinture volée (rouge, jaune, bleu), **en couleur dès le trait** |
-| `gomme_gonflee_rempli` | la même, coloriée, prête à éclater |
+| `gomme_gonflee_rempli` | la même, barbouillée de bleu, jaune et rouge, prête à éclater |
 
 Dans le manifeste : `famille` `gomme`, `pose` (`maigre`, `gonflee`), `version` (`trait`, `rempli`). Les deux ont la
 même hauteur dans l'image (boîtes de 349 et 348 px) : la maigre est un bloc étroit, la gonflée un ballon qui remplit la largeur.

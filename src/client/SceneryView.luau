@@ -366,8 +366,9 @@ local function finish(item, silent: boolean)
 	Audio.play("rise")
 	Effects.burst(at, ModelKit.PAINTS, 34, 13)
 	Effects.label(
-		-- La méga rampe est si haute que son cri passerait derrière les jauges : devant sa façade
-		at + (if item.cost.quest then Vector3.new(0, -4, 9) else Vector3.new(0, 7, 0)),
+		-- La méga rampe est si haute que son cri passerait derrière les jauges : devant sa façade, écarté de la tour de la petite rampe,
+		-- qui le coupait vu de chez Sket
+		at + (if item.cost.quest then Vector3.new(7, -4, 14) else Vector3.new(0, 7, 0)),
 		if item.spot.kind == "bridge"
 			then "BRIDGE OPEN!"
 			elseif item.spot.kind == "bus" then "POUR INK HERE!"
