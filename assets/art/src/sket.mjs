@@ -9,13 +9,13 @@ const OS = TEINTE.os.base, MINE = '#565d7a', PAPIER = '#eaeef6';
 const os = (ds, o = {}) => colorie(ds, 'os', { H, ...o });
 
 // Cette methode permet de dessiner une partie manquante : papier blanc, contour en pointilles de crayon (deux passes).
-function esquisse(d, w = 6) {
+export function esquisse(d, w = 6) {
 	return `<path d="${d}" fill="${PAPIER}" stroke="${MINE}" stroke-width="${w}" stroke-dasharray="11 10"/>` +
 		`<path d="${d}" fill="none" stroke="${MINE}" stroke-width="${f(w * 0.45)}" stroke-dasharray="11 10" stroke-dashoffset="3" opacity=".55" transform="translate(1.8,-1.4)"/>`;
 }
 
 // Cette methode permet de dessiner un os manquant le long d'un trace : un tube de papier dont seuls les bords sont pointilles.
-function osEsquisse(d, w = 21) {
+export function osEsquisse(d, w = 21) {
 	return `<path d="${d}" fill="none" stroke="${MINE}" stroke-width="${w}" stroke-dasharray="11 10" stroke-linecap="butt"/>` +
 		`<path d="${d}" fill="none" stroke="${PAPIER}" stroke-width="${w - 11}" stroke-linecap="butt"/>`;
 }

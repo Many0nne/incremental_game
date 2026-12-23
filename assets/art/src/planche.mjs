@@ -102,6 +102,77 @@ export function planche(manifeste) {
 		}
 		section('Boulettes (512 px), bords de rareté (640 px, calculés sur la silhouette, à poser derrière l\'image) et distributeur', 940, s, '#dfe9f5');
 	}
+// 3 ter. personnages des lots 4 et 5 (Pigeon, Mamie Bombe, la gomme) : meles aux anciens, puis a 64 px, puis en ombres
+	if (a('personnages/pigeon_tete')) {
+		let s = '';
+		const court = (cle) => cle.replace(/^.*\//, '');
+		const rang1 = [['personnages/sket_debout', 320], ['personnages/pigeon_sans_tete', 320], ['personnages/pigeon_tete', 320], ['gribouillis/blot_repos', 256], ['personnages/mamie_un_bras', 320], ['personnages/mamie_deux_bras', 320], ['gribouillis/grumpf_repos', 256], ['boulettes/boulette_froissee', 256]].filter(([cle]) => a(cle));
+		rang1.forEach(([cle, h], i) => {
+			s += img(cle, `position:absolute;left:${24 + i * 268}px;top:${334 - h}px;width:256px;height:${h}px`) + etiquette(24 + i * 268, 342, `${court(cle)}${a(cle).quand ? `<br><span style="font-weight:400">${a(cle).quand}</span>` : ''}`, 256);
+		});
+		s += `<div style="position:absolute;left:24px;top:334px;width:2130px;border-top:3px solid #e23a63"></div>`;
+		// la gomme : trait, rempli, puis les deux empiles (rempli devoile de bas en haut, comme le jeu la coloriera)
+		let x = 24;
+		const pose = (cle, extra = '') => img(cle, `position:absolute;left:${x}px;top:420px;width:256px;height:256px${extra}`);
+		for (const corps of ['maigre', 'gonflee']) {
+			for (const v of ['trait', 'rempli']) { s += pose(`gommes/gomme_${corps}_${v}`) + etiquette(x, 684, `gomme_${corps}_${v}`, 256); x += 268; }
+			s += pose(`gommes/gomme_${corps}_trait`) + pose(`gommes/gomme_${corps}_rempli`, ';clip-path:inset(45% 0 0 0)') + etiquette(x, 684, 'empilées, rempli dévoilé à 55 %', 256);
+			x += 268;
+		}
+		for (const cle of ['gribouillis/krok_repos', 'gribouillis/buvard_repos']) { s += pose(cle) + etiquette(x, 684, court(cle), 256); x += 268; }
+		s += `<div style="position:absolute;left:24px;top:676px;width:2130px;border-top:3px solid #e23a63"></div>`;
+		const nouveaux = [...noms('personnages').filter((k) => !k.includes('sket_')), ...noms('gommes')];
+		const tous = [...nouveaux, ...sket, 'boulettes/boulette_froissee', ...persos.map((p) => `gribouillis/${p}_repos`)].filter(a);
+		const pas = Math.floor(2130 / tous.length);
+		tous.forEach((cle, i) => {
+			const x0 = 30 + i * pas;
+			for (const [y, filtre] of [[750, ''], [836, ';filter:brightness(0)']]) s += img(cle, `position:absolute;left:${x0 + (pas - 64) / 2}px;top:${y}px;width:64px;height:64px;object-fit:contain${filtre}`);
+			s += etiquette(x0, 906, court(cle).replace(/_/g, ' '), pas).replace('class="et"', 'class="et petit"');
+		});
+		s += etiquette(24, 952, 'chaque image réduite à 64 px, puis en ombre noire : les ' + nouveaux.length + ' nouvelles d\'abord, puis Sket, une boulette et les 14 gribouillis', 2130);
+		section('Lots 4 et 5 · Pigeon le videur, Mamie Bombe, la gomme (trait et rempli empilables) · mêlés aux anciens, puis à 64 px, puis en ombres', 986, s, '#dfe9f5');
+	}
+// 3 quater. lieux des lots 4 et 5 : vanne, silo et fresque, quatre grands decors, huit petits ; puis tout a 128 px
+	if (a('decor/vanne_trait')) {
+		let s = '';
+		const pose = (cle, x, y, w, extra = '') => img(cle, `position:absolute;left:${x}px;top:${y}px;width:${w}px${extra}`);
+		// rangee 1 : la vanne, le silo, le silo avec la fresque posee dessus (trait puis rempli), la fresque seule
+		s += pose('decor/vanne_trait', 20, 60, 440) + pose('decor/vanne_rempli', 470, 60, 440);
+		s += etiquette(20, 380, 'vanne_trait et vanne_rempli (1024 × 720) · 12 cases vides et le volant dans « reperes »', 890);
+		[['decor/silo_trait'], ['decor/silo_rempli'], ['decor/silo_rempli', 'decor/fresque_trait'], ['decor/silo_rempli', 'decor/fresque_rempli']].forEach((pile, i) => {
+			pile.forEach((cle) => { s += pose(cle, 930 + i * 306, 14, 300); });
+		});
+		s += etiquette(930, 320, 'silo_trait', 300) + etiquette(1236, 320, 'silo_rempli', 300) + etiquette(1542, 320, 'silo_rempli + fresque_trait', 300) + etiquette(1848, 320, 'silo_rempli + fresque_rempli<br><span style="font-weight:400">même cadrage : on les empile telles quelles</span>', 300);
+		// rangee 2 : les quatre grands decors, trait et rempli, et les trois anciens pour comparer
+		let x = 20;
+		for (const n of ['panier', 'camion', 'enceintes']) {
+			const px = a(`decor/${n}_rempli`).px, w = Math.round((250 * px[0]) / 1024);
+			s += pose(`decor/${n}_trait`, x + 250 - w, 440, w) + pose(`decor/${n}_rempli`, x + 256, 440, w) + etiquette(x, 604, `${n} · trait et rempli · ${px[0]} × ${px[1]}<br><span style="font-weight:400">${a(`decor/${n}_rempli`).idee || ''}</span>`, 506);
+			x += 524;
+		}
+		s += pose('decor/chateau_trait', x, 420, 150) + pose('decor/chateau_rempli', x + 156, 420, 150) + etiquette(x - 6, 654, `chateau · 672 × 1024<br><span style="font-weight:400">${a('decor/chateau_rempli').idee || ''}</span>`, 318);
+		x += 330;
+		['rampe', 'bus', 'pont'].forEach((n, i) => { s += pose(`decor/${n}_rempli`, x, 424 + i * 86, 130); });
+		s += etiquette(x - 10, 690, 'les trois anciens', 150);
+		// rangee 3 : les huit petits decors, a la meme echelle entre eux (64 px par stud, ici a 60 %)
+		x = 30;
+		for (const cle of noms('ambiance')) {
+			const [w, h] = a(cle).px;
+			s += pose(cle, x, 1050 - h * 0.6, w * 0.6) + etiquette(x - 20, 1056, cle.replace(/^.*\//, ''), w * 0.6 + 40);
+			x += w * 0.6 + 44;
+		}
+		s += `<div style="position:absolute;left:20px;top:1050px;width:${x - 40}px;border-top:3px solid #e23a63"></div>`;
+		// a 128 px : ce que le joueur voit de loin
+		const loin = ['vanne', 'silo', 'panier', 'camion', 'enceintes', 'chateau'].map((n) => `decor/${n}_rempli`);
+		let xl = 30;
+		loin.forEach((cle) => {
+			const boite = `position:absolute;left:${xl}px;top:1100px;width:128px;height:128px;object-fit:contain;object-position:bottom`;
+			s += img(cle, boite) + (cle.includes('silo') ? img('decor/fresque_rempli', boite) : '');
+			xl += 136;
+		});
+		s += etiquette(30, 1234, 'les six lieux réduits à 128 px, ce que le joueur voit de loin (le silo avec sa fresque)', 136 * 6);
+		section('Lots 4 et 5 · les lieux : vanne, silo et fresque, quatre grands décors, huit petits décors d\'ambiance', 1266, s, '#dfe6ee');
+	}
 // 4. dessins de page
 	{
 		const fam = [...new Set(noms('page').filter((k) => /_(trait|rempli)$/.test(k)).map((k) => k.replace('page/', '').replace(/_(trait|rempli)$/, '')))];
