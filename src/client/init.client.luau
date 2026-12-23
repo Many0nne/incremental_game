@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
+local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Objective = require(Shared:WaitForChild("Objective"))
@@ -326,11 +327,14 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		onBookmark = standing
 	end
+	local camera = workspace.CurrentCamera
+	local screen = camera.ViewportSize
+	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
 	DrawingView.step(dt)
-	PencilView.step(dt)
-	PuffView.step(dt)
+	PencilView.step(dt, view)
+	PuffView.step(dt, view)
 	PageView.step(dt)
-	SceneryView.step(dt)
+	SceneryView.step(dt, root and root.Position)
 	TroopView.step(dt)
 	GearView.step(dt)
 	ShopView.step(dt)

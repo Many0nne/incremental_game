@@ -17,6 +17,8 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 local SceneryView = {}
 
 local GROW_SECONDS, SPILL_SECONDS = 0.7, 1.6
+-- Une étiquette s'affiche à cette distance du joueur (studs) : du bord de la page, on lit les silhouettes d'en face
+local TAG_NEAR = 46
 -- Largeur du papier (studs), images, couleur et rayon de la tache qui déborde
 local STYLES = {
 	ramp = {
@@ -51,21 +53,63 @@ local folder = Instance.new("Folder")
 folder.Name = "Scenery"
 folder.Parent = workspace
 
--- Cette méthode permet de créer l'étiquette d'une silhouette : son nom et ce qu'il lui manque.
-local function buildTag(anchor: BasePart, height: number)
+-- Cette méthode permet de dessiner le signe d'une étiquette, à gauche de son nombre : une goutte d'encre, ou une page
+-- pour ce qui se gagne en tournant des pages.
+local function buildSign(card: Frame, isPage: boolean)
+	local sign = Instance.new("Frame")
+	sign.AnchorPoint = Vector2.new(0.5, 0.5)
+	sign.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	sign.BackgroundColor3 = if isPage then ModelKit.PAGE else ModelKit.PAINTS[2]
+	local corner = Instance.new("UICorner")
+	local edge = Instance.new("UIStroke")
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Thickness = 2.5
+	edge.Color = ModelKit.INK
+	edge.Parent = sign
+	if isPage then
+		sign.Position = UDim2.fromScale(0, 0.5)
+		sign.Size = UDim2.fromScale(0.46, 0.6)
+		corner.CornerRadius = UDim.new(0.12, 0)
+		for line = 1, 3 do
+			local rule = Instance.new("Frame")
+			rule.BorderSizePixel = 0
+			rule.BackgroundColor3 = ModelKit.PAINTS[2]
+			rule.Position = UDim2.fromScale(0.18, line * 0.25 - 0.04)
+			rule.Size = UDim2.fromScale(0.64, 0.08)
+			rule.Parent = sign
+		end
+	else
+		-- Un carré debout sur un coin, arrondi partout sauf en haut : une goutte
+		sign.Position = UDim2.fromScale(0, 0.55)
+		sign.Size = UDim2.fromScale(0.42, 0.42)
+		sign.Rotation = 45
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.TopLeftRadius = UDim.new(0, 0)
+	end
+	corner.Parent = sign
+	sign.Parent = card
+	return sign
+end
+
+-- Cette méthode permet de créer l'étiquette d'une silhouette : une goutte (ou une page) et ce qu'il en manque. Sa taille
+-- est en pixels : elle se lit aussi bien de loin, sur un grand écran comme sur un téléphone.
+local function buildTag(anchor: BasePart, isPage: boolean)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(11, 3.6)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, height / 2 + 2.6, 0)
+	-- En avant du papier, au milieu de la silhouette : plus haut, l'interface du haut de l'écran la cacherait
+	gui.StudsOffset = Vector3.new(0, 0, 3)
 	gui.LightInfluence = 0
-	gui.MaxDistance = 170
 	gui.Adornee = anchor
 	gui.ResetOnSpawn = false
+	gui.Enabled = false
 	local card = Instance.new("Frame")
-	card.Size = UDim2.fromScale(1, 1)
+	-- Marge pour le trait, que le cadre couperait
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.new(1, -8, 1, -8)
 	card.BackgroundColor3 = ModelKit.PAPER
 	card.Parent = gui
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.3, 0)
+	corner.CornerRadius = UDim.new(0.35, 0)
 	corner.Parent = card
 	local edge = Instance.new("UIStroke")
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -73,15 +117,31 @@ local function buildTag(anchor: BasePart, height: number)
 	edge.Color = ModelKit.INK
 	edge.Parent = card
 	local text = Instance.new("TextLabel")
-	text.Position = UDim2.fromScale(0.06, 0.14)
-	text.Size = UDim2.fromScale(0.88, 0.72)
 	text.BackgroundTransparency = 1
 	text.Font = Enum.Font.FredokaOne
-	text.TextScaled = true
+	text.TextXAlignment = Enum.TextXAlignment.Left
 	text.TextColor3 = ModelKit.INK
 	text.Parent = card
 	gui.Parent = player:WaitForChild("PlayerGui")
-	return { gui = gui, text = text, card = card }
+	return { gui = gui, text = text, card = card, sign = buildSign(card, isPage) }
+end
+
+-- Cette méthode permet d'écrire une étiquette et de l'ajuster à son texte et à l'écran, seulement lorsqu'ils changent.
+local function writeTag(tag, message: string, screenHeight: number)
+	if tag.message == message and tag.screenHeight == screenHeight then
+		return
+	end
+	tag.message, tag.screenHeight = message, screenHeight
+	local height = math.clamp(math.round(screenHeight * 0.06), 34, 64)
+	local letter = height * 0.62
+	-- FredokaOne : un caractère fait environ six dixièmes de sa hauteur
+	local width = letter * 0.6 * #message
+	tag.gui.Size = UDim2.fromOffset(height * 1.25 + width, height)
+	tag.sign.Position = UDim2.new(0, height * 0.42, tag.sign.Position.Y.Scale, 0)
+	tag.text.Position = UDim2.fromOffset(height * 0.78, 0)
+	tag.text.Size = UDim2.new(1, -height * 0.78, 1, 0)
+	tag.text.TextSize = letter
+	tag.text.Text = message
 end
 
 -- Cette méthode permet de dresser une silhouette de papier à sa place lorsque le client démarre.
@@ -102,16 +162,17 @@ local function newItem(index: number)
 	gradient.Rotation = -90
 	fill.Visible = false
 	part.Parent = folder
+	local cost = Balance.scenery[spot.id]
 	return {
 		index = index,
 		spot = spot,
 		style = style,
-		cost = Balance.scenery[spot.id],
+		cost = cost,
 		base = base,
 		sheet = part,
 		fill = fill,
 		gradient = gradient,
-		tag = buildTag(part, height),
+		tag = buildTag(part, cost.pages ~= nil),
 		level = 0,
 		shown = 0,
 		age = -1,
@@ -245,24 +306,25 @@ local function place(item, scale: number)
 	end
 end
 
--- Cette méthode permet d'écrire ce qui manque à une silhouette lorsque l'encre ou les pages changent.
+-- Cette méthode permet de connaître ce qui manque à une silhouette, et si le joueur l'a, lorsque l'encre ou les pages
+-- changent.
 local function describe(item, pages: number): (string, boolean)
 	local cost = item.cost
 	if cost.pages then
 		local left = cost.pages - pages
-		if left > 0 then
-			return `{cost.name}: turn {left} more page{if left > 1 then "s" else ""}`, false
-		end
-		return `{cost.name}: paint it!`, true
+		return if left > 0 then tostring(left) else "PAINT!", left <= 0
 	end
 	local left = math.ceil(cost.ink * (1 - item.level))
-	return `{cost.name}: {left} ink`, (player:GetAttribute("Ink") or 0) >= left
+	return tostring(left), (player:GetAttribute("Ink") or 0) >= left
 end
 
 -- Cette méthode permet d'animer le décor à chaque image : peinture qui monte, volume qui surgit, couleur qui déborde.
-function SceneryView.step(dt: number)
-	local camera = workspace.CurrentCamera.CFrame.Position
+-- `from` : position du joueur. Une étiquette ne se montre que si elle sert : silhouette proche, ou premier élément que
+-- le joueur peut s'offrir.
+function SceneryView.step(dt: number, from: Vector3?)
 	local pages = player:GetAttribute("PagesTurned") or 0
+	local screenHeight = workspace.CurrentCamera.ViewportSize.Y
+	local target = SceneryView.affordable(player:GetAttribute("Ink") or 0, pages)
 	for _, item in items do
 		if not item.kit then
 			if item.shown ~= item.level or item.dirty then
@@ -278,9 +340,10 @@ function SceneryView.step(dt: number)
 				finish(item, false)
 			else
 				local text, ready = describe(item, pages)
-				item.tag.text.Text = text
+				writeTag(item.tag, text, screenHeight)
 				item.tag.card.BackgroundColor3 = if ready then ModelKit.GOLD else ModelKit.PAPER
-				item.tag.gui.Enabled = (camera - item.sheet.Position).Magnitude > 14
+				local near = from ~= nil and (from - item.sheet.Position).Magnitude < TAG_NEAR
+				item.tag.gui.Enabled = near or item.index == target
 			end
 		elseif item.age >= 0 then
 			item.age += dt

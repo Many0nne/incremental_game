@@ -1,0 +1,262 @@
+-- Les vrais modules d'affichage, posés dans un monde simulé : on projette leurs pièces à l'écran du joueur.
+return function(T, Loader)
+	local roblox = require("@lune/roblox")
+
+	local ASPECTS = { 16 / 9, 2.16 }
+	local FOV, DISTANCE, PITCH = 70, 27, 0.68
+
+	-- `CFrame.lookAt` de Lune tourne le dos à sa cible, à l'inverse de Roblox : refait ici
+	local CFrame = setmetatable({
+		lookAt = function(at: Vector3, target: Vector3)
+			local back = (at - target).Unit
+			local right = Vector3.yAxis:Cross(back).Unit
+			return roblox.CFrame.fromMatrix(at, right, back:Cross(right), back)
+		end,
+	}, { __index = roblox.CFrame })
+
+	-- Cette méthode permet de charger un module client avec les globales Roblox dont il a besoin.
+	local function world()
+		local globals = {
+			CFrame = CFrame,
+			workspace = roblox.Instance.new("Folder"),
+			Random = {
+				new = function()
+					return {
+						NextNumber = function(_, from: number, to: number)
+							return ((from or 0) + (to or 1)) / 2
+						end,
+					}
+				end,
+			},
+			script = {
+				Parent = {
+					WaitForChild = function(_, name: string)
+						return "src/client/" .. name
+					end,
+				},
+			},
+		}
+		for _, name in { "UDim2", "UDim", "Vector2", "NumberSequence", "NumberSequenceKeypoint" } do
+			globals[name] = roblox[name]
+		end
+		return Loader.new(nil, globals), globals.workspace
+	end
+
+	-- Cette méthode permet de placer la caméra par défaut derrière le joueur, tournée de `turn` degrés.
+	local function camera(player: Vector3, turn: number): CFrame
+		local yaw = math.rad(turn)
+		local look = Vector3.new(-math.sin(yaw), -PITCH, -math.cos(yaw)).Unit
+		local head = player + Vector3.new(0, 1.5, 0)
+		return CFrame.lookAt(head - look * DISTANCE, head)
+	end
+
+	-- Cette méthode permet de projeter un point à l'écran, en unités de demi-hauteur ; nil derrière la caméra.
+	local function project(frame: CFrame, point: Vector3): (number?, number?)
+		local seen = frame:PointToObjectSpace(point)
+		if seen.Z > -0.2 then
+			return nil, nil
+		end
+		local scale = 1 / (-seen.Z * math.tan(math.rad(FOV) / 2))
+		return seen.X * scale, seen.Y * scale
+	end
+
+	-- Cette méthode permet de couper un polygone par un bord de l'écran lorsqu'il en dépasse.
+	local function clip(points, axis: number, limit: number, sign: number)
+		local out = {}
+		for index, a in points do
+			local b = points[index % #points + 1]
+			local da, db = limit - a[axis] * sign, limit - b[axis] * sign
+			if da >= 0 then
+				table.insert(out, a)
+			end
+			if da * db < 0 then
+				local t = da / (da - db)
+				table.insert(out, { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t })
+			end
+		end
+		return out
+	end
+
+	-- Cette méthode permet de mesurer la part d'écran que couvre une face, limitée à l'écran.
+	local function shareOf(frame: CFrame, aspect: number, part): number
+		local points = {}
+		for _, corner in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
+			local at = part.CFrame * Vector3.new(corner[1] * part.Size.X / 2, corner[2] * part.Size.Y / 2, 0)
+			local x, y = project(frame, at)
+			if not x then
+				return 0
+			end
+			table.insert(points, { x, y })
+		end
+		for _, edge in { { 1, aspect }, { 2, 1 } } do
+			for _, sign in { 1, -1 } do
+				points = clip(points, edge[1], edge[2], sign)
+			end
+		end
+		local area = 0
+		for index, a in points do
+			local b = points[index % #points + 1]
+			area += a[1] * b[2] - b[1] * a[2]
+		end
+		return math.abs(area) / 2 / (4 * aspect)
+	end
+
+	local loader, scene = world()
+	local Coverage = loader:require("src/shared/Coverage")
+	local Drawings = loader:require("src/shared/Drawings")
+	local Framing = loader:require("src/shared/Framing")
+	local PuffView = loader:require("src/client/PuffView")
+
+	-- Cette méthode permet de lever un dessin et de relever, image par image, sa part d'écran et s'il cache le joueur.
+	local function play(name: string, options, player: Vector3, turn: number, aspect: number)
+		local frame = camera(player, turn)
+		local view = Framing.view(frame, FOV, aspect, player)
+		local solid = Coverage.solid(name)
+		PuffView.rise(name, options)
+		local worst, hidden = 0, 0
+		local age = 0
+		while age < options.hold + 0.1 do
+			PuffView.step(0.05, view)
+			age += 0.05
+			local front = scene.Puffs:FindFirstChild("Layer")
+			if front and age >= 0.15 then
+				worst = math.max(worst, shareOf(frame, aspect, front) * solid)
+				-- Le joueur est-il derrière une des couches ?
+				for index, layer in scene.Puffs:GetChildren() do
+					-- Première, sixième et onzième couches : la face, le milieu et le dos
+					if layer.Name == "Layer" and index % 5 == 1 then
+						local eye = layer.CFrame:PointToObjectSpace(frame.Position)
+						for _, up in { -2, 0, 2 } do
+							local to = layer.CFrame:PointToObjectSpace(player + Vector3.new(0, up, 0))
+							local t = eye.Z / (eye.Z - to.Z)
+							local hit = eye:Lerp(to, t)
+							if
+								t > 0
+								and t < 1
+								and math.abs(hit.X) < layer.Size.X / 2
+								and math.abs(hit.Y) < layer.Size.Y / 2
+							then
+								hidden += 1
+							end
+						end
+					end
+				end
+			end
+		end
+		return worst, hidden
+	end
+
+	-- Cette méthode permet de lister les dessins levés du jeu, avec les mêmes options que init.client.
+	local function puffs()
+		local list = {}
+		for _, kind in Drawings.KINDS do
+			local size = Drawings.CLASS_SIZE[kind.class] * 0.85
+			if kind.effect then
+				table.insert(
+					list,
+					{ name = kind.fill, width = size * 0.85, height = size * 0.85, hold = 5, flyTo = 17 }
+				)
+			else
+				table.insert(list, { name = kind.fill, width = size, height = size, hold = 0.95 })
+			end
+		end
+		local big = Drawings.BIG_SIZE
+		table.insert(
+			list,
+			{ name = Drawings.BIG_FILL, width = big.x * 0.8, height = big.z * 0.8, hold = 1.55, noLegs = true }
+		)
+		return list
+	end
+
+	T.describe("Dessins levés", function()
+		T.it("moins de 15 % de l'écran et jamais devant le joueur, où qu'ils soient autour de lui", function()
+			local player = Vector3.new(0, 3.4, 0)
+			local top = { share = 0 }
+			for _, puff in puffs() do
+				for _, aspect in ASPECTS do
+					for _, turn in { 0, 40 } do
+						for x = -24, 24, 8 do
+							for z = -24, 24, 8 do
+								local options = table.clone(puff)
+								options.at = Vector3.new(x + 0.5, 0.4, z)
+								local share, hidden = play(puff.name, options, player, turn, aspect)
+								if share > top.share then
+									top = { share = share, name = puff.name, x = x, z = z, aspect = aspect }
+								end
+								T.expect(hidden == 0, `{puff.name} en {x}, {z} cache le joueur`)
+							end
+						end
+					end
+				end
+			end
+			print(
+				string.format(
+					"  dessin levé le plus gros à l'écran : %.1f %% (%s en %d, %d)",
+					top.share * 100,
+					top.name,
+					top.x,
+					top.z
+				)
+			)
+			T.expect(top.share < 0.15, `{top.name} en {top.x}, {top.z} : {top.share}`)
+		end)
+
+		T.it("garde sa taille quand il est loin de la caméra", function()
+			local player = Vector3.new(0, 3.4, 0)
+			local view = Framing.view(camera(player, 0), FOV, 16 / 9, player)
+			T.expectEqual(Framing.fit(view, Vector3.new(0, 0.4, -20), 17 * 17 * 0.4, 17), 1)
+		end)
+	end)
+
+	T.describe("Grand crayon", function()
+		-- Cette méthode permet de mesurer la distance entre le corps du crayon et la ligne caméra-joueur.
+		local function gapOf(from: Vector3, to: Vector3, eye: Vector3, player: Vector3): number
+			local best = math.huge
+			for step = 0, 40 do
+				local point = from:Lerp(to, step / 40)
+				local line = player - eye
+				local along = math.clamp((point - eye):Dot(line) / line:Dot(line), 0, 1)
+				best = math.min(best, (point - eye - line * along).Magnitude)
+			end
+			return best
+		end
+
+		T.it("ne coupe jamais la ligne caméra-joueur sans s'effacer", function()
+			local player = Vector3.new(0, 3.4, 0)
+			local crossings = { before = 0, after = 0, faded = 0, total = 0 }
+			for _, turn in { 0, 40, 180 } do
+				local frame = camera(player, turn)
+				local view = Framing.view(frame, FOV, 16 / 9, player)
+				for x = -30, 30, 2 do
+					for z = -30, 30, 2 do
+						local tip = Vector3.new(x + 0.3, 0.4, z)
+						-- Avant l'issue #20 : toujours penché vers le nord-est
+						local old = Vector3.new(0.504, 0.788, -0.353) * 17
+						local body = Framing.lean(view, tip)
+						local now = body * 17
+						crossings.total += 1
+						if gapOf(tip, tip + old, frame.Position, player) < 2 then
+							crossings.before += 1
+						end
+						local fade = Framing.blocks(view, tip, tip + now)
+						if gapOf(tip, tip + now, frame.Position, player) < 2 then
+							crossings.after += 1
+							crossings.faded += if fade > 0.9 then 1 else 0
+						end
+					end
+				end
+			end
+			print(
+				string.format(
+					"  crayon à moins de 2 studs de la ligne : %d avant, %d après (dont %d effacés) sur %d places",
+					crossings.before,
+					crossings.after,
+					crossings.faded,
+					crossings.total
+				)
+			)
+			T.expectEqual(crossings.faded, crossings.after)
+			T.expect(crossings.after < crossings.before / 2, "se penche encore sur la ligne")
+		end)
+	end)
+end
