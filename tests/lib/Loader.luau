@@ -7,7 +7,7 @@ local roblox = require("@lune/roblox")
 local ROOTS = {
 	ReplicatedFirst = "src/first",
 	ReplicatedStorage = { Shared = "src/shared" },
-	ServerScriptService = { Server = "src/server" },
+	ServerScriptService = { Server = "src/server", Vendor = "vendor" },
 	StarterPlayer = { StarterPlayerScripts = { Client = "src/client" } },
 }
 

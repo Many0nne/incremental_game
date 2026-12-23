@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Coverage = require(Shared:WaitForChild("Coverage"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
@@ -23,7 +24,7 @@ local active = {}
 local big
 
 -- Trois taches se partagent un dessin : chacune apparaît à son tour, puis toutes grandissent jusqu'à le couvrir
-local BLOT_STARTS = { 0, 0.22, 0.5 }
+local BLOTS = 3
 
 -- Cette méthode permet de connaître la couleur de l'encre d'un dessin lorsque ses gouttes partent dans les bocaux.
 function DrawingView.color(index: number): Color3
@@ -52,7 +53,7 @@ local function newSheet(index: number)
 		blots = {},
 	}
 	sheet.pen = Paper.gradient(sheet.line, "wipe")
-	for at in BLOT_STARTS do
+	for at = 1, BLOTS do
 		local fill = Paper.image(canvas, "", 3 + at)
 		sheet.blots[at] = { fill = fill, gradient = Paper.gradient(fill, "blot") }
 	end
@@ -74,54 +75,65 @@ local function newBig()
 		glow.Position = UDim2.fromScale(0.5 + spot.x / size.x, 0.5 + spot.z / size.z)
 		glow.Size = UDim2.fromOffset(spot.radius * 2.9 * 12, spot.radius * 2.9 * 12)
 		local fill = Paper.image(canvas, spot.image, 3)
-		local gradient = Paper.gradient(fill, "blot")
-		gradient.Offset = Vector2.new(spot.x / size.x, spot.z / size.z)
-		sheet.zones[zone] = { fill = fill, gradient = gradient, glow = glow }
+		sheet.zones[zone] = { fill = fill, gradient = Paper.gradient(fill, "blot"), glow = glow }
 	end
 	part.Parent = DrawingView.folder
 	return sheet
 end
 
--- Cette méthode permet d'étaler la peinture d'un dessin jusqu'à `level` (0 à 1) lorsqu'elle avance.
-local function spread(drawing, level: number)
-	for at, blot in drawing.sheet.blots do
-		local start = BLOT_STARTS[at]
-		local own = (level - start) / (1 - start)
-		blot.fill.Visible = level > 0 and own > 0
-		if own > 0 then
-			-- Une tache naît déjà large (un coup de pinceau se voit), et à 1 elle couvre le carré entier ;
-			-- avant, il reste toujours du trait nu à voir : le dessin ne doit pas paraître fini trop tôt
-			blot.gradient.Scale = if level >= 1 then 2.4 else 0.32 + own * 0.72
+-- Cette méthode permet de donner sa taille à une tache lorsque la part `share` (0 à 1) du dessin doit être en couleur.
+local function grow(drawing, blot, at: number, share: number)
+	local scale = if share > 0 then Coverage.scale(drawing.plan, at, share) else 0
+	blot.fill.Visible = scale > 0
+	-- Fini, plus rien ne découpe l'image
+	blot.gradient.Enabled = share < 1
+	if scale > 0 then
+		blot.gradient.Scale = scale
+	end
+end
+
+-- Cette méthode permet d'étaler la peinture d'un dessin, petit ou zone du grand, jusqu'à la part `share` de sa surface.
+local function spread(drawing, share: number)
+	if drawing.zone then
+		grow(drawing, big.zones[drawing.zone], 1, share)
+	else
+		for at, blot in drawing.sheet.blots do
+			grow(drawing, blot, at, share)
 		end
 	end
 end
 
--- Cette méthode permet d'étaler la peinture d'une zone du grand dessin lorsqu'elle avance.
-local function spreadZone(drawing, level: number)
-	local zone = big.zones[drawing.zone]
-	local spot = Drawings.ZONES[drawing.zone]
-	zone.fill.Visible = level > 0
-	zone.gradient.Enabled = level < 1
-	if level > 0 and level < 1 then
-		zone.gradient.Scale = (0.3 + level * 0.75) * spot.spread * 2 / Drawings.BIG_SIZE.x
-	end
-end
-
--- Cette méthode permet de tirer la place des taches lorsqu'un dessin est touché pour la première fois ; la première part
--- du côté où se tient le joueur.
+-- Cette méthode permet de placer les taches lorsqu'un dessin est touché pour la première fois : elles partent du côté où
+-- se tient le joueur, et ce qui reste au crayon est à l'opposé, bien en vue derrière lui.
 local function aimBlots(drawing, from: Vector3?)
 	local side = if from
 		then CFrame.Angles(0, -math.rad(drawing.angle), 0) * (from - DrawingView.position(drawing.index))
-		else Vector3.zero
-	local length = math.max(side.Magnitude, 1)
-	for at, blot in drawing.sheet.blots do
-		if at == 1 then
-			blot.gradient.Offset = Vector2.new(side.X, side.Z) / length * 0.26
-		else
-			local angle = random:NextNumber(0, math.pi * 2)
-			blot.gradient.Offset = Vector2.new(math.cos(angle), math.sin(angle)) * 0.3
-		end
+		else Vector3.zAxis
+	local angle = math.atan2(side.Z, side.X)
+	local name, blots, aimed
+	if drawing.zone then
+		local spot, size = Drawings.ZONES[drawing.zone], Drawings.BIG_SIZE
+		name = spot.image
+		blots = { big.zones[drawing.zone] }
+		aimed = {
+			Coverage.aimZone(
+				{ x = spot.x / size.x, y = spot.z / size.z },
+				spot.width / size.x,
+				spot.depth / size.z,
+				angle
+			),
+		}
+	else
+		name = Drawings.KINDS[drawing.kind].fill
+		blots = drawing.sheet.blots
+		aimed = Coverage.aim(angle, function()
+			return random:NextNumber()
+		end)
 	end
+	for at, blot in blots do
+		blot.gradient.Offset = Vector2.new(aimed[at].x, aimed[at].y)
+	end
+	drawing.plan = Coverage.plan(name, aimed)
 end
 
 -- Cette méthode permet de poser un petit dessin à sa place, avec ses images, lorsqu'il va être tracé.
@@ -161,22 +173,25 @@ function DrawingView.apply(list, from: Vector3?)
 		if drawing.zone then
 			if drawing.level < oldLevel then
 				drawing.shown = 0
+				drawing.plan = nil
 			end
 			big.line.Visible = true
 		elseif drawing.state == "draw" or (previous == nil and drawing.state ~= "gone") then
 			dress(drawing)
 			drawing.shown = 0
+			drawing.plan = nil
 			drawing.drawnAt = clock
 			if drawing.state ~= "draw" then
 				drawing.seconds = 0.01
 			end
 			spread(drawing, 0)
 			drawing.sheet.line.Visible = true
-		elseif drawing.state == "alive" and oldLevel == 0 and drawing.level > 0 then
-			aimBlots(drawing, from)
 		elseif drawing.state == "rest" and previous ~= "rest" then
 			drawing.poppedAt = clock
 			drawing.sheet.stain.BackgroundColor3 = DrawingView.color(index)
+		end
+		if drawing.level > 0 and not drawing.plan then
+			aimBlots(drawing, from)
 		end
 		if oldKind == drawing.kind and drawing.level > oldLevel then
 			drawing.bumpAt = clock
@@ -188,12 +203,12 @@ end
 -- Cette méthode permet d'animer une zone du grand dessin ; renvoie vrai tant qu'elle bouge.
 local function stepZone(drawing, dt: number): boolean
 	local zone = big.zones[drawing.zone]
-	local goal = if drawing.state == "done" then 1 else drawing.level
+	local goal = Coverage.visible(drawing.level)
 	drawing.shown += (goal - drawing.shown) * math.min(dt * 9, 1)
 	if math.abs(goal - drawing.shown) < 0.004 then
 		drawing.shown = goal
 	end
-	spreadZone(drawing, drawing.shown)
+	spread(drawing, drawing.shown)
 	zone.glow.Visible = drawing.fresh
 	if drawing.fresh then
 		zone.glow.BackgroundTransparency = 0.25 + 0.25 * math.sin(clock * 8 + drawing.index)
@@ -205,7 +220,7 @@ end
 local function stepDrawing(drawing, dt: number): boolean
 	local sheet = drawing.sheet
 	local busy = false
-	local goal = if drawing.state == "alive" then drawing.level else drawing.shown
+	local goal = if drawing.state == "alive" then Coverage.visible(drawing.level) else drawing.shown
 	if drawing.state == "draw" or drawing.state == "alive" then
 		local drawn = math.clamp((clock - drawing.drawnAt) / math.max(drawing.seconds, 0.01), 0, 1)
 		sheet.pen.Enabled = drawn < 1

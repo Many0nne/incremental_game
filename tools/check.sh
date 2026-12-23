@@ -25,7 +25,8 @@ else
 fi
 
 echo "== luau-lsp"
-luau-lsp analyze --sourcemap=sourcemap.json --definitions="$DEFS" --base-luaurc=.luaurc src || status=1
+# vendor/ : code tiers non modifié, chargé pour ses types mais pas jugé
+luau-lsp analyze --sourcemap=sourcemap.json --definitions="$DEFS" --base-luaurc=.luaurc --ignore="vendor/**" src || status=1
 
 echo "== docs"
 # Un numéro de ligne se périme à chaque PR : les docs citent la fonction ou le bloc, pas fichier.luau:ligne

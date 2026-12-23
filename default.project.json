@@ -17,6 +17,9 @@
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
+      },
+      "Vendor": {
+        "$path": "vendor"
       }
     },
 
