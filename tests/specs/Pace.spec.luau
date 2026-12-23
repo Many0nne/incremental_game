@@ -1,11 +1,18 @@
 local Bot = require("../lib/Bot")
 
--- Garde-fou du rythme : si un réglage de Balance casse l'accroche des premières minutes, ou laisse le joueur sans rien à
--- peindre, ce test le dit.
+-- Garde-fou du rythme : si un réglage de Balance casse l'accroche des premières minutes, sort des cibles du vrai jeu
+-- (docs/design/equilibrage.md) ou laisse le joueur sans rien à peindre, ce test le dit. Le joueur simulé ne rate aucun
+-- coup : il va plus vite qu'un humain, les durées visées sont donc des plafonds.
 return function(T, Loader)
 	T.describe("Rythme (joueur simulé, 4 s d'hésitation par étape)", function()
-		local log = Bot.play(Loader.new(), 15, { seed = 2, hesitation = 4 })
+		local loader = Loader.new()
+		local Balance = loader:require("src/shared/Balance")
+		local log = Bot.play(loader, 40, { seed = 2, hesitation = 4 })
 		local stats = log.stats
+
+		T.it("le vrai jeu : aucun multiplicateur de test", function()
+			T.expectEqual(Balance.testCoinMultiplier, 1)
+		end)
 
 		T.it("premier retour à l'atelier avant 1 min, mais pas immédiat", function()
 			T.expect(stats.firstReturnAt < 60, `{stats.firstReturnAt} s`)
@@ -16,28 +23,37 @@ return function(T, Loader)
 			T.expect(stats.firstBuyAt < 120, `{stats.firstBuyAt} s`)
 		end)
 
-		T.it("jamais plus de 3 min entre deux achats avant le rouleau, obtenu en moins de 15 min", function()
-			local last, roller = 0, nil
+		T.it("jamais plus de 5 min entre deux achats avant le rouleau", function()
+			local last = 0
 			for _, purchase in log.purchases do
-				T.expect(purchase.at - last < 180, `{purchase.at - last} s avant {purchase.name}`)
+				T.expect(purchase.at - last < 300, `{purchase.at - last} s avant {purchase.name}`)
 				last = purchase.at
 				if purchase.name == "Paint Roller" then
-					roller = purchase.at
 					break
 				end
 			end
-			T.expect(roller ~= nil and roller < 900, `rouleau : {roller}`)
+		end)
+
+		T.it("pinceau large avant 16 min, rouleau avant 40 min", function()
+			local at = {}
+			for _, purchase in log.purchases do
+				at[purchase.name] = at[purchase.name] or purchase.at
+			end
+			local wide, roller = at["Wide Brush"], at["Paint Roller"]
+			T.expect(wide ~= nil and wide < 16 * 60, `pinceau large : {wide}`)
+			T.expect(roller ~= nil and roller < 40 * 60, `rouleau : {roller}`)
 		end)
 
 		T.it("la troupe pèse, le pinceau aussi", function()
 			T.expect(log.troopShare > 0.3 and log.troopShare < 0.85, `{log.troopShare}`)
 		end)
 
-		T.it("première page tournée avant 4 min, puis jamais plus de 3 min par page", function()
+		-- Un joueur moyen est environ une fois et demie plus lent : 200 s ici, 5 min pour lui (docs/design/premiere-heure.md)
+		T.it("première page tournée avant 4 min, puis jamais plus de 200 s par page", function()
 			T.expect(stats.pageTurns[1] ~= nil and stats.pageTurns[1] < 240, `{stats.pageTurns[1]} s`)
 			for index = 2, #stats.pageTurns do
 				local wait = stats.pageTurns[index] - stats.pageTurns[index - 1]
-				T.expect(wait < 180, `page {index} : {wait} s`)
+				T.expect(wait < 200, `page {index} : {wait} s`)
 			end
 		end)
 

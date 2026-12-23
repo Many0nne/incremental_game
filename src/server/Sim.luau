@@ -110,7 +110,7 @@ function Sim:trigger(player, item)
 end
 
 -- Cette méthode permet de tourner la page lorsque la dernière zone du grand dessin est finie : l'encre des dessins en
--- cours est rendue, et la page paie sa récompense en pièces.
+-- cours est rendue, et la page paie sa récompense en pièces, à la mesure de ses petits dessins.
 function Sim:turnPage(player)
 	for _, scribble in player.scribbles do
 		Troop.release(scribble)
@@ -119,7 +119,9 @@ function Sim:turnPage(player)
 	player.stats.ink.brush += refund
 	table.clear(player.rains)
 	player.pagesTurned += 1
-	local coins = Balance.page.turnCoins * Balance.testCoinMultiplier * player.pagesTurned
+	-- `workOf` vaut encore pour la page finie : son numéro ne change qu'à l'arrivée de la suivante
+	local ink = Balance.page.turnCoins * player.page:workOf("small") * Balance.page.inkPerWork
+	local coins = ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 	player.wallet.Coins += coins
 	table.insert(player.stats.pageTurns, self.now)
 	self:emit({ type = "turn", playerId = player.id, pages = player.pagesTurned, coins = coins })
@@ -238,7 +240,9 @@ function Sim:stepRains(player)
 			local near = player.page:near(rain.x, rain.z, settings.radius)
 			if #near > 0 then
 				local pick = near[math.floor(self.random() * #near) + 1]
-				self:paint(player, pick.index, settings.work, "rain")
+				-- En couches entières : l'encre et les pièces ne comptent pas de fractions
+				local work = math.max(1, math.round(settings.work * player.page:workOf("small")))
+				self:paint(player, pick.index, work, "rain")
 			end
 			-- Une goutte peut finir le grand dessin : la page tourne et emporte ses pluies
 			rain = player.rains[at]

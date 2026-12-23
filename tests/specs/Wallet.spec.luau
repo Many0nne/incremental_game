@@ -59,6 +59,15 @@ return function(T, Loader)
 	end)
 
 	T.describe("Upgrades", function()
+		T.it("chaque palier de pots se vend, jusqu'au dernier", function()
+			local wallet = Wallet.new()
+			wallet.Coins = 1e9
+			while Wallet.buy(wallet, "pot") do
+			end
+			T.expectEqual(wallet.PotTier, 8)
+			T.expectEqual(Wallet.capacity(wallet), 30000)
+		end)
+
 		T.it("annonce le prochain achat le moins cher, puis rien quand tout est acheté", function()
 			local tiers = { pot = 1, brush = 1, notch = 0, scribble = 1 }
 			local kind, item = Upgrades.cheapest(function(name)
