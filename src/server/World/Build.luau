@@ -374,9 +374,18 @@ function Build.tower(stage, row)
 		-- Une seule devanture sur toute la façade
 		CardModel.print(stack(Build.FLOOR, 0, width, "Shopfront"), Enum.NormalId.Back, row.front)
 	else
-		for column, image in row.shop do
-			local x = (column - (row.columns + 1) / 2) * Build.COLUMN
-			CardModel.print(stack(Build.FLOOR, x, Build.COLUMN, "Shopfront"), Enum.NormalId.Back, image)
+		-- Deux colonnes pareilles font une seule pièce et une seule image, répétée
+		local column = 1
+		while column <= row.columns do
+			local last = column
+			while row.shop[last + 1] == row.shop[column] do
+				last += 1
+			end
+			local count = last - column + 1
+			local x = ((column + last) / 2 - (row.columns + 1) / 2) * Build.COLUMN
+			local part = stack(Build.FLOOR, x, Build.COLUMN * count, "Shopfront")
+			Build.pattern(part, Enum.NormalId.Back, row.shop[column], Build.COLUMN, Build.FLOOR)
+			column = last + 1
 		end
 	end
 	top += Build.FLOOR

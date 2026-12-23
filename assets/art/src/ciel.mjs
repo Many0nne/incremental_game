@@ -4,7 +4,9 @@ import { deflateSync } from 'node:zlib';
 import { rng } from './style.mjs';
 
 const COTE = 512;
-const JOUR = { zenith: [142, 205, 243], horizon: [232, 245, 252], sol: [214, 232, 240] };
+// Bien plus vives que la vue d'ambiance (#a9d8f5) : Roblox ecrase les teintes claires (mesure dans Studio : 202 donne 199, 232 donne 214, 249 donne 221),
+// un bleu pale y devient gris. A 20 degres de hauteur, ces couleurs devraient donner environ 155, 201, 223
+const JOUR = { zenith: [110, 180, 255], horizon: [196, 228, 255], sol: [186, 218, 244] };
 
 // Cette methode permet de calculer la somme de controle d'un bloc PNG.
 const TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -35,7 +37,7 @@ function face(teintes, quoi, etoiles, graine) {
 	const base = png((i, j) => {
 		const u = (i + 0.5) / COTE * 2 - 1, v = 1 - (j + 0.5) / COTE * 2;
 		const haut = quoi === 'cote' ? Math.atan(v / Math.hypot(1, u)) : (quoi === 'haut' ? 1 : -1) * Math.atan(1 / Math.max(Math.hypot(u, v), 1e-6));
-		const t = Math.min(1, Math.abs(haut) / (Math.PI / 2)) ** 0.75;
+		const t = Math.min(1, Math.abs(haut) / (Math.PI / 2)) ** 0.5;
 		const but = haut >= 0 ? teintes.zenith : teintes.sol;
 		// Un grain d'un demi-ton : sans lui, un degrade aussi doux fait des marches
 		const grain = ((i * 7 + j * 13) % 5) / 5 - 0.4;

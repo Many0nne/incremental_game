@@ -652,6 +652,8 @@ local ARRIVAL_TURN = 14
 local ARRIVAL_ZOOM, ARRIVAL_TILT = 32, -0.2
 -- Elle vise tant de studs au-dessus de lui : il est dans le tiers bas, le monde au-dessus. Dès qu'il marche, elle revient sur lui en `ARRIVAL_EASE` s
 local ARRIVAL_LIFT, ARRIVAL_EASE = 7, 1.4
+-- Temps pendant lequel son angle est tenu, à l'arrivée comme après une chute
+local ARRIVAL_HOLD = 1.5
 
 -- Cette méthode permet de cadrer le monde de haut lorsque le personnage apparaît devant son atelier : le parc à gauche, et au fond tout ce qui
 -- l'attend. Le joueur garde ensuite la main sur la caméra.
@@ -665,15 +667,14 @@ local function frameCamera(character: Model)
 	humanoid.CameraOffset = Vector3.new(0, ARRIVAL_LIFT, 0)
 	local ahead = CFrame.Angles(0, -math.rad(ARRIVAL_TURN), 0) * root.CFrame.LookVector
 	local wanted = Vector3.new(ahead.X, ARRIVAL_TILT, ahead.Z).Unit
-	-- La caméra de Roblox peut démarrer après nous, et reprendre son angle à elle : on insiste jusqu'à ce que le nôtre tienne
+	-- La caméra de Roblox peut démarrer après nous, ou reprendre son angle un peu après une réapparition : on tient le nôtre un instant, sauf si le
+	-- joueur part déjà
 	local held = 0
-	for _ = 1, 90 do
-		held = if camera.CFrame.LookVector:Dot(wanted) > 0.999 then held + 1 else 0
-		if held >= 12 or not root.Parent then
-			break
+	while held < ARRIVAL_HOLD and root.Parent and humanoid.MoveDirection.Magnitude < 0.1 do
+		if camera.CFrame.LookVector:Dot(wanted) < 0.999 then
+			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + wanted)
 		end
-		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + wanted)
-		RunService.RenderStepped:Wait()
+		held += RunService.RenderStepped:Wait()
 	end
 	player.CameraMinZoomDistance = 8
 	while root.Parent and humanoid.MoveDirection.Magnitude < 0.1 do

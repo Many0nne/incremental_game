@@ -60,6 +60,7 @@ local CROSSINGS = {
 }
 
 -- Un seul regard à la fois dans le cadre : le balcon (étage c), le garage (rez-de-chaussée b) et le chat du toit (a) ont des yeux, d'où leur rareté.
+-- Un seul motif d'étage par immeuble, sauf derrière les ateliers : chaque motif de plus est un appel de rendu de plus, vu de l'arrivée.
 -- Rangées d'immeubles : `x`, `z` le milieu de la rangée, façade tournée vers `turn`. Chaque immeuble : { couleur, rez-de-chaussée (une lettre par
 -- colonne), étages « lettre + nombre », toit, sa colonne }. Vers le nord-est, rien de haut : la vue va de la place à la fête et au volcan
 local ROWS = {
@@ -96,9 +97,9 @@ local ROWS = {
 		list = {
 			{ "orange", "dc", "a3", "a", 1 },
 			{ "blue", "c", "b4", nil, 1 },
-			{ "pink", "ad", "d3a1", "b", 2 },
+			{ "pink", "ad", "d4", "b", 2 },
 			{ "yellow", "d", "a2", "b", 1 },
-			{ "purple", "ad", "b2d1", nil, 1 },
+			{ "purple", "ad", "b3", nil, 1 },
 			{ "green", "c", "b3", "b", 1 },
 			{ "orange", "da", "d3", "b", 2 },
 			{ "blue", "d", "a3", nil, 1 },
@@ -135,7 +136,7 @@ local ROWS = {
 		z = 86,
 		turn = 180,
 		list = {
-			{ "pink", "dc", "b1a1", "b", 1 },
+			{ "pink", "dc", "b2", "b", 1 },
 			{ "purple", "c", "d1", "b", 1 },
 			{ "orange", "d", "a2", nil, 1 },
 		},

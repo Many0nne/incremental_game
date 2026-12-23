@@ -23,6 +23,8 @@ local PANEL = { x = 181, y = 562, cell = 95, columns = 7 }
 local PLATE = { x = 273, y = 389, width = 478, height = 82 }
 -- La cuve : largeur, et place devant la façade (à gauche quand on la regarde)
 local VAT, VAT_WIDTH, VAT_X, VAT_AHEAD = "atelier/cuve", 6.5, -10.2, 2.4
+-- Les cases à débloquer sont dessinées au crayon pâle : un peu de gris, pour qu'on les compte du parc
+local LOCKED = Color3.fromRGB(196, 200, 214)
 -- Un gribouillis déborde un peu de sa case
 local STICKER = 1.12
 -- Libre, tout est gris : la façade, le toit, les murs
@@ -257,6 +259,7 @@ local function dress(shop, owner: Player?)
 		if owner then
 			local back = if id then "prise" elseif index <= slots then "vide" else "verrou"
 			Paper.setImage(cell.back, "atelier/case_" .. back)
+			cell.back.ImageColor3 = if back == "verrou" then LOCKED else Color3.new(1, 1, 1)
 		end
 		if cell.id ~= id then
 			-- Un nouveau venu se colle d'un coup sec ; au chargement, ils sont tous déjà là
