@@ -27,6 +27,10 @@ folder.Parent = workspace
 -- Marge autour d'un grand dessin qui bouge, en pixels de son image : une toile coupe ce qui en sort (poing, ventouse)
 local MARGIN = 96
 
+-- Un grand dessin vient jouer son moment à côté du joueur et un peu devant, réduit d'autant : au loin ou au milieu, les jauges
+-- du haut de l'écran le cacheraient
+local BESIDE, AHEAD, SMALLER = 15, 5, 0.85
+
 -- Couleur de la tranche : multiplie celle de l'image
 local EDGE = Color3.fromRGB(112, 100, 140)
 
@@ -126,7 +130,7 @@ end
 
 -- Cette méthode permet de faire se lever un dessin fini. Options : `at` (sol), `width`, `height`, `hold` (secondes debout),
 -- `flyTo` (altitude où il reste flotter pendant `hold`), `noLegs` (sans jambes), `onBurst` (appelée quand il éclate) ; pour un
--- grand dessin, `big` (son nom) et `onCue` (appelée à chaque temps fort de son moment).
+-- grand dessin, `big` (son nom) et `onCue` (appelée à chaque temps fort de son moment, avec son centre et son pied).
 function PuffView.rise(name: string, options)
 	local limbs = if options.flyTo or options.noLegs then {} else addLimbs(options.width, options.height)
 	for _, limb in limbs do
@@ -143,7 +147,8 @@ function PuffView.rise(name: string, options)
 		limbs = limbs,
 		options = options,
 		age = 0,
-		depth = math.min(options.width, options.height) * 0.2,
+		-- Plus mince pour un grand dessin : ses petits détails détachés (notes, vapeur) deviendraient des blocs noirs
+		depth = math.min(options.width, options.height) * (if moves then 0.09 else 0.2),
 		-- Surface vraiment dessinée : c'est elle qui cache l'écran, pas le carré de l'image
 		area = options.width * options.height * Coverage.solid(name),
 	})
@@ -169,8 +174,22 @@ local function pose(puff, view)
 	end
 	-- À sa taille sur la page, il prend en se levant celle que permet la caméra
 	local settled = math.min(puff.age / 0.15, 1)
-	local foot = options.at + Vector3.new(0, lift, 0)
+	local ground = options.at
+	if puff.moves then
+		local leap = math.clamp((puff.age - 0.06) / (BigMoves.START - 0.06), 0, 1)
+		-- Il atterrit près du joueur, puis n'en bouge plus, même si celui-ci s'en va
+		if leap < 1 then
+			puff.stage = Framing.stage(view, ground, BESIDE, AHEAD)
+		end
+		ground = ground:Lerp(puff.stage, leap * leap * (3 - 2 * leap))
+		lift += math.sin(leap * math.pi) * 5
+	end
+	puff.ground = ground
+	local foot = ground + Vector3.new(0, lift, 0)
 	local fit = 1 + (Framing.fit(view, foot, puff.area, options.height) - 1) * settled
+	if puff.moves then
+		fit *= 1 + (SMALLER - 1) * settled
+	end
 	local height, width = options.height * fit, options.width * fit
 	-- Sa danse le fait pencher : la marge en tient compte
 	local aside, side = Framing.aside(view, foot, width * 0.5 + height * 0.14, puff.side)
@@ -224,7 +243,7 @@ local function announce(puff)
 	if cue and puff.age >= BigMoves.START + cue.at then
 		puff.cue += 1
 		if puff.options.onCue then
-			puff.options.onCue(cue, puff.center)
+			puff.options.onCue(cue, puff.center, puff.ground)
 		end
 	end
 end

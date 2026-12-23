@@ -91,9 +91,9 @@ BigMoves.MOVES = {
 			[10] = { x = 904, y = 500 },
 		},
 		cues = {
-			{ at = BEATS[1], sound = "bass", ring = 24 },
-			{ at = BEATS[2], sound = "bass", ring = 30 },
-			{ at = BEATS[3], sound = "bass", pitch = 1.15, ring = 38 },
+			{ at = BEATS[1], sound = "bass", ring = 12 },
+			{ at = BEATS[2], sound = "bass", ring = 15 },
+			{ at = BEATS[3], sound = "bass", pitch = 1.15, ring = 20 },
 		},
 		-- Trois temps : le poing part vers le haut, la tête marque la mesure, les enceintes gonflent
 		pose = function(t: number)

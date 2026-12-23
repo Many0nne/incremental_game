@@ -148,13 +148,13 @@ local function onTurn(event)
 		hold = settings.riseSeconds + 0.25,
 		-- Ses propres pattes, son trône ou ses platines suffisent
 		noLegs = true,
-		onCue = function(cue, where)
+		onCue = function(cue, where, ground)
 			Audio.play(cue.sound, cue.pitch)
 			if cue.burst then
 				Effects.burst(where, ModelKit.PAINTS, cue.burst, 26)
 			end
 			if cue.ring then
-				Effects.ring(center, ModelKit.GOLD, cue.ring)
+				Effects.ring(ground, ModelKit.GOLD, cue.ring)
 			end
 		end,
 		onBurst = function(where)

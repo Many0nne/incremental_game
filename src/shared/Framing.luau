@@ -38,6 +38,17 @@ function Framing.fit(view, foot: Vector3, area: number, height: number): number
 	return math.min(1, side * depth / (math.sqrt(area) + side * view.pitch * height * 0.7))
 end
 
+-- Cette méthode permet de situer un point au sol à côté du joueur (`beside` studs) et un peu devant (`ahead`), lorsqu'un grand
+-- dessin vient jouer son moment sous ses yeux : du côté d'où il vient. Sans joueur, il reste à sa place `foot`.
+function Framing.stage(view, foot: Vector3, beside: number, ahead: number): Vector3
+	if not view.player then
+		return foot
+	end
+	local forward = Vector3.new(view.right.Z, 0, -view.right.X)
+	local side = if (foot - view.player):Dot(view.right) >= 0 then 1 else -1
+	return Vector3.new(view.player.X, foot.Y, view.player.Z) + view.right * (side * beside) + forward * ahead
+end
+
 -- Cette méthode permet d'écarter un dessin levé lorsqu'il passe entre la caméra et le joueur : renvoie le déplacement et
 -- le côté choisi, à redonner à l'image suivante (il n'en change pas pour un rien).
 function Framing.aside(view, foot: Vector3, halfWidth: number, side: number?): (Vector3, number)
