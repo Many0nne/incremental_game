@@ -2,16 +2,22 @@
 
 À lire par tout thread qui prend la relève. **Tenir ce fichier à jour** : c'est la mémoire du projet entre deux pilotes.
 
-## Mandat (23 décembre 2026, dans les mots du bêta-testeur)
+## Mandat (23 décembre 2026, en journée)
 
-« Je te laisse implémenter, moi je vais me coucher. Tu peux travailler à l'infini, entre guillemets. Pour ne pas trop
-accumuler de contexte, tu peux lancer un nouveau thread qui prendra ta relève. […] S'il y a des implémentations dans les
-sous-threads qui prennent trop d'allers-retours, tu les délègues à un nouveau sous-agent. […] Je ne donne pas d'avis, tu
-peux prendre pour acquis les choses. Je te laisse gérer. »
+Le mandat de nuit est terminé : le bêta-testeur a joué `main` (6b0f3c3) et rendu ses retours. Ils sont mot pour mot dans le thread T3
+`f4ea56bc-455a-4638-a7d4-4b2df51968ed`, 2e message : **les lire avant tout**, ils priment sur les documents de conception. Il demande un superviseur qui
+délègue à plusieurs threads.
 
-Conséquences : on n'attend plus sa validation pour merger rendu et gameplay (on relit soi-même, avec exigence), et on ne
-lui pose pas de question. Au début du projet il a aussi demandé à n'être interpellé que pour donner son avis, sous forme
-de rétrospective de sprint.
+**Consigne d'arrêt**, dans ses mots : « Une fois que toutes les corrections sur les retours que je t'ai faits ont été faites, j'aimerais que tu stoppes
+l'implémentation pour que je puisse tester et te dire si jamais ça correspond à ce que j'avais en tête et si ça correspond à mon retour ou pas. »
+
+- Périmètre : ses retours et rien d'autre, monde ouvert compris (plan de carte montré avant de construire). Toute autre idée devient une issue.
+- Tout traité : on s'arrête. Pas de nouveau lot, pas de relève qui enchaîne sur autre chose.
+- Il reçoit **une seule version à tester**, qui réunit toutes les corrections, prête dans Studio. Ce n'est pas un accord de merge pour le rendu ou le gameplay.
+- Avec elle : une liste retour par retour (fait / fait autrement et pourquoi / pas fait / non vérifié) et un scénario de test.
+
+Conséquences : le merge suit de nouveau `CLAUDE.md`, donc rendu et gameplay attendent son avis. Regrouper les tests pour lui en demander le moins
+possible, avec un scénario clair. Un retour ambigu devient une question fermée, sans bloquer le reste.
 
 ## Limites
 
@@ -34,48 +40,33 @@ de rétrospective de sprint.
 - Rejetés : chaussettes, récolte en fermant des boucles, changement d'outil selon le champ.
 - Conception en vigueur : `docs/design/monde.md` (prime), puis `gribouillis.md`, `equilibrage.md`.
 
-## État (23 décembre 2026, 7 h 52)
+## État (23 décembre 2026, 11 h 30)
 
-**Dans `main`, jouable** : pages à farmer avec des griffonnages sur le grand dessin, trois grands dessins qui alternent, Sket et ses trois
-quêtes, élan, mur d'affiches, sauvegarde ; collection de 14 gribouillis, cases, boulettes, carnet, étoiles ; carte remplie. Entrés depuis la
-dernière passation :
-- **#52, téléphone et consignes** : jauges dans le bandeau de Roblox, bulle qui ne couvre plus ce qu'elle demande, une seule consigne juste.
-- **#43, les coups des 14 gribouillis** : règles dans `Moves`, effets dans `client/Moves/`, coup et encre rapportée dans le carnet.
-- **#55, Pigeon, le quai et la vanne** : quête 4 à 12,4 min (13 visées), vanne à 12 cases, rampe qui renvoie sur la page. Jeu bloqué en paysage (#54).
+**Dans `main`, jouable** : la première heure jusqu'à la quête 9 (Sket, Pigeon, Mamie Bombe), 14 gribouillis, la gomme, trois grands dessins, sauvegarde.
 
-321 tests. `tools/studio/` : `pilot`, `bench`, `journal` (consignes), `blank` (temps à vide), `perf`.
+**Première vague des retours**, briefs dans `worktrees/.briefs/retours-1/` (`commun.md` vaut pour tous) :
 
-**En cours : #60, la gomme**, étape 1 sur 2, thread `mcp:launch:2117b89b5fda0109889527bfd9c99c4c7ed1bc4fcbaa999aaa90e22ac2992028`, branche
-`feature/60-gomme`, brief `worktrees/.briefs/lot-4b/brief.md`. Il s'arrête à la fin de l'étape 1 (branche poussée, sans PR) et envoie son compte
-rendu au pilote. Étape 2 : quête 5, retouches, première rencontre, PR. Aucune PR ouverte.
+| Sujet | Issues | Branche | Studio |
+|---|---|---|---|
+| Pinceau en outil, sons, moins d'assistance | #67 #68 #69 | `feature/68-pinceau-sons-guide` | oui |
+| Parler aux personnages, dialogues, quêtes acceptées | #70 | `feature/70-personnages` | oui |
+| Moteur à plusieurs pages, étape 1 sur 2 | #74 | `feature/74-plusieurs-pages` | non |
+| Maquettes de l'interface peinte et du bestiaire, étape 1 sur 2 | #71 #72 | `feature/71-interface-peinte` | non |
 
-**Dessins prêts, pas encore en jeu** (`assets/art/`) : Mamie Bombe, silo et fresque ; les gommes et `pigeon_tete` arrivent avec #60.
+**Chantier de fond : le monde ouvert** (#73, puis #75 et #76). Proposition dans `docs/design/carte.md`, à faire valider avant de construire.
 
-Conception et ordre des lots : `docs/design/premiere-heure.md`. Prix et force des coups : `docs/design/equilibrage.md`.
-Briefs, captures et vidéos : `worktrees/.briefs/<sujet>/` (non versionné) ; `lot-2c` (deux étapes) et `lot-4a` servent de modèles.
+**« Le pont bleu qu'il redessine »** dans ses retours est le **crayon** bleu géant (`PencilView`), mal transcrit.
 
-**Jugement du pilote**, après avoir joué (pilote automatique et trajets à la main) la version d'avant #52, puis celle qui réunit les coups et le
-quai : l'arrivée se comprend vite, la boucle peindre, verser, acheter tient ; les meilleurs moments sont l'ouverture d'une boulette, le carnet,
-Krok et Mégalo, et l'arrivée sur le quai. Points faibles :
-1. Page très chargée avec sept gribouillis, surtout sur téléphone : dessins levés, crayon, coups et gains se superposent. À surveiller avec la gomme.
-2. Mine, Buvard et Radin : coups justes mais peu visibles (#59). Une goutte de pluie près de la caméra remplit l'écran (#57).
-3. Quêtes de Sket en avance (3,6 / 5,0 / 6,9 min pour 5 / 6 / 8 visées), et cinq premières minutes à 8,3 % de temps à vide (simulé).
-4. Tout colorier dès que possible ralentissait (Rouleau à 47 min au lieu de 38, mesuré avant les coups) : à remesurer.
-5. Sur Galaxy A06, le volant de la vanne n'a que 5 px de marge sous les jauges.
+## Prochaines étapes
 
-## Prochaines étapes conseillées
+1. Relire les quatre livraisons. Montrer au bêta-testeur les maquettes (une lettre par sujet) ; obtenir sa réponse sur le plan de carte.
+2. Réunir les branches relues dans **une branche de version à tester**, créée depuis `main`, sans merger dans `main` ce qui touche au rendu ou au gameplay. Le moteur
+   multi-pages (#74, étape 1), sans effet visible, peut aller dans `main`.
+3. Deuxième vague, à partir de cette branche : affichage de plusieurs pages (#74, étape 2), interface et bestiaire choisis (#71, #72).
+4. La carte validée, par lots, dans l'ordre de `carte.md` (#73, #75, #76), avec la fluidité mesurée à chaque lot (#7).
+5. Vérifier l'ensemble en jeu, réserver Studio sur cette branche, donner la liste retour par retour et le scénario. **Puis s'arrêter et attendre son avis.**
 
-1. **Relire la gomme** (#60, étape 1). Le vrai risque : donner l'impression qu'on vous prend votre travail. Exiger les chiffres : ignorée, au plus 3 %
-   d'encre en moins ; battue, 5 à 10 % de plus.
-2. En parallèle, **lot 5, Mamie Bombe** (issue et brief à écrire) : quêtes 6 à 9, bus-cuve, fresque du silo, méga rampe. Il ne touche ni `Page` ni
-   `Troop`, mais partage `QuestList` avec l'étape 2 de la gomme. `CharacterView` et `Cast` accueillent un personnage par des données.
-3. Puis **jouer la première heure entière** (pilote automatique, par tranches) et demander un avis extérieur : a-t-on envie de continuer ?
-4. Lots 6, 7 et 8 (les dessins des Abysses et de la Grosse Gomme restent à faire, Fable 5.2, effort `high`, deux étapes comme #38), puis
-   manette, plusieurs joueurs, sons, triche, revue de code, fluidité (#7).
-
-Ne pas empiler du contenu sur un geste décevant : après chaque étape, jouer, se demander si l'on a envie de continuer, et
-demander un avis extérieur à un agent quand le doute persiste. Quand il n'y a plus rien d'utile à faire sans l'avis du
-bêta-testeur, s'arrêter et écrire le bilan.
+À ne pas commencer : objets cachés (#77), Les Abysses, la Grosse Gomme, tout nouveau contenu.
 
 ## Décidé à la place du bêta-testeur (à lui dire dans le bilan)
 
@@ -131,12 +122,6 @@ bêta-testeur, s'arrêter et écrire le bilan.
 - Les simulations Lune des délégués occupent le poste : le jeu tombe alors de 60 à 15 images/s dans Studio. Regarder la charge avant d'accuser le jeu,
   et limiter chaque délégué à 6 processus.
 - Étape suivante d'un délégué dont le fil est lourd : `t3_thread_send` avec `freshContext`, et un brief autonome.
-
-## Ce qu'il doit trouver à son réveil
-
-Dans le thread du pilote, un bilan court : ce qui est jouable et comment le lancer, 3 à 6 captures, ce qu'il doit
-essayer, ce qui a été décidé à sa place, ce qui n'est pas vérifié, et au plus 3 questions. Studio libéré, place à jour
-et sauvegardée.
 
 ## Relais suivant
 
