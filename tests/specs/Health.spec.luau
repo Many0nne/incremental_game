@@ -47,12 +47,14 @@ return function(T, Loader)
 		return list
 	end
 
-	-- Cette méthode permet de faire arriver le client chez lui après un réveil : le serveur l'y voit, et la partie avance d'un pas.
+	-- Cette méthode permet de faire arriver le client chez lui après un réveil : le serveur l'y voit assez longtemps pour le croire.
 	local function arrive(sim, player)
 		local shop = Layout.workshop(player.workshop)
-		sim:locate(player, shop.x, 0.1, shop.spawn)
-		player.y = nil
-		run(sim, STEP)
+		for _ = 1, 2.2 / STEP do
+			sim:locate(player, shop.x, 0.1, shop.spawn)
+			player.y = nil
+			run(sim, STEP)
+		end
 	end
 
 	-- Cette méthode permet de faire tomber puis réapparaître un joueur là où il est, puis de laisser son client en retard de `late` secondes : le serveur
@@ -273,6 +275,7 @@ return function(T, Loader)
 			sim:locate(player, shop.x + 1, 0.2, shop.spawn)
 			T.expectEqual(player.x, shop.x + 1)
 			-- Arrivé : il va où il veut
+			arrive(sim, player)
 			sim:locate(player, 0, 0.5, 20)
 			T.expectEqual(player.z, 20)
 		end)
@@ -299,6 +302,76 @@ return function(T, Loader)
 				end
 			end
 		)
+
+		T.it(
+			"vu chez lui par le seul fait du serveur, puis ancienne place, puis arrivé : la flaque ne revient pas",
+			function()
+				for _, stale in { 0.1, 0.5, 1 } do
+					for _, seen in { STEP, 0.55, 1.5 } do
+						local label = `vu {seen} s, puis périmé {stale} s`
+						local sim, player = setup("ghosts")
+						run(sim, 0.1)
+						local fellX, fellZ = player.x, player.z
+						sim:die(1)
+						sim:respawn(1)
+						local kept, shop = player.wallet.Ink, Layout.workshop(player.workshop)
+						-- Cette méthode permet de laisser le serveur voir le joueur au même endroit pendant un moment.
+						local function see(x: number, z: number, seconds: number)
+							for _ = 1, math.max(math.round(seconds / STEP), 1) do
+								sim:locate(player, x, Layout.groundAt(x, z), z)
+								run(sim, STEP)
+							end
+						end
+						see(shop.x, shop.spawn, seen)
+						see(fellX, fellZ, stale)
+						T.expectEqual(player.wallet.Ink, kept, `{label} : reprise à distance`)
+						T.expect(player.x == shop.x and player.z == shop.spawn, `{label} : son ancienne place est crue`)
+						see(shop.x, shop.spawn, 2.2)
+						T.expectEqual(player.wallet.Ink, kept, label)
+						T.expectEqual(player.arriving, nil, `{label} : arrivée jamais confirmée`)
+						see(fellX, fellZ, STEP)
+						T.expect(player.wallet.Ink > kept, `{label} : un vrai retour doit la rendre`)
+					end
+				end
+			end
+		)
+
+		T.it("parti aussitôt à pied, chaque pas est cru, même si une ancienne place passe au milieu", function()
+			-- [studs par seconde] : pieds nus, bottes-fusées ; `every` : images entre deux places reçues (300 ms de réseau haché)
+			for _, speed in { 20, 28 } do
+				for _, every in { 1, 9 } do
+					local label = `{speed} studs/s, une place toutes les {every} images`
+					local sim, player = setup("ghosts")
+					run(sim, 0.1)
+					local fellX, fellZ = player.x, player.z
+					sim:die(1)
+					sim:respawn(1)
+					local kept, shop = player.wallet.Ink, Layout.workshop(player.workshop)
+					local calls = 0
+					-- Comme mesuré : l'ancienne place, puis des places entre les deux
+					local past = { [24] = 0, [25] = 0.1, [26] = 0.6 }
+					for frame = 0, 90 do
+						local z = shop.spawn - speed * STEP * (frame - frame % every)
+						local back = past[frame]
+						local isStale = back ~= nil
+						local seenX = if back then fellX + (shop.x - fellX) * back else shop.x
+						sim:locate(player, seenX, 0.1, if back then fellZ + (z - fellZ) * back else z)
+						player.y = nil
+						if not isStale then
+							T.expect(
+								math.abs(player.z - z) < 1e-6,
+								`{label}, image {frame} : {player.z} au lieu de {z}`
+							)
+						end
+						T.expectEqual(player.x, shop.x, label)
+						calls += #run(sim, STEP, "home")
+					end
+					T.expectEqual(calls, 0, `{label} : reposé chez lui en pleine marche`)
+					T.expectEqual(player.arriving, nil, label)
+					T.expectEqual(player.wallet.Ink, kept, label)
+				end
+			end
+		end)
 
 		T.it("client qui n'arrive jamais : cru de nouveau après 10 s, jamais bloqué, mais sans sa flaque", function()
 			local sim, player = setup("ghosts")

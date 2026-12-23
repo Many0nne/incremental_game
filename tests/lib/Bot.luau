@@ -453,11 +453,12 @@ function Bot.play(loader, minutes: number, options)
 	for _ = 1, minutes * 60 / dt do
 		local beforeX, beforeZ = player.x, player.z
 		if wasDown and not player.downUntil then
-			-- Réveillé chez lui, où le serveur le voit aussitôt : il refait son chemin
-			Health.trusts(player, sim.now, player.x, player.z)
+			-- Réveillé chez lui : il refait son chemin
 			route, target, waitUntil = nil, nil, sim.now + (options.hesitation or 0)
 		end
 		wasDown = player.downUntil ~= nil
+		-- Le serveur le suit depuis son atelier
+		Health.trusts(player, sim.now, player.x, player.z)
 		local foe = threat()
 		if options.idle then
 			player.x, player.z = 0, 6

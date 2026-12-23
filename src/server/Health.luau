@@ -18,9 +18,15 @@ local Stride = require(Server:WaitForChild("Stride"))
 local settings = Balance.health
 -- Pieds à moins de tant de studs du sol : il y est posé
 local STANDING = 2
--- Ramené chez lui, son client envoie encore son ancienne place, parfois longtemps : on ne croit rien tant qu'on ne l'a pas vu arriver. Arrivé : à moins de
--- `DOORSTEP` studs de l'endroit où il se relève, ou de `NEARBY` s'il est à plus de `APART` de là où il est tombé
+-- Le serveur ramène le joueur chez lui, et l'y voit donc aussitôt ; mais les places que son client a envoyées avant d'y être arrivent encore. Mesuré dans
+-- Studio, une fois sur deux avec de la latence : 0,55 s après le réveil à 300 ms, 0,83 s à 600 ms, pendant cinq images, et Roblox passe par des places
+-- intermédiaires. L'arrivée se confirme donc quand on l'a suivi `CONFIRM` secondes sans saut. Vu chez lui : à moins de `DOORSTEP` studs de l'endroit où il
+-- se relève, ou de `NEARBY` s'il est à plus de `APART` de là où il est tombé
+local CONFIRM = 2
 local DOORSTEP, NEARBY, APART = 12, 30, 10
+-- Un joueur qui marche avance à `PACE` studs par seconde au plus, avec `SLACK` studs de marge ; ses nouvelles manquent rarement plus de `HICCUP` secondes.
+-- Au-delà, c'est un saut
+local PACE, SLACK, HICCUP = 32, 3, 0.5
 -- Toujours pas là : on le repose devant chez lui toutes les `RETRY` secondes ; au bout de `GIVE_UP`, on le croit quand même, sinon il resterait bloqué
 local RETRY, GIVE_UP = 1.5, 10
 
@@ -31,7 +37,7 @@ function Health.setup(player, x: number, z: number)
 	player.health, player.hurtAt = settings.most, -math.huge
 	-- À terre jusqu'à cet instant ; nil : debout. `isDead` : Roblox seul le relèvera, en le faisant réapparaître
 	player.downUntil, player.isDead = nil, false
-	-- Fin du repos de sa troupe ; `arriving` : ce qu'on attend de lui tant qu'on ne l'a pas vu chez lui depuis son réveil, nil sinon (voir `trusts`)
+	-- Fin du repos de sa troupe ; `arriving` : ce qu'on sait de lui tant que son arrivée chez lui n'est pas confirmée depuis son réveil, nil sinon (voir `trusts`)
 	player.restUntil, player.arriving = 0, nil
 	-- Dernier endroit où il avait les pieds au sol
 	player.solidX, player.solidZ = x, z
@@ -85,7 +91,19 @@ function Health.wake(sim, player)
 	Drops.lockSpills(player)
 	-- `lastX`, `lastZ` : sinon, il aurait l'air d'avoir traversé les rampes en route
 	player.x, player.z, player.y, player.lastX, player.lastZ = x, z, nil, x, z
-	player.arriving = { fellX = fellX, fellZ = fellZ, nextAt = sim.now + RETRY, untilAt = sim.now + GIVE_UP }
+	-- `seenAt` : depuis quand on le suit, nil s'il n'est pas là ; `isKnown` : on l'a déjà vu ; `x`, `z`, `at` : la
+	-- dernière place crue, et depuis quand
+	player.arriving = {
+		fellX = fellX,
+		fellZ = fellZ,
+		seenAt = nil,
+		isKnown = false,
+		x = x,
+		z = z,
+		at = sim.now,
+		nextAt = sim.now + RETRY,
+		untilAt = sim.now + GIVE_UP,
+	}
 	-- Un nouveau joueur a encore besoin que sa troupe lui montre le premier dessin
 	player.restUntil = if player.welcome then 0 else sim.now + settings.rest
 	for _, scribble in player.scribbles do
@@ -114,27 +132,44 @@ function Health.hurt(sim, player, amount: number): boolean
 	return true
 end
 
--- Cette méthode permet de croire, ou non, la place que le serveur relève : après un réveil, seulement une fois le joueur vu chez lui. Passé `GIVE_UP`, on
--- le croit où qu'il soit, mais `arriving` reste : ses flaques attendent qu'il soit vraiment passé chez lui (Drops.step).
+-- Cette méthode permet de croire, ou non, la place que le serveur relève après un réveil : on suit le joueur depuis chez lui, et un saut est
+-- ignoré. Passé `GIVE_UP`, on le croit où qu'il soit, mais `arriving` reste : ses flaques attendent son arrivée (Drops.step).
 function Health.trusts(player, now: number, x: number, z: number): boolean
 	local arriving = player.arriving
 	if not arriving then
 		return true
 	end
 	local shop = Layout.workshop(player.workshop)
-	local gap = math.sqrt((x - shop.x) ^ 2 + (z - shop.spawn) ^ 2)
-	local isApart = (x - arriving.fellX) ^ 2 + (z - arriving.fellZ) ^ 2 > APART ^ 2
-	if gap <= DOORSTEP or (gap <= NEARBY and isApart) then
-		player.arriving = nil
-		return true
+	local home = math.sqrt((x - shop.x) ^ 2 + (z - shop.spawn) ^ 2)
+	local fell = math.sqrt((x - arriving.fellX) ^ 2 + (z - arriving.fellZ) ^ 2)
+	local stride = math.sqrt((x - arriving.x) ^ 2 + (z - arriving.z) ^ 2)
+	local since = now - arriving.at
+	local isJump = stride > PACE * math.min(since, HICCUP) + SLACK
+	local isHome = home <= DOORSTEP or (home <= NEARBY and fell > APART)
+	-- Déjà suivi avant un saut, il reprend sa marche où qu'il en soit
+	local isBack = isHome or (arriving.isKnown and fell > APART and stride <= PACE * since + SLACK)
+	if (arriving.seenAt and isJump) or not (arriving.seenAt or isBack) then
+		if arriving.seenAt then
+			-- Une place périmée : on recommence à l'attendre
+			arriving.seenAt, arriving.nextAt = nil, now + RETRY
+		end
+		return now >= arriving.untilAt
 	end
-	return now >= arriving.untilAt
+	arriving.seenAt, arriving.isKnown = arriving.seenAt or now, true
+	if stride > 0.1 then
+		-- Sans nouvelles, le serveur relit la même place : le temps court depuis la dernière qui a changé
+		arriving.x, arriving.z, arriving.at = x, z, now
+	end
+	if now - arriving.seenAt >= CONFIRM then
+		player.arriving = nil
+	end
+	return true
 end
 
 -- Cette méthode permet de reposer devant son atelier un joueur qu'on n'y a toujours pas vu.
 local function callHome(sim, player)
 	local arriving = player.arriving
-	if arriving and sim.now >= arriving.nextAt and sim.now < arriving.untilAt then
+	if arriving and not arriving.seenAt and sim.now >= arriving.nextAt and sim.now < arriving.untilAt then
 		arriving.nextAt += RETRY
 		sim:emit({ type = "home", playerId = player.id })
 	end

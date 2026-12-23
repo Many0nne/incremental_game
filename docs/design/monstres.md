@@ -155,6 +155,8 @@ zone, 20 fois sur 20. À la limite exacte de la zone, non mesuré avec le délai
 - **Juste après un KO, le serveur voit encore le joueur là où il est tombé** : il reprendrait sa flaque sans y retourner. Une attente de 1,5 s
   ne suffisait pas : un client plus lent (atelier loin, à charger) la reprenait à distance. `Health.trusts` ne croit donc plus rien tant qu'on ne l'a pas vu chez lui ; le serveur l'y
   repose toutes les 1,5 s, et le croit de nouveau au bout de 10 s pour ne bloquer personne. Une flaque ne s'ouvre qu'une fois son joueur arrivé, puis vu à plus de 6 studs d'elle.
+  « Arrivé » se confirme en 2 s : le serveur, qui le téléporte, l'y voit aussitôt, mais l'ancienne place revient ensuite un instant. Mesuré dans Studio (fantômes, `root.Position` côté
+  serveur) : jamais sans latence, 2 fois sur 4 avec, à 0,55 s pour 300 ms et 0,83 s pour 600 ms, pendant cinq images, places intermédiaires comprises. Tout saut est donc ignoré.
 - **Une jauge de vie rouge** se confondait avec celle de l'encre quand celle-ci est rouge. Elle est verte : aucune encre ne l'est.
 - **Des jetons en part du revenu du moment** : toujours juste, mais un monstre faible aurait payé autant qu'un fort, et rien n'aurait poussé à monter. Des nombres fixes,
   comme les prix.
