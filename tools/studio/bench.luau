@@ -12,6 +12,7 @@
 --   moves = false : plus aucun coup, jusqu'à `moves = true` (pour comparer avec et sans) ;
 --   monster = true (ou 2) : le premier monstre de la page (ou le deuxième) surgit tout de suite près du joueur ; false : tous repartent et ne
 --   reviennent plus ; monsterHealth = 3 : la vie qui reste à ceux qui sont là ; monsterFree = true : ils viennent même sans premier achat ;
+--   species = "crab" : tous les monstres de la page deviennent de cette espèce (les pages des autres zones n'existent pas encore), level = 4 : leur niveau ;
 --   hit = true : il est touché, et lâche son encre ; loot = "sharpener" : cette espèce éclate en jetons à trois pas de lui ;
 --   log = true : renvoie combien de coups chacun a faits ;
 --   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées, `accepted = false` : pas encore acceptée ; posters = { "dragon" } : affiches du mur ;
@@ -181,6 +182,14 @@ bench.OnInvoke = function(order: any): string
 	end
 	if order.monsterFree then
 		player.welcome, wallet.PotTier = nil, math.max(wallet.PotTier, 2)
+	end
+	if order.species then
+		local species = Species.BY_ID[order.species]
+		for _, monster in Monsters.of(player.page) do
+			monster.species, monster.radius, monster.level = species, species.radius, order.level or species.level
+			monster.most = Species.health(species, monster.level)
+			monster.state, monster.lostAt, monster.readyAt = "absent", nil, math.huge
+		end
 	end
 	if order.monster ~= nil then
 		for id, monster in Monsters.of(player.page) do

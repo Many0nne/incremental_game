@@ -1,6 +1,6 @@
 # Les monstres des pages (#84)
 
-23 décembre 2026. Règles en place, affichage provisoire (étape 2 à faire). Remplace la gomme voleuse de `premiere-heure.md`, section 5.
+23 décembre 2026. Règles et affichage en place. Remplace la gomme voleuse de `premiere-heure.md`, section 5.
 
 « Il n'y a pas l'air d'avoir de monstres à affronter […] dans les différentes zones, il y a des monstres qui apparaissent. »
 
@@ -33,26 +33,31 @@ Vie et jetons sont ceux du plus bas niveau ; un niveau de plus : + 35 % de vie, 
 - `server/Monsters` : leur vie, et `Monsters.hurt`, seule porte pour les blesser. `server/Drops` : jetons et flaques. `Troop.rally` choisit qui se bat, `Moves.fight` leur coup.
 - Ce ne sont pas des dessins de la page : `Page` ne les connaît pas, et aucun numéro de dessin ne les désigne.
 - Quêtes : une mort émet `pop` avec `monster` = l'espèce et `level`, sans `kind`, `color` ni `double` : elle ne coche donc aucune quête de dessins.
-- L'essayer dans Studio : `monster`, `monsterHealth`, `monsterFree`, `hit` et `loot` du banc d'essai (`tools/studio/bench.luau`).
+- `client/MonsterStyles` : l'allure de chaque espèce, au même `id` que `Species`, rien que des données. `client/MonsterView` les montre tous.
+- L'essayer dans Studio : `species`, `monster`, `monsterHealth`, `monsterFree`, `hit` et `loot` du banc d'essai (`tools/studio/bench.luau`).
 
-## Ce que l'affichage doit montrer (étape 2)
+## Ce qu'on voit
 
-En attendant, `client/GumView` donne à tous le corps de la gomme, qui se remplit de couleur en perdant sa vie, et des pastilles pour les jetons.
+Le combat attire l'œil parce qu'il est là, jamais parce que l'interface insiste : ni consigne, ni flèche, ni clignotement, ni caméra qui tremble.
 
-| Événement | Champs | À montrer |
-|---|---|---|
-| `monster` / `appear` | `id`, `species`, `level`, `health`, `x`, `z`, `seconds` | il surgit en 0,8 s, visible de loin ; nom, niveau et barre de vie dessinée au-dessus |
-| `monster` / `state` | `x`, `z`, `health`, `hurt` | sa marche, lissée entre deux nouvelles (4 par seconde au plus) ; la barre baisse, chiffre du coup, sursaut |
-| `monster` / `windup` | `x`, `z`, `seconds` | l'annonce, à lire en un clin d'œil : il se ramasse, zone de danger au sol (3 + 1,5 studs autour de lui) |
-| `monster` / `strike` | `x`, `z`, `isHit`, `ink` | le coup ; touché : l'écran rougit un instant, l'encre jaillit du dos du joueur ; manqué : il titube |
-| `monster` / `left` | `x`, `z` | il hausse les épaules et disparaît |
-| `monster` / `dead` | `x`, `z`, `seconds` | il éclate ; `seconds` avant son retour, à écrire tout près du repaire seulement |
-| `drop` | `list` de { `id`, `kind`, `amount`, `x`, `z` }, `x`, `z`, `seconds` | jetons `coins`, `ink`, `boulette` qui giclent en cercle ; `spill` : une flaque. Ils clignotent avant de disparaître (aucun événement) |
-| `take` | `id`, `kind`, `amount`, `left` | le jeton file au joueur, avec son nombre ; `left` > 0 : pots pleins, il reste |
-| `scribble`, mode `fight` | `monster`, `x`, `z`, `pace` | il court à **la place affichée** du monstre, puis le tape avec un geste à lui, différent de la peinture |
-| `move` | `monsters` | les monstres touchés par le coup d'un gribouillis ; `index` absent quand il part d'un combat |
+| Événement | Champs | À l'écran | Où |
+|---|---|---|---|
+| `monster` / `appear` | `id`, `species`, `level`, `health`, `x`, `z`, `seconds` | ses yeux sortent du papier, puis il bondit dehors | `MonsterView`, `MonsterPoses.ACTS` |
+| `monster` / `state` | `x`, `z`, `health`, `hurt` | il glisse vers sa place à vitesse égale ; il se tasse, perd des miettes, et le chiffre du coup s'envole, petit, deux au plus à la fois | `MonsterPoses.glide`, `Effects.tally` |
+| `monster` / `windup` | `x`, `z`, `seconds` | il se ramasse puis se dresse ; un disque rouge au sol dit exactement où il frappera, et se remplit : plein, le coup part | `MonsterView` |
+| `monster` / `strike` | `x`, `z`, `isHit`, `ink` | touché : le bord de l'écran rougit 0,4 s ; manqué : il bascule et voit des étoiles | `HurtView`, `MonsterView` |
+| `monster` / `left` | `x`, `z` | il hausse les épaules et rentre dans le papier | `MonsterView` |
+| `monster` / `dead` | `x`, `z`, `seconds` | il meurt à sa façon ; son temps de retour s'écrit à son repaire, lisible à moins de 10 studs | `MonsterView`, `MonsterTag` |
+| `drop` | `list` de { `id`, `kind`, `amount`, `x`, `z` }, `x`, `z`, `seconds` | jetons `coins`, `ink`, `boulette` en cloche ; `spill` : l'encre jaillit du dos du joueur jusqu'à sa flaque | `DropView` |
+| `take` | `id`, `kind`, `amount`, `left` | le jeton file au joueur, avec le compte ; `left` > 0 : pots pleins, il reste | `DropView` |
+| `scribble`, mode `fight` | `monster`, `x`, `z`, `pace` | il court au monstre affiché et se bat : saut sur la tête, coup de boule ou claques, selon sa case | `TroopView`, `MonsterPoses.brawl` |
+| `move` | `monsters` | le coup du gribouillis vise et éclabousse le monstre comme un dessin | `Moves/Target` |
 
-`monster`, `drop` et `take` ne vont qu'à leur joueur ; `scribble` est vu de tous : les autres voient la troupe se battre contre rien, à traiter (par exemple un nuage de bagarre).
+- **Nom, niveau et vie** : seulement pendant le combat (5 s après le dernier coup) et à moins de 34 studs. Même traînée de peinture que la jauge d'encre.
+- **Chaque espèce** a sa marche et sa mort : la gomme bondit et s'use jusqu'au bout ; le crabe va de travers et finit sur le dos ; le ballon flotte et se dégonfle en zigzag ; le
+  dinosaure pèse et se taille lui-même.
+- **Le temps d'un jeton ou d'une flaque se lit à sa taille** : ils rétrécissent, ils ne clignotent pas.
+- **Les autres joueurs** ne voient pas nos monstres : notre troupe se bat dans un petit nuage (`BrawlView`).
 
 ## Mesures
 
@@ -77,6 +82,17 @@ encre lâchée par minute en part de l'encre gagnée, part du butin dans le reve
 - **Réseau** : 0,1 à 0,7 message par seconde en moyenne, 9 dans la pire seconde ; la troupe qui se bat, vue de tous, 12 dans la pire seconde à sept.
 
 À refaire quand les pages, leurs gains et les prix définitifs arriveront : vie et jetons sont des nombres fixes, réglés pour l'équipe qu'on a en arrivant dans la zone.
+
+**Esquiver**, à 16 studs par seconde, depuis là où le monstre rattrape le joueur (`Monsters.spec`) : le plus tard où partir après l'annonce.
+
+| Espèce | De côté | En reculant |
+|---|---:|---:|
+| Gomme | 0,63 s | 0,83 s |
+| Crabe agrafeuse | 0,50 s | 0,67 s |
+| Ballon clown | 0,47 s | 0,63 s |
+| Taille-crayosaure | 0,57 s | 0,77 s |
+
+Le trajet du message (0,05 à 0,15 s) est à retirer : le ballon est le plus dur à éviter de côté.
 
 ## Pièges et pistes rejetées
 
