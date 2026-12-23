@@ -206,7 +206,8 @@ local function addPrompts(onTalk: (shop: string) -> ())
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ObjectText = Zones.SHOPS[id]
 		prompt.ActionText = "Shop"
-		prompt.MaxActivationDistance = 11
+		-- Un peu moins loin que le serveur n'accepte : au kiosque, l'invite répond aussi devant le distributeur
+		prompt.MaxActivationDistance = place.counter.radius - 3
 		prompt.RequiresLineOfSight = false
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
 		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
