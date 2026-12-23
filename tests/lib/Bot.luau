@@ -508,6 +508,10 @@ function Bot.play(loader, minutes: number, options)
 				-- Sinon, un décor de quête rendu sur place : celui qui le demandait est à deux pas
 				mode = "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
+			elseif wallet.Ink == 0 then
+				-- Un monstre lui en a fait perdre en route : il lui en manque un peu, il retourne en chercher
+				mode = "paint"
+				waitUntil = sim.now + (options.hesitation or 0)
 			end
 		elseif mode == "visit" then
 			local quest, entry = Quests.current(player.quests, host :: string)
