@@ -9,14 +9,14 @@
 --   { on = "pop", where = { ... } }   des événements de la partie (Sim:emit) dont tous les champs cités correspondent, comptés
 --                                     depuis le début de la quête ; `samePage` : repart de zéro à chaque page.
 -- `needs` : genres de dessins que la page doit toujours contenir tant qu'il en manque.
--- `icon` : image montrée dans la bulle. `line` : réplique facultative du personnage.
+-- `icon` : dessin montré dans la bulle, au trait (comme sur la page) puis en couleur une fois la demande remplie. `line` : réplique facultative du personnage.
 -- `pose` : allure du personnage une fois la quête rendue, pour toujours.
 local QuestList = {
 	{
 		id = "sketRamp",
 		npc = "sket",
 		goal = { scenery = "ramp1" },
-		icon = "decor/rampe_rempli",
+		icon = "decor/rampe",
 		line = "No legs, still the best. Color my ramp!",
 		pose = "legs",
 	},
@@ -25,7 +25,7 @@ local QuestList = {
 		npc = "sket",
 		goal = { on = "pop", where = { kind = "skate" }, count = 3 },
 		needs = { "skate" },
-		icon = "page/skate_rempli",
+		icon = "page/skate",
 		line = "I break three boards a day. Bring me more!",
 		pose = "skating",
 	},
@@ -33,7 +33,7 @@ local QuestList = {
 		id = "sketPages",
 		npc = "sket",
 		goal = { stat = "pagesTurned", count = 2 },
-		icon = "dragon/dragon_rempli",
+		icon = "dragon/dragon",
 		line = "Two big ones on the wall, or you're a poser!",
 	},
 }

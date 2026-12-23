@@ -230,6 +230,12 @@ function SceneryView.affordable(ink: number, pages: number): number?
 	return nil
 end
 
+-- Cette méthode permet de savoir si un élément est colorié et a pris son volume, pour l'élan des rampes.
+function SceneryView.isColored(index: number): boolean
+	local item = items[index]
+	return item ~= nil and item.placed == true
+end
+
 -- Cette méthode permet de savoir si un élément payé en pages attend ses coups de pinceau, pour la consigne.
 function SceneryView.isReady(id: string, pages: number): boolean
 	for _, item in items do

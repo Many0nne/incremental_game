@@ -17,8 +17,8 @@ local Wallet = require(script:WaitForChild("Wallet"))
 local World = require(script:WaitForChild("World"))
 
 local STEP = 1 / 30
--- Événements visibles de tous (les gribouillis des autres joueurs) ; le reste ne concerne que leur joueur
-local PUBLIC = { scribble = true }
+-- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
+local PUBLIC = { scribble = true, boost = true }
 
 local stands = World.build()
 local random = Random.new()
@@ -115,6 +115,14 @@ end
 
 Remotes.Ready.OnServerEvent:Connect(function(player)
 	if ready[player] then
+		return
+	end
+	-- Une publicité peut encore couvrir l'écran après le chargement : l'accueil attend que le joueur soit vraiment là
+	-- (`any` : plus récent que nos définitions de types)
+	while player.Parent and (player :: any).Presence ~= (Enum :: any).PlayerPresence.Connected do
+		player:GetPropertyChangedSignal("Presence"):Wait()
+	end
+	if not player.Parent or ready[player] then
 		return
 	end
 	ready[player] = true
