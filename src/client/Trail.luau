@@ -43,7 +43,7 @@ for _, side in { -1, 1 } do
 	table.insert(arrow, { part = bar, offset = CFrame.Angles(0, side * 0.75, 0) * CFrame.new(0, 0, 1.2) })
 end
 
--- Cette méthode permet de trouver le point visé lorsqu'une consigne a une destination : "skull", "pour" (son atelier) ou un présentoir.
+-- Cette méthode permet de trouver le point visé lorsqu'une consigne a une destination : "skull", "pour" (son atelier) ou une boutique.
 local function goalOf(name: string)
 	local workshop = Players.LocalPlayer:GetAttribute("Workshop")
 	if name == "pour" then
@@ -51,7 +51,8 @@ local function goalOf(name: string)
 	elseif name == "skull" then
 		return Layout.welcomeAt(workshop)
 	end
-	return Layout.STANDS[name]
+	local shop = Layout.SHOPS[name]
+	return shop and shop.counter
 end
 
 -- Cette méthode permet de dérouler les points vers la destination (nil : aucun chemin) à chaque image.

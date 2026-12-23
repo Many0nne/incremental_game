@@ -19,6 +19,8 @@ local CARRY = CFrame.new(1.35, -0.1, -0.7) * CFrame.Angles(math.rad(62), 0, math
 -- joueurs, qui n'ont pas à le lire ; pixels de toile par stud
 local COUNT = { mine = { tall = 1.2, far = 90, fade = 0 }, theirs = { tall = 0.7, far = 34, fade = 0.3 } }
 local COUNT_DENSITY = 64
+-- Le sien grossit tant qu'il ferait moins de tant de pixels à l'écran, jusqu'à ce nombre de fois : sur un petit téléphone, 9 px ne se lisaient pas
+local COUNT_PIXELS, COUNT_MOST = 16, 1.9
 
 -- `isPainting` : notre joueur peint en ce moment (les autres : attribut `Painting`)
 local GearView = { gears = {}, isPainting = false }
@@ -43,7 +45,8 @@ local function buildCount(gear, torso: BasePart, tier: number, isMine: boolean)
 	end
 	local style = if isMine then COUNT.mine else COUNT.theirs
 	local reach, wide, tall = PotModel.back(tier)
-	local width = math.max(wide + 1.4, 3.4)
+	-- Assez large pour le plus long compte (« 29.9k/30k »), quels que soient les bocaux
+	local width = math.max(wide + 1.4, style.tall * 5.6)
 	local part = Paper.part("InkCount", Vector3.new(width, style.tall * 1.5, 0.05))
 	part.Anchored = false
 	part.Massless = true
@@ -68,7 +71,19 @@ local function buildCount(gear, torso: BasePart, tier: number, isMine: boolean)
 	local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Thickness, stroke.Transparency = style.tall * COUNT_DENSITY * 0.11, style.fade
 	part.Parent = gear.character
-	gear.count = { part = part, label = label, text = "" }
+	gear.count = { part = part, label = label, text = "", size = part.Size, grown = 1, isMine = isMine }
+end
+
+-- Cette méthode permet de grossir le compte de notre joueur quand l'écran est petit ou la caméra loin, pour qu'il se lise toujours.
+local function growCount(count)
+	local camera = workspace.CurrentCamera
+	local distance = math.max((camera.CFrame.Position - count.part.Position).Magnitude, 1)
+	local perStud = camera.ViewportSize.Y / (2 * math.tan(math.rad(camera.FieldOfView) / 2) * distance)
+	local grown = math.clamp(COUNT_PIXELS / (COUNT.mine.tall * perStud), 1, COUNT_MOST)
+	if math.abs(grown - count.grown) > 0.04 then
+		count.grown = grown
+		count.part.Size = Vector3.new(count.size.X * grown, count.size.Y * grown, count.size.Z)
+	end
 end
 
 -- Cette méthode permet de préparer l'équipement d'un personnage, et la pastille d'ombre à ses pieds, lorsqu'il apparaît.
@@ -190,9 +205,12 @@ function GearView.step(dt: number)
 			local ink, capacity = player:GetAttribute("Ink") or 0, math.max(player:GetAttribute("Capacity") or 1, 1)
 			local level = ink / capacity
 			local count = gear.count
-			local words = `{Format.number(ink)}/{Format.number(capacity)}`
+			local words = `{Format.short(ink)}/{Format.short(capacity)}`
 			if count and count.text ~= words then
 				count.text, count.label.Text = words, words
+			end
+			if count and count.isMine then
+				growCount(count)
 			end
 			gear.level += (level - gear.level) * blend
 			if gear.liquids and (not gear.shownLevel or math.abs(gear.shownLevel - gear.level) > 0.004) then

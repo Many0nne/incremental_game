@@ -132,8 +132,8 @@ end
 -- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate.
 local function sendInk(at: Vector3, event, color: Color3, count: number)
 	if event.full then
+		-- La jauge le dit déjà : rien de plus dans le monde
 		Hud.shakeFull()
-		Effects.word(at, "FULL!", WARNING)
 		return
 	end
 	for _ = 1, count do
@@ -274,12 +274,14 @@ local function ask(action: string, a: any, b: any): boolean
 	return true
 end
 
--- Cette méthode permet de nommer le panneau ouvert : "Notebook" (le carnet), "Quests", "Crew" (l'équipe), ou nil. Il n'y en a jamais deux.
+-- Cette méthode permet de nommer l'écran ouvert : "Notebook" (le carnet), "Quests", "Crew" (l'équipe), "Shop" (une étagère), ou nil. Il n'y en a
+-- jamais deux.
 local function openPanel(): string?
 	return if NotebookView.isOpen
 		then "Notebook"
 		elseif QuestPanel.isOpen then "Quests"
 		elseif CrewView.isOpen then "Crew"
+		elseif ShopView.isOpen then "Shop"
 		else nil
 end
 
@@ -288,6 +290,13 @@ local function closePanels()
 	NotebookView.close()
 	QuestPanel.close()
 	CrewView.close()
+end
+
+-- Cette méthode permet de commencer à regarder les étagères d'une boutique, si rien d'autre n'est ouvert.
+local function openShop(shop: string)
+	if not openPanel() and not OpeningView.isBusy() and not DialogueView.isOpen() then
+		ShopView.open(shop)
+	end
 end
 
 -- Cette méthode permet de suivre l'écran ouvert : les commandes changent avec lui. Les touches du dialogue sont dans DialogueView ; une invite
@@ -302,11 +311,15 @@ local function showScreen()
 	)
 end
 
--- Cette méthode permet d'expliquer un refus au bon endroit : dans l'écran de l'équipe s'il est ouvert, sinon au-dessus du lieu concerné.
+-- Cette méthode permet d'expliquer un refus au bon endroit : dans l'écran de l'équipe ou sur la fiche de l'article s'ils sont ouverts, sinon
+-- au-dessus du lieu concerné.
 local function refuse(reason: string?, at: Vector3?)
 	local words = Album.why(reason)
 	if CrewView.isOpen then
 		CrewView.refuse(words)
+		return
+	elseif ShopView.isOpen then
+		ShopView.refuse(reason)
 		return
 	end
 	Audio.play("deny")
@@ -318,7 +331,7 @@ local function onBoulette(event)
 	askedUntil = 0
 	if not event.ok then
 		DispenserView.shake()
-		refuse(event.reason, if event.reason == "poor" then DispenserView.position() else nil)
+		refuse(event.reason)
 		return
 	end
 	if not event.isGift then
@@ -348,36 +361,29 @@ local function onReveal(event)
 	end
 end
 
--- Cette méthode permet de fêter une case achetée ou un échange dans l'équipe.
+-- Cette méthode permet de fêter une case achetée au kiosque, ou un échange dans l'équipe, à l'atelier.
 local function onCrew(event)
 	askedUntil = 0
 	if not event.ok then
-		-- L'équipe ne se change que chez soi ; au kiosque, on ne fait qu'acheter des cases
 		refuse(if event.type == "equip" and event.reason == "far" then "home" else event.reason)
 		return
 	end
 	album = Album.read(read)
-	CrewView.confirm(event)
-	TroopView.cheer(player.UserId, 1.6)
 	if event.type == "slot" then
-		Effects.burst(ShopView.position("scribble"), { ModelKit.GOLD, WHITE }, 24, 8)
+		ShopView.confirm("scribble", event.slot)
+	else
+		CrewView.confirm(event)
+		TroopView.cheer(player.UserId, 1.6)
 	end
 end
 
 -- Cette méthode permet de fêter un achat, ou d'expliquer un refus, lorsque le serveur a répondu.
 local function onBuy(event)
-	if not event.kind then
-		return
-	end
-	local at = ShopView.position(event.kind)
+	askedUntil = 0
 	if event.ok then
-		Audio.play("buy")
-		Effects.burst(at, { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], WHITE }, 30, 8)
-		Effects.label(at + Vector3.new(0, 3, 0), "NEW!", ModelKit.GOLD, true)
-		TroopView.cheer(player.UserId, 1.8)
+		ShopView.confirm(event.kind, event.tier)
 	else
-		Audio.play("deny")
-		Effects.label(at + Vector3.new(0, 3, 0), Album.why(event.reason), WARNING)
+		refuse(event.reason)
 	end
 end
 
@@ -582,7 +588,7 @@ local function describe(root: BasePart?)
 	if root then
 		x, z = root.Position.X, root.Position.Z
 	end
-	local kind, item = Upgrades.cheapest(tierOf)
+	local _, item = Upgrades.cheapest(tierOf)
 	local pages = player:GetAttribute("PagesTurned") or 0
 	local workshop = player:GetAttribute("Workshop")
 	local vatIn = Layout.vatAt(x, z, SceneryView.level("bus") >= 1, workshop)
@@ -599,11 +605,11 @@ local function describe(root: BasePart?)
 		ink = player:GetAttribute("Ink") or 0,
 		capacity = player:GetAttribute("Capacity") or 1,
 		coins = player:GetAttribute("Coins") or 0,
-		nextKind = kind,
+		nextShop = item and item.shop,
 		nextName = item and item.name,
 		nextPrice = item and item.price,
-		-- Le carnet sert encore aux deux : l'équipe se change chez soi, les cases s'achètent au kiosque (le serveur juge)
-		inWorkshop = Layout.atHome(x, z, workshop) or Layout.shopAt(x, z) == "kiosk",
+		-- L'équipe ne se change que chez soi (le serveur juge)
+		inWorkshop = Layout.atHome(x, z, workshop),
 		inPour = vatIn ~= nil,
 		vatIn = vatIn,
 		pages = pages,
@@ -697,7 +703,8 @@ end
 PaintInput.start(Hud.start({ notebook = toggleNotebook, quests = toggleQuests, gift = openGift }), canPaint)
 OpeningView.start(onReveal)
 NotebookView.start()
-CrewView.start(ask)
+CrewView.start(ask, openCrew)
+ShopView.start(ask, openShop)
 QuestPanel.start(Cast.face)
 CollectionInput.start({
 	toggle = toggleNotebook,
@@ -705,11 +712,16 @@ CollectionInput.start({
 	gift = openGift,
 	close = closePanels,
 	strike = OpeningView.press,
+	previous = function()
+		ShopView.turn(-1)
+	end,
+	next = function()
+		ShopView.turn(1)
+	end,
+	buy = ShopView.buy,
+	leaveShop = ShopView.leave,
 })
--- À part : il attend le décor de l'atelier
-task.spawn(DispenserView.start, function()
-	ask("boulette")
-end)
+DispenserView.start()
 WaitingView.start()
 PencilView.start()
 SceneryView.start()
@@ -733,8 +745,7 @@ Cast.start(function(npc: string)
 end)
 WallView.start()
 ZoneView.start()
--- En parallèle : la page n'attend ni l'atelier, ni les images
-task.spawn(ShopView.start, openCrew)
+-- En parallèle : la page n'attend pas les images
 task.spawn(function()
 	-- Par des ImageLabel, pas par adresse : une adresse nue demande une version « texture » que Roblox ne prépare pas tout
 	-- de suite, et l'appel échoue sans rien charger
@@ -849,8 +860,9 @@ RunService.RenderStepped:Connect(function(dt)
 		pourDrops(root, state.vatIn)
 	end
 	Audio.pour(dt, if isPouring then state.ink / state.capacity else nil)
-	-- Avant l'affichage : il règle le champ de vision dont dépend le cadrage
+	-- Avant l'affichage : ils règlent le champ de vision et la place de la caméra, dont dépend le cadrage
 	BoostView.step(dt, root)
+	ShopView.step(dt, album, state.coins, read("BoulettesBought") or 0, OpeningView.isBusy(), Hud.bottom())
 	local camera = workspace.CurrentCamera
 	local screen = camera.ViewportSize
 	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
@@ -867,12 +879,10 @@ RunService.RenderStepped:Connect(function(dt)
 	MoveView.step(dt, view)
 	MarkView.step(dt)
 	GearView.step(dt)
-	ShopView.step(dt, root and root.Position)
 	WaitingView.step(dt, album, Album.call(album, state.coins) ~= nil, root and root.Position)
-	DispenserView.step(dt, album, state.coins, os.clock() < askedUntil or OpeningView.isBusy(), root and root.Position)
+	DispenserView.step(dt, album, root and root.Position)
 	NotebookView.step(dt, album, read("Earned"))
-	-- L'équipe se change sur place : aujourd'hui à l'atelier
-	CrewView.step(dt, album, state.coins, state.inWorkshop)
+	CrewView.step(dt, album, state.inWorkshop)
 	Effects.step(dt)
 	Trail.step(dt, root and root.Position, goal)
 	remind()

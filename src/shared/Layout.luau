@@ -46,35 +46,17 @@ local Layout = {
 	-- Place commune de secours, pour qui arrive quand les six sont pris : à montrer seulement ce jour-là
 	SPARE = { x = 0, z = 78, radius = 7, door = 84, spawn = 66, room = 10 },
 
-	-- Boutiques : `x`, `z`, `turn` : le bâtiment et sa façade ; `counter` : le comptoir, où l'on achète
+	-- Boutiques : `x`, `z`, `turn` : le bâtiment et sa façade ; `counter` : là où « E » montre les étagères, et jusqu'où l'on achète. Dans une
+	-- boutique où l'on entre, c'est le milieu de la salle ; au kiosque, devant l'étal. Les étagères et leurs articles : Shelves
 	SHOPS = {
-		art = { x = 115, z = 96, turn = -90, counter = { x = 102, z = 96, radius = 22 } },
-		kiosk = { x = -115, z = 96, turn = 90, counter = { x = -102, z = 96, radius = 22 } },
-		prize = { x = 290, z = 141, turn = 180, counter = { x = 290, z = 128, radius = 13 } },
-		fossil = { x = 401, z = -147, turn = -90, counter = { x = 388, z = -147, radius = 13 } },
+		art = { x = 115, z = 96, turn = -90, counter = { x = 115, z = 96, radius = 14 } },
+		kiosk = { x = -115, z = 96, turn = 90, counter = { x = -102, z = 94, radius = 17 } },
+		prize = { x = 290, z = 141, turn = 180, counter = { x = 290, z = 141, radius = 14 } },
+		fossil = { x = 401, z = -147, turn = -90, counter = { x = 401, z = -147, radius = 14 } },
 	},
-	-- Présentoirs d'aujourd'hui, en attendant les étagères : ceux du matériel devant l'Art Shop, celui des cases devant le kiosque
-	STANDS = {
-		pot = { x = 100, z = 83 },
-		brush = { x = 106, z = 96 },
-		notch = { x = 100, z = 109 },
-		scribble = { x = -104, z = 86 },
-		shoes = { x = 111, z = 111 },
-	},
-	-- Les mêmes, dans les boutiques des zones hautes (Layout.standOf)
-	STANDS_AWAY = {
-		prize = {
-			pot = { x = 280, z = 125 },
-			brush = { x = 290, z = 122 },
-			notch = { x = 300, z = 127 },
-			shoes = { x = 283, z = 136 },
-		},
-		fossil = {
-			pot = { x = 390, z = -157 },
-			notch = { x = 382, z = -147 },
-			shoes = { x = 390, z = -137 },
-		},
-	},
+	-- Plus aucun présentoir : tout est sur les étagères. Vides tant que le constructeur du décor les parcourt encore (World)
+	STANDS = {} :: { [string]: { x: number, z: number } },
+	STANDS_AWAY = {} :: { [string]: { [string]: { x: number, z: number } } },
 	-- Distributeur de boulettes, au kiosque ; `z` : sa façade, tournée vers la page
 	DISPENSER = { x = -104, z = 106 },
 
@@ -365,15 +347,6 @@ function Layout.shopAt(x: number, z: number): string?
 		end
 	end
 	return nil
-end
-
--- Cette méthode permet de situer le présentoir d'une famille d'achats dans une boutique ; nil si elle n'y est pas vendue.
-function Layout.standOf(shop: string, kind: string): { x: number, z: number }?
-	local away = Layout.STANDS_AWAY[shop]
-	if away then
-		return away[kind]
-	end
-	return Layout.STANDS[kind]
 end
 
 -- Cette méthode permet de savoir dans quelle zone est un point ; nil entre deux zones (pont, rampes).

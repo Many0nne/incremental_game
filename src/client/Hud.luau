@@ -209,7 +209,7 @@ local function layout(scale: UIScale)
 	scale.Scale = math.clamp(math.min(viewport.Y / 720, viewport.X / 1060), 0.58, 1.25)
 	layoutBand(scale.Scale)
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	ui.paint.Visible = touch
+	ui.isTouch = touch
 	-- Le bouton de saut de Roblox occupe le coin : 70 px sur petit écran, 120 sinon
 	local small = math.min(viewport.X, viewport.Y) <= 500
 	ui.paint.Position = if small
@@ -413,6 +413,7 @@ function Hud.step(dt: number, view)
 
 	ui.objective.Visible = view.objective ~= "" and not view.isOpening and not view.isReading
 	ui.objectiveText.Text = view.objective
+	ui.paint.Visible = ui.isTouch and not view.isReading
 	ui.paint.BackgroundColor3 = if view.painting then GOLD else PAPER
 	ui.paintText.Text = if view.painting then "PAINTING" else "PAINT"
 	ui.paintDot.BackgroundColor3 = shown.color

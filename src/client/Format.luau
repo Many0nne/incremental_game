@@ -11,4 +11,14 @@ function Format.number(value: number): string
 	return text
 end
 
+-- Cette méthode permet d'écrire un nombre en cinq signes au plus lorsque la place manque : « 9999 », puis « 12.5k ». Arrondi vers le bas : un
+-- bocal presque plein ne se dit jamais plein.
+function Format.short(value: number): string
+	if value < 10000 then
+		return tostring(math.floor(value))
+	end
+	local tenths = math.floor(value / 100)
+	return if tenths % 10 == 0 then `{tenths // 10}k` else `{tenths // 10}.{tenths % 10}k`
+end
+
 return table.freeze(Format)

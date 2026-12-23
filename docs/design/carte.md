@@ -69,6 +69,11 @@ plus (`work`, `gain` de `Fields`).
 On entre à pied, les objets sont posés en vrai sur les étagères. Près du comptoir, « E » : la caméra se place devant un objet, deux flèches pour passer au suivant, une fiche courte (nom, effet, prix), un bouton qui dit
 l'état (acheter, déjà à toi, « Too expensive »). Rien d'autre. On sort quand on veut.
 
+- **Une famille est toujours au même endroit** : pinceaux et vitesse à gauche en entrant, bocaux au fond, chaussures à droite. Tout y est, même ce qu'on a déjà ou ce qu'on ne peut pas payer.
+- **Le kiosque** suit le même principe, dehors : le distributeur de boulettes, puis l'étal des cases d'équipe (celles de Zippy, Grumpf et Plume, puis la case vide suivante).
+- **L'ordre des paliers se voit** : l'article d'après est sur l'étagère, son bouton dit lequel prendre d'abord (« Twin Jars first »).
+- **L'écran de l'équipe** (touche C, à son atelier seulement) ne vend rien : il montre les quatorze cases, les fermées comprises.
+
 | Boutique | Vend |
 |---|---|
 | Art Shop | bocaux 2 à 4, pinceau large, crans du petit pinceau, baskets (700) |
@@ -118,7 +123,8 @@ chaque lot, même poste, même endroit.
 - Attributs publics de chaque joueur : `Workshop` (numéro), `Team` (son équipe), `Found`, `Zones`.
 - Ajouter un genre de dessin à une page : son nom dans `kinds` (`Fields`), et le dessin dans `Drawings.KINDS`.
 - **Boutiques** : chaque article porte la sienne (`shop`, dans `Balance`) ; `Upgrades.next` la donne, `Upgrades.shelf(boutique, …)` garnit une étagère avec l'état de chaque
-  article. Les cases 2 et 3 coûtent 320 et 440 pièces (400 et 620 avant) : ce sont elles qui ouvrent les quais.
+  article, `Shelves` dit où il se pose et où va la caméra, `ShopCard` ce que disent sa ligne d'effet et son bouton. À l'écran : `ShelfView` (meubles et articles), `ShopCamera`, `ShopPanel`
+  (fiche et boutons), `ShopView` (la visite). Le client envoie le palier qu'il montre : le serveur refuse (`order`) si ce n'est pas le suivant, un double appui n'achète donc rien de plus. Les cases 2 et 3 coûtent 320 et 440 pièces (400 et 620 avant) : ce sont elles qui ouvrent les quais.
 - **Chaussures** : 22,4, 25 et 28 studs/s au lieu de 20. Le serveur seul règle la marche ; la troupe presse le pas d'autant, et la tolérance des coups de pinceau suit.
 - **Lance-pierres** : 2,4 s de vol (`Boost.fling`). Le serveur vérifie la place et la porte, le client vole, tous murs invisibles ouverts le temps du vol.
 - **Quêtes** : une suite par personnage, toutes de front. L'attribut `Quests` donne tout le carnet ; `QuestBook.accepted(QuestBook.read(…))` est ce que l'onglet doit lister,

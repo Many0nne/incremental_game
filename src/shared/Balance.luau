@@ -106,7 +106,7 @@ local Balance = {
 		maxDrift = 16,
 	},
 
-	-- `shop` : la boutique qui le vend (Layout.SHOPS). Au-delà du cinquième palier, les bocaux gardent l'apparence du cinquième (PotModel)
+	-- `shop` : la boutique qui le vend (Layout.SHOPS). Chaque palier a son modèle (PotModel)
 	pots = {
 		{ name = "Jam Jar", perk = "Holds 150 ink", price = 0, capacity = 150, shop = "art" },
 		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400, shop = "art" },

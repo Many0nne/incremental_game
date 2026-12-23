@@ -1,286 +1,289 @@
--- Présentoirs de l'atelier : pour chaque famille, le prochain article en vrai volume, qui tourne ; son prix se lit de tout près.
+-- La visite d'une boutique : « E » au comptoir, la caméra se place devant un article, deux flèches passent au suivant, un bouton achète. On sort par
+-- la même touche, en s'éloignant, ou à la mort. Ne décide de rien : le serveur vend (Sim), et répond par un événement.
+-- Articles posés : ShelfView ; caméra : ShopCamera ; écran : ShopPanel ; places et mots : Shelves et ShopCard.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Album = require(Shared:WaitForChild("Album"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Shelves = require(Shared:WaitForChild("Shelves"))
+local ShopCard = require(Shared:WaitForChild("ShopCard"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
-local Format = require(script.Parent:WaitForChild("Format"))
-local NearTag = require(script.Parent:WaitForChild("NearTag"))
-local Models = Shared:WaitForChild("Models")
-local BrushModel = require(Models:WaitForChild("BrushModel"))
-local PotModel = require(Models:WaitForChild("PotModel"))
-local WatchModel = require(Models:WaitForChild("WatchModel"))
-local StickerModel = require(Models:WaitForChild("StickerModel"))
 
-local ShopView = {}
+local Audio = require(script.Parent:WaitForChild("Audio"))
+local Effects = require(script.Parent:WaitForChild("Effects"))
+local ShelfView = require(script.Parent:WaitForChild("ShelfView"))
+local ShopCamera = require(script.Parent:WaitForChild("ShopCamera"))
+local ShopPanel = require(script.Parent:WaitForChild("ShopPanel"))
+local TroopView = require(script.Parent:WaitForChild("TroopView"))
 
-local GREEN, GREY = Color3.fromRGB(86, 214, 110), Color3.fromRGB(214, 214, 224)
--- Une étiquette se lit en entier à cette distance du présentoir, celle de son bouton d'achat (studs), et plus du tout à celle-ci
-local TAG_NEAR, TAG_FAR = 11, 17
+local ShopView = { isOpen = false }
+
+local WHITE = Color3.new(1, 1, 1)
+-- L'appui qui ouvre ne compte ni pour sortir, ni pour acheter ; celui qui ferme ne rouvre pas
+local DEAF, REST = 0.25, 0.4
+-- Les corps des joueurs sont cachés de nouveau à ce rythme : ils changent de matériel, d'autres arrivent
+local VEIL_EVERY = 0.1
+
 local player = Players.LocalPlayer
 local tierOf = Upgrades.reader(player)
-local stands = {}
-local clock = 0
--- Invite du présentoir des cases, quand il n'a plus rien à vendre lui-même
-local crewPrompt: ProximityPrompt
+local ask: any = nil
+-- La visite : boutique, articles dans l'ordre des étagères, celui qu'on regarde (sa clé, puis son rang)
+local shop, list, at = "", {} :: { any }, 1
+local clock, openedAt, closedAt = 0, 0, -10
+local knownBought = 0
+local knownScreen = Vector2.zero
+-- [pièce ou toile] = vrai : ce que la visite a caché chez les joueurs qui gênent
+local veiled: { [Instance]: boolean } = {}
+local veilAt = 0
 
--- Cette méthode permet de construire l'article exposé lorsqu'un nouveau palier est à vendre ; renvoie le kit et sa hauteur.
-local function buildItem(kind: string, tier: number, item)
-	if kind == "brush" then
-		return BrushModel.build(tier),
-			CFrame.new(0, 3.4, 0) * CFrame.Angles(math.rad(-52), 0, 0) * CFrame.new(0, 0, 1.4)
-	elseif kind == "pot" then
-		local kit, liquids = PotModel.build(tier)
-		PotModel.setLevel(liquids, 0.65)
-		return kit, CFrame.new(0, 2.3, -1.2)
-	elseif kind == "shoes" then
-		-- En attendant leur dessin : une paire de semelles
-		local kit = ModelKit.new("Shoes")
-		for _, side in { -1, 1 } do
-			kit:add({
-				shape = "box",
-				size = Vector3.new(1.2, 1, 3),
-				at = CFrame.new(side * 0.9, 0, 0),
-				color = ModelKit.PAINTS[tier],
-				outline = 0.18,
-				name = "Shoe",
-			})
-		end
-		return kit, CFrame.new(0, 1.4, 0)
-	elseif kind == "notch" then
-		return WatchModel.build(), CFrame.new(0, 2.2, 0)
-	end
-	-- Un autocollant à deux faces, rangé comme un modèle à une seule pièce
-	local sticker = StickerModel.build(item.id, true)
-	local model = Instance.new("Model")
-	sticker.part.Parent = model
-	return { model = model, pieces = { { part = sticker.part, offset = CFrame.new(0, sticker.size.Y / 2, 0) } } },
-		CFrame.new()
+-- Cette méthode permet de nommer la place d'un article sur son étagère : elle reste la même quand il change de rang (crans, cases vides).
+local function keyOf(article): string
+	local place = Shelves.place(shop, article.kind, article.tier)
+	return `{article.kind} {math.round(place.x * 10)}`
 end
 
--- Cette méthode permet de créer l'étiquette d'un présentoir lorsque l'atelier apparaît.
-local function buildTag(part: BasePart)
-	-- Ancrée à une pièce à elle : le plateau du présentoir est un cylindre couché, dont l'axe fausse les décalages
-	local anchor = Instance.new("Part")
-	anchor.Name = "TagAnchor"
-	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-	anchor.Transparency = 1
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanTouch = false
-	anchor.CanQuery = false
-	anchor.Position = part.Position + Vector3.new(0, 9.4, 0)
-	anchor.Parent = workspace
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(8.6, 4.4)
-	gui.LightInfluence = 0
-	gui.Adornee = anchor
-	gui.ResetOnSpawn = false
-	local card = Instance.new("Frame")
-	card.Size = UDim2.fromScale(1, 1)
-	card.BackgroundColor3 = ModelKit.PAPER
-	card.Parent = gui
-	local rounded = Instance.new("UICorner")
-	rounded.CornerRadius = UDim.new(0.14, 0)
-	rounded.Parent = card
-	local edge = Instance.new("UIStroke")
-	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	edge.Thickness = 3
-	edge.Color = ModelKit.INK
-	edge.Parent = card
-
-	-- Cette méthode permet d'ajouter une ligne de texte lorsque l'étiquette se construit.
-	local function line(y: number, height: number, font: Enum.Font): TextLabel
-		local label = Instance.new("TextLabel")
-		label.Position = UDim2.fromScale(0.05, y)
-		label.Size = UDim2.fromScale(0.9, height)
-		label.BackgroundTransparency = 1
-		label.Font = font
-		label.TextScaled = true
-		label.TextColor3 = ModelKit.INK
-		label.Parent = card
-		return label
-	end
-	local name = line(0.06, 0.3, Enum.Font.FredokaOne)
-	local perk = line(0.37, 0.2, Enum.Font.FredokaOne)
-
-	local price = Instance.new("TextLabel")
-	price.AnchorPoint = Vector2.new(0.5, 0)
-	price.Position = UDim2.fromScale(0.5, 0.62)
-	price.Size = UDim2.fromScale(0.7, 0.28)
-	price.Font = Enum.Font.FredokaOne
-	price.TextScaled = true
-	price.TextColor3 = ModelKit.INK
-	price.Parent = card
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.4, 0)
-	corner.Parent = price
-	local border = Instance.new("UIStroke")
-	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	border.Thickness = 2
-	border.Color = ModelKit.INK
-	border.Parent = price
-	gui.Parent = player:WaitForChild("PlayerGui")
-	return {
-		gui = gui,
-		near = NearTag.new(gui, TAG_NEAR, TAG_FAR),
-		anchor = anchor,
-		name = name,
-		perk = perk,
-		price = price,
-	}
+-- Cette méthode permet de relire l'état des étagères du joueur.
+local function restock()
+	list = Shelves.sort(shop, Upgrades.shelf(shop, tierOf, knownBought))
 end
 
--- Cette méthode permet de mettre un présentoir à jour lorsque les pièces ou les paliers du joueur changent.
-local function refresh(stand)
-	local kind = stand.kind
-	local tier = tierOf(kind)
-	local coins = player:GetAttribute("Coins") or 0
-	local following = Upgrades.next(kind, tierOf)
-	-- La suite se vend dans une autre zone : ce présentoir-ci est vide
-	local item = if following and following.shop == stand.shop then following else nil
-	-- Un cran change de boutique avec le pinceau, sans changer de palier
-	local shown = if item then `{tier}` else ""
-	if stand.shown ~= shown then
-		stand.shown = shown
-		if stand.kit then
-			stand.kit.model:Destroy()
-			stand.kit = nil
-		end
-		if item then
-			stand.kit, stand.offset = buildItem(kind, tier + 1, item)
-			stand.kit.model.Parent = workspace
-		end
-	end
-	if item then
-		local affordable = coins >= item.price
-		stand.tag.name.Text = item.name
-		stand.tag.perk.Text = item.perk
-		stand.tag.price.Text = `{Format.number(item.price)} coins`
-		stand.tag.price.BackgroundColor3 = if affordable then GREEN else GREY
-		stand.prompt.ObjectText = item.name
-		stand.prompt.ActionText = if affordable then "Buy!" else `Need {Format.number(item.price - coins)} more`
-	else
-		stand.tag.name.Text = if kind == "notch" then "Full speed!" else "All yours!"
-		stand.tag.perk.Text = if following then "More, further up!" else "That's all of them"
-		stand.tag.price.Text = if following then Zones.SHOPS[following.shop] else "MAX"
-		stand.tag.price.BackgroundColor3 = ModelKit.GOLD
-	end
-	stand.prompt.Enabled = item ~= nil
-	if kind == "scribble" then
-		-- Après la dernière case du présentoir, les suivantes s'achètent dans l'écran de l'équipe, qui s'ouvre ici
-		local price = if item then nil else Upgrades.slotPrice(tier + 1)
-		if price then
-			stand.tag.name.Text = `Crew slot {tier + 1}`
-			stand.tag.perk.Text = "In your crew screen"
-			stand.tag.price.Text = `{Format.number(price)} coins`
-			stand.tag.price.BackgroundColor3 = if coins >= price then GREEN else GREY
-		end
-	end
+-- Cette méthode permet de calculer la place de la caméra devant l'article regardé, à l'écran du moment.
+local function viewpoint(): CFrame
+	local camera, article = workspace.CurrentCamera, list[at]
+	local screen = camera.ViewportSize
+	return Shelves.view(shop, article.kind, article.tier, camera.FieldOfView, screen.X / math.max(screen.Y, 1))
 end
 
--- Cette méthode permet de poser l'invite de son atelier, où l'on change son équipe : elle suit le numéro que donne le serveur.
-local function addHomePrompt(openCrew: () -> ())
-	local spot = Instance.new("Part")
-	spot.Name = "HomeCrew"
-	spot.Size = Vector3.one
-	spot.Transparency = 1
-	spot.Anchored = true
-	spot.CanCollide, spot.CanTouch, spot.CanQuery = false, false, false
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "Your crew"
-	prompt.ActionText = "Change it"
-	prompt.MaxActivationDistance = 9
-	prompt.RequiresLineOfSight = false
-	prompt.KeyboardKeyCode = Enum.KeyCode.C
-	prompt.GamepadKeyCode = Enum.KeyCode.DPadRight
-	prompt.Triggered:Connect(openCrew)
-	prompt.Parent = spot
-	-- Cette méthode permet de la mettre devant la cuve de l'atelier du moment.
-	local function place()
-		local shop = Layout.workshop(player:GetAttribute("Workshop"))
-		spot.Position = Vector3.new(shop.x, 4, shop.door - 6)
+-- Cette méthode permet de trouver le corps du joueur, s'il est debout.
+local function bodyOf(): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid or humanoid.Health <= 0 then
+		return nil
 	end
-	place()
-	player:GetAttributeChangedSignal("Workshop"):Connect(place)
-	spot.Parent = workspace
+	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
--- Cette méthode permet de relier les présentoirs du décor à l'état du joueur lorsque le client démarre ; `openCrew` ouvre l'écran de
--- l'équipe, qui n'existe que sur place.
-function ShopView.start(openCrew: () -> ())
-	local folder = workspace:WaitForChild("World"):WaitForChild("Stands")
-	for shop in Layout.SHOPS do
-		for _, kind in Upgrades.KINDS do
-			local isSold = if kind == "scribble" or shop == "kiosk"
-				then kind == "scribble" and shop == "kiosk"
-				else Layout.standOf(shop, kind) ~= nil
-			if isSold then
-				local part = folder:WaitForChild(`{shop}_{kind}`) :: BasePart
-				local prompt = part:WaitForChild("Buy") :: ProximityPrompt
-				table.insert(stands, { shop = shop, kind = kind, part = part, prompt = prompt, tag = buildTag(part) })
+-- Cette méthode permet de remettre à la vue tout ce que la visite avait caché.
+local function unveil()
+	for item in veiled do
+		if item:IsA("SurfaceGui") then
+			item.Enabled = true
+		else
+			(item :: any).LocalTransparencyModifier = 0
+		end
+	end
+	table.clear(veiled)
+	TroopView.veil = nil
+end
+
+-- Cette méthode permet de cacher, pour ce joueur seulement, ceux qui se tiennent entre la caméra et l'étagère, lui compris : à deux au même
+-- comptoir, chacun voit les articles.
+local function veil()
+	local counter = Layout.SHOPS[shop].counter
+	local around = { x = counter.x, z = counter.z, radius = counter.radius + 6 }
+	TroopView.veil = around
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if character and root and Layout.inside(around, root.Position.X, root.Position.Z) then
+			for _, item in character:GetDescendants() do
+				if item:IsA("BasePart") or item:IsA("Decal") then
+					(item :: any).LocalTransparencyModifier = 1
+					veiled[item] = true
+				elseif item:IsA("SurfaceGui") and item.Enabled then
+					item.Enabled = false
+					veiled[item] = true
+				end
 			end
 		end
 	end
-	-- Une autre touche que celle de l'achat, qui partage le même présentoir
-	crewPrompt = Instance.new("ProximityPrompt")
-	crewPrompt.ObjectText = "Your crew"
-	crewPrompt.ActionText = "See the slots"
-	crewPrompt.MaxActivationDistance = 11
-	crewPrompt.RequiresLineOfSight = false
-	crewPrompt.KeyboardKeyCode = Enum.KeyCode.C
-	crewPrompt.GamepadKeyCode = Enum.KeyCode.DPadRight
-	crewPrompt.UIOffset = Vector2.new(0, 86)
-	crewPrompt.Parent = folder:WaitForChild("kiosk_scribble")
-	crewPrompt.Triggered:Connect(openCrew)
-	addHomePrompt(openCrew)
-
-	-- Cette méthode permet de tout rafraîchir lorsqu'un attribut utile change.
-	local function refreshAll()
-		for _, stand in stands do
-			refresh(stand)
-		end
-	end
-	for _, name in { "Coins", "PotTier", "BrushTier", "BrushNotch", "Slots", "ShoeTier" } do
-		player:GetAttributeChangedSignal(name):Connect(refreshAll)
-	end
-	refreshAll()
 end
 
--- Cette méthode permet de connaître la place du présentoir le plus proche de cette famille lorsqu'un achat doit être fêté.
-function ShopView.position(kind: string): Vector3
-	local camera = workspace.CurrentCamera.CFrame.Position
-	local best, bestDistance = Layout.STANDS[kind], math.huge
-	for _, stand in stands do
-		local distance = (stand.part.Position - camera).Magnitude
-		if stand.kind == kind and distance < bestDistance then
-			best, bestDistance = { x = stand.part.Position.X, z = stand.part.Position.Z }, distance
-		end
+-- Cette méthode permet d'entrer en visite dans la boutique `id`, devant le premier article à vendre.
+function ShopView.open(id: string)
+	local root = bodyOf()
+	if ShopView.isOpen or not root or clock - closedAt < REST then
+		return
 	end
-	return Vector3.new(best.x, Layout.floorAt(best.x, best.z) + 3, best.z)
+	shop = id
+	restock()
+	at = Shelves.first(list)
+	ShopView.isOpen, openedAt, veilAt = true, clock, 0
+	ShopCamera.go(viewpoint(), root)
+	ShopPanel.setShown(true)
+	Audio.play("page", 1.3)
 end
 
--- Cette méthode permet de faire tourner les articles exposés et de montrer les prix de tout près ; `from` : position du joueur.
-function ShopView.step(dt: number, from: Vector3?)
+-- Cette méthode permet de sortir : la caméra revient en douceur vers le joueur, ou d'un coup s'il est mort (`isCut`).
+function ShopView.close(isCut: boolean?)
+	if isCut then
+		ShopCamera.cut()
+	end
+	if not ShopView.isOpen then
+		return
+	end
+	ShopView.isOpen, closedAt = false, clock
+	ShopPanel.setShown(false)
+	unveil()
+	ShopCamera.leave()
+	Audio.play("page", 1.6)
+end
+
+-- Cette méthode permet de répondre à la touche de sortie, sans compter l'appui qui vient d'ouvrir.
+function ShopView.leave()
+	if ShopView.isOpen and clock - openedAt > DEAF then
+		ShopView.close()
+	end
+end
+
+-- Cette méthode permet de glisser à l'article voisin (`side` : 1 le suivant, -1 le précédent) ; après le dernier, le premier.
+function ShopView.turn(side: number)
+	local root = bodyOf()
+	if not ShopView.isOpen or not root or #list == 0 then
+		return
+	end
+	at = (at - 1 + side) % #list + 1
+	ShopCamera.go(viewpoint(), root)
+	Audio.play("coin", 0.7)
+end
+
+-- Cette méthode permet de presser le bouton : demander l'achat, ou refuser d'un tremblement ce qui ne peut pas l'être.
+function ShopView.buy()
+	local article = list[at]
+	if not ShopView.isOpen or not article or clock - openedAt < DEAF then
+		return
+	end
+	local _, mood = ShopCard.button(article, player:GetAttribute("Coins") or 0)
+	if mood == "buy" then
+		ask(ShopCard.order(article))
+	elseif mood ~= "mine" then
+		ShopPanel.refuse()
+		Audio.play("deny")
+	end
+end
+
+-- Cette méthode permet de fêter un achat accepté par le serveur : l'article saute vers son joueur, qui le porte déjà. `kind`, `tier` : lequel.
+function ShopView.confirm(kind: string, tier: number)
+	Audio.play("buy")
+	TroopView.cheer(player.UserId, 1.8)
+	if not ShopView.isOpen then
+		return
+	end
+	local where = ShelfView.middle(shop, kind, tier)
+	Effects.burst(where, { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], WHITE }, 26, 6)
+	ShelfView.take(shop, kind, tier, function()
+		-- Juste sous la caméra : c'est de là que le joueur regarde
+		return (workspace.CurrentCamera.CFrame * CFrame.new(0, -4.5, 1)).Position
+	end)
+	ShopPanel.cheer()
+end
+
+-- Cette méthode permet d'expliquer un refus du serveur, sur le bouton.
+function ShopView.refuse(reason: string?)
+	if ShopView.isOpen then
+		-- Trop cher : le bouton rouge le dit déjà
+		ShopPanel.refuse(if reason == "poor" then nil else Album.why(reason))
+		Audio.play("deny")
+	end
+end
+
+-- Cette méthode permet de poser l'invite « E » au comptoir de chaque boutique.
+local function addPrompts(onTalk: (shop: string) -> ())
+	for id, place in Layout.SHOPS do
+		local spot = Instance.new("Part")
+		spot.Name = "Counter_" .. id
+		spot.Size = Vector3.one
+		spot.Transparency = 1
+		spot.Anchored = true
+		spot.CanCollide, spot.CanTouch, spot.CanQuery = false, false, false
+		spot.Position =
+			Vector3.new(place.counter.x, Layout.floorAt(place.counter.x, place.counter.z) + 4, place.counter.z)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ObjectText = Zones.SHOPS[id]
+		prompt.ActionText = "Shop"
+		prompt.MaxActivationDistance = 11
+		prompt.RequiresLineOfSight = false
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+		prompt.Triggered:Connect(function()
+			onTalk(id)
+		end)
+		prompt.Parent = spot
+		spot.Parent = workspace
+	end
+end
+
+-- Cette méthode permet de garnir les boutiques et de poser leurs invites lorsque le client démarre. `request` envoie une demande au serveur ;
+-- `onTalk` est appelée quand le joueur presse « E » à un comptoir.
+function ShopView.start(request: (action: string, a: any, b: any) -> boolean, onTalk: (shop: string) -> ())
+	ask = request
+	ShelfView.start(tierOf)
+	ShopPanel.start({
+		previous = function()
+			ShopView.turn(-1)
+		end,
+		next = function()
+			ShopView.turn(1)
+		end,
+		buy = ShopView.buy,
+		leave = ShopView.leave,
+	})
+	addPrompts(onTalk)
+end
+
+-- Cette méthode permet de faire vivre la visite à chaque image. `album` : le carnet lu (Album.read), `coins` : ses pièces, `isCovered` : une
+-- boulette s'ouvre par-dessus, `roof` : bas de la jauge, en pixels.
+function ShopView.step(dt: number, album, coins: number, bought: number, isCovered: boolean, roof: number)
 	clock += dt
-	local camera = workspace.CurrentCamera.CFrame.Position
-	for _, stand in stands do
-		-- Une étiquette collée à la caméra boucherait la vue (joueur qui rentre à reculons)
-		local isInFace = (camera - stand.tag.anchor.Position).Magnitude <= 12
-		NearTag.step(stand.tag.near, dt, from, stand.part.Position, if isInFace then false else nil)
-		if stand.kit and (camera - stand.part.Position).Magnitude < 130 then
-			-- Un tour lent, sans rebond : il s'expose, il n'appelle pas
-			local base = CFrame.new(stand.part.Position + Vector3.new(0, 0.2, 0))
-				* CFrame.Angles(0, clock * 0.6, 0)
-				* stand.offset
-			for _, piece in stand.kit.pieces do
-				piece.part.CFrame = base * piece.offset
+	local root = bodyOf()
+	if not root and (ShopView.isOpen or ShopCamera.isOn()) then
+		ShopView.close(true)
+	elseif root and ShopView.isOpen and not Shelves.isNear(shop, root.Position.X, root.Position.Z, Shelves.LEAVE) then
+		ShopView.close()
+	end
+	if ShopView.isOpen then
+		knownBought = bought
+		local key = keyOf(list[at])
+		restock()
+		for index, article in list do
+			if keyOf(article) == key then
+				at = index
 			end
 		end
+		local screen = workspace.CurrentCamera.ViewportSize
+		if screen ~= knownScreen then
+			knownScreen = screen
+			ShopCamera.fit(viewpoint())
+		end
+		local article = list[at]
+		local words, mood = ShopCard.button(article, coins)
+		ShopPanel.setShown(not isCovered)
+		ShopPanel.step(dt, {
+			article = article,
+			key = `{shop} {key}`,
+			effect = ShopCard.effect(article, tierOf),
+			button = words,
+			mood = mood,
+			pity = album.pity,
+			roof = roof,
+			picture = function()
+				return Shelves.place(shop, article.kind, article.tier),
+					ShelfView.copy(shop, article.kind, article.tier),
+					Shelves.stand(shop, article.kind, article.tier)
+			end,
+		})
+		if ShopCamera.isClose() and clock >= veilAt then
+			veilAt = clock + VEIL_EVERY
+			veil()
+		end
 	end
+	ShopCamera.step(dt, root)
+	ShelfView.step(dt)
 end
 
 return ShopView

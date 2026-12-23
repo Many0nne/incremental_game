@@ -197,12 +197,8 @@ return function(T, Loader)
 			T.expectEqual(NearTag.opacity(math.huge, 11, 17), 0)
 		end)
 
-		T.it("de la cuve, là où l'on verse, aucun prix ne s'affiche", function()
-			local places = { Layout.DISPENSER }
-			for _, spot in Layout.STANDS do
-				table.insert(places, spot)
-			end
-			for _, spot in places do
+		T.it("de la cuve, là où l'on verse, aucune boutique ne s'annonce", function()
+			for _, spot in { Layout.SHOPS.art.counter, Layout.SHOPS.kiosk.counter } do
 				local gap = math.sqrt((spot.x - Layout.WORKSHOPS[4].x) ^ 2 + (spot.z - Layout.WORKSHOPS[4].z) ^ 2)
 				T.expect(NearTag.opacity(gap, 11, 17) == 0, `{gap} studs`)
 			end

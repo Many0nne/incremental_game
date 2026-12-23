@@ -548,8 +548,8 @@ function Bot.play(loader, minutes: number, options)
 		elseif mode == "shop" then
 			local kind, item = nextPurchase()
 			if kind and wallet.Coins - purse >= item.price then
-				local stand = Layout.standOf(item.shop, if kind == "slot" then "scribble" else kind) :: any
-				if walk(stand.x, stand.z) then
+				local counter = Layout.SHOPS[item.shop].counter
+				if walk(counter.x, counter.z) then
 					tripShop = item.shop
 					if kind == "slot" then
 						sim:buySlot(1)

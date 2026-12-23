@@ -16,6 +16,9 @@ local TIERS = {
 	{ radius = 0.7, height = 2.1, spots = { -0.8, 0.8 }, lid = Color3.fromRGB(120, 82, 236) },
 	{ radius = 0.68, height = 2.3, spots = { -1.5, 0, 1.5 }, lid = Color3.fromRGB(40, 184, 132) },
 	{ radius = 0.84, height = 2.8, spots = { -1.8, 0, 1.8 }, lid = Color3.fromRGB(255, 190, 30) },
+	{ radius = 0.88, height = 3, spots = { -1.87, 0, 1.87 }, lid = Color3.fromRGB(255, 61, 180) },
+	{ radius = 0.92, height = 3.2, spots = { -1.95, 0, 1.95 }, lid = Color3.fromRGB(47, 201, 186) },
+	{ radius = 0.96, height = 3.4, spots = { -2.03, 0, 2.03 }, lid = Color3.fromRGB(38, 32, 58) },
 }
 
 -- Cette méthode permet de situer le dos des bocaux d'un palier, là où s'écrit le compteur d'encre : distance au centre du dos (vers

@@ -19,8 +19,9 @@ local PerkView = require(script.Parent:WaitForChild("PerkView"))
 local Tics = require(script.Parent:WaitForChild("Tics"))
 
 -- `troops[joueur][id]` : gribouillis affichés ; `teams[joueur]` : l'équipe (attribut `Team`) qu'ils représentent ; `hidden` :
--- celui que notre joueur découvre dans une boulette, et qui ne doit pas se montrer avant
-local TroopView = { troops = {}, teams = {}, hidden = nil :: string? }
+-- celui que notre joueur découvre dans une boulette, et qui ne doit pas se montrer avant ; `veil` : { x, z, radius } où personne ne se montre, le temps de
+-- regarder une étagère
+local TroopView = { troops = {}, teams = {}, hidden = nil :: string?, veil = nil :: any }
 
 local folder = Instance.new("Folder")
 folder.Name = "Scribbles"
@@ -485,6 +486,15 @@ function TroopView.step(dt: number)
 				end
 				local isLoud = painting and player == Players.LocalPlayer and PerkView.isLoud(scribble.x, scribble.z)
 				pose(scribble, dt, moving, painting, facingCamera, right, isLoud)
+			end
+		end
+	end
+	local veil = TroopView.veil
+	if veil then
+		-- Sous terre plutôt qu'éteints : une toile rallumée met un instant à retrouver son image
+		for index, frame in frames do
+			if Layout.inside(veil, frame.X, frame.Z) then
+				frames[index] = frame - Vector3.new(0, 60, 0)
 			end
 		end
 	end
