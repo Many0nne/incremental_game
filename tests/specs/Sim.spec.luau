@@ -226,6 +226,34 @@ return function(T, Loader)
 		end)
 	end)
 
+	T.describe("Récompenses en S", function()
+		T.it("page tournée : 6 petits dessins de la page finie, en pièces", function()
+			local sim, player = setup()
+			player.page.number = 11
+			local small = player.page:workOf("small")
+			finishBig(sim, player)
+			local coins = Balance.page.turnCoins * small * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+			T.expectEqual(player.wallet.Coins, coins)
+		end)
+
+		T.it("une goutte de pluie pèse 0,3 petit dessin de la page, en couches entières", function()
+			local sim, player = setup()
+			player.page.number = 20
+			local item = find(player)
+			item.work = 1000
+			-- Seul ce dessin reste à peindre : la goutte tombe forcément dessus
+			for _, other in player.page.items do
+				if other ~= item then
+					other.state = "rest"
+					other.readyAt = math.huge
+				end
+			end
+			table.insert(player.rains, { x = item.x, z = item.z, untilAt = sim.now + 0.01, nextAt = sim.now })
+			sim:step(1 / 30)
+			T.expectEqual(item.painted, math.round(Balance.rain.work * player.page:workOf("small")))
+		end)
+	end)
+
 	T.describe("Effets des dessins", function()
 		T.it("boombox : accélère la troupe, se cumule jusqu'au plafond, puis s'arrête", function()
 			local sim, player = setup()

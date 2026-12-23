@@ -73,6 +73,40 @@ return function(T, Loader)
 			T.expectEqual(after.page.items[1].painted, 0)
 		end)
 
+		T.it(
+			"sauvegarde du prototype (5 pots, pont mérité à 2 pages) : rien n'est perdu avec les nouveaux paliers",
+			function()
+				local raw = {
+					version = 1,
+					ink = 5000,
+					coins = 1234567,
+					pagesTurned = 3,
+					potTier = 5,
+					brushTier = 3,
+					brushNotch = 4,
+					scribbles = 4,
+					scenery = { bus = { spent = 600, fill = 1 }, bridge = { spent = 0, fill = 0.375 } },
+				}
+				local progress, data, repairs = SaveFormat.read(raw)
+				T.expectEqual(#repairs, 0)
+				local sim, state = newPlayer()
+				SaveFormat.restore(sim, state, progress)
+				local saved = SaveFormat.write(data, state)
+				for _, name in { "ink", "coins", "pagesTurned", "potTier", "brushTier", "brushNotch", "scribbles" } do
+					T.expectEqual(saved[name], raw[name], name)
+				end
+				T.expectEqual(saved.scenery.bus.fill, 1)
+				T.expectEqual(
+					saved.scenery.bridge.fill,
+					0.375,
+					"commencé avant les 4 pages : il attend, sans se défaire"
+				)
+				T.expectEqual(Wallet.capacity(state.wallet), 5000)
+				state.wallet.Coins = Balance.pots[6].price
+				T.expect(Wallet.buy(state.wallet, "pot"), "les nouveaux pots prolongent les anciens")
+			end
+		)
+
 		T.it("sauvegarde vide : partie neuve, sans correction signalée", function()
 			local progress, data, repairs = SaveFormat.read({})
 			expectFields(progress, START)

@@ -13,7 +13,9 @@
 | Coût | rien | de l'encre ou un nombre de pages tournées |
 
 - Le farm **ne dépend pas des gommes** : un grand crayon redessine tout seul, quelques secondes après.
-- Il reste toujours des dessins à peindre : la cadence du crayon suit la taille de la troupe (à mesurer).
+- Il reste toujours des dessins à peindre : la cadence du crayon suit la taille de la troupe.
+- Tout décor colorié **sert** ensuite : élan, deuxième cuve, passage, raccourci.
+- Un gribouillis qui finit un dessin commencé par le joueur fait son **coup**, un seul par personnage.
 - Chaque page a un **grand dessin** (8 à 12 zones). Fini, la page se tourne. Il n'y a pas de dernière page.
 - Les **gommes** ne s'attaquent qu'aux dessins en cours sur les pages, jamais au décor colorié.
 - Chacun voit ses propres couleurs ; les autres joueurs ne peuvent rien lui prendre.
@@ -22,8 +24,10 @@
 
 - Le quadrillage et les fleurs.
 - Les bulles au sol : **le dessin terminé déclenche l'effet** (soleil : la troupe accélère ; fusée : de l'encre part à
-  l'atelier ; nuage : pluie de peinture autour ; étoile : paillettes).
-- Les zones à « N gribouillis » : elles s'ouvrent par **pages tournées**.
+  l'atelier ; nuage : pluie de peinture autour).
+- Les paillettes et les niveaux : un **doublon** donne une étoile au gribouillis (voir [premiere-heure.md](premiere-heure.md)).
+- Les zones à « N gribouillis » : elles s'ouvrent par **pages tournées** (pont à 4, Les
+  Abysses à 12).
 
 Gardé : le pinceau unique qui s'améliore, la peinture fraîche (tu touches, ils finissent, ça paie double), les pots,
 l'atelier, la troupe.
@@ -41,6 +45,7 @@ sans gore ni arme réaliste. **Aucun thème unique imposé :** plusieurs thèmes
 | La Préhistoire | crânes, os, volcans | un tyrannosaure | volcan, grotte |
 | La Ville néon | robots, motos, casques | un mecha | tours, enseignes |
 | L'Espace | ovnis, météores, aliens | un vaisseau-mère | station, lune |
+
 ## Gribouillis : des monstres en 2D avec du caractère
 
 Plats comme des autocollants, tournés vers la caméra, avec de l'attitude (dents, cicatrices de gomme, casquette). Chacun a un tic visible à l'arrêt.

@@ -19,9 +19,9 @@ local TIERS = {
 }
 
 -- Cette méthode permet de construire les bocaux d'un palier lorsqu'ils sont portés ou exposés. Renvoie le kit et la
--- liste `liquids` des colonnes d'encre, à passer à `PotModel.setLevel`.
+-- liste `liquids` des colonnes d'encre, à passer à `PotModel.setLevel`. Au-delà du dernier modèle, on le réutilise.
 function PotModel.build(tier: number, anchored: boolean?)
-	local spec = TIERS[tier]
+	local spec = TIERS[math.min(tier, #TIERS)]
 	local kit = ModelKit.new("Pots", anchored)
 	local liquids = {}
 	local width = spec.radius * 2
