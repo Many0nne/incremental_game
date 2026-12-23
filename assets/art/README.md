@@ -28,6 +28,26 @@ Il faut Node 22 ou plus et Chrome ou Edge (chemin forcé par la variable `CHROME
 Un rendu complet redonne les PNG existants à l'octet près (vérifié le 23 décembre 2026) : un nouveau module s'ajoute **en
 fin** de la liste `modules` de `build.mjs`, sinon les identifiants internes des SVG déjà livrés changent.
 
+## Maquettes d'interface (`maquettes/`)
+
+Des écrans de jeu composés sur de vraies captures, pour choisir une direction avant de coder (#71 interface, #72 bestiaire).
+Ce ne sont pas des images du jeu : rien n'entre dans `png/` ni dans `manifest.json`.
+
+```bash
+node assets/art/maquettes/fonds.mjs      # captures recadrées, ancienne interface effacée
+node assets/art/maquettes/planches.mjs   # planches et écrans seuls ; un filtre en argument (« interface_A », « bestiaire », « ecrans »)
+node assets/art/maquettes/essai.mjs gros # un rendu rapide pendant qu'on dessine
+```
+
+- Captures lues et images écrites dans le dossier des briefs (`worktrees/.briefs`, hors dépôt ; variable `BRIEFS` pour le forcer) :
+  sorties dans `retours-1/maquettes/`. Police du jeu (Fredoka One) prise dans l'installation de Roblox du poste.
+- `formes.mjs` : la traînée de pinceau, le pot d'encre et ses trois visages, la goutte, la pièce, le pinceau, dessinés avec
+  `dessin` de `src/style.mjs`, donc en `trait` et en `rempli` au même cadrage, comme les décors. Encres : `ModelKit.PAINTS`.
+- `hud.mjs` : les trois directions de l'interface et la place de chaque élément sur ordinateur (1280 × 720) et sur Galaxy A06
+  couché (839 × 378). `bestiaire.mjs` : les deux directions du bestiaire, à partir des PNG de `gribouillis/` et de `bords/`.
+- Pistes jetées : une bande de cahier scotchée coloriée au feutre (restait une barre beige à remplir) ; une tache qui grossit
+  dans son tracé (deux formes l'une dans l'autre, illisible à 100 px).
+
 ## Superposition
 
 - **Trait et rempli** d'un même dessin ont la même taille d'image et le même cadrage : on les empile sans calcul. Le
