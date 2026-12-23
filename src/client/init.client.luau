@@ -167,30 +167,6 @@ local function onPop(event)
 	progress.doubles += if event.double then 1 else 0
 	GearView.tint(player, color)
 	Hud.tint(color)
-	if drawing.isGum then
-		-- C'est elle qui avait mangé la tête de Pigeon
-		local hasHead = Cast.isWaiting("pigeonGum")
-		if hasHead then
-			PigeonHead.expect()
-		end
-		GumView.burst(function(where)
-			if hasHead then
-				PigeonHead.launch(where, function()
-					return Cast.crown("pigeon")
-				end)
-			end
-			for index = 1, 18 do
-				local spread = Vector3.new(math.random() * 8 - 4, math.random() * 6 - 2, math.random() * 4 - 2)
-				Effects.drop(where + spread, function()
-					return GearView.potTop(player)
-				end, ModelKit.PAINTS[index % 3 + 1], 0.6 + math.random() * 0.5, 5 + math.random() * 5, 0.9)
-			end
-			Audio.play("double", 0.8)
-			Effects.label(where + Vector3.new(0, 3, 0), `+{event.ink}`, ModelKit.GOLD, true)
-			TroopView.cheer(player.UserId, 1.8)
-		end)
-		return
-	end
 	if drawing.zone then
 		sendInk(at + Vector3.new(0, 1, 0), event, color, 6)
 		return
@@ -228,6 +204,17 @@ local function onPop(event)
 			sendInk(where, event, color, if event.double and not event.move then 9 else 6)
 		end,
 	})
+end
+
+-- Cette méthode permet de fêter un monstre battu : la gomme de la quête 5 recrache la tête de Pigeon.
+local function onBeaten(at: Vector3)
+	if Cast.isWaiting("pigeonGum") then
+		PigeonHead.expect()
+		PigeonHead.launch(at, function()
+			return Cast.crown("pigeon")
+		end)
+	end
+	TroopView.cheer(player.UserId, 1.2)
 end
 
 -- Cette méthode permet de tourner la page à l'écran : le grand dessin se lève, joue son moment, puis la feuille s'en va.
@@ -376,11 +363,17 @@ end
 local HANDLERS = {
 	pop = onPop,
 	turn = onTurn,
-	scribble = TroopView.onEvent,
-	move = MoveView.onEvent,
-	gum = function(event)
-		GumView.onEvent(event, player.UserId)
+	scribble = function(event)
+		-- En attendant ses gestes de combat (#84, étape 2), il frappe comme il peint
+		event.mode = if event.mode == "fight" then "paint" else event.mode
+		TroopView.onEvent(event)
 	end,
+	move = MoveView.onEvent,
+	monster = function(event)
+		GumView.onEvent(event, rootPosition(), onBeaten)
+	end,
+	drop = GumView.onDrop,
+	take = GumView.onTake,
 	buy = onBuy,
 	boulette = onBoulette,
 	slot = onCrew,
@@ -390,7 +383,7 @@ local HANDLERS = {
 		local left = DrawingView.here
 		if left.field.id ~= event.field then
 			DrawingView.enter(event.field)
-			GumView.enter(left)
+			GumView.enter()
 			Effects.stopRains()
 		end
 	end,
@@ -465,7 +458,7 @@ local HANDLERS = {
 }
 
 -- Événements qui parlent de dessins par leur numéro sur la page
-local ABOUT_DRAWINGS = { pop = true, move = true, gum = true, help = true }
+local ABOUT_DRAWINGS = { pop = true, move = true, help = true }
 
 -- Cette méthode permet de désigner les dessins d'un événement par leur clé (DrawingView.key) : il se joue ainsi sur sa page, même si le joueur
 -- l'a quittée entre-temps.

@@ -119,21 +119,4 @@ GumPoses.MOODS = {
 	end,
 }
 
--- Cette méthode permet de connaître sa hauteur visible, en studs, selon son ventre (0 à 1) : à jeun un peu plus grande que
--- le joueur, repue près de deux fois plus grande qu'à son arrivée.
-function GumPoses.height(belly: number): number
-	return 8 + 5.5 * belly
-end
-
--- Cette méthode permet de savoir si son trait est éteint à cet instant : elle clignote de plus en plus vite avant de partir.
--- `left` : secondes qui lui restent ; `warn` : depuis quand elle clignote.
-function GumPoses.isBlinking(left: number, warn: number): boolean
-	if left <= 0 or left > warn then
-		return false
-	end
-	-- Phase accumulée : 1,5 battement par seconde au début, 5 à la fin
-	local spent = warn - left
-	return (1.5 * spent + 1.75 * spent * spent / warn) % 1 < 0.42
-end
-
 return table.freeze(GumPoses)

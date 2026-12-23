@@ -15,7 +15,8 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
 local Collection = require(Server:WaitForChild("Collection"))
-local Gum = require(Server:WaitForChild("Gum"))
+local Drops = require(Server:WaitForChild("Drops"))
+local Monsters = require(Server:WaitForChild("Monsters"))
 local Moves = require(Server:WaitForChild("Moves"))
 local Page = require(Server:WaitForChild("Page"))
 local Perks = require(Server:WaitForChild("Perks"))
@@ -101,9 +102,10 @@ function Sim:addPlayer(id: number)
 		hasteBy = nil,
 		-- Parts de pizza qui attendent au comptoir du camion
 		slices = 0,
-		-- Prochaine gomme ; nil tant que sa page n'est pas atteinte (voir Gum). `gumWanted` : la quête en cours en réclame une
-		gumAt = nil,
-		gumWanted = false,
+		-- Jetons et flaques à ramasser (voir Drops), et combien il y en a eu ; un monstre ne peut plus le toucher jusqu'à `safeUntil`
+		drops = {},
+		dropCount = 0,
+		safeUntil = 0,
 		nextStrokeAt = 0,
 		nextAskAt = 0,
 		toldFastAt = -1,
@@ -120,8 +122,21 @@ function Sim:addPlayer(id: number)
 			doubles = 0,
 			pops = 0,
 			pageTurns = {},
-			-- Gommes venues, battues, reparties ; couches avalées, et encre rendue
-			gums = { came = 0, beaten = 0, left = 0, eaten = 0, paid = 0 },
+			-- Monstres venus, battus, repartis, secondes de l'apparition à la mort, coups reçus, encre lâchée puis reprise, butin ramassé,
+			-- et vie enlevée par origine
+			monsters = {
+				came = 0,
+				beaten = 0,
+				left = 0,
+				fought = 0,
+				hits = 0,
+				spilled = 0,
+				recovered = 0,
+				coins = 0,
+				ink = 0,
+				boulettes = 0,
+				hurt = { brush = 0, scribble = 0, move = 0 },
+			},
 			quests = {},
 			onPage = 0,
 			blank = 0,
@@ -202,6 +217,7 @@ function Sim:stepField(player)
 	if field == player.page.field then
 		return
 	end
+	Monsters.quit(self, player)
 	for _, scribble in player.scribbles do
 		Stride.release(scribble)
 		scribble.mode = "done"
@@ -387,11 +403,6 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	if hasMove then
 		toPots, sent = Moves.pay(self, player, scribble, item, ink)
 	end
-	if item.bonus then
-		-- Ce qu'une gomme rend ne déborde jamais : le surplus file à l'atelier. Un combat gagné n'est pas perdu
-		local spilled = math.max(toPots - (Wallet.capacity(player.wallet) - player.wallet.Ink), 0)
-		toPots, sent = toPots - spilled, sent + spilled
-	end
 	Wallet.deliver(player.wallet, sent)
 	local due, gained = toPots + sent, Wallet.addInk(player.wallet, toPots) + sent
 	local stats = player.stats
@@ -399,7 +410,6 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	local kept = gained / due
 	local worth = player.page:worth(item)
 	local bonus = ink - worth
-	-- Une couche de gomme vaut plus qu'une autre : ce qu'elle rend se partage entre ceux qui l'ont coloriée
 	local rate = kept * worth / (item.work * Balance.page.inkPerWork)
 	for author, painted in item.by do
 		stats.ink[author] += painted * Balance.page.inkPerWork * rate
@@ -417,10 +427,6 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	end
 	stats.lost += due - gained
 	stats.pops += 1
-	if index == Page.GUM then
-		stats.gums.beaten += 1
-		stats.gums.paid += gained
-	end
 	stats.firstPopAt = stats.firstPopAt or self.now
 	if double then
 		stats.doubles += 1
@@ -498,7 +504,16 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	for _, index in targets do
 		self:paint(player, index, Balance.brushes[tier].work, "brush")
 	end
-	if #targets == 0 then
+	-- Le même coup blesse les monstres qui sont devant lui : il peint toujours autant
+	local hasHit = false
+	for _, monster in Monsters.awake(player.page) do
+		if Brush.touches(tier, x, z, dirX, dirZ, monster) then
+			hasHit = true
+			player.lastPaintAt = self.now
+			Monsters.hurt(self, player, monster, Balance.brushes[tier].work * Balance.monsters.brush, "brush")
+		end
+	end
+	if #targets == 0 and not hasHit then
 		self:strokeScenery(player, Brush.tip(x, z, dirX, dirZ))
 	end
 	return true
@@ -664,9 +679,7 @@ function Sim:stepRains(player)
 				local pick = near[math.floor(self.random() * #near) + 1]
 				-- En couches entières : l'encre et les pièces ne comptent pas de fractions
 				local work = math.max(1, math.round(settings.work * player.page:workOf("small")))
-				if not Page.isSpared(player.page.items[pick.index], self.now) then
-					self:paint(player, pick.index, work, "rain")
-				end
+				self:paint(player, pick.index, work, "rain")
 			end
 			-- Une goutte peut finir le grand dessin : la page tourne et emporte ses pluies
 			rain = player.rains[at]
@@ -780,7 +793,7 @@ function Sim:measureBlank(player, dt: number)
 	end
 end
 
--- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, boombox, gribouillis, coups, pluies, versement.
+-- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, boombox, gribouillis, coups, monstres, pluies, versement.
 function Sim:step(dt: number)
 	self.now += dt
 	self:stepOpening()
@@ -796,12 +809,14 @@ function Sim:step(dt: number)
 		if player.beatStacks > 0 and self.now >= player.beatUntil then
 			player.beatStacks = 0
 		end
+		Troop.rally(self, player)
 		Troop.callColors(self, player)
 		for _, scribble in player.scribbles do
 			Troop.step(self, player, scribble, dt)
 		end
 		Moves.land(self, player)
-		Gum.step(self, player, dt)
+		Monsters.step(self, player, dt)
+		Drops.step(self, player)
 		self:stepRains(player)
 		self:stepPour(player, dt)
 		self:stepWelcome(player)

@@ -141,8 +141,8 @@ vierge), tenue à pleine main.
 
 Gomme rose à dents et petites pattes, en autocollant, sol au bas de l'image, centrée. Deux corps, chacun en deux
 versions qui s'empilent exactement. Contrairement aux autres dessins, son `_trait` est déjà à l'encre et en couleur : elle doit se
-voir de loin dès sa chute. En jeu, le dessin (pas l'image) mesure 8 studs de haut à
-jeun et 13,5 le ventre plein (`GumPoses.height`) ; le corps change à un quart de ventre.
+voir de loin dès sa chute. Seul le corps gonflé sert en jeu, en attendant
+l'affichage des monstres (`docs/design/monstres.md`).
 
 | Nom | Ce qu'on voit |
 |---|---|
