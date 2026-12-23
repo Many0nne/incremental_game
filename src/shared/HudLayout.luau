@@ -8,8 +8,6 @@ local HudLayout = {
 	INK_BODY = 64,
 	-- Plus petit bouton qu'un pouce d'enfant touche à coup sûr, en pixels : 44, et de quoi survivre aux arrondis
 	THUMB = 46,
-	-- Barre d'inventaire de Roblox, en bas au milieu : hauteur relevée, bord de l'écran compris, en pixels (la même sur tous les appareils)
-	INVENTORY = 70,
 }
 
 -- La jauge garde ses proportions : seule sa largeur change. Les pièces : une image et jusqu'à sept chiffres
@@ -62,11 +60,6 @@ end
 -- Cette méthode permet de donner à un bouton prévu à `units` au moins la taille d'un pouce, une fois à l'échelle de l'écran.
 function HudLayout.thumb(units: number, scale: number): number
 	return math.max(units, HudLayout.THUMB / scale)
-end
-
--- Cette méthode permet de poser la consigne juste au-dessus de la barre d'inventaire : distance au bas de l'écran, en unités.
-function HudLayout.aboveInventory(scale: number): number
-	return HudLayout.INVENTORY / scale + 12
 end
 
 return table.freeze(HudLayout)

@@ -17,6 +17,8 @@ const manifest = JSON.parse(readFileSync(join(ART, 'manifest.json'), 'utf8')).im
 const ids = existsSync(IDS) ? JSON.parse(readFileSync(IDS, 'utf8')) : {};
 const empreinte = (nom) => createHash('sha1').update(readFileSync(join(ART, manifest[nom].fichier))).digest('hex').slice(0, 12);
 
+// Images que le jeu n'affiche plus : leur dessin reste dans assets/art, mais il ne les charge pas
+const RETIREES = new Set(['interface/pinceau']);
 // Couleur d'une zone : numéro de ModelKit.PAINTS
 const ENCRES = { rouge: 1, bleu: 2, jaune: 3 };
 
@@ -63,7 +65,7 @@ if (commande === 'serve') {
 	console.log(`${Object.keys(ids).length} image(s) sur ${Object.keys(manifest).length}`);
 } else if (commande === 'build') {
 	const tete = '-- Généré par `node tools/art/import.mjs build` : ne pas modifier à la main.\n';
-	const lignes = Object.entries(manifest).map(([nom, image]) => {
+	const lignes = Object.entries(manifest).filter(([nom]) => !RETIREES.has(nom)).map(([nom, image]) => {
 		const id = ids[nom]?.id ?? '';
 		if (!id) console.log(`sans identifiant : ${nom}`);
 		return `\t["${nom}"] = { id = "${id}", width = ${image.px[0]}, height = ${image.px[1]}, box = { ${image.boite.join(', ')} } },\n`;

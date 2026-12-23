@@ -1,7 +1,6 @@
 return function(T, Loader)
 	local loader = Loader.new()
 	local PaintHold = loader:require("src/shared/PaintHold")
-	local BrushTool = loader:require("src/shared/BrushTool")
 	local Upgrades = loader:require("src/shared/Upgrades")
 	local Balance = loader:require("src/shared/Balance")
 
@@ -9,8 +8,8 @@ return function(T, Loader)
 	-- Cadences du pinceau, sans cran puis avec tous
 	local INTERVALS = { Upgrades.strokeInterval(0), Upgrades.strokeInterval(Balance.notches.count) }
 
-	-- Cette méthode permet de jouer `seconds` secondes de jeu : `script` = { { instant, geste } }, gestes "press", "release", "cancel", "stow" (pinceau
-	-- rangé) et "grab". Renvoie les instants des coups.
+	-- Cette méthode permet de jouer `seconds` secondes de jeu : `script` = { { instant, geste } }, gestes "press", "release", "cancel", "fall" (à
+	-- terre, ou un écran ouvert) et "rise". Renvoie les instants des coups.
 	local function play(seconds: number, interval: number, script): { number }
 		local hold, canPaint, ready, strokes = PaintHold.new(), true, 0, {}
 		local next = 1
@@ -26,7 +25,7 @@ return function(T, Loader)
 				elseif what == "cancel" then
 					PaintHold.cancel(hold)
 				else
-					canPaint = what == "grab"
+					canPaint = what == "rise"
 				end
 			end
 			if PaintHold.step(hold, now, canPaint, now >= ready) then
@@ -83,19 +82,19 @@ return function(T, Loader)
 			T.expect(#fast >= 7, "et presque aucun clic n'est perdu")
 		end)
 
-		T.it("ranger le pinceau arrête net ; le ressortir ne reprend pas tout seul", function()
-			local strokes = play(8, INTERVALS[1], { { 1, "press" }, { 2, "stow" }, { 4, "grab" }, { 6, "release" } })
+		T.it("tomber ou ouvrir un écran arrête net ; se relever ne reprend pas tout seul", function()
+			local strokes = play(8, INTERVALS[1], { { 1, "press" }, { 2, "fall" }, { 4, "rise" }, { 6, "release" } })
 			T.expect(strokes[#strokes] < 2, `coup fantôme à {strokes[#strokes]} s`)
 			local again = play(
 				8,
 				INTERVALS[1],
-				{ { 1, "press" }, { 2, "stow" }, { 4, "grab" }, { 5, "release" }, { 5.1, "press" } }
+				{ { 1, "press" }, { 2, "fall" }, { 4, "rise" }, { 5, "release" }, { 5.1, "press" } }
 			)
 			T.expect(again[#again] > 5, "un nouvel appui repart")
 		end)
 
-		T.it("appuyer pinceau rangé, puis le sortir : rien ne part", function()
-			T.expectEqual(#play(4, INTERVALS[1], { { 0, "stow" }, { 1, "press" }, { 1.05, "grab" } }), 0)
+		T.it("appuyer à terre, puis se relever : rien ne part", function()
+			T.expectEqual(#play(4, INTERVALS[1], { { 0, "fall" }, { 1, "press" }, { 1.05, "rise" } }), 0)
 		end)
 
 		T.it(
@@ -107,25 +106,24 @@ return function(T, Loader)
 		)
 	end)
 
-	T.describe("Pinceau en main (BrushTool)", function()
-		-- Cette méthode permet d'imiter un personnage : sa vie, et ce qu'il tient.
-		local function character(health: number, held: string?): any
+	T.describe("Pinceau toujours en main", function()
+		-- Cette méthode permet d'imiter un personnage : sa vie seule ; aucun outil, et le jeu n'en demande pas.
+		local function character(health: number): any
 			return {
 				FindFirstChildOfClass = function(_, class: string)
-					if class == "Humanoid" then
-						return { Health = health }
-					end
-					return if class == "Tool" and held then { Name = held } else nil
+					return if class == "Humanoid" then { Health = health } else nil
 				end,
 			}
 		end
 
-		T.it("il faut être vivant et tenir le pinceau : le serveur refuse tout autre coup", function()
-			T.expect(BrushTool.isHeld(character(100, BrushTool.NAME)))
-			T.expect(not BrushTool.isHeld(character(0, BrushTool.NAME)), "à terre")
-			T.expect(not BrushTool.isHeld(character(100, nil)), "rangé")
-			T.expect(not BrushTool.isHeld(character(100, "Sword")), "un autre outil")
-			T.expect(not BrushTool.isHeld(nil), "pas encore apparu")
-		end)
+		T.it(
+			"il suffit d'être debout : le serveur refuse seulement un joueur à terre ou pas encore apparu",
+			function()
+				T.expect(PaintHold.isUp(character(100)))
+				T.expect(PaintHold.isUp(character(1)))
+				T.expect(not PaintHold.isUp(character(0)), "à terre")
+				T.expect(not PaintHold.isUp(nil), "pas encore apparu")
+			end
+		)
 	end)
 end

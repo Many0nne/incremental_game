@@ -1,10 +1,9 @@
--- Équipement porté par chaque joueur : bocaux sur le dos (niveau d'encre visible, et son compte écrit dessus) et pinceau géant, qui balaie le sol tant qu'il l'a en
--- main (BrushTool). Tout se déduit des attributs du joueur et de son outil ; rien n'est enregistré ni répliqué.
+-- Équipement porté par chaque joueur : bocaux sur le dos (niveau d'encre visible, et son compte écrit dessus) et pinceau géant, toujours en main, qui
+-- balaie le sol quand il peint. Tout se déduit des attributs du joueur ; rien n'est enregistré ni répliqué.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local BrushTool = require(Shared:WaitForChild("BrushTool"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
@@ -88,10 +87,9 @@ local function newGear(character: Model, root: BasePart)
 	}
 end
 
--- Cette méthode permet de changer les bocaux ou le pinceau affichés lorsque le palier du joueur a changé, ou qu'il range son pinceau.
+-- Cette méthode permet de changer les bocaux ou le pinceau affichés lorsque le palier du joueur a changé.
 local function refresh(gear, player: Player)
 	local potTier, brushTier = player:GetAttribute("PotTier"), player:GetAttribute("BrushTier")
-	local isHeld = BrushTool.find(gear.character) ~= nil
 	if potTier and gear.potTier ~= potTier then
 		if gear.pots then
 			gear.pots.model:Destroy()
@@ -127,14 +125,6 @@ local function refresh(gear, player: Player)
 			reach.SmoothTime = 0
 			reach.Parent = humanoid
 			gear.reach = reach
-		end
-		gear.isHeld = nil
-	end
-	if gear.brush and gear.isHeld ~= isHeld then
-		gear.isHeld = isHeld
-		gear.brush.model.Parent = if isHeld then gear.character else nil
-		if gear.reach then
-			gear.reach.Enabled = isHeld
 		end
 	end
 end
@@ -185,7 +175,7 @@ function GearView.step(dt: number)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local gear = GearView.gears[player]
-		if character and root and (not gear or gear.character ~= character) then
+		if character and root and (not gear or gear.character ~= character or gear.root ~= root) then
 			gear = newGear(character, root)
 			GearView.gears[player] = gear
 		end
@@ -222,7 +212,7 @@ function GearView.step(dt: number)
 			local isLocal = player == Players.LocalPlayer
 			-- Bouton relâché : le balayage commencé se finit, aucun autre ne part
 			local isPainting = os.clock() - gear.sweepAt < interval * 0.8
-				or (if isLocal then GearView.isPainting else gear.isHeld and player:GetAttribute("Painting") == true)
+				or (if isLocal then GearView.isPainting else player:GetAttribute("Painting") == true)
 			if isPainting and not isLocal and os.clock() - gear.sweepAt > interval then
 				GearView.swing(player)
 			end

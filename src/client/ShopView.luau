@@ -1,4 +1,4 @@
--- Présentoirs de l'atelier : pour chaque famille, le prochain article en vrai volume, qui tourne, avec son prix.
+-- Présentoirs de l'atelier : pour chaque famille, le prochain article en vrai volume, qui tourne ; son prix se lit de tout près.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -7,6 +7,7 @@ local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Format = require(script.Parent:WaitForChild("Format"))
+local NearTag = require(script.Parent:WaitForChild("NearTag"))
 local Models = Shared:WaitForChild("Models")
 local BrushModel = require(Models:WaitForChild("BrushModel"))
 local PotModel = require(Models:WaitForChild("PotModel"))
@@ -16,6 +17,8 @@ local StickerModel = require(Models:WaitForChild("StickerModel"))
 local ShopView = {}
 
 local GREEN, GREY = Color3.fromRGB(86, 214, 110), Color3.fromRGB(214, 214, 224)
+-- Une étiquette se lit en entier à cette distance du présentoir, celle de son bouton d'achat (studs), et plus du tout à celle-ci
+local TAG_NEAR, TAG_FAR = 11, 17
 local player = Players.LocalPlayer
 local tierOf = Upgrades.reader(player)
 local stands = {}
@@ -59,7 +62,6 @@ local function buildTag(part: BasePart)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(8.6, 4.4)
 	gui.LightInfluence = 0
-	gui.MaxDistance = 90
 	gui.Adornee = anchor
 	gui.ResetOnSpawn = false
 	local card = Instance.new("Frame")
@@ -107,7 +109,14 @@ local function buildTag(part: BasePart)
 	border.Color = ModelKit.INK
 	border.Parent = price
 	gui.Parent = player:WaitForChild("PlayerGui")
-	return { gui = gui, anchor = anchor, name = name, perk = perk, price = price }
+	return {
+		gui = gui,
+		near = NearTag.new(gui, TAG_NEAR, TAG_FAR),
+		anchor = anchor,
+		name = name,
+		perk = perk,
+		price = price,
+	}
 end
 
 -- Cette méthode permet de mettre un présentoir à jour lorsque les pièces ou les paliers du joueur changent.
@@ -192,17 +201,18 @@ function ShopView.position(kind: string): Vector3
 	return Vector3.new(spot.x, 3, spot.z)
 end
 
--- Cette méthode permet de faire tourner les articles exposés, seulement quand le joueur est assez près pour les voir.
-function ShopView.step(dt: number)
+-- Cette méthode permet de faire tourner les articles exposés et de montrer les prix de tout près ; `from` : position du joueur.
+function ShopView.step(dt: number, from: Vector3?)
 	clock += dt
 	local camera = workspace.CurrentCamera.CFrame.Position
-	for kind, stand in stands do
+	for _, stand in stands do
 		-- Une étiquette collée à la caméra boucherait la vue (joueur qui rentre à reculons)
-		stand.tag.gui.Enabled = (camera - stand.tag.anchor.Position).Magnitude > 12
+		local isInFace = (camera - stand.tag.anchor.Position).Magnitude <= 12
+		NearTag.step(stand.tag.near, dt, from, stand.part.Position, if isInFace then false else nil)
 		if stand.kit and (camera - stand.part.Position).Magnitude < 130 then
-			local bob = if kind == "scribble" then math.abs(math.sin(clock * 4)) * 0.6 else math.sin(clock * 2) * 0.2
-			local base = CFrame.new(stand.part.Position + Vector3.new(0, 0.2 + bob, 0))
-				* CFrame.Angles(0, clock * 1.1, 0)
+			-- Un tour lent, sans rebond : il s'expose, il n'appelle pas
+			local base = CFrame.new(stand.part.Position + Vector3.new(0, 0.2, 0))
+				* CFrame.Angles(0, clock * 0.6, 0)
 				* stand.offset
 			for _, piece in stand.kit.pieces do
 				piece.part.CFrame = base * piece.offset
