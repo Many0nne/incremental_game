@@ -13,6 +13,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Format = require(script.Parent:WaitForChild("Format"))
+local NearTag = require(script.Parent:WaitForChild("NearTag"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local DispenserView = {}
@@ -28,6 +29,8 @@ local DOTS = { from = 160, to = 480, y = 413, side = 26 }
 local FOOT = 768
 -- Caméra derrière la façade, à moins de tant de studs : la machine s'efface
 local CLOSE = 24
+-- Son étiquette se lit en entier à cette distance, celle de son bouton (studs), et plus du tout à celle-ci
+local TAG_NEAR, TAG_FAR = 11, 17
 local SURE = Rarity.BY_ID[Balance.boulettes.sure]
 local TOTAL = Balance.boulettes.sureAfter
 
@@ -172,7 +175,6 @@ local function buildTag()
 		Name = "DispenserTag",
 		Size = UDim2.fromScale(10, 5.4),
 		LightInfluence = 0,
-		MaxDistance = 110,
 		Adornee = anchor,
 		ResetOnSpawn = false,
 	})
@@ -221,6 +223,7 @@ local function buildTag()
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, tag.price)
 	tag.gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	tag.near = NearTag.new(tag.gui, TAG_NEAR, TAG_FAR)
 end
 
 -- Cette méthode permet de construire la machine lorsque le client démarre ; `onBuy` est appelée quand le joueur s'en sert.
@@ -260,14 +263,13 @@ function DispenserView.shake()
 	shakeUntil = clock + 0.45
 end
 
--- Cette méthode permet de remplir les pastilles d'un compteur ; la suivante bat, la douzième est la garantie.
+-- Cette méthode permet de remplir les pastilles d'un compteur ; la suivante est teintée, la douzième est la garantie.
 local function fillDots(list, pity: number)
-	local beat = 0.5 + 0.5 * math.sin(clock * 6)
 	for index, dot in list do
 		local isFull, isNext = index <= pity, index == pity + 1
 		local color = if isFull then SURE.color elseif index == TOTAL then ModelKit.GOLD else Color3.new(1, 1, 1)
 		if isNext then
-			color = color:Lerp(SURE.color, beat * 0.45)
+			color = color:Lerp(SURE.color, 0.25)
 		end
 		dot.frame.BackgroundColor3 = color
 		if dot.side then
@@ -287,7 +289,8 @@ function DispenserView.step(dt: number, album, coins: number, busy: boolean, fro
 	local camera = workspace.CurrentCamera.CFrame.Position
 	local distance = (camera - home.Position).Magnitude
 	setGhost(isInTheWay(camera, from))
-	tag.gui.Enabled = distance > 12 and not isGhost
+	local isHidden = distance <= 12 or isGhost
+	NearTag.step(tag.near, dt, from, home.Position, if isHidden then false else nil)
 	if distance > 130 then
 		return
 	end
@@ -308,11 +311,8 @@ function DispenserView.step(dt: number, album, coins: number, busy: boolean, fro
 		isBusy = busy
 		prompt.Enabled = not busy
 	end
-	-- Elle se dandine quand on peut se l'offrir, tremble quand on s'en sert
-	local lean = if clock < shakeUntil
-		then math.sin(clock * 70) * 0.03
-		elseif canPay then math.sin(clock * 3) * 0.012
-		else 0
+	-- Elle tremble quand on s'en sert ; le reste du temps, elle ne bouge pas, même quand on peut se l'offrir
+	local lean = if clock < shakeUntil then math.sin(clock * 70) * 0.03 else 0
 	if isGhost then
 		return
 	end

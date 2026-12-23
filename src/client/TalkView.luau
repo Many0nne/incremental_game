@@ -128,14 +128,10 @@ local function placeMark(view, sign: string?, top: Vector3, width: number, roof:
 		x += stud * width * 0.4 + tall * 0.3
 		y = math.max(seen.Y + tall * 0.2, roof + tall * 0.6)
 	end
-	-- Il jaillit, puis sautille ; à rendre, il insiste
-	local age = clock - mark.since
-	local pop = math.min(age / 0.18, 1)
-	local size = tall * (pop + 0.5 * math.sin(pop * math.pi))
-	local hop = math.abs(math.sin(clock * (if sign == "ready" then 5 else 3))) * tall * 0.12
-	mark.frame.Position = UDim2.fromOffset(x, y - hop)
+	-- Il grandit en apparaissant, puis ne bouge plus : il indique, il n'appelle pas
+	local size = tall * math.min((clock - mark.since) / 0.18, 1)
+	mark.frame.Position = UDim2.fromOffset(x, y)
 	mark.frame.Size = UDim2.fromOffset(size, size)
-	mark.frame.Rotation = 7 * math.sin(clock * 3)
 	for layer, item in mark.labels do
 		item.label.Text = MARKS[sign :: string]
 		item.label.TextSize = math.round(size)

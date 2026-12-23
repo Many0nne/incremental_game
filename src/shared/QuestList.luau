@@ -147,7 +147,7 @@ local QuestList = {
 		},
 		deal = "Go reds!",
 		task = "Let your reds finish {count} red drawings",
-		remind = "Start a circled drawing, then let a RED crew member finish it. Hands off!",
+		remind = "Start a circled drawing, then let a RED crew member finish it. No red one? Look in your notebook!",
 		thanks = { "MY ARM! And my spray can! Oh, erasers are going to cry." },
 	},
 	{

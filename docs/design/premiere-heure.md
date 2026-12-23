@@ -41,7 +41,7 @@ ou colorie le monde, et **tout ce qui est colorié se met à servir**.
 **Accueil.** Ni fenêtre ni tutoriel : une ligne dit le geste (« Hold click (or F) to paint! », selon l'appareil) jusqu'au premier dessin fini.
 Joueur inactif : à 5 s une flèche au sol et le crayon qui repasse sur le dessin, à 10 s Blot le montre du doigt.
 **La flèche ne revient que deux fois dans la vie du joueur** (#69) : au premier réservoir plein, vers la cuve ; au premier achat payable, vers son
-présentoir. Au quotidien, rien ne le guide : jauges, boutons et bulles suffisent.
+présentoir. Au quotidien, rien ne le guide, et rien ne lui donne d'ordre : il peut jouer sans faire une seule quête.
 **Rythme** : pages tournées à 3, 6, 10, 13, 17, 20, 24, 29, 32, 36, 41 et 44 min, puis Les Abysses ; 7 cases à 60 min.
 Les trois grands dessins alternent d'une page à l'autre, sans rien demander.
 
@@ -60,7 +60,7 @@ Rien ne se compte avant. Pour rendre une quête, on revient lui parler, et il en
 
 **Une quête s'ouvre en tournant des pages** (`opensAt` dans `QuestList`), à partir de la 6e : sans cela, les quêtes 6 à 9 tombaient toutes entre
 13 et 21 min. En attendant, rien ne se compte et personne ne propose ; la carte de quête montre la tête de celui qui appellera et ce qu'il
-reste à finir (« Finish 2 more giant drawings »), jamais un numéro de page. Mamie secoue sa bombe, Sket roule ; quand la page tourne, il bondit et son « ! » apparaît.
+reste à finir (« Finish 2 more giant drawings »), jamais un numéro de page. Mamie secoue sa bombe, Sket roule ; quand la page tourne, son « ! » apparaît, sans bond ni bruit.
 
 | # | Min | Personnage | Demande | Récompense | Reste pour toujours |
 |---:|---:|---|---|---|---|

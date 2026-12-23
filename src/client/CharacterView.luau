@@ -19,8 +19,6 @@ local STROLL = 7
 local NO_SECONDS, NO_EVERY = 0.7, 3.2
 -- En attendant son heure, il secoue sa bombe : durée, et tous les combien
 local SHAKE_SECONDS, SHAKE_EVERY = 0.9, 3.6
--- Son heure est venue : il bondit et appelle, visible de la page
-local CALL_SECONDS = 3.5
 -- Un jet de bombe ; le lancer, élan compris, et l'instant où la bombe quitte sa main
 local SPRAY_SECONDS, THROW_SECONDS, THROW_AT = 0.45, 1.1, 0.3
 -- Son salut à qui passe : durée, et temps au moins entre deux
@@ -39,7 +37,6 @@ function CharacterView.new(spec)
 		pose = spec.first,
 		shownPose = nil :: string?,
 		joyUntil = 0,
-		callUntil = 0,
 		sprayUntil = 0,
 		thrownAt = -10,
 		-- Sa quête n'est pas encore ouverte (Cast.step)
@@ -92,16 +89,6 @@ function CharacterView:setQuest(id: string, silent: boolean, isHis: boolean)
 	if not silent and isHis then
 		self.joyUntil = self.clock + 2.2
 	end
-end
-
--- Cette méthode permet de le faire appeler le joueur lorsque sa quête s'ouvre : il bondit, au moment où son « ! » apparaît.
-function CharacterView:call()
-	self.callUntil = self.clock + CALL_SECONDS
-	local at = self.part.Position
-	Audio.play("rise", 0.9)
-	Audio.play("double", 0.7)
-	Effects.burst(at, { ModelKit.GOLD, Color3.new(1, 1, 1) }, 18, 8)
-	Effects.ring(Vector3.new(at.X, Layout.floorAt(at.X, at.Z), at.Z), ModelKit.GOLD, 16)
 end
 
 -- Cette méthode permet de lui faire jouer un geste de peintre : "spray" (il se jette sur sa bombe) ou "throw" (il la lance en pirouette).
@@ -260,7 +247,6 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 	local facing = CFrame.lookAt(Vector3.zero, -look) * CFrame.Angles(pitch, 0, 0)
 
 	local joyful = clock < self.joyUntil
-	local isCalling = clock < self.callUntil
 	local feet, lean, squash = nil, 0, 0
 	local floor = Layout.floorAt(self.x, self.z)
 	local ground = floor + 0.12
@@ -269,14 +255,14 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 		self.feet = feet
 		-- Vu de dos, la pente s'inverse
 		lean *= if camera.RightVector.X >= 0 then 1 else -1
-		if joyful or isCalling then
-			feet += Vector3.new(0, math.abs(math.sin(clock * 9)) * (if isCalling then 3 else 0.8), 0)
+		if joyful then
+			feet += Vector3.new(0, math.abs(math.sin(clock * 9)) * 0.8, 0)
 		end
 	else
 		local isWalking = self:stroll(dt)
 		self.feet = Vector3.new(self.x, floor + spec.pedestal, self.z)
-		local beat = if isReady or joyful or isCalling or isWalking then 9 else spec.beat
-		local hop = if isCalling then 3.4 elseif joyful then 2.4 elseif isReady then 1.2 elseif isWalking then 0.5 else 0
+		local beat = if joyful or isWalking then 9 else spec.beat
+		local hop = if joyful then 2.4 elseif isWalking then 0.5 else 0
 		feet = Vector3.new(self.x, floor + spec.pedestal + math.abs(math.sin(clock * beat)) * hop, self.z)
 		squash = 0.035 * math.sin(clock * beat * 2)
 		-- Il hoche la tête en rythme : sûr de lui, même incomplet

@@ -6,7 +6,6 @@ return function(T, Loader)
 	local Balance = loader:require("src/shared/Balance")
 	local Drawings = loader:require("src/shared/Drawings")
 	local Layout = loader:require("src/shared/Layout")
-	local Objective = loader:require("src/shared/Objective")
 	local Brush = loader:require("src/server/Brush")
 	local Page = loader:require("src/server/Page")
 	local SaveFormat = loader:require("src/server/SaveFormat")
@@ -140,7 +139,7 @@ return function(T, Loader)
 	end)
 
 	T.describe("Grands dessins, à égalité", function()
-		T.it("même nombre de zones, mêmes tailles d'image, tout est relevé ; un nom dans la consigne", function()
+		T.it("même nombre de zones, mêmes tailles d'image, tout est relevé", function()
 			T.expect(table.find(Drawings.BIGS, Drawings.FIRST_BIG) ~= nil)
 			for _, id in Drawings.BIGS do
 				local art = Drawings.BIG_ART[id]
@@ -152,19 +151,6 @@ return function(T, Loader)
 				for _, zone in art.zones do
 					T.expect(ArtMasks[zone.image] ~= nil, zone.image)
 				end
-				local line = Objective.pick({
-					lesson = "",
-					ink = 0,
-					capacity = 10,
-					coins = 0,
-					pops = 9,
-					doubles = 9,
-					pages = 0,
-					zones = 0,
-					big = art.name,
-					onPage = true,
-				})
-				T.expect(string.find(line, art.name, 1, true) ~= nil, line)
 			end
 		end)
 

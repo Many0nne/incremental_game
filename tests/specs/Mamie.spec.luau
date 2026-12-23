@@ -305,22 +305,6 @@ return function(T, Loader)
 				T.expect(count >= 3, `graine {seed} : {count}`)
 			end
 		end)
-
-		T.it("dit qui manque à l'équipe : celui du carnet d'abord, sinon celui de l'atelier", function()
-			-- Cette méthode permet de lire un carnet écrit à la main.
-			local function read(team: string, carnet: string)
-				return Album.read(function(name)
-					return ({ Slots = 2, Team = team, Carnet = carnet } :: any)[name]
-				end)
-			end
-			T.expectEqual(Album.missing(read("blot,grumpf", "blot=1,grumpf=1"), 1), nil)
-			local id, isOwned = Album.missing(read("blot,zippy", "blot=1,zippy=1,krok=2"), 1)
-			T.expectEqual(id, "krok")
-			T.expect(isOwned)
-			id, isOwned = Album.missing(read("blot,zippy", "blot=1,zippy=1"), 1)
-			T.expectEqual(id, "grumpf")
-			T.expect(not isOwned)
-		end)
 	end)
 
 	T.describe("Quêtes 8 et 9", function()
