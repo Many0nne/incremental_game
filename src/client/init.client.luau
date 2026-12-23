@@ -22,6 +22,7 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
+local Cast = require(script:WaitForChild("Cast"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
 local DispenserView = require(script:WaitForChild("DispenserView"))
 local DrawingView = require(script:WaitForChild("DrawingView"))
@@ -34,12 +35,14 @@ local PageView = require(script:WaitForChild("PageView"))
 local PaintInput = require(script:WaitForChild("PaintInput"))
 local PencilView = require(script:WaitForChild("PencilView"))
 local PerkView = require(script:WaitForChild("PerkView"))
+local PigeonCorner = require(script:WaitForChild("PigeonCorner"))
 local PropView = require(script:WaitForChild("PropView"))
 local PuffView = require(script:WaitForChild("PuffView"))
+local QuayView = require(script:WaitForChild("QuayView"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
-local SketView = require(script:WaitForChild("SketView"))
 local ShopView = require(script:WaitForChild("ShopView"))
+local SluiceView = require(script:WaitForChild("SluiceView"))
 local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
 local WaitingView = require(script:WaitForChild("WaitingView"))
@@ -56,7 +59,8 @@ local STAND_SECONDS, SKY = 0.95, 17
 local ASK_SECONDS = 1.5
 
 -- Ce que le joueur a déjà fait, pour ne lui montrer que la consigne suivante
-local progress = { strokes = 0, pops = 0, doubles = 0, hasBought = false }
+-- `newQuay` : le pont vient d'être colorié, et le joueur n'a pas encore vu l'autre rive
+local progress = { strokes = 0, pops = 0, doubles = 0, hasBought = false, newQuay = false }
 local said, isOnPage = Objective.memory(), false
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
 -- Aides déjà données à un nouveau joueur (voir Balance.welcome), et prochain rappel du premier dessin
@@ -329,7 +333,8 @@ local HANDLERS = {
 		end
 	end,
 	quest = function(event)
-		local at = SketView.position()
+		local owner = Story.find(event.id)
+		local at = Cast.position(if owner then owner.npc else "sket")
 		Audio.play("buy")
 		Audio.play("cheer")
 		Effects.burst(at, { ModelKit.GOLD, WHITE }, 24, 9)
@@ -416,23 +421,31 @@ local function describe(root: BasePart?)
 	local wanted = quest and quest.goal.scenery
 	local cost = wanted and Balance.scenery[wanted]
 	local level = if wanted then SceneryView.level(wanted) else 0
-	local nearSket = SketView.isNear()
+	local nearAsker = Cast.isNear()
+	if progress.newQuay and z < Layout.QUAY.south - 8 then
+		progress.newQuay = false
+	end
 	-- On peint les dessins du bord en se tenant juste dehors ; on ne quitte la page qu'un peu plus loin, pour ne pas hésiter
 	isOnPage = Layout.onPage(x, z, if isOnPage then 10 else 5)
 	return {
 		isNew = player:GetAttribute("Welcomed") == false,
 		help = help,
 		questReady = player:GetAttribute("QuestReady") == true,
-		-- Demandé seulement après une première page : avant, l'encre sert à découvrir l'atelier. Sauf s'il est déjà venu voir Sket.
+		-- Demandé seulement après une première page : avant, l'encre sert à découvrir l'atelier. Sauf s'il est déjà venu le voir.
 		-- On compte ce qui manque encore : le chemin ne s'efface pas au milieu du coloriage
 		questColor = if cost
 				and cost.ink
 				and level < 1
-				and (pages >= 1 or nearSket)
+				and (pages >= 1 or nearAsker)
 				and ink >= (if level > 0 then 1 else cost.ink)
 			then wanted
 			else nil,
-		nearSket = nearSket,
+		nearAsker = nearAsker,
+		asker = quest and quest.npc,
+		askerName = quest and Layout.CHARACTERS[quest.npc].name,
+		wish = quest and quest.wish,
+		wantsBridge = wanted == "bridge",
+		newQuay = progress.newQuay,
 		onPage = isOnPage,
 		ink = ink,
 		capacity = player:GetAttribute("Capacity") or 1,
@@ -470,7 +483,7 @@ end
 
 -- Cette méthode permet de réagir à l'arrivée de la sauvegarde, puis à chaque quête rendue : le monde se complète.
 local function onQuest(isFirst: boolean)
-	SketView.setQuest(questId(), isFirst)
+	Cast.setQuest(questId(), isFirst)
 	SketCorner.setQuest(questId(), isFirst)
 end
 
@@ -546,8 +559,11 @@ PencilView.start()
 SceneryView.start()
 PerkView.start()
 PropView.start()
+QuayView.start()
+SluiceView.start()
+PigeonCorner.start()
 SketCorner.start()
-SketView.start()
+Cast.start()
 WallView.start()
 -- En parallèle : la page n'attend ni l'atelier, ni les images
 task.spawn(ShopView.start, NotebookView.open)
@@ -578,6 +594,13 @@ task.spawn(function()
 	player:GetAttributeChangedSignal("Posters"):Connect(WallView.refresh)
 end)
 
+-- Le pont colorié ouvre l'autre rive : la couleur gagne le quai
+SceneryView.onFinish = function(id: string, silent: boolean)
+	if id == "bridge" then
+		QuayView.color(silent)
+		progress.newQuay = not silent
+	end
+end
 local sceneryKnown = false
 Remotes.Drawings.OnClientEvent:Connect(function(list)
 	DrawingView.apply(list, rootPosition())
@@ -650,12 +673,18 @@ RunService.RenderStepped:Connect(function(dt)
 	remind()
 	WallView.step(dt)
 	SketCorner.step(dt)
+	if sceneryKnown and read("PagesTurned") then
+		PigeonCorner.set(state.bridgeReady, SceneryView.level("bridge") >= 1)
+	end
+	PigeonCorner.step(dt)
+	QuayView.step(dt, root and root.Position)
+	SluiceView.step(dt, root and root.Position)
 	local quest = Story.find(questId())
 	local count = player:GetAttribute("QuestCount") or 0
 	local place = { roof = Hud.top(), boxes = Hud.boxes() }
-	SketView.step(dt, quest, count, state.questReady, root and root.Position, place)
-	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée. Devant Sket, sa bulle suffit
-	local isTold = (state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0) and not SketView.isNear()
+	Cast.step(dt, quest, count, state.questReady, root and root.Position, place, state.pages)
+	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée. Devant celui qui demande, sa bulle suffit
+	local isTold = (state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0) and not Cast.isNear()
 	Hud.step(dt, {
 		loading = if player:GetAttribute("Coins") == nil then os.clock() - startedAt else nil,
 		quest = if isTold then quest else nil,

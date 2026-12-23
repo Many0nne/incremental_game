@@ -1,4 +1,4 @@
--- La consigne en bas de l'écran : une seule à la fois, déduite de l'état du joueur. Elle se tait dès que la bulle de Sket, une jauge
+-- La consigne en bas de l'écran : une seule à la fois, déduite de l'état du joueur. Elle se tait dès que la bulle d'un personnage, une jauge
 -- ou un bouton le dit déjà, et ne parle que de l'endroit où l'on est ou de celui où il faut aller.
 local Objective = {}
 
@@ -9,7 +9,8 @@ local WORTH = 0.2
 
 -- Cette méthode permet de choisir la consigne et la destination du chemin de points lorsque l'état du joueur change.
 -- Destination : "pour" (cuve), "pot" / "brush" / "scribble" (présentoir), "big" (grand dessin), "skull" (premier dessin),
--- "sket", "dispenser" (distributeur), un élément du décor, ou nil.
+-- "dispenser" (distributeur), "quay" (le quai), un personnage, un élément du décor, ou nil.
+-- `asker` : personnage de la quête en cours, `askerName` son nom, `nearAsker` : le joueur est devant lui.
 function Objective.pick(state): (string, string?)
 	-- Accueil sans texte : une flèche d'abord, une phrase seulement si le joueur ne peint toujours pas
 	if state.isNew then
@@ -29,15 +30,19 @@ function Objective.pick(state): (string, string?)
 		return `Get your {state.nextName}!`, state.nextKind
 	end
 	-- Le pont ne coûte rien : dès qu'il est mérité, il passe devant le reste
+	-- Devant celui qui demande, sa bulle montre déjà ce qu'il veut : il ne reste que le chemin
 	if state.bridgeReady then
-		return "The bridge is ready: paint it!", "bridge"
+		return if state.nearAsker and state.wantsBridge then "" else "The bridge is ready: paint it!", "bridge"
 	end
-	-- Devant Sket, sa bulle montre déjà ce qu'il veut : il ne reste que le chemin
 	if state.questReady then
-		return if state.nearSket then "" else "Sket has something for you!", "sket"
+		return if state.nearAsker then "" else `{state.askerName} has something for you!`, state.asker
 	end
 	if state.questColor then
-		return if state.nearSket then "" else "Sket wants his ramp in color!", state.questColor
+		return if state.nearAsker then "" else state.wish or "", state.questColor
+	end
+	-- Le pont vient de s'ouvrir : le chemin continue de l'autre côté, sans un mot
+	if state.newQuay then
+		return "", "quay"
 	end
 	if state.ink >= state.capacity then
 		return "Pour your ink!", "pour"
@@ -56,7 +61,7 @@ function Objective.pick(state): (string, string?)
 		return "", nil
 	end
 	-- La suite ne se fait que sur la page. Après deux dessins, il vient de comprendre le geste : rien à lire
-	if not state.onPage or state.nearSket or state.pops < 2 then
+	if not state.onPage or state.nearAsker or state.pops < 2 then
 		return "", nil
 	end
 	if state.doubles < 3 then

@@ -25,8 +25,8 @@ local SCENARIOS = {
 	idle = { label = "tout l'équipement, immobile sans peindre", options = { seed = 5, maxed = true, idle = true } },
 }
 
--- Minutes visées par docs/design/premiere-heure.md pour chaque quête du lot 1, joueur moyen
-local QUEST_TARGETS = { sketRamp = 5, sketSkates = 6, sketPages = 8 }
+-- Minutes visées par docs/design/premiere-heure.md pour chaque quête, joueur moyen
+local QUEST_TARGETS = { sketRamp = 5, sketSkates = 6, sketPages = 8, pigeonBridge = 13 }
 
 -- Cette méthode permet de comparer aux cibles du document le moment où chaque quête est rendue : médiane et étendue de 9
 -- parties d'un joueur moyen, et d'un robot sans temps mort.
@@ -36,7 +36,7 @@ local function compareQuests()
 		for seed = 1, 9 do
 			local options = table.clone(player.options)
 			options.seed = seed
-			local stats = Bot.play(Loader.new(), 15, options).stats
+			local stats = Bot.play(Loader.new(), 18, options).stats
 			table.insert(firstPops, stats.firstPopAt)
 			for index, quest in stats.quests do
 				times[index] = times[index] or { id = quest.id }

@@ -22,6 +22,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Essayer un état précis dans Studio** (pièces, équipe, prochain tirage) : `tools/studio/bench.luau`, à copier le temps de l'essai.
 - **Quêtes** : `QuestList` (les données : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
   n'en connaît aucune). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
+- **Personnages de quête** : `Cast` (les données : en ajouter un, c'est une entrée là, sa place dans `Layout.CHARACTERS` et ses quêtes),
+  `CharacterView` (allures, marche, saut de joie, pareils pour tous), `Bubble` (une seule bulle : un seul demande à la fois). Ce que Sket
+  est seul à faire est dans `SketRide` et `SketCorner` ; le cordon et le tapis de Pigeon, dans `PigeonCorner`.
+- **Quai** (#55) : `QuayView` (planches, bassin, barrage), `SluiceView` (la vanne) et ses calculs dans `Sluice` ; plan dans `Layout`
+  (`QUAY`, `JETTY`, `SLUICE`), murs invisibles dans `World`.
 - **Élan** : `Boost`, mêmes calculs pour le client, qui fait sauter le personnage, et le serveur, qui vérifie la traversée.
 - **Grands décors** (#46) : `Perks` (ce qu'ils rendent), `PerkView` (ce qu'on en voit), `PlaceModel` (leurs volumes, calés sur les pixels
   de leur dessin). `Layout.PROPS` et `PropView` : les petits décors ; en ajouter un, c'est ajouter une ligne à `Layout.PROPS`.
@@ -35,7 +40,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   crayon et étiquettes, placés selon la caméra du joueur), calculs purs. Après un changement d'image à peindre : `lune run
   tools/art/masks.luau`, puis `lune run tools/art/coverage.luau` pour relire le tableau de couverture.
 - **Interface** : `HudLayout` range les jauges dans la place libre du bandeau de Roblox (calcul pur, testé aux tailles relevées sur
-  appareil) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter ; `Framing.bubble` place la bulle de Sket.
+  appareil) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter ; `Framing.bubble` place la bulle de celui qui demande.
   Un essai se relit avec `tools/studio/journal.luau` : consignes affichées, leur durée, et part de l'écran couverte.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
   envoi des adresses listées par l'outil `upload_image` du MCP Studio, `record`, `build`. `Drawings.luau` relie chaque
@@ -111,6 +116,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   une case que si elle est vide ou que le joueur peut la payer (`Album.call`) : avant, sa pastille restait allumée des dizaines de minutes.
 - **Bulle de Sket** : sa réplique seule 6 s, puis sa demande en images, petite. Elle se met au-dessus de lui, à gauche ou à droite, là où
   elle ne couvre ni ce qu'il demande, ni le joueur, ni un bouton. Rejeté : toujours à droite, elle cachait la rampe à peindre.
+- **Le pont mérité se comprend de la page** (#55) : tapis rouge qui se déroule jusqu'à elle, silhouette qui sautille, « PAINT! » (avant tout
+  décor payé en encre), points au sol. Pigeon se tait alors jusqu'à ce qu'on soit devant lui : sa bulle couvrait l'étiquette. Relevé en
+  jeu, de la quatrième page tournée au bout de la jetée : 21 s, dont 10 pour rejoindre le pont et 3 pour le peindre.
 - La caméra n'est jamais tournée à la place du joueur : refusé à la relecture. Une flèche et des points au sol suffisent.
 
 ## Pièges de rendu
@@ -140,6 +148,12 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   quand la découpe est en retard sur un demi-tour. Les petits décors visent donc le milieu des deux directions, à 35° de
   retard au plus (`Framing.swivel`) ; les
   grands, fixes, ont une façade en image sur de vrais volumes, sans tranches (`PlaceModel`).
+- **Une grande toile au sol passe devant ce qui est posé dessus** : le plancher du quai, peint sur une `SurfaceGui`, cachait le canapé et les
+  gribouillis (tri par le centre de la pièce). Un sol sur lequel se posent des découpes se fait en vraies pièces.
+- **`UIGradient.Offset` ne tourne pas avec `Rotation`** : un dégradé vertical se décale sur Y. Décalés sur X, tous les décors sautaient à
+  moitié coloriés au premier coup de pinceau et y restaient jusqu'au dernier (corrigé dans `Paper.wipe`, #55).
+- **Accrocher une bulle ou une étiquette devant ce qui est plus près de la caméra que son sujet**, pas seulement devant lui : le mur des
+  affiches cachait la bulle de Pigeon (`front` dans `Cast` et `SceneryView`).
 - **Un cylindre ne s'aplatit pas** : `Part` de forme Cylinder reste rond. Pour une cuve ovale, la forme `drum` de `ModelKit`.
 - **`CFrame.lookAt(a, b, nil)` lève une erreur** en jeu, alors que Lune l'accepte : toujours donner un axe. Une erreur dans
   `SceneryView.step` revient à chaque image et fige tout l'affichage : ouvrir la console après avoir colorié chaque décor.
@@ -190,5 +204,7 @@ Sonde : `tools/studio/perf.luau`. Portable à puce Intel, sur batterie, Studio e
 - **Collection** (#42), mesures alternées toutes les 0,4 s : trois gribouillis de plus et le distributeur coûtent 5,6 % de temps par
   image. Avec les grands décors, tout colorié, sept gribouillis, de l'atelier vers le nord : 1 873 pièces, 143 000 triangles, 60 images/s,
   carnet ouvert compris (régime plein).
-- Rester sous 2 000 pièces et 300 000 triangles affichés suffit sur ce poste. Non mesuré sur téléphone.
+- **Pigeon, le quai et la vanne** (#55), tout colorié, sept gribouillis : 236 pièces de plus (2 162 au total), 129 000 triangles vus de la page
+  (119 000 sans eux), 158 000 de l'atelier vers le nord (146 000), 60 images/s et 100 % du vide aux quatre vues, quai compris.
+- 2 200 pièces et 160 000 triangles affichés passent sur ce poste. Non mesuré sur téléphone.
 - **Mesurer** : retirer puis remettre des milliers de pièces ralentit les images suivantes. Comparer en tournant la caméra.

@@ -37,6 +37,17 @@ vient sans l'écrire**. Règles dans `src/server/Perks.luau`, réglages dans `Ba
 - **Petits décors** (`Layout.PROPS`) : en couleur dès le départ, sans collision, groupés en petites scènes qui racontent quelque chose
   (un salon au coin de la page, une borne qui fuit et arrose une botte fleurie, un chantier abandonné).
 
+## L'autre rive : Pigeon, le quai et la vanne (#55)
+
+- **Pigeon** garde l'entrée du pont dès le début, derrière un cordon de boîte de nuit. À 4 pages, son tapis rouge se déroule jusqu'à la
+  page. Le pont colorié, il s'écarte et le cordon s'ouvre. Il n'a toujours pas de tête, et ne dit rien de ce qui la lui a prise.
+- **Le quai** est en papier blanc, et la couleur le gagne depuis le pont. On y trouve un coin pêche, des barils d'encre, et une rampe à
+  colorier (400 encre) qui renvoie **sur la page, par-dessus la rivière** : le raccourci pour rentrer. C'est le même élan que les autres,
+  en plus long (`leap` dans `Layout`).
+- **La vanne** retient la mer d'encre des Abysses. Elle dépasse le mur et la palissade, donc se voit de la page dès l'arrivée. Au trait
+  d'abord, sauf son volant rouge ; chaque page tournée y envoie une goutte, remplit une case, fait monter la couleur et tourne le volant
+  d'un cran. À 12 pages, elle frémit et un petit « COMING SOON » apparaît : la zone suivante n'existe pas encore.
+
 ## Retiré ou remplacé
 
 - Le quadrillage et les fleurs.

@@ -16,7 +16,10 @@ local SceneryModel = require(Shared:WaitForChild("Models"):WaitForChild("Scenery
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
-local SceneryView = {}
+local SceneryView = {
+	-- Prévenu quand un élément prend sa couleur : son nom, et vrai s'il l'avait déjà au chargement
+	onFinish = nil :: ((id: string, silent: boolean) -> ())?,
+}
 
 local GROW_SECONDS, SPILL_SECONDS, BOUNCE_SECONDS = 0.7, 1.6, 0.4
 -- Une étiquette s'affiche à cette distance du joueur (studs) : du bord de la page, on lit les silhouettes d'en face
@@ -47,6 +50,9 @@ local STYLES = {
 		reach = 13,
 		-- La silhouette se dresse sur la berge sud, le vrai pont enjambe la rivière
 		forward = 9,
+		-- Son étiquette passe devant le cordon et le bout du mur des affiches, et à côté de Pigeon
+		front = 22,
+		aside = 4,
 	},
 	truck = {
 		line = "decor/camion_trait",
@@ -157,10 +163,11 @@ local function buildTag(anchor: BasePart, isPage: boolean)
 end
 
 -- Cette méthode permet d'accrocher une étiquette au pied de sa silhouette, en avant du papier ; si elle devait passer
--- derrière l'interface du haut de l'écran, qui finit à `roof` pixels, elle descend juste dessous, devant le sol.
-local function hang(tag, sheet: BasePart, roof: number)
+-- derrière l'interface du haut de l'écran, qui finit à `roof` pixels, elle descend juste dessous, devant le sol. `style.front` : de
+-- combien ce qui se tient devant la silhouette avance vers le sud ; `style.aside` : décalage vers l'est.
+local function hang(tag, sheet: BasePart, roof: number, style)
 	local camera = workspace.CurrentCamera
-	local foot = sheet.Position + Vector3.new(0, 2.6 - sheet.Size.Y / 2, 0)
+	local foot = sheet.Position + Vector3.new(style.aside or 0, 2.6 - sheet.Size.Y / 2, 0)
 	local spot = camera:WorldToScreenPoint(foot)
 	if spot.Z <= 0 then
 		return
@@ -169,7 +176,8 @@ local function hang(tag, sheet: BasePart, roof: number)
 	local y = math.max(spot.Y, roof + 6 + half)
 	local through = camera:ScreenPointToRay(spot.X, y).Direction
 	local low = camera:ScreenPointToRay(spot.X, y + half).Direction
-	local reach = Framing.reach(camera.CFrame, through, low, foot, sheet.Position, Layout.PAGE_Y + 0.2)
+	local ahead = Vector3.new(0, 0, style.front or 0)
+	local reach = Framing.reach(camera.CFrame, through, low, foot + ahead, sheet.Position + ahead, Layout.PAGE_Y + 0.2)
 	local at = camera.CFrame.Position + through * reach
 	-- Malgré son nom, StudsOffsetWorldSpace suit l'orientation de la pièce
 	local offset = sheet.CFrame:PointToObjectSpace(at)
@@ -269,18 +277,24 @@ function SceneryView.level(id: string): number
 	return items[Layout.SCENERY_INDEX[id]].level
 end
 
--- Cette méthode permet de trouver le premier élément à colorier que le joueur peut s'offrir (encre ou pages), pour
--- son étiquette ; renvoie son numéro.
+-- Cette méthode permet de trouver l'élément à colorier que le joueur peut s'offrir, pour son étiquette : d'abord ce qui s'est mérité
+-- en pages, puis le premier que son encre paie, s'il peut y aller ; renvoie son numéro.
 function SceneryView.affordable(ink: number, pages: number): number?
+	local best = nil
+	local isOpen = SceneryView.level("bridge") >= 1
 	for index, item in items do
 		if item.level < 1 then
 			local cost = item.cost
-			if if cost.pages then pages >= cost.pages else ink >= cost.ink * (1 - item.level) then
+			if cost.pages and pages >= cost.pages then
 				return index
+			end
+			local canGo = isOpen or item.spot.z > Layout.RIVER.z
+			if not best and canGo and cost.ink and ink >= cost.ink * (1 - item.level) then
+				best = index
 			end
 		end
 	end
-	return nil
+	return best
 end
 
 -- Cette méthode permet de savoir si un élément est colorié et a pris son volume, pour l'élan des rampes.
@@ -317,7 +331,8 @@ local function finish(item, silent: boolean)
 	spill.CanTouch = false
 	spill.CanQuery = false
 	spill.CastShadow = false
-	spill.CFrame = CFrame.new(item.spot.x, Layout.GROUND_Y + 0.03, item.spot.z) * ModelKit.UPRIGHT
+	local floor = Layout.floorAt(item.spot.x, item.spot.z)
+	spill.CFrame = CFrame.new(item.spot.x, floor + 0.03, item.spot.z) * ModelKit.UPRIGHT
 	spill.Parent = folder
 	item.spill = spill
 	if item.spot.kind == "bridge" then
@@ -325,6 +340,9 @@ local function finish(item, silent: boolean)
 		spill.Parent = nil
 		gate.CanCollide = false
 		item.river = river
+	end
+	if SceneryView.onFinish then
+		SceneryView.onFinish(item.spot.id, silent)
 	end
 	if silent then
 		return
@@ -446,6 +464,17 @@ local function describe(item, pages: number): (string, boolean)
 	return tostring(left), (player:GetAttribute("Ink") or 0) >= left
 end
 
+-- Cette méthode permet de faire sautiller une silhouette méritée en pages qui attend son premier coup de pinceau : elle appelle, de loin.
+local function stepCall(item, pages: number)
+	local isCalling = item.cost.pages ~= nil and pages >= item.cost.pages and item.level == 0
+	if isCalling or item.isCalling then
+		item.rest = item.rest or item.sheet.CFrame
+		local hop = if isCalling then math.abs(math.sin(os.clock() * 4)) * 1.1 else 0
+		item.sheet.CFrame = item.rest + Vector3.new(0, hop, 0)
+	end
+	item.isCalling = isCalling
+end
+
 -- Cette méthode permet d'animer le décor à chaque image : peinture qui monte, volume qui surgit, couleur qui déborde.
 -- `from` : position du joueur. Une étiquette ne se montre que si elle sert : silhouette proche, ou premier élément que
 -- le joueur peut s'offrir. `roof` : bas de l'interface du haut de l'écran.
@@ -469,6 +498,7 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 			if item.shown >= 1 then
 				finish(item, false)
 			else
+				stepCall(item, pages)
 				local text, ready = describe(item, pages)
 				writeTag(item.tag, text, screenHeight)
 				item.tag.card.BackgroundColor3 = if ready then ModelKit.GOLD else ModelKit.PAPER
@@ -476,7 +506,7 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 				local shown = near or item.index == target
 				item.tag.gui.Enabled = shown
 				if shown then
-					hang(item.tag, item.sheet, roof)
+					hang(item.tag, item.sheet, roof, item.style)
 				end
 			end
 		elseif item.age >= 0 then
@@ -490,7 +520,7 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 				end
 			end
 			local spilled = math.min(item.age / SPILL_SECONDS, 1)
-			local radius = item.style.reach * item.spot.scale * (1 - (1 - spilled) ^ 3)
+			local radius = (item.spot.spill or item.style.reach * item.spot.scale) * (1 - (1 - spilled) ^ 3)
 			item.spill.Size = Vector3.new(0.06, radius * 2, radius * 2)
 			if item.river then
 				item.river.Color = ModelKit.RIVER_PAPER:Lerp(ModelKit.RIVER, spilled)

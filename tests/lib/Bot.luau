@@ -188,15 +188,22 @@ function Bot.play(loader, minutes: number, options)
 		elseif quests.isReady then
 			return "visit"
 		end
-		local id = quests.quest.goal.scenery
-		return if id and wallet.Ink >= Balance.scenery[id].ink then "color" else nil
+		local cost = Balance.scenery[quests.quest.goal.scenery or ""]
+		if not cost then
+			return nil
+		end
+		local canPay = if cost.pages then player.pagesTurned >= cost.pages else wallet.Ink >= cost.ink
+		return if canPay then "color" else nil
 	end
 
 	-- Cette méthode permet de savoir si le joueur a dans ses pots de quoi finir le prochain décor qu'il veut ; renvoie son nom.
 	local function affordable(): string?
 		local id = options.decor and options.decor[nextDecor]
 		local state = id and player.scenery[Layout.SCENERY_INDEX[id]]
-		local isFree = not (hasQuests and player.quests.quest) and #log.purchases > boughtBefore
+		-- Une quête qui attend des pages tournées n'occupe pas son encre
+		local quest = hasQuests and player.quests.quest
+		local isWaiting = quest and (Balance.scenery[quest.goal.scenery or ""] or {}).pages ~= nil
+		local isFree = (not quest or isWaiting) and #log.purchases > boughtBefore
 		return if state and isFree and wallet.Ink >= Balance.scenery[id].ink - state.spent then id else nil
 	end
 
@@ -252,9 +259,12 @@ function Bot.play(loader, minutes: number, options)
 			end
 			if player.quests.isReady then
 				mode = "visit"
-			elseif player.scenery[index].fill >= 1 and options.decor and coloring == options.decor[nextDecor] then
-				table.insert(log.colored, { id = coloring, at = sim.now })
-				nextDecor, boughtBefore = nextDecor + 1, #log.purchases
+			elseif player.scenery[index].fill >= 1 then
+				if options.decor and coloring == options.decor[nextDecor] then
+					table.insert(log.colored, { id = coloring, at = sim.now })
+					nextDecor, boughtBefore = nextDecor + 1, #log.purchases
+				end
+				-- Sinon, un décor de quête rendu sur place : celui qui le demandait est à deux pas
 				mode = "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
 			end

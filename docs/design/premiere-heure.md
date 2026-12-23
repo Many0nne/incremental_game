@@ -61,7 +61,7 @@ page contient toujours assez de dessins demandés. Pour rendre une quête, il su
 
 - **Le mur** : chaque nouveau grand dessin fini s'y affiche. **Ton** : Sket se vante, Pigeon refuse l'entrée à tous, Mamie
   insulte les gommes. Une phrase courte, facultative.
-- **Écarts avec le prototype** : pont à 4 pages (2 aujourd'hui) ; méga rampe coloriée par la quête 9 (300 encre
+- **Écarts avec le prototype** : quête 4 rendue à 15,4 min en médiane dans le jeu simulé (14,1 à 16,2), pour 13 visées ; méga rampe coloriée par la quête 9 (300 encre
   aujourd'hui). La 2e petite rampe reste libre, à 140 encre, avec le même élan. Une quête déjà remplie se valide aussitôt.
 
 ## 3. Collection : 14 gribouillis

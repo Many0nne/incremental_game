@@ -54,10 +54,10 @@ return function(T, Loader)
 		end
 	end
 
-	-- Cette méthode permet d'aller voir Sket, assez longtemps pour lui rendre une quête, puis de revenir au loin.
+	-- Cette méthode permet d'aller voir celui qui demande, assez longtemps pour lui rendre une quête, puis de revenir au loin.
 	local function visit(sim, player)
 		local quest = player.quests.quest
-		local spot = if quest then Story.place("sket", quest.id) else SKET
+		local spot = if quest then Story.place(quest.npc, quest.id) else SKET
 		player.x, player.z = spot.x, spot.z
 		run(sim, 0.1)
 		player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
@@ -89,7 +89,7 @@ return function(T, Loader)
 		return player.page:countKinds()[kind] or 0
 	end
 
-	T.describe("Quêtes de Sket", function()
+	T.describe("Quêtes de Sket, puis de Pigeon", function()
 		T.it(
 			"chaque entrée est complète : id unique, personnage placé, récompense, image, dessins qui existent",
 			function()
@@ -120,62 +120,70 @@ return function(T, Loader)
 			end
 		)
 
-		T.it("les trois se suivent, une à la fois, et donnent 100 pièces, 250 pièces, puis une boulette", function()
-			local sim, player = setup()
-			local quests = player.quests
-			local function earned(): number
-				local coins = player.wallet.Coins / Balance.testCoinMultiplier
-				player.wallet.Coins = 0
-				return coins
-			end
-			T.expectEqual(quests.quest.id, "sketRamp")
-			visit(sim, player)
-			T.expectEqual(quests.quest.id, "sketRamp", "rien à rendre : passer devant lui ne fait rien")
-			color(player, "ramp1")
-			run(sim, 0.1)
-			T.expect(quests.isReady)
-			T.expectEqual(earned(), 0, "pas de récompense à distance")
-			visit(sim, player)
-			T.expectEqual(earned(), 100)
-
-			T.expectEqual(quests.quest.id, "sketSkates")
-			for count = 1, 3 do
-				T.expect(not quests.isReady)
-				pop(sim, player, "skate", if count == 2 then "scribble" else "brush")
-				T.expectEqual(quests.count, count, "le joueur ou sa troupe, peu importe")
-			end
-			visit(sim, player)
-			T.expectEqual(earned(), 250)
-
-			T.expectEqual(quests.quest.id, "sketPages")
-			turnPage(sim, player)
-			T.expectEqual(quests.count, 1)
-			T.expect(not quests.isReady)
-			turnPage(sim, player)
-			earned()
-			sim:drainEvents()
-			visit(sim, player)
-			T.expectEqual(earned(), 0, "une boulette à la place des pièces")
-			T.expectEqual(table.concat(player.collection.gifts, ","), "feutre")
-			local told = nil
-			for _, event in sim:drainEvents() do
-				told = if event.type == "quest" then event else told
-			end
-			T.expect(told and told.isGift, "le client sait qu'il a reçu une boulette")
-			-- Loin de l'atelier : elle s'ouvre quand même, et donne un feutre qu'il n'avait pas
-			T.expect(sim:request(1, "gift"))
-			for _, event in sim:drainEvents() do
-				if event.type == "boulette" then
-					T.expect(event.ok and event.isGift and event.isNew)
-					T.expectEqual(event.rarity, "feutre")
+		T.it(
+			"elles se suivent, une à la fois, et donnent 100 pièces, 250 pièces, une boulette, puis 500 pièces",
+			function()
+				local sim, player = setup()
+				local quests = player.quests
+				local function earned(): number
+					local coins = player.wallet.Coins / Balance.testCoinMultiplier
+					player.wallet.Coins = 0
+					return coins
 				end
+				T.expectEqual(quests.quest.id, "sketRamp")
+				visit(sim, player)
+				T.expectEqual(quests.quest.id, "sketRamp", "rien à rendre : passer devant lui ne fait rien")
+				color(player, "ramp1")
+				run(sim, 0.1)
+				T.expect(quests.isReady)
+				T.expectEqual(earned(), 0, "pas de récompense à distance")
+				visit(sim, player)
+				T.expectEqual(earned(), 100)
+
+				T.expectEqual(quests.quest.id, "sketSkates")
+				for count = 1, 3 do
+					T.expect(not quests.isReady)
+					pop(sim, player, "skate", if count == 2 then "scribble" else "brush")
+					T.expectEqual(quests.count, count, "le joueur ou sa troupe, peu importe")
+				end
+				visit(sim, player)
+				T.expectEqual(earned(), 250)
+
+				T.expectEqual(quests.quest.id, "sketPages")
+				turnPage(sim, player)
+				T.expectEqual(quests.count, 1)
+				T.expect(not quests.isReady)
+				turnPage(sim, player)
+				earned()
+				sim:drainEvents()
+				visit(sim, player)
+				T.expectEqual(earned(), 0, "une boulette à la place des pièces")
+				T.expectEqual(table.concat(player.collection.gifts, ","), "feutre")
+				local told = nil
+				for _, event in sim:drainEvents() do
+					told = if event.type == "quest" then event else told
+				end
+				T.expect(told and told.isGift, "le client sait qu'il a reçu une boulette")
+				-- Loin de l'atelier : elle s'ouvre quand même, et donne un feutre qu'il n'avait pas
+				T.expect(sim:request(1, "gift"))
+				for _, event in sim:drainEvents() do
+					if event.type == "boulette" then
+						T.expect(event.ok and event.isGift and event.isNew)
+						T.expectEqual(event.rarity, "feutre")
+					end
+				end
+				T.expectEqual(#player.collection.gifts, 0)
+				T.expectEqual(quests.quest.id, "pigeonBridge")
+				color(player, "bridge")
+				earned()
+				visit(sim, player)
+				T.expectEqual(earned(), 500)
+				T.expectEqual(quests.quest, nil)
+				turnPage(sim, player)
+				visit(sim, player)
+				T.expectEqual(#player.stats.quests, 4, "plus rien à rendre, et rien ne plante")
 			end
-			T.expectEqual(#player.collection.gifts, 0)
-			T.expectEqual(quests.quest, nil)
-			turnPage(sim, player)
-			visit(sim, player)
-			T.expectEqual(#player.stats.quests, 3, "plus rien à rendre, et rien ne plante")
-		end)
+		)
 
 		T.it("les skates d'avant la demande ne comptent pas, les autres dessins non plus", function()
 			local sim, player = setup()
@@ -331,7 +339,7 @@ return function(T, Loader)
 		end)
 	end)
 
-	T.describe("Moteur : les sept quêtes suivantes ne sont que des données", function()
+	T.describe("Moteur : les quêtes 4 à 10 ne sont que des données", function()
 		-- Cette méthode permet de jouer une seule quête, celle dont on donne le but.
 		local function play(goal, needs)
 			local sim, player = setup(7, { { id = "test", npc = "sket", goal = goal, needs = needs } })
@@ -404,9 +412,9 @@ return function(T, Loader)
 	T.describe("Rythme des quêtes (robot, 4 s d'hésitation)", function()
 		T.it("rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen", function()
 			-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds
-			local limits = { sketRamp = 5, sketSkates = 6, sketPages = 8 }
+			local limits = { sketRamp = 5, sketSkates = 6, sketPages = 8, pigeonBridge = 13 }
 			for seed = 1, 3 do
-				local quests = Bot.play(Loader.new(), 9, { seed = seed, hesitation = 4 }).stats.quests
+				local quests = Bot.play(Loader.new(), 13, { seed = seed, hesitation = 4 }).stats.quests
 				T.expectEqual(#quests, #QuestList, `graine {seed}`)
 				for index, quest in quests do
 					T.expectEqual(quest.id, QuestList[index].id)

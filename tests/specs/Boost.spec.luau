@@ -12,7 +12,8 @@ return function(T, Loader)
 	local function ramps()
 		local list = {}
 		for _, spot in Layout.SCENERY do
-			if spot.kind == "ramp" then
+			-- Celle du quai saute exprès par-dessus la rivière : Quay.spec
+			if spot.kind == "ramp" and not spot.leap then
 				table.insert(list, spot)
 			end
 		end
