@@ -2,6 +2,11 @@
 
 22 décembre 2026. Proposition, rien n'est prototypé. Les chiffres sont des cibles à mesurer, pas des résultats.
 
+> **Remplacé depuis** par [monde.md](monde.md), [premiere-heure.md](premiere-heure.md) et [equilibrage.md](equilibrage.md) :
+> fleurs → dessins ; bulles → un **coup** par gribouillis ; paillettes et niveaux → **étoiles** gagnées par les doublons ;
+> bonus de famille → aucun ; pages ouvertes par le nombre de gribouillis → par **pages tournées** ; 40 cases → 28 ;
+> gomme qui efface le joueur → gomme tirelire, sans perte des pots. Le reste (principe, pinceau unique, ton) tient toujours.
+
 ## Le principe
 
 Le monde est un dessin effacé. Une fleur est une esquisse au contour coloré : on la remplit, elle éclate en **encre**
