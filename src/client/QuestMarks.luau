@@ -12,7 +12,7 @@ local QuestMarks = {}
 -- Aucun dessin n'a de vert : il ne se confond ni avec leur trait, ni avec l'or de la peinture fraîche
 local GREEN = Color3.fromRGB(28, 176, 82)
 -- Côté du rond, en part de celui du dessin ; épaisseur du trait en part du rond ; temps pour le tracer
-local AROUND, THICK, DRAW_SECONDS = 1.3, 0.045, 0.3
+local AROUND, THICK, DRAW_SECONDS = 1.3, 0.038, 0.3
 -- Sous les feuilles des dessins (DrawingView), au-dessus du papier
 local LIFT = 0.036
 local STUD_PIXELS = 24

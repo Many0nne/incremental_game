@@ -14,10 +14,10 @@ local Paper = require(Shared:WaitForChild("Paper"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local EMPTY, CHECKED = "interface/case_vide", "interface/case_cochee"
--- Marge, côté de l'image, largeur de la phrase, hauteur d'une de ses lignes et de la rangée de cases, en unités de l'interface
-local PAD, ICON, WORDS, LINE, ROW = 12, 62, 214, 27, 32
+-- Marges sur les côtés, puis en haut et en bas, côté de l'image, largeur de la phrase, hauteur d'une de ses lignes et de la rangée de cases, en unités de l'interface
+local PAD, EDGE, ICON, WORDS, LINE, ROW = 12, 8, 62, 214, 27, 30
 -- Lettres qui tiennent sur une ligne
-local LETTERS = 19
+local LETTERS = 23
 -- Espace entre deux cases, en part de leur côté
 local GAP = 0.14
 -- Affiches : hauteur (part de celle de la demande), largeur pour une hauteur de 1, écart, inclinaison (degrés), couleur du « ? »
@@ -271,20 +271,20 @@ function QuestCard.show(card, quest, count: number, isReady: boolean): Vector2
 	QuestCard.hide(card)
 	local words = if isReady then `Go back to {Layout.CHARACTERS[quest.npc].name}` else card.words
 	local lines = if #words > LETTERS then 2 else 1
-	local tall = math.max(lines * LINE + 6 + ROW, ICON)
+	local tall = math.max(lines * LINE + 5 + ROW, ICON)
 	local x = PAD
 	if quest.icon then
-		x += showIcon(card, quest, isReady, PAD, PAD + (tall - ICON) / 2, ICON) + 12
+		x += showIcon(card, quest, isReady, PAD, EDGE + (tall - ICON) / 2, ICON) + 12
 	end
 	card.task.Visible, card.task.Text = true, words
-	card.task.Position, card.task.Size = UDim2.fromOffset(x, PAD - 1), UDim2.fromOffset(WORDS, lines * LINE)
-	local target, rowY = quest.goal.count or 1, PAD + lines * LINE + 6
+	card.task.Position, card.task.Size = UDim2.fromOffset(x, EDGE), UDim2.fromOffset(WORDS, lines * LINE)
+	local target, rowY = quest.goal.count or 1, EDGE + lines * LINE + 5
 	if quest.posters then
 		showSheets(card, target, count, x, rowY, ROW)
 	else
 		showBoxes(card, target, count, x, rowY, ROW)
 	end
-	return Vector2.new(x + WORDS + PAD, tall + PAD * 2)
+	return Vector2.new(x + WORDS + PAD, tall + EDGE * 2)
 end
 
 return QuestCard

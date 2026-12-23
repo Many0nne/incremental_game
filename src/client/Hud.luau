@@ -148,7 +148,7 @@ end
 local function buildQuest(root: Instance)
 	local frame = new("Frame", {
 		-- Sous les boutons : en haut à gauche, elle cachait le silo et sa fresque sur un téléphone
-		Position = UDim2.fromOffset(12, 232),
+		Position = UDim2.fromOffset(12, 226),
 		Size = UDim2.fromOffset(100, 62),
 		BackgroundColor3 = PAPER,
 		Visible = false,

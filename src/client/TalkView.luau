@@ -27,8 +27,8 @@ function TalkView.start()
 		ResetOnSpawn = false,
 		DisplayOrder = -1,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		-- Mêmes pixels que WorldToViewportPoint
-		ScreenInsets = Enum.ScreenInsets.None,
+		-- Mêmes pixels que WorldToViewportPoint : bandeau de Roblox compris, encoche du téléphone exclue
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 	}, Players.LocalPlayer:WaitForChild("PlayerGui"))
 end
 
