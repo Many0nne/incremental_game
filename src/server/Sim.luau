@@ -82,6 +82,7 @@ function Sim:addPlayer(id: number)
 		strikes = {},
 		hasteUntil = 0,
 		hastePace = 0,
+		hasteBy = nil,
 		-- Parts de pizza qui attendent au comptoir du camion
 		slices = 0,
 		nextStrokeAt = 0,
@@ -194,7 +195,18 @@ function Sim:turnPage(player)
 	local big = player.page.big
 	local isNew = not player.posters[big]
 	player.posters[big] = true
-	local refund = Wallet.addInk(player.wallet, player.page:startTurn(self.now, player.posters))
+	local crews = {}
+	for _, item in player.page.items do
+		if Page.isAlive(item) then
+			table.insert(crews, item.crew)
+		end
+	end
+	local owed = player.page:startTurn(self.now, player.posters)
+	local refund = Wallet.addInk(player.wallet, owed)
+	for _, crew in crews do
+		-- Rien de commencé : rien à rendre
+		self:payCrew(player, crew, if owed > 0 then refund / owed else 0)
+	end
 	player.stats.ink.brush += refund
 	table.clear(player.rains)
 	table.clear(player.strikes)
@@ -211,12 +223,34 @@ function Sim:turnPage(player)
 	end
 end
 
+-- Cette méthode permet de noter qui a peint `layers` couches d'un dessin. Pendant le cri de Zippy, ce que la troupe fait de plus
+-- grâce à lui est à son nom.
+function Sim:credit(player, item, layers: number, source: string, id: string)
+	local crew, share = item.crew, 0
+	if source == "scribble" and player.hasteBy and self.now < player.hasteUntil then
+		share = player.hastePace / self:troopPace(player)
+		crew[player.hasteBy] = (crew[player.hasteBy] or 0) + layers * share
+	end
+	crew[id] = (crew[id] or 0) + layers * (1 - share)
+end
+
+-- Cette méthode permet de mettre au compte de chaque gribouillis l'encre d'un dessin payé ; `kept` : la part qui n'a pas débordé.
+function Sim:payCrew(player, crew: { [string]: number }, kept: number)
+	for id, layers in crew do
+		Collection.earn(player.collection, id, layers * Balance.page.inkPerWork * kept)
+	end
+end
+
 -- Cette méthode permet de peindre un dessin d'un joueur et de le payer lorsqu'il est fini ; `source` vaut "brush",
--- "scribble", "rain" ou "move" ; `scribble` : le gribouillis qui peint, dont le coup part s'il finit un dessin que le joueur a
--- touché. Renvoie vrai si le dessin vient d'être fini.
+-- "scribble", "rain" ou "move" ; `scribble` : le gribouillis qui peint, ou dont le coup peint ; son coup part s'il finit lui-même un
+-- dessin que le joueur a touché. Renvoie vrai si le dessin vient d'être fini.
 function Sim:paint(player, index: number, work: number, source: string, scribble: any?): boolean
 	local item = player.page.items[index]
+	local before = item.painted
 	local ink, double = player.page:paint(index, work, source, self.now)
+	if scribble and item.painted > before then
+		self:credit(player, item, item.painted - before, source, scribble.id)
+	end
 	if source == "brush" then
 		-- Il a compris le geste : l'accueil est fini
 		player.welcome = nil
@@ -241,6 +275,15 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	end
 	stats.ink[source] += bonus * kept
 	stats.ink.move += (due - ink) * kept
+	self:payCrew(player, item.crew, kept)
+	-- Le double revient à celui dont le coup a mouillé ce dessin, sinon à qui le finit
+	local doubler = item.wetBy or scribble and scribble.id
+	if double and doubler then
+		Collection.earn(player.collection, doubler, bonus * kept)
+	end
+	if hasMove then
+		Collection.earn(player.collection, scribble.id, (due - ink) * kept)
+	end
 	stats.lost += due - gained
 	stats.pops += 1
 	stats.firstPopAt = stats.firstPopAt or self.now

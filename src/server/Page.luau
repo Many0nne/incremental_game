@@ -300,6 +300,9 @@ end
 function Page:reset(item)
 	item.painted = 0
 	item.by = { brush = 0, scribble = 0, rain = 0, move = 0 }
+	-- [gribouillis] = couches qu'il y a mises, lui ou son coup ; `wetBy` : celui dont le coup l'a rendu frais, à qui revient le double
+	item.crew = {}
+	item.wetBy = nil
 	item.freshUntil = 0
 	item.wasFresh = false
 	item.claims = 0
@@ -331,8 +334,11 @@ end
 
 -- Cette méthode permet de mouiller un dessin pendant `seconds` secondes lorsqu'un coup le touche : la troupe y court, et il paie
 -- double comme si le joueur venait de le peindre.
-function Page:wet(index: number, seconds: number, now: number)
+function Page:wet(index: number, seconds: number, now: number, who: string?)
 	local item = self.items[index]
+	if not Page.isFresh(item, now) then
+		item.wetBy = who
+	end
 	item.freshUntil = math.max(item.freshUntil, now + seconds)
 	item.wasFresh = true
 	self.changed[index] = true
@@ -354,6 +360,7 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 
 	if item.painted < item.work then
 		if not byTroop then
+			item.wetBy = nil
 			item.freshUntil = math.max(item.freshUntil, now + settings.freshSeconds)
 			item.wasFresh = true
 		end

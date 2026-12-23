@@ -24,6 +24,8 @@ function Collection.new()
 	return {
 		-- [id] = nombre d'exemplaires trouvés ; absent : jamais trouvé
 		copies = {},
+		-- [id] = encre qu'il a rapportée depuis toujours : ce qu'il a peint, et ce que son coup a fait gagner
+		earned = {},
 		-- Une entrée par case : l'`id` de son gribouillis, ou "" si elle est vide
 		team = {},
 		-- Compteur garanti : boulettes de suite sans aquarelle ni néon
@@ -36,6 +38,24 @@ function Collection.new()
 		-- Vrai quand `describe` doit refaire son résumé
 		isChanged = true,
 	}
+end
+
+-- Cette méthode permet de compter l'encre que rapporte un gribouillis lorsqu'un dessin est payé.
+function Collection.earn(collection, id: string, ink: number)
+	collection.earned[id] = (collection.earned[id] or 0) + ink
+end
+
+-- Cette méthode permet de résumer cette encre en attribut du joueur : « blot=120,zippy=45 ». À part de `describe`, car elle change à
+-- chaque dessin fini.
+function Collection.describeEarned(collection): string
+	local list = {}
+	for _, character in Characters.LIST do
+		local ink = math.floor(collection.earned[character.id] or 0)
+		if ink > 0 then
+			table.insert(list, `{character.id}={string.format("%.0f", ink)}`)
+		end
+	end
+	return table.concat(list, ",")
 end
 
 -- Cette méthode permet de connaître la vitesse de peinture d'un gribouillis (1 = sans étoile) lorsqu'il travaille.

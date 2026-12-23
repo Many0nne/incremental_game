@@ -194,6 +194,94 @@ return function(T, Loader)
 		end)
 	end)
 
+	T.describe("Encre de chaque gribouillis", function()
+		local Collection = loader:require("src/server/Collection")
+
+		-- Cette méthode permet de lire l'encre au nom d'un gribouillis.
+		local function earned(player, id: string): number
+			return player.collection.earned[id] or 0
+		end
+
+		T.it("il compte ce qu'il peint et le double qu'il décroche, pas ce que peint le joueur", function()
+			local sim, player, scribble, item = setup("zippy")
+			sim:paint(player, item.index, 4, "brush")
+			sim:paint(player, item.index, 1e6, "scribble", scribble)
+			T.expectNear(earned(player, "zippy"), item.work - 4 + item.work * (DOUBLE - 1))
+		end)
+
+		T.it("sans gribouillis, personne n'est crédité", function()
+			local sim, player, _, item = setup("blot")
+			sim:paint(player, item.index, 1e6, "brush")
+			T.expectEqual(next(player.collection.earned), nil)
+		end)
+
+		T.it("son coup est à son nom : ce que Krok croque lui revient", function()
+			local sim, player, scribble, item = setup("krok")
+			finish(sim, player, scribble, item, true)
+			local before = earned(player, "krok")
+			local ink = player.wallet.Ink
+			run(sim, settings.lands + 0.05)
+			T.expect(player.wallet.Ink > ink)
+			T.expectNear(earned(player, "krok") - before, player.wallet.Ink - ink)
+		end)
+
+		T.it("Radin compte son supplément, Plume ce que paie l'avion, Buvard seulement ce qu'il ajoute", function()
+			local sim, player, scribble, item = setup("radin")
+			finish(sim, player, scribble, item, true)
+			T.expectNear(earned(player, "radin"), item.work * (DOUBLE + settings.radin.extra) - 1)
+			sim, player, scribble, item = setup("plume")
+			finish(sim, player, scribble, item, true)
+			T.expectNear(earned(player, "plume"), player.wallet.Coins - 1)
+			sim, player, scribble, item = setup("buvard")
+			player.wallet.Ink = 1000
+			local event = finish(sim, player, scribble, item, true)
+			local taken = math.floor((1000 + item.work * DOUBLE) * settings.buvard.share)
+			T.expectNear(earned(player, "buvard"), item.work * DOUBLE - 1 + event.sent - taken)
+		end)
+
+		T.it("le double d'un dessin mouillé par Tako revient à Tako, même fini par un autre", function()
+			local sim, player, scribble, item = setup("tako")
+			local event = finish(sim, player, scribble, item, true)
+			run(sim, settings.lands + 0.05)
+			local wet = player.page.items[event.targets[1]]
+			local before = earned(player, "tako")
+			local left = wet.work - wet.painted
+			sim:paint(player, wet.index, 1e6, "scribble", { id = "blot" })
+			T.expectNear(earned(player, "blot"), left)
+			T.expectNear(earned(player, "tako") - before, wet.work - left + wet.work * (DOUBLE - 1))
+		end)
+
+		T.it("pendant le cri de Zippy, ce que la troupe peint de plus est à son nom", function()
+			local sim, player, scribble, item = setup("zippy")
+			finish(sim, player, scribble, item, true)
+			local other = nil
+			for index = 1, Page.SLOTS do
+				local found = player.page.items[index]
+				if found ~= item and Page.isAlive(found) then
+					other = other or found
+				end
+			end
+			local before = earned(player, "zippy")
+			sim:paint(player, other.index, 1e6, "scribble", { id = "blot" })
+			local share = settings.zippy.pace / (1 + settings.zippy.pace)
+			T.expectNear(earned(player, "zippy") - before, other.work * share)
+			T.expectNear(earned(player, "blot"), other.work * (1 - share))
+		end)
+
+		T.it("pots pleins : l'encre perdue ne compte pas ; page tournée : l'encre rendue compte", function()
+			local sim, player, scribble, item = setup("blot")
+			player.wallet.PotTier = 1
+			player.wallet.Ink = Balance.pots[1].capacity
+			sim:paint(player, item.index, 1e6, "scribble", scribble)
+			T.expectEqual(earned(player, "blot"), 0)
+			sim, player, scribble, item = setup("blot")
+			sim:paint(player, item.index, 3, "scribble", scribble)
+			sim:turnPage(player)
+			T.expectNear(earned(player, "blot"), 3)
+			T.expectEqual(Collection.describeEarned(player.collection), "blot=3")
+		end)
+	end)
+
 	T.describe("Les 14 coups", function()
 		T.it("Blot éclabousse les dessins les plus proches", function()
 			local list, player, event = strike("blot")

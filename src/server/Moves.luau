@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Server = ServerScriptService:WaitForChild("Server")
+local Collection = require(Server:WaitForChild("Collection"))
 local Page = require(Server:WaitForChild("Page"))
 local Stride = require(Server:WaitForChild("Stride"))
 local Wallet = require(Server:WaitForChild("Wallet"))
@@ -71,7 +72,7 @@ local function sweep(turn, act, width: number)
 	for _, item in player.page.items do
 		if Page.isAlive(item) and not act.done[item] and Page.distance(item, scribble.x, scribble.z) <= width then
 			act.done[item] = true
-			turn.sim:paint(player, item.index, layers(turn, turn.set.work), "move")
+			turn.sim:paint(player, item.index, layers(turn, turn.set.work), "move", scribble)
 		end
 	end
 end
@@ -88,6 +89,7 @@ LIST.zippy = {
 	start = function(turn)
 		turn.player.hasteUntil = turn.sim.now + turn.set.seconds
 		turn.player.hastePace = turn.set.pace
+		turn.player.hasteBy = turn.scribble.id
 		return nil
 	end,
 }
@@ -184,6 +186,7 @@ LIST.buvard = {
 		local sent = math.round(taken * turn.set.gain)
 		Wallet.deliver(wallet, sent)
 		turn.player.stats.ink.move += sent - taken
+		Collection.earn(turn.player.collection, turn.scribble.id, sent - taken)
 		turn.sent = sent
 		return nil
 	end,
@@ -283,7 +286,7 @@ function Moves.start(sim, player, scribble, item, sent: number)
 	local hits = if move.start then move.start(turn) or {} else {}
 	scribble.busyUntil = sim.now + settings.seconds
 	if #hits > 0 then
-		table.insert(player.strikes, { at = sim.now + settings.lands, hits = hits })
+		table.insert(player.strikes, { at = sim.now + settings.lands, hits = hits, scribble = scribble })
 	end
 	local targets = {}
 	for _, hit in hits do
@@ -313,10 +316,10 @@ function Moves.land(sim, player)
 			for _, hit in strike.hits do
 				if player.page.items[hit.item.index] == hit.item and Page.isAlive(hit.item) then
 					if hit.wet then
-						player.page:wet(hit.item.index, hit.wet, sim.now)
+						player.page:wet(hit.item.index, hit.wet, sim.now, strike.scribble.id)
 					end
 					if hit.work > 0 then
-						sim:paint(player, hit.item.index, hit.work, "move")
+						sim:paint(player, hit.item.index, hit.work, "move", strike.scribble)
 					end
 				end
 			end

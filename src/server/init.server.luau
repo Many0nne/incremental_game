@@ -18,6 +18,8 @@ local Wallet = require(script:WaitForChild("Wallet"))
 local World = require(script:WaitForChild("World"))
 
 local STEP = 1 / 30
+-- L'encre de chaque gribouillis change à chaque dessin fini : le carnet se contente de la relire de temps en temps
+local EARNED_EVERY = 1
 -- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
 local PUBLIC = { scribble = true, boost = true }
 
@@ -63,6 +65,10 @@ local function publish(player: Player, state)
 		Welcomed = state.welcome == nil,
 		Painting = sim.now - state.lastStrokeAt < Balance.stroke.interval + 0.25,
 	}
+	if sim.now >= (state.earnedAt or 0) then
+		state.earnedAt = sim.now + EARNED_EVERY
+		values.Earned = Collection.describeEarned(state.collection)
+	end
 	-- Équipe et carnet : voir Collection.describe
 	for _, list in { values, Collection.describe(state.collection) } do
 		for name, value in list do
