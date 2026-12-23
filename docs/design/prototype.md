@@ -14,6 +14,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   dépasse 1 min, le premier achat 2 min, ou si le joueur manque de dessins à peindre.
 - **Client** : ne décide de rien. Un module par sujet affiché (`DrawingView`, `PuffView`, `PageView`, `PencilView`,
   `SceneryView`, `TroopView`…).
+- **Ce qui se voit à l'écran** : `Coverage` (part d'un dessin en couleur selon son avancement) et `Framing` (dessins levés,
+  crayon et étiquettes, placés selon la caméra du joueur), calculs purs. Après un changement d'image à peindre : `lune run
+  tools/art/masks.luau`, puis `lune run tools/art/coverage.luau` pour relire le tableau de couverture.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
   envoi des adresses listées par l'outil `upload_image` du MCP Studio, `record`, `build`. `Drawings.luau` relie chaque
   dessin à ses images ; centre et rayon des zones du grand dessin sont déduits des boîtes du manifeste.
@@ -43,6 +46,10 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Peinture dévoilée** : un `UIGradient` radial par tache, dont on n'anime que `Scale` et `Offset`. Changer `Transparency` à
   chaque image reconstruit la séquence, c'est cher. `Scale = 1` donne un cercle qui touche les bords du cadre ; il faut
   environ 1,7 pour couvrir les coins depuis une tache décentrée.
+- **Un dessin ne remplit pas son carré** : trois taches qui laissaient à nu les coins du carré couvraient 100 % du dessin dès
+  75 % d'avancement. Leur taille se déduit donc de l'image (`ArtMasks`), et 14 % restent au crayon avant le dernier coup.
+- **Volume en découpes** : il doit faire face à la caméra depuis sa place réelle. De biais, sa tranche sombre le fait paraître
+  plus gros ; près du bord de l'écran, la perspective l'étire encore. Mesurer toute la silhouette, pas la face avant.
 - **Image couchée au sol** : la toile de la face `Top` a sa droite sur l'axe Z de la pièce, pas sur X. D'où le quart de tour
   de `Paper.flat`, et une taille de pièce écrite (hauteur, épaisseur, largeur).
 - **`EditableMesh`** (gonfler un dessin en vrai volume rond) marche en mode Edit mais est refusé en jeu tant que « Allow Mesh
@@ -60,6 +67,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **`BillboardGui`** : `AlwaysOnTop` le rend invisible dans les captures du MCP Studio (jamais vérifié à l'œil) ; on s'en
   passe. Ne pas changer sa taille à chaque image, et le dimensionner en pixels pour un effet bref, sinon il devient géant
   près de la caméra.
+- **Étiquette du monde** : `StudsOffsetWorldSpace` suit l'orientation de la pièce, malgré son nom. Le sol la coupe si elle
+  descend, et une `SurfaceGui` la couvre dès que son centre est moins profond (déduit des captures).
 - **Papier blanc** : avec une ambiance bleutée, il vire au gris. L'ambiance est donc chaude (`World`, `setLight`).
 - La caméra reste souvent tournée vers la page quand le joueur rentre à l'atelier : rien de haut entre la zone de
   versement et 25 studs au sud.

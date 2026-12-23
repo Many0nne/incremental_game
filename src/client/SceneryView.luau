@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
+local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -95,9 +96,6 @@ end
 -- est en pixels : elle se lit aussi bien de loin, sur un grand écran comme sur un téléphone.
 local function buildTag(anchor: BasePart, isPage: boolean)
 	local gui = Instance.new("BillboardGui")
-	-- Au pied de la silhouette, en avant du papier : plus haut, l'interface du haut de l'écran la cacherait
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 2.6 - anchor.Size.Y / 2, 0)
-	gui.StudsOffset = Vector3.new(0, 0, 3)
 	gui.LightInfluence = 0
 	gui.Adornee = anchor
 	gui.ResetOnSpawn = false
@@ -125,6 +123,28 @@ local function buildTag(anchor: BasePart, isPage: boolean)
 	text.Parent = card
 	gui.Parent = player:WaitForChild("PlayerGui")
 	return { gui = gui, text = text, card = card, sign = buildSign(card, isPage) }
+end
+
+-- Cette méthode permet d'accrocher une étiquette au pied de sa silhouette, en avant du papier ; si elle devait passer
+-- derrière l'interface du haut de l'écran, qui finit à `roof` pixels, elle descend juste dessous, devant le sol.
+local function hang(tag, sheet: BasePart, roof: number)
+	local camera = workspace.CurrentCamera
+	local foot = sheet.Position + Vector3.new(0, 2.6 - sheet.Size.Y / 2, 0)
+	local spot = camera:WorldToScreenPoint(foot)
+	if spot.Z <= 0 then
+		return
+	end
+	local half = tag.gui.Size.Y.Offset / 2
+	local y = math.max(spot.Y, roof + 6 + half)
+	local through = camera:ScreenPointToRay(spot.X, y).Direction
+	local low = camera:ScreenPointToRay(spot.X, y + half).Direction
+	local reach = Framing.reach(camera.CFrame, through, low, foot, sheet.Position, Layout.PAGE_Y + 0.2)
+	local at = camera.CFrame.Position + through * reach
+	-- Malgré son nom, StudsOffsetWorldSpace suit l'orientation de la pièce
+	local offset = sheet.CFrame:PointToObjectSpace(at)
+	if (offset - tag.gui.StudsOffsetWorldSpace).Magnitude > 0.02 then
+		tag.gui.StudsOffsetWorldSpace = offset
+	end
 end
 
 -- Cette méthode permet d'écrire une étiquette et de l'ajuster à son texte et à l'écran, seulement lorsqu'ils changent.
@@ -321,8 +341,8 @@ end
 
 -- Cette méthode permet d'animer le décor à chaque image : peinture qui monte, volume qui surgit, couleur qui déborde.
 -- `from` : position du joueur. Une étiquette ne se montre que si elle sert : silhouette proche, ou premier élément que
--- le joueur peut s'offrir.
-function SceneryView.step(dt: number, from: Vector3?)
+-- le joueur peut s'offrir. `roof` : bas de l'interface du haut de l'écran.
+function SceneryView.step(dt: number, from: Vector3?, roof: number)
 	local pages = player:GetAttribute("PagesTurned") or 0
 	local screenHeight = workspace.CurrentCamera.ViewportSize.Y
 	local target = SceneryView.affordable(player:GetAttribute("Ink") or 0, pages)
@@ -344,7 +364,11 @@ function SceneryView.step(dt: number, from: Vector3?)
 				writeTag(item.tag, text, screenHeight)
 				item.tag.card.BackgroundColor3 = if ready then ModelKit.GOLD else ModelKit.PAPER
 				local near = from ~= nil and (from - item.sheet.Position).Magnitude < TAG_NEAR
-				item.tag.gui.Enabled = near or item.index == target
+				local shown = near or item.index == target
+				item.tag.gui.Enabled = shown
+				if shown then
+					hang(item.tag, item.sheet, roof)
+				end
 			end
 		elseif item.age >= 0 then
 			item.age += dt

@@ -253,6 +253,43 @@ return function(T, Loader)
 		end)
 	end)
 
+	T.describe("Étiquettes du décor", function()
+		local Layout = loader:require("src/shared/Layout")
+
+		T.it("devant leur papier et devant le sol, à toute inclinaison et où qu'elles tombent à l'écran", function()
+			for _, spot in Layout.SCENERY do
+				for _, pitch in { 0.25, 0.45, PITCH, 1 } do
+					for x = -70, 70, 14 do
+						local look = Vector3.new(0, -pitch, -1).Unit
+						local head = Vector3.new(x, 4.9, -50)
+						local frame = CFrame.lookAt(head - look * DISTANCE, head)
+						local foot = Vector3.new(spot.x, 2.6, spot.z)
+						local middle = Vector3.new(spot.x, 7.8 * spot.scale, spot.z)
+						local px, py = project(frame, foot)
+						-- `down` : de combien l'interface du haut de l'écran la fait descendre
+						for _, down in { 0, 0.15, 0.4 } do
+							if px and py then
+								local tangent = math.tan(math.rad(FOV) / 2)
+								local through = (frame.Rotation * Vector3.new(px * tangent, (py - down) * tangent, -1)).Unit
+								local low = (frame.Rotation * Vector3.new(
+									px * tangent,
+									(py - down - 0.07) * tangent,
+									-1
+								)).Unit
+								local reach = Framing.reach(frame, through, low, foot, middle, 0.6)
+								local depth = reach * through:Dot(frame.LookVector)
+								local paper = (middle - frame.Position):Dot(frame.LookVector)
+								T.expect(reach <= 1 or depth < paper - 1, `{spot.id} : derrière son papier`)
+								local bottom = frame.Position + low * (depth / low:Dot(frame.LookVector))
+								T.expect(bottom.Y > 0.4, `{spot.id} : dans le sol ({bottom.Y})`)
+							end
+						end
+					end
+				end
+			end
+		end)
+	end)
+
 	T.describe("Grand crayon", function()
 		-- Cette méthode permet de mesurer la distance entre le corps du crayon et la ligne caméra-joueur.
 		local function gapOf(from: Vector3, to: Vector3, eye: Vector3, player: Vector3): number

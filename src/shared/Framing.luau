@@ -2,8 +2,10 @@
 -- l'inverse. Calcul pur, testé hors Roblox. Une `view` décrit la caméra du moment et le joueur qu'elle suit.
 local Framing = {}
 
--- Part de l'écran visée au plus par un dessin levé. Le rebond, la tranche et les jambes ajoutent leur part, sous 15 %
-local SHARE = 0.08
+-- Part de l'écran visée par un dessin levé. Le rebond, la tranche et l'étirement au bord de l'image la doublent presque
+local SHARE = 0.055
+-- Un écran plus large que celui-ci montre plus de décor, pas des dessins plus gros
+local WIDEST = 16 / 9
 -- Demi-largeur gardée libre autour du joueur : lui, son pinceau et ses bocaux
 local PLAYER_HALF = 2.6
 -- Inclinaison du crayon : assez couché pour rester à côté du joueur, assez droit pour se voir de loin
@@ -31,7 +33,7 @@ end
 function Framing.fit(view, foot: Vector3, area: number, height: number): number
 	local depth = math.max((foot - view.at):Dot(view.look), 0.5)
 	-- Côté du carré qui remplirait cette part d'écran à une unité de profondeur
-	local side = math.sqrt(SHARE * view.aspect) * 2 * view.tangent
+	local side = math.sqrt(SHARE * math.min(view.aspect, WIDEST)) * 2 * view.tangent
 	-- Plus il est haut, plus son milieu est près : la profondeur utile dépend de l'échelle cherchée
 	return math.min(1, side * depth / (math.sqrt(area) + side * view.pitch * height * 0.7))
 end
@@ -84,7 +86,7 @@ function Framing.blocks(view, from: Vector3, to: Vector3): number
 		local point = from:Lerp(to, step / 8) - view.at
 		local depth = point:Dot(view.look)
 		if depth > 0 then
-			worst = math.max(worst, math.clamp((15 - point.Magnitude) / 5, 0, 1))
+			worst = math.max(worst, math.clamp((22 - point.Magnitude) / 6, 0, 1))
 			if target then
 				local far = target.Magnitude
 				-- Point de la ligne le plus proche, entre la caméra et le joueur
@@ -99,6 +101,28 @@ function Framing.blocks(view, from: Vector3, to: Vector3): number
 		end
 	end
 	return worst
+end
+
+-- Cette méthode permet de savoir à quelle distance de la caméra accrocher une étiquette pour que rien ne la couvre :
+-- devant sa silhouette (`foot` son pied, `middle` son centre) et devant le sol, à la hauteur `floor`. `through` et `low` :
+-- directions du centre et du bord bas de l'étiquette à l'écran.
+function Framing.reach(
+	camera: CFrame,
+	through: Vector3,
+	low: Vector3,
+	foot: Vector3,
+	middle: Vector3,
+	floor: number
+): number
+	local eye, look = camera.Position, camera.LookVector
+	-- Roblox trie deux images transparentes par la profondeur de leur centre : vue de haut, celle du papier est plus près
+	-- que son pied. L'étiquette passe devant les deux
+	local depth = math.min((foot - eye):Dot(look), (middle - eye):Dot(look)) - 2.5
+	local reach = depth / math.max(through:Dot(look), 0.1)
+	if low.Y < -0.01 then
+		reach = math.min(reach, (eye.Y - floor) / -low.Y * 0.97)
+	end
+	return math.max(reach, 1)
 end
 
 return table.freeze(Framing)
