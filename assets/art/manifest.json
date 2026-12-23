@@ -5328,6 +5328,216 @@
 				115,
 				118
 			]
+		},
+		"interface/jauge_papier": {
+			"fichier": "png/interface/jauge_papier.png",
+			"px": [
+				880,
+				180
+			],
+			"usage": "jauge d'encre vide : la traînée en papier de cahier",
+			"reperes": {
+				"profil": [
+					[
+						30,
+						15,
+						67
+					],
+					[
+						54,
+						12,
+						63
+					],
+					[
+						98,
+						16,
+						65
+					],
+					[
+						140,
+						21,
+						68
+					],
+					[
+						182,
+						20,
+						66
+					],
+					[
+						220,
+						16,
+						62
+					],
+					[
+						252,
+						13,
+						59
+					],
+					[
+						300,
+						9,
+						53
+					],
+					[
+						342,
+						9,
+						52
+					],
+					[
+						380,
+						10,
+						51
+					]
+				],
+				"marge": 8,
+				"unite": 2
+			},
+			"boite": [
+				32,
+				27,
+				838,
+				133
+			]
+		},
+		"interface/jauge_crayon": {
+			"fichier": "png/interface/jauge_crayon.png",
+			"px": [
+				880,
+				180
+			],
+			"usage": "contour et hachures au crayon de la jauge vide, blancs : à teindre de la couleur de l'encre",
+			"boite": [
+				30,
+				26,
+				833,
+				129
+			]
+		},
+		"interface/jauge_peinture": {
+			"fichier": "png/interface/jauge_peinture.png",
+			"px": [
+				880,
+				180
+			],
+			"usage": "la traînée peinte, blanche et grise : à teindre, et à découper selon l'encre",
+			"boite": [
+				29,
+				24,
+				836,
+				132
+			]
+		},
+		"interface/jauge_reflets": {
+			"fichier": "png/interface/jauge_reflets.png",
+			"px": [
+				880,
+				180
+			],
+			"usage": "reflets blancs de la peinture, par-dessus la traînée teintée, découpés avec elle",
+			"boite": [
+				71,
+				45,
+				629,
+				36
+			]
+		},
+		"interface/jauge_bout": {
+			"fichier": "png/interface/jauge_bout.png",
+			"px": [
+				320,
+				160
+			],
+			"usage": "bout effiloché de la peinture, blanc : à teindre et à poser sur la coupe (son quart gauche la recouvre), haut comme la traînée à cet endroit",
+			"boite": [
+				0,
+				4,
+				269,
+				152
+			]
+		},
+		"interface/jauge_coulures": {
+			"fichier": "png/interface/jauge_coulures.png",
+			"px": [
+				880,
+				260
+			],
+			"usage": "coulures et gouttes du réservoir plein, au cadrage de la traînée (mêmes largeur et coin haut gauche) : à teindre, sous la traînée",
+			"boite": [
+				0,
+				0,
+				880,
+				230
+			]
+		},
+		"interface/eclat": {
+			"fichier": "png/interface/eclat.png",
+			"px": [
+				260,
+				160
+			],
+			"usage": "éclat jaune sur lequel le jeu écrit « FULL! »",
+			"boite": [
+				14,
+				4,
+				242,
+				153
+			]
+		},
+		"interface/piece": {
+			"fichier": "png/interface/piece.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "pièce du compteur",
+			"boite": [
+				9,
+				9,
+				111,
+				111
+			]
+		},
+		"interface/quetes": {
+			"fichier": "png/interface/quetes.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "bouton qui ouvre les quêtes",
+			"boite": [
+				11,
+				6,
+				111,
+				120
+			]
+		},
+		"interface/scotch": {
+			"fichier": "png/interface/scotch.png",
+			"px": [
+				160,
+				64
+			],
+			"usage": "bout de scotch blanc translucide, à teindre",
+			"boite": [
+				8,
+				7,
+				150,
+				57
+			]
+		},
+		"interface/entoure": {
+			"fichier": "png/interface/entoure.png",
+			"px": [
+				256,
+				256
+			],
+			"usage": "rond au feutre autour du gribouillis choisi, blanc : à teindre en rouge",
+			"boite": [
+				23,
+				23,
+				215,
+				211
+			]
 		}
 	}
 }
