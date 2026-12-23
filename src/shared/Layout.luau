@@ -29,7 +29,8 @@ local Layout = {
 	DISPENSER = { x = 12.5, z = 113 },
 
 	-- Personnages à compléter : `radius` est la distance à laquelle on leur rend une quête ; `places` : là où une allure
-	-- (QuestList, `pose`) les emmène, sur sa rampe pour Sket, hors du passage pour Pigeon ; `name` : leur nom à l'écran
+	-- (QuestList, `pose`) les emmène, sur sa rampe pour Sket, hors du passage pour Pigeon ; `name` : leur nom à l'écran ;
+	-- `desk` : là où l'on rend la quête, si ce n'est pas autour de lui
 	CHARACTERS = {
 		sket = { name = "Sket", x = 30, z = -71, radius = 12, places = { skating = { x = 48, z = -70, radius = 14 } } },
 		-- À l'entrée du tapis, à la hauteur du mur et de la palissade : plus au nord, ils le cacheraient depuis la page. Écarté, il se
@@ -39,6 +40,8 @@ local Layout = {
 			x = 2.4,
 			z = -69,
 			radius = 14,
+			-- Tout le tapis, jusqu'au bout du pont : qui peint en marchant ne revient pas sur ses pas
+			desk = { x = 8, z = -79, radius = 17 },
 			places = { aside = { x = -1.9, z = -63.6, radius = 9 } },
 		},
 	},

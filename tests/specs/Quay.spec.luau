@@ -132,7 +132,12 @@ return function(T, Loader)
 
 		T.it("on lui rend sa quête d'où l'on peint le pont, jamais depuis la page", function()
 			local spot = Layout.SCENERY[BRIDGE]
-			T.expect(Layout.inside(PIGEON, spot.x, spot.z + spot.radius + Balance.stroke.offset))
+			-- Du premier coup de pinceau possible jusqu'au mur invisible du pont
+			local gate = Layout.RIVER.z + Layout.RIVER.halfWidth
+			for z = gate, spot.z + spot.radius + Balance.sceneryReach + Balance.stroke.offset do
+				T.expect(Layout.inside(PIGEON.desk, spot.x, z), `au bord du pont, z = {z}`)
+			end
+			T.expect(PIGEON.desk.z + PIGEON.desk.radius < -Layout.PAGE.halfZ, "pas depuis la page")
 			for _, place in { PIGEON, PIGEON.places.aside } do
 				T.expect(place.z + place.radius < -Layout.PAGE.halfZ)
 				T.expect(place.z > Layout.RIVER.z + Layout.RIVER.halfWidth, "côté page")

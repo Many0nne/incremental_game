@@ -101,7 +101,7 @@ function Quests.step(state, player, now: number)
 		setCount(state, measure(quest.goal, player))
 	end
 	local npc = Story.place(quest.npc, quest.id)
-	if not state.isReady or now < state.restUntil or not Layout.inside(npc, player.x, player.z) then
+	if not state.isReady or now < state.restUntil or not Layout.inside(npc.desk or npc, player.x, player.z) then
 		return nil
 	end
 	state.done[quest.id] = true
