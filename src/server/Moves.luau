@@ -1,10 +1,11 @@
--- Les coups des gribouillis : ce que fait chacun quand il finit un dessin que son joueur a touché. Un coup par entrée de LIST, au
--- nom (`id`) de son gribouillis, et ses réglages dans Balance.moves : en ajouter un ne touche ni Troop, ni Sim.
+-- Les coups des gribouillis : ce que fait chacun quand il finit un dessin que son joueur a touché, ou de temps en temps face à un monstre. Un
+-- coup par entrée de LIST, au nom (`id`) de son gribouillis, et ses réglages dans Balance.moves : en ajouter un ne touche ni Troop, ni Sim.
 -- Règles pures, sans service Roblox. Un coup peint avec la source "move", qui n'en déclenche jamais un autre (Sim:paint).
 --
 -- Une entrée a au moins une de ces fonctions ; `turn` = { sim, player, scribble, item (le dessin fini), set (ses réglages) } :
 --   pay(turn, ink)   change ce que rapporte le dessin fini ; renvoie l'encre des pots, puis celle livrée tout droit à l'atelier
---   start(turn)      le coup part ; renvoie les dessins à toucher, { item, work (en couches), wet (secondes de peinture fraîche) }
+--   start(turn)      le coup part ; renvoie les dessins à toucher, { item, work (en couches), wet (secondes de peinture fraîche) }, et
+--                    les monstres, { item, hurt (vie enlevée) } ; `item` du tour est alors parfois un monstre
 --   step(turn, act, dt)   suite d'un coup qui dure, tant que `scribble.act` existe ; vrai s'il conduit lui-même le gribouillis
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -13,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Collection = require(Server:WaitForChild("Collection"))
+local Monsters = require(Server:WaitForChild("Monsters"))
 local Page = require(Server:WaitForChild("Page"))
 local Stride = require(Server:WaitForChild("Stride"))
 local Wallet = require(Server:WaitForChild("Wallet"))
@@ -30,17 +32,24 @@ local function layers(turn, work: number): number
 	return if work > 0 then math.max(1, math.round(work * turn.player.page:workOf("small"))) else 0
 end
 
--- Cette méthode permet de trouver les `count` dessins à peindre les plus proches du dessin fini, parmi ceux que
--- `accepts(dessin, distance, isRival)` retient ; un Bagarreur frappe d'abord la gomme attaquée par son joueur (`isRival`).
-local function nearest(turn, count: number, accepts: ((any, number, boolean) -> boolean)?)
+-- Cette méthode permet de trouver les `count` cibles les plus proches du dessin fini : les dessins à peindre que `accepts(dessin, distance)`
+-- retient, et tout monstre à portée ; un Bagarreur frappe d'abord les monstres.
+local function nearest(turn, count: number, accepts: ((any, number) -> boolean)?)
 	local found = {}
 	for index, item in turn.player.page.items do
-		if Page.isAlive(item) and not Page.isSpared(item, turn.sim.now) then
+		if Page.isAlive(item) then
 			local distance = Page.distance(item, turn.item.x, turn.item.z)
-			local isRival = Page.isRival(turn.scribble, item, turn.sim.now)
-			if not accepts or accepts(item, distance, isRival) then
-				table.insert(found, { item = item, distance = if isRival then -math.huge else distance, index = index })
+			if not accepts or accepts(item, distance) then
+				table.insert(found, { item = item, distance = distance, index = index })
 			end
+		end
+	end
+	for _, monster in Monsters.awake(turn.player.page) do
+		local distance = Monsters.distance(monster, turn.item.x, turn.item.z)
+		if distance <= Balance.monsters.near then
+			-- Numéro négatif : à distance égale, il passe avant tout dessin
+			local score = if turn.scribble.isFighter then -math.huge else distance
+			table.insert(found, { item = monster, distance = score, index = -monster.id })
 		end
 	end
 	table.sort(found, function(a, b)
@@ -53,17 +62,26 @@ local function nearest(turn, count: number, accepts: ((any, number, boolean) -> 
 	return list
 end
 
+-- Cette méthode permet de connaître la vie qu'un coup enlève à un monstre ; `work` en S, absent : un coup qui finirait un dessin.
+local function damage(work: number?): number
+	return (work or Balance.monsters.whole) * Balance.monsters.move
+end
+
 -- Cette méthode permet de connaître le travail d'un coup qui finit un dessin.
 local function most(turn, item): number
 	return math.min(item.work, turn.player.page:workOf("medium"))
 end
 
 -- Cette méthode permet de préparer le même coup sur plusieurs dessins ; `work` en S, absent : il les finit, à la mesure d'un dessin
--- moyen au plus (une grosse gomme lui résiste).
+-- moyen au plus.
 local function hitAll(turn, items, work: number?, wet: number?)
 	local hits = {}
 	for _, item in items do
-		table.insert(hits, { item = item, work = if work then layers(turn, work) else most(turn, item), wet = wet })
+		if item.species then
+			table.insert(hits, { item = item, hurt = damage(work) })
+		else
+			table.insert(hits, { item = item, work = if work then layers(turn, work) else most(turn, item), wet = wet })
+		end
 	end
 	return hits
 end
@@ -73,14 +91,19 @@ local function isSmall(item): boolean
 	return item.class == "small" or item.class == "doodle"
 end
 
--- Cette méthode permet de peindre ce que touche un gribouillis en mouvement (traînée, géant), une seule fois par dessin.
+-- Cette méthode permet de peindre ou de blesser ce que touche un gribouillis en mouvement (traînée, géant), une seule fois chacun.
 local function sweep(turn, act, width: number)
 	local player, scribble = turn.player, turn.scribble
 	for _, item in player.page.items do
-		local isOpen = Page.isAlive(item) and not Page.isSpared(item, turn.sim.now) and not act.done[item]
-		if isOpen and Page.distance(item, scribble.x, scribble.z) <= width then
+		if Page.isAlive(item) and not act.done[item] and Page.distance(item, scribble.x, scribble.z) <= width then
 			act.done[item] = true
 			turn.sim:paint(player, item.index, layers(turn, turn.set.work), "move", scribble)
+		end
+	end
+	for _, monster in Monsters.awake(player.page) do
+		if not act.done[monster] and Monsters.distance(monster, scribble.x, scribble.z) <= width then
+			act.done[monster] = true
+			Monsters.hurt(turn.sim, player, monster, damage(turn.set.work), "move")
 		end
 	end
 end
@@ -102,13 +125,13 @@ LIST.zippy = {
 	end,
 }
 
--- Grumpf cogne la zone la plus proche du grand dessin, ou la gomme
+-- Grumpf cogne la zone la plus proche du grand dessin, ou un monstre
 LIST.grumpf = {
 	start = function(turn)
 		return hitAll(
 			turn,
-			nearest(turn, 1, function(item, _, isRival)
-				return item.zone ~= nil or isRival
+			nearest(turn, 1, function(item)
+				return item.zone ~= nil
 			end),
 			turn.set.work
 		)
@@ -122,12 +145,13 @@ LIST.plume = {
 	end,
 }
 
--- Mine finit d'un trait les dessins identiques, payés double ; une zone n'a pas de jumeau : sa voisine avance à la place
+-- Mine finit d'un trait les dessins identiques, payés double ; une zone n'a pas de jumeau, un monstre non plus : une zone avance à la place
 LIST.mine = {
 	start = function(turn)
 		local model = turn.item
-		local twins = nearest(turn, if model.zone then 1 else 99, function(item)
-			return if model.zone then item.zone ~= nil else not item.zone and item.kind == model.kind
+		local isAlone = model.zone ~= nil or model.species ~= nil
+		local twins = nearest(turn, if isAlone then 1 else 99, function(item)
+			return if isAlone then item.zone ~= nil else not item.zone and item.kind == model.kind
 		end)
 		return hitAll(turn, twins, turn.set.work, DOUBLE_SECONDS)
 	end,
@@ -136,12 +160,7 @@ LIST.mine = {
 -- Krok croque les petits dessins les plus proches
 LIST.krok = {
 	start = function(turn)
-		return hitAll(
-			turn,
-			nearest(turn, turn.set.count, function(item, _, isRival)
-				return isSmall(item) or isRival
-			end)
-		)
+		return hitAll(turn, nearest(turn, turn.set.count, isSmall))
 	end,
 }
 
@@ -246,11 +265,16 @@ LIST.megalo = {
 			return false
 		end
 		local goal = scribble.target
-		if not goal or act.done[goal] or not Page.isAlive(goal) then
+		if not goal or act.done[goal] or not (Page.isAlive(goal) or goal.species and Monsters.isAwake(goal)) then
 			-- Le plus proche de lui, pas du dessin qu'il a fini
-			goal = nearest({ sim = sim, player = player, item = scribble, scribble = scribble }, 1, function(item)
+			local near = nearest({ sim = sim, player = player, item = scribble, scribble = scribble }, 3, function(item)
 				return not act.done[item] and Page.distance(item, player.x, player.z) <= Balance.scribble.leash
-			end)[1]
+			end)
+			goal = nil
+			for _, item in near do
+				-- Un monstre déjà piétiné reste à portée : il passe au suivant
+				goal = goal or if act.done[item] then nil else item
+			end
 			if not goal then
 				Stride.release(scribble)
 				return false
@@ -289,7 +313,8 @@ end
 
 -- Cette méthode permet de lancer un coup : le gribouillis s'arrête le temps de son geste, et ses effets touchent les dessins un peu
 -- après, quand on les voit arriver. Événement "move" : `x`, `z` d'où il part, `index` du dessin fini, `targets` les dessins
--- touchés, `sent` l'encre partie à l'atelier, `seconds` la durée d'un coup qui se prolonge.
+-- touchés, `monsters` les monstres touchés, `sent` l'encre partie à l'atelier, `seconds` la durée d'un coup qui se prolonge. Face à un
+-- monstre, `index` est absent.
 function Moves.start(sim, player, scribble, item, sent: number)
 	local move, turn = turnOf(sim, player, scribble, item)
 	if not move or player.page.turnAt then
@@ -302,8 +327,13 @@ function Moves.start(sim, player, scribble, item, sent: number)
 		table.insert(player.strikes, { at = sim.now + settings.lands, hits = hits, scribble = scribble })
 	end
 	local targets = {}
+	local struck = {}
 	for _, hit in hits do
-		table.insert(targets, hit.item.index)
+		if hit.hurt then
+			table.insert(struck, hit.item.id)
+		else
+			table.insert(targets, hit.item.index)
+		end
 	end
 	player.stats.moves[scribble.id] = (player.stats.moves[scribble.id] or 0) + 1
 	sim:emit({
@@ -314,9 +344,18 @@ function Moves.start(sim, player, scribble, item, sent: number)
 		z = scribble.z,
 		index = item.index,
 		targets = targets,
+		monsters = if #struck > 0 then struck else nil,
 		sent = if turn.sent > 0 then turn.sent else nil,
 		seconds = turn.seconds,
 	})
+end
+
+-- Cette méthode permet à un combattant de faire son coup face au monstre `foe` ; ceux qui ne changent que le gain d'un dessin n'en ont pas.
+function Moves.fight(sim, player, scribble, foe)
+	local move = LIST[scribble.id]
+	if move and move.start then
+		Moves.start(sim, player, scribble, foe, 0)
+	end
 end
 
 -- Cette méthode permet de faire arriver les coups partis un peu plus tôt : mouiller, puis peindre. Un dessin fini entre-temps, ou
@@ -328,7 +367,9 @@ function Moves.land(sim, player)
 		if strike and sim.now >= strike.at then
 			table.remove(player.strikes, at)
 			for _, hit in strike.hits do
-				if player.page.items[hit.item.index] == hit.item and Page.isAlive(hit.item) then
+				if hit.hurt then
+					Monsters.hurt(sim, player, hit.item, hit.hurt, "move")
+				elseif player.page.items[hit.item.index] == hit.item and Page.isAlive(hit.item) then
 					if hit.wet then
 						player.page:wet(hit.item.index, hit.wet, sim.now, strike.scribble.id)
 					end

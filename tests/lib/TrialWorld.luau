@@ -37,4 +37,38 @@ function TrialWorld.fields(loader)
 	}
 end
 
+-- Pages prévues par le plan du monde ouvert, avec les monstres de leur zone (shared/Species) : centre, taille, dessins, difficulté et gain
+-- provisoires. À retirer quand Fields les aura toutes.
+local PLANNED = {
+	{ "skatepark", 135, -10, 84, 60, 0.4, 8, 4, 1.1, 1.05 },
+	{ "quay", -20, -132, 160, 44, 0.9, 11, 5, 1.2, 1.2 },
+	{ "deck", 110, -140, 72, 60, 12, 7, 3, 1.3, 1.25 },
+	{ "bigtop", 320, 0, 100, 100, 16.4, 10, 6, 1.5, 1.45, { x = 0, z = -20 } },
+	{ "ghosts", 340, 95, 130, 40, 16.4, 8, 4, 1.6, 1.5 },
+	{ "nest", 205, -190, 56, 44, 44, 6, 1, 1.9, 1.8 },
+	{ "hill", 330, -235, 180, 140, 36.4, 24, 13, 2, 1.9, { x = 0, z = -26 } },
+}
+
+-- Cette méthode permet de lister les pages du monde ouvert où vivent des monstres ; la première est celle du jeu.
+function TrialWorld.planned(loader)
+	local list = { loader:require("src/shared/Fields").LIST[1] }
+	for _, row in PLANNED do
+		local id, x, z, width, depth, y, small, medium, work, gain, big = table.unpack(row :: any)
+		table.insert(list, {
+			id = id,
+			x = x,
+			z = z,
+			halfX = width / 2,
+			halfZ = depth / 2,
+			y = y,
+			small = small,
+			medium = medium,
+			work = work,
+			gain = gain,
+			big = big,
+		})
+	end
+	return list
+end
+
 return TrialWorld

@@ -1,4 +1,4 @@
--- Décisions des gribouillis : suivre, courir vers la peinture fraîche, peindre. Règles pures ; le client anime.
+-- Décisions des gribouillis : suivre, courir vers la peinture fraîche, peindre, combattre un monstre. Règles pures ; le client anime.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -7,6 +7,7 @@ local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Server = ServerScriptService:WaitForChild("Server")
+local Monsters = require(Server:WaitForChild("Monsters"))
 local Moves = require(Server:WaitForChild("Moves"))
 local Page = require(Server:WaitForChild("Page"))
 local Perks = require(Server:WaitForChild("Perks"))
@@ -14,8 +15,12 @@ local Stride = require(Server:WaitForChild("Stride"))
 
 local settings = Balance.scribble
 local ARRIVE_DISTANCE = 1.6
--- Un dessin qui bouge (la gomme) échappe à celui qui le peint au-delà de cette distance : il lui court après
+-- Un monstre échappe à celui qui le frappe au-delà de cette distance : il lui court après
 local ESCAPE_DISTANCE = 4
+-- Il se tient à tant de studs du bord d'un monstre
+local ELBOW = 1
+-- Détour qu'un Bagarreur fait pour y aller à la place d'un autre
+local EAGER = 1000
 
 local Troop = {}
 
@@ -28,13 +33,15 @@ function Troop.new(id: string, index: number, x: number, z: number)
 		ink = Characters.BY_ID[id].ink,
 		index = index,
 		power = 1,
-		-- Un Bagarreur s'en prend d'abord à la gomme
+		-- Un Bagarreur va le premier au combat
 		isFighter = Characters.isFighter(id),
 		x = x + dx,
 		z = z + dz,
 		mode = "follow",
 		wait = 0,
 		work = 0,
+		-- Coups portés à un monstre depuis son dernier coup à lui (voir Moves.fight)
+		blows = 0,
 		-- Coup en cours (voir Moves) : fin de son geste, et suite d'un coup qui dure
 		busyUntil = 0,
 		act = nil,
@@ -49,9 +56,9 @@ local function scoreOf(scribble, item): number
 end
 
 -- Cette méthode permet de savoir si un petit dessin est déjà pris par un gribouillis de sa couleur : ceux d'une autre couleur
--- le lui laissent et restent libres pour le suivant. Une zone du grand dessin est trop longue pour un seul, la gomme aussi : tous y vont.
+-- le lui laissent et restent libres pour le suivant. Une zone du grand dessin est trop longue pour un seul : tous y vont.
 local function isServed(player, scribble, item): boolean
-	if settings.colorPenalty <= 0 or item.zone or item.index == Page.GUM or not scribble.ink then
+	if settings.colorPenalty <= 0 or item.zone or not scribble.ink then
 		return false
 	end
 	local ink = Page.inkOf(item)
@@ -66,28 +73,16 @@ local function isServed(player, scribble, item): boolean
 	return false
 end
 
--- Cette méthode permet de savoir si assez de monde s'occupe déjà de la gomme : elle encaisse à son rythme, un de plus perdrait son temps.
-local function isCrowded(scribble, item, now: number): boolean
-	return item.index == Page.GUM
-		and item.claims >= Balance.gum.crowd
-		and scribble.target ~= item
-		and not Page.isRival(scribble, item, now)
-end
-
 -- Cette méthode permet de trouver le meilleur dessin lorsqu'un gribouillis cherche du travail : la peinture fraîche de son
 -- joueur (`fresh`), ou n'importe quel dessin à portée du joueur ; proche, et peu fréquenté.
 local function search(sim, player, scribble, fresh: boolean)
 	local radius = if fresh then settings.leash else settings.idleRadius
 	local best, bestScore = nil, math.huge
 	for _, item in player.page.items do
-		if if fresh then Page.isFresh(item, sim.now) else Page.isAlive(item) and not Page.isSpared(item, sim.now) then
-			local isTaken = isServed(player, scribble, item) or isCrowded(scribble, item, sim.now)
-			if Page.distance(item, player.x, player.z) <= radius and not isTaken then
-				-- Elle clignote et personne ne s'en occupe : les désœuvrés foncent dessus
-				local isLastCall = not fresh and item.index == Page.GUM
-				local isFirst = isLastCall or Page.isRival(scribble, item, sim.now)
-				local score = if isFirst then -math.huge else scoreOf(scribble, item)
-				if score < bestScore or not best then
+		if if fresh then Page.isFresh(item, sim.now) else Page.isAlive(item) then
+			if Page.distance(item, player.x, player.z) <= radius and not isServed(player, scribble, item) then
+				local score = scoreOf(scribble, item)
+				if score < bestScore then
 					best, bestScore = item, score
 				end
 			end
@@ -120,10 +115,43 @@ local function searchOwn(scribble, fresh, now: number, speed: number)
 	return nil, math.huge
 end
 
--- Cette méthode permet de savoir si un Bagarreur a une gomme fraîche à combattre : aucune couleur ne l'en détourne.
-local function hasRival(player, scribble, now: number): boolean
-	local gum = player.page.items[Page.GUM]
-	return gum ~= nil and Page.isRival(scribble, gum, now)
+-- Cette méthode permet de savoir si un gribouillis combat un monstre.
+local function isFighting(scribble): boolean
+	return scribble.target ~= nil and scribble.target.species ~= nil
+end
+
+-- Cette méthode permet d'envoyer une partie de la troupe au combat lorsqu'un monstre est là : les Bagarreurs d'abord, puis les plus
+-- proches, au monstre qui a le moins de monde contre lui. Les autres continuent de peindre.
+function Troop.rally(sim, player)
+	local foes = if player.welcome then {} else Monsters.awake(player.page)
+	if #foes == 0 then
+		return
+	end
+	local missing = math.min(math.ceil(#player.scribbles * Balance.monsters.share), Balance.monsters.crowd)
+	for _, scribble in player.scribbles do
+		missing -= if isFighting(scribble) then 1 else 0
+	end
+	while missing > 0 do
+		local foe = foes[1]
+		for _, other in foes do
+			foe = if other.claims < foe.claims then other else foe
+		end
+		local best, bestScore = nil, math.huge
+		for _, scribble in player.scribbles do
+			if not isFighting(scribble) and not scribble.act and sim.now >= scribble.busyUntil then
+				local score = math.sqrt((foe.x - scribble.x) ^ 2 + (foe.z - scribble.z) ^ 2)
+				score -= if scribble.isFighter then EAGER else 0
+				if score < bestScore then
+					best, bestScore = scribble, score
+				end
+			end
+		end
+		if not best then
+			return
+		end
+		Stride.claim(best, foe, false)
+		missing -= 1
+	end
 end
 
 -- Cette méthode permet à chaque dessin frais d'appeler d'abord les gribouillis libres de sa couleur, le plus proche en
@@ -135,14 +163,12 @@ function Troop.callColors(sim, player)
 	local free, fresh = {}, {}
 	for _, scribble in player.scribbles do
 		local target = scribble.target
-		local isBusy = target and Page.isAlive(target) and (scribble.targetFresh or Page.isFresh(target, sim.now))
-		if
-			scribble.ink
-			and not isBusy
-			and not hasRival(player, scribble, sim.now)
-			and not scribble.act
-			and sim.now >= scribble.busyUntil
-		then
+		local isBusy = target
+			and (
+				target.species ~= nil
+				or Page.isAlive(target) and (scribble.targetFresh or Page.isFresh(target, sim.now))
+			)
+		if scribble.ink and not isBusy and not scribble.act and sim.now >= scribble.busyUntil then
 			table.insert(free, scribble)
 		end
 	end
@@ -184,11 +210,10 @@ local function choose(sim, player, scribble, dt: number)
 	if not onPage then
 		return
 	end
-	-- La peinture fraîche passe avant tout le reste ; un dessin qui redevient frais aussi. Un Bagarreur lâche tout pour la gomme
-	local isDrawn = hasRival(player, scribble, sim.now) and scribble.target ~= player.page.items[Page.GUM]
-	if not isDrawn and scribble.target and Page.isFresh(scribble.target, sim.now) then
+	-- La peinture fraîche passe avant tout le reste ; un dessin qui redevient frais aussi
+	if scribble.target and Page.isFresh(scribble.target, sim.now) then
 		scribble.targetFresh = true
-	elseif isDrawn or not (scribble.target and scribble.targetFresh) then
+	elseif not (scribble.target and scribble.targetFresh) then
 		local fresh = search(sim, player, scribble, true)
 		if fresh and fresh ~= scribble.target then
 			Stride.claim(scribble, fresh, true)
@@ -233,13 +258,44 @@ local function guide(sim, player, scribble, dt: number)
 	Stride.setMode(sim, player, scribble, "point", sim:troopPace(player), item.x + dx, item.z + dz)
 end
 
--- Cette méthode permet de faire vivre un gribouillis pendant `dt` secondes : choisir, courir, peindre.
+-- Cette méthode permet à un gribouillis de combattre le monstre qu'il a choisi : courir à lui, le frapper au rythme où il peindrait, et
+-- faire son propre coup de temps en temps. Le monstre mort ou parti, Monsters l'a déjà rendu à sa troupe.
+local function fight(sim, player, scribble, dt: number)
+	local foe, pace = scribble.target, sim:troopPace(player)
+	local dx, dz = Layout.workOffset(scribble.index, (foe.radius + ELBOW) / 0.75)
+	local goalX, goalZ = foe.x + dx, foe.z + dz
+	local gap = math.sqrt((goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2)
+	Stride.setMode(sim, player, scribble, "fight", pace, goalX, goalZ)
+	if gap > ARRIVE_DISTANCE then
+		gap = Stride.moveTo(scribble, goalX, goalZ, settings.speed * pace * dt)
+	end
+	if gap > ESCAPE_DISTANCE then
+		return
+	end
+	scribble.work += dt * pace * scribble.power
+	while scribble.target == foe and scribble.work >= settings.paintSeconds do
+		scribble.work -= settings.paintSeconds
+		scribble.blows += 1
+		Monsters.hurt(sim, player, foe, 1, "scribble")
+		if scribble.target == foe and scribble.blows >= Balance.monsters.blows then
+			scribble.blows = 0
+			Moves.fight(sim, player, scribble, foe)
+			return
+		end
+	end
+end
+
+-- Cette méthode permet de faire vivre un gribouillis pendant `dt` secondes : choisir, courir, peindre ou combattre.
 function Troop.step(sim, player, scribble, dt: number)
 	if player.welcome then
 		guide(sim, player, scribble, dt)
 		return
 	end
 	if Moves.step(sim, player, scribble, dt) then
+		return
+	end
+	if isFighting(scribble) then
+		fight(sim, player, scribble, dt)
 		return
 	end
 	local pace = sim:troopPace(player)
@@ -253,8 +309,7 @@ function Troop.step(sim, player, scribble, dt: number)
 
 	local dx, dz = Layout.workOffset(scribble.index, item.radius)
 	local goalX, goalZ = item.x + dx, item.z + dz
-	local escaped = (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 > ESCAPE_DISTANCE ^ 2
-	if scribble.mode ~= "paint" or escaped then
+	if scribble.mode ~= "paint" then
 		if Stride.moveTo(scribble, goalX, goalZ, settings.speed * pace * dt) > ARRIVE_DISTANCE then
 			Stride.setMode(sim, player, scribble, "run", sim:troopPace(player), goalX, goalZ)
 			return

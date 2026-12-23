@@ -82,14 +82,7 @@ reste colorié **pour toujours**. Les champs se redessinent sans fin, le décor 
 
 ## Les gommes
 
-Une gomme sale n'efface plus : **on la bat en la coloriant**, avec le même geste que les fleurs.
-
-- Elle efface un coin du champ, qui ne repousse pas tant qu'elle est là, puis fonce sur toi.
-- **La toucher du pinceau la désigne** à toute la troupe. Toi, tu esquives : sa trajectoire s'affiche au sol.
-- Touché trop souvent, tu es effacé : retour à l'atelier, la moitié de l'encre non versée est perdue.
-- Au-dessus d'elle, un visage vert, orange ou rouge. Rouge : « Trop forte ! Niveau 4 conseillé », jamais de raté caché.
-- Vaincue, elle donne des paillettes, parfois une boulette rare, et revient quelques minutes plus tard.
-- **Boss** toutes les 30 minutes, à plusieurs, ajusté au nombre de joueurs : la Grande Gomme, le Taille-crayon.
+Voir `docs/design/monstres.md` : la gomme est devenue le monstre de la ville, une espèce parmi quatre.
 
 ## Ce que le joueur décide
 
