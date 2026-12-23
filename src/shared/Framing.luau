@@ -75,18 +75,20 @@ function Framing.aside(view, foot: Vector3, halfWidth: number, side: number?): (
 end
 
 -- Cette méthode permet de savoir si un grand autocollant debout en `foot` cache le joueur : il est entre la caméra et lui, sur la même
--- ligne, et assez haut pour le couvrir. Contre lui mais derrière ou à côté, il ne cache rien.
-function Framing.hides(view, foot: Vector3, halfWidth: number, height: number): boolean
-	if not view.player then
+-- ligne, et assez haut pour le couvrir. Contre lui mais derrière ou à côté, il ne cache rien. `whom` : qui d'autre que le joueur ne doit pas
+-- être caché (un monstre).
+function Framing.hides(view, foot: Vector3, halfWidth: number, height: number, whom: Vector3?): boolean
+	local seen = whom or view.player
+	if not seen then
 		return false
 	end
-	local before = (view.player - foot):Dot(Vector3.new(view.right.Z, 0, -view.right.X))
+	local before = (seen - foot):Dot(Vector3.new(view.right.Z, 0, -view.right.X))
 	-- La caméra plonge : ce qui est assez loin devant le joueur passe sous lui à l'écran
 	local slope = view.pitch / math.sqrt(math.max(1 - view.pitch * view.pitch, 0.01))
 	if before < 1 or before * slope > height then
 		return false
 	end
-	local target = view.player - view.at
+	local target = seen - view.at
 	local far = math.max(target:Dot(view.look), 1)
 	local depth = math.max((foot - view.at):Dot(view.look), 0.5)
 	local gap = (foot - view.at):Dot(view.right) - target:Dot(view.right) * depth / far

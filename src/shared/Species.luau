@@ -129,6 +129,14 @@ for _, species in LIST do
 	Species.BY_ID[species.id] = species
 end
 
+-- Cette méthode permet de situer un repaire sur sa page (`field`), assez loin du bord pour que son monstre y tienne.
+function Species.homeOf(field, lair: Lair): (number, number)
+	local margin = Species.BY_ID[lair.species].radius + Balance.monsters.edge
+	local reachX, reachZ = math.max(field.halfX - margin, 0), math.max(field.halfZ - margin, 0)
+	return field.x + math.clamp(lair.x * field.halfX, -reachX, reachX),
+		field.z + math.clamp(lair.z * field.halfZ, -reachZ, reachZ)
+end
+
 -- Cette méthode permet de connaître la vie d'un monstre selon son niveau.
 function Species.health(species: Species, level: number): number
 	return math.round(species.health * (1 + Balance.monsters.perLevel.health * (level - species.level)))

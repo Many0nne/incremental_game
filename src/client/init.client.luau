@@ -26,6 +26,7 @@ local Zones = require(Shared:WaitForChild("Zones"))
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
 local CardView = require(script:WaitForChild("CardView"))
+local BrawlView = require(script:WaitForChild("BrawlView"))
 local BusView = require(script:WaitForChild("BusView"))
 local Cast = require(script:WaitForChild("Cast"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
@@ -33,11 +34,13 @@ local CrewView = require(script:WaitForChild("CrewView"))
 local DialogueView = require(script:WaitForChild("DialogueView"))
 local DispenserView = require(script:WaitForChild("DispenserView"))
 local DrawingView = require(script:WaitForChild("DrawingView"))
+local DropView = require(script:WaitForChild("DropView"))
 local Effects = require(script:WaitForChild("Effects"))
 local GearView = require(script:WaitForChild("GearView"))
-local GumView = require(script:WaitForChild("GumView"))
 local Hud = require(script:WaitForChild("Hud"))
+local HurtView = require(script:WaitForChild("HurtView"))
 local MarkView = require(script:WaitForChild("MarkView"))
+local MonsterView = require(script:WaitForChild("MonsterView"))
 local MoveView = require(script:WaitForChild("MoveView"))
 local NotebookView = require(script:WaitForChild("NotebookView"))
 local OpeningView = require(script:WaitForChild("OpeningView"))
@@ -78,6 +81,8 @@ local LESSON = 40
 local SENT_SECONDS = 0.2
 -- Fini par un coup : ils sont plusieurs à la fois, ils restent debout moins longtemps
 local STRUCK_SECONDS = 0.6
+-- Fini à moins de tant de studs d'un monstre, un dessin se lève bien plus petit et éclate vite : c'est le monstre qu'on doit voir
+local FOE_NEAR, FOE_SIZE, FOE_SECONDS = 15, 0.42, 0.32
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
 
@@ -132,19 +137,26 @@ local function vatTop(): Vector3
 	return WorkshopView.vatTop(player:GetAttribute("Workshop"))
 end
 
--- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate.
+-- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate ; près d'un monstre qui annonce son coup,
+-- rien que deux gouttes.
 local function sendInk(at: Vector3, event, color: Color3, count: number)
+	local isTense = MonsterView.isTense(at)
 	if event.full then
 		Hud.shakeFull()
-		Effects.word(at, "FULL!", WARNING)
+		if not isTense then
+			Effects.word(at, "FULL!", WARNING)
+		end
 		return
 	end
-	for _ = 1, count do
+	for _ = 1, if isTense then 2 else count do
 		local spread = Vector3.new(math.random() * 4 - 2, math.random() * 3, math.random() * 4 - 2)
 		Effects.drop(at + spread, function()
 			-- Plume emporte l'encre : elle vole vers elle, pas vers les pots
 			return event.sent and TroopView.place(player.UserId, event.move) or GearView.potTop(player)
 		end, if event.double then ModelKit.GOLD else color, 0.45 + math.random() * 0.3, 3 + math.random() * 3, 0.75)
+	end
+	if isTense then
+		return
 	end
 	-- Les dessins enchaînés montent la gamme
 	combo = if os.clock() - comboAt < 1.6 then math.min(combo + 1, 14) else 0
@@ -182,8 +194,13 @@ local function onPop(event)
 	-- Celui dont le gribouillis fait un coup lui laisse la place
 	local isStruck = event.source == "move"
 	local size = DrawingView.sizeOf(drawing) * (if event.move or isStruck then 0.6 else 0.85)
-	if not kind.effect and MoveView.isEaten(event.index) or SiloView.isWatched(rootPosition()) then
-		-- Krok l'a avalé, ou il cacherait la fresque que Mamie peint : il ne se lève pas
+	local isByFoe = #MonsterView.around(at, FOE_NEAR) > 0
+	size *= if isByFoe then FOE_SIZE else 1
+	local view = MoveView.view
+	local isInWay = isByFoe
+		and (MonsterView.isTense(at) or view ~= nil and MonsterView.isHiddenBy(view, at, size * 0.5, size * 1.2))
+	if not kind.effect and MoveView.isEaten(event.index) or SiloView.isWatched(rootPosition()) or isInWay then
+		-- Krok l'a avalé, ou il cacherait la fresque que Mamie peint, ou un monstre : il ne se lève pas
 		sendInk(at + Vector3.new(0, 1, 0), event, color, 6)
 		return
 	end
@@ -206,7 +223,11 @@ local function onPop(event)
 		at = at,
 		width = size,
 		height = size,
-		hold = if event.sent then SENT_SECONDS elseif isStruck then STRUCK_SECONDS else STAND_SECONDS,
+		hold = if event.sent
+			then SENT_SECONDS
+			elseif isByFoe then FOE_SECONDS
+			elseif isStruck then STRUCK_SECONDS
+			else STAND_SECONDS,
 		onBurst = function(where)
 			sendInk(where, event, color, if event.double and not event.move then 9 else 6)
 		end,
@@ -387,17 +408,23 @@ end
 local HANDLERS = {
 	pop = onPop,
 	turn = onTurn,
-	scribble = function(event)
-		-- En attendant ses gestes de combat (#84, étape 2), il frappe comme il peint
-		event.mode = if event.mode == "fight" then "paint" else event.mode
-		TroopView.onEvent(event)
-	end,
+	scribble = TroopView.onEvent,
 	move = MoveView.onEvent,
 	monster = function(event)
-		GumView.onEvent(event, rootPosition(), onBeaten)
+		if event.act == "strike" and event.isHit then
+			HurtView.flash()
+		end
+		MonsterView.onEvent(event, onBeaten)
 	end,
-	drop = GumView.onDrop,
-	take = GumView.onTake,
+	drop = function(event)
+		local gear = GearView.gears[player]
+		DropView.onDrop(event, GearView.potTop(player), if gear then gear.color else ModelKit.PAINTS[1])
+	end,
+	take = function(event)
+		DropView.onTake(event, function()
+			return GearView.potTop(player)
+		end)
+	end,
 	buy = onBuy,
 	boulette = onBoulette,
 	slot = onCrew,
@@ -407,7 +434,7 @@ local HANDLERS = {
 		local left = DrawingView.here
 		if left.field.id ~= event.field then
 			DrawingView.enter(event.field)
-			GumView.enter()
+			MonsterView.enter()
 			Effects.stopRains()
 		end
 	end,
@@ -418,8 +445,10 @@ local HANDLERS = {
 			PerkView.takeSlices(rootPosition)
 		end
 		Audio.play("cheer")
-		Effects.ring(at, ModelKit.GOLD, 26)
-		Effects.word(at + Vector3.new(0, 5, 0), if isPizza then "PIZZA!" else "BOOMBOX!", ModelKit.GOLD)
+		if not MonsterView.isTense(at, 26) then
+			Effects.ring(at, ModelKit.GOLD, 26)
+			Effects.word(at + Vector3.new(0, 5, 0), if isPizza then "PIZZA!" else "BOOMBOX!", ModelKit.GOLD)
+		end
 		TroopView.cheer(player.UserId, 1.2)
 	end,
 	rain = function(event)
@@ -427,7 +456,9 @@ local HANDLERS = {
 		-- `isBack` : elle tombait déjà quand il est parti, elle reprend
 		if not event.isBack then
 			Audio.play("splash")
-			Effects.word(at + Vector3.new(0, 5, 0), "PAINT RAIN!", ModelKit.PAINTS[2])
+			if not MonsterView.isTense(at) then
+				Effects.word(at + Vector3.new(0, 5, 0), "PAINT RAIN!", ModelKit.PAINTS[2])
+			end
 		end
 		Effects.rain(at, SKY + 1, Balance.rain.radius, ModelKit.PAINTS, event.delay + 0.2, event.seconds)
 		if event.source == "tower" then
@@ -898,9 +929,13 @@ RunService.RenderStepped:Connect(function(dt)
 	local screen = camera.ViewportSize
 	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
 	DrawingView.step(dt, root and root.Position)
-	GumView.step(dt, view)
+	MonsterView.step(dt, view)
+	DropView.step(dt)
+	HurtView.step(dt)
 	PencilView.step(dt, view)
-	PuffView.step(dt, view)
+	PuffView.step(dt, view, function(foot: Vector3, halfWidth: number, height: number): boolean
+		return MonsterView.isHiddenBy(view, foot, halfWidth, height)
+	end)
 	PageView.step(dt)
 	SceneryView.step(dt, root and root.Position, Hud.bottom())
 	BusView.step(dt, state.ink, state.vatIn == "bus" and state.ink > 0)
@@ -910,6 +945,7 @@ RunService.RenderStepped:Connect(function(dt)
 	PropView.step(dt)
 	CardView.step(dt)
 	TroopView.step(dt)
+	BrawlView.step(dt)
 	MoveView.step(dt, view)
 	MarkView.step(dt)
 	GearView.step(dt)
