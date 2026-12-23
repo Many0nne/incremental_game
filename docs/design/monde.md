@@ -33,7 +33,7 @@ crache une averse sur la page à ses pieds, le panier recrache de la peinture, l
 
 | Décor | Où | Une fois colorié | Ce qu'on voit |
 |---|---|---|---|
-| Camion à pizzas | entre la page et l'atelier, à l'ouest | une part par page tournée, trois au plus ; passer à côté les donne à la troupe, une boombox chacune | les parts flottent au comptoir, un anneau doré les signale, elles volent vers le joueur |
+| Camion à pizzas | entre la page et l'atelier, à l'ouest | une part par page tournée, trois au plus ; passer à côté les donne à la troupe, une boombox chacune ; pendant le calme qui suit une fête, elles attendent | les parts flottent au comptoir, un anneau doré les signale, elles volent vers le joueur |
 | Panier de basket | à l'ouest | sa gueule recrache le joueur sur la page, comme une rampe | la tête s'écrase et crie |
 | Mur d'enceintes | à la fête, entre ses deux pages | la troupe peint 2,5 fois plus vite dans un rayon de 74 studs : on choisit où farmer | zone violette et ondes sur la page, gribouillis qui dansent en peignant |
 | Château d'eau | en ville, au nord du skatepark | à chaque nouvelle page, une averse près du joueur | il crache une grosse goutte bleue qui éclate au-dessus de la page |
@@ -45,8 +45,8 @@ crache une averse sur la page à ses pieds, le panier recrache de la peinture, l
 
 ## L'autre rive : Pigeon, le quai et la vanne (#55)
 
-- **Pigeon** garde l'entrée du pont dès le début, derrière un cordon de boîte de nuit. Le pont est là, il ne se colorie plus : c'est la porte « 3 », à son bout, qui
-  arrête. Trois gribouillis différents trouvés, elle s'ouvre, son tapis rouge se déroule et le cordon aussi. Il n'a toujours pas de tête, et ne dit rien de ce qui la lui a prise.
+- **Pigeon** garde l'entrée du pont dès le début, derrière un cordon de boîte de nuit. Le pont est là, il ne se colorie plus : c'est la porte « 4 », à son bout, qui
+  arrête. Quatre gribouillis différents trouvés, elle s'ouvre, son tapis rouge se déroule et le cordon aussi. Il n'a toujours pas de tête, et ne dit rien de ce qui la lui a prise.
 - **Le quai** est en papier blanc, et la couleur le gagne depuis le pont quand la zone s'ouvre. On y trouve un coin pêche, des barils d'encre, et une rampe à
   colorier (400 encre) qui renvoie **sur la page, par-dessus la rivière** : le raccourci pour rentrer. C'est le même élan que les autres,
   en plus long (`leap` dans `Layout`).

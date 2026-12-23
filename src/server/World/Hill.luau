@@ -1,4 +1,4 @@
--- Dino Hill, la préhistoire : sa terrasse à 36 studs, la grande rampe depuis la fête, sa porte « 8 », le volcan qui domine la prairie et suit le joueur du
+-- Dino Hill, la préhistoire : sa terrasse à 36 studs, la grande rampe depuis la fête, sa porte, le volcan qui domine la prairie et suit le joueur du
 -- regard, le squelette, le nid perché face à la ville et le Fossil Shop.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")

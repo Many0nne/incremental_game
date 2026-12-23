@@ -206,7 +206,9 @@ return function(T, Loader)
 				player.asker = "pigeon"
 				T.expectEqual(quests.quest.id, "pigeonThree")
 				T.expect(Talk.say(sim, player, Story, "accept"))
-				player.collection.copies.zippy, player.collection.copies.plume = 1, 1
+				for _, id in { "zippy", "grumpf", "plume" } do
+					player.collection.copies[id] = 1
+				end
 				earned()
 				visit(sim, player)
 				T.expectEqual(earned(), 500)
@@ -479,7 +481,9 @@ return function(T, Loader)
 			pop(sim, player, "boombox")
 			run(sim, Balance.beat.seconds + 2)
 			T.expectEqual(quests.count, 0, "l'effet est passé")
-			T.expect(present(player, "boombox") >= 3)
+			T.expectEqual(present(player, "boombox"), 0, "parties avec la musique")
+			run(sim, Balance.beat.rest[1])
+			T.expect(present(player, "boombox") >= 3, "revenues après le calme")
 			for _ = 1, 3 do
 				pop(sim, player, "boombox")
 			end

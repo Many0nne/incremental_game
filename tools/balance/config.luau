@@ -157,19 +157,19 @@ config.scribble = {
 	colorPenalty = 20,
 }
 
--- Coups : `work` en S. Table à reporter dans Balance.luau
+-- Coups : `work` en S. Table à reporter dans Balance.luau. Aucun ne change l'encre en pièces : elle passe toujours par les pots (#101)
 config.coups = {
 	blot = { kind = "splash", count = 2, work = 1.4 },
 	zippy = { kind = "haste", seconds = 5, pace = 0.7 },
 	grumpf = { kind = "zone", work = 2.6 },
-	plume = { kind = "send", gain = 0 },
+	plume = { kind = "far", count = 2 },
 	mine = { kind = "twins", work = 1.8, double = true },
 	krok = { kind = "finish", count = 4 },
 	skwiz = { kind = "trail", work = 1.4, width = 3 },
 	radin = { kind = "rich", extra = 1 },
 	boucan = { kind = "relight", count = 5, work = 0.3 },
 	tako = { kind = "wet", count = 7, seconds = 12 },
-	buvard = { kind = "drain", share = 0.5, gain = 0 },
+	buvard = { kind = "sheet", share = 0.12, most = 6 },
 	piko = { kind = "ring", radius = 20, work = 0.9 },
 	volt = { kind = "started", count = 5, any = true },
 	megalo = { kind = "giant", seconds = 5, radius = 6, speed = 30, work = 0.8 },

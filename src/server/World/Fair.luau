@@ -1,4 +1,4 @@
--- Haunted Fair, la fête foraine hantée : sa terrasse à 16 studs, sa rampe, sa porte « 5 », la grande roue qui tourne, le chapiteau ouvert autour de sa
+-- Haunted Fair, la fête foraine hantée : sa terrasse à 16 studs, sa rampe, sa porte, la grande roue qui tourne, le chapiteau ouvert autour de sa
 -- page, l'allée des fantômes entre deux rangées de stands, les guirlandes et le Prize Booth.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")

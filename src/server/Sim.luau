@@ -130,15 +130,20 @@ function Sim:addPlayer(id: number)
 		scribbles = {},
 		-- Pluies de la page courante
 		rains = home.rains,
+		-- Fête : crans de vitesse, et sa fin ; puis le calme, jusqu'à `beatRestUntil` : `isQuiet`, aucune boombox sur ses pages (Page.isQuiet)
 		beatStacks = 0,
 		beatUntil = 0,
+		beatRestUntil = 0,
+		isQuiet = false,
 		-- D'où vient la dernière fête : "truck" (pizza), ou "" (boombox)
 		beatSource = "",
 		-- Coups partis qui n'ont pas encore touché leurs dessins (ceux de la page courante), et cri de Zippy (voir Moves)
 		strikes = home.strikes,
-		hasteUntil = 0,
+		hasteUntil = -math.huge,
 		hastePace = 0,
 		hasteBy = nil,
+		-- Nouvelle page à qui le château d'eau doit son averse (voir Perks.onPage)
+		showerOn = nil,
 		-- Parts de pizza qui attendent au comptoir du camion
 		slices = 0,
 		-- Jetons et flaques à ramasser (voir Drops), et combien il y en a eu ; un monstre ne peut plus le toucher jusqu'à `safeUntil`
@@ -222,6 +227,7 @@ end
 -- Cette méthode permet de poser les dessins d'une page neuve et de la donner à son joueur.
 function Sim:openPage(player, page)
 	page.demands = Quests.wanted(player.quests)
+	page.isQuiet = player.isQuiet
 	page:layout(self.now, player.x, player.z)
 	player.pages[page.field.id] = page
 	player.opening = nil
@@ -366,13 +372,43 @@ function Sim:troopPace(player): number
 	return 1 + player.beatStacks * Balance.beat.speedPerStack + haste
 end
 
+-- Cette méthode permet de dire à toutes les pages d'un joueur si le crayon peut y tracer des boombox.
+function Sim:setQuiet(player, isQuiet: boolean)
+	player.isQuiet = isQuiet
+	for _, page in player.pages do
+		page.isQuiet = isQuiet
+	end
+end
+
 -- Cette méthode permet d'accélérer la troupe de `stacks` crans lorsqu'une boombox est finie ou que des parts de pizza sont prises
--- (`source` "truck") ; le délai repart de zéro.
-function Sim:addBeat(player, x: number, z: number, stacks: number, source: string?)
+-- (`source` "truck"). La première lance la fête ; les suivantes ne la rallongent pas. Renvoie faux, sans rien faire, pendant le calme.
+function Sim:addBeat(player, x: number, z: number, stacks: number, source: string?): boolean
+	if self.now < player.beatRestUntil then
+		return false
+	elseif player.beatStacks == 0 then
+		player.beatUntil = self.now + Balance.beat.seconds
+	end
 	player.beatStacks = math.min(player.beatStacks + stacks, Balance.beat.maxStacks)
-	player.beatUntil = self.now + Balance.beat.seconds
 	player.beatSource = source or ""
 	self:emit({ type = "beat", playerId = player.id, x = x, z = z, stacks = player.beatStacks, source = source })
+	return true
+end
+
+-- Cette méthode permet de finir la fête à son heure : les boombox quittent les pages avec elle, et reviennent après le calme, d'autant plus
+-- long que la fête était forte.
+function Sim:stepBeat(player)
+	if player.beatStacks > 0 and self.now >= player.beatUntil then
+		-- Sket en attend trois à la fois : raté, on réessaie sans attendre davantage
+		local rank = if player.page:isWanted("boombox") then 1 else player.beatStacks
+		player.beatRestUntil = self.now + Balance.beat.rest[rank]
+		player.beatStacks = 0
+		self:setQuiet(player, true)
+		for _, page in player.pages do
+			page:hush(self.now, page == player.page)
+		end
+	elseif player.isQuiet and self.now >= player.beatRestUntil then
+		self:setQuiet(player, false)
+	end
 end
 
 -- Cette méthode permet de faire pleuvoir de la peinture autour d'un point, dans `delay` secondes ; `source` "tower" : la goutte
@@ -385,7 +421,7 @@ function Sim:addRain(player, x: number, z: number, delay: number, source: string
 	self:emit({ type = "rain", playerId = player.id, x = x, z = z, seconds = seconds, delay = delay, source = source })
 end
 
--- Cette méthode permet de déclencher l'effet d'un dessin lorsqu'il vient d'être fini : boombox ou pluie de peinture.
+-- Cette méthode permet de déclencher l'effet d'un dessin que le joueur a touché lorsqu'il vient d'être fini : boombox ou pluie de peinture.
 function Sim:trigger(player, item)
 	local effect = Drawings.KINDS[item.kind].effect
 	if effect then
@@ -471,14 +507,14 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	if not ink then
 		return false
 	end
-	local hasMove = Moves.isEarned(item, source, scribble)
+	local hasMove = Moves.isEarned(self, player, item, source, scribble)
 	-- `due` : ce que vaut le dessin, coup compris ; `gained` : ce qui n'a pas débordé
-	local toPots, sent = ink, 0
-	if hasMove then
-		toPots, sent = Moves.pay(self, player, scribble, item, ink)
-	end
-	Wallet.deliver(player.wallet, sent)
-	local due, gained = toPots + sent, Wallet.addInk(player.wallet, toPots) + sent
+	local due = if hasMove then Moves.pay(self, player, scribble, item, ink) else ink
+	local gained = Wallet.addInk(player.wallet, due)
+	-- La main du joueur d'abord : sans lui, une boombox ou une bombe éclate et paie, rien de plus
+	local effect = if not item.zone and Page.isInHand(item, player, self.now)
+		then Drawings.KINDS[item.kind].effect
+		else nil
 	local stats = player.stats
 	-- Répartition mesurée par couches peintes ; le bonus de peinture fraîche revient à qui finit le dessin
 	local kept = gained / due
@@ -517,19 +553,19 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 		by = scribble and scribble.ink,
 		source = source,
 		full = gained < due,
-		-- Qui fait son coup sur ce dessin, et l'encre qu'il envoie tout droit à l'atelier (voir Moves)
+		-- Qui fait son coup sur ce dessin (voir Moves), et l'effet qu'il déclenche
 		move = if hasMove then scribble.id else nil,
-		sent = if sent > 0 then sent else nil,
+		effect = effect,
 	})
 	if item.zone then
 		if player.page:isComplete() then
 			self:turnPage(player)
 		end
-	else
+	elseif effect then
 		self:trigger(player, item)
 	end
 	if hasMove then
-		Moves.start(self, player, scribble, item, sent)
+		Moves.start(self, player, scribble, item)
 	end
 	return true
 end
@@ -636,6 +672,9 @@ function Sim:buy(id: number, kind: string, tier: any): (boolean, string?)
 	end
 	if ok then
 		player.stats.firstBuyAt = player.stats.firstBuyAt or self.now
+		if kind == "scribble" then
+			Collection.addSlot(player.collection, player.wallet.Slots)
+		end
 		self:syncTroop(player)
 	end
 	local owned = player.wallet[Upgrades.FIELDS[kind]]
@@ -644,7 +683,7 @@ function Sim:buy(id: number, kind: string, tier: any): (boolean, string?)
 end
 
 -- Cette méthode permet d'acheter la case suivante, quel que soit son rang ; au-delà de la 4e, elle est vide.
--- Événement "slot" : `slot`, et `id` de qui l'occupe ("" : personne).
+-- Événement "slot" : `slot`, `id` de qui l'occupe ("" : personne), et ce qu'elle apporte, `gift` et `starter` (Collection.addSlot).
 function Sim:buySlot(id: number): (boolean, string?)
 	local player, problem = self:atShop(id, Upgrades.KIOSK)
 	if not player then
@@ -652,17 +691,28 @@ function Sim:buySlot(id: number): (boolean, string?)
 	end
 	local slot = player.wallet.Slots + 1
 	local price = Upgrades.slotPrice(slot)
+	local gift, starter = nil, nil
 	if not price then
 		problem = "max"
 	elseif not Wallet.spend(player.wallet, price) then
 		problem = "poor"
 	else
 		player.wallet.Slots = slot
+		gift, starter = Collection.addSlot(player.collection, slot)
 		self:syncTroop(player)
 	end
 	local ok = problem == nil
 	local owner = player.collection.team[slot]
-	self:emit({ type = "slot", playerId = id, ok = ok, reason = problem, slot = slot, id = owner })
+	self:emit({
+		type = "slot",
+		playerId = id,
+		ok = ok,
+		reason = problem,
+		slot = slot,
+		id = owner,
+		gift = gift,
+		starter = starter,
+	})
 	return ok, problem
 end
 
@@ -808,15 +858,21 @@ function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?
 	return ok, reason
 end
 
--- Cette méthode permet de faire tomber la pluie d'une bombe de peinture : elle arrose au hasard les dessins autour, et
--- compte comme un travail de la troupe (double sur la peinture fraîche).
+-- Cette méthode permet de faire tomber la pluie d'une bombe de peinture : elle arrose au hasard les dessins autour, et compte comme un
+-- travail de la troupe (double sur la peinture fraîche). Jamais une boombox ni une autre bombe : pas de réaction en chaîne.
 function Sim:stepRains(player)
 	local settings = Balance.rain
 	for at = #player.rains, 1, -1 do
 		local rain = player.rains[at]
 		while rain and self.now >= rain.nextAt and rain.nextAt < rain.untilAt do
 			rain.nextAt += settings.interval / player.page.rainShare
-			local near = player.page:near(rain.x, rain.z, settings.radius)
+			local near = {}
+			for _, spot in player.page:near(rain.x, rain.z, settings.radius) do
+				local item = player.page.items[spot.index]
+				if item.zone or not Drawings.KINDS[item.kind].effect then
+					table.insert(near, spot)
+				end
+			end
 			if #near > 0 then
 				local pick = near[math.floor(self.random() * #near) + 1]
 				-- En couches entières : l'encre et les pièces ne comptent pas de fractions
@@ -973,11 +1029,9 @@ function Sim:step(dt: number)
 		player.page:want(Quests.wanted(player.quests), self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then
 			self:emit({ type = "page", playerId = player.id, number = player.page.number })
-			Perks.onPage(self, player)
+			Perks.onPage(player)
 		end
-		if player.beatStacks > 0 and self.now >= player.beatUntil then
-			player.beatStacks = 0
-		end
+		self:stepBeat(player)
 		if Health.isCrewUp(player, self.now) then
 			Troop.rally(self, player)
 			Troop.callColors(self, player)

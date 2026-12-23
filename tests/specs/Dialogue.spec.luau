@@ -71,7 +71,7 @@ return function(T, Loader)
 
 		T.it("les nombres viennent de Balance", function()
 			T.expectEqual(Dialogue.fill(Story.find("sketRamp"), "{ink} {coins}"), "50 100")
-			T.expectEqual(Dialogue.fill(Story.find("pigeonThree"), "{count} {coins}"), "3 500")
+			T.expectEqual(Dialogue.fill(Story.find("pigeonThree"), "{count} {coins}"), "4 500")
 			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{count}"), "3")
 		end)
 

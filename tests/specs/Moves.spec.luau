@@ -8,6 +8,7 @@ return function(T, Loader)
 	local Moves = loader:require("src/server/Moves")
 	local Page = loader:require("src/server/Page")
 	local Sim = loader:require("src/server/Sim")
+	local Wallet = loader:require("src/server/Wallet")
 
 	local settings = Balance.moves
 	local DOUBLE = Balance.page.freshMultiplier
@@ -142,6 +143,39 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it(
+			"le joueur ne peint plus depuis trop longtemps : ni coup, ni effet, même sur un dessin qu'il a touché",
+			function()
+				for _, isLate in { true, false } do
+					local sim, player, scribble, item = setup("krok")
+					local boombox = nil
+					for index = 1, Page.SLOTS do
+						local other = player.page.items[index]
+						boombox = if other.kind == "boombox" then other else boombox
+					end
+					sim:paint(player, item.index, 1, "brush")
+					sim:paint(player, boombox.index, 1, "brush")
+					run(sim, Balance.page.handSeconds + (if isLate then 0.2 else -0.5))
+					T.expectEqual(finish(sim, player, scribble, item, false) == nil, isLate)
+					sim:paint(player, boombox.index, 1e6, "scribble", scribble)
+					T.expectEqual(player.beatStacks, if isLate then 0 else 1)
+				end
+			end
+		)
+
+		T.it(
+			"il peint encore, ailleurs : le dessin qu'il a commencé il y a longtemps donne toujours son coup",
+			function()
+				local sim, player, scribble, item = setup("krok")
+				sim:paint(player, item.index, 1, "brush")
+				run(sim, Balance.page.handSeconds)
+				local other = player.page.items[1]
+				sim:paint(player, other.index, 1, "brush")
+				run(sim, Balance.page.handSeconds - 1)
+				T.expect(finish(sim, player, scribble, item, false) ~= nil)
+			end
+		)
+
 		T.it("fini par le joueur ou par la pluie : pas de coup non plus", function()
 			for _, source in { "brush", "rain" } do
 				local sim, player, scribble, item = setup("krok")
@@ -187,7 +221,22 @@ return function(T, Loader)
 			T.expect(player.stats.pops > 10, "la troupe n'a rien peint : le test ne prouve rien")
 		end)
 
-		T.it("le dessin fini annonce qui fait son coup, et l'encre partie à l'atelier ; sans coup, rien", function()
+		T.it("toute l'encre passe par les pots : aucun coup ne donne de pièces, pour aucun d'eux", function()
+			for _, character in Characters.LIST do
+				local sim, player, scribble, item = setup(character.id)
+				player.wallet.Ink = 1000
+				-- De quoi viser pour chacun : tous commencés
+				for index = 1, Page.SLOTS do
+					sim:paint(player, index, 1, "brush")
+				end
+				finish(sim, player, scribble, item, true)
+				run(sim, 8)
+				T.expectEqual(player.wallet.Coins, 0, character.id)
+				T.expect(player.wallet.Ink >= 1000 + item.work * DOUBLE, `{character.id} vide les pots`)
+			end
+		end)
+
+		T.it("le dessin fini annonce qui fait son coup ; sans coup, rien", function()
 			for _, isTouched in { true, false } do
 				local sim, player, scribble, item = setup("plume")
 				if isTouched then
@@ -199,7 +248,6 @@ return function(T, Loader)
 					pop = if event.type == "pop" then event else pop
 				end
 				T.expectEqual(pop.move, if isTouched then "plume" else nil)
-				T.expectEqual(pop.sent, if isTouched then player.wallet.Coins else nil)
 			end
 		end)
 
@@ -254,18 +302,19 @@ return function(T, Loader)
 			T.expectNear(earned(player, "krok") - before, player.wallet.Ink - ink)
 		end)
 
-		T.it("Radin compte son supplément, Plume ce que paie l'avion, Buvard seulement ce qu'il ajoute", function()
+		T.it("Radin compte son supplément, Plume ce que finissent ses avions, Buvard ce qu'il peint", function()
 			local sim, player, scribble, item = setup("radin")
 			finish(sim, player, scribble, item, true)
 			T.expectNear(earned(player, "radin"), item.work * (DOUBLE + settings.radin.extra) - 1)
 			sim, player, scribble, item = setup("plume")
+			local far = player.page.items[1]
+			sim:paint(player, far.index, 2, "brush")
 			finish(sim, player, scribble, item, true)
-			T.expectNear(earned(player, "plume"), player.wallet.Coins - 1)
+			run(sim, settings.plume.lands + 0.05)
+			T.expectNear(earned(player, "plume"), item.work * DOUBLE - 1 + far.work * DOUBLE - 2)
 			sim, player, scribble, item = setup("buvard")
-			player.wallet.Ink = 1000
-			local event = finish(sim, player, scribble, item, true)
-			local taken = math.floor((1000 + item.work * DOUBLE) * settings.buvard.share)
-			T.expectNear(earned(player, "buvard"), item.work * DOUBLE - 1 + event.sent - taken)
+			finish(sim, player, scribble, item, true)
+			T.expectNear(earned(player, "buvard"), item.work * DOUBLE - 1)
 		end)
 
 		T.it("le double d'un dessin mouillé par Tako revient à Tako, même fini par un autre", function()
@@ -334,23 +383,74 @@ return function(T, Loader)
 			T.expectEqual(sim:troopPace(player), 1)
 		end)
 
+		T.it("un cri de Zippy ne se prolonge pas : le suivant attend sa fin, puis un temps de souffle", function()
+			local sim, player, scribble = setup("zippy")
+			local fresh = {}
+			for index = 1, Page.SLOTS do
+				local other = player.page.items[index]
+				if Page.isAlive(other) and not (other.kind == "spray" or other.kind == "boombox") then
+					table.insert(fresh, other)
+				end
+			end
+			T.expect(finish(sim, player, scribble, fresh[1], true) ~= nil)
+			local untilAt = player.hasteUntil
+			run(sim, settings.zippy.seconds / 2)
+			T.expectEqual(finish(sim, player, scribble, fresh[2], true), nil, "pendant le cri")
+			T.expectEqual(player.hasteUntil, untilAt)
+			run(sim, settings.zippy.seconds / 2 + settings.zippy.rest - 1)
+			T.expectEqual(sim:troopPace(player), 1, "il souffle")
+			T.expectEqual(finish(sim, player, scribble, fresh[3], true), nil, "pendant le souffle")
+			run(sim, 1.1)
+			T.expect(finish(sim, player, scribble, fresh[4], true) ~= nil)
+		end)
+
 		T.it("Grumpf cogne une seule zone du grand dessin", function()
 			local list = strike("grumpf")
 			T.expectEqual(#list, 1)
 			T.expect(list[1].zone ~= nil)
 		end)
 
-		T.it("Plume envoie l'encre à l'atelier : des pièces, et rien dans les pots, même pleins", function()
+		T.it("Plume finit les dessins commencés les plus loin de la troupe, payés double même secs", function()
 			local sim, player, scribble, item = setup("plume")
-			player.wallet.PotTier = 1
-			player.wallet.Ink = Balance.pots[1].capacity
+			local started = {}
+			for index = 1, Page.SLOTS do
+				local other = player.page.items[index]
+				if other ~= item and other.kind ~= "spray" and #started < 5 then
+					sim:paint(player, index, 1, "brush")
+					table.insert(started, other)
+				end
+			end
+			run(sim, Balance.page.freshSeconds + 0.2)
+			table.sort(started, function(a, b)
+				return Page.distance(a, scribble.x, scribble.z) > Page.distance(b, scribble.x, scribble.z)
+			end)
 			local event = finish(sim, player, scribble, item, true)
-			local coins = math.round(item.work * DOUBLE * settings.plume.gain)
-			T.expectEqual(player.wallet.Coins, coins)
-			T.expectEqual(event.sent, coins)
-			T.expectEqual(player.wallet.Ink, Balance.pots[1].capacity)
-			T.expectEqual(player.stats.lost, 0)
+			T.expectEqual(#event.targets, settings.plume.count)
+			local ink = player.wallet.Ink
+			run(sim, settings.lands + 0.05)
+			T.expectEqual(player.wallet.Ink, ink, "les avions sont encore en vol")
+			run(sim, settings.plume.lands - settings.lands)
+			local worth = 0
+			for at, other in started do
+				T.expectEqual(other.state, if at <= settings.plume.count then "rest" else "alive", `le {at}e plus loin`)
+				worth += if at <= settings.plume.count then other.work * DOUBLE else 0
+			end
+			T.expectEqual(player.wallet.Ink - ink, worth)
 		end)
+
+		T.it(
+			"Plume sans rien de commencé : une zone commencée avance, d'un dessin moyen au plus ; sinon rien",
+			function()
+				local sim, player, scribble, item = setup("plume")
+				T.expectEqual(#finish(sim, player, scribble, item, true).targets, 0)
+				sim, player, scribble, item = setup("plume")
+				local zone = player.page.items[Page.SLOTS + 3]
+				sim:paint(player, zone.index, 1, "brush")
+				finish(sim, player, scribble, item, true)
+				run(sim, settings.plume.lands + 0.05)
+				T.expectEqual(zone.painted, 1 + player.page:workOf("medium"))
+			end
+		)
 
 		T.it("Mine finit les dessins identiques, payés double", function()
 			local sim, player, scribble, item = setup("mine")
@@ -399,7 +499,50 @@ return function(T, Loader)
 			T.expect(scribble.act ~= act, "la course ne s'arrête pas")
 		end)
 
-		T.it("Radin fait payer trois fois au lieu de deux", function()
+		T.it(
+			"Skwiz qui n'a nulle part où courir perd sa course : elle ne peint pas longtemps après le joueur",
+			function()
+				local sim, player, scribble, item = setup("skwiz", true)
+				for _, other in player.page.items do
+					if other ~= item then
+						other.state = "gone"
+					end
+				end
+				finish(sim, player, scribble, item, true)
+				T.expect(scribble.act ~= nil)
+				run(sim, settings.seconds + settings.skwiz.waits + 0.2)
+				T.expectEqual(scribble.act, nil)
+			end
+		)
+
+		T.it("Mégalo cesse de peindre quand le joueur s'arrête, même en plein coup", function()
+			local sim, player, scribble, item = setup("megalo", true)
+			finish(sim, player, scribble, item, true)
+			player.lastPaintAt = sim.now - Balance.page.handSeconds + settings.seconds + 1
+			run(sim, settings.seconds + 1.1)
+			local before = player.stats.ink.move
+			for _, other in player.page.items do
+				before += other.by.move
+			end
+			T.expect(scribble.act ~= nil, "il est encore géant")
+			run(sim, 3)
+			local after = player.stats.ink.move
+			for _, other in player.page.items do
+				after += other.by.move
+			end
+			T.expect(after <= before, `{before} puis {after}`)
+		end)
+
+		T.it("Radin : une zone du grand dessin ne gagne que la mesure d'un dessin moyen", function()
+			local sim, player, scribble = setup("radin")
+			local zone = player.page.items[Page.SLOTS + 1]
+			sim:paint(player, zone.index, 1, "brush")
+			sim:paint(player, zone.index, 1e6, "scribble", scribble)
+			local medium = player.page:workOf("medium")
+			T.expectEqual(player.wallet.Ink, zone.work * DOUBLE + medium * settings.radin.extra)
+		end)
+
+		T.it("Radin fait payer un dessin bien plus que le double", function()
 			local sim, player, scribble, item = setup("radin")
 			finish(sim, player, scribble, item, true)
 			T.expectEqual(player.wallet.Ink, item.work * (DOUBLE + settings.radin.extra))
@@ -439,16 +582,15 @@ return function(T, Loader)
 			T.expectEqual(player.wallet.Ink - before, wet.work * DOUBLE)
 		end)
 
-		T.it("Buvard livre la moitié des pots à l'atelier", function()
-			local sim, player, scribble, item = setup("buvard")
-			player.wallet.Ink = 1000
-			finish(sim, player, scribble, item, true)
-			local ink = 1000 + item.work * DOUBLE
-			T.expectEqual(player.wallet.Ink, ink - math.floor(ink * settings.buvard.share))
-			T.expectEqual(
-				player.wallet.Coins,
-				math.round(math.floor(ink * settings.buvard.share) * settings.buvard.gain)
-			)
+		T.it("Buvard ajoute une feuille aux pots, jusqu'à son maximum : ils tiennent plus d'encre", function()
+			local sim, player, scribble = setup("buvard")
+			local pot = Balance.pots[player.wallet.PotTier].capacity
+			for count = 1, settings.buvard.most + 2 do
+				Moves.start(sim, player, scribble, player.page.items[1])
+				local sheets = math.min(count, settings.buvard.most)
+				T.expectEqual(player.wallet.Sheets, sheets)
+				T.expectEqual(Wallet.capacity(player.wallet), math.round(pot * (1 + sheets * settings.buvard.share)))
+			end
 		end)
 
 		T.it("Piko touche tous les dessins autour, et aucun plus loin", function()
@@ -476,11 +618,14 @@ return function(T, Loader)
 			local sim, player, scribble, item = setup("megalo", true)
 			local event = finish(sim, player, scribble, item, true)
 			T.expectEqual(event.seconds, settings.megalo.seconds)
+			-- Le crayon retrace les premiers piétinés avant la fin : on garde le plus grand nombre vu
+			local most = 0
 			for _ = 1, (settings.seconds + settings.megalo.seconds + 0.2) * 30 do
 				sim:step(1 / 30)
+				most = math.max(most, #touched(player, item))
 				T.expect(Layout.onPage(scribble.x, scribble.z, 8), `{scribble.x}, {scribble.z}`)
 			end
-			T.expect(#touched(player, item) >= 4, `{#touched(player, item)} dessins`)
+			T.expect(most >= 4, `{most} dessins`)
 			T.expectEqual(scribble.act, nil)
 		end)
 	end)

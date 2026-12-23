@@ -193,8 +193,41 @@ return function(T, Loader)
 			T.expectEqual(table.concat(first, ","), table.concat(second, ","))
 		end)
 
+		T.it(
+			"après deux doublons, la suivante est nouvelle, sans jamais promettre un néon ; tout trouvé, plus de promesse",
+			function()
+				for seed = 1, 200 do
+					local collection, random = newCollection(1), dice(seed)
+					local doubles, opened = 0, 0
+					while Upgrades.promisesNew(collection.copies) do
+						local result = Collection.open(collection, random)
+						opened += 1
+						local isPromised = doubles >= Balance.boulettes.newAfter and not result.isSure
+						T.expect(result.isNew or not isPromised, `graine {seed}, boulette {opened}`)
+						doubles = if result.isNew then 0 else doubles + 1
+					end
+					T.expect(opened <= 36, `graine {seed} : {opened} boulettes pour les douze premiers`)
+				end
+				-- Il ne manque que les néons : un tirage à zéro reste un crayon
+				local collection = newCollection(1)
+				for _, character in Characters.LIST do
+					collection.copies[character.id] = if character.rarity == "neon" then nil else 1
+				end
+				for _ = 1, 5 do
+					local result = Collection.open(collection, function()
+						return 0
+					end)
+					T.expectEqual(result.rarity, "crayon")
+				end
+			end
+		)
+
 		T.it("la douzième de suite sans aquarelle ni néon en est une, et le compteur repart", function()
 			local collection = newCollection(1)
+			-- Tous trouvés : la garantie contre les doublons ne s'en mêle pas
+			for _, character in Characters.LIST do
+				collection.copies[character.id] = 1
+			end
 			-- Un tirage à zéro donne toujours un crayon : seule la garantie peut faire mieux
 			local function worst(): number
 				return 0
@@ -292,6 +325,50 @@ return function(T, Loader)
 				end
 			end
 		end)
+
+		T.it(
+			"case dont on a déjà le gribouillis : elle compte, plus un exemplaire, donc une étoile ; annoncée telle quelle",
+			function()
+				for _, case in
+					{
+						{ copies = nil, gift = "new", after = 1, stars = 0 },
+						{ copies = 1, gift = "star", after = 2, stars = 1 },
+						{ copies = 2, gift = "more", after = 3, stars = 1 },
+					}
+				do
+					for _, way in { "slot", "buy" } do
+						local sim, player = atPlace(1e9)
+						player.collection.copies.zippy = case.copies
+						sim:drainEvents()
+						T.expect(if way == "slot" then sim:buySlot(1) else sim:buy(1, "scribble"))
+						T.expectEqual(player.collection.copies.zippy, case.after, way)
+						T.expectEqual(Upgrades.stars(player.collection.copies.zippy), case.stars)
+						T.expectEqual(player.collection.team[2], "zippy")
+						for _, event in sim:drainEvents() do
+							if event.type == "slot" then
+								T.expectEqual(event.gift, case.gift)
+								T.expectEqual(event.starter, "zippy")
+							end
+						end
+					end
+				end
+				-- Déjà placé à la main : un autre prend la case, et Zippy gagne quand même son étoile
+				local sim, player = atPlace(1e9)
+				player.collection.copies.zippy = 1
+				T.expect(Collection.equip(player.collection, 1, "zippy"))
+				T.expect(sim:buySlot(1))
+				T.expectEqual(table.concat(player.collection.team, ","), "zippy,blot")
+				T.expectEqual(player.collection.copies.zippy, 2)
+				-- Une case vide est annoncée vide
+				player.wallet.Slots = 4
+				sim:syncTroop(player)
+				sim:drainEvents()
+				T.expect(sim:buySlot(1))
+				for _, event in sim:drainEvents() do
+					T.expectEqual(event.gift, if event.type == "slot" then "empty" else nil)
+				end
+			end
+		)
 
 		T.it(
 			"Zippy déjà trouvé attend sa case, sans exemplaire de plus ; déjà placé, un autre la prend",

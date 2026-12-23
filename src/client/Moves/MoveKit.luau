@@ -159,16 +159,8 @@ function MoveKit.takeLine(count: number)
 	return kit
 end
 
--- Cette méthode permet de tendre un segment entre deux points ; sans `to`, il se cache ; `isLit` : il brille (l'éclair).
-function MoveKit.segment(
-	kit,
-	index: number,
-	from: Vector3?,
-	to: Vector3?,
-	thick: number?,
-	color: Color3?,
-	isLit: boolean?
-)
+-- Cette méthode permet de tendre un segment entre deux points ; sans `to`, il se cache .
+function MoveKit.segment(kit, index: number, from: Vector3?, to: Vector3?, thick: number?, color: Color3?)
 	local fill, line = kit.pieces[index * 2 - 1], kit.pieces[index * 2]
 	if not from or not to or (to - from).Magnitude < 0.02 then
 		fill.part.CFrame, line.part.CFrame = FAR, FAR
@@ -184,7 +176,6 @@ function MoveKit.segment(
 	ModelKit.resize(fill, size)
 	ModelKit.resize(line, size + Vector3.one * math.min(0.3, wide * 0.4))
 	fill.part.CFrame, line.part.CFrame = frame * fill.offset, frame * line.offset
-	fill.part.Material = if isLit then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	if color then
 		fill.part.Color = color
 	end

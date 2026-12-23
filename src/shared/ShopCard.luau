@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Characters = require(Shared:WaitForChild("Characters"))
 
 local ShopCard = {}
 
@@ -51,9 +52,16 @@ function ShopCard.effect(article, tierOf: (kind: string) -> number): string
 	if article.kind == "ball" then
 		return "1 surprise gribouilli"
 	elseif article.kind == "scribble" then
-		return if article.state == "owned"
-			then "1 more in your crew"
-			else `{tierOf("scribble")} → {article.tier} in your crew`
+		if article.state == "owned" then
+			return "1 more in your crew"
+		elseif not article.id then
+			return `{tierOf("scribble")} → {article.tier} in your crew`
+		end
+		local who = Characters.BY_ID[article.id].name
+		return if article.gift == "star"
+			then `Slot + star for {who}`
+			elseif article.gift == "more" then `Slot + 1 more {who}`
+			else `Slot + {who}`
 	end
 	local measure = MEASURES[article.kind]
 	local goal, unit = measure(article.tier)
@@ -82,6 +90,16 @@ function ShopCard.button(article, coins: number): (string, string)
 		return "Too expensive", "poor"
 	end
 	return if article.kind == "ball" then "Open one" else "Buy", "buy"
+end
+
+-- Cette méthode permet d'annoncer ce qu'une case achetée vient d'apporter ; `gift`, `id` : voir Collection.addSlot.
+function ShopCard.slotNews(gift: string, id: string?): string
+	local who = if id then Characters.BY_ID[id].name else ""
+	return if gift == "star"
+		then `+1 star for {who}!`
+		elseif gift == "more" then `+1 {who}!`
+		elseif gift == "new" then `{who} joins you!`
+		else "Empty slot: fill it!"
 end
 
 -- Cette méthode permet de savoir quoi demander au serveur pour acheter un article : l'action, puis ses précisions (Sim.request).

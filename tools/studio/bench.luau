@@ -8,6 +8,7 @@
 --   touched = 5 : les cinq dessins les plus proches devant lui, à moitié peints par lui (pour Boucan) ;
 --   calm = true : page neuve, sans boombox ni bombe, ni pluie en cours, pour filmer un coup seul ; twins = "skull" : ce dessin sur trois
 --   feuilles devant lui (pour Mine) ;
+--   fill = "spray" : tous les petits dessins de la page deviennent des bombes (ou un autre petit genre), pour voir si l'une en entraîne une autre ;
 --   strike = "krok" (ou "krok,volt") : chacun court finir un dessin touché, devant le joueur, et fait son coup ;
 --   moves = false : plus aucun coup, jusqu'à `moves = true` (pour comparer avec et sans) ;
 --   monster = true (ou 2) : le premier monstre de la page (ou le deuxième) surgit tout de suite près du joueur ; false : tous repartent et ne
@@ -143,6 +144,13 @@ bench.OnInvoke = function(order: any): string
 		for index = 1, player.page.slots do
 			local item = player.page.items[index]
 			item.kind = if item.kind == "spray" then "banana" elseif item.kind == "boombox" then "cat" else item.kind
+		end
+	end
+	for index = 1, if order.fill then player.page.slots else 0 do
+		local item = player.page.items[index]
+		if item.class == "small" and item.state == "alive" then
+			item.kind = order.fill
+			player.page.changed[index] = true
 		end
 	end
 	-- Dessins ordinaires devant le joueur, du plus proche au plus lointain, assez loin pour que son pinceau ne les finisse pas

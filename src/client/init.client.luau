@@ -19,6 +19,7 @@ local QuestBook = require(Shared:WaitForChild("QuestBook"))
 local PaintHold = require(Shared:WaitForChild("PaintHold"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local ShopCard = require(Shared:WaitForChild("ShopCard"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -71,6 +72,7 @@ local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
 local WaitingView = require(script:WaitForChild("WaitingView"))
 local WallView = require(script:WaitForChild("WallView"))
+local Wave = require(script:WaitForChild("Wave"))
 local WorkshopView = require(script:WaitForChild("WorkshopView"))
 local ZoneView = require(script:WaitForChild("ZoneView"))
 
@@ -84,10 +86,10 @@ local SKY = 17
 local SPARK = 0.7
 -- Le « x2 » reste en grand le temps de l'apprendre : le joueur moyen en voit une trentaine en cinq minutes
 local LESSON = 40
--- Le même temps quand son encre part à l'atelier : elle doit rejoindre Plume avant qu'elle ne lance son avion
-local SENT_SECONDS = 0.2
 -- Fini à moins de tant de studs d'un monstre, un dessin se lève bien plus petit et éclate vite : c'est le monstre qu'on doit voir
 local FOE_NEAR, FOE_SIZE, FOE_SECONDS = 15, 0.42, 0.32
+-- Ce que paie un dessin dont Radin s'occupe : une zone, qui n'a pas de couleur, garde son x2
+local RICH = Balance.page.freshMultiplier + Balance.moves.radin.extra
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
 
@@ -95,6 +97,8 @@ local ASK_SECONDS = 1.5
 local progress = { pops = 0, doubles = 0 }
 local said, isOnPage = Objective.memory(), false
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
+-- Dessins que le dernier coup vient de finir
+local wave = Wave.new()
 -- Page qui se tourne jusqu'à `turningUntil`
 local turningField: string? = nil
 -- Aides déjà données à un nouveau joueur (voir Balance.welcome), et prochain rappel du premier dessin
@@ -105,7 +109,7 @@ local album = Album.read(function()
 	return nil
 end)
 local askedUntil = 0
-local ALBUM_FIELDS = { "Slots", "Team", "Carnet", "Pity", "BoulettesBought", "BoulettesGifted" }
+local ALBUM_FIELDS = { "Slots", "Team", "Carnet", "Pity", "Doubles", "BoulettesBought", "BoulettesGifted" }
 local albumKey, knownAlbum = "", album
 
 -- Carnet de quêtes du joueur (QuestBook), et celles qu'il mène (QuestBook.accepted) ; vides tant que la sauvegarde n'est pas là
@@ -143,8 +147,8 @@ local function vatTop(): Vector3
 end
 
 -- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate ; près d'un monstre qui annonce son coup,
--- rien que deux gouttes.
-local function sendInk(at: Vector3, event, color: Color3, count: number)
+-- rien que deux gouttes. `isJoined` : la suite d'un même coup, son encre s'ajoute au nombre déjà affiché.
+local function sendInk(at: Vector3, event, color: Color3, count: number, isJoined: boolean?)
 	local isTense = MonsterView.isTense(at)
 	if event.full then
 		-- La jauge le dit déjà : rien de plus dans le monde
@@ -154,8 +158,7 @@ local function sendInk(at: Vector3, event, color: Color3, count: number)
 	for _ = 1, if isTense then 2 else count do
 		local spread = Vector3.new(math.random() * 4 - 2, math.random() * 3, math.random() * 4 - 2)
 		Effects.drop(at + spread, function()
-			-- Plume emporte l'encre : elle vole vers elle, pas vers les pots
-			return event.sent and TroopView.place(player.UserId, event.move) or GearView.potTop(player)
+			return GearView.potTop(player)
 		end, if event.double then ModelKit.GOLD else color, 0.45 + math.random() * 0.3, 3 + math.random() * 3, 0.55)
 	end
 	if isTense then
@@ -169,16 +172,22 @@ local function sendInk(at: Vector3, event, color: Color3, count: number)
 		-- Un coup part, ou arrive : le gain s'allège pour le laisser voir
 		local isLight = event.move ~= nil or event.source == "move"
 		Effects.burst(at, { ModelKit.GOLD, color, WHITE }, if isLight then 3 else 7, 4.2, SPARK)
-		Effects.gain(at, event.ink, if event.move == "radin" then 3 else 2, not isLight and progress.doubles <= LESSON)
+		Effects.gain(
+			at,
+			event.ink,
+			if event.move == "radin" and event.color then RICH else 2,
+			not isLight and progress.doubles <= LESSON,
+			isJoined
+		)
 	else
 		Audio.play("pop", 1 + combo * 0.04)
 		Effects.burst(at, { color, WHITE }, 4, 3.5, SPARK)
-		Effects.gain(at, event.ink, 1)
+		Effects.gain(at, event.ink, 1, false, isJoined)
 	end
 end
 
 -- Cette méthode permet de montrer un dessin fini : il se lève en volume, puis éclate en encre. La boombox et la bombe
--- donnent leur encre tout de suite et s'envolent le temps de leur effet.
+-- donnent leur encre tout de suite et s'envolent le temps de leur effet (`event.effect`) ; sans lui, elles éclatent comme les autres.
 local function onPop(event)
 	local drawing = DrawingView.drawings[event.index]
 	if not drawing then
@@ -203,19 +212,19 @@ local function onPop(event)
 	local view = MoveView.view
 	local isInWay = isByFoe
 		and (MonsterView.isTense(at) or view ~= nil and MonsterView.isHiddenBy(view, at, size * 0.5, size * 1.2))
-	if not kind.effect and MoveView.isEaten(event.index) or SiloView.isWatched(rootPosition()) or isInWay then
+	if not event.effect and MoveView.isEaten(event.index) or SiloView.isWatched(rootPosition()) or isInWay then
 		-- Krok l'a avalé, ou il cacherait la fresque que Mamie peint, ou un monstre : il ne se lève pas
 		sendInk(at + Vector3.new(0, 1, 0), event, color, 4)
 		return
 	end
-	Audio.play("rise", 1.1 + math.random() * 0.15)
-	if kind.effect then
+	if event.effect then
+		Audio.play("rise", 1.1 + math.random() * 0.15)
 		sendInk(at + Vector3.new(0, 2, 0), event, color, 4)
 		PuffView.rise(kind.fill, {
 			at = at,
 			width = size * PuffView.EFFECT_SIZE,
 			height = size * PuffView.EFFECT_SIZE,
-			hold = if kind.effect == "beat" then PuffView.BEAT else Balance.rain.seconds + 0.6,
+			hold = if event.effect == "beat" then PuffView.BEAT else Balance.rain.seconds + 0.6,
 			flyTo = SKY,
 			onBurst = function(where)
 				Effects.burst(where, { color, WHITE }, 7, 4.2, SPARK)
@@ -223,19 +232,33 @@ local function onPop(event)
 		})
 		return
 	end
-	PuffView.rise(kind.fill, {
-		at = at,
-		width = size,
-		height = size,
-		hold = if event.sent
-			then SENT_SECONDS
-			elseif isByFoe then FOE_SECONDS
-			elseif isStruck then PuffView.STRUCK_STAND
-			else PuffView.STAND,
-		onBurst = function(where)
-			sendInk(where, event, color, if event.double and not event.move then 6 else 4)
-		end,
-	})
+	-- Un coup qui en finit beaucoup les lève en vague : la page reste lisible
+	local rank = if isStruck then Wave.join(wave, os.clock()) else 1
+	local stand = if isStruck then PuffView.STRUCK_STAND else PuffView.STAND
+	local place = Wave.place(rank, if isByFoe then FOE_SECONDS else stand)
+	local here = DrawingView.here
+	local function rise()
+		-- La page a tourné, ou il est parti sur une autre : trop tard
+		if rank > 1 and (DrawingView.here ~= here or os.clock() < turningUntil) then
+			return
+		end
+		Audio.play("rise", 1.1 + math.random() * 0.15)
+		PuffView.rise(kind.fill, {
+			at = at,
+			width = size * place.size,
+			height = size * place.size,
+			hold = place.hold,
+			onBurst = function(where)
+				local drops = if rank > Wave.NEAR then 2 elseif event.double and not event.move then 6 else 4
+				sendInk(where, event, color, drops, rank > 1)
+			end,
+		})
+	end
+	if place.delay > 0 then
+		task.delay(place.delay, rise)
+	else
+		rise()
+	end
 end
 
 -- Cette méthode permet de fêter un monstre battu : la gomme de la quête 5 recrache la tête de Pigeon.
@@ -402,7 +425,7 @@ local function onCrew(event)
 	end
 	album = Album.read(read)
 	if event.type == "slot" then
-		ShopView.confirm("scribble", event.slot)
+		ShopView.confirm("scribble", event.slot, ShopCard.slotNews(event.gift, event.starter))
 	else
 		CrewView.confirm(event)
 		TroopView.cheer(player.UserId, 1.6)
@@ -716,7 +739,7 @@ local function remind()
 	PencilView.retrace(drawing, 1.2)
 end
 
--- À l'arrivée, la caméra regarde un peu à droite du parc (degrés) : on y voit la page, la porte 3, la rampe et la porte 5, la grande roue et le volcan
+-- À l'arrivée, la caméra regarde un peu à droite du parc (degrés) : on y voit la page, la porte des quais, la rampe et la porte de la fête, la grande roue et le volcan
 local ARRIVAL_TURN = 14
 -- De plus loin et moins penchée : l'horizon passe sous la jauge d'encre
 local ARRIVAL_ZOOM, ARRIVAL_TILT = 32, -0.2

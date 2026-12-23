@@ -169,6 +169,30 @@ return function(T, Loader)
 			T.expectEqual(player.beatStacks, 0)
 		end)
 
+		T.it("pendant le calme, ou à x3 déjà : les parts attendent au comptoir", function()
+			local sim, player = setup({ "truck" })
+			sim:addBeat(player, 0, 0, 3)
+			sim:drainEvents()
+			player.slices = 1
+			player.x, player.z = truck.x, truck.z + 14
+			T.expectEqual(#run(sim, 1, "beat"), 0, "déjà au plus vite")
+			T.expectEqual(#run(sim, Balance.beat.seconds, "beat"), 0, "puis au calme")
+			T.expectEqual(player.slices, 1)
+			T.expectEqual(#run(sim, Balance.beat.rest[3], "beat"), 1)
+			T.expectEqual(player.slices, 0)
+		end)
+
+		T.it("camion fini pendant le calme : sa première part attend que la troupe ait soufflé", function()
+			local sim, player = setup({ "truck" })
+			sim:addBeat(player, 0, 0, 1)
+			run(sim, Balance.beat.seconds + 0.1, "beat")
+			Perks.onFinish(sim, player, "truck")
+			player.x, player.z = truck.x, truck.z + 14
+			T.expectEqual(#run(sim, Balance.beat.rest[1] - 1, "beat"), 0)
+			T.expectEqual(player.slices, 1, "on la voit au comptoir")
+			T.expectEqual(#run(sim, 1.5, "beat"), 1)
+		end)
+
 		T.it("refuse de loin, ou un comptoir vide", function()
 			local sim, player = setup({ "truck" })
 			player.slices = 1
@@ -222,6 +246,33 @@ return function(T, Loader)
 			sim:drainEvents()
 			local rain = run(sim, 4, "rain")[1]
 			T.expect(Layout.onPage(rain.x, rain.z, -5), `{rain.x}, {rain.z}`)
+		end)
+
+		T.it("sa première averse et les suivantes ne touchent ni boombox ni bombe", function()
+			local sim, player = setup({ "tower" })
+			Perks.onFinish(sim, player, "tower")
+			for index = 1, player.page.slots do
+				local item = player.page.items[index]
+				item.kind = if item.class == "medium" then "boombox" else "spray"
+				sim:paint(player, index, 1, "brush")
+			end
+			run(sim, perks.tower.first + Balance.rain.seconds + 1, "rain")
+			for index = 1, player.page.slots do
+				T.expectEqual(player.page.items[index].by.rain, 0)
+			end
+			T.expectEqual(#player.rains, 0)
+		end)
+
+		T.it("page tournée par la troupe seule : l'averse attend que le joueur peigne, une fois", function()
+			local sim, player = setup({ "tower" })
+			for index = Page.SLOTS + 1, Page.FIRST_DOODLE - 1 do
+				sim:paint(player, index, 1e6, "scribble")
+			end
+			T.expectEqual(#run(sim, 30, "rain"), 0, "il n'a rien peint")
+			sim:paint(player, 1, 1, "brush")
+			T.expectEqual(#run(sim, 1, "rain"), 1)
+			sim:paint(player, 2, 1, "brush")
+			T.expectEqual(#run(sim, 1, "rain"), 0, "une seule par page")
 		end)
 
 		T.it("rien tant qu'il est au trait", function()

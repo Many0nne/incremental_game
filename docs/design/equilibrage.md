@@ -54,6 +54,91 @@ offertes : celle de la quête 3, et trois aux minutes du document. À 60 min : 6
 qui manque encore au jeu : sans coups, ni gommes, ni quêtes 4 à 10, ce simulateur donne lui aussi 6 cases, et 9 boulettes dont 1
 offerte (7 achetées dans le jeu). Les prix n'ont pas à bouger.
 
+## Le jeu n'avance pas tout seul (#101)
+
+Troisième retour du bêta-testeur : boombox à x3 « à l'infini quasiment », dessins qui « continuent de se peindre tout seuls », Buvard qui dispense de rentrer. Mesuré par
+`tools/seul.luau` (`fete`, `suite`, `quete`, `encre`), une page à la fois, 15 min par partie : le joueur moyen, et un joueur équipé, sans temps mort, qui cherche les boombox.
+
+| Page | Sous boombox, moyen | équipé | À x3, moyen | équipé |
+|---|---:|---:|---:|---:|
+| `first` | 10 → 5 % | 96 → 23 % | 2 → 0 % | 85 → 5 % |
+| `skatepark` | 72 → 22 % | 99 → 25 % | 55 → 3 % | 97 → 15 % |
+| `quay` | 77 → 20 % | 99 → 25 % | 59 → 2 % | 97 → 17 % |
+| `deck` | 80 → 24 % | 99 → 25 % | 63 → 5 % | 97 → 18 % |
+| `bigtop` | 9 → 5 % | 65 → 21 % | 0 → 0 % | 18 → 1 % |
+| `ghosts` | 60 → 15 % | 98 → 25 % | 37 → 1 % | 93 → 13 % |
+| `hill` | 9 → 4 % | 78 → 19 % | 1 → 0 % | 51 → 2 % |
+| `nest` | 49 → 5 % | 96 → 27 % | 9 → 0 % | 87 → 10 % |
+
+- **La main du joueur d'abord** : un coup, une boombox ou une bombe ne partent que s'il a touché ce dessin un jour, et s'il a peint, où que ce soit, depuis moins de 9 s
+  (`Balance.page.handSeconds`). Encre de la première heure : 2 262 à 9 s, 2 237 à 12 s, soit rien. Rejeté : compter depuis sa touche sur ce dessin-là. Sur une page avancée, la troupe met plus longtemps à
+  le finir, et les rares devenaient fades.
+- **Une fête a une fin** : 15 s à partir de la première boombox. Les suivantes ajoutent un cran, sans rallonger. Puis un calme de 20, 30 ou 45 s selon les crans atteints
+  (`Balance.beat.rest`) : les boombox quittent les pages avec la musique, le dessin commencé garde sa peinture, et le crayon n'en retrace qu'après. On n'en peint donc
+  jamais une pour rien. Les parts de pizza suivent la même règle : pendant le calme, ou à x3, elles attendent au comptoir.
+- **Pas de réaction en chaîne** : une goutte (bombe ou château d'eau) ne vise jamais une boombox ni une bombe. Joueur les bras ballants, le dernier coup ou la dernière goutte tombait
+  jusqu'à 60 s plus tard sur presque toutes les pages ; **13,3 s au pire aujourd'hui**, partout, pour 15 permises. L'averse d'une page tournée par la troupe seule attend que le joueur repeigne ; la course de
+  Skwiz se perd si elle ne part pas dans les 6 s ; Mégalo cesse de peindre quand le joueur s'arrête.
+- **Toute l'encre passe par les pots.** Part payée ailleurs, avant : Buvard 41 % (joueur moyen) et 89 % (équipé, qui ne rentrait plus jamais), Plume 13 et 5 %. Aujourd'hui 0 %,
+  pour les quatorze ; le test `Moves` le garde.
+- **Trois boombox à la fois** (quête de Sket) : 0,1 à 1,5 min au milieu selon la page. Sauf sous le chapiteau, joueur moyen : 4,9 min. Tant que la quête en demande, le calme reste à 20 s.
+- **Rejeté** : aucune boombox retracée pendant la fête. Le x3 disparaissait (0 à 2 %), et la quête devenait impossible au nid, qui n'a que deux places de cette taille.
+
+### Portes à 4, 8 et 11
+
+3, 5 et 8 avant. `lune run tools/portes.luau`, joueur moyen, 18 parties, avec les deux boulettes de quête du lot « explorer » (à 45 et 60 min) :
+
+| Porte | Avant, au milieu | Après, au milieu | Au plus tôt, au plus tard |
+|---|---:|---:|---:|
+| Quais | 5 min | 10 min | 4 et 11 |
+| Fête | 13 min | 19 min | 17 et 30 |
+| Colline | 27 min | 43 min | 31 et 60 (9 sur 10 avant 50) |
+
+- Sans ces deux boulettes, avant de relever les coups : 52 min au milieu, et pas ouverte à une heure dans certaines parties.
+- **Le chiffre seul ne suffit pas**, c'est la chance des boulettes qui décide : à 3, 6 et 10, la colline s'ouvrait à 32 min au milieu, et jamais en 90 min dans certaines parties. D'où la
+  garantie : **après deux doublons de suite, la boulette suivante est nouvelle** (`Balance.boulettes.newAfter`), jamais un néon promis, sinon le 1 % affiché serait faux.
+  Après un seul doublon, la colline s'ouvrait à 34 min, dès 25 : trop tôt. Quatre : les cases du kiosque suffisent, sans chance.
+- **Rouleau** : 38 min au lieu de 33 (il se vend à la fête) ; l'objectif était 42.
+- **Revenu de la première heure** (9 parties, deux boulettes comprises, erreur type 59) : 3 238 d'encre par minute avant, **2 302 aujourd'hui (- 29 %)**. Il était tombé à 1 890 avant qu'on relève les
+  coups. Le reste vient des règles, des pages riches qui s'ouvrent plus tard, du retour à pied et des KO (#103). Aucun prix n'a bougé.
+
+### Ce qu'un coup n'a pas le droit de faire
+
+« Il ne faut pas qu'il y ait des combinaisons […] complètement abusées », mais fortes, oui, surtout avec les plus rares. **Pour tout nouveau gribouillis, coup ou objet** :
+
+1. Rien ne part sans la main récente du joueur : ni coup, ni effet, ni objet.
+2. Un coup n'en déclenche pas un autre, et ne vise pas exprès une boombox ou une bombe pour elle.
+3. Un effet qui dure a une fin, et ne se renouvelle pas tant qu'il court. Après une fête, un calme ; après un cri de Zippy, un temps de souffle.
+4. L'encre ne devient des pièces qu'à la cuve (`Wallet.pour`). Un coup peut remplir les pots, les agrandir, jamais les contourner.
+5. Face à un monstre, un coup part aussi sans le joueur, mais alors il le blesse et ne peint rien (`Moves.fight`, `isBlunt`).
+6. Ce qui attend (une course, une averse) se perd ou attend le joueur ; cela ne part pas sans lui.
+7. Il peut toucher toute la page, pas la recouvrir : six à huit cibles au plus ont un trait, un bras ou une tache, les autres sursautent, et les dessins finis se lèvent en vague
+   (`Wave`), sous un seul nombre. Pour Volt et ses 17 dessins : 9 debout à la fois au lieu de 17.
+
+**La commande à lancer**, une minute environ chacune, à 3 h puis à `40min`, sur une page de chaque zone (`first`, `quay`, `ghosts`, `hill`) :
+
+```bash
+lune run tools/combos.luau paires 3h ghosts decor <son id>   # toutes ses paires ; sans id : les 91
+lune run tools/combos.luau equipes 3h ghosts                 # les équipes entières les plus prometteuses
+lune run tools/moves.luau force heure 30 <son id>            # sa force, à comparer à celle de sa rareté
+```
+
+Elle échoue dès qu'une limite de `tests/lib/Combo.luau` est dépassée. **Ajouter un objet au banc** : une entrée dans `Combo.EXTRAS` (`given`, ou `step` pour le poser comme le ferait un joueur qui en
+abuse), puis son nom à la place de `decor`. `Combos.spec` rejoue à chaque contrôle les six cas les plus risqués.
+
+| Limite | Valeur | Pourquoi pas le repère de départ |
+|---|---:|---|
+| Dernier coup ou dernière goutte après le dernier geste | 15 s | 10 s demandées ; la main compte 9 s, puis une averse entière |
+| Dessins finis de 15 à 30 s après, face à la troupe au repos | 3 fois | si peu de dessins qu'un ou deux doublent la valeur |
+| Sous boombox, à x3 | 38 %, 25 % | 35 et 20 visés, et tenus (30 et 19 au plus), dans une partie sans arrêt ; au banc, chaque pause efface un calme |
+| Joueur immobile dix minutes, face au même joueur actif | 35 % | jugé sur une équipe entière : dans une paire, les compagnons n'ont pas de coup. Ses pots pleins l'arrêtent |
+| Sous le cri de Zippy | 50 % | 6 s de cri, 6 s de souffle |
+| Revenu face aux équipes de mêmes raretés | 2 fois | |
+
+**Trouvé et corrigé** : l'averse du château d'eau 45 s après le dernier geste, la course de Skwiz 24 s après (banc) ; les coups contre un monstre qui peignaient sans le joueur, le cri de Zippy sans fin (relecture ;
+`monstre` est depuis une entrée de `Combo.EXTRAS`). **Aujourd'hui, aucun dépassement** : 273 parties en paires et 112 en équipes entières, monstres compris. Équipe la plus forte : 1,43 fois la médiane. Immobile :
+3 à 16 % de l'actif à 3 h, 27 % au plus à 40 min.
+
 ## Les quatre grands décors (#46, dans le jeu simulé)
 
 `lune run tools/pace.luau decor <plan> 9 <première graine>`, un plan par processus. Joueur moyen, 60 min, 18 parties ; il colorie un
@@ -105,27 +190,30 @@ décembre : 10 abeilles à 1,9 h, 25 à 11 h. Nous donnons 10 cases à 2,2 h et 
 
 ## Les coups dans le jeu (#43)
 
-Mesurés par `tools/moves.luau` avec les vraies règles et les réglages de `Balance.moves` : pièces par minute dues au seul coup, dans une même
-équipe dont les autres n'en ont pas, joueur moyen, trajets compris, 30 parties de 20 min (Zippy à 40 min : 100). Ce tableau prime sur
-le suivant, qui reste celui du simulateur du document. À 40 min : 7 gribouillis, 1 760 sans coup. À 3 h : 11 gribouillis et le Rouleau,
-4 140 sans coup.
+Mesurés par `tools/moves.luau` avec les vraies règles et les réglages de `Balance.moves` : part du revenu due au seul coup, dans une même équipe dont les autres n'en ont pas, joueur moyen, trajets
+compris, 12 à 30 parties de 20 min. Erreur type : 1 à 1,5 point. Ce tableau prime sur le suivant, qui reste celui du simulateur du document.
 
-| Gribouillis | Rareté | À 40 min | À 3 h | Réglage, s'il s'écarte du document |
+| Gribouillis | Rareté | À 40 min | À 3 h | Réglage depuis #101 (avant) |
 |---|---|---:|---:|---|
-| Blot | crayon | +30 ± 13 (1,7 %) | +91 ± 32 (2,2 %) | 1,1 S par dessin au lieu de 1,4 |
-| Zippy | crayon | +49 ± 9 (2,8 %) | +67 ± 33 (1,6 %) | troupe + 85 % au lieu de + 70 % |
-| Grumpf | crayon | +49 ± 14 (2,8 %) | +106 ± 41 (2,5 %) | 3 S au lieu de 2,6 |
-| Plume | crayon | +111 ± 17 (6,3 %) | +91 ± 37 (2,2 %) | l'avion paie l'encre 1,2 fois (+28 ± 36 sans cela à 3 h) |
-| Mine | crayon | +71 ± 17 (4,0 %) | +177 ± 38 (4,3 %) | |
-| Krok | feutre | +126 ± 21 (7,2 %) | +312 ± 27 (7,5 %) | |
-| Skwiz | feutre | +74 ± 19 (4,2 %) | +263 ± 42 (6,3 %) | 2 S et 4 studs, au lieu de 1,4 et 3 |
-| Radin | feutre | +102 ± 16 (5,8 %) | +179 ± 30 (4,3 %) | |
-| Boucan | feutre | +85 ± 18 (4,8 %) | +243 ± 28 (5,9 %) | 0,7 S au lieu de 0,3 |
-| Tako | aquarelle | +85 ± 20 (4,8 %) | +275 ± 31 (6,6 %) | peint aussi 0,3 S sur chaque dessin mouillé |
-| Buvard | aquarelle | +173 ± 18 (9,8 %) | +257 ± 36 (6,2 %) | l'encre livrée paie 1,03 fois |
-| Piko | aquarelle | +119 ± 17 (6,7 %) | +270 ± 35 (6,5 %) | 1,2 S au lieu de 0,9 |
-| Volt | néon | +184 ± 21 (10,4 %) | +421 ± 41 (10,2 %) | 6 dessins au lieu de 5 |
-| Mégalo | néon | +184 ± 16 (10,3 %) | +404 ± 38 (9,7 %) | |
+| Blot | crayon | 2,5 % | 3,4 % | 4 dessins, 1,3 S (2 ; 1,1) |
+| Zippy | crayon | 3,4 % | 2,7 % | troupe + 100 % pendant 6 s, puis 6 s de souffle (+ 85 %, 5 s, sans souffle) |
+| Grumpf | crayon | 4,0 % | 2,6 % | 4,5 S (3) |
+| Plume | crayon | 3,2 % | 4,1 % | nouveau coup : 2 avions ; un seul ne valait rien |
+| Mine | crayon | 3,8 % | 4,0 % | 5 S par jumeau (1,8) |
+| Krok | feutre | 4,9 % | 4,9 % | 9 petits dessins (4) |
+| Skwiz | feutre | 5,0 % | 10,5 % | 4 S, bande de 5,5 studs (2 ; 4) |
+| Radin | feutre | 4,5 % | 5,4 % | x7, une zone ne gagne que la mesure d'un dessin moyen (x3, zones entières) |
+| Boucan | feutre | 5,6 % | 9,8 % | 8 dessins, 2,4 S (5 ; 0,7) |
+| Tako | aquarelle | 7,7 % | 8,6 % | 14 dessins, 0,9 S (7 ; 0,3). Sous 1 S : un petit dessin reste à finir, la troupe y court |
+| Buvard | aquarelle | 6,5 % | 2,0 % | nouveau coup : feuilles de 12 %, 6 au plus. À 3 h, les trajets ne pèsent plus que 5 % du temps : il ne peut pas mieux |
+| Piko | aquarelle | 7 % environ | 10 % environ | rayon 25, 2,1 S (20 ; 1,2) ; mesuré à 2 S (5,9 à 7,6) et 2,3 S (9,2) |
+| Volt | néon | 9,6 % | 11,5 % | 17 dessins (6) |
+| Mégalo | néon | 10,1 % | 14,4 % | 7 s, rayon 7, 1,4 S (5 ; 6 ; 0,8) |
+
+- **Moyennes à 40 min** : crayon 3,4 %, feutre 5,0, aquarelle 7,1, néon 9,9. À 3 h : 3,4, 7,7, 6,9, 13,0. À rareté égale, l'écart à 40 min ne dépasse pas 1,6 fois.
+- **Pourquoi tant relever** : avant #101, une bonne part de leur force venait des chaînes. Un coup finissait des bombes et des boombox que le joueur n'avait pas touchées, et leurs effets lui étaient comptés. Pièces par
+  minute de Krok, Skwiz, Boucan, Tako, Piko, Volt et Mégalo réunis, mêmes 12 parties : 896 avant, 302 une fois les chaînes coupées.
+- **Les lignes ci-dessous datent d'avant #101.**
 
 - **Moyenne par rareté**, crayon, feutre, aquarelle, néon : 3,5, 5,5, 7,1, 10,4 % à 40 min ; 2,6, 6,0, 6,4, 10,0 % à 3 h. Aucun repli de Mine ni de Radin
   n'a été nécessaire.

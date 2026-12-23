@@ -625,7 +625,7 @@ return function(T, Loader)
 			visit(sim, player, LARGE)
 			run(sim, 3)
 			local item = player.page.items[1]
-			Moves.start(sim, player, player.scribbles[1], item, 0)
+			Moves.start(sim, player, player.scribbles[1], item)
 			T.expect(#player.strikes > 0)
 			for _, hit in player.strikes[1].hits do
 				T.expect(table.find(player.page.items, hit.item), "un dessin d'ici")
@@ -752,7 +752,8 @@ return function(T, Loader)
 			for _, game in result do
 				T.expect(game.share <= game.most, `{game.id} : {game.share * 100} % sans rien à peindre`)
 				T.expect(game.longest <= game.limit, `{game.id} : {game.longest} s d'affilée`)
-				T.expect(game.pops > 40, `{game.id} : {game.pops} dessins`)
+				-- La preuve qu'il a joué ; 35 au moins depuis que les boombox ne s'enchaînent plus (#101)
+				T.expect(game.pops > 30, `{game.id} : {game.pops} dessins`)
 			end
 		end
 	end)

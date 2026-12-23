@@ -76,7 +76,7 @@ local QuestList = {
 		id = "pigeonThree",
 		npc = "pigeon",
 		-- Le chiffre de la porte des quais (Zones)
-		goal = { stat = "found", count = 3 },
+		goal = { stat = "found", count = 4 },
 		icon = { "boulettes/boulette_froissee", "boulettes/boulette_ouverte" },
 		pose = "aside",
 		offer = {
@@ -173,12 +173,12 @@ local QuestList = {
 		icon = "page/boombox",
 		offer = {
 			"I want a MEGA ramp! It'll jump the whole river. But I skate to music, and I've got no ears.",
-			"So make it LOUD! Paint the boomboxes on the page, circled in green. Each one plays for {seconds} seconds.",
-			"Get {count} playing at the same time! You win my mega ramp and {coins} coins.",
+			"So make it LOUD! Paint the boomboxes circled in green. The first one starts a {seconds}-second party!",
+			"Get {count} playing before it ends! You win my mega ramp and {coins} coins.",
 		},
 		deal = "Pump it up!",
 		task = "Play {count} boomboxes at the same time",
-		remind = "Louder! Paint {count} boomboxes, quick, before the first one stops!",
+		remind = "Louder! Start all {count}, then finish them quick, before the party ends! Missed? They come back.",
 		thanks = { "I CAN FEEL IT IN MY BONES! The mega ramp is yours. Run at it and cross the river!" },
 	},
 	-- Zaza, la voyante fantôme de la fête : elle voit l'avenir, et se trompe toujours
@@ -216,7 +216,7 @@ local QuestList = {
 		id = "zazaFriends",
 		npc = "zaza",
 		-- Le chiffre de la porte de la colline (Zones)
-		goal = { stat = "found", count = 8 },
+		goal = { stat = "found", count = 11 },
 		icon = { "boulettes/boulette_froissee", "boulettes/boulette_ouverte" },
 		offer = {
 			"My cards are clear: you will never, ever have {count} different scribbles.",

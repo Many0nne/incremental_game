@@ -250,12 +250,12 @@ return function(T, Loader)
 	end)
 
 	T.describe("Portes", function()
-		T.it("trois, cinq et huit gribouillis différents, annoncés une seule fois", function()
+		T.it("quatre, huit et onze gribouillis différents, annoncés une seule fois", function()
 			local sim, player = setup(1)
 			T.expectEqual(Zones.describe(player.zones), "downtown")
 			local Characters = loader:require("src/shared/Characters")
 			local opened = {}
-			for count = 2, 9 do
+			for count = 2, 13 do
 				player.collection.copies[Characters.LIST[count].id] = 3
 				run(sim, 0.1)
 				for _, event in sim:drainEvents() do
@@ -265,8 +265,8 @@ return function(T, Loader)
 					end
 				end
 			end
-			T.expectEqual(table.concat(opened, ", "), "docks à 3, fair à 5, hill à 8")
-			T.expectEqual(player.found, 9)
+			T.expectEqual(table.concat(opened, ", "), "docks à 4, fair à 8, hill à 11")
+			T.expectEqual(player.found, 13)
 		end)
 
 		T.it(
@@ -370,14 +370,14 @@ return function(T, Loader)
 	T.describe("Boutiques et chaussures", function()
 		-- Cette méthode permet de poser un joueur riche au comptoir d'une boutique, toutes zones ouvertes sauf `closed`.
 		local function shopper(shop: string, closed: string?)
-			local sim, player = setup(8)
+			local sim, player = setup(12)
 			player.wallet.Coins = 1e7
 			for _, zone in Zones.LIST do
 				player.zones[zone.id] = if zone.id == closed then nil else true
 			end
 			local spot = Layout.SHOPS[shop].counter
 			player.x, player.z = spot.x, spot.z
-			player.found = 8
+			player.found = 12
 			return sim, player
 		end
 
@@ -474,7 +474,7 @@ return function(T, Loader)
 		end)
 
 		T.it("le serveur vérifie la place et la porte, puis l'annonce ; pas deux vols à la fois", function()
-			local sim, player = setup(5)
+			local sim, player = setup(8)
 			local sling = Sling.find("toFair")
 			T.expectEqual(select(2, sim:request(1, "sling", "toFair")), "far")
 			player.x, player.z = sling.x + 4, sling.z
@@ -492,7 +492,7 @@ return function(T, Loader)
 			run(sim, 4)
 			player.x, player.z = hill.x, hill.z
 			run(sim, 0.3)
-			T.expectEqual(select(2, sim:request(1, "sling", "toHill")), "closed", "cinq gribouillis : pas la colline")
+			T.expectEqual(select(2, sim:request(1, "sling", "toHill")), "closed", "huit gribouillis : pas la colline")
 			for _, id in { "moon", 3, {}, true } :: { any } do
 				run(sim, 0.3)
 				T.expectEqual(select(2, sim:request(1, "sling", id)), "unknown")
@@ -501,9 +501,20 @@ return function(T, Loader)
 	end)
 
 	T.describe("Rythme du monde (joueur moyen simulé)", function()
-		-- Relevé sur 9 parties (tools/monde.luau) : portes à 4,7, 13,2 et 24,1 min au milieu ; marche 25 à 27 % de la première demi-heure
-		T.itSplit("chaque porte s'ouvre à son heure, et l'on peint plus qu'on ne marche", { 1, 2, 3 }, function(seed)
-			local log = Bot.play(Loader.new(), 32, { seed = seed * 97, hesitation = 3, lost = 0.7, collect = true })
+		-- Relevé sur 18 parties (tools/portes.luau) : portes à 11, 19 et 45 min au milieu ; la colline au hasard des boulettes.
+		-- C'est donc la médiane de neuf parties qui juge, jamais une seule (#98)
+		T.itSplit("chaque porte s'ouvre à son heure, et l'on peint plus qu'on ne marche", {
+			1,
+			2,
+			3,
+			4,
+			5,
+			6,
+			7,
+			8,
+			9,
+		}, function(seed)
+			local log = Bot.play(Loader.new(), 68, { seed = seed * 97, hesitation = 3, lost = 0.7, collect = true })
 			local walked = 0
 			for minute = 1, 30 do
 				walked += (log.walked[minute] or 0) / 30
@@ -525,12 +536,23 @@ return function(T, Loader)
 				shops = shops,
 			}
 		end, function(games)
-			local limits = { docks = { 2.5, 9 }, fair = { 8, 17 }, hill = { 15, 31 } }
-			for seed, game in games do
-				for id, limit in limits do
-					local minute = game[id] / 60
-					T.expect(minute > limit[1] and minute < limit[2], `graine {seed}, {id} : {minute} min`)
+			local limits = { docks = { 8, 14 }, fair = { 15, 27 }, hill = { 35, 66 } }
+			for id, limit in limits do
+				local minutes = {}
+				for _, game in games do
+					table.insert(minutes, game[id] / 60)
 				end
+				table.sort(minutes)
+				local middle = minutes[math.ceil(#minutes / 2)]
+				T.expect(middle > limit[1] and middle < limit[2], `{id} : {middle} min au milieu`)
+			end
+			-- Une partie très chanceuse arrive ; deux sur neuf, c'est que les portes sont trop basses
+			local early = 0
+			for _, game in games do
+				early += if game.hill < 30 * 60 then 1 else 0
+			end
+			T.expect(early <= 1, `la colline avant 30 min dans {early} parties`)
+			for seed, game in games do
 				T.expect(game.walked < 1 / 3, `graine {seed} : {game.walked * 100} % du temps à marcher`)
 				T.expectEqual(game.shops, 0, `graine {seed} : deux boutiques pour un seul retour`)
 			end

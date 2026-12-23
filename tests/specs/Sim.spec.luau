@@ -256,6 +256,96 @@ return function(T, Loader)
 	end)
 
 	T.describe("Effets des dessins", function()
+		T.it(
+			"boombox et bombe : l'effet ne part que si le joueur a touché le dessin ; sinon il paie, rien de plus",
+			function()
+				for _, kind in { "boombox", "spray" } do
+					for _, source in { "scribble", "move", "rain" } do
+						for _, isTouched in { true, false } do
+							local sim, player = setup()
+							local item = find(player, kind)
+							if isTouched then
+								sim:paint(player, item.index, 1, "brush")
+							end
+							local ink = player.wallet.Ink
+							sim:drainEvents()
+							sim:paint(player, item.index, 1e6, source)
+							local pop = nil
+							for _, event in sim:drainEvents() do
+								pop = if event.type == "pop" then event else pop
+							end
+							local name = `{kind}, {source}, {isTouched}`
+							T.expect(player.wallet.Ink > ink, name)
+							T.expectEqual(player.beatStacks > 0 or #player.rains > 0, isTouched, name)
+							T.expectEqual(pop.effect ~= nil, isTouched, name)
+						end
+					end
+				end
+			end
+		)
+
+		T.it(
+			"boombox : celles de la fête ajoutent un cran, jamais une seconde ; puis le calme, sans boombox",
+			function()
+				local sim, player = setup()
+				-- Cette méthode permet de compter les boombox à peindre, sur toutes les pages du joueur.
+				local function boomboxes(): number
+					local count = 0
+					for _, page in player.pages do
+						count += page:countKinds().boombox or 0
+					end
+					return count
+				end
+				for stacks = 1, 3 do
+					T.expect(sim:addBeat(player, 0, 0, 1))
+					T.expectEqual(player.beatStacks, stacks)
+					run(sim, 4)
+				end
+				local half = find(player, "boombox")
+				sim:paint(player, half.index, 5, "brush")
+				run(sim, Balance.beat.seconds - 12 + 0.1)
+				T.expectEqual(player.beatStacks, 0, "quinze secondes après la première, pas après la dernière")
+				T.expectEqual(boomboxes(), 0, "elles partent avec la musique")
+				T.expectEqual(half.painted, 5, "la peinture du joueur reste, sur un autre dessin")
+				T.expect(not sim:addBeat(player, 0, 0, 1), "le calme")
+				for _ = 1, Balance.beat.rest[3] - 1 do
+					run(sim, 1)
+					T.expectEqual(boomboxes(), 0)
+					T.expectEqual(sim:troopPace(player), 1)
+				end
+				run(sim, 1.1)
+				T.expect(sim:addBeat(player, 0, 0, 1), "une nouvelle fête")
+			end
+		)
+
+		T.it("une averse au milieu de boombox et de bombes n'en touche aucune, même commencée", function()
+			local sim, player = setup()
+			for index = 1, 12 do
+				local item = player.page.items[index]
+				item.kind = if item.class == "medium" then "boombox" else "spray"
+				sim:paint(player, index, 1, "brush")
+			end
+			local effects = {}
+			for index = 1, player.page.slots do
+				local item = player.page.items[index]
+				if item.kind == "boombox" or item.kind == "spray" then
+					table.insert(effects, item)
+				end
+			end
+			sim:addRain(player, 0, 0, 0)
+			sim:addRain(player, 20, 10, 0)
+			run(sim, Balance.rain.seconds + 1)
+			for _, item in effects do
+				T.expectEqual(item.by.rain, 0, item.kind)
+			end
+			T.expectEqual(#player.rains, 0)
+			local wet = player.stats.ink.rain
+			for _, item in player.page.items do
+				wet += item.by.rain
+			end
+			T.expect(wet > 0, "le reste est bien arrosé")
+		end)
+
 		T.it("boombox : accélère la troupe, se cumule jusqu'au plafond, puis s'arrête", function()
 			local sim, player = setup()
 			for _ = 1, Balance.beat.maxStacks + 2 do

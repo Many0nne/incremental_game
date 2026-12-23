@@ -555,7 +555,7 @@ return function(T, Loader)
 				monster.x, monster.z, monster.strikeAt = item.x + 3, item.z, math.huge
 				local scribble =
 					{ id = id, isFighter = Characters.isFighter(id), x = item.x, z = item.z, busyUntil = 0 }
-				Moves.start(sim, player, scribble, item, 0)
+				Moves.start(sim, player, scribble, item)
 				local event = nil
 				for _, own in sim:drainEvents() do
 					event = if own.type == "move" then own else event
@@ -584,6 +584,37 @@ return function(T, Loader)
 				T.expect(player.stats.monsters.hurt.scribble > before, character.id)
 			end
 		end)
+
+		T.it(
+			"joueur qui ne peint pas : ces coups blessent le monstre, et ne peignent, ne mouillent ni ne pressent rien",
+			function()
+				for _, isPainting in { false, true } do
+					local painted = 0
+					for _, character in Characters.LIST do
+						local sim, player, monster = meet()
+						crew(sim, player, { character.id })
+						player.lastPaintAt = if isPainting then math.huge else -math.huge
+						-- Il bouge : le monstre reste
+						player.movedAt = math.huge
+						monster.health, monster.most = 1e6, 1e6
+						player.health = 1e6
+						run(sim, 25)
+						local count = player.stats.ink.move
+						for _, item in player.page.items do
+							count += item.by.move + (if item.wetBy then 1 else 0)
+						end
+						painted += count
+						if not isPainting then
+							T.expectEqual(count, 0, `{character.id} a peint seul`)
+							T.expect(player.hasteUntil < 0, character.id)
+							T.expectEqual(player.wallet.Sheets, 0, character.id)
+							T.expect(player.stats.monsters.hurt.scribble > 0, `{character.id} doit se battre`)
+						end
+					end
+					T.expectEqual(painted > 0, isPainting, "avec le joueur, ils peignent aussi")
+				end
+			end
+		)
 
 		T.it("un coup parti trop tard ne touche ni un mort, ni celui qui revient", function()
 			local sim, player, monster = meet()

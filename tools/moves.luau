@@ -2,7 +2,7 @@
 --   lune run tools/moves.luau force <heure|3h> [parties] [gribouillis,…] [réglage=valeur …]   encre par minute due au coup de chacun
 --   lune run tools/moves.luau partie [parties] [réglage=valeur …]             première heure entière, sans puis avec les coups
 --   lune run tools/moves.luau immobile [parties]                      part du joueur immobile
--- Un réglage s'essaie sans toucher au jeu : `plume.gain=2` change Balance.moves.plume.gain. Les parties sont réparties entre
+-- Un réglage s'essaie sans toucher au jeu : `blot.work=2` change Balance.moves.blot.work. Les parties sont réparties entre
 -- plusieurs processus (MOVES_JOBS, 10 par défaut). Les monstres se mesurent avec tools/monsters.luau.
 local process = require("@lune/process")
 local serde = require("@lune/serde")

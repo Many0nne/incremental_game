@@ -40,7 +40,7 @@ Gestures.MOVES = {
 			poke = 0.6 * punch,
 		}
 	end,
-	-- Plume prend son élan, puis lance son avion
+	-- Plume prend son élan, puis lance ses avions
 	plume = function(t: number)
 		local wind, throw = swell(t, 0, 0.6), swell(t, 0.52, 1)
 		return { roll = 0.5 * wind - 0.75 * throw, hop = 1.6 * throw, squash = 0.14 * wind - 0.18 * throw }
@@ -94,15 +94,14 @@ Gestures.MOVES = {
 		local show = hold(t)
 		return { squash = -0.18 * show + 0.2 * swell(t, 0, 0.18), roll = 0.22 * show * math.sin(t * math.pi * 3) }
 	end,
-	-- Buvard se penche en arrière, se gonfle à chaque gorgée, puis hoquette
+	-- Buvard tire sur sa feuille, tassé, puis l'arrache d'un coup et la lance
 	buvard = function(t: number)
-		local drink, burp = swell(t, 0, 0.85), swell(t, 0.82, 1)
+		local pull, throw = swell(t, 0, 0.5), swell(t, 0.36, 1)
 		return {
-			roll = -0.2 * drink,
-			squash = 0.16 * drink + 0.12 * drink * math.sin(t * 40) - 0.24 * burp,
-			hop = 0.8 * burp,
-			-- Il gonfle comme une outre
-			scale = 1 + 0.45 * drink,
+			roll = 0.35 * pull - 0.45 * throw,
+			slide = 0.2 * pull * math.sin(t * 90),
+			squash = 0.24 * pull - 0.2 * throw,
+			hop = 1.2 * throw,
 		}
 	end,
 	-- Piko se met en boule, puis tourne comme une toupie en lâchant ses piquants

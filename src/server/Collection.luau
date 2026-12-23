@@ -30,6 +30,8 @@ function Collection.new()
 		team = {},
 		-- Compteur garanti : boulettes de suite sans aquarelle ni néon
 		pity = 0,
+		-- Doublons de suite : au bout de `newAfter`, la suivante donne un nouveau
+		doubles = 0,
 		-- Boulettes achetées (leur prix en dépend), et boulettes offertes pas encore ouvertes : la rareté promise, ou "any"
 		bought = 0,
 		gifts = {},
@@ -80,6 +82,18 @@ local function benched(collection): string?
 		end
 	end
 	return nil
+end
+
+-- Cette méthode permet de compter ce qu'apporte la case `slot` que le joueur vient de payer, avant de l'ouvrir : son gribouillis, ou un
+-- exemplaire de plus s'il l'avait déjà. Renvoie `gift` (Upgrades.slotGift) et de qui il s'agit.
+function Collection.addSlot(collection, slot: number): (string, string?)
+	local starter = Balance.slots.starters[slot]
+	local copies = if starter then collection.copies[starter] or 0 else 0
+	if starter then
+		collection.copies[starter] = copies + 1
+		collection.isChanged = true
+	end
+	return Upgrades.slotGift(slot, copies), starter
 end
 
 -- Cette méthode permet de mettre l'équipe à la taille de `slots` cases lorsqu'une case s'ouvre : les premières amènent
@@ -139,12 +153,12 @@ local function pool(collection, rank: number, onlyNew: boolean): { string }
 	return list
 end
 
--- Cette méthode permet de trouver un nouveau gribouillis lorsqu'une boulette offerte est tombée sur une rareté complète : on
--- monte vers les plus rares, puis on redescend. Liste vide si la collection est finie.
-local function anyNew(collection, from: number): ({ string }, number)
+-- Cette méthode permet de trouver un nouveau gribouillis lorsqu'une boulette qui en promet un est tombée sur une rareté complète : on
+-- monte vers les plus rares, jusqu'au rang `top`, puis on redescend. Liste vide s'il n'en reste aucun.
+local function anyNew(collection, from: number, top: number): ({ string }, number)
 	for step = 1, 2 * #RARITIES do
 		local rank = if step <= #RARITIES then from + step else from - (step - #RARITIES)
-		if RARITIES[rank] then
+		if RARITIES[rank] and rank <= top then
 			local list = pool(collection, rank, true)
 			if #list > 0 then
 				return list, rank
@@ -155,7 +169,7 @@ local function anyNew(collection, from: number): ({ string }, number)
 end
 
 -- Cette méthode permet d'ouvrir une boulette ; `gift` : elle est offerte, donc donne un nouveau tant qu'il en reste (sa rareté
--- promise, ou "any"). Renvoie ce qui en sort : { id, rarity, isNew, copies, stars, hasStar, isSure }.
+-- promise, ou "any") ; celle qui suit trop de doublons aussi. Renvoie ce qui en sort : { id, rarity, isNew, copies, stars, hasStar, isSure }.
 function Collection.open(collection, random: () -> number, gift: string?)
 	local rank = roll(random)
 	rank = gift and Collection.RANKS[gift] or rank
@@ -163,9 +177,11 @@ function Collection.open(collection, random: () -> number, gift: string?)
 	if isSure then
 		rank = SURE
 	end
-	local list = pool(collection, rank, gift ~= nil)
-	if #list == 0 then
-		list, rank = anyNew(collection, rank)
+	local isDue = gift == nil and collection.doubles >= settings.newAfter and Upgrades.promisesNew(collection.copies)
+	local list = pool(collection, rank, gift ~= nil or isDue)
+	-- Les deux garanties à la fois, aquarelles toutes trouvées : l'aquarelle d'abord, le nouveau reste dû à la suivante
+	if #list == 0 and not (isDue and isSure) then
+		list, rank = anyNew(collection, rank, if isDue then SURE else #RARITIES)
 	end
 	if #list == 0 then
 		list = pool(collection, rank, false)
@@ -176,6 +192,7 @@ function Collection.open(collection, random: () -> number, gift: string?)
 	local id = list[math.floor(random() * #list) + 1]
 	local before = collection.copies[id] or 0
 	collection.copies[id] = before + 1
+	collection.doubles = if before == 0 then 0 else math.min(collection.doubles + 1, settings.newAfter)
 	collection.isChanged = true
 	if before == 0 then
 		-- Un nouveau prend la première case vide ; sans case libre, il attend dans le carnet
@@ -218,6 +235,7 @@ function Collection.describe(collection): { [string]: any }
 			Team = table.concat(collection.team, ","),
 			Carnet = table.concat(carnet, ","),
 			Pity = collection.pity,
+			Doubles = collection.doubles,
 			BoulettesBought = collection.bought,
 			BoulettesGifted = #collection.gifts,
 		}

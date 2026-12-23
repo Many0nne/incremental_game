@@ -70,6 +70,8 @@ local function publish(player: Player, state)
 		-- Les autres effets que montre l'écran (shared/Buffs) : le cri de Zippy, et le mur d'enceintes à portée
 		HasteLeft = math.max(0, math.ceil(state.hasteUntil - sim.now)),
 		Loud = Perks.isLoud(state, state.x, state.z),
+		-- Feuilles de Buvard sur ses pots : `Capacity` les compte déjà
+		BuvardSheets = wallet.Sheets,
 		PagesTurned = state.pagesTurned,
 		-- Son atelier (Layout.WORKSHOPS ; 0 : la place commune) : tous le lisent, avec son équipe (Team)
 		Workshop = state.workshop,
