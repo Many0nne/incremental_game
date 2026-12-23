@@ -79,7 +79,7 @@ décor au plus entre deux achats, dès que ses pots le paient. Erreur type : 10 
   à 4,6, 5,8 et 8,5 min (4,6, 5,9 et 8,5 avant). Le pont est rendu à 15,4 min et ses 500 pièces ne déplacent aucun prix.
 - **Avec les coups**, qui accélèrent les pages (9 parties) : le pont est rendu à **12,4 min** (11,8 à 13,0), pour 13 visées ; quêtes de
   Sket à 3,6, 5,0 et 6,9 min, pour 5, 6 et 8 visées.
-- **Rampe du quai : 400 encre**, entre la grande rampe (300) et le bus (600). Elle ne rapporte rien, elle déplace. Son effet sur le temps de
+- **Rampe du quai : 400 encre**, entre la rampe du bord de la page (140) et le bus (600). Elle ne rapporte rien, elle déplace. Son effet sur le temps de
   trajet n'est pas mesuré.
 
 ## De 1 h à 25 h (joueur moyen)

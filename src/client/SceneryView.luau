@@ -370,6 +370,7 @@ local function finish(item, silent: boolean)
 		if item.spot.kind == "bridge"
 			then "BRIDGE OPEN!"
 			elseif item.spot.kind == "bus" then "POUR INK HERE!"
+			elseif item.cost.quest then "MEGA RAMP!"
 			else "COLORED!",
 		ModelKit.GOLD,
 		true
@@ -485,7 +486,7 @@ local function describe(item, pages: number): (string, boolean)
 	local cost = item.cost
 	if cost.quest then
 		local quest = Story.find(cost.quest)
-		return if quest then string.upper(Layout.CHARACTERS[quest.npc].name) .. "'S" else "?", false
+		return if quest then string.upper(Layout.CHARACTERS[quest.npc].name) .. "'S, SOON!" else "?", false
 	elseif cost.pages then
 		local left = cost.pages - pages
 		return if left > 0 then tostring(left) else "PAINT!", left <= 0

@@ -200,7 +200,7 @@ function Bot.play(loader, minutes: number, options)
 	-- "visit" (elle est à rendre) ou nil.
 	local function errand(): string?
 		local quests = player.quests
-		if not hasQuests or not quests.quest or player.pagesTurned < QUESTS_FROM_PAGE or player.page.turnAt then
+		if not hasQuests or not quests.isOpen or player.pagesTurned < QUESTS_FROM_PAGE or player.page.turnAt then
 			return nil
 		elseif quests.isReady then
 			return "visit"
@@ -219,7 +219,8 @@ function Bot.play(loader, minutes: number, options)
 		local state = id and player.scenery[Layout.SCENERY_INDEX[id]]
 		-- Une quête qui attend des pages tournées n'occupe pas son encre
 		local quest = hasQuests and player.quests.quest
-		local isWaiting = quest and (Balance.scenery[quest.goal.scenery or ""] or {}).pages ~= nil
+		local isWaiting = quest and not player.quests.isOpen
+			or quest and (Balance.scenery[quest.goal.scenery or ""] or {}).pages ~= nil
 		local isFree = (not quest or isWaiting) and #log.purchases > boughtBefore
 		return if state and isFree and wallet.Ink >= Balance.scenery[id].ink - state.spent then id else nil
 	end

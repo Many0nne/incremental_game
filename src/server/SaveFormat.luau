@@ -348,7 +348,7 @@ function SaveFormat.restore(sim, state, progress)
 	if progress.welcomed then
 		state.welcome = nil
 	end
-	Quests.restore(state.quests, progress.quests)
+	Quests.restore(state.quests, progress.quests, progress.pagesTurned)
 	state.page.wantedKinds, state.page.wantedCount = Quests.wanted(state.quests)
 	if progress.pagesTurned > 0 then
 		state.pagesTurned = progress.pagesTurned

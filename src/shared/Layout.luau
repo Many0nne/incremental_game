@@ -72,12 +72,24 @@ local Layout = {
 	SLUICE = { x = 8, y = 6.2, z = -150, width = 50 },
 
 	-- Décor à colorier : `radius` est la distance à laquelle le pinceau le touche, `turn` son orientation en degrés ; `reach` : de
-	-- combien la peinture l'atteint au-delà (Balance.sceneryReach sinon) ; `leap` : saut hors norme vers sa façade, par-dessus la
-	-- rivière ; `spill` : rayon de sa tache de couleur
+	-- combien la peinture l'atteint au-delà (Balance.sceneryReach sinon) ; `leap` : saut hors norme par-dessus la rivière, vers sa façade
+	-- (`side` = -1 : vers son dos), qui retombe toujours au même endroit ; `spill` : rayon de sa tache de couleur
 	SCENERY = {
 		{ id = "ramp1", kind = "ramp", x = 48, z = -74, radius = 10, turn = 0, scale = 1 },
 		{ id = "ramp2", kind = "ramp", x = 98, z = -18, radius = 11, turn = -60, scale = 1.1 },
-		{ id = "ramp3", kind = "ramp", x = -100, z = 10, radius = 13, turn = 65, scale = 1.35 },
+		-- La méga rampe de Sket, à côté de la sienne : prise depuis la page, elle lance jusque sur les planches du quai, à droite de ramp4.
+		-- Courte portée : elle ne se peint pas
+		{
+			id = "ramp3",
+			kind = "ramp",
+			x = 77,
+			z = -68,
+			radius = 10,
+			turn = 0,
+			scale = 1.35,
+			reach = 1,
+			leap = { distance = 48, height = 38, side = -1 },
+		},
 		{ id = "bus", kind = "bus", x = -54, z = -74, radius = 12, turn = 14, scale = 1 },
 		{ id = "bridge", kind = "bridge", x = 8, z = -96, radius = 12, turn = 0, scale = 1 },
 		-- Entre l'atelier et la page : à courte portée, pour ne pas boire l'encre de qui passe
@@ -85,14 +97,14 @@ local Layout = {
 		{ id = "hoop", kind = "hoop", x = -97, z = -38, radius = 11, turn = 60, scale = 1.2 },
 		{ id = "speakers", kind = "speakers", x = 95, z = 26, radius = 12, turn = -62, scale = 1 },
 		{ id = "tower", kind = "tower", x = 104, z = -68, radius = 9, turn = -24, scale = 1 },
-		-- Le raccourci du quai : elle renvoie le joueur sur la page
+		-- Le raccourci du quai : elle renvoie le joueur sur la page, à deux pas de la méga rampe
 		{
 			id = "ramp4",
 			kind = "ramp",
-			x = 72,
+			x = 50,
 			z = -117.5,
 			radius = 10,
-			turn = -10,
+			turn = 0,
 			scale = 1,
 			leap = { distance = 72, height = 24 },
 			spill = 12.5,

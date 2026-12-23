@@ -3,9 +3,9 @@
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
-Les images présentes dans `ids.json` sont dans le jeu. Mamie Bombe, la gomme, le silo et sa fresque ne sont pas
-envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone
-et leur poids mémoire sont **non mesurés en jeu**.
+Les images présentes dans `ids.json` sont dans le jeu. La gomme n'est pas
+envoyée sur Roblox : sa taille en studs, sa lisibilité sur téléphone
+et son poids mémoire sont **non mesurés en jeu**.
 
 ## Fabriquer les images
 

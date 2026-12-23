@@ -136,8 +136,8 @@ function BusView.burp()
 	SceneryView.bounce("bus", 0.09)
 	Audio.play("bass", 1.3)
 	Effects.burst(BusView.top(), { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], Color3.new(1, 1, 1) }, 22, 9)
-	-- Devant ses vitres : au-dessus du toit, les jauges le cacheraient
-	Effects.word(BASE * Vector3.new(0, 5, 7), "BURP!", Color3.new(1, 1, 1))
+	-- Juste au-dessus du toit, à côté de l'entonnoir : plus bas, le mur des affiches le coupe ; plus haut, les jauges
+	Effects.word(BASE * Vector3.new(-4, 10.5, 5), "BURP!", Color3.new(1, 1, 1))
 end
 
 -- Cette méthode permet de poser les pièces à la taille du moment : le bus grandit en apparaissant, puis sursaute.

@@ -574,15 +574,16 @@ function Sim:stepBoost(player)
 	if self.now < player.boostUntil then
 		return
 	end
+	local hasBridge = Perks.has(player, "bridge")
 	for index, spot in Layout.SCENERY do
 		local side = if player.scenery[index].fill >= 1
 			then Boost.enters(spot, fromX, fromZ, player.x, player.z)
 			else nil
 		if side then
-			local launch = Boost.launch(spot, side)
+			local launch = Boost.launch(spot, side, hasBridge, player.x, player.z)
 			player.boostUntil = self.now + launch.seconds + Balance.boost.graceSeconds
 			player.boostSpeed = launch.speed
-			self:emit({ type = "boost", playerId = player.id, index = index, side = side })
+			self:emit({ type = "boost", playerId = player.id, index = index, side = side, seconds = launch.seconds })
 			return
 		end
 	end

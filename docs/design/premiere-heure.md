@@ -23,12 +23,12 @@ ou colorie le monde, et **tout ce qui est colorié se met à servir**.
 | 13 | Quatre pages tournées : le pont se peint. De l'autre côté, un quai et une vanne géante à 12 cases, 4 déjà pleines | nouveau lieu, but visible | « il y a quoi derrière ? » |
 | 14 | Pinceau large | il peint deux dessins à la fois | geste plus ample |
 | 15 | **Gomme.** Une gomme à dents entre et avale les dessins commencés | elle rend tout, en triple | premier adversaire |
-| 18 | Le vieux bus est colorié | il devient une 2e cuve, près de la page | trajets plus courts |
+| 19 | Le vieux bus est colorié | il devient une 2e cuve, près de la page | trajets plus courts |
 | 24 | **Couleurs.** Mamie Bombe veut du rouge fini par des rouges | on dirige la troupe | premier vrai plan |
-| 28 | Mamie Bombe couvre le silo d'une fresque géante | un nouveau gribouillis | la rue change de tête |
-| 32 | **L'équipe.** Plus de gribouillis que de cases : il échange deux autocollants dans le carnet | sa première équipe à lui | essayer une autre équipe |
+| 31 | Mamie Bombe couvre le silo d'une fresque géante, sous ses yeux | un nouveau gribouillis | la rue change de tête |
+| 33 | **L'équipe.** Plus de gribouillis que de cases : il échange deux autocollants dans le carnet | sa première équipe à lui | essayer une autre équipe |
 | 36 | **Grosse Gomme.** Elle vise, une bande rouge s'affiche au sol, elle charge | boulette la première fois | il faut esquiver |
-| 40 | La méga rampe est coloriée : elle le lance par-dessus la rivière | raccourci spectaculaire | jouer avec le monde |
+| 37 | La méga rampe est coloriée : elle le lance par-dessus la rivière, jusque sur le quai ; la rampe du quai le ramène | raccourci spectaculaire | jouer avec le monde |
 | 42 | Rouleau | une bande entière d'un coup | tout s'accélère |
 | 45 | **Le noir.** 12 pages : la vanne s'ouvre, l'encre se vide, on descend dans Les Abysses | 2e zone, qui paie double | les règles bougent |
 | 52 | Le scaphandre vide, là-bas, demande un visage | premier morceau du personnage | une nouvelle chaîne |
@@ -46,6 +46,10 @@ Une seule quête à la fois, dans cet ordre. La demande est une bulle en images 
 quête 3, une petite affiche par grand dessin à finir, « ? » tant qu'il ne l'est pas, car ils changent d'une page à l'autre). La
 page contient toujours assez de dessins demandés. Pour rendre une quête, il suffit de passer près du personnage.
 
+**Une quête s'ouvre en tournant des pages** (`opensAt` dans `QuestList`), à partir de la 6e : sans cela, les quêtes 6 à 9 tombaient toutes entre
+13 et 21 min. En attendant, rien ne se compte et personne ne demande ; la carte de quête montre la tête de celui qui appellera et la page où
+il le fera (« Page 9 », le numéro de la jauge du haut). Mamie secoue sa bombe, Sket roule ; quand la page tourne, il bondit et appelle.
+
 | # | Min | Personnage | Demande | Récompense | Reste pour toujours |
 |---:|---:|---|---|---|---|
 | 1 | 5 | **Sket**, squelette skateur sans jambes | colorier sa rampe (50 encre) | 100 pièces | la rampe, qui donne de l'élan ; ses jambes |
@@ -53,16 +57,17 @@ page contient toujours assez de dessins demandés. Pour rendre une quête, il su
 | 3 | 8 | Sket | 2 pages tournées en tout | **boulette** (feutre, nouveau) | son affiche du dragon sur le mur |
 | 4 | 13 | **Pigeon**, videur sans tête | colorier le pont (4 pages tournées) | 500 pièces | le pont et la rue du quai |
 | 5 | 15 | Pigeon | battre la gomme qui a mangé sa tête | 600 pièces | sa tête ; il salue à chaque passage |
-| 6 | 18 | **Mamie Bombe**, graffeuse à un seul bras | colorier son bus (600 encre) | **boulette** (nouveau) | le bus, 2e cuve |
-| 7 | 25 | Mamie Bombe | 3 dessins rouges finis par des rouges | 1 000 pièces | son bras, avec la bombe |
-| 8 | 28 | Mamie Bombe | 10 dessins payés double **sur une même page** | **boulette** (nouveau) | une fresque géante sur le silo |
-| 9 | 40 | Sket | 3 boombox en même temps | 1 500 pièces | la méga rampe, qui lance par-dessus la rivière |
+| 6 | 19 | **Mamie Bombe**, graffeuse à un seul bras | colorier son bus (600 encre), dès 6 pages tournées | **boulette** (nouveau) | le bus, 2e cuve |
+| 7 | 24 | Mamie Bombe | 3 dessins rouges finis par des rouges, dès 7 pages | 1 000 pièces | son bras, avec la bombe |
+| 8 | 31 | Mamie Bombe | 15 dessins payés double **sur une même page**, dès 8 pages | **boulette** (nouveau) | une fresque géante sur le silo |
+| 9 | 37 | Sket | 3 boombox en même temps, dès 10 pages | 1 500 pièces | la méga rampe, qui lance par-dessus la rivière |
 | 10 | 45 | Pigeon | remplir la vanne (12 pages tournées) | l'accès aux Abysses | la vanne ouverte, une cascade d'encre |
 
 - **Le mur** : chaque nouveau grand dessin fini s'y affiche. **Ton** : Sket se vante, Pigeon refuse l'entrée à tous, Mamie
   insulte les gommes. Une phrase courte, facultative.
-- **Écarts avec le prototype** : quête 4 rendue à 12,4 min en médiane dans le jeu simulé (11,8 à 13,0), pour 13 visées ; méga rampe coloriée par la quête 9 (300 encre
-  aujourd'hui). La 2e petite rampe reste libre, à 140 encre, avec le même élan. Une quête déjà remplie se valide aussitôt.
+- **Écarts avec le prototype** : quête 4 rendue à 12,4 min en médiane dans le jeu simulé (11,8 à 13,0), pour 13 visées ; quêtes 6 à 9 à 19,0, 24,4, 30,8 et 36,8 min
+  en médiane (17,8 à 20,5, 21,7 à 34,2, 27,2 à 37,6 et 33,6 à 43,4 ; 9 parties, encre par minute inchangée). 10 doubles tombaient seuls dès la
+  première page ; 15 en demandent deux. La 2e petite rampe reste libre, à 140 encre, avec le même élan. Une quête déjà remplie se valide aussitôt.
 
 ## 3. Collection : 14 gribouillis
 

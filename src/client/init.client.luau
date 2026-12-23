@@ -8,7 +8,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
-local Boost = require(Shared:WaitForChild("Boost"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Framing = require(Shared:WaitForChild("Framing"))
@@ -93,6 +92,11 @@ local function questId(): string
 	return player:GetAttribute("Quest") or ""
 end
 
+-- Cette méthode permet de connaître la quête que quelqu'un demande vraiment ; nil tant que la suivante attend ses pages (`opensAt`).
+local function openQuest()
+	return if player:GetAttribute("QuestOpen") == true then Story.find(questId()) else nil
+end
+
 -- Cette méthode permet de connaître la position du joueur lorsqu'un effet part de lui ou va vers lui.
 local function rootPosition(): Vector3?
 	local character = player.Character
@@ -139,7 +143,7 @@ local function onPop(event)
 	end
 	local at, color = DrawingView.position(event.index), DrawingView.color(event.index)
 	progress.pops += 1
-	local quest = Story.find(questId())
+	local quest = openQuest()
 	if quest and quest.crew and event.color == quest.crew and event.by ~= quest.crew then
 		missedUntil = os.clock() + MISSED_SECONDS
 		QuestCard.miss()
@@ -360,7 +364,7 @@ local HANDLERS = {
 	-- Le client de celui qui saute l'a déjà fait décoller : ceci ne sert qu'aux autres
 	boost = function(event)
 		if event.playerId ~= player.UserId then
-			TroopView.leap(event.playerId, Boost.launch(Layout.SCENERY[event.index], event.side).seconds)
+			TroopView.leap(event.playerId, event.seconds)
 		end
 	end,
 	quest = function(event)
@@ -453,11 +457,11 @@ local function describe(root: BasePart?)
 	end
 	local kind, item = Upgrades.cheapest(tierOf)
 	local ink, pages = player:GetAttribute("Ink") or 0, player:GetAttribute("PagesTurned") or 0
-	local quest = Story.find(questId())
+	local quest = openQuest()
 	local wanted = quest and quest.goal.scenery
 	local cost = wanted and Balance.scenery[wanted]
 	local level = if wanted then SceneryView.level(wanted) else 0
-	local nearAsker = Cast.isNear()
+	local nearAsker = quest ~= nil and Cast.isNear()
 	local coins, hasBus = player:GetAttribute("Coins") or 0, SceneryView.level("bus") >= 1
 	local vatIn = Layout.vatAt(x, z, hasBus)
 	local crew = nil
@@ -678,6 +682,16 @@ Players.PlayerRemoving:Connect(function(leaving)
 end)
 Remotes.Ready:FireServer()
 
+-- Cette méthode permet de situer la bombe de Mamie, au bout de son bras levé.
+local function sprayFrom(): Vector3
+	return Cast.position("mamie") + Vector3.new(2.4, 2, 0)
+end
+
+-- Cette méthode permet de faire jouer à Mamie ses gestes de peintre.
+local function actMamie(name: string)
+	Cast.act("mamie", name)
+end
+
 local onBookmark = false
 RunService.RenderStepped:Connect(function(dt)
 	local character = player.Character
@@ -728,25 +742,33 @@ RunService.RenderStepped:Connect(function(dt)
 	remind()
 	WallView.step(dt)
 	SketCorner.step(dt)
-	SiloView.step(dt, function()
-		-- Sa bombe, au bout de son bras levé
-		return Cast.position("mamie") + Vector3.new(2.4, 2, 0)
-	end)
+	SiloView.step(dt, sprayFrom, actMamie)
 	if sceneryKnown and read("PagesTurned") then
 		PigeonCorner.set(state.bridgeReady, SceneryView.level("bridge") >= 1)
 	end
 	PigeonCorner.step(dt)
 	QuayView.step(dt, root and root.Position)
 	SluiceView.step(dt, root and root.Position)
-	local quest = Story.find(questId())
+	local quest, coming = openQuest(), Story.find(questId())
+	-- La quête s'est ouverte avec la page : il appelle une fois la nouvelle feuille posée
+	if quest and Cast.isWaiting() and state.turning then
+		quest = nil
+	end
+	local waits = coming ~= nil and quest == nil
 	local count = player:GetAttribute("QuestCount") or 0
 	local place = { roof = Hud.top(), boxes = Hud.boxes() }
-	Cast.step(dt, quest, count, state.questReady, root and root.Position, place, state.pages)
-	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée. Devant celui qui demande, sa bulle suffit
-	local isTold = (state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0) and not Cast.isNear()
+	Cast.step(dt, quest, count, state.questReady, root and root.Position, place, state.pages, waits)
+	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée. Il se tait quand la bulle de celui qui
+	-- demande se lit, et pendant que Mamie peint
+	local isTold = (state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0)
+		and not Cast.isShown()
+		and not SiloView.isBusy()
+	local face = if isTold and waits then Cast.face(coming.npc) else nil
 	Hud.step(dt, {
 		loading = if player:GetAttribute("Coins") == nil then os.clock() - startedAt else nil,
 		quest = if isTold then quest else nil,
+		-- Le numéro qu'aura la page, celui de la jauge du haut
+		promise = if face then { face = face, page = coming.opensAt + 1 } else nil,
 		questCount = count,
 		questReady = state.questReady,
 		objective = objective,

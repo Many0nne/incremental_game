@@ -21,6 +21,10 @@ local Bubble = {}
 local anchor: BasePart
 local gui, fill, card, words, tail
 local bubblePlace: number? = nil
+-- Vrai quand la bulle se lit à l'écran : la carte de quête, qui dit la même chose, s'efface
+local isSeen = false
+-- Part de la bulle dans l'écran pour qu'elle se lise, et celle sous laquelle elle ne se lit plus : la carte ne clignote pas entre les deux
+local READ, LOST = 0.95, 0.7
 
 -- Cette méthode permet de fabriquer la bulle : un fond étirable, sa pointe, la demande et la réplique.
 function Bubble.start()
@@ -51,6 +55,12 @@ end
 -- Cette méthode permet de cacher la bulle lorsque personne ne demande rien.
 function Bubble.hide()
 	gui.Enabled = false
+	isSeen = false
+end
+
+-- Cette méthode permet de savoir si la bulle se lit à l'écran.
+function Bubble.isSeen(): boolean
+	return isSeen
 end
 
 -- Cette méthode permet de connaître le rectangle qu'un volume occupe à l'écran, en pixels ; nil derrière la caméra.
@@ -102,6 +112,7 @@ local function kept(quest, from: Vector3?, boxes, others)
 	-- La fresque de Mamie, qui se regarde de la page
 	local mural = rectOf(SiloView.box())
 	if mural then
+		mural.weight = 3
 		table.insert(list, mural)
 	end
 	-- Les vitres du bus, où l'on voit monter l'encre qu'on verse
@@ -137,6 +148,7 @@ local function place(
 	if not rect then
 		-- Derrière la caméra : rien à montrer
 		anchor.CFrame = CFrame.new(x, -50, z)
+		isSeen = false
 		return "above", wide / 2
 	end
 	local screen = camera.ViewportSize
@@ -144,6 +156,10 @@ local function place(
 	local avoid = kept(quest, from, view.boxes, others)
 	local centerX, centerY, side, index = Framing.bubble(rect, wide, tall, area, avoid, bubblePlace)
 	bubblePlace = index
+	local shownX = math.min(centerX + wide / 2, screen.X) - math.max(centerX - wide / 2, 0)
+	local shownY = math.min(centerY + tall / 2, screen.Y) - math.max(centerY - tall / 2, 0)
+	local share = math.max(shownX, 0) * math.max(shownY, 0) / (wide * tall)
+	isSeen = share > (if isSeen then LOST else READ)
 	-- Le saut vient après le choix : il ne fait pas changer de côté
 	centerY -= hop * tall * 0.12
 	-- Accrochée assez près de la caméra pour que ni le sol, ni la rampe ne la coupent, comme les étiquettes du décor

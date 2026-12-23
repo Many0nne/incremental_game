@@ -31,10 +31,10 @@ local QUEST_TARGETS = {
 	sketSkates = 6,
 	sketPages = 8,
 	pigeonBridge = 13,
-	mamieBus = 18,
-	mamieReds = 25,
-	mamieDoubles = 28,
-	sketBoombox = 40,
+	mamieBus = 19,
+	mamieReds = 24,
+	mamieDoubles = 31,
+	sketBoombox = 37,
 }
 
 -- Cette méthode permet de comparer aux cibles du document le moment où chaque quête est rendue : médiane et étendue de 9
@@ -227,8 +227,9 @@ end
 
 -- Cette méthode permet de mesurer la première heure d'un joueur moyen qui achète cases et boulettes, une graine par processus : minute de
 -- chaque quête et du Rouleau, encre par minute, pages, cases, et secondes hors de la page par versement, selon la cuve.
--- `noBus` : il ne verse jamais au bus ; `doubles` : essaie un autre nombre pour la quête des dessins payés double.
-local function measureHour(seed: number, minutes: number, noBus: boolean, doubles: number?)
+-- `noBus` : il ne verse jamais au bus ; `doubles` : essaie un autre nombre pour la quête des dessins payés double ; `opens` : d'autres pages
+-- d'ouverture (`opensAt`), dans l'ordre des quêtes qui en ont une.
+local function measureHour(seed: number, minutes: number, noBus: boolean, doubles: number?, opens: { string })
 	local options = table.clone(AVERAGE) :: any
 	options.seed, options.collect, options.noBus = seed * 97, true, noBus
 	local loader = Loader.new()
@@ -236,6 +237,9 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 	for _, quest in loader:require("src/shared/QuestList") do
 		if quest.goal.samePage and doubles then
 			quest.goal.count = doubles
+		end
+		if quest.opensAt and #opens > 0 then
+			quest.opensAt = tonumber(table.remove(opens, 1))
 		end
 	end
 	-- Dessins payés double de chaque page tournée
@@ -266,7 +270,10 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 		end
 	end
 	local log = Bot.play(loader, minutes, options)
-	local quests, roller = {}, "-"
+	local quests, roller, turns = {}, "-", {}
+	for _, at in log.stats.pageTurns do
+		table.insert(turns, string.format("%.1f", at / 60))
+	end
 	for _, quest in log.stats.quests do
 		table.insert(quests, string.format("%s=%.1f", quest.id, quest.at / 60))
 	end
@@ -285,7 +292,7 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 	end
 	print(
 		string.format(
-			"graine=%d;encre=%.1f;pages=%d;cases=%d;gribouillis=%d;rouleau=%s;atelier=%s;bus=%s;pages_doubles=%d;doubles=%s;%s",
+			"graine=%d;encre=%.1f;pages=%d;cases=%d;gribouillis=%d;rouleau=%s;atelier=%s;bus=%s;pages_doubles=%d;doubles=%s;tournees=%s;%s",
 			seed,
 			log.total / minutes,
 			#log.stats.pageTurns,
@@ -296,6 +303,7 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 			mean(trips.bus),
 			pagesOfDoubles,
 			table.concat(perPage, ","),
+			table.concat(turns, ","),
 			table.concat(quests, ";")
 		)
 	)
@@ -307,7 +315,8 @@ if process.args[1] == "hour" then
 		tonumber(process.args[2]) or 1,
 		tonumber(process.args[3]) or 60,
 		plan == "nobus",
-		tonumber(string.match(plan, "^doubles=(%d+)$"))
+		tonumber(string.match(plan, "^doubles=(%d+)$")),
+		if string.find(plan, "^opens=") then string.split(string.sub(plan, 7), ",") else {}
 	)
 	process.exit(0)
 end
@@ -463,7 +472,7 @@ end
 local scenario = SCENARIOS[process.args[1]]
 if not scenario then
 	print(
-		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties], ou colors [parties], ou collection <gifts|bought> [parties], ou decor <none|old|all|truck|hoop|speakers|tower|east|loud> [parties] [première graine], ou seed <graine> [minutes], ou hour <graine> [minutes] [nobus|doubles=<nombre>], ou still <quête> <graine> [minutes]"
+		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties], ou colors [parties], ou collection <gifts|bought> [parties], ou decor <none|old|all|truck|hoop|speakers|tower|east|loud> [parties] [première graine], ou seed <graine> [minutes], ou hour <graine> [minutes] [nobus|doubles=<nombre>|opens=<pages,...>], ou still <quête> <graine> [minutes]"
 	)
 	process.exit(1)
 end

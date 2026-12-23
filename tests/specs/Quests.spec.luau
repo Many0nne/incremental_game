@@ -407,26 +407,32 @@ return function(T, Loader)
 	end)
 
 	T.describe("Rythme des quêtes (robot, 4 s d'hésitation)", function()
-		T.it("rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen", function()
-			-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds
-			local limits = {
-				sketRamp = 5,
-				sketSkates = 6,
-				sketPages = 8,
-				pigeonBridge = 13,
-				mamieBus = 18,
-				mamieReds = 25,
-				mamieDoubles = 28,
-				sketBoombox = 40,
-			}
-			for seed = 1, 3 do
-				local quests = Bot.play(Loader.new(), 26, { seed = seed, hesitation = 4 }).stats.quests
-				T.expectEqual(#quests, #QuestList, `graine {seed}`)
-				for index, quest in quests do
-					T.expectEqual(quest.id, QuestList[index].id)
-					T.expect(quest.at < limits[quest.id] * 60, `graine {seed}, {quest.id} : {quest.at} s`)
+		-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds
+		T.itSplit(
+			"rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen",
+			{ 1, 2, 3 },
+			function(seed)
+				return Bot.play(Loader.new(), 38, { seed = seed, hesitation = 4 }).stats.quests
+			end,
+			function(games)
+				local limits = {
+					sketRamp = 5,
+					sketSkates = 6,
+					sketPages = 8,
+					pigeonBridge = 13,
+					mamieBus = 19,
+					mamieReds = 25,
+					mamieDoubles = 31,
+					sketBoombox = 37,
+				}
+				for seed, quests in games do
+					T.expectEqual(#quests, #QuestList, `graine {seed}`)
+					for index, quest in quests do
+						T.expectEqual(quest.id, QuestList[index].id)
+						T.expect(quest.at < limits[quest.id] * 60, `graine {seed}, {quest.id} : {quest.at} s`)
+					end
 				end
 			end
-		end)
+		)
 	end)
 end

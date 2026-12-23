@@ -12,7 +12,7 @@ local Quests = {}
 
 -- Cette méthode permet de passer à la première quête qui n'a jamais été rendue ; plus aucune : `quest` vaut nil.
 local function advance(state)
-	state.quest, state.count, state.isReady = nil, 0, false
+	state.quest, state.count, state.isReady, state.isOpen = nil, 0, false, false
 	for _, quest in state.list do
 		if not state.done[quest.id] then
 			state.quest = quest
@@ -21,11 +21,26 @@ local function advance(state)
 	end
 end
 
+-- Cette méthode permet d'ouvrir la quête en cours lorsque le joueur a tourné assez de pages ; déjà commencée, elle le reste.
+local function open(state, pages: number)
+	local quest = state.quest
+	state.isOpen = quest ~= nil and (state.isOpen or state.count > 0 or pages >= (quest.opensAt or 0))
+end
+
 -- Cette méthode permet de commencer les quêtes lorsqu'un joueur arrive ; `list` remplace QuestList dans les tests.
 function Quests.new(list)
-	-- `count` : cases cochées ; `isReady` : à rendre au personnage ; `restUntil` : pause avant de pouvoir rendre la suivante
-	local state = { list = list or QuestList, done = {}, quest = nil, count = 0, isReady = false, restUntil = 0 }
+	-- `isOpen` : le personnage la demande (`opensAt`) ; `count` : cases cochées ; `isReady` : à rendre au personnage ; `restUntil` : pause avant de pouvoir rendre la suivante
+	local state = {
+		list = list or QuestList,
+		done = {},
+		quest = nil,
+		isOpen = false,
+		count = 0,
+		isReady = false,
+		restUntil = 0,
+	}
 	advance(state)
+	open(state, 0)
 	return state
 end
 
@@ -56,7 +71,7 @@ end
 -- Cette méthode permet de faire avancer la quête en cours lorsque la partie annonce quelque chose qui concerne le joueur.
 function Quests.notify(state, event)
 	local goal = state.quest and state.quest.goal
-	if not goal or not goal.on then
+	if not goal or not goal.on or not state.isOpen then
 		return
 	end
 	if goal.on == event.type and matches(event, goal.where) then
@@ -84,17 +99,21 @@ end
 -- dessins qui manquent encore (nil, 0 s'il n'en faut aucun).
 function Quests.wanted(state): ({ string }?, number)
 	local quest = state.quest
-	if not quest or not quest.needs or state.isReady then
+	if not quest or not quest.needs or state.isReady or not state.isOpen then
 		return nil, 0
 	end
 	return quest.needs, Quests.target(quest) - state.count
 end
 
--- Cette méthode permet de vérifier la quête en cours, puis de la rendre lorsque le joueur passe près du personnage.
+-- Cette méthode permet de vérifier la quête en cours, puis de la rendre lorsque le joueur passe près du personnage ; rien tant qu'elle n'est pas ouverte.
 -- Renvoie la quête rendue, sinon nil. Une demande déjà remplie se valide toute seule, après une courte pause.
 function Quests.step(state, player, now: number)
 	local quest = state.quest
 	if not quest then
+		return nil
+	end
+	open(state, player.pagesTurned)
+	if not state.isOpen then
 		return nil
 	end
 	if not quest.goal.on then
@@ -107,11 +126,13 @@ function Quests.step(state, player, now: number)
 	state.done[quest.id] = true
 	state.restUntil = now + Balance.quests.pauseSeconds
 	advance(state)
+	open(state, player.pagesTurned)
 	return quest
 end
 
--- Cette méthode permet de rendre à un joueur les quêtes de sa sauvegarde : `saved[id]` = { done, count }.
-function Quests.restore(state, saved)
+-- Cette méthode permet de rendre à un joueur les quêtes de sa sauvegarde : `saved[id]` = { done, count } ; `pages` : celles qu'il
+-- a tournées.
+function Quests.restore(state, saved, pages: number?)
 	for id, entry in saved do
 		state.done[id] = entry.done or nil
 	end
@@ -123,6 +144,7 @@ function Quests.restore(state, saved)
 		local isLost = quest.goal.samePage and entry.count < Quests.target(quest)
 		setCount(state, if isLost then 0 else entry.count)
 	end
+	open(state, pages or 0)
 end
 
 return table.freeze(Quests)

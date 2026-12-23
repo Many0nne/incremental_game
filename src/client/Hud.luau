@@ -1,5 +1,5 @@
--- Interface : page, encre, pièces et prochain achat sur une ligne, dans le bandeau de Roblox (HudLayout) ; dessous, à gauche, la quête et
--- la collection ; la consigne en bas (l'horizon reste libre : Sket et le mur y sont) et le bouton de peinture au pouce.
+-- Interface : page, encre, pièces et prochain achat sur une ligne, dans le bandeau de Roblox (HudLayout) ; dessous, à gauche, la collection
+-- et la quête ; la consigne en bas (l'horizon reste libre : Sket et le mur y sont) et le bouton de peinture au pouce.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -144,10 +144,11 @@ local function buildPage(row: Instance)
 	ui.pageCard = card
 end
 
--- Cette méthode permet de construire le rappel de la quête, sous le bandeau : le dessin voulu et ses cases.
+-- Cette méthode permet de construire le rappel de la quête, sous les boutons de la collection : le dessin voulu et ses cases.
 local function buildQuest(root: Instance)
 	local frame = new("Frame", {
-		Position = UDim2.fromOffset(12, 10),
+		-- Sous les boutons : en haut à gauche, elle cachait le silo et sa fresque sur un téléphone
+		Position = UDim2.fromOffset(12, 232),
 		Size = UDim2.fromOffset(100, 62),
 		BackgroundColor3 = PAPER,
 		Visible = false,
@@ -162,7 +163,7 @@ end
 local function bigButton(root: Instance, name: string, x: number, image: string, onPress: () -> ())
 	local button = new("TextButton", {
 		Name = name,
-		-- Sous la quête, avec la place de la tête qui dépasse du carnet
+		-- L'horizon reste libre au-dessus, avec la place de la tête qui dépasse du carnet
 		Position = UDim2.fromOffset(x, 122),
 		Size = UDim2.fromOffset(88, 88),
 		BackgroundColor3 = PAPER,
@@ -462,10 +463,15 @@ local function chase(value: number, goal: number, dt: number): number
 	return value + gap * math.min(dt * 12, 1)
 end
 
--- Cette méthode permet d'afficher le rappel de la quête en cours, qui bat quand elle est à rendre ; caché s'il n'y en a pas.
-local function stepQuest(quest, count: number, isReady: boolean)
-	ui.quest.Visible = quest ~= nil
-	if quest then
+-- Cette méthode permet d'afficher le rappel de la quête en cours, qui bat quand elle est à rendre, ou la promesse de la suivante (`promise` :
+-- face, page) ; caché s'il n'y a ni l'une ni l'autre.
+local function stepQuest(quest, count: number, isReady: boolean, promise)
+	ui.quest.Visible = quest ~= nil or promise ~= nil
+	if promise then
+		local width = QuestCard.wait(ui.questCard, promise.face, promise.page, 12, 6, 50)
+		ui.quest.Size = UDim2.fromOffset(width + 24, 62)
+		ui.quest.BackgroundColor3, ui.questScale.Scale = PAPER, 1
+	elseif quest then
 		local width = QuestCard.show(ui.questCard, quest, count, isReady, 12, 8, 46)
 		ui.quest.Size = UDim2.fromOffset(width + 24, 62)
 		ui.quest.BackgroundColor3 = if isReady then GOLD else PAPER
@@ -499,7 +505,7 @@ local function stepCollection(album, coins: number)
 end
 
 -- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, inWorkshop, showHint, painting,
--- loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, album, isOpening
+-- loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, promise (quête à venir : face, page), album, isOpening
 -- (une boulette s'ouvre : le bas de l'écran lui laisse la place), isReading (le carnet est ouvert : il a ses propres consignes).
 function Hud.step(dt: number, view)
 	-- Un chargement court ne montre rien : le message clignoterait
@@ -507,7 +513,7 @@ function Hud.step(dt: number, view)
 	if ui.loading.Visible then
 		ui.loadingText.Text = "Loading your save" .. string.rep(".", math.floor(view.loading * 2) % 4)
 	end
-	stepQuest(view.quest, view.questCount, view.questReady)
+	stepQuest(view.quest, view.questCount, view.questReady, view.promise)
 	stepCollection(view.album, player:GetAttribute("Coins") or 0)
 	local ink, capacity = player:GetAttribute("Ink") or 0, player:GetAttribute("Capacity") or 1
 	local coins = player:GetAttribute("Coins") or 0

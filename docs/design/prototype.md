@@ -35,12 +35,17 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Essayer un état précis dans Studio** (pièces, équipe, prochain tirage) : `tools/studio/bench.luau`, à copier le temps de l'essai.
 - **Quêtes** : `QuestList` (les données : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
   n'en connaît aucune). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
+- **Quête ouverte par pages tournées** : `opensAt` (`QuestList`), tenu par `Quests` (`isOpen`, attribut `QuestOpen`). Une quête commencée dans une
+  sauvegarde reste ouverte. Essayer d'autres pages : `lune run tools/pace.luau hour <graine> 48 opens=6,7,8,10`.
 - **Personnages de quête** : `Cast` (les données : en ajouter un, c'est une entrée là, sa place dans `Layout.CHARACTERS` et ses quêtes),
   `CharacterView` (allures, marche, saut de joie, pareils pour tous), `Bubble` (une seule bulle : un seul demande à la fois). Ce que Sket
   est seul à faire est dans `SketRide` et `SketCorner` ; le cordon et le tapis de Pigeon, dans `PigeonCorner`.
 - **Quai** (#55) : `QuayView` (planches, bassin, barrage), `SluiceView` (la vanne) et ses calculs dans `Sluice` ; plan dans `Layout`
   (`QUAY`, `JETTY`, `SLUICE`), murs invisibles dans `World`.
-- **Élan** : `Boost`, mêmes calculs pour le client, qui fait sauter le personnage, et le serveur, qui vérifie la traversée.
+- **Élan** : `Boost`, mêmes calculs pour le client, qui fait sauter le personnage, et le serveur, qui vérifie la traversée. Un `leap` (Layout)
+  franchit la rivière et vise toujours le même point de chute, d'où que l'on parte entre les tours ; depuis la page, il attend le pont colorié.
+- **Silo et fresque** (#62) : `SiloModel` (volumes, taches et coulures créées d'avance), `SiloView` (le tracé, puis la peinture : huit jets, et la
+  bombe que Mamie lance sur la couronne). Mamie joue ses gestes par `Cast.act`.
 - **Grands décors** (#46) : `Perks` (ce qu'ils rendent), `PerkView` (ce qu'on en voit), `PlaceModel` (leurs volumes, calés sur les pixels
   de leur dessin). `Layout.PROPS` et `PropView` : les petits décors ; en ajouter un, c'est ajouter une ligne à `Layout.PROPS`.
 - **Rythme** : `lune run tools/pace.luau <scénario> [minutes]` ; `quests` compare les quêtes aux cibles de la première heure, `colors` les mêmes parties avec et sans la
@@ -145,6 +150,10 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Un personnage se tient à la hauteur de ce qui l'entoure, jamais derrière** (#55) : posé au pied du pont, Pigeon était mangé par le mur des
   affiches, qui a aussi reculé de 7 studs vers l'ouest. Une étiquette vue de loin se pose au pied du tapis : à 34 pixels de haut, elle couvre
   vingt studs de décor sur un téléphone.
+- **La carte de quête sous les boutons, et muette quand la bulle se lit** (#62). En haut à gauche, elle cachait la moitié du silo sur un Galaxy A06,
+  et y serait restée des minutes avec la promesse de la quête suivante. `Bubble.isSeen` garde une marge entre « lue » et « perdue ».
+- **La méga rampe est à côté de celle de Sket** (#62), et non plus à l'ouest de la carte : de là-bas, le quai était à 130 studs, et on ne la voyait pas se
+  colorier de chez lui. La rampe du quai a glissé de 22 studs vers l'ouest : le saut retombe à côté d'elle, et elle ramène à deux pas de la méga.
 - La caméra n'est jamais tournée à la place du joueur : refusé à la relecture. Une flèche et des points au sol suffisent.
 
 ## Pièges de rendu

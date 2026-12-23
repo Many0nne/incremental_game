@@ -39,12 +39,16 @@ function QuestCard.new(parent: GuiObject)
 	local badge = Ui.text({ TextColor3 = ModelKit.GOLD, Rotation = -8, ZIndex = 7 }, parent, true)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	local tally = Ui.text({ ZIndex = 5, TextXAlignment = Enum.TextXAlignment.Left }, parent)
+	-- La tête de celui qui appellera
+	local head = Paper.image(parent, "", 5)
+	head.ScaleType = Enum.ScaleType.Fit
 	return {
 		parent = parent,
 		icon = icon,
 		sign = sign,
 		badge = badge,
 		tally = tally,
+		head = head,
 		boxes = {},
 		sheets = {},
 		count = -1,
@@ -204,7 +208,7 @@ end
 
 -- Cette méthode permet de cacher la demande lorsque la réplique du personnage prend sa place.
 function QuestCard.hide(card)
-	card.icon.Visible = false
+	card.icon.Visible, card.head.Visible = false, false
 	card.sign.Visible, card.badge.Visible, card.tally.Visible = false, false, false
 	for _, box in card.boxes do
 		box.Visible = false
@@ -212,6 +216,28 @@ function QuestCard.hide(card)
 	for _, sheet in card.sheets do
 		sheet.frame.Visible = false
 	end
+end
+
+-- Cette méthode permet d'afficher la promesse d'une quête pas encore ouverte : la tête de celui qui appellera (`face` : image et cadre, voir
+-- Cast.face) et la page où il le fera. Renvoie la largeur prise.
+function QuestCard.wait(card, face, page: number, x: number, y: number, height: number): number
+	QuestCard.hide(card)
+	card.quest = nil
+	if card.head.Name ~= face.image then
+		Paper.setImage(card.head, face.image)
+	end
+	local rect = face.rect
+	card.head.ImageRectOffset, card.head.ImageRectSize = Vector2.new(rect[1], rect[2]), Vector2.new(rect[3], rect[4])
+	local width = height * rect[3] / rect[4]
+	card.head.Visible = true
+	card.head.Position, card.head.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(width, height)
+	local text = `Page {page}`
+	card.tally.Visible, card.tally.Text = true, text
+	card.tally.TextSize = math.round(height * 0.62)
+	card.tally.Position = UDim2.fromOffset(x + width + height * GAP * 2, y)
+	local wide = #text * height * 0.33
+	card.tally.Size = UDim2.fromOffset(wide, height)
+	return width + height * GAP * 2 + wide
 end
 
 -- Cette méthode permet d'afficher une quête à la hauteur `height` (pixels), en partant de (`x`, `y`) ; renvoie la largeur
