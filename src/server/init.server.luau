@@ -12,6 +12,7 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
 local BrushGiver = require(script:WaitForChild("BrushGiver"))
 local Collection = require(script:WaitForChild("Collection"))
+local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Scenery = require(script:WaitForChild("Scenery"))
@@ -26,6 +27,7 @@ local EARNED_EVERY = 1
 local PUBLIC = { scribble = true, boost = true }
 
 local stands = World.build()
+Doodles.prepare()
 local random = Random.new()
 local sim = Sim.new(function()
 	return random:NextNumber()

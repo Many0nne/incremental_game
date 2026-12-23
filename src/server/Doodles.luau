@@ -64,6 +64,14 @@ local function spotsOf(id: string)
 	return spots
 end
 
+-- Cette méthode permet de relever d'avance les places de tous les grands dessins lorsque le serveur démarre : une quinzaine de millisecondes
+-- chacun, qui tombaient en pleine partie quand un joueur arrivait sur une page.
+function Doodles.prepare()
+	for _, id in Drawings.BIGS do
+		spotsOf(id)
+	end
+end
+
 -- Cette méthode permet de savoir si une place est libre : que des zones finies dessous, et aucun autre griffonnage.
 -- `items` : les dessins de la page ; `first` : numéro de la première zone, les griffonnages suivant la dernière.
 local function isFree(spot, x: number, z: number, items, first: number): boolean
