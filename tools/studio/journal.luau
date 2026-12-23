@@ -72,10 +72,11 @@ local function pointed(): string
 	end
 	local places =
 		{ cuve = Layout.WORKSHOPS[4], crane = Layout.welcomeAt(4), grand_dessin = Layout.BIG, distributeur = Layout.DISPENSER }
-	for _, list in { Layout.STANDS, Layout.CHARACTERS } do
-		for name, spot in list do
-			places[name] = spot
-		end
+	for name, shop in Layout.SHOPS do
+		places[name] = shop.counter
+	end
+	for name, spot in Layout.CHARACTERS do
+		places[name] = spot
 	end
 	for _, spot in Layout.SCENERY do
 		places[spot.id] = spot

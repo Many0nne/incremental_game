@@ -50,7 +50,7 @@ plus (`work`, `gain` de `Fields`).
 - **Les ateliers** : un par joueur, six en rang au sud, `x` = -75, -45, -15, 15, 45, 75, façade à `z` = 118, tournée vers le parc ; un disque au pied, à `z` = 104, où l'on verse. **Attribué d'office
   à l'arrivée, on apparaît devant**, face au parc. Nom du joueur, sa cuve à visage, et un grand panneau où sont collés les gribouillis de son équipe, une case par place : c'est sa vitrine, les autres la voient. On y
   verse son encre et on y change son équipe. **On n'y achète rien.** On ne verse que chez soi. Rien n'est partagé, rien ne se vole.
-- **Art Shop** : bâtiment à l'est de la place, (115 ; 96), ouvert vers l'ouest. **Kiosque aux boulettes** à l'ouest, (-115 ; 96) : boulettes et cases d'équipe.
+- **Art Shop** : bâtiment à l'est de la place, (115 ; 96), ouvert vers l'ouest et sans toit, sinon la caméra du joueur ne voit ni les étagères ni lui. **Kiosque aux boulettes** à l'ouest, (-115 ; 96) : boulettes et cases d'équipe.
 - Rues entre le parc et les immeubles, trottoirs, passages piétons, un mur des grands dessins, un arrêt de bus. Le canapé, la borne, le caddie servent une scène (un vide-grenier devant le kiosque), ou disparaissent.
 - **La rivière** (z = -96) reste infranchissable, sauf par le pont (x = 8). La porte « 3 » est au bout, gardée par Pigeon.
 
@@ -68,6 +68,12 @@ plus (`work`, `gain` de `Fields`).
 
 On entre à pied, les objets sont posés en vrai sur les étagères. Près du comptoir, « E » : la caméra se place devant un objet, deux flèches pour passer au suivant, une fiche courte (nom, effet, prix), un bouton qui dit
 l'état (acheter, déjà à toi, « Too expensive »). Rien d'autre. On sort quand on veut.
+
+- **Une famille est toujours au même endroit** : pinceaux et vitesse à gauche en entrant, bocaux au fond, chaussures à droite. Une seule exception : au Prize Booth et au
+  Fossil Shop, l'article vedette (rouleau, bottes-fusées) est au milieu du fond, dans l'axe de la porte, pour se voir de la rue. Tout y est, même ce qu'on a déjà ou ce qu'on ne peut pas payer.
+- **Le kiosque** suit le même principe, dehors : le distributeur de boulettes, puis l'étal des cases d'équipe (celles de Zippy, Grumpf et Plume, puis la case vide suivante).
+- **L'ordre des paliers se voit** : l'article d'après est sur l'étagère, son bouton dit lequel prendre d'abord (« Twin Jars first »).
+- **L'écran de l'équipe** (touche C, à son atelier seulement) ne vend rien : il montre les quatorze cases, les fermées comprises.
 
 | Boutique | Vend |
 |---|---|
@@ -188,7 +194,8 @@ Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et
   apportent bombe, boombox et la couleur qui manque. Grands dessins : `bigs`, et `star` pour celui qui n'est qu'à elle.
 - Une quête qui demande un genre (`needs`) doit pouvoir se faire dans la zone de celui qui la donne (test `Quests`). Mamie accepte tous les rouges : ancres et poulpes aux docks.
 - **Boutiques** : chaque article porte la sienne (`shop`, dans `Balance`) ; `Upgrades.next` la donne, `Upgrades.shelf(boutique, …)` garnit une étagère avec l'état de chaque
-  article. Les cases 2 et 3 coûtent 320 et 440 pièces (400 et 620 avant) : ce sont elles qui ouvrent les quais.
+  article, `Shelves` dit où il se pose et où va la caméra, `ShopCard` ce que disent sa ligne d'effet et son bouton. À l'écran : `ShelfView` (meubles et articles), `ShopCamera`, `ShopPanel`
+  (fiche et boutons), `ShopView` (la visite). Le client envoie le palier qu'il montre : le serveur refuse (`order`) si ce n'est pas le suivant, un double appui n'achète donc rien de plus. Les cases 2 et 3 coûtent 320 et 440 pièces (400 et 620 avant) : ce sont elles qui ouvrent les quais.
 - **Chaussures** : 22,4, 25 et 28 studs/s au lieu de 20. Le serveur seul règle la marche ; la troupe presse le pas d'autant, et la tolérance des coups de pinceau suit.
 - **Quêtes** : une suite par personnage, toutes de front. L'attribut `Quests` donne tout le carnet ; `QuestBook.accepted(QuestBook.read(…))` est ce que l'onglet doit lister,
   celles à rendre en haut. Zaza : 5 ballons clowns, 40 dessins sur l'allée des fantômes, 8 gribouillis. Rocky : 15 dessins dans le nid, 2 taille-crayosaures, le grand dessin de la prairie.

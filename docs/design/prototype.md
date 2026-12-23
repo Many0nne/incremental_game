@@ -54,6 +54,15 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   cinq minutes.
 - **Récompense d'une quête** : pièces dans `Balance.quests.coins`, boulette offerte dans `Balance.quests.boulettes`.
 - **Essayer un état précis dans Studio** (pièces, équipe, prochain tirage) : `tools/studio/bench.luau`, à copier le temps de l'essai.
+- **Pièges d'un essai par le MCP Studio** (#76) :
+  - `execute_luau` remet la caméra dans le mode qu'elle avait avant l'appel. Une mort ou une sortie de boutique jouée dans un seul appel côté client la laisse figée, sans
+    que le jeu y soit pour rien : déclencher côté serveur, lire dans un appel suivant.
+  - À l'apparition, la caméra vise 7 studs trop haut jusqu'à ce que le joueur marche au clavier (`frameCamera`) ; `MoveTo` ne suffit pas. Remettre `CameraOffset` à zéro
+    avant de juger ce qu'on voit de la rue.
+  - Téléphone simulé : un clic de l'outil tombe 58 px trop bas (le bandeau de Roblox). Viser d'autant plus haut.
+  - Les touches de manette injectées n'atteignent que les invites, pas les `InputAction` : il faut une vraie manette.
+  - Deux joueurs : `StudioTestService:ExecuteMultiplayerTestAsync(2, args)` depuis Edit. Les fenêtres ouvertes ne répondent pas au MCP : le scénario va dans deux scripts
+    temporaires, qui rendent leur verdict par `EndTest`.
 - **Quêtes** : `QuestList` (les données et les répliques : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
   n'en connaît aucune : proposée, acceptée, remplie, rendue). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
 - **Quêtes** : une suite par personnage, menées de front, sans condition de pages (`opensAt` n'existe plus) : voir [carte.md](carte.md).
@@ -178,7 +187,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Décor** : le même geste que le farm (on peint la silhouette), sans menu. L'encre versée reste acquise même si les pots se
   vident avant la fin. Le mur invisible du pont est ouvert par le client de chaque joueur : la colorisation est personnelle,
   et rien d'autre que du décor ne se trouve derrière.
-- **Crans** : quatre accélérations entre deux pinceaux, au présentoir du chronomètre.
+- **Crans** : quatre accélérations entre deux pinceaux ; un chronomètre par boutique, pour le pinceau qu'elle accélère.
 - **Ouverture d'une boulette à l'écran, pas dans le monde** : le joueur en ouvre une n'importe où, la caméra ne se tourne pas à sa
   place, et l'écran survit à la mort du personnage. Le résultat est enregistré avant l'animation : l'accélérer ou partir ne perd rien.
   Le joueur frappe lui-même : un appui avance le temps jusqu'au coup suivant (`OpeningTimes.press`), donc l'effet est immédiat et
@@ -223,11 +232,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Rien ne bat** (#71) : ni bouton, ni case, ni autocollant qui sautille pour réclamer. « Le jeu cherche trop à prendre l'attention du joueur. » Ce qui arrive
   se montre une fois (l'éclat « FULL! », l'encre qui entre dans la jauge), puis ne bouge plus.
 - **Le carnet ne vend ni n'échange rien** (#72). Un prix affiché là où l'on ne peut pas payer « fait bizarre » : N n'est qu'un bestiaire. L'équipe et les cases
-  sont dans un écran à part, ouvert seulement sur place (touche C au présentoir des gribouillis, en attendant la station du joueur) : `CrewView` ne sait pas où il
-  est, c'est celui qui l'ouvre qui le lui dit, et le serveur refuse de loin (`far`).
+  sont dans un écran à part, ouvert seulement à son atelier (touche C) ; il ne vend rien, les cases s'achètent au kiosque. Le serveur refuse de loin (`far`).
 - **La méga rampe est à côté de celle de Sket** (#62), et non plus à l'ouest de la carte : de là-bas, le quai était à 130 studs, et on ne la voyait pas se
   colorier de chez lui. La rampe du quai a glissé de 22 studs vers l'ouest : le saut retombe à côté d'elle, et elle ramène à deux pas de la méga.
-- La caméra n'est jamais tournée à la place du joueur : refusé à la relecture.
+- La caméra n'est jamais tournée à la place du joueur : refusé à la relecture. **Seule exception, les boutiques** (#76), parce qu'il l'a demandé en pressant « E » : `ShopCamera`
+  la rend dans l'instant s'il meurt ou disparaît (`tests/specs/ShopVisit.spec.luau`). Pendant ce temps, les joueurs et leurs troupes devant l'étagère s'effacent de son écran.
 
 ## Pièges de rendu
 

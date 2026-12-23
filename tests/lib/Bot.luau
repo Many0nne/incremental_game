@@ -508,6 +508,10 @@ function Bot.play(loader, minutes: number, options)
 				-- Sinon, un décor de quête rendu sur place : celui qui le demandait est à deux pas
 				mode = "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
+			elseif wallet.Ink == 0 then
+				-- Un monstre lui en a fait perdre en route : il lui en manque un peu, il retourne en chercher
+				mode = "paint"
+				waitUntil = sim.now + (options.hesitation or 0)
 			end
 		elseif mode == "visit" then
 			local quest, entry = Quests.current(player.quests, host :: string)
@@ -548,8 +552,8 @@ function Bot.play(loader, minutes: number, options)
 		elseif mode == "shop" then
 			local kind, item = nextPurchase()
 			if kind and wallet.Coins - purse >= item.price then
-				local stand = Layout.standOf(item.shop, if kind == "slot" then "scribble" else kind) :: any
-				if walk(stand.x, stand.z) then
+				local counter = Layout.SHOPS[item.shop].counter
+				if walk(counter.x, counter.z) then
 					tripShop = item.shop
 					if kind == "slot" then
 						sim:buySlot(1)

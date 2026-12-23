@@ -1,21 +1,21 @@
--- Le gribouillis qui attend une case : assis sans bouger à côté du présentoir des cases, à l'atelier. De tout près, une étiquette dit ce qu'il
+-- Le gribouillis qui attend une case : assis sans bouger au bout de l'étal des cases, au kiosque. De tout près, une étiquette dit ce qu'il
 -- veut, si le joueur peut le lui donner.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Characters = require(Shared:WaitForChild("Characters"))
-local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local StickerModel = require(Shared:WaitForChild("Models"):WaitForChild("StickerModel"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local Shelves = require(Shared:WaitForChild("Shelves"))
 local NearTag = require(script.Parent:WaitForChild("NearTag"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local WaitingView = {}
 
--- Devant le présentoir, du côté de la cuve : pas sur l'article exposé
-local PLACE = Vector3.new(Layout.STANDS.scribble.x - 6.5, Layout.GROUND_Y + 0.14, Layout.STANDS.scribble.z - 3.5)
+-- Au bout de l'étal, pas devant les articles
+local PLACE = (Shelves.frame("kiosk") * CFrame.new(16.5, 0.14, 8)).Position
 -- Son étiquette se lit en entier à cette distance (studs), et plus du tout à celle-ci
 local TAG_NEAR, TAG_FAR = 10, 16
 

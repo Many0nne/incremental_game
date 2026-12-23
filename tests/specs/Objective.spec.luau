@@ -14,7 +14,7 @@ return function(T, Loader)
 			coins = 0,
 			nextPrice = 150,
 			nextName = "Big Jar",
-			nextKind = "pot",
+			nextShop = "art",
 			inWorkshop = false,
 			inPour = false,
 			onPage = true,
@@ -59,13 +59,13 @@ return function(T, Loader)
 			expectPick({ lesson = "pour", ink = 180, inPour = true, onPage = false }, "", nil)
 		end)
 
-		T.it("premier achat payable : son présentoir, où que soit le joueur", function()
+		T.it("premier achat payable : sa boutique, où que soit le joueur", function()
 			for _, onPage in { true, false } do
 				expectPick({ lesson = "buy", coins = 149, onPage = onPage }, "", nil)
-				expectPick({ lesson = "buy", coins = 150, onPage = onPage }, "Get your Big Jar!", "pot")
+				expectPick({ lesson = "buy", coins = 150, onPage = onPage }, "Get your Big Jar!", "art")
 			end
 			-- Payé par une quête avant d'avoir versé : l'atelier, pour l'un comme pour l'autre
-			expectPick({ lesson = "pour", coins = 150 }, "Big Jar", "pot")
+			expectPick({ lesson = "pour", coins = 150 }, "Big Jar", "art")
 			expectPick({ lesson = "pour", coins = 150, ink = 180 }, "Pour your ink!", "pour")
 		end)
 

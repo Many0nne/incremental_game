@@ -125,7 +125,8 @@ local REFUSALS = {
 	home = "Only at your workshop!",
 	closed = "This place is still closed!",
 	fast = "Easy! Try again",
-	max = "No more slots for now",
+	max = "No more for now",
+	order = "Not this one yet",
 	none = "No paper ball left",
 }
 

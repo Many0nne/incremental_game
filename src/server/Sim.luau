@@ -604,8 +604,9 @@ function Sim:atShop(id: number, shop: string?): (any, string?)
 	return player, nil
 end
 
--- Cette méthode permet d'acheter le palier suivant d'une famille, dans la boutique qui la vend.
-function Sim:buy(id: number, kind: string): (boolean, string?)
+-- Cette méthode permet d'acheter le palier suivant d'une famille, dans la boutique qui la vend. `tier` : le palier que le joueur a sous les
+-- yeux ; si ce n'est pas le suivant, "order" : un double appui n'achète jamais l'article d'après.
+function Sim:buy(id: number, kind: string, tier: any): (boolean, string?)
 	local owner = self.players[id]
 	if not owner or type(kind) ~= "string" or not Upgrades.FIELDS[kind] then
 		return false, "unknown"
@@ -618,12 +619,16 @@ function Sim:buy(id: number, kind: string): (boolean, string?)
 	if not player then
 		return false, problem
 	end
-	local ok, reason = Wallet.buy(player.wallet, kind)
+	local ok, reason = false, "order" :: string?
+	if tier == nil or tier == player.wallet[Upgrades.FIELDS[kind]] + 1 then
+		ok, reason = Wallet.buy(player.wallet, kind)
+	end
 	if ok then
 		player.stats.firstBuyAt = player.stats.firstBuyAt or self.now
 		self:syncTroop(player)
 	end
-	self:emit({ type = "buy", playerId = id, kind = kind, ok = ok, reason = reason })
+	local owned = player.wallet[Upgrades.FIELDS[kind]]
+	self:emit({ type = "buy", playerId = id, kind = kind, tier = owned, ok = ok, reason = reason })
 	return ok, reason
 end
 

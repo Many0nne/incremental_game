@@ -189,8 +189,6 @@ function Hill.build(stage, terraces)
 		buildBone(stage, row)
 	end
 	Scenes.shop(stage, "fossil", {
-		-- Reculée : ses présentoirs (Layout.STANDS_AWAY) sont au ras de sa façade
-		back = 6,
 		image = "prehistoire/fossilshop_devanture",
 		wall = Color3.fromRGB(184, 192, 212),
 		floor = Color3.fromRGB(202, 146, 88),

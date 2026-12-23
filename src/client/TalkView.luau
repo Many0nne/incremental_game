@@ -171,6 +171,11 @@ local function placePill(view, top: Vector3, foot: Vector3, width: number, from:
 	pill.word.TextSize = math.round(tall * 0.5)
 end
 
+-- Cette méthode permet de faire taire tous les signes : dessinés à plat, ils passeraient par-dessus l'étagère que le joueur regarde.
+function TalkView.hush(isHushed: boolean)
+	gui.Enabled = not isHushed
+end
+
 -- Cette méthode permet d'avancer l'horloge commune, une fois par image.
 function TalkView.tick(dt: number)
 	clock += dt

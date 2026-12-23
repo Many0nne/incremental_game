@@ -106,35 +106,87 @@ function Upgrades.walkSpeed(tier: number): number
 	return Balance.walk * (1 + (if shoes then shoes.gain else 0))
 end
 
--- Cette méthode permet de garnir les étagères d'une boutique : tous ses articles, famille par famille, avec leur état pour ce joueur :
--- "owned" (déjà à lui), "next" (à vendre) ou "later" (il faut d'abord celui d'avant). Un cran ne s'y trouve que pour le pinceau tenu.
--- Chacun : { kind, tier, name, perk, price, state }.
-function Upgrades.shelf(shop: string, tierOf: (kind: string) -> number)
-	local shelf = {}
+-- Cette méthode permet de décrire les crans vendus dans une boutique : un seul chronomètre, pour le pinceau `brush` qu'elle accélère.
+local function notchArticle(shop: string, tierOf: (kind: string) -> number)
+	local brush = table.find(Balance.notches.shops, shop)
+	if not brush then
+		return nil
+	end
+	local held, owned = tierOf("brush"), tierOf("notch")
+	local isFull = held == brush and owned >= Balance.notches.count
+	local tier = if held == brush then math.min(owned + 1, Balance.notches.count) else 1
+	local item = nextNotch(brush, tier - 1) :: any
+	return {
+		kind = "notch",
+		tier = tier,
+		name = item.name,
+		price = item.price,
+		state = if isFull then "used" elseif held == brush then "next" elseif held < brush then "later" else "past",
+		before = if held < brush then Balance.brushes[brush].name else nil,
+	}
+end
+
+-- Cette méthode permet de décrire la case d'équipe vide, celle qui se vend après les cases à gribouillis ; toutes vendues : la dernière.
+local function slotArticle(owned: number)
+	local first = #Upgrades.LISTS.scribble + 1
+	local slot = math.clamp(owned + 1, first, Upgrades.MAX_SLOTS)
+	return {
+		kind = "scribble",
+		tier = slot,
+		name = `Crew slot {slot}`,
+		price = Upgrades.slotPrice(slot),
+		state = if owned >= slot then "owned" elseif owned + 1 == slot then "next" else "later",
+		before = if owned + 1 < slot then `Slot {slot - 1}` else nil,
+	}
+end
+
+-- Cette méthode permet de garnir les étagères d'une boutique : tous ses articles, toujours les mêmes, avec leur état pour ce joueur. "used" : il
+-- s'en sert ; "owned" : à lui, mais il a mieux ; "next" : à vendre ; "later" : il faut d'abord `before` ; "past" : crans d'un pinceau qu'il n'a plus.
+-- Chacun : { kind, tier, name, price, state, before, id }, `id` étant le gribouillis d'une case. `bought` : boulettes déjà achetées.
+function Upgrades.shelf(shop: string, tierOf: (kind: string) -> number, bought: number?)
+	local shelf: { any } = {}
+	if shop == Upgrades.KIOSK then
+		table.insert(shelf, {
+			kind = "ball",
+			tier = 0,
+			name = "Paper Ball",
+			price = Upgrades.boulettePrice(bought or 0),
+			state = "next",
+		})
+	end
 	for _, kind in Upgrades.KINDS do
 		local owned = tierOf(kind)
-		for tier, item in Upgrades.LISTS[kind] or {} do
+		local list = Upgrades.LISTS[kind] or {}
+		for tier, item in list do
 			if item.shop == shop and tier > Upgrades.START[kind] then
+				local isMine = tier <= owned
 				table.insert(shelf, {
 					kind = kind,
 					tier = tier,
-					name = item.name,
-					perk = item.perk,
+					id = item.id,
+					name = if kind == "scribble" then `Slot {tier}: {item.name}` else item.name,
 					price = item.price,
-					state = if tier <= owned then "owned" elseif tier == owned + 1 then "next" else "later",
+					state = if isMine
+							and tier == owned
+							and kind ~= "scribble"
+						then "used"
+						elseif isMine then "owned"
+						elseif tier == owned + 1 then "next"
+						else "later",
+					before = if tier <= owned + 1
+						then nil
+						elseif kind == "scribble" then `Slot {tier - 1}`
+						else list[tier - 1].name,
 				})
 			end
 		end
-		local notch = if kind == "notch" then Upgrades.next(kind, tierOf) else nil
-		if notch and notch.shop == shop then
-			table.insert(shelf, {
-				kind = kind,
-				tier = owned + 1,
-				name = notch.name,
-				perk = notch.perk,
-				price = notch.price,
-				state = "next",
-			})
+		if kind == "notch" then
+			local notch = notchArticle(shop, tierOf)
+			if notch then
+				table.insert(shelf, notch)
+			end
+		elseif kind == "scribble" and shop == Upgrades.KIOSK then
+			table.insert(shelf, slotArticle(owned))
 		end
 	end
 	return shelf
