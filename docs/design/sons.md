@@ -44,7 +44,7 @@ Une ambiance par zone : on l'entend à l'arrêt, on l'oublie en jouant. Demande 
 
 - **Fondu croisé de 2 s**, après 2,5 s passées dans la nouvelle zone : un aller-retour au bord ne relance rien. Au retour, le morceau reprend là où il
   était. Sur un pont ou un chemin, qui ne sont la zone de personne, il continue.
-- **6 s de silence** entre deux morceaux : une boucle courte sans fin fatigue.
+- **Deux morceaux par zone**, à tour de rôle, et **20 s de silence** entre deux : on joue des séances de deux heures, une boucle courte fatigue.
 - **Niveau** : `mean` est le RMS de tout le fichier, `level` (0,007) celui qu'on veut entendre. Les 0,1 s les plus fortes de chaque morceau restent sous le
   `pop` d'un dessin fini (0,022).
 - **Un morceau retiré par Roblox** : non chargé en 10 s, il est sauté. Plus aucun dans la zone : silence, et un nouveau regard une fois par minute.
@@ -58,8 +58,11 @@ estimé d'après l'onde, à la moitié ou au double près. Instruments d'après 
 | ville | Lakefront Days, Ukulele Underscore (Inside Tracks) | 9038622066 | APMOfficial | 138 s | 111 | ukulélé, cordes pincées, harpe | 0,1049 | 0,016 | 3,0 dB |
 | ville | Roblox_UI_Loop_Calm_Music | 15675069601 | Roblox | 95 s | incertain | marimba, glockenspiel, carillon | 0,0457 | 0,021 | 4,6 dB |
 | quais | Lonely Cruiser (Bilge Kosebalaban) | 1843278556 | APMOfficial | 149 s | 65 | sifflement, ukulélé, mandoline | 0,1787 | 0,010 | 3,1 dB |
+| quais | Paris Accordion (Georges Bodossian) | 1835965718 | APMOfficial | 129 s | 70 | accordéon | 0,1150 | 0,010 | 1,1 dB |
 | fête | The Toy Maker (c) (KPM Main Series) | 9044773664 | APMOfficial | 177 s | 107 | cordes pincées, wood-block | 0,0665 | 0,017 | 1,6 dB |
+| fête | Sneaky Schemes, Alt4 NoPerc (Spot On) | 9045117617 | APMOfficial | 130 s | 111 | cordes pincées, sans percussion | 0,1437 | 0,015 | 2,9 dB |
 | colline | Exploration, Alternate A (The Box) | 9043326195 | APMOfficial | 112 s | 111 | cordes pincées, clochettes | 0,1003 | 0,015 | 5,8 dB |
+| colline | Calm Marimba (Philippe Guez) | 111140654260285 | APMOfficial | 99 s | 120 | marimba (d'après le titre) | 0,1559 | 0,015 | 4,8 dB |
 
 **Remplaçants prêts**, tous chargés dans notre place. Changer un morceau : `id` et `mean` de sa ligne dans `AudioMix.MUSIC.TRACKS`.
 
@@ -67,19 +70,19 @@ estimé d'après l'onde, à la moitié ou au double près. Instruments d'après 
 |---|---|---|---|---|---|---|---|
 | ville | Nice Weather (Lionel Wendling) | 1839493130 | 76 s | 86 | ukulélé, banjo ; album « Happy Whistling » | 0,1103 | 0,6 dB |
 | ville | Peaceful Days (Franck Sarkissian) | 122584281971383 | 97 s | 103 | ukulélé (album « Ukulele Ballads ») | 0,1053 | 5,8 dB |
-| quais | Paris Accordion (Georges Bodossian) | 1835965718 | 129 s | 70 | accordéon | 0,1150 | 1,1 dB |
 | quais | Happy Sailor (Lars-Luis Linek) | 1844645532 | 137 s | incertain | accordéon | 0,1108 | 2,5 dB |
-| fête | Sneaky Schemes, Alt4 NoPerc (Spot On) | 9045117617 | 130 s | 111 | cordes pincées, sans percussion | 0,1437 | 2,9 dB |
 | fête | Sneaky Waltz (Bruno Jose Marc Le Roux) | 73666186718581 | 89 s | 107 | album « Quirky Rural Waltz », sans mots-clés | 0,1402 | 2,5 dB |
 | colline | Woodland Walks (The Box) | 9043323476 | 89 s | 61 | cordes pincées, clochettes | 0,0797 | 7,0 dB |
-| colline | Calm Marimba (Philippe Guez) | 111140654260285 | 99 s | 120 | marimba (d'après le titre) | 0,1559 | 4,8 dB |
 
-La ville a deux remplaçants pour ses deux morceaux. Énergie des morceaux retenus, en 12 tranches égales, 1 étant leur moyenne :
+Énergie des morceaux retenus, en 12 tranches égales, 1 étant leur moyenne :
 
 - Lakefront Days : 1,0 1,1 1,3 1,1 1,0 1,0 1,0 1,1 1,0 0,8 0,9 0,7
 - Calm Music : 1,0 0,8 1,4 0,9 1,0 1,2 0,8 1,1 1,1 0,8 1,2 0,5
 - Lonely Cruiser : 1,0 1,1 1,1 1,0 0,8 1,0 1,0 1,1 1,2 1,1 1,0 0,7
+- Paris Accordion : 0,8 0,9 1,0 1,0 1,1 1,0 1,0 1,0 1,2 1,1 1,0 0,9
 - The Toy Maker : 0,9 1,0 1,0 0,9 1,0 1,0 0,9 1,0 0,9 1,0 1,2 1,1
+- Sneaky Schemes : 0,9 0,9 1,0 0,9 1,0 0,8 0,8 1,0 1,1 1,1 1,2 1,1
+- Calm Marimba : 0,9 0,7 1,0 1,1 0,9 1,0 1,0 1,0 1,4 1,1 1,2 0,0 (ses dernières secondes sont muettes)
 - Exploration : 0,6 0,6 0,8 1,2 1,1 0,6 0,9 1,2 1,2 1,2 1,3 0,8 (le moins égal : il monte peu à peu)
 
 En jeu, sortie mesurée au début d'une partie neuve : à peindre 22 s sans musique, niveau moyen 0,0011 ; 22 s avec, 0,0058 ; à l'arrêt avec, 0,0051.

@@ -37,7 +37,8 @@ return function(T, Loader)
 		T.it("chaque zone du monde a ses morceaux, tous servent, et tous restent sous les sons", function()
 			local used = {}
 			for zone in Layout.ZONES do
-				T.expect(MUSIC.ZONES[zone] ~= nil and #MUSIC.ZONES[zone] > 0, zone)
+				local list = MUSIC.ZONES[zone] or {}
+				T.expect(#list >= 2 and list[1] ~= list[2], `{zone} : deux morceaux au moins, à tour de rôle`)
 			end
 			for zone, list in MUSIC.ZONES do
 				T.expect(Layout.ZONES[zone] ~= nil, zone)
@@ -46,7 +47,6 @@ return function(T, Loader)
 					used[name] = true
 				end
 			end
-			T.expect(#MUSIC.ZONES.downtown >= 2, "la ville, où l'on passe le plus de temps, en a deux")
 			for name in MUSIC.TRACKS do
 				T.expect(used[name] ~= nil, `« {name} » ne sert à rien`)
 				local volume = MusicBox.volume(name, 1)

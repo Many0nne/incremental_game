@@ -48,24 +48,27 @@ AudioMix.MUSIC = {
 	fade = 2,
 	hush = 0.4,
 	settle = 2.5,
-	rest = 6,
+	rest = 20,
 	TRACKS = {
 		-- Lakefront Days (ukulélé) ; Roblox_UI_Loop_Calm_Music (marimba, glockenspiel)
 		lakefront = { id = 9038622066, mean = 0.1049 },
 		calm = { id = 15675069601, mean = 0.0457 },
-		-- Lonely Cruiser (sifflement, ukulélé)
+		-- Lonely Cruiser (sifflement, ukulélé) ; Paris Accordion
 		cruiser = { id = 1843278556, mean = 0.1787 },
-		-- The Toy Maker (cordes pincées)
+		accordion = { id = 1835965718, mean = 0.115 },
+		-- The Toy Maker ; Sneaky Schemes (cordes pincées)
 		toymaker = { id = 9044773664, mean = 0.0665 },
-		-- Exploration (cordes pincées, clochettes)
+		schemes = { id = 9045117617, mean = 0.1437 },
+		-- Exploration (cordes pincées, clochettes) ; Calm Marimba
 		exploration = { id = 9043326195, mean = 0.1003 },
+		marimba = { id = 111140654260285, mean = 0.1559 },
 	},
 	-- Zones de Layout.ZONES -> leurs morceaux, à tour de rôle
 	ZONES = {
 		downtown = { "lakefront", "calm" },
-		docks = { "cruiser" },
-		fair = { "toymaker" },
-		hill = { "exploration" },
+		docks = { "cruiser", "accordion" },
+		fair = { "toymaker", "schemes" },
+		hill = { "exploration", "marimba" },
 	},
 }
 
