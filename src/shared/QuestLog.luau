@@ -11,6 +11,8 @@ local QuestLog = {
 	-- Une quête dans la liste : hauteur, écart avec la suivante, en unités de l'interface
 	ROW = 96,
 	GAP = 10,
+	-- Image de ce qu'elle demande : 40 px sur un Galaxy A06, où l'interface est à l'échelle 0,58. Plus haute que la barre, elle la déborde
+	ICON = 69,
 	-- Titre du panneau, et marge en bas
 	HEAD = 58,
 	FOOT = 14,
@@ -25,10 +27,16 @@ function QuestLog.reward(quest): string
 	return if Balance.quests.boulettes[quest.id] then "1 paper ball" else ""
 end
 
+-- Cette méthode permet de choisir l'image d'une quête : ce qu'elle demande, en couleur pour se lire en petit ; faite, un monstre est assommé
+-- et une boulette ouverte.
+function QuestLog.icon(quest, isReady: boolean): string
+	return if type(quest.icon) == "string" then quest.icon .. "_rempli" else quest.icon[if isReady then 2 else 1]
+end
+
 -- Cette méthode permet de décrire les quêtes acceptées pour la liste ; `quests` : { quest (entrée de QuestList), count, isReady }, dans
 -- l'ordre où elles ont été prises. Celles à rendre passent en haut, les autres gardent leur ordre. Chaque ligne : `id`, `npc` (son nom),
 -- `who` (sa clé), `words` (la phrase d'action sur une ligne, ou chez qui retourner), `count`, `target`, `part` (avancée de 0 à 1), `tally`
--- (« 1 / 3 »), `reward`, `isReady`.
+-- (« 1 / 3 »), `reward`, `icon` (son image), `isReady`.
 function QuestLog.entries(quests)
 	local rows = {}
 	for order, item in quests do
@@ -49,6 +57,7 @@ function QuestLog.entries(quests)
 			part = count / target,
 			tally = `{count} / {target}`,
 			reward = QuestLog.reward(quest),
+			icon = QuestLog.icon(quest, item.isReady == true),
 			isReady = item.isReady == true,
 		})
 	end

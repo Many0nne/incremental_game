@@ -11,10 +11,9 @@
 --                                     depuis que le joueur a accepté ; `samePage` : repart de zéro à chaque page.
 -- `needs` : genres de dessins que la page doit toujours contenir tant qu'il en manque ; ils y sont entourés au feutre vert (QuestMarks).
 -- `crew` : couleur de gribouillis (numéro de ModelKit.PAINTS) sans laquelle rien ne se coche ; la carte montre son signe.
--- `icon` : ce qu'elle demande, en image : un dessin de la page (« page/skate » : au trait, puis en couleur une fois la demande remplie), ou deux
--- images { avant, après } pour ce qui n'a pas de trait (monstre debout puis assommé, boulette fermée puis ouverte).
+-- `icon` : ce qu'elle demande, en image, à gauche de sa phrase dans l'onglet (QuestLog.icon) : le nom d'un dessin sans `_trait` ni `_rempli`
+-- (« page/skate »), ou deux images { à faire, faite } pour ce qui n'est pas un dessin à peindre (monstre debout puis assommé, boulette fermée puis ouverte).
 -- `badge` : mot collé sur ce dessin (« x2 »).
--- `posters`, à la place d'`icon` : une petite affiche par grand dessin à finir, un « ? » tant qu'il ne l'est pas, comme sur le mur.
 -- `pose` : allure du personnage une fois la quête rendue, pour toujours ; `early` : il la prend dès que la demande est remplie, sans
 -- attendre qu'on la lui rende.
 --
@@ -60,7 +59,7 @@ local QuestList = {
 		id = "sketPages",
 		npc = "sket",
 		goal = { stat = "pagesTurned", count = 2 },
-		posters = true,
+		icon = "dragon/dragon",
 		offer = {
 			"See that wall over there? It needs posters. YOUR posters.",
 			"There's one giant drawing on the page. Paint ALL of it: it stands up, and the page flips!",
@@ -78,7 +77,7 @@ local QuestList = {
 		npc = "pigeon",
 		-- Le chiffre de la porte des quais (Zones)
 		goal = { stat = "found", count = 3 },
-		icon = "decor/pont",
+		icon = { "boulettes/boulette_froissee", "boulettes/boulette_ouverte" },
 		pose = "aside",
 		offer = {
 			"I'm Pigeon. I guard the docks. I can't see you. It's still a no.",
@@ -94,7 +93,7 @@ local QuestList = {
 		id = "pigeonGum",
 		npc = "pigeon",
 		goal = { on = "pop", where = { monster = "eraser" } },
-		icon = "gommes/gomme_maigre",
+		icon = { "monstres/gomme_repos", "monstres/gomme_touche" },
 		pose = "head",
 		early = true,
 		offer = {

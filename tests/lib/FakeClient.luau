@@ -4,8 +4,17 @@ local roblox = require("@lune/roblox")
 
 local FakeClient = {}
 
+-- Un signal que rien ne déclenche
+local SIGNAL = { Connect = function() end }
 -- Valeurs qu'un élément neuf a déjà dans Roblox, et que le code relit
-local DEFAULTS = { BackgroundTransparency = 0, ImageTransparency = 0, TextTransparency = 0, Transparency = 0 }
+local DEFAULTS: { [string]: any } = {
+	BackgroundTransparency = 0,
+	ImageTransparency = 0,
+	TextTransparency = 0,
+	Transparency = 0,
+	AbsoluteSize = roblox.Vector2.new(839, 378),
+	Activated = SIGNAL,
+}
 
 -- Cette méthode permet d'imiter une instance : celles de Lune refusent les propriétés récentes. Elle accepte tout, et connaît ses enfants.
 local function newInstance(class: string): any
@@ -20,6 +29,9 @@ local function newInstance(class: string): any
 			end
 		end
 		return list
+	end
+	function instance.GetPropertyChangedSignal()
+		return SIGNAL
 	end
 	function instance.adopt(child)
 		table.insert(children, child)
@@ -50,7 +62,8 @@ local function silent()
 	})
 end
 
--- Cette méthode permet d'ouvrir un chargeur de modules où `workspace`, `Instance.new` et le joueur sont imités ; renvoie aussi ce `workspace`.
+-- Cette méthode permet d'ouvrir un chargeur de modules où `workspace`, `Instance.new` et le joueur sont imités ; renvoie aussi ce `workspace`
+-- et le dossier des interfaces du joueur.
 function FakeClient.new(Loader)
 	local gui, world = newInstance("PlayerGui"), newInstance("Workspace")
 	world.CurrentCamera = {
@@ -88,9 +101,14 @@ function FakeClient.new(Loader)
 		end,
 		GetAttribute = function() end,
 	}
-	local loader = Loader.new({ Players = { LocalPlayer = player } }, globals)
+	local services = {
+		Players = { LocalPlayer = player },
+		GuiService = {},
+		UserInputService = { PreferredInput = "PreferredInput.Touch" },
+	}
+	local loader = Loader.new(services, globals)
 	loader.cache["src/client/Audio.luau"], loader.cache["src/client/Effects.luau"] = silent(), silent()
-	return loader, world
+	return loader, world, gui
 end
 
 return FakeClient

@@ -27,6 +27,21 @@ local GREET_SECONDS, GREET_EVERY = 1.1, 6
 local CharacterView = {}
 CharacterView.__index = CharacterView
 
+-- Cette méthode permet de savoir si toutes les images d'un personnage et de son tic sont sur Roblox : s'il en manque une, il reste tel quel,
+-- sans tic, plutôt que de disparaître le temps d'un geste.
+local function canTic(spec): boolean
+	local tic = CharacterTics.LIST[spec.tic or ""]
+	local lists: { any } = if tic then { spec.images, tic.images } else {}
+	for _, list in lists do
+		for _, name in list do
+			if Art.id(name) == "" then
+				return false
+			end
+		end
+	end
+	return tic ~= nil
+end
+
 -- Cette méthode permet de fabriquer l'objet d'un tic (CharacterTics), caché : une image par face, sur une carte blanche ou découpée.
 local function newProp(canvas: SurfaceGui, tic)
 	local frame = Instance.new("Frame")
@@ -89,7 +104,7 @@ function CharacterView.new(spec)
 		self.faces[pose] = Paper.image(canvas, image, 1)
 		self.faces[pose].Visible = false
 	end
-	if spec.tic then
+	if canTic(spec) then
 		self.prop = newProp(canvas, CharacterTics.LIST[spec.tic])
 	end
 	self.part.Parent = workspace

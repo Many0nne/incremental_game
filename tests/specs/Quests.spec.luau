@@ -11,6 +11,7 @@ return function(T, Loader)
 	local Layout = loader:require("src/shared/Layout")
 	local Rarity = loader:require("src/shared/Rarity")
 	local QuestList = loader:require("src/shared/QuestList")
+	local QuestLog = loader:require("src/shared/QuestLog")
 	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
 	local Quests = loader:require("src/server/Quests")
@@ -114,11 +115,8 @@ return function(T, Loader)
 					local gift = Balance.quests.boulettes[quest.id]
 					T.expect(Balance.quests.coins[quest.id] or gift, `{quest.id} : sans récompense`)
 					T.expect(not gift or gift == "any" or Rarity.BY_ID[gift], `{quest.id} : rareté inconnue`)
-					-- Une image au trait et en couleur, ou une affiche par grand dessin à finir
-					T.expect((quest.icon == nil) == (quest.posters == true), `{quest.id} : une image, ou des affiches`)
-					local icons = if type(quest.icon) == "string"
-						then { quest.icon .. "_trait", quest.icon .. "_rempli" }
-						else quest.icon or {}
+					-- Une image à montrer dans l'onglet, à faire comme faite
+					local icons = { QuestLog.icon(quest, false), QuestLog.icon(quest, true) }
 					for _, name in icons do
 						T.expect(ArtIds[name] ~= nil and Art.id(name) ~= "", `{quest.id} : image {name}`)
 					end

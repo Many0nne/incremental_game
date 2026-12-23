@@ -86,7 +86,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   crayon et étiquettes, placés selon la caméra du joueur), calculs purs. Après un changement d'image à peindre : `lune run
   tools/art/masks.luau`, puis `lune run tools/art/coverage.luau` pour relire le tableau de couverture.
 - **Interface** : `HudLayout` range l'encre et les pièces dans la place libre du bandeau de Roblox (calcul pur, testé aux tailles relevées sur
-  appareil), `InkGauge` dessine la jauge peinte ; l'onglet des quêtes est `QuestPanel`, ce qu'il écrit et sa place sont dans `QuestLog` (purs, testés à 1, 3 et 8 quêtes) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter.
+  appareil), `InkGauge` dessine la jauge peinte ; l'onglet des quêtes est `QuestPanel`, ce qu'il écrit, l'image de ce que demande chaque quête (`icon`) et sa place sont dans `QuestLog` (purs, testés à 1, 3 et 8 quêtes) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter.
   Un essai se relit avec `tools/studio/journal.luau` : consignes et flèches affichées, leur durée, chaque signe vu dans le monde et de quelle distance, et part de l'écran couverte ; les sons, avec
   `tools/studio/audio.luau`.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
