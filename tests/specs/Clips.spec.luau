@@ -47,6 +47,12 @@ return function(T, Loader)
 		return sim, player
 	end
 
+	-- Cette méthode permet de répondre à un personnage, le temps de lire passé : jamais deux réponses dans le même instant (Sim:talk).
+	local function say(sim, action: any, id: any): boolean
+		sim.players[1].nextTalkAt = 0
+		return sim:talk(1, action, id)
+	end
+
 	-- Cette méthode permet de laisser vivre les seuls trombones, par pas d'une seconde : des heures de jeu en un instant.
 	local function live(sim, player, seconds: number)
 		for _ = 1, seconds do
@@ -257,7 +263,7 @@ return function(T, Loader)
 			local sim, player = meet(4, true)
 			player.clips.spots.volcano = nil
 			player.clips.offer = Orders.make("riddle", 1, "volcano", 0)
-			T.expect(sim:talk(1, "accept", "order"))
+			T.expect(say(sim, "accept", "order"))
 			live(sim, player, 6 * 3600)
 			T.expect(player.clips.spots.volcano <= 0)
 			T.expect(not player.clips.orders.active.order.isReady)
@@ -421,12 +427,14 @@ return function(T, Loader)
 				local blot = player.scribbles[1]
 				T.expectEqual(blot.id, "blot")
 				T.expect(Rules.request(sim, 1, "stick", "blot"))
-				-- Cette méthode permet de faire finir par Blot un dessin de la page, touché ou non par le joueur.
-				local function finish(isTouched: boolean)
+				-- Cette méthode permet de faire finir par Blot un dessin de la page, touché ou non par le joueur ; `isNear` : il peignait, mais ailleurs.
+				local function finish(isTouched: boolean, isNear: boolean?)
 					for index, item in player.page.items do
 						if item.state == "alive" and not item.zone then
 							if isTouched then
 								sim:paint(player, index, 1, "brush")
+							elseif isNear then
+								item.handAt, player.lastPaintAt = sim.now, sim.now
 							end
 							sim:paint(player, index, 1e6, "scribble", blot)
 							return
@@ -439,9 +447,11 @@ return function(T, Loader)
 				end
 				finish(false)
 				T.expectEqual(player.clips.trace.count, 0, "sans la main du joueur, rien ne se trace")
+				finish(false, true)
+				T.expectEqual(player.clips.trace.count, 0, "il peignait, mais pas ce dessin")
 				finish(true)
 				T.expectEqual(player.clips.trace.count, 1)
-				sim:emit({ type = "pop", playerId = 1, kind = "eye", move = "zippy" })
+				sim:emit({ type = "pop", playerId = 1, kind = "eye", move = "zippy", isStarted = true })
 				T.expectEqual(player.clips.trace.count, 1, "un autre gribouillis ne compte pas")
 				T.expectEqual(published(player).trace.count, 1)
 				player.quests.active.smudgeCopy = { quest = Story.find("smudgeCopy"), count = 0, isReady = false }
@@ -479,18 +489,18 @@ return function(T, Loader)
 			T.expect(player.clips.offer)
 			for _ = 1, 40 do
 				player.x, player.z = 0, 90
-				T.expect(not sim:talk(1, "accept", "order"), "pas de loin")
+				T.expect(not say(sim, "accept", "order"), "pas de loin")
 				player.x, player.z = SMUDGE.x, SMUDGE.z
-				T.expect(not sim:talk(1, "finish", "order"), "rien à rendre")
-				T.expect(sim:talk(1, "accept", "order"))
-				T.expect(not sim:talk(1, "accept", "order"), "une à la fois")
+				T.expect(not say(sim, "finish", "order"), "rien à rendre")
+				T.expect(say(sim, "accept", "order"))
+				T.expect(not say(sim, "accept", "order"), "une à la fois")
 				local order = player.clips.orders.active.order
 				T.expect(not order.isReady)
-				T.expect(not sim:talk(1, "finish", "order"))
+				T.expect(not say(sim, "finish", "order"))
 				order.count, order.isReady = order.quest.goal.count, true
-				T.expect(not sim:talk(1, "drop", "order"), "finie, on ne la jette pas")
+				T.expect(not say(sim, "drop", "order"), "finie, on ne la jette pas")
 				local before = player.clips.count
-				T.expect(sim:talk(1, "finish", "order"))
+				T.expect(say(sim, "finish", "order"))
 				T.expectEqual(player.clips.count, before + Orders.pay)
 				T.expect(player.clips.offer)
 			end
@@ -538,7 +548,7 @@ return function(T, Loader)
 		T.it("avance avec ce que fait le joueur, et repart de zéro avec la page quand il le faut", function()
 			local sim, player = meet(2, true)
 			player.clips.offer = Orders.make("crabs", 2, nil, 0)
-			T.expect(sim:talk(1, "accept", "order"))
+			T.expect(say(sim, "accept", "order"))
 			sim:emit({ type = "pop", playerId = 1, monster = "eraser", x = 0, z = 0 })
 			sim:emit({ type = "pop", playerId = 1, monster = "crab", x = 0, z = 0 })
 			local _, values = published(player)
@@ -546,9 +556,9 @@ return function(T, Loader)
 			sim:emit({ type = "pop", playerId = 1, monster = "crab", x = 0, z = 0 })
 			_, values = published(player)
 			T.expectEqual(values.Order, "ready:crabs:2:2:0:")
-			T.expect(sim:talk(1, "finish", "order"))
+			T.expect(say(sim, "finish", "order"))
 			player.clips.offer = Orders.make("doubles", 15, nil, 0)
-			sim:talk(1, "accept", "order")
+			say(sim, "accept", "order")
 			for _ = 1, 5 do
 				sim:emit({ type = "pop", playerId = 1, kind = "eye", double = true })
 			end
@@ -569,7 +579,7 @@ return function(T, Loader)
 				end
 				local before = player.clips.count
 				player.clips.offer = Orders.make("riddle", 1, free, 0)
-				sim:talk(1, "accept", "order")
+				say(sim, "accept", "order")
 				T.expectEqual(waiting(player), Clips.most + 1)
 				for id, left in table.clone(player.clips.spots) do
 					if left <= 0 and id ~= free then
@@ -580,7 +590,7 @@ return function(T, Loader)
 				T.expect(not player.clips.orders.active.order.isReady, "un autre trombone n'est pas la réponse")
 				visit(sim, player, free)
 				T.expect(player.clips.orders.active.order.isReady)
-				T.expect(sim:talk(1, "finish", "order"))
+				T.expect(say(sim, "finish", "order"))
 				T.expectEqual(player.clips.count, before + 2 + Orders.pay)
 			end
 		)
@@ -591,11 +601,102 @@ return function(T, Loader)
 			player.clips.spots.volcano = nil
 			local before = waiting(player)
 			for _ = 1, 20 do
-				T.expect(sim:talk(1, "accept", "order"))
-				T.expect(sim:talk(1, "drop", "order"))
+				T.expect(say(sim, "accept", "order"))
+				T.expect(say(sim, "drop", "order"))
 				T.expectEqual(waiting(player), before)
 				T.expectEqual(player.clips.count, 0)
+				-- La suivante, sans attendre qu'il ait fini de bouder
+				player.clips.sulk = 0
+				Rules.step(sim, player, 0)
 			end
+		end)
+
+		T.it(
+			"un premier renoncement est immédiat ; un autre avant d'en avoir rendu une fait bouder Smudge 60 s",
+			function()
+				local sim, player = meet(4, true)
+				player.quests.done.smudgeCopy, player.quests.done.smudgeCoat = true, true
+				player.quests.isChanged = true
+				-- Cette méthode permet de lire ce que dit Smudge, comme le client.
+				local function hear()
+					local book = QuestBook.read(Quests.describe(player.quests))
+					local accepted = {}
+					Orders.join(Rules.describe(player).Order, book, accepted)
+					return Dialogue.open("smudge", book, 1), book, accepted
+				end
+				-- Cette méthode permet de prendre la commande proposée et d'y renoncer.
+				local function refuse()
+					T.expect(say(sim, "accept", "order"))
+					T.expect(say(sim, "drop", "order"))
+				end
+				refuse()
+				T.expectEqual(hear().subject, "offer", "une erreur ne coûte rien")
+				refuse()
+				local talk, book, accepted = hear()
+				T.expectEqual(talk.subject, "wait")
+				T.expect(#talk.lines == 1 and #talk.lines[1] <= 112 and not string.find(talk.lines[1], "[{}]"))
+				T.expectEqual(#accepted, 0, "rien dans l'onglet")
+				T.expectEqual(Dialogue.sign("smudge", book), nil)
+				T.expect(not Dialogue.extras(talk, book).drop and Dialogue.extras(talk, book).shop, "il vend toujours")
+				T.expect(not say(sim, "accept", "order"))
+				live(sim, player, Orders.sulk - 1)
+				T.expectEqual(player.clips.offer, nil)
+				live(sim, player, 1)
+				T.expectEqual(hear().subject, "offer")
+				refuse()
+				T.expectEqual(hear().subject, "wait", "toujours pas une de rendue")
+				live(sim, player, Orders.sulk)
+				T.expect(say(sim, "accept", "order"))
+				player.clips.orders.active.order.isReady = true
+				T.expect(say(sim, "finish", "order"))
+				refuse()
+				T.expectEqual(hear().subject, "offer", "une rendue : il oublie")
+			end
+		)
+
+		T.it("refuser ne fait jamais venir une devinette, tant qu'on n'a rien rendu", function()
+			local sim, player = meet(4, true)
+			local riddles = 0
+			-- Cette méthode permet de tirer cent commandes de suite, et de compter les devinettes.
+			local function draw(hasDropped: boolean): number
+				riddles = 0
+				for _ = 1, 100 do
+					player.clips.offer, player.clips.hasDropped = nil, hasDropped
+					Rules.step(sim, player, 0)
+					riddles += if player.clips.offer.spot then 1 else 0
+				end
+				return riddles
+			end
+			T.expectEqual(draw(true), 0)
+			T.expect(draw(false) > 15, `{riddles} sur 100`)
+		end)
+
+		T.it("des réponses en rafale : une seule passe, puis la suivante après le délai", function()
+			local sim, player = meet(4, true)
+			T.expect(sim:talk(1, "accept", "order"))
+			for _ = 1, 50 do
+				T.expect(not sim:talk(1, "drop", "order"))
+			end
+			sim.now += 0.2
+			T.expect(sim:talk(1, "drop", "order"))
+			T.expect(player.clips.offer)
+		end)
+
+		T.it("renoncer à une devinette ne touche pas au trombone qui attendait déjà là", function()
+			local sim, player = meet(4, true)
+			player.clips.offer = Orders.make("riddle", 1, "volcano", 0)
+			player.clips.spots = {}
+			-- Rien ne se cache là où il fait deviner, tant qu'il le propose
+			player.zones = { hill = true }
+			for _ = 1, 40 do
+				player.clips.wait = 0
+				Rules.step(sim, player, 0)
+			end
+			T.expect(waiting(player) >= 5 and player.clips.spots.volcano == nil)
+			player.clips.spots.volcano = -30
+			T.expect(say(sim, "accept", "order"))
+			T.expect(say(sim, "drop", "order"))
+			T.expectEqual(player.clips.spots.volcano, -30, "il n'était pas à la commande")
 		end)
 
 		T.it("ses mots sont courts, ses images existent, et la devinette tient dans l'onglet", function()
@@ -651,13 +752,13 @@ return function(T, Loader)
 				book = bookOf(player)
 				T.expectEqual(Story.current("smudge", book).id, "smudgeCopy", "la quête passe devant")
 				player.x, player.z = SMUDGE.x, SMUDGE.z
-				T.expect(sim:talk(1, "accept", "smudgeCopy"))
+				T.expect(say(sim, "accept", "smudgeCopy"))
 				book = bookOf(player)
 				local quest, state = Story.current("smudge", book)
 				T.expect(quest.isOrder and state == "offer", "elle se fait en passant : la commande prend la suite")
 				T.expectEqual(Dialogue.sign("smudge", book), nil)
 				T.expectEqual(Story.current("sket", book).id, "sketRamp", "les autres n'en savent rien")
-				sim:talk(1, "accept", "order")
+				say(sim, "accept", "order")
 				local accepted
 				book, accepted = bookOf(player)
 				T.expectEqual(#accepted, 2)
@@ -685,7 +786,7 @@ return function(T, Loader)
 						local order, id = Dialogue.step(talk, 0.1, bookOf(player))
 						if order then
 							T.expectEqual(id, "order")
-							T.expect(sim:talk(1, order, id), order)
+							T.expect(say(sim, order, id), order)
 							return order
 						elseif talk.isOver then
 							return nil
@@ -717,11 +818,11 @@ return function(T, Loader)
 		T.it("trombones et calque arrivent avec les pièces ou la boulette, et l'écran le sait", function()
 			local sim, player = setup(2, true)
 			player.x, player.z = SMUDGE.x, SMUDGE.z
-			T.expect(sim:talk(1, "accept", "smudgeClips"))
+			T.expect(say(sim, "accept", "smudgeClips"))
 			player.clipsFound = 3
 			sim:step(STEP)
 			sim:drainEvents()
-			T.expect(sim:talk(1, "finish", "smudgeClips"))
+			T.expect(say(sim, "finish", "smudgeClips"))
 			T.expectEqual(player.clips.sheets, 1)
 			T.expectEqual(told(sim, "quest")[1].sheets, 1)
 			for _, id in { "sketRamp", "sketSkates", "sketPages", "sketBoombox" } do
@@ -730,7 +831,7 @@ return function(T, Loader)
 			player.quests.active.sketTrains = { quest = Story.find("sketTrains"), count = 12, isReady = true }
 			local spot = Story.place("sket", QuestBook.read("sketSkates=done"))
 			player.x, player.z = spot.x, spot.z
-			T.expect(sim:talk(1, "finish", "sketTrains"))
+			T.expect(say(sim, "finish", "sketTrains"))
 			T.expectEqual(player.wallet.Coins, 10000 * Balance.testCoinMultiplier)
 			T.expectEqual(player.clips.count, 3)
 			T.expectEqual(told(sim, "quest")[1].clips, 3)
@@ -775,7 +876,7 @@ return function(T, Loader)
 			player.clips.wait = 77.5
 			player.clips.offer = Orders.make("riddle", 1, "volcano", 4)
 			player.clips.turn = 4
-			sim:talk(1, "accept", "order")
+			say(sim, "accept", "order")
 			local after = rejoin(player)
 			T.expectEqual(after.clips.count, 14)
 			T.expectEqual(after.clipsFound, 31)
@@ -790,6 +891,50 @@ return function(T, Loader)
 			T.expectEqual(after.clips.orders.active.order.quest.spot, "volcano")
 			T.expect(not after.clips.orders.active.order.isReady)
 		end)
+
+		T.it("quitter ne déride pas Smudge", function()
+			local sim, player = meet(2, true)
+			for _ = 1, 2 do
+				T.expect(say(sim, "accept", "order"))
+				T.expect(say(sim, "drop", "order"))
+			end
+			live(sim, player, 10)
+			local after, saved, game = rejoin(player)
+			T.expectEqual(after.clips.sulk, Orders.sulk - 10)
+			T.expect(after.clips.hasDropped)
+			after.quests.done.smudgeClips = true
+			live(game, after, 40)
+			T.expectEqual(after.clips.offer, nil)
+			saved.orderSulk, saved.orderDropped = "toujours", 3
+			local fresh = Sim.new(dice(3))
+			local other = fresh:addPlayer(1)
+			SaveFormat.restore(fresh, other, SaveFormat.read(saved))
+			T.expectEqual(other.clips.sulk, 0)
+			T.expect(not other.clips.hasDropped)
+		end)
+
+		T.it(
+			"clés et valeurs du mauvais type : la sauvegarde réécrite n'a que des noms et des nombres bornés",
+			function()
+				local bad =
+					{ "un", [2.5] = 4, couch = {}, moon = 1e300, sun = 0 / 0, tower = 12, rocket = true, sheet = 5 }
+				local progress, data =
+					SaveFormat.read({ version = 3, clipSpots = table.clone(bad), items = table.clone(bad) })
+				local sim = Sim.new(dice(3))
+				local player = sim:addPlayer(1)
+				SaveFormat.restore(sim, player, progress)
+				local saved = SaveFormat.write(data, player)
+				for _, field in { "clipSpots", "items" } do
+					for name, amount in saved[field] do
+						T.expect(type(name) == "string" and type(amount) == "number", `{field} : {name} = {amount}`)
+						T.expect(amount == amount and math.abs(amount) <= 2 ^ 53, `{field} : {name} = {amount}`)
+					end
+				end
+				T.expectEqual(saved.clipSpots.tower, 12)
+				T.expectEqual(saved.items.sheet, 5)
+				T.expectEqual(saved.items.moon, 2 ^ 53, "inconnu ici, gardé pour la version qui le connaît")
+			end
+		)
 
 		T.it("une commande rendable le reste ; celle d'une seule page repart de zéro", function()
 			local _, player = meet(2, true)

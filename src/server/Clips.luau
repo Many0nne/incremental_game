@@ -59,6 +59,9 @@ function Clips.join(player)
 		orders = Quests.new({}),
 		offer = nil,
 		turn = 0,
+		-- Vrai s'il en a déjà refusé une depuis la dernière rendue ; et secondes avant que Smudge en propose une autre (Orders.sulk)
+		hasDropped = false,
+		sulk = 0,
 		last = nil,
 		-- Vrai quand `describe` doit refaire son résumé
 		isChanged = true,
@@ -74,13 +77,14 @@ local function activeOrder(clips): any
 	return clips.orders.active[Orders.ID]
 end
 
--- Cette méthode permet de lister les places vides des zones ouvertes ; `away` : à plus de tant de studs du joueur ; `zone` : dans cette zone seulement.
+-- Cette méthode permet de lister les places vides des zones ouvertes, sauf celle que Smudge fait deviner ; `away` : à plus de tant de studs du joueur ; `zone` : dans cette zone seulement.
 local function vacant(player, away: number, zone: string?): { string }
-	local list = {}
+	local list, offer = {}, player.clips.offer
 	for _, spot in Data.SPOTS do
 		local isFar = (spot.x - player.x) ^ 2 + (spot.z - player.z) ^ 2 >= away * away
 		local isRight = player.zones[spot.zone] == true and (zone == nil or spot.zone == zone)
-		if isFar and isRight and player.clips.spots[spot.id] == nil then
+		local isPromised = offer ~= nil and offer.spot == spot.id
+		if isFar and isRight and not isPromised and player.clips.spots[spot.id] == nil then
 			table.insert(list, spot.id)
 		end
 	end
@@ -205,7 +209,8 @@ local function prepareOrder(sim, player)
 			zones = player.zones,
 			slots = player.wallet.Slots,
 			inks = inks,
-			spots = vacant(player, Data.away),
+			-- Jamais de devinette à la place d'une commande refusée : sinon, on refuserait tout le reste pour n'avoir qu'elles
+			spots = if clips.hasDropped then {} else vacant(player, Data.away),
 			turn = clips.turn,
 		},
 		clips.last,
@@ -233,7 +238,8 @@ function Clips.step(sim, player, dt: number)
 	end
 	Pocket.step(player, dt)
 	finishTrace(sim, player)
-	if not clips.offer and not activeOrder(clips) and player.quests.done[OPENS] then
+	clips.sulk = math.max(clips.sulk - dt, 0)
+	if not clips.offer and not activeOrder(clips) and clips.sulk <= 0 and player.quests.done[OPENS] then
 		prepareOrder(sim, player)
 	end
 end
@@ -260,8 +266,8 @@ function Clips.notify(sim, player, event)
 				seconds = seconds,
 			})
 		end
-	elseif event.type == "pop" and clips.trace and event.move == clips.trace.id then
-		-- `move` : il a fini lui-même un dessin que son joueur avait touché (Moves.isEarned)
+	elseif event.type == "pop" and event.isStarted and clips.trace and event.move == clips.trace.id then
+		-- `move` : il l'a fini lui-même, le joueur à l'œuvre (Moves.isEarned) ; `isStarted` : c'est ce dessin-là que le joueur a commencé
 		clips.trace.count += 1
 		clips.isChanged = true
 	elseif event.type == "quest" then
@@ -279,7 +285,7 @@ local function isAtSmudge(player, margin: number): boolean
 end
 
 -- Cette méthode permet de répondre au joueur qui parle à Smudge de sa commande : "accept" la commence, "finish" la rend et la paie, "drop" y renonce sans rien
--- perdre. Renvoie faux, sans rien changer, s'il est trop loin ou si ce n'est pas le moment.
+-- perdre, mais à la deuxième d'affilée il boude (Orders.sulk). Renvoie faux, sans rien changer, s'il est trop loin ou si ce n'est pas le moment.
 function Clips.talk(sim, player, action: any): boolean
 	local clips = player and player.clips
 	if not clips or not isAtSmudge(player, Story.LAG) then
@@ -287,26 +293,33 @@ function Clips.talk(sim, player, action: any): boolean
 	end
 	local order, quest = activeOrder(clips), clips.offer
 	if action == "accept" and quest and not order then
-		clips.orders.active[Orders.ID] = { quest = quest, count = 0, isReady = false }
+		-- `isLaid` : son trombone est posé pour l'occasion, au-delà du plafond ; sinon il y en avait déjà un, qui n'est pas à elle
+		local isLaid = quest.spot ~= nil and (clips.spots[quest.spot] or 1) > 0
+		clips.orders.active[Orders.ID] = { quest = quest, count = 0, isReady = false, isLaid = isLaid }
 		clips.offer = nil
-		if quest.spot then
-			-- Posé pour l'occasion, au-delà du plafond
+		if isLaid then
 			clips.spots[quest.spot] = 0
 		end
 	elseif action == "finish" and order and order.isReady then
 		clips.orders.active[Orders.ID] = nil
 		clips.count += order.quest.clips
 		clips.turn += 1
+		clips.hasDropped = false
 		sim:emit({ type = "order", playerId = player.id, clips = order.quest.clips })
 		prepareOrder(sim, player)
 	elseif action == "drop" and order and not order.isReady then
 		clips.orders.active[Orders.ID] = nil
-		if order.quest.spot then
+		if order.isLaid then
 			-- Son trombone repart avec elle : y renoncer n'en sème pas
 			clips.spots[order.quest.spot] = nil
 		end
 		clips.turn += 1
-		prepareOrder(sim, player)
+		if clips.hasDropped then
+			clips.sulk = Orders.sulk
+		else
+			clips.hasDropped = true
+			prepareOrder(sim, player)
+		end
 	else
 		return false
 	end
@@ -400,6 +413,8 @@ function Clips.describe(player): { [string]: any }
 			text = Orders.write(if order.isReady then "ready" else "going", order.quest, order.count)
 		elseif clips.offer then
 			text = Orders.write("offer", clips.offer, 0)
+		elseif clips.sulk > 0 then
+			text = Orders.WAIT
 		end
 		clips.summary = {
 			Clips = clips.count,
@@ -426,6 +441,18 @@ local function list(value: any): { [any]: any }
 	return if type(value) == "table" then value else {}
 end
 
+-- Cette méthode permet de reprendre une table enregistrée pour la réécrire : seulement des noms, et des nombres entre `low` et `high`. Une clé ou une
+-- valeur d'un autre type ferait refuser tout l'enregistrement par le DataStore ; un nom inconnu, lui, vient d'une version plus récente et reste.
+local function counts(value: any, low: number, high: number): { [string]: number }
+	local result = {}
+	for name, amount in list(value) do
+		if type(name) == "string" and type(amount) == "number" and amount == amount then
+			result[name] = math.clamp(amount, low, high)
+		end
+	end
+	return result
+end
+
 -- Cette méthode permet de rendre ses trombones au joueur que la partie vient d'accueillir, ses zones déjà ouvertes ; `data` : sa sauvegarde.
 function Clips.restore(sim, player, data)
 	local clips = player.clips
@@ -434,6 +461,7 @@ function Clips.restore(sim, player, data)
 	clips.sheets = math.floor(number(list(data.items).sheet, 0, MAX_COUNT))
 	clips.turn = math.floor(number(data.orderTurn, 0, MAX_COUNT))
 	clips.traced = math.floor(number(data.traced, 0, MAX_COUNT))
+	clips.sulk, clips.hasDropped = number(data.orderSulk, 0, Orders.sulk), data.orderDropped == true
 	Pocket.restore(player, data.items, data.signWait)
 	if type(data.clipSpots) == "table" then
 		clips.wait = if data.clipWait == nil then Data.every else number(data.clipWait, 0, Data.every)
@@ -467,7 +495,12 @@ function Clips.restore(sim, player, data)
 		if quest.goal.samePage and not isReady then
 			count = 0
 		end
-		clips.orders.active[Orders.ID] = { quest = quest, count = count, isReady = isReady }
+		clips.orders.active[Orders.ID] = {
+			quest = quest,
+			count = count,
+			isReady = isReady,
+			isLaid = quest.spot ~= nil,
+		}
 	end
 	clips.isChanged = true
 end
@@ -476,12 +509,12 @@ end
 function Clips.write(result, player)
 	local clips = player.clips
 	result.clips, result.clipsFound, result.clipWait = clips.count, player.clipsFound, math.ceil(clips.wait)
-	result.clipSpots = list(result.clipSpots)
+	result.clipSpots = counts(result.clipSpots, -MAX_COUNT, Data.empty)
 	for _, spot in Data.SPOTS do
 		local left = clips.spots[spot.id]
 		result.clipSpots[spot.id] = left and math.ceil(left)
 	end
-	result.items = list(result.items)
+	result.items = counts(result.items, 0, MAX_COUNT)
 	result.items.sheet = clips.sheets
 	for _, item in PocketData.LIST do
 		result.items[item.id] = player.pocket.items[item.id]
@@ -499,6 +532,8 @@ function Clips.write(result, player)
 			}
 		or nil
 	result.orderTurn = clips.turn
+	-- Quitter ne le déride pas
+	result.orderSulk, result.orderDropped = math.ceil(clips.sulk), clips.hasDropped
 end
 
 return table.freeze(Clips)

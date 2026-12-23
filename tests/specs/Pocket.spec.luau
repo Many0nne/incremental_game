@@ -164,6 +164,13 @@ return function(T, Loader)
 			event, worth = finish(sim, player, krok, pick(player), false)
 			T.expectEqual(event.ink, worth, "sans la main du joueur : rien de plus")
 			T.expectEqual(event.times, nil)
+			-- Il peignait, mais pas ce dessin, qu'un coup a mouillé : x2, pas x4
+			local near = pick(player)
+			local wet = player.page.items[near]
+			wet.handAt, wet.freshUntil, player.lastPaintAt = sim.now, sim.now + 5, sim.now
+			event, worth = finish(sim, player, krok, near, false)
+			T.expect(event.double)
+			T.expectEqual(event.ink, worth * 2)
 			local far = pick(player, true)
 			local item = player.page.items[far]
 			T.expect((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2 > Data.sign.radius ^ 2)

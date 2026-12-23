@@ -286,9 +286,11 @@ return function(T, Loader)
 			player.x, player.z = SKET.x, SKET.z
 			for _, order in { { "finish", "sketPages" }, { "finish", nil }, { "win", "sketRamp" }, { {}, "sketRamp" } } do
 				T.expect(not sim:talk(1, order[1], order[2]))
+				run(sim, 0.2)
 			end
 			T.expect(not sim:talk(2, "finish", "sketRamp"), "joueur absent")
 			T.expect(sim:talk(1, "finish", "sketRamp"))
+			run(sim, 0.2)
 			T.expect(not sim:talk(1, "finish", "sketRamp"))
 			T.expectEqual(#player.stats.quests, 1)
 		end)

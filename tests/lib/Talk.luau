@@ -33,6 +33,8 @@ function Talk.say(sim, player, Story, action: string, npc: string?): boolean
 	local x, z = player.x, player.z
 	local spot = Story.place(quest.npc, book)
 	player.x, player.z = spot.x, spot.z
+	-- Le temps de lire sa réponse : jamais deux dans le même instant (Sim:talk)
+	player.nextTalkAt = 0
 	local ok = sim:talk(player.id, action, quest.id)
 	player.x, player.z = x, z
 	return ok

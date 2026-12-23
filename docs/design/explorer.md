@@ -142,11 +142,14 @@ carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur
 ## Les commandes de Smudge, sans fin
 
 Une à la fois, tirée au sort parmi ce que le joueur peut faire (zone ouverte, couleur présente dans l'équipe), jamais deux fois de suite la même page. **2 trombones** chacune, sans pièces. On peut y renoncer
-gratuitement en lui parlant (« Another one »). Elle se suit dans l'onglet J comme une quête. Deux tailles : jusqu'à 6 cases, puis 7 et plus. Les commandes commencent une fois `smudgeClips` rendue,
+en lui parlant (« Another one ») : la première fois, la suivante arrive tout de suite ; à la deuxième avant d'en avoir rendu une, il boude **60 s** (`Orders.sulk`, gardé dans la sauvegarde). Et tant qu'on n'a rien rendu depuis un refus, aucune devinette. Elle se suit dans l'onglet J comme une quête. Deux tailles : jusqu'à 6 cases, puis 7 et plus. Les commandes commencent une fois `smudgeClips` rendue,
 et n'appellent jamais : pas de « ! » au-dessus de lui, seulement le « ? » de celle qui est à rendre.
 
 **La devinette, une commande sur trois.** Il décrit une cachette vide par ce qui l'entoure, sans zone ni flèche : « Behind the biggest nest you ever saw. » Un trombone y est posé pour l'occasion, au-delà du
 plafond de 10 ; on le garde, en plus des 2 de la commande. Y renoncer le fait repartir. Une phrase par place (`Clips.SPOTS`), dans les zones ouvertes seulement. Elle apprend les cachettes et fait marcher.
+
+**Pourquoi ces deux règles.** Simulé en ville, un joueur qui refuse tout sauf les devinettes : 277 trombones par heure sans délai, 93 avec les 60 s seules, et avec les deux règles autant que celui qui accepte tout (38 contre 37 par heure, en
+supposant 5 min par commande).
 
 | Tâche à l'écran | But, petite puis grande | Temps sur place, d'après les mesures |
 |---|---|---|
@@ -217,6 +220,7 @@ Des champs en plus, absents par défaut : ni nouvelle version, ni migration ([sa
 | `items`, `signWait` | `{ sheet, sign, stencil, mustache }`, les trois derniers bornés à 3 ; secondes avant le panneau suivant |
 | `trace`, `traced` | `{ id, count, target }` : le gribouillis calqué, son compte et son but ; combien de feuilles ont été collées depuis toujours |
 | `order`, `orderTurn` | `{ kind, target, spot, count }` : la commande en cours, `spot` pour une devinette ; combien il en a donné |
+| `orderSulk`, `orderDropped` | secondes avant qu'il en propose une autre ; vrai si une a été refusée depuis la dernière rendue |
 
 Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quitte dans les 30 s.
 
@@ -237,7 +241,7 @@ Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quit
 ## Banc des combinaisons
 
 Entrées `panneau`, `pochoir`, `moustache` et `poche` (les trois) de `Combo.EXTRAS`, objets jamais épuisés, monstres présents avec la moustache. Équipes et gribouillis seuls sur les six pages à 3 h, paires sur trois : un seul dépassement, blot + volt sur la
-colline avec les trois objets (élan 3,33 pour 3). Sur dix hasards il ne revient pas (0,93 en moyenne, 0,63 avec le décor seul), et aucun objet seul ne dépasse : rien n'est changé.
+colline avec les trois objets (élan 3,33 pour 3). Sur dix hasards il ne revient pas (0,93 en moyenne, 0,63 avec le décor seul), et aucun objet seul ne dépasse : écart isolé accepté, ni les objets ni la limite ne changent.
 
 ## Les images : 7
 

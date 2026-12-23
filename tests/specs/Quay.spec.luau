@@ -55,6 +55,7 @@ return function(T, Loader)
 			T.expectEqual(Talk.of(player, "pigeon").id, "pigeonThree")
 			T.expect(sim:talk(1, "accept", "pigeonThree") == false, "trop loin")
 			player.x, player.z = PIGEON.x, PIGEON.z
+			run(sim, 0.2)
 			T.expect(sim:talk(1, "accept", "pigeonThree"))
 			run(sim, 0.1)
 			T.expectEqual(Talk.of(player, "pigeon").count, 1, "Blot compte déjà")

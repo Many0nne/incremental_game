@@ -53,10 +53,10 @@ function Dialogue.extras(talk, book): { [string]: boolean }
 end
 
 -- Ce dont on parle selon où en est sa quête
-local SUBJECTS = { offer = "offer", going = "remind", ready = "thanks" }
+local SUBJECTS = { offer = "offer", going = "remind", ready = "thanks", wait = "wait" }
 
--- Cette méthode permet de savoir de quoi un personnage va parler : "offer", "thanks", "remind" (la quête est en cours) ou "chat" (rien à
--- demander). Renvoie aussi la quête en question.
+-- Cette méthode permet de savoir de quoi un personnage va parler : "offer", "thanks", "remind" (la quête est en cours), "wait" (Smudge boude, voir
+-- Orders) ou "chat" (rien à demander). Renvoie aussi la quête en question.
 function Dialogue.subject(npc: string, book): (string, any)
 	local quest, state = Story.current(npc, book)
 	return if quest then SUBJECTS[state :: string] else "chat", quest

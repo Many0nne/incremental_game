@@ -363,6 +363,8 @@ return function(T, Loader)
 			player.x, player.z = Layout.CHARACTERS.mamie.x, Layout.CHARACTERS.mamie.z
 			T.expect(not sim:talk(1, "accept", "mamieBus"), "Mamie est derrière la porte")
 			player.zones.docks = true
+			-- Le temps de lire entre deux réponses (Sim:talk)
+			player.nextTalkAt = 0
 			T.expect(sim:talk(1, "accept", "mamieBus"))
 		end)
 	end)

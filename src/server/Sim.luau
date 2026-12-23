@@ -156,6 +156,7 @@ function Sim:addPlayer(id: number)
 		safeUntil = 0,
 		nextStrokeAt = 0,
 		nextAskAt = 0,
+		nextTalkAt = 0,
 		toldFastAt = -1,
 		lastStrokeAt = -math.huge,
 		-- Dernière fois que son pinceau a vraiment peint : allumé dans le vide, il ne compte pas
@@ -559,6 +560,8 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 		full = gained < due,
 		-- Qui fait son coup sur ce dessin (voir Moves), et l'effet qu'il déclenche
 		move = if hasMove then scribble.id else nil,
+		-- Son joueur a peint ce dessin-là, pas seulement un autre à côté
+		isStarted = item.by.brush > 0,
 		effect = effect,
 	})
 	if item.zone then
@@ -948,9 +951,14 @@ function Sim:stepQuest(player)
 end
 
 -- Cette méthode permet de répondre à un joueur qui parle au personnage de la quête `questId` : "accept" la commence, "finish" la rend et la
--- paie. Les quêtes des autres personnages continuent. Renvoie faux s'il est trop loin, ou si ce n'est pas le moment : rien ne change.
+-- paie. Les quêtes des autres personnages continuent. Renvoie faux s'il est trop loin, si ce n'est pas le moment, ou à une cadence impossible : rien
+-- ne change.
 function Sim:talk(id: number, action: any, questId: any): boolean
 	local player = self.players[id]
+	if not player or self.now < player.nextTalkAt then
+		return false
+	end
+	player.nextTalkAt = self.now + ASK_SECONDS
 	if questId == "order" then
 		return Clips.talk(self, player, action)
 	end

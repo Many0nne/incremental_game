@@ -12,6 +12,8 @@ local Orders = {
 	NPC = "smudge",
 	-- Trombones reçus pour chacune
 	pay = 2,
+	-- Une première commande refusée, la suivante arrive tout de suite. Une autre avant d'en avoir rendu une : après tant de secondes
+	sulk = 60,
 	-- Part des commandes où il fait deviner une cachette
 	riddles = 1 / 3,
 	-- Cases à partir desquelles il demande la grande taille
@@ -282,8 +284,21 @@ function Orders.write(state: string, quest, count: number): string
 	return `{state}:{quest.kind}:{quest.target}:{count}:{quest.turn}:{quest.spot or ""}`
 end
 
+-- Il boude : ni commande ni case, une seule phrase
+local SULKING = {
+	id = Orders.ID,
+	npc = Orders.NPC,
+	isOrder = true,
+	goal = {},
+	wait = "Two jobs thrown away! I need a minute. Stains sulk too, you know.",
+}
+Orders.WAIT = "wait"
+
 -- Cette méthode permet de relire cet attribut chez le client : { state, count, quest }, ou nil.
 function Orders.read(text: string?): any
+	if text == Orders.WAIT then
+		return { state = Orders.WAIT, count = 0, quest = SULKING }
+	end
 	local state, id, target, count, turn, spot = string.match(text or "", "^(%l+):(%w+):(%d+):(%d+):(%d+):(%w*)$")
 	if not state or not Orders.exists(id, spot) then
 		return nil
@@ -300,7 +315,7 @@ function Orders.join(text: string?, book, accepted: { any })
 		return
 	end
 	book[Orders.ID] = order
-	if order.state ~= "offer" then
+	if order.state == "going" or order.state == "ready" then
 		local isReady = order.state == "ready"
 		local entry = { quest = order.quest, count = order.count, target = order.quest.goal.count, isReady = isReady }
 		table.insert(accepted, if isReady then 1 else #accepted + 1, entry)
