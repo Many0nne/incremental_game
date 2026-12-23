@@ -12,7 +12,7 @@ local Pocket = {
 	-- Panneau « peinture fraîche » : à moins de `radius` studs de lui, ce qui aurait payé double paie `times`, pendant `seconds` ; puis `wait` secondes,
 	-- comptées depuis qu'on l'a posé, avant de pouvoir en poser un autre
 	sign = { seconds = 30, radius = 25, times = 4, wait = 180 },
-	-- Pochoir : les `count` prochains dessins de cette taille que le crayon retrace
+	-- Pochoir : les `count` prochains dessins sans effet de cette taille que le crayon retrace
 	stencil = { count = 8 },
 	-- Moustache : portée, à partir du bord du monstre ; niveaux de vie en plus ; coup plus fort d'autant ; jetons en plus (1 : le double) ; chance qu'une boulette tombe
 	mustache = { reach = 20, levels = 2, hit = 1.3, loot = 1, boulette = 0.15 },
@@ -23,7 +23,7 @@ Pocket.LIST = {
 		id = "sign",
 		name = "Wet Paint Sign",
 		words = "30 seconds: x2 drawings around it pay x4!",
-		price = 2,
+		price = 1,
 		image = ClipArt.sign,
 	},
 	{
@@ -37,7 +37,7 @@ Pocket.LIST = {
 		id = "mustache",
 		name = "Fake Mustache",
 		words = "Stick it on a monster: it gets ANGRY and drops double!",
-		price = 3,
+		price = 2,
 		image = ClipArt.mustache,
 	},
 }

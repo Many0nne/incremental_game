@@ -107,11 +107,11 @@ return function(T, Loader)
 			local player = sim:addPlayer(1)
 			local smudge = Layout.CHARACTERS.smudge
 			T.expectEqual(Pocket.describe(player), "sign=0,stencil=0,mustache=0")
-			player.x, player.z, player.clips.count = smudge.x, smudge.z, 10
+			player.x, player.z, player.clips.count = smudge.x, smudge.z, 6
 			for _ = 1, Data.most do
 				T.expect(Clips.request(sim, 1, "buy", "sign"))
 			end
-			T.expectEqual(player.clips.count, 10 - 3 * Data.BY_ID.sign.price)
+			T.expectEqual(player.clips.count, 6 - 3 * Data.BY_ID.sign.price)
 			local ok, reason = Clips.request(sim, 1, "buy", "sign")
 			T.expect(not ok and reason == "full")
 			T.expect(Clips.request(sim, 1, "buy", "mustache"))
@@ -258,25 +258,40 @@ return function(T, Loader)
 			return kinds
 		end
 
-		T.it("les 8 suivants de la même taille sont celui qu'il vient de finir, pas un de plus", function()
-			local sim, player, krok = setup()
-			local index = pick(player)
-			local kind = player.page.items[index].kind
-			local class = Drawings.KINDS[kind].class
-			finish(sim, player, krok, index, true)
-			run(sim, 3)
-			T.expect(Pocket.request(sim, 1, "stencil"))
-			local left, shown = Pocket.stencilOf(player)
-			T.expect(left == Data.stencil.count and shown == kind)
-			local other = if class == "small" then "medium" else "small"
-			redraw(sim, player, krok, other, 2)
-			T.expectEqual((Pocket.stencilOf(player)), Data.stencil.count, "l'autre taille n'en use pas")
-			for order, made in redraw(sim, player, krok, class, Data.stencil.count) do
-				T.expectEqual(made, kind, `le {order}e`)
+		T.it(
+			"les 8 suivants sans effet, de la même taille, sont celui qu'il vient de finir ; boombox et bombes reviennent comme avant",
+			function()
+				local sim, player, krok = setup()
+				local index = pick(player)
+				local kind = player.page.items[index].kind
+				local class = Drawings.KINDS[kind].class
+				finish(sim, player, krok, index, true)
+				run(sim, 3)
+				T.expect(Pocket.request(sim, 1, "stencil"))
+				local left, shown = Pocket.stencilOf(player)
+				T.expect(left == Data.stencil.count and shown == kind)
+				local other = if class == "small" then "medium" else "small"
+				redraw(sim, player, krok, other, 2)
+				T.expectEqual((Pocket.stencilOf(player)), Data.stencil.count, "l'autre taille n'en use pas")
+				local copies, effects = 0, 0
+				for _ = 1, 40 do
+					if Pocket.stencilOf(player) == 0 then
+						break
+					end
+					local made = redraw(sim, player, krok, class, 1)[1]
+					if Drawings.KINDS[made].effect then
+						effects += 1
+					else
+						T.expectEqual(made, kind)
+						copies += 1
+					end
+				end
+				T.expectEqual(copies, Data.stencil.count, "ni plus, ni moins")
+				T.expect(effects > 0, "il n'a pas mangé les dessins à effet")
+				T.expectEqual((Pocket.stencilOf(player)), 0)
+				T.expectEqual(player.page.stencil, nil)
 			end
-			T.expectEqual((Pocket.stencilOf(player)), 0)
-			T.expectEqual(player.page.stencil, nil)
-		end)
+		)
 
 		T.it("jamais une boombox ni une bombe ; il faut avoir fini un dessin ici, de sa main", function()
 			local sim, player, krok = setup()

@@ -411,7 +411,12 @@ return function(T, Loader)
 				T.expectEqual(player.clips.trace.count, 1, "un autre gribouillis ne compte pas")
 				T.expectEqual(published(player).trace.count, 1)
 				player.quests.active.smudgeCopy = { quest = Story.find("smudgeCopy"), count = 0, isReady = false }
-				player.clips.trace.count = Clips.workOf("blot") - 1
+				T.expectEqual(
+					player.clips.trace.target,
+					Clips.sheet.first.crayon,
+					"la toute première feuille va plus vite"
+				)
+				player.clips.trace.count = Clips.sheet.first.crayon - 1
 				sim:drainEvents()
 				finish(true)
 				sim:step(STEP)
@@ -421,6 +426,11 @@ return function(T, Loader)
 				T.expect(event.id == "blot" and event.copies == 2 and event.hasStar)
 				T.expect(player.quests.active.smudgeCopy.isReady)
 				T.expect(player.scribbles[1].power > 1, "la troupe en profite aussitôt")
+				-- La deuxième demande une fois et demie plus de dessins
+				player.clips.sheets = 1
+				T.expect(Rules.request(sim, 1, "stick", "blot"))
+				T.expectEqual(player.clips.trace.target, Clips.sheet.work.crayon)
+				T.expectEqual(published(player).trace.target, 60)
 			end
 		)
 	end)
@@ -726,7 +736,7 @@ return function(T, Loader)
 		T.it("tout revient : trombones, places, attente, calque collé, commande en cours", function()
 			local sim, player = meet(2, true)
 			player.clips.count, player.clipsFound, player.clips.sheets = 14, 31, 2
-			player.clips.trace = { id = "blot", count = 17 }
+			player.clips.trace, player.clips.traced = { id = "blot", count = 17, target = 40 }, 1
 			player.clips.spots = { couch = 0, hoop = 412.4 }
 			player.clips.wait = 77.5
 			player.clips.offer = Orders.make("riddle", 1, "volcano", 4)
@@ -736,7 +746,8 @@ return function(T, Loader)
 			T.expectEqual(after.clips.count, 14)
 			T.expectEqual(after.clipsFound, 31)
 			T.expectEqual(after.clips.sheets, 2)
-			T.expectEqual(`{after.clips.trace.id} {after.clips.trace.count}`, "blot 17")
+			local trace = after.clips.trace
+			T.expectEqual(`{trace.id} {trace.count} {trace.target} {after.clips.traced}`, "blot 17 40 1")
 			T.expectEqual(after.clips.spots.couch, 0)
 			T.expectEqual(after.clips.spots.hoop, 413)
 			T.expectEqual(after.clips.spots.volcano, 0)

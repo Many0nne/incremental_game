@@ -50,9 +50,10 @@ function Clips.join(player)
 		-- Ceux que des monstres ont laissés : { id, x, z, untilAt }, et combien il y en a eu
 		loose = {},
 		looseCount = 0,
-		-- Papiers calques pas encore collés, et celui qui l'est : { id, count }
+		-- Papiers calques pas encore collés, celui qui l'est : { id, count, target }, et combien l'ont été depuis toujours
 		sheets = 0,
 		trace = nil,
+		traced = 0,
 		-- La commande : proposée (`offer`), ou menée comme une quête (Quests) ; combien en ont été rendues, et où envoyait la dernière
 		orders = Quests.new({}),
 		offer = nil,
@@ -168,7 +169,7 @@ end
 local function finishTrace(sim, player)
 	local clips = player.clips
 	local trace = clips.trace
-	if not trace or trace.count < Data.workOf(trace.id) then
+	if not trace or trace.count < trace.target then
 		return
 	end
 	clips.trace, clips.isChanged = nil, true
@@ -351,7 +352,8 @@ local ACTS = {
 			return "stars"
 		end
 		clips.sheets -= 1
-		clips.trace = { id = id, count = 0 }
+		clips.trace = { id = id, count = 0, target = Data.workOf(id, clips.traced == 0) }
+		clips.traced += 1
 		return nil
 	end,
 }
@@ -402,7 +404,7 @@ function Clips.describe(player): { [string]: any }
 			ClipsFound = player.clipsFound,
 			ClipSpots = table.concat(spots, ","),
 			Sheets = clips.sheets,
-			Trace = if clips.trace then `{clips.trace.id}:{clips.trace.count}` else "",
+			Trace = if clips.trace then `{clips.trace.id}:{clips.trace.count}:{clips.trace.target}` else "",
 			Order = text,
 		}
 	end
@@ -429,6 +431,7 @@ function Clips.restore(sim, player, data)
 	player.clipsFound = math.floor(number(data.clipsFound, 0, MAX_COUNT))
 	clips.sheets = math.floor(number(list(data.items).sheet, 0, MAX_COUNT))
 	clips.turn = math.floor(number(data.orderTurn, 0, MAX_COUNT))
+	clips.traced = math.floor(number(data.traced, 0, MAX_COUNT))
 	Pocket.restore(player, data.items, data.signWait)
 	if type(data.clipSpots) == "table" then
 		clips.wait = if data.clipWait == nil then Data.every else number(data.clipWait, 0, Data.every)
@@ -448,7 +451,9 @@ function Clips.restore(sim, player, data)
 	end
 	local trace = list(data.trace)
 	if type(trace.id) == "string" and Characters.BY_ID[trace.id] and player.collection.copies[trace.id] then
-		clips.trace = { id = trace.id, count = math.floor(number(trace.count, 0, Data.workOf(trace.id))) }
+		local most = Data.workOf(trace.id)
+		local target = if trace.target == nil then most else math.floor(number(trace.target, 1, most))
+		clips.trace = { id = trace.id, count = math.floor(number(trace.count, 0, target)), target = target }
 	end
 	local order = list(data.order)
 	if Orders.exists(order.kind, order.spot) then
@@ -481,6 +486,7 @@ function Clips.write(result, player)
 	end
 	result.signWait = math.ceil(player.pocket.signWait)
 	result.trace = clips.trace and table.clone(clips.trace)
+	result.traced = clips.traced
 	local order = activeOrder(clips)
 	result.order = order
 			and {

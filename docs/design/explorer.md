@@ -84,39 +84,38 @@ carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur
 ### 1. Tracing paper (papier calque), 18 trombones : fait progresser un gribouillis choisi
 
 - **À l'écran** : « Stick it on a scribble. It traces itself, and you get one more copy! »
-- On le colle depuis l'écran d'équipe, chez soi. Le gribouillis doit ensuite **finir des dessins que tu as commencés** : 40 (crayon), 50 (feutre),
-  60 (aquarelle), 80 (néon). Au bout, un exemplaire de plus, donc une avancée vers son étoile. Son compte se lit sur sa carte.
-- **Durée**, mesurée (6 parties de 2 h 30 par réglage), écart médian entre deux feuilles après 1 h : 19,5 min à 15 trombones, 23 à 18, 27 à 25. Visé : 30 à 40. Le prix seul n'y mène pas ; avec 1,5 fois plus de
-  dessins par feuille (60, 75, 90, 120) et 18 trombones : 29 min, la première finie à 39 min au lieu de 30. Proposé, pas appliqué.
+- On le colle depuis l'écran d'équipe, chez soi. Le gribouillis doit ensuite **finir des dessins que tu as commencés** : 60 (crayon), 75 (feutre),
+  90 (aquarelle), 120 (néon) ; 40, 50, 60 et 80 pour la toute première feuille, qui montre vite ce qu'il fait. Au bout, un exemplaire de plus, donc une avancée vers son étoile. Son compte se lit sur sa carte.
+- **Durée**, mesurée (6 parties de 2 h 30) : la première feuille est finie vers 33 min, puis une toutes les 31 min environ. Avec 40 dessins par feuille, le prix seul n'y menait pas : 23 min à 18 trombones, 27 à 25.
 - **Limites** : une seule feuille à la fois, toutes équipes confondues. Rangé au carnet, le gribouillis garde son compte. Refusé à qui a déjà ses 4 étoiles.
 - **Pourquoi il vaut son prix** : après la collection complète, une boulette donne un doublon au hasard. Ici, on choisit.
 - **Pire combinaison** : le coller toujours sur Mégalo. Il faut 15 doublons pour 4 étoiles, donc 270 trombones, et cela donne + 40 % de vitesse à **un** gribouillis sur treize. Les dessins
   finis par la pluie, un coup ou le joueur ne comptent pas : rester immobile ne trace rien.
 
-### 2. Wet paint sign (panneau « peinture fraîche »), 2 trombones : on le pose sur la page
+### 2. Wet paint sign (panneau « peinture fraîche »), 1 trombone : on le pose sur la page
 
 - **À l'écran** : « Put it down. For 30 seconds, x2 drawings around it pay x4! »
 - Cercle de 25 studs autour du panneau, dessiné au sol. Seuls comptent les dessins qui auraient payé double : commencés à la main, finis par la troupe pendant qu'ils brillent.
 - **Effet mesuré** si le cercle couvrait toute la page, équipe forte de 11 : parc + 79 %, quai + 69 %, prairie + 79 %, nid + 74 %. Trente secondes valent donc au plus 24 s de travail en plus.
 - **Limites** : un seul panneau à la fois, et **3 min** entre deux. Toute l'encre passe par les pots : pots pleins, il ne sert à rien. On apprend à le poser les pots vides.
-- **Pire combinaison** : Tako (il mouille), Radin (+ 1), fête de boombox et mur d'enceintes. Posé toutes les 3 min, il ajoute 13 % au revenu et coûte 40 trombones par heure, deux fois ce
-  qu'on trouve. Sans un coup de pinceau dans les 6 dernières secondes, il ne paie plus : la troupe finit jusqu'à 21 s ce qu'elle tenait déjà (mesuré, avec ou sans lui), et ces dessins-là restent à x2. Radin s'ajoute au x4, il ne le multiplie pas.
+- **Pire combinaison** : Tako (il mouille), Radin (+ 1), fête de boombox et mur d'enceintes. Posé toutes les 3 min, il ajoute 13 % au revenu au plus, et coûte
+  20 trombones par heure. Sans un coup de pinceau dans les 6 dernières secondes, il ne paie plus : la troupe finit jusqu'à 21 s ce qu'elle tenait déjà (mesuré, avec ou sans lui), et ces dessins-là restent à x2. Radin s'ajoute au x4, il ne le multiplie pas.
 
 ### 3. Stencil (pochoir), 1 trombone : on choisit ce que le crayon dessine
 
 - **À l'écran** : « The big pencil draws your last drawing 8 more times! »
 - Les 8 prochains dessins de la même taille que le crayon retrace sur cette page sont le dernier fini que sa main a touché. Il sert à finir une quête ou une commande, ou à nourrir les rouges de Mamie.
-- **Limites** : jamais une boombox, une bombe ni une zone du grand dessin. Il change le modèle, pas le nombre de dessins ni leur vitesse. Un à la fois, perdu si l'on change de page.
+- **Limites** : jamais une boombox, une bombe ni une zone du grand dessin. Boombox et bombes reviennent entre deux copies : quand il les remplaçait, l'essayer sans raison faisait perdre 3 à 5 s de travail, 1 s depuis. Il change le modèle, pas le nombre de dessins ni leur vitesse. Un à la fois, perdu si l'on change de page.
 - **Pire combinaison** : Mine, qui finit tous les jumeaux payés double. Mesuré avec une page réduite pour toujours à deux modèles, Mine dans l'équipe : prairie - 1 % (dans le bruit),
   nid - 54 % (sans doute faute de bombes et de boombox). Il ne rend donc pas plus riche, il rend plus précis.
 
-### 4. Fake mustache (fausse moustache), 3 trombones : on la colle sur un monstre
+### 4. Fake mustache (fausse moustache), 2 trombones : on la colle sur un monstre
 
 - **À l'écran** : « Stick it on a monster. It gets SO angry, and drops double! »
 - Il faut un monstre réveillé, à moins de 20 studs. Il gagne 2 niveaux (+ 70 % de vie) et frappe 30 % plus fort (aujourd'hui : plus d'encre lâchée ; avec le lot C : plus de dégâts). Battu : **double de jetons**, et une boulette dans **15 %** des cas (1 à 3 % sinon).
 - **Limites** : une par monstre et par apparition ; il revient au bout de 100 à 240 s comme d'habitude. S'il rentre chez lui, la moustache est rendue.
 - **Pire combinaison** : quatre Bagarreurs (Grumpf, Krok, Piko, Mégalo) sur la colline. Un taille-crayosaure de niveau 9 rapporte alors 2 340 de plus, soit 15 à 20 s de revenu à 2 h. Il y en a trois, qui
-  reviennent toutes les 4 min : 45 combats par heure demanderaient 135 trombones. Mesuré : une boulette toutes les 8 moustaches environ, soit 24 trombones.
+  reviennent toutes les 4 min : 45 combats par heure demanderaient 90 trombones. Mesuré : une boulette toutes les 8 moustaches environ, soit 16 trombones.
 
 ### Ce que vaut chacun, bien et mal utilisé
 
@@ -124,13 +123,13 @@ carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur
 
 | Objet | Bien utilisé | Mal utilisé | Par trombone, au mieux |
 |---|---|---|---:|
-| Panneau, 2 | pots vides, en restant dans le cercle : 12 à 16 s de travail (parc, fantômes, nid) | pots aux trois quarts pleins : 1 à 12 s ; en sortant du cercle : 5 à 11 s | 6 à 8 s |
-| Pochoir, 1 | pour finir une quête : 12 trains 21 à 26 s plus tôt avec 2 pochoirs, 25 poulpes 24 à 31 s plus tôt avec 4 | sans raison : 3 à 5 s de perdues | 6 à 13 s |
-| Moustache, 3 | jetons en plus : 5 s de travail à la fête, 15 s sur la colline, et une boulette toutes les 8 environ | équipe trop faible (4 gribouillis sur la colline) : combat de 31 s au lieu de 22, 6,8 coups reçus au lieu de 4,7 | 2 à 5 s, plus la boulette |
+| Panneau, 1 | pots vides, en restant dans le cercle : 12 à 16 s de travail (parc, fantômes, nid) | pots aux trois quarts pleins : 1 à 12 s ; en sortant du cercle : 5 à 11 s | 12 à 16 s |
+| Pochoir, 1 | pour finir une quête : 12 trains 19 à 21 s plus tôt avec 2 pochoirs, 25 poulpes 25 à 29 s plus tôt avec 4 | sans raison : 1 s de perdue | 6 à 10 s |
+| Moustache, 2 | jetons en plus : 5 s de travail à la fête, 15 s sur la colline, et une boulette toutes les 8 environ | équipe trop faible (4 gribouillis sur la colline) : combat de 31 s au lieu de 22, 6,8 coups reçus au lieu de 4,7 | 3 à 8 s, plus la boulette |
 
 - **Non concluant** : le revenu total sur la prairie, avec panneau ou moustache. Une page tournée de plus ou de moins y pèse plus que l'objet (erreur de 5 000 à 34 000 pièces).
 - **Essayé, sans effet net** : un cercle de 35 studs au lieu de 25 (7 à 18 s).
-- **Proposé, pas appliqué** : le panneau à **1** trombone (12 à 16 s chacun, comme un pochoir bien placé) ; la moustache à **2**, soit une boulette au hasard pour 16 trombones environ, à côté d'un calque choisi pour 18.
+- Une boulette au hasard revient donc à 16 trombones environ, à côté d'un calque choisi pour 18.
 
 ### Trois idées écartées
 
@@ -213,7 +212,7 @@ Des champs en plus, absents par défaut : ni nouvelle version, ni migration ([sa
 | `clips`, `clipsFound`, `clipWait` | trombones en poche ; trouvés depuis toujours ; secondes de jeu avant le prochain. Quitter et revenir ne regarnit rien |
 | `clipSpots` | `{ [id] = secondes }` : 0 ou moins, garnie depuis tant ; au-dessus, à rester vide ; absente : vide, peut être tirée. Les `id` ne changent jamais |
 | `items`, `signWait` | `{ sheet, sign, stencil, mustache }`, les trois derniers bornés à 3 ; secondes avant le panneau suivant |
-| `trace` | `{ id, count }` : le gribouillis calqué et son compte |
+| `trace`, `traced` | `{ id, count, target }` : le gribouillis calqué, son compte et son but ; combien de feuilles ont été collées depuis toujours |
 | `order`, `orderTurn` | `{ kind, target, spot, count }` : la commande en cours, `spot` pour une devinette ; combien il en a donné |
 
 Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quitte dans les 30 s.
