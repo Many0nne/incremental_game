@@ -15,7 +15,7 @@ local Scenes = require(Here:WaitForChild("Scenes"))
 local Docks = {}
 
 -- Palette de assets/art/vues/ambiance_docks.png
-Docks.SOIL = Color3.fromRGB(185, 192, 204)
+Docks.SOIL = Color3.fromRGB(136, 146, 166)
 local STEEL, RED = Color3.fromRGB(142, 151, 173), Color3.fromRGB(255, 51, 85)
 local BLUE, YELLOW = Color3.fromRGB(31, 143, 255), Color3.fromRGB(255, 214, 10)
 local PAINTS = { red = RED, blue = BLUE, yellow = YELLOW }

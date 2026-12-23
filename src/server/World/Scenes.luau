@@ -98,11 +98,11 @@ function Scenes.triangle(kit, a: Vector3, b: Vector3, c: Vector3, thick: number,
 end
 
 -- Cette méthode permet de bâtir une boutique de Layout.SHOPS où l'on entre à pied : quatre murs pleins, sans toit pour la caméra, 24 × 20 studs vides
--- à meubler, le disque du comptoir. `look` : { image, wall, floor, tint, name, ink, door = { gauche, haut, droite } et text = { x, y, l, h } en pixels }.
+-- à meubler ; ses présentoirs viennent de World/init. `look` : { image, wall, floor, name, ink, back? : de combien elle recule, door = { gauche, haut, droite } et text = { x, y, l, h } en pixels }.
 function Scenes.shop(stage, id: string, look)
 	local shop = (Layout.SHOPS :: any)[id]
 	local kit = Build.object(stage, "Shop_" .. id)
-	local at = Build.place(shop.x, shop.z, shop.turn)
+	local at = Build.place(shop.x, shop.z, shop.turn) * CFrame.new(0, 0, -(look.back or 0))
 	local pixels, box = Art.size(look.image), Art.box(look.image)
 	local stud = FRONT / pixels.X
 	local foot = (box.y + box.height) * pixels.Y
@@ -153,7 +153,6 @@ function Scenes.shop(stage, id: string, look)
 		color = look.floor,
 		name = "Floor",
 	})
-	Build.disc(kit, shop.counter.x, shop.counter.z, 3, look.tint, "Counter")
 end
 
 return table.freeze(Scenes)

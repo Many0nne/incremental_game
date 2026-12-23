@@ -536,7 +536,7 @@ répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
 | `squelette` | 1024 × 640 | 40 × 25 | un grand carnassier debout, d'un seul tenant |
 | `fougere`, `palmier`, `nid`, `rocher` | | 14 ; 16 × 18,5 ; 12 × 9,2 ; 10 × 7,5 | |
 | `fossilshop_devanture` | 1024 × 880 | 26 × 22,3 | hutte de pierre, porte percée encadrée d'os, enseigne en os vierge |
-| `grue` | 1024 × 1024 | 70 | repère géant : portique jaune, cabine rouge à deux yeux |
+| `grue` | 1024 × 1024 | 70 | repère géant : portique jaune, cabine rouge aux yeux clos : elle dort |
 | `conteneur_teinte`, `_fixe` ; `conteneur_bout_teinte`, `_fixe` | 1024 × 410 ; 410 × 410 | 20 × 8 ; 8 × 8 | flanc et bout : une paire pour toutes les couleurs |
 | `bateau`, `bouee`, `bitte` | | 44 × 28,4 ; 7 × 10 ; 5 × 4,6 | |
 | `caisse` | 512 × 512 | 5 | une face de planches, pour les six faces d'une boîte |

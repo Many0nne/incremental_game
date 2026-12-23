@@ -12,13 +12,13 @@ local Scenes = require(Here:WaitForChild("Scenes"))
 
 local Hill = {}
 
--- Palette de assets/art/vues/ambiance_prehistoire.png
-Hill.SOIL = Color3.fromRGB(147, 214, 124)
-local MEADOW, DARK = Color3.fromRGB(124, 192, 106), Color3.fromRGB(104, 172, 92)
+-- Palette de assets/art/vues/ambiance_prehistoire.png, plus soutenue : en jeu la lumière pâlit les sols, et la page doit rester le plus clair du cadre
+Hill.SOIL = Color3.fromRGB(108, 194, 80)
+local MEADOW, DARK = Color3.fromRGB(82, 162, 64), Color3.fromRGB(66, 138, 58)
 local BODY = Color3.fromRGB(150, 92, 46)
 local ROCKS = { Color3.fromRGB(184, 115, 58), Color3.fromRGB(166, 101, 50), Color3.fromRGB(200, 134, 76) }
-local RAMP, EDGE = Color3.fromRGB(255, 226, 150), Color3.fromRGB(75, 224, 75)
-local SMOKE = Color3.fromRGB(200, 205, 220)
+local RAMP, EDGE = Color3.fromRGB(226, 166, 88), Color3.fromRGB(75, 224, 75)
+local SMOKE, BONE = Color3.fromRGB(200, 205, 220), Color3.fromRGB(248, 242, 226)
 
 -- Plantes et pierres : { image, x, z, largeur, rayon qui arrête, y? }. Hautes, elles restent au nord et à l'est des pages : au sud, elles
 -- passeraient entre le joueur et sa caméra
@@ -33,18 +33,16 @@ local PLANTS = {
 	{ "rocher", 186, -238, 14, 4.6 },
 	{ "fougere", 228, -238, 10 },
 	{ "palmier", 184, -322, 20, 1.2 },
-	-- Le fond de la prairie
-	{ "palmier", 262, -321, 21, 1.2 },
-	{ "fougere", 285, -318, 14 },
-	{ "rocher", 306, -323, 15, 5 },
-	{ "palmier", 392, -322, 19, 1.2 },
-	{ "fougere", 412, -317, 13 },
+	-- Le fond de la prairie : des géants, pour qu'on se sente petit au milieu d'une si grande page
+	{ "fougere", 268, -317, 36, 3 },
+	{ "palmier", 291, -328, 26, 1.4 },
+	{ "rocher", 384, -319, 30, 9 },
+	{ "fougere", 409, -316, 38, 3 },
 	-- Le bord est
-	{ "palmier", 432, -292, 20, 1.2 },
-	{ "rocher", 431, -262, 12, 4 },
-	{ "fougere", 430, -240, 12 },
-	{ "palmier", 433, -206, 18, 1.2 },
-	{ "fougere", 431, -180, 12 },
+	{ "rocher", 432, -288, 24, 7 },
+	{ "fougere", 431, -262, 34, 3 },
+	{ "fougere", 432, -198, 30, 3 },
+	{ "palmier", 434, -174, 28, 1.4 },
 	-- Le nid, et ce qui l'entoure
 	{ "nid", 189, -153, 19, 6.4 },
 	{ "fougere", 181, -161, 9 },
@@ -60,8 +58,59 @@ local PLANTS = {
 	{ "fougere", 297, -76, 16, nil, 0 },
 }
 
+-- Os géants plantés au bord de la page : { x, z, hauteur, penché de (degrés), tourné de }
+local BONES = {
+	{ 312, -316, 27, 11, 20 },
+	{ 429, -230, 31, -9, 75 },
+	{ 244, -159, 13, 14, 40 },
+}
+
 -- Bouffées au-dessus du cratère : { x, y, taille }, depuis le pied du volcan
 local PUFFS = { { 1, 66, 15 }, { 8, 74, 11 }, { 14, 81, 7 } }
+
+-- Cette méthode permet de planter un os géant : son fût et les deux bosses de son bout, l'autre est sous terre.
+local function buildBone(stage, row)
+	local kit = Build.object(stage, "Bone")
+	local tall = row[3]
+	local wide = tall * 0.15
+	local at = Build.place(row[1], row[2], row[5]) * CFrame.Angles(0, 0, math.rad(row[4]))
+	kit:add({
+		shape = "tube",
+		size = Vector3.new(tall, wide, wide),
+		at = at * CFrame.new(0, tall / 2 - 1.5, 0) * ModelKit.UPRIGHT,
+		color = BONE,
+		outline = Build.LINE,
+		name = "Shaft",
+	})
+	for _, side in { -1, 1 } do
+		kit:add({
+			shape = "ball",
+			size = Vector3.new(wide * 1.7, wide * 1.6, wide * 1.5),
+			at = at * CFrame.new(side * wide * 0.62, tall - 1.5, 0),
+			color = BONE,
+			outline = Build.LINE,
+			name = "Knob",
+		})
+	end
+	-- Un bourrelet de terre au pied, et ce qui arrête le joueur, invisible pour sa caméra
+	kit:add({
+		shape = "ball",
+		size = Vector3.new(wide * 2.6, 2, wide * 2.6),
+		at = Build.place(row[1], row[2]),
+		color = ROCKS[1],
+		outline = Build.THIN,
+		name = "Mound",
+	})
+	kit:add({
+		shape = "tube",
+		size = Vector3.new(14, wide * 1.6, wide * 1.6),
+		at = Build.place(row[1], row[2]) * CFrame.new(0, 7, 0) * ModelKit.UPRIGHT,
+		color = ModelKit.INK,
+		transparency = 1,
+		name = "Collider",
+		collide = true,
+	})
+end
 
 -- Cette méthode permet de dresser le volcan et sa fumée, qui flotte doucement.
 local function buildVolcano(stage)
@@ -110,7 +159,7 @@ function Hill.build(stage, terraces)
 	Build.slab(kit, 175.2, 256, -129.8, -103.5, Build.LAYER.walk, DARK)
 
 	buildVolcano(stage)
-	Build.cards(stage, { { image = "prehistoire/squelette", x = 346, z = -323, width = 46, solid = 5 } })
+	Build.cards(stage, { { image = "prehistoire/squelette", x = 347, z = -322, width = 60, solid = 6 } })
 	for _, row in PLANTS do
 		Build.cards(stage, {
 			{
@@ -123,11 +172,15 @@ function Hill.build(stage, terraces)
 			},
 		})
 	end
+	for _, row in BONES do
+		buildBone(stage, row)
+	end
 	Scenes.shop(stage, "fossil", {
+		-- Reculée : ses présentoirs (Layout.STANDS_AWAY) sont au ras de sa façade
+		back = 6,
 		image = "prehistoire/fossilshop_devanture",
 		wall = Color3.fromRGB(184, 192, 212),
-		floor = Color3.fromRGB(255, 233, 184),
-		tint = Build.ZONES.hill,
+		floor = Color3.fromRGB(202, 146, 88),
 		name = "FOSSIL SHOP",
 		ink = ModelKit.INK,
 		door = { 399, 501, 624 },

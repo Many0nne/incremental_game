@@ -27,11 +27,24 @@ local FLOOR = 16
 
 -- Le chapiteau : son milieu, demi-largeurs de ses côtés (pans coupés aux quatre coins), et ses hauteurs au-dessus du sol. Le bord passe au-dessus de la
 -- caméra du joueur, et la roue dépasse derrière lui quand on le regarde des ateliers. Relevé au nord (`north`) : la caméra de qui monte la rampe de la
--- colline est encore sous la toile
-local TENT =
-	{ x = 322, z = 0, halfX = 55.5, halfZ = 57, cutX = 46, cutZ = 46, eave = 25, north = 32, bend = 34, peak = 50 }
+-- colline est encore sous la toile. Sans toile à l'est : de la porte et de la page, on voit la roue à travers, comme au fond d'une scène
+local TENT = {
+	x = 322,
+	z = 0,
+	halfX = 55.5,
+	halfZ = 57,
+	cutX = 46,
+	cutZ = 46,
+	eave = 23.5,
+	west = 28,
+	north = 32,
+	bend = 36.2,
+	peak = 48,
+}
 -- Bandes de toile par grand côté, et taille de l'anneau où la pente se redresse
 local STRIPES, RING = 6, 0.45
+-- Côtés sans toile (face à la roue, pans coupés compris), et pan coupé sans rideau (près de la porte), dans l'ordre des coins de buildTent
+local OPEN, NO_CURTAIN = { [2] = true, [3] = true, [4] = true }, 6
 
 -- La grande roue, plus grande que son image conseillée (59) et sur une estrade : le chapiteau en cache le bas
 local WHEEL = { width = 72, base = 7, turn = -78, gondola = 7.8 }
@@ -80,7 +93,7 @@ local function buildTent(stage)
 		{ t.halfX, t.cutZ, t.eave },
 		{ t.cutX, t.halfZ, t.eave },
 		{ -t.cutX, t.halfZ, t.eave },
-		{ -t.halfX, t.cutZ, t.eave },
+		{ -t.halfX, t.cutZ, t.west },
 		{ -t.halfX, -t.cutZ, t.north },
 	}
 	-- Cette méthode permet de situer un point du chapiteau : sa place au sol, part de la distance au milieu, hauteur.
@@ -97,6 +110,9 @@ local function buildTent(stage)
 			local ax, az = from[1] + (to[1] - from[1]) * a, from[2] + (to[2] - from[2]) * a
 			local bx, bz = from[1] + (to[1] - from[1]) * b, from[2] + (to[2] - from[2]) * b
 			color += 1
+			if OPEN[side] then
+				continue
+			end
 			local tint = if color % 2 == 0 then PURPLE else CREAM
 			local low1 = point(ax, az, 1, from[3] + (to[3] - from[3]) * a)
 			local low2 = point(bx, bz, 1, from[3] + (to[3] - from[3]) * b)
@@ -130,7 +146,7 @@ local function buildTent(stage)
 				name = "Lamp",
 			})
 		end
-		if count == 1 then
+		if count == 1 and side ~= NO_CURTAIN then
 			-- Un pan coupé : le rideau rayé, du sol à la frise
 			for strip = 1, 3 do
 				kit:add({
@@ -381,7 +397,6 @@ function Fair.build(stage, terraces)
 		image = "fete/prizebooth_devanture",
 		wall = ORANGE,
 		floor = Fair.PATH,
-		tint = Build.ZONES.fair,
 		name = "PRIZE BOOTH",
 		ink = ModelKit.INK,
 		door = { 395, 496, 629 },

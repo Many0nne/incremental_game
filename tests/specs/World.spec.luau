@@ -185,11 +185,6 @@ return function(T, _Loader)
 			for id, npc in Layout.CHARACTERS do
 				table.insert(spots, { id, npc.x, npc.z, 3 })
 			end
-			for _, id in { "prize", "fossil" } do
-				local shop = Layout.SHOPS[id]
-				table.insert(spots, { id, shop.counter.x, shop.counter.z, 2 })
-				table.insert(spots, { id, shop.x, shop.z, 9 })
-			end
 			for _, spot in Layout.SCENERY do
 				table.insert(spots, { spot.id, spot.x, spot.z, 3 })
 			end
@@ -203,16 +198,47 @@ return function(T, _Loader)
 			end
 		end)
 
-		T.it("on entre dans les deux boutiques par leur porte, du comptoir au fond", function()
+		T.it("les deux boutiques : une porte, 24 × 20 studs dégagés, aucun présentoir dans un mur", function()
 			for _, id in { "prize", "fossil" } do
-				local shop = Layout.SHOPS[id]
-				for step = 0, 20 do
-					local x = shop.counter.x + (shop.x - shop.counter.x) * step / 20
-					local z = shop.counter.z + (shop.z - shop.counter.z) * step / 20
-					for side = -2, 2 do
-						local isAlongZ = shop.x == shop.counter.x
-						expectClear(x + (if isAlongZ then side else 0), z + (if isAlongZ then 0 else side), id)
+				local floor = folder:FindFirstChild("Shop_" .. id, true):FindFirstChild("Floor")
+				-- Cette méthode permet de vérifier qu'aucun mur n'est à cette place, comptée depuis le milieu de la boutique.
+				local function expectNoWall(at: any, name: string)
+					for _, hit in Built.drill(solids, at.X, at.Z) do
+						local isWall = hit.solid.name == "Wall" and hit.low < floor.CFrame.Y + 6
+						T.expect(not isWall, `{id} : un mur {name} en {at.X}, {at.Z}`)
 					end
+				end
+				T.expect(floor.Size.X == 24 and floor.Size.Z == 20, id)
+				for x = -11.5, 11.5, 1 do
+					for z = -9.5, 9, 1 do
+						expectNoWall(floor.CFrame * V(x, 0, z), "dedans")
+					end
+				end
+				for x = -2.5, 2.5, 0.5 do
+					for z = 9, 13, 0.5 do
+						expectNoWall(floor.CFrame * V(x, 0, z), "dans la porte")
+					end
+				end
+				for kind, spot in Layout.STANDS_AWAY[id] do
+					for turn = 0, 11 do
+						local angle = turn * math.pi / 6
+						expectNoWall(V(spot.x + math.sin(angle) * 3.5, 0, spot.z + math.cos(angle) * 3.5), kind)
+					end
+				end
+			end
+		end)
+
+		T.it("dès la porte de la fête, on voit le moyeu de la grande roue à travers le chapiteau", function()
+			local hub = folder:FindFirstChild("Axle", true).CFrame.Position
+			-- La caméra de qui a fait trois pas dans la fête, au milieu de l'allée
+			local eye = V(256 - 24.5, 16 + 16.5, 62)
+			for along = 3, (hub - eye).Magnitude - 8 do
+				local at = eye:Lerp(hub, along / (hub - eye).Magnitude)
+				for _, hit in Built.drill(solids, at.X, at.Z) do
+					T.expect(
+						not hit.solid.isSeen or hit.top < at.Y or hit.low > at.Y,
+						`{hit.solid.model}/{hit.solid.name} la cache en {at.X}, {at.Z}`
+					)
 				end
 			end
 		end)
