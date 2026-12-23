@@ -6,7 +6,15 @@
 
 Le mandat de nuit est terminé : le bêta-testeur a joué `main` (6b0f3c3) et rendu ses retours. Ils sont mot pour mot dans le thread T3
 `f4ea56bc-455a-4638-a7d4-4b2df51968ed`, 2e message : **les lire avant tout**, ils priment sur les documents de conception. Il demande un superviseur qui
-délègue à plusieurs threads, et la poursuite de ce qui ne contredit pas ses retours.
+délègue à plusieurs threads.
+
+**Consigne d'arrêt**, dans ses mots : « Une fois que toutes les corrections sur les retours que je t'ai faits ont été faites, j'aimerais que tu stoppes
+l'implémentation pour que je puisse tester et te dire si jamais ça correspond à ce que j'avais en tête et si ça correspond à mon retour ou pas. »
+
+- Périmètre : ses retours et rien d'autre, monde ouvert compris (plan de carte montré avant de construire). Toute autre idée devient une issue.
+- Tout traité : on s'arrête. Pas de nouveau lot, pas de relève qui enchaîne sur autre chose.
+- Il reçoit **une seule version à tester**, qui réunit toutes les corrections, prête dans Studio. Ce n'est pas un accord de merge pour le rendu ou le gameplay.
+- Avec elle : une liste retour par retour (fait / fait autrement et pourquoi / pas fait / non vérifié) et un scénario de test.
 
 Conséquences : le merge suit de nouveau `CLAUDE.md`, donc rendu et gameplay attendent son avis. Regrouper les tests pour lui en demander le moins
 possible, avec un scénario clair. Un retour ambigu devient une question fermée, sans bloquer le reste.
@@ -51,13 +59,14 @@ possible, avec un scénario clair. Un retour ambigu devient une question fermée
 
 ## Prochaines étapes
 
-1. Relire les quatre livraisons. Montrer au bêta-testeur les maquettes (une lettre par sujet) et le plan de carte.
-2. Merger dans cet ordre, en faisant intégrer `main` au suivant : moteur, puis personnages et pinceau après **un seul** test en jeu des deux.
-3. Deuxième vague : affichage de plusieurs pages (#74, étape 2), interface et bestiaire choisis (#71, #72).
-4. La carte par lots, dans l'ordre de `carte.md`, avec la fluidité mesurée à chaque lot (#7).
-5. Ensuite : objets cachés (#77), Les Abysses, la Grosse Gomme.
+1. Relire les quatre livraisons. Montrer au bêta-testeur les maquettes (une lettre par sujet) ; obtenir sa réponse sur le plan de carte.
+2. Réunir les branches relues dans **une branche de version à tester**, créée depuis `main`, sans merger dans `main` ce qui touche au rendu ou au gameplay. Le moteur
+   multi-pages (#74, étape 1), sans effet visible, peut aller dans `main`.
+3. Deuxième vague, à partir de cette branche : affichage de plusieurs pages (#74, étape 2), interface et bestiaire choisis (#71, #72).
+4. La carte validée, par lots, dans l'ordre de `carte.md` (#73, #75, #76), avec la fluidité mesurée à chaque lot (#7).
+5. Vérifier l'ensemble en jeu, réserver Studio sur cette branche, donner la liste retour par retour et le scénario. **Puis s'arrêter et attendre son avis.**
 
-En pause tant que la carte n'est pas refaite : tout nouveau contenu lié à la place actuelle des décors.
+À ne pas commencer : objets cachés (#77), Les Abysses, la Grosse Gomme, tout nouveau contenu.
 
 ## Décidé à la place du bêta-testeur (à lui dire dans le bilan)
 
