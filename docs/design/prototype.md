@@ -101,7 +101,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Regarder n'échange pas** : dans le carnet, seule une case touchée attend un autocollant. Toucher deux autocollants de suite, comme
   un enfant qui feuillette, ne fait que montrer leur fiche.
 - **Quête 3** : une boulette au lieu de 400 pièces. Joueur moyen simulé, 12 parties de 60 min : quêtes aux mêmes instants (4,7, 6,2 et
-  8,7 min), encre par minute - 2,2 %, achat suivant 4 s plus tard.
+  8,7 min), encre par minute - 2,2 %, achat suivant 4 s plus tard. S'il colorie aussi tous les grands décors : encre - 4,1 % (1 152 à
+  1 105), pinceau large à 17,9 min au lieu de 16,8.
 - La caméra n'est jamais tournée à la place du joueur : refusé à la relecture. Une flèche et des points au sol suffisent.
 
 ## Pièges de rendu
@@ -152,8 +153,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   descend, et une `SurfaceGui` la couvre dès que son centre est moins profond (déduit des captures).
 - **Papier blanc** : avec une ambiance bleutée, il vire au gris. L'ambiance est donc chaude (`World`, `setLight`).
 - La caméra reste souvent tournée vers la page quand le joueur rentre à l'atelier : rien de haut entre la zone de
-  versement et 25 studs au sud. Le distributeur s'y trouve : il s'efface quand il est entre la caméra et le joueur, et l'auvent
-  quand la caméra y entre (`DispenserView`).
+  versement et 25 studs au sud. Le distributeur s'y trouve : il s'efface dès que la caméra est derrière lui, à moins de
+  24 studs, et l'auvent quand elle y entre (`DispenserView`). Sans cela, verser son encre se faisait avec un quart de l'écran bouché.
 - **Image demandée au moment de la montrer** : elle arrive une fraction de seconde trop tard, même préchargée ailleurs. Pour une
   animation courte, créer toutes les images d'avance et ne changer que `Visible` (`OpeningView`).
 - **Ombre d'un autocollant** : `ImageColor3` multiplie. Seul le noir pur donne une silhouette ; avec l'encre du jeu, on reconnaît tout.
@@ -174,6 +175,7 @@ Sonde : `tools/studio/perf.luau`. Portable à puce Intel, sur batterie, Studio e
   images/s à deux vues et 32 (83 % du vide) à la troisième, prise en régime bridé. Les fenêtres des immeubles, plus de deux cents pièces, sont
   maintenant peintes sur leurs façades.
 - **Collection** (#42), mesures alternées toutes les 0,4 s : trois gribouillis de plus et le distributeur coûtent 5,6 % de temps par
-  image ; le carnet ouvert, 5 %. Le poste changeait de régime pendant l'essai (24 à 75 ms) : seuls ces rapports valent.
+  image. Avec les grands décors, tout colorié, sept gribouillis, de l'atelier vers le nord : 1 873 pièces, 143 000 triangles, 60 images/s,
+  carnet ouvert compris (régime plein).
 - Rester sous 2 000 pièces et 300 000 triangles affichés suffit sur ce poste. Non mesuré sur téléphone.
 - **Mesurer** : retirer puis remettre des milliers de pièces ralentit les images suivantes. Comparer en tournant la caméra.

@@ -26,6 +26,8 @@ local WIDTH = 11
 local PANEL = { x = 165, y = 476, width = 189, height = 121 }
 local DOTS = { from = 160, to = 480, y = 413, side = 26 }
 local FOOT = 768
+-- Caméra derrière la façade, à moins de tant de studs : la machine s'efface
+local CLOSE = 24
 local SURE = Rarity.BY_ID[Balance.boulettes.sure]
 local TOTAL = Balance.boulettes.sureAfter
 
@@ -90,11 +92,15 @@ local function buildBody()
 	body = kit.model
 end
 
--- Cette méthode permet de savoir si la machine est entre la caméra et le joueur : il rentre souvent à reculons, caméra vers la
--- page, qui se retrouverait dans la machine.
+-- Cette méthode permet de savoir si la machine gêne la vue : le joueur rentre et verse souvent à reculons, caméra vers la page.
+-- La machine est alors entre elle et lui, ou collée au bord de l'écran.
 local function isInTheWay(camera: Vector3, from: Vector3?): boolean
 	local back = spot.z + 7
-	if not from or camera.Z < spot.z - 2 or from.Z > back then
+	if camera.Z < spot.z - 2 then
+		return false
+	elseif Vector3.new(camera.X - spot.x, 0, camera.Z - spot.z).Magnitude < CLOSE then
+		return true
+	elseif not from or from.Z > back then
 		return false
 	end
 	-- Largeur de la vue à la profondeur de la machine

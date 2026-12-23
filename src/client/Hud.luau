@@ -149,7 +149,8 @@ end
 local function bigButton(root: Instance, name: string, x: number, image: string, onPress: () -> ())
 	local button = new("TextButton", {
 		Name = name,
-		Position = UDim2.fromOffset(x, 212),
+		-- Sous la quête, avec la place de la tête qui dépasse du carnet
+		Position = UDim2.fromOffset(x, 240),
 		Size = UDim2.fromOffset(88, 88),
 		BackgroundColor3 = PAPER,
 		AutoButtonColor = false,
