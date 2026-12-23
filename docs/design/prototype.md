@@ -56,8 +56,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Essayer un état précis dans Studio** (pièces, équipe, prochain tirage) : `tools/studio/bench.luau`, à copier le temps de l'essai.
 - **Quêtes** : `QuestList` (les données et les répliques : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
   n'en connaît aucune : proposée, acceptée, remplie, rendue). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
-- **Quête ouverte par pages tournées** : `opensAt` (`QuestList`), tenu par `Quests` (`isOpen`, attribut `QuestOpen`). Une quête acceptée dans une
-  sauvegarde reste ouverte. Essayer d'autres pages : `lune run tools/pace.luau hour <graine> 48 opens=6,7,8,10`.
+- **Quêtes** : une suite par personnage, menées de front, sans condition de pages (`opensAt` n'existe plus) : voir [carte.md](carte.md).
 - **Personnages de quête** : `Cast` (les données : en ajouter un, c'est une entrée là, sa place dans `Layout.CHARACTERS`, ses quêtes et ses
   bavardages dans `Chatter`), `CharacterView` (allures, marche, saut de joie, pareils pour tous), `TalkView` (signe et invite « Talk »). Ce que Sket
   est seul à faire est dans `SketRide` et `SketCorner` ; le cordon et le tapis de Pigeon, dans `PigeonCorner`.

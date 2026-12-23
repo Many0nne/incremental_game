@@ -15,7 +15,7 @@ local TrialWorld = require("../tests/lib/TrialWorld")
 
 -- Premières minutes d'une partie, relevées à part
 local EARLY = 15
-local AVERAGE = { hesitation = 3, lost = 0.7, walkSpeed = 16 }
+local AVERAGE = { hesitation = 3, lost = 0.7 }
 local CREW = { "blot", "zippy", "grumpf", "plume", "krok", "skwiz", "radin", "mine", "tako", "piko" }
 -- Équipe et équipement habituels d'une zone : quand on y arrive, puis quand on la quitte pour la suivante
 local TOWN = {
@@ -110,16 +110,12 @@ local function play(job)
 	end
 	local early, firstAt = nil, nil
 	options.onStep = function(sim, player, _, dt)
-		local quest = player.quests.quest
-		if
-			job.plan == "none"
-			and quest
-			and quest.id == "pigeonGum"
-			and player.quests.isAccepted
-			and not player.quests.isReady
-		then
-			-- Sans monstres, la quête 5 bloquerait les suivantes, et la comparaison
-			sim:emit({ type = "pop", playerId = 1, monster = "eraser" })
+		for _, entry in if job.plan == "none" then player.quests.active else {} do
+			-- Sans monstres, les quêtes qui en demandent bloqueraient leur suite, et la comparaison
+			local wanted = (entry.quest.goal.where or {}).monster
+			if wanted and not entry.isReady then
+				sim:emit({ type = "pop", playerId = 1, monster = wanted })
+			end
 		end
 		firstAt = firstAt or if player.stats.monsters.came > 0 then sim.now / 60 else nil
 		if not early and sim.now >= EARLY * 60 then

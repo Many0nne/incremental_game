@@ -1,5 +1,5 @@
--- Ce que l'avancement des quêtes change au monde : allure et place d'un personnage, part de son coin en couleur. Déduit de
--- la seule quête en cours (`id` ; "" quand tout est rendu), pareil pour le serveur et le client.
+-- Ce que l'avancement des quêtes change au monde : allure et place d'un personnage, part de son coin en couleur. Déduit du seul carnet de quêtes
+-- (`book`, voir QuestBook), pareil pour le serveur et le client.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -26,13 +26,24 @@ function Story.find(id: string)
 	return nil
 end
 
+-- Cette méthode permet de trouver la quête du moment d'un personnage, et où elle en est ("offer", "going" ou "ready") ; nil s'il n'a plus rien
+-- à demander, ou si la sauvegarde n'est pas encore là.
+function Story.current(npc: string, book): (any, string?)
+	for _, quest in QuestList do
+		local entry = book[quest.id]
+		if quest.npc == npc and entry and entry.state ~= "done" then
+			return quest, entry.state
+		end
+	end
+	return nil, nil
+end
+
 -- Cette méthode permet de compter les quêtes déjà rendues à un personnage, et de connaître l'allure qu'il y a gagnée.
-function Story.progress(npc: string, id: string): (number, string?)
+function Story.progress(npc: string, book): (number, string?)
 	local done, pose = 0, nil
 	for _, quest in QuestList do
-		if quest.id == id then
-			break
-		elseif quest.npc == npc then
+		local entry = book[quest.id]
+		if quest.npc == npc and entry and entry.state == "done" then
 			done += 1
 			pose = quest.pose or pose
 		end
@@ -41,16 +52,16 @@ function Story.progress(npc: string, id: string): (number, string?)
 end
 
 -- Cette méthode permet de savoir où trouver un personnage : une allure peut le faire changer de place.
-function Story.place(npc: string, id: string): { x: number, z: number, radius: number }
+function Story.place(npc: string, book): { x: number, z: number, radius: number }
 	local home = Layout.CHARACTERS[npc]
-	local _, pose = Story.progress(npc, id)
+	local _, pose = Story.progress(npc, book)
 	return pose and home.places and home.places[pose] or home
 end
 
 -- Cette méthode permet de savoir si un joueur en (x, z) est assez près d'un personnage pour lui parler : devant lui, ou à son comptoir
 -- (`desk`) ; `margin` : tolérance en plus.
-function Story.canTalk(npc: string, id: string, x: number, z: number, margin: number?): boolean
-	for _, spot in { Story.place(npc, id), Layout.CHARACTERS[npc].desk } do
+function Story.canTalk(npc: string, book, x: number, z: number, margin: number?): boolean
+	for _, spot in { Story.place(npc, book), Layout.CHARACTERS[npc].desk } do
 		if Layout.inside({ x = spot.x, z = spot.z, radius = spot.radius + REACH + (margin or 0) }, x, z) then
 			return true
 		end

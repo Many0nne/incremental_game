@@ -71,7 +71,7 @@ Fields.LIST = {
 		medium = 0,
 		kinds = { "banana", "eye", "skate", "skull" },
 		work = 0.8,
-		gain = 1,
+		gain = 1.4,
 	},
 	{
 		id = "skatepark",
@@ -85,7 +85,7 @@ Fields.LIST = {
 		medium = 3,
 		kinds = { "skate", "skull", "eye", "spray", "boombox", "rat", "truck" },
 		work = 1.1,
-		gain = 1.1,
+		gain = 0.9,
 	},
 	-- Un long couloir au bord de l'eau
 	{
@@ -99,7 +99,7 @@ Fields.LIST = {
 		small = 11,
 		medium = 6,
 		work = 1.3,
-		gain = 1.35,
+		gain = 1.3,
 	},
 	-- Sur le toit des conteneurs : de gros dessins
 	{
@@ -113,7 +113,7 @@ Fields.LIST = {
 		small = 4,
 		medium = 5,
 		work = 1.5,
-		gain = 1.5,
+		gain = 1.35,
 	},
 	-- Sous le chapiteau, carrée
 	{
@@ -142,7 +142,7 @@ Fields.LIST = {
 		small = 9,
 		medium = 4,
 		work = 1.9,
-		gain = 2,
+		gain = 1.6,
 	},
 	-- La plus grande de toutes
 	{
@@ -171,7 +171,7 @@ Fields.LIST = {
 		small = 5,
 		medium = 2,
 		work = 2.7,
-		gain = 2.9,
+		gain = 2,
 	},
 } :: { Field }
 Layout.setSheets(Fields.LIST)

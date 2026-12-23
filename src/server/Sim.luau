@@ -37,6 +37,8 @@ local ASK_SECONDS = 0.15
 local ANSWERS = { gift = "boulette" }
 -- Pages ouvertes d'avance : tours de rangement par pas de simulation, pour tout le serveur (environ 1 ms sur la plus grande page)
 local OPENING_ROUNDS = 8
+-- On monte sur un lance-pierres d'un peu plus loin que son disque : le serveur voit le joueur en retard
+local SLING_REACH = 6
 
 -- Cette méthode permet de démarrer une partie vide lorsque le serveur se lance ; `fields` remplace les pages du jeu dans les tests.
 function Sim.new(random: () -> number, fields: { Fields.Field }?)
@@ -211,7 +213,7 @@ end
 
 -- Cette méthode permet de poser les dessins d'une page neuve et de la donner à son joueur.
 function Sim:openPage(player, page)
-	page.wantedKinds, page.wantedCount = Quests.wanted(player.quests)
+	page.demands = Quests.wanted(player.quests)
 	page:layout(self.now, player.x, player.z)
 	player.pages[page.field.id] = page
 	player.opening = nil
@@ -299,6 +301,11 @@ end
 function Sim:removePlayer(id: number)
 	self.players[id] = nil
 	self:release(id)
+end
+
+-- Cette méthode permet de connaître la marche d'un joueur (1 = pieds nus) selon ses chaussures : sa troupe le suit d'autant plus vite.
+function Sim.stridePace(player): number
+	return Upgrades.walkSpeed(player.wallet.ShoeTier) / Balance.walk
 end
 
 -- Cette méthode permet de connaître la hauteur des pieds d'un joueur : la vraie, sinon celle du sol sous lui.
@@ -534,7 +541,8 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	if not player or not (length > 0.01 and length < 10) then
 		return false
 	end
-	local drift = Balance.stroke.maxDrift
+	-- Mieux chaussé, il prend plus d'avance sur ce que voit le serveur
+	local drift = Balance.stroke.maxDrift * Sim.stridePace(player)
 	if self.now < player.boostUntil then
 		drift += player.boostSpeed * Balance.boost.lagSeconds
 	end
@@ -592,7 +600,15 @@ end
 
 -- Cette méthode permet d'acheter le palier suivant d'une famille, dans la boutique qui la vend.
 function Sim:buy(id: number, kind: string): (boolean, string?)
-	local player, problem = self:atShop(id, if type(kind) == "string" then Upgrades.SHOPS[kind] else nil)
+	local owner = self.players[id]
+	if not owner or type(kind) ~= "string" or not Upgrades.FIELDS[kind] then
+		return false, "unknown"
+	end
+	local item = Upgrades.next(kind, function(name)
+		return owner.wallet[Upgrades.FIELDS[name]]
+	end)
+	-- Plus rien à vendre dans cette famille : n'importe quel comptoir le dit
+	local player, problem = self:atShop(id, if item then item.shop else Layout.shopAt(owner.x, owner.z) or "none")
 	if not player then
 		return false, problem
 	end
@@ -608,7 +624,7 @@ end
 -- Cette méthode permet d'acheter la case suivante, quel que soit son rang ; au-delà de la 4e, elle est vide.
 -- Événement "slot" : `slot`, et `id` de qui l'occupe ("" : personne).
 function Sim:buySlot(id: number): (boolean, string?)
-	local player, problem = self:atShop(id, Upgrades.SHOPS.scribble)
+	local player, problem = self:atShop(id, Upgrades.KIOSK)
 	if not player then
 		return false, problem
 	end
@@ -641,7 +657,7 @@ end
 
 -- Cette méthode permet d'acheter une boulette, ouverte aussitôt. Événement "boulette" : voir Collection.open.
 function Sim:buyBoulette(id: number): (boolean, string?)
-	local player, problem = self:atShop(id, Upgrades.SHOPS.boulette)
+	local player, problem = self:atShop(id, Upgrades.KIOSK)
 	if not player then
 		return false, problem
 	end
@@ -689,8 +705,30 @@ function Sim:equip(id: number, slot: any, scribbleId: any): (boolean, string?)
 	return ok, reason
 end
 
+-- Cette méthode permet de catapulter un joueur monté sur un lance-pierres (Layout.SLINGS), si la zone où il mène lui est ouverte. Événement
+-- "sling" : `id`, et `seconds` du vol ; refusé : `ok` faux et `reason`.
+function Sim:sling(id: number, name: any): (boolean, string?)
+	local player, sling = self.players[id], Boost.sling(name)
+	if not player or not sling then
+		return false, "unknown"
+	elseif
+		not Layout.inside({ x = sling.x, z = sling.z, radius = sling.radius + SLING_REACH }, player.x, player.z)
+		or self.now < player.boostUntil
+	then
+		return false, "far"
+	elseif not Zones.allows(player.zones, player.x, player.z) or not player.zones[sling.to] then
+		return false, "closed"
+	end
+	local flight = Boost.fling(sling, player.workshop, player.x, player.z)
+	player.boostUntil = self.now + flight.seconds + Balance.boost.graceSeconds
+	player.boostSpeed = flight.speed
+	self:emit({ type = "sling", playerId = id, ok = true, id = sling.id, seconds = flight.seconds })
+	return true, nil
+end
+
 -- Ce qu'un client peut demander, et qui y répond
 local REQUESTS = {
+	sling = Sim.sling,
 	buy = Sim.buy,
 	slot = Sim.buySlot,
 	boulette = Sim.buyBoulette,
@@ -800,26 +838,26 @@ function Sim:stepBoost(player)
 	end
 end
 
--- Cette méthode permet de relever où en est la quête en cours à chaque pas.
+-- Cette méthode permet de relever où en sont les quêtes acceptées à chaque pas.
 function Sim:stepQuest(player)
 	Quests.step(player.quests, player)
 end
 
--- Cette méthode permet de répondre à un joueur qui parle au personnage de sa quête en cours, `questId` : "accept" la commence, "finish" la
--- rend et la paie. Renvoie faux s'il est trop loin, ou si ce n'est pas le moment : rien ne change.
+-- Cette méthode permet de répondre à un joueur qui parle au personnage de la quête `questId` : "accept" la commence, "finish" la rend et la
+-- paie. Les quêtes des autres personnages continuent. Renvoie faux s'il est trop loin, ou si ce n'est pas le moment : rien ne change.
 function Sim:talk(id: number, action: any, questId: any): boolean
 	local player = self.players[id]
-	local current = player and player.quests.quest
-	if not current or current.id ~= questId then
+	local asked = if type(questId) == "string" then Quests.find(player and player.quests, questId) else nil
+	if not asked or Quests.current(player.quests, asked.npc) ~= asked then
 		return false
-	elseif not Story.canTalk(current.npc, current.id, player.x, player.z, Story.LAG) then
+	elseif not Story.canTalk(asked.npc, Quests.book(player.quests), player.x, player.z, Story.LAG) then
 		return false
 	elseif not Zones.allows(player.zones, player.x, player.z) then
 		return false
 	elseif action == "accept" then
-		return Quests.accept(player.quests, player)
+		return Quests.accept(player.quests, asked.npc, player)
 	end
-	local quest = if action == "finish" then Quests.finish(player.quests, player) else nil
+	local quest = if action == "finish" then Quests.finish(player.quests, asked.npc) else nil
 	if quest then
 		local coins = (Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier
 		player.wallet.Coins += coins
@@ -864,8 +902,7 @@ function Sim:step(dt: number)
 		self:stepZones(player)
 		self:stepField(player)
 		self:driftPages(player)
-		local kinds, count = Quests.wanted(player.quests)
-		player.page:want(kinds, count, self.now, player.x, player.z)
+		player.page:want(Quests.wanted(player.quests), self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then
 			self:emit({ type = "page", playerId = player.id, number = player.page.number })
 			Perks.onPage(self, player)

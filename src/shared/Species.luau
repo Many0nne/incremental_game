@@ -59,8 +59,8 @@ local LIST: { Species } = {
 		every = 2.3,
 		spill = 0.06,
 		back = 130,
-		coins = 120,
-		ink = 60,
+		coins = 100,
+		ink = 50,
 		boulette = 0.015,
 	},
 	-- Le ballon clown de la fête : le plus rapide

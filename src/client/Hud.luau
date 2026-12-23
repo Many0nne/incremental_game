@@ -421,15 +421,10 @@ local function chase(value: number, goal: number, dt: number): number
 	return value + gap * math.min(dt * 12, 1)
 end
 
--- Cette méthode permet d'afficher la quête acceptée, qui bat quand elle est à rendre, ou la promesse de la suivante (`promise` :
--- face, words) ; caché s'il n'y a ni l'une ni l'autre.
-local function stepQuest(quest, count: number, isReady: boolean, promise)
-	ui.quest.Visible = quest ~= nil or promise ~= nil
-	if promise then
-		local size = QuestCard.wait(ui.questCard, promise.face, promise.words)
-		ui.quest.Size = UDim2.fromOffset(size.X, size.Y)
-		ui.quest.BackgroundColor3, ui.questScale.Scale = PAPER, 1
-	elseif quest then
+-- Cette méthode permet d'afficher la quête acceptée, qui bat quand elle est à rendre.
+local function stepQuest(quest, count: number, isReady: boolean)
+	ui.quest.Visible = quest ~= nil
+	if quest then
 		local size = QuestCard.show(ui.questCard, quest, count, isReady)
 		ui.quest.Size = UDim2.fromOffset(size.X, size.Y)
 		ui.quest.BackgroundColor3 = if isReady then GOLD else PAPER
@@ -462,7 +457,7 @@ local function stepCollection(album, coins: number)
 	end
 end
 
--- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, painting, loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, promise (quête à venir : face, words), album, isOpening
+-- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, painting, loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, album, isOpening
 -- (une boulette s'ouvre : le bas de l'écran lui laisse la place), isReading (le carnet est ouvert : il a ses propres consignes),
 -- field (nom de la page où est le joueur), hasBig (elle a un grand dessin).
 function Hud.step(dt: number, view)
@@ -471,7 +466,7 @@ function Hud.step(dt: number, view)
 	if ui.loading.Visible then
 		ui.loadingText.Text = "Loading your save" .. string.rep(".", math.floor(view.loading * 2) % 4)
 	end
-	stepQuest(view.quest, view.questCount, view.questReady, view.promise)
+	stepQuest(view.quest, view.questCount, view.questReady)
 	stepCollection(view.album, player:GetAttribute("Coins") or 0)
 	local ink, capacity = player:GetAttribute("Ink") or 0, player:GetAttribute("Capacity") or 1
 	local coins = player:GetAttribute("Coins") or 0

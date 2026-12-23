@@ -48,10 +48,10 @@ function DialogueView.isFree(): boolean
 	return talk == nil and clock - closedAt > REST_SECONDS
 end
 
--- Cette méthode permet de connaître celui qui parle, et la quête dont il parlait en premier ; nil si personne.
-function DialogueView.speaker(): (string?, string?)
+-- Cette méthode permet de connaître celui qui parle, et le carnet de quêtes du joueur quand ils ont commencé ; nil si personne.
+function DialogueView.speaker(): (string?, any)
 	if talk then
-		return talk.npc, talk.firstId
+		return talk.npc, talk.firstBook
 	end
 	return nil, nil
 end
@@ -179,11 +179,11 @@ function DialogueView.close()
 	end
 end
 
--- Cette méthode permet de commencer à parler à `npc` ; `view` : l'avancée du joueur (Dialogue), `visit` : combien de fois il lui a parlé.
+-- Cette méthode permet de commencer à parler à `npc` ; `view` : son carnet de quêtes (QuestBook), `visit` : combien de fois il lui a parlé.
 function DialogueView.open(npc: string, view, visit: number)
 	known = view
 	talk = Dialogue.open(npc, view, visit)
-	talk.firstId = view.id
+	talk.firstBook = view
 	openedAt, hiddenFor, isTop = clock, 0, false
 	name.Text = Layout.CHARACTERS[npc].name
 	gui.Enabled, context.Enabled = true, true
@@ -222,7 +222,7 @@ local function place(dt: number, body, roof: number)
 	nextKey.Size = UDim2.fromOffset(if isTouch then 56 else 38, 32)
 end
 
--- Cette méthode permet d'afficher la conversation à chaque image. `view` : l'avancée du joueur, `face` : image et cadre du portrait
+-- Cette méthode permet d'afficher la conversation à chaque image. `view` : le carnet de quêtes du joueur, `face` : image et cadre du portrait
 -- (Cast.face), `body` et `roof` : voir `place`, `isNear` : le joueur est resté à portée ; sinon la boîte se ferme.
 function DialogueView.step(dt: number, view, isNear: boolean, face, body, roof: number)
 	clock += dt

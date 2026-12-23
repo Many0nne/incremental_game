@@ -440,13 +440,16 @@ local function buildShops(kit, stands: Model)
 		pot = Color3.fromRGB(96, 206, 160),
 		brush = Color3.fromRGB(255, 120, 120),
 		scribble = Color3.fromRGB(176, 134, 255),
+		shoes = Color3.fromRGB(120, 190, 255),
 	}
-	for kind, spot in Layout.STANDS do
-		floorDisc(kit, spot.x, spot.z, 5, 0.24, Color3.fromRGB(255, 226, 150), "StandZone")
+	-- Cette méthode permet de poser le présentoir d'une famille d'achats dans une boutique ; son nom dit laquelle : « prize_pot ».
+	local function addStand(shop: string, kind: string, spot)
+		local floor = Layout.floorAt(spot.x, spot.z)
+		floorDisc(kit, spot.x, spot.z, 5, floor + 0.24, Color3.fromRGB(255, 226, 150), "StandZone")
 		kit:add({
 			shape = "tube",
 			size = Vector3.new(2, 6, 6),
-			at = CFrame.new(spot.x, 1, spot.z) * ModelKit.UPRIGHT,
+			at = CFrame.new(spot.x, floor + 1, spot.z) * ModelKit.UPRIGHT,
 			color = tints[kind],
 			outline = LINE,
 			name = "Stand",
@@ -456,10 +459,10 @@ local function buildShops(kit, stands: Model)
 		local top = kit:add({
 			shape = "tube",
 			size = Vector3.new(0.4, 6.6, 6.6),
-			at = CFrame.new(spot.x, 2.1, spot.z) * ModelKit.UPRIGHT,
+			at = CFrame.new(spot.x, floor + 2.1, spot.z) * ModelKit.UPRIGHT,
 			color = ModelKit.PAPER,
 			outline = LINE,
-			name = kind,
+			name = `{shop}_{kind}`,
 			collide = true,
 		})
 
@@ -474,6 +477,54 @@ local function buildShops(kit, stands: Model)
 		prompt:SetAttribute("Kind", kind)
 		prompt.Parent = top
 		top.Parent = stands
+	end
+	for kind, spot in Layout.STANDS do
+		addStand(if kind == "scribble" then "kiosk" else "art", kind, spot)
+	end
+	for shop, list in Layout.STANDS_AWAY do
+		for kind, spot in list do
+			addStand(shop, kind, spot)
+		end
+	end
+end
+
+-- Cette méthode permet de poser les lance-pierres : un disque, un pieu, et l'invite « E » ; le chiffre de la zone où il mène, s'il en a un.
+local function buildSlings(kit, stands: Model)
+	for _, sling in Layout.SLINGS do
+		local floor = Layout.floorAt(sling.x, sling.z)
+		floorDisc(kit, sling.x, sling.z, sling.radius, floor + 0.24, ModelKit.PAPER, "Sling")
+		local need = Zones.BY_ID[sling.to].need
+		local board = kit:add({
+			shape = "box",
+			size = Vector3.new(6, 4, 0.5),
+			at = CFrame.new(sling.x, floor + 8, sling.z - 4),
+			color = WOOD,
+			outline = LINE,
+			name = "SlingSign_" .. sling.id,
+		})
+		-- Lisible en arrivant du sud comme du nord
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			write(board, face, if need > 0 then tostring(need) else "HOME", ModelKit.INK, Enum.Font.LuckiestGuy)
+		end
+		local pad = kit:add({
+			shape = "tube",
+			size = Vector3.new(1, 4, 4),
+			at = CFrame.new(sling.x, floor + 0.6, sling.z) * ModelKit.UPRIGHT,
+			color = ModelKit.PAINTS[1],
+			outline = LINE,
+			name = "SlingPad",
+		})
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "Launch"
+		prompt.ObjectText = Zones.BY_ID[sling.to].name
+		prompt.ActionText = "Launch!"
+		prompt.MaxActivationDistance = 9
+		prompt.RequiresLineOfSight = false
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+		prompt:SetAttribute("Sling", sling.id)
+		prompt.Parent = pad
+		pad.Parent = stands
 	end
 end
 
@@ -630,6 +681,7 @@ function World.build(): Model
 		addSpawn(index, folder)
 	end
 	buildShops(kit, stands)
+	buildSlings(kit, stands)
 	buildScenery(kit)
 	kit.model.Parent = folder
 

@@ -172,8 +172,8 @@ function SiloView.start()
 end
 
 -- Cette méthode permet de mettre le silo au point où en est Mamie. `silent` : déjà gagné au chargement ; sinon, elle trace devant nous.
-function SiloView.setQuest(id: string, silent: boolean)
-	local done = Story.progress("mamie", id)
+function SiloView.setQuest(book, silent: boolean)
+	local done = Story.progress("mamie", book)
 	if done >= MURAL_AFTER and not isPainted then
 		isPainted, isDone, age = true, true, nil
 		if silent then

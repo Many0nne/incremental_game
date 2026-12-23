@@ -2,7 +2,7 @@
 
 23 décembre 2026, issue #73. Décidé par le pilote, à la demande du bêta-testeur (« à toi de le voir, à toi de réfléchir »), d'après sa vidéo de Bee Swarm
 Simulator (`worktrees/.briefs/retours-2/analyse-bss.md`). **Prime sur `monde.md` et `premiere-heure.md`** pour les lieux, l'ouverture des zones, l'atelier, les
-boutiques, les quêtes et les gommes. Prix, forces et minutes : à régler par simulation, aucun n'est mesuré à ce jour.
+boutiques, les quêtes et les gommes. Rythme mesuré par simulation : voir « Rythme » ; aucun humain ne l'a encore joué.
 
 ## L'idée
 
@@ -71,9 +71,9 @@ l'état (acheter, déjà à toi, « Too expensive »). Rien d'autre. On sort qua
 
 | Boutique | Vend |
 |---|---|
-| Art Shop | bocaux 2 à 4, pinceau large, crans du petit pinceau, baskets |
-| Prize Booth | bocaux 5 et 6, rouleau, crans du pinceau large, patins à roulettes |
-| Fossil Shop | bocaux 7 et 8, crans du rouleau, bottes-fusées |
+| Art Shop | bocaux 2 à 4, pinceau large, crans du petit pinceau, baskets (700) |
+| Prize Booth | bocaux 5 et 6, rouleau, crans du pinceau large, patins à roulettes (9 000) |
+| Fossil Shop | bocaux 7 et 8, crans du rouleau, bottes-fusées (70 000) |
 
 Les chaussures sont nouvelles : elles font marcher plus vite (à titre d'essai : +12, +25 et +40 %).
 
@@ -117,3 +117,28 @@ chaque lot, même poste, même endroit.
   elles, chaque bombe en finissait une autre, et le skatepark était vide 40 à 55 % du temps (9 à 18 % depuis, 1,8 s d'affilée au plus).
 - Attributs publics de chaque joueur : `Workshop` (numéro), `Team` (son équipe), `Found`, `Zones`.
 - Ajouter un genre de dessin à une page : son nom dans `kinds` (`Fields`), et le dessin dans `Drawings.KINDS`.
+- **Boutiques** : chaque article porte la sienne (`shop`, dans `Balance`) ; `Upgrades.next` la donne, `Upgrades.shelf(boutique, …)` garnit une étagère avec l'état de chaque
+  article. Les cases 2 et 3 coûtent 320 et 440 pièces (400 et 620 avant) : ce sont elles qui ouvrent les quais.
+- **Chaussures** : 22,4, 25 et 28 studs/s au lieu de 20. Le serveur seul règle la marche ; la troupe presse le pas d'autant, et la tolérance des coups de pinceau suit.
+- **Lance-pierres** : 2,4 s de vol (`Boost.fling`). Le serveur vérifie la place et la porte, le client vole, tous murs invisibles ouverts le temps du vol.
+- **Quêtes** : une suite par personnage, toutes de front. L'attribut `Quests` donne tout le carnet ; `QuestBook.accepted(QuestBook.read(…))` est ce que l'onglet doit lister,
+  celles à rendre en haut. Zaza : 5 ballons clowns, 40 dessins sur l'allée des fantômes, 8 gribouillis. Rocky : 15 dessins dans le nid, 2 taille-crayosaures, le grand dessin de la prairie.
+
+## Rythme
+
+`lune run tools/monde.luau 40 <graines>`, joueur moyen, 9 parties. Il passe par les vrais passages, prend les lance-pierres une fois la zone visitée, et fait les quêtes de ceux qu'il croise.
+
+| | Visé | Avant réglage | Après | Étendue |
+|---|---:|---:|---:|---:|
+| Porte « 3 » | 6 min | 8,6 | **4,7** | 3,9 à 5,0 |
+| Porte « 5 » | 13 min | 13,2 | **13,2** | 9,7 à 14,4 |
+| Porte « 8 » | 28 min | 22,7 | **24,1** | 17,8 à 27,5 |
+| Part du temps à marcher, 30 premières min | un tiers au plus | 19 à 28 % | **25 à 27 %** | |
+
+- Avant réglage, la porte « 8 » dépendait de la chance : 17 min, ou jamais en 45 min dans deux parties sur neuf. Les boulettes offertes par Sket, Mamie (2) et Zaza suffisent
+  maintenant : huit gribouillis sans en acheter une seule.
+- **Une seule boutique par retour** : jamais deux dans la même visite, sur 9 parties.
+- **Monter paie toujours plus.** Encre par minute d'une même équipe forte (`lune run tools/fields.luau game`) : parc 4 470, skatepark 4 690, ruelle 2 940 ; quai 6 870, conteneurs
+  8 440 ; chapiteau 9 950, fantômes 11 700 ; prairie 15 190, nid 16 780. Avant réglage, les petites pages d'une zone payaient 1,5 à 1,7 fois sa grande.
+- La ville reste utile : 7 des 40 minutes s'y passent encore à peindre, pour les quêtes, les boutiques et sa ronde.
+- Du milieu du parc, on est chez soi en 4,9 s (ateliers du centre) à 6,1 s (ateliers du bout), pieds nus.

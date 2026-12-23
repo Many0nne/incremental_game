@@ -69,7 +69,7 @@ return function(T, Loader)
 		end)
 
 		T.it("annonce le prochain achat le moins cher, puis rien quand tout est acheté", function()
-			local tiers = { pot = 1, brush = 1, notch = 0, scribble = 1 }
+			local tiers = { pot = 1, brush = 1, notch = 0, scribble = 1, shoes = 0 }
 			local kind, item = Upgrades.cheapest(function(name)
 				return tiers[name]
 			end)

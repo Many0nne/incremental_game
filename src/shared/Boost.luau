@@ -114,4 +114,34 @@ function Boost.launch(spot, side: number, open: { [string]: boolean }?, fromX: n
 	}
 end
 
+-- Cette méthode permet de trouver un lance-pierres par son nom ; nil s'il n'existe pas.
+function Boost.sling(id: any)
+	for _, sling in Layout.SLINGS do
+		if sling.id == id then
+			return sling
+		end
+	end
+	return nil
+end
+
+-- Cette méthode permet de calculer le vol d'un lance-pierres pour un joueur en (x, z) : mêmes champs que `launch`. Il retombe toujours au même
+-- endroit ; sans `land`, devant l'atelier du joueur (`workshop`).
+function Boost.fling(sling, workshop: number?, x: number, z: number)
+	local shop = Layout.workshop(workshop)
+	local landX = if sling.land then sling.land.x else shop.x
+	local landZ = if sling.land then sling.land.z else shop.spawn
+	local seconds = settings.slingSeconds
+	local climb = Layout.groundAt(landX, landZ) - Layout.groundAt(x, z)
+	local speedX, speedZ = (landX - x) / seconds, (landZ - z) / seconds
+	return {
+		x = speedX,
+		y = climb / seconds + settings.gravity * seconds / 2,
+		z = speedZ,
+		speed = math.sqrt(speedX * speedX + speedZ * speedZ),
+		seconds = seconds,
+		landX = landX,
+		landZ = landZ,
+	}
+end
+
 return table.freeze(Boost)
