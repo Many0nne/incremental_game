@@ -726,5 +726,225 @@
 	"interface/pinceau": {
 		"id": "107899603342273",
 		"empreinte": "8f4ed384f7d6"
+	},
+	"monstres/gomme_repos": {
+		"id": "123296347701257",
+		"empreinte": "7ba371e38672"
+	},
+	"monstres/gomme_attaque": {
+		"id": "140168923159781",
+		"empreinte": "4c35ceca6391"
+	},
+	"monstres/gomme_touche": {
+		"id": "133771517627721",
+		"empreinte": "ae25f7d58998"
+	},
+	"monstres/crabe_repos": {
+		"id": "109587763693895",
+		"empreinte": "35446feec031"
+	},
+	"monstres/crabe_attaque": {
+		"id": "92102129765690",
+		"empreinte": "eb9b70e224be"
+	},
+	"monstres/crabe_touche": {
+		"id": "93299811868026",
+		"empreinte": "f2930bf34a43"
+	},
+	"monstres/clown_repos": {
+		"id": "72533852639944",
+		"empreinte": "9e7d3b23f753"
+	},
+	"monstres/clown_attaque": {
+		"id": "92265048443053",
+		"empreinte": "30d2a05e7a3f"
+	},
+	"monstres/clown_touche": {
+		"id": "90532415599644",
+		"empreinte": "71810f0e9b97"
+	},
+	"monstres/crayosaure_repos": {
+		"id": "110740651863476",
+		"empreinte": "69d5d056aa58"
+	},
+	"monstres/crayosaure_attaque": {
+		"id": "71992975064016",
+		"empreinte": "f1ee6ea703a7"
+	},
+	"monstres/crayosaure_touche": {
+		"id": "79265552460217",
+		"empreinte": "174b2cc2d907"
+	},
+	"butin/jeton_piece": {
+		"id": "122849910811686",
+		"empreinte": "7c30d53021b9"
+	},
+	"butin/goutte_encre": {
+		"id": "119037481442392",
+		"empreinte": "cdd610780a20"
+	},
+	"butin/mini_boulette": {
+		"id": "126894111727747",
+		"empreinte": "189c1cbc183e"
+	},
+	"personnages/zaza": {
+		"id": "117260422550309",
+		"empreinte": "e16b0d990849"
+	},
+	"personnages/rocky": {
+		"id": "121012861167736",
+		"empreinte": "38ced286c656"
+	},
+	"page/ancre_trait": {
+		"id": "76865015962059",
+		"empreinte": "f8a4472f78b3"
+	},
+	"page/ancre_rempli": {
+		"id": "112665545790573",
+		"empreinte": "3498cffb971d"
+	},
+	"page/bouteille_trait": {
+		"id": "96268112966416",
+		"empreinte": "2c1b6c35c4ca"
+	},
+	"page/bouteille_rempli": {
+		"id": "93628141907788",
+		"empreinte": "c5a82b2cc57e"
+	},
+	"page/mouette_trait": {
+		"id": "74891569178992",
+		"empreinte": "0a70b79c6aac"
+	},
+	"page/mouette_rempli": {
+		"id": "83118553713224",
+		"empreinte": "9a9520f31139"
+	},
+	"page/poulpe_trait": {
+		"id": "140425098641947",
+		"empreinte": "cef459089dd9"
+	},
+	"page/poulpe_rempli": {
+		"id": "118115133366228",
+		"empreinte": "42de09be86c1"
+	},
+	"page/fantome_trait": {
+		"id": "101997661057637",
+		"empreinte": "afbaf4fec074"
+	},
+	"page/fantome_rempli": {
+		"id": "78479032944971",
+		"empreinte": "4ac6aaa420ac"
+	},
+	"page/popcorn_trait": {
+		"id": "120514734676292",
+		"empreinte": "2e86cdf4dfc1"
+	},
+	"page/popcorn_rempli": {
+		"id": "84132561523988",
+		"empreinte": "c5ad72ad475c"
+	},
+	"page/ticket_trait": {
+		"id": "92795739350717",
+		"empreinte": "4ffdfd8662e5"
+	},
+	"page/ticket_rempli": {
+		"id": "112827883951696",
+		"empreinte": "aee40f715b0c"
+	},
+	"page/train_trait": {
+		"id": "129840800344128",
+		"empreinte": "d7f10538ee3e"
+	},
+	"page/train_rempli": {
+		"id": "78007753854300",
+		"empreinte": "0c17d60cc9e3"
+	},
+	"page/oeuf_trait": {
+		"id": "117541917868000",
+		"empreinte": "0946e8355545"
+	},
+	"page/oeuf_rempli": {
+		"id": "101085063629506",
+		"empreinte": "34705808aec3"
+	},
+	"page/os_trait": {
+		"id": "99876543854602",
+		"empreinte": "8605366ffcb8"
+	},
+	"page/os_rempli": {
+		"id": "118620797782400",
+		"empreinte": "1756215a5a17"
+	},
+	"page/silex_trait": {
+		"id": "103315706276435",
+		"empreinte": "29351f649e89"
+	},
+	"page/silex_rempli": {
+		"id": "131387882681027",
+		"empreinte": "d3a1d2815af6"
+	},
+	"page/ptero_trait": {
+		"id": "121013920735203",
+		"empreinte": "b2499ed83dd1"
+	},
+	"page/ptero_rempli": {
+		"id": "118075777178985",
+		"empreinte": "492d2b47df0f"
+	},
+	"page/mammouth_trait": {
+		"id": "118899659557328",
+		"empreinte": "bf1151739574"
+	},
+	"page/mammouth_rempli": {
+		"id": "124369785817996",
+		"empreinte": "0cca8205d30a"
+	},
+	"tyranno/tyranno_trait": {
+		"id": "117541052290375",
+		"empreinte": "25ac80aaf848"
+	},
+	"tyranno/tyranno_rempli": {
+		"id": "126978684271225",
+		"empreinte": "00748823c0cf"
+	},
+	"tyranno/tyranno_zone_01": {
+		"id": "73881439840151",
+		"empreinte": "2e58d78b9bce"
+	},
+	"tyranno/tyranno_zone_02": {
+		"id": "120662263196103",
+		"empreinte": "b7c6e030c367"
+	},
+	"tyranno/tyranno_zone_03": {
+		"id": "82975310273943",
+		"empreinte": "a8e1421d7c22"
+	},
+	"tyranno/tyranno_zone_04": {
+		"id": "134454435301276",
+		"empreinte": "c162aa9a8e57"
+	},
+	"tyranno/tyranno_zone_05": {
+		"id": "114597299726428",
+		"empreinte": "9f0a4279f2da"
+	},
+	"tyranno/tyranno_zone_06": {
+		"id": "125588618140603",
+		"empreinte": "15bdf401e183"
+	},
+	"tyranno/tyranno_zone_07": {
+		"id": "77675733881541",
+		"empreinte": "4865fa125f8e"
+	},
+	"tyranno/tyranno_zone_08": {
+		"id": "128368876684521",
+		"empreinte": "05ec71f28caa"
+	},
+	"tyranno/tyranno_zone_09": {
+		"id": "83843827164536",
+		"empreinte": "61ca82b18f21"
+	},
+	"tyranno/tyranno_zone_10": {
+		"id": "71382702606002",
+		"empreinte": "2e669133e4bd"
 	}
 }
