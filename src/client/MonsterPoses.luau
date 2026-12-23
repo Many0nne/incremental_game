@@ -90,7 +90,7 @@ MonsterPoses.ACTS = {
 	},
 	-- Il s'abat sur le joueur, puis se redresse, fier de lui
 	hit = {
-		seconds = 0.6,
+		seconds = 0.8,
 		look = function(): string
 			return "attaque"
 		end,

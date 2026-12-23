@@ -13,6 +13,8 @@
 --   monster = true (ou 2) : le premier monstre de la page (ou le deuxième) surgit tout de suite près du joueur ; false : tous repartent et ne
 --   reviennent plus ; monsterHealth = 3 : la vie qui reste à ceux qui sont là ; monsterFree = true : ils viennent même sans premier achat ;
 --   species = "crab" : tous les monstres de la page deviennent de cette espèce (les pages des autres zones n'existent pas encore), level = 4 : leur niveau ;
+--   strikeNow = true : les monstres présents frappent de nouveau sans attendre, et le joueur n'est plus protégé entre deux coups (essais d'esquive) ;
+--   open = true : toutes les zones sont ouvertes ;
 --   hit = true : il est touché, et lâche son encre ; loot = "sharpener" : cette espèce éclate en jetons à trois pas de lui ;
 --   log = true : renvoie combien de coups chacun a faits ;
 --   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées, `accepted = false` : pas encore acceptée ; posters = { "dragon" } : affiches du mur ;
@@ -26,6 +28,7 @@ end
 
 local Balance = require(game:GetService("ReplicatedStorage").Shared.Balance) :: any
 local Species = require(game:GetService("ReplicatedStorage").Shared.Species) :: any
+local Zones = require(game:GetService("ReplicatedStorage").Shared.Zones) :: any
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
 local Drops = require(Server:WaitForChild("Drops")) :: any
@@ -205,6 +208,15 @@ bench.OnInvoke = function(order: any): string
 	end
 	for _, monster in Monsters.awake(player.page) do
 		monster.health = order.monsterHealth or monster.health
+	end
+	if order.strikeNow then
+		player.safeUntil = 0
+		for _, monster in Monsters.awake(player.page) do
+			monster.strikeAt = 0
+		end
+	end
+	for _, zone in if order.open then Zones.LIST else {} do
+		player.zones[zone.id] = true
 	end
 	if order.hit or order.loot then
 		local species = Species.BY_ID[order.loot or "eraser"]

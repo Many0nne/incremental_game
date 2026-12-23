@@ -204,7 +204,7 @@ local Balance = {
 		-- sinon un joueur sorti à l'écran était touché quand même. Touché, le joueur ne peut plus l'être pendant `safe` secondes
 		reach = 3,
 		slack = 1.5,
-		grace = 0.25,
+		grace = 0.35,
 		safe = 1.5,
 		-- Joueur à plus de `margin` studs de la page, ou qui n'a ni bougé ni peint depuis `idle` secondes : il rentre au repaire et disparaît au
 		-- bout de `forget` secondes ; il peut revenir, guéri, `rest` secondes plus tard
