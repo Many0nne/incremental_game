@@ -31,7 +31,8 @@ return function(T, Loader)
 		local log = {}
 		for _ = 1, math.round(seconds * 30) do
 			if walks then
-				player.z = math.max(player.z - WALK_SPEED / 30, Layout.WELCOME.z + Balance.stroke.offset)
+				local goal = Layout.welcomeAt(player.workshop)
+				player.z = math.max(player.z - WALK_SPEED / 30, goal.z + Balance.stroke.offset)
 			end
 			sim:stroke(1, player.x, player.z, 0, -1)
 			sim:step(1 / 30)
@@ -47,8 +48,9 @@ return function(T, Loader)
 		T.it("le crayon trace d'abord un crâne droit devant, puis le reste de la page", function()
 			local sim, _, skull = newcomer(1)
 			T.expectEqual(skull.kind, "skull")
-			T.expectEqual(skull.x, Layout.WELCOME.x)
-			T.expectEqual(skull.z, Layout.WELCOME.z)
+			local goal = Layout.welcomeAt(sim.players[1].workshop)
+			T.expectEqual(skull.x, goal.x)
+			T.expectEqual(skull.z, goal.z)
 			local page = sim.players[1].page
 			for index = 1, Page.SLOTS do
 				T.expectEqual(page.items[index].state, if index == Page.WELCOME_SLOT then "draw" else "wait")
@@ -130,6 +132,7 @@ return function(T, Loader)
 			play(sim, player, 4, false)
 			T.expectEqual(blot.mode, "point")
 			T.expect(math.sqrt((blot.x - skull.x) ^ 2 + (blot.z - skull.z) ^ 2) <= skull.radius, "à côté du dessin")
+			player.x, player.z = skull.x, skull.z + Balance.stroke.offset
 			sim:paint(player, Page.WELCOME_SLOT, 2, "brush")
 			for _ = 1, 30 * 5 do
 				sim:step(1 / 30)

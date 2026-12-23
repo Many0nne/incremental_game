@@ -526,7 +526,10 @@ function TroopView.step(dt: number)
 				elseif moving and not scribble.isBrawling then
 					Gait.faceRoad(scribble, right.X, right.Z)
 				elseif scribble.mode == "point" then
-					scribble.facing = if (Layout.WELCOME.x - scribble.x) * right.X >= 0 then 1 else -1
+					scribble.facing = if (Layout.welcomeAt(player:GetAttribute("Workshop")).x - scribble.x) * right.X
+							>= 0
+						then 1
+						else -1
 				elseif (painting or scribble.isBrawling) and scribble.faceX then
 					scribble.facing = if (scribble.faceX - scribble.x) * right.X >= 0 then 1 else -1
 				end

@@ -2,6 +2,7 @@ return function(T, Loader)
 	local loader = Loader.new()
 	local Balance = loader:require("src/shared/Balance")
 	local Drawings = loader:require("src/shared/Drawings")
+	local Fields = loader:require("src/shared/Fields")
 	local Layout = loader:require("src/shared/Layout")
 	local Brush = loader:require("src/server/Brush")
 	local Page = loader:require("src/server/Page")
@@ -363,30 +364,14 @@ return function(T, Loader)
 			T.expectEqual(player.scenery[2].fill, fill)
 		end)
 
-		T.it("le pont attend ses pages tournées, puis se colorie sans encre", function()
-			local _, player = setup()
-			local bridge
-			for index, spot in Layout.SCENERY do
-				if spot.id == "bridge" then
-					bridge = index
-				end
-			end
-			local pages = Balance.scenery.bridge.pages
-			T.expectEqual(Scenery.paint(player.scenery, bridge, player.wallet, pages - 1), "pages")
-			T.expectEqual(player.scenery[bridge].fill, 0)
-			local result
-			for _ = 1, Balance.sceneryStrokes do
-				result = Scenery.paint(player.scenery, bridge, player.wallet, pages)
-			end
-			T.expectEqual(result, "finish")
-			T.expectEqual(Scenery.paint(player.scenery, bridge, player.wallet, pages), "done")
-		end)
-
-		T.it("aucun élément du décor ne touche la page ni l'atelier, et tous ont un prix", function()
+		T.it("aucun élément du décor ne touche une page ni un atelier, et tous ont un prix", function()
 			for _, spot in Layout.SCENERY do
 				T.expect(Balance.scenery[spot.id] ~= nil, spot.id)
-				T.expect(not Layout.onPage(spot.x, spot.z, spot.radius), spot.id)
-				T.expect(not Layout.inside(Layout.WORKSHOP, spot.x, spot.z), spot.id)
+				T.expect(not Fields.onAny(spot.x, spot.z, spot.radius), spot.id)
+				for _, shop in Layout.WORKSHOPS do
+					local gap = math.sqrt((spot.x - shop.x) ^ 2 + (spot.z - shop.z) ^ 2)
+					T.expect(gap > spot.radius + shop.radius, spot.id)
+				end
 			end
 		end)
 	end)
@@ -410,7 +395,7 @@ return function(T, Loader)
 			player.wallet.Ink = 50
 			run(sim, 1)
 			T.expectEqual(player.wallet.Coins, 0)
-			player.x, player.z = Layout.POUR.x, Layout.POUR.z
+			player.x, player.z = Layout.WORKSHOPS[player.workshop].x, Layout.WORKSHOPS[player.workshop].z
 			run(sim, Balance.workshop.pourSeconds)
 			T.expectEqual(player.wallet.Coins, 50 * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier)
 		end)
@@ -420,7 +405,7 @@ return function(T, Loader)
 			-- Il a déjà peint une fois : avant ce premier geste, la troupe l'attend (voir Welcome.spec)
 			player.welcome = nil
 			sim:syncTroop(player)
-			player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
+			player.x, player.z = 0, 46
 			run(sim, 90)
 			T.expect(player.stats.pops > 0)
 			T.expectEqual(player.pagesTurned, 0)

@@ -1,4 +1,4 @@
--- Le distributeur de boulettes, à droite de la cuve : l'image de assets/art posée sur de vrais volumes, vue de son seul joueur.
+-- Le distributeur de boulettes, au kiosque : l'image de assets/art posée sur de vrais volumes, vue de son seul joueur.
 -- Ses chances viennent de Balance ; ses douze pastilles montrent où en est la boulette garantie.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,11 +43,7 @@ local home: CFrame
 local tag = {}
 local dots, tagDots = {}, {}
 local clock, shakeUntil, shownPity, popAt = 0, 0, -1, -10
-local isBusy, isGhost, isRoofless = false, false, false
--- L'auvent de l'atelier (World), juste derrière : la caméra y entre quand le joueur se sert de la machine
-local roof = {}
-local ROOF_NAMES =
-	{ Awning = true, AwningLine = true, ShopSign = true, ShopSignLine = true, Post = true, PostLine = true }
+local isBusy, isGhost = false, false
 
 -- Cette méthode permet de situer un point de l'image dans le monde, à `depth` studs derrière sa façade, tournée vers le nord.
 local function place(x: number, y: number, depth: number): CFrame
@@ -122,18 +118,6 @@ local function setGhost(ghost: boolean)
 	for _, part in body:GetChildren() do
 		if part:IsA("BasePart") and part.Name ~= "Zone" then
 			part.Transparency = if ghost or part.Name == "Wall" then 1 else 0
-		end
-	end
-end
-
--- Cette méthode permet d'effacer l'auvent tant que la caméra est dedans ou juste derrière.
-local function clearRoof(camera: Vector3)
-	local at = Layout.VAT
-	local inside = math.abs(camera.X - at.x) < 18 and camera.Z > at.z + 5 and camera.Z < at.z + 26 and camera.Y < 24
-	if isRoofless ~= inside then
-		isRoofless = inside
-		for _, part in roof do
-			part.Transparency = if inside then 1 else 0
 		end
 	end
 end
@@ -255,11 +239,6 @@ function DispenserView.start(onBuy: () -> ())
 	buildDots(canvas, dots, DOTS.from, DOTS.to, DOTS.y, DOTS.side)
 	front.Parent = workspace
 	buildTag()
-	for _, part in workspace:WaitForChild("World"):WaitForChild("Map"):GetChildren() do
-		if ROOF_NAMES[part.Name] then
-			table.insert(roof, part)
-		end
-	end
 
 	local handle = Paper.part("DispenserPrompt", Vector3.new(1, 1, 1))
 	handle.CFrame = place(430, 540, -1)
@@ -310,7 +289,6 @@ function DispenserView.step(dt: number, album, coins: number, busy: boolean, fro
 	local camera = workspace.CurrentCamera.CFrame.Position
 	local distance = (camera - home.Position).Magnitude
 	setGhost(isInTheWay(camera, from))
-	clearRoof(camera)
 	local isHidden = distance <= 12 or isGhost
 	NearTag.step(tag.near, dt, from, home.Position, if isHidden then false else nil)
 	if distance > 130 then

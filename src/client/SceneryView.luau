@@ -47,18 +47,9 @@ local STYLES = {
 		spill = Color3.fromRGB(255, 226, 130),
 		reach = 19,
 	},
-	bridge = {
-		width = 25,
-		line = "decor/pont_trait",
-		fill = "decor/pont_rempli",
-		spill = Color3.fromRGB(255, 206, 170),
-		reach = 13,
-		-- La silhouette se dresse sur la berge sud, le vrai pont enjambe la rivière
-		forward = 9,
-		-- Son étiquette passe devant le cordon et le bout du mur des affiches, et à côté de Pigeon
-		front = 22,
-		aside = 4,
-	},
+	-- Raccourcis : à plat, sans image à eux
+	ladder = { spill = Color3.fromRGB(255, 220, 160), reach = 6 },
+	planks = { spill = Color3.fromRGB(255, 220, 160), reach = 6 },
 	truck = {
 		line = "decor/camion_trait",
 		spill = Color3.fromRGB(255, 205, 196),
@@ -91,7 +82,6 @@ STYLES.ramp.isGhost = true
 local player = Players.LocalPlayer
 local items = {}
 local nextDeny = 0
-local gate: BasePart, river: BasePart
 local folder = Instance.new("Folder")
 folder.Name = "Scenery"
 folder.Parent = workspace
@@ -210,14 +200,59 @@ local function writeTag(tag, message: string, screenHeight: number)
 	tag.text.Text = message
 end
 
+-- Cette méthode permet de coucher un raccourci (`flat`) là où il servira : une bande de papier, du pied de la pente à son sommet, qui prend la
+-- couleur à mesure qu'on la peint.
+local function newFlat(spot): BasePart
+	local from, top = Vector3.new(spot.x, 0, spot.z), Vector3.new(spot.top.x, 0, spot.top.z)
+	local part = Paper.part(spot.id, Vector3.new(spot.width, 0.1, (top - from).Magnitude))
+	part.CFrame = CFrame.lookAt(from:Lerp(top, 0.5), top) + Vector3.new(0, Layout.floorAt(spot.x, spot.z) + 0.2, 0)
+	part.Transparency = 0
+	part.Color = ModelKit.PAPER
+	return part
+end
+
+-- Cette méthode permet de lever un raccourci une fois peint : une pente pleine, de son pied à son sommet, où l'on monte en marchant.
+local function raise(spot): any
+	local from = Vector3.new(spot.x, Layout.floorAt(spot.x, spot.z), spot.z)
+	local top = Vector3.new(spot.top.x, Layout.floorAt(spot.top.x, spot.top.z), spot.top.z)
+	local kit = ModelKit.new(spot.id)
+	kit:add({
+		shape = "box",
+		size = Vector3.new(spot.width, 0.8, (top - from).Magnitude),
+		at = CFrame.lookAt(from:Lerp(top, 0.5), top) * CFrame.new(0, -0.4, 0),
+		color = Color3.fromRGB(235, 178, 112),
+		outline = 0.26,
+		name = "Slope",
+		collide = true,
+	})
+	return kit
+end
+
 -- Cette méthode permet de dresser une silhouette de papier à sa place lorsque le client démarre.
 local function newItem(index: number)
 	local spot = Layout.SCENERY[index]
 	local style = STYLES[spot.kind]
+	if spot.flat then
+		local flat = newFlat(spot)
+		flat.Parent = folder
+		return {
+			index = index,
+			spot = spot,
+			style = style,
+			cost = Balance.scenery[spot.id],
+			base = CFrame.identity,
+			sheet = flat,
+			fills = {},
+			tag = buildTag(flat, false),
+			level = 0,
+			shown = 0,
+			age = -1,
+		}
+	end
 	local pixels = Art.size(style.line)
 	local width = style.width * spot.scale
 	local height = width * pixels.Y / pixels.X
-	local base = CFrame.new(spot.x, Layout.GROUND_Y, spot.z) * CFrame.Angles(0, math.rad(spot.turn), 0)
+	local base = CFrame.new(spot.x, Layout.floorAt(spot.x, spot.z), spot.z) * CFrame.Angles(0, math.rad(spot.turn), 0)
 	local part = Paper.part(spot.id, Vector3.new(width, height, 0.05))
 	-- Face avant (-Z) tournée vers le sud
 	local lift = height / 2 - (style.sink or 0) * spot.scale
@@ -261,11 +296,8 @@ local function newItem(index: number)
 	}
 end
 
--- Cette méthode permet de préparer toutes les silhouettes lorsque le client démarre (cède jusqu'à l'arrivée de la carte).
+-- Cette méthode permet de préparer toutes les silhouettes lorsque le client démarre.
 function SceneryView.start()
-	local world = workspace:WaitForChild("World")
-	gate = world:WaitForChild("Walls"):WaitForChild("BridgeGate") :: BasePart
-	river = world:WaitForChild("Map"):WaitForChild("River") :: BasePart
 	for index in Layout.SCENERY do
 		items[index] = newItem(index)
 	end
@@ -301,7 +333,7 @@ end
 -- Cette méthode permet de faire surgir le volume et déborder sa couleur lorsqu'un élément vient d'être fini ; `silent` :
 -- il l'était déjà quand le joueur a chargé.
 local function finish(item, silent: boolean)
-	item.kit = SceneryModel.build(item.spot.kind)
+	item.kit = if item.spot.flat then raise(item.spot) else SceneryModel.build(item.spot.kind)
 	item.kit.model.Parent = folder
 	item.sheet.Parent = nil
 	item.tag.gui.Enabled = false
@@ -320,12 +352,6 @@ local function finish(item, silent: boolean)
 	spill.CFrame = CFrame.new(item.spot.x, floor + 0.03, item.spot.z) * ModelKit.UPRIGHT
 	spill.Parent = folder
 	item.spill = spill
-	if item.spot.kind == "bridge" then
-		-- Le passage s'ouvre pour ce joueur seulement, et la rivière prend sa couleur
-		spill.Parent = nil
-		gate.CanCollide = false
-		item.river = river
-	end
 	if SceneryView.onFinish then
 		SceneryView.onFinish(item.spot.id, silent)
 	end
@@ -339,11 +365,7 @@ local function finish(item, silent: boolean)
 		-- La méga rampe est si haute que son cri passerait derrière les jauges : devant sa façade, écarté de la tour de la petite rampe,
 		-- qui le coupait vu de chez Sket
 		at + (if item.cost.quest then Vector3.new(7, -4, 14) else Vector3.new(0, 7, 0)),
-		if item.spot.kind == "bridge"
-			then "BRIDGE OPEN!"
-			elseif item.spot.kind == "bus" then "POUR INK HERE!"
-			elseif item.cost.quest then "MEGA RAMP!"
-			else "COLORED!",
+		if item.spot.kind == "bus" then "POUR INK HERE!" elseif item.cost.quest then "MEGA RAMP!" else "COLORED!",
 		ModelKit.GOLD,
 		true
 	)
@@ -482,6 +504,9 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 				if math.abs(item.level - item.shown) < 0.004 then
 					item.shown = item.level
 				end
+				if item.spot.flat then
+					item.sheet.Color = ModelKit.PAPER:Lerp(item.style.spill, item.shown)
+				end
 				for _, fill in item.fills do
 					fill.image.Visible = item.shown > 0
 					Paper.wipe(fill.gradient, item.shown)
@@ -511,9 +536,6 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 			local spilled = math.min(item.age / SPILL_SECONDS, 1)
 			local radius = (item.spot.spill or item.style.reach * item.spot.scale) * (1 - (1 - spilled) ^ 3)
 			item.spill.Size = Vector3.new(0.06, radius * 2, radius * 2)
-			if item.river then
-				item.river.Color = ModelKit.RIVER_PAPER:Lerp(ModelKit.RIVER, spilled)
-			end
 			if spilled >= 1 then
 				item.age = -1
 			end

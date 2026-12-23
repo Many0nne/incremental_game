@@ -14,7 +14,11 @@ node assets/art/build.mjs krok_ sket_   # plusieurs filtres à la fois
 node assets/art/build.mjs planche       # seulement la planche, à partir des PNG déjà rendus
 node assets/art/controle.mjs            # contrôle par pixels des grands dessins (zones empilées, tailles des zones)
 node assets/art/controle_recouvre.mjs gomme vanne   # contrôle par pixels : le rempli recouvre-t-il tout le trait ? (sans filtre : toutes les paires)
+node assets/art/build.mjs vues          # seulement les planches par famille et les vues d'ambiance (vues/), à partir des PNG
+node assets/art/controle_monde.mjs      # contrôle par pixels des lieux du monde ouvert (paires teinte / fixe, calques répétables, pieds)
 ```
+
+Un filtre se compare au **nom** de l'image ou à son **groupe**, jamais au chemin : `fete/guirlande` ne rend rien, `guirlande` oui.
 
 Il faut Node 22 ou plus et Chrome ou Edge (chemin forcé par la variable `CHROME_PATH`). Aucune dépendance npm.
 
@@ -440,7 +444,126 @@ En couleur, un seul état, pied au bas de l'image, à 64 pixels par stud comme l
 | `carnet_anneau` | 128 × 256 | un anneau seul, même repère |
 | `carnet_griffonnages` | 1024 × 1024 | 16 griffonnages au stylo, un par case de 256 px, à poser sur le fond en transparence (0,3 à 0,5) |
 
+## Lieux du monde ouvert (#73, #76)
+
+Les quatre zones de la carte (ville, docks, fête hantée, préhistoire), l'atelier du joueur, la porte de zone, les lance-pierres
+et les chaussures. Sources : `src/atelier.mjs`, `porte.mjs`, `ville.mjs`, `fete.mjs`, `prehistoire.mjs`, `docks.mjs`,
+`objets.mjs`, outils communs dans `monde_kit.mjs`. **À regarder d'abord : `vues/`**, une planche par famille
+(`planche_<famille>.png`, chaque lieu assemblé comme le jeu le fera, puis pièce par pièce) et une vue d'ambiance par zone
+(`ambiance_<zone>.png`, 1600 × 900, avec sa palette). Montage dans `src/vues.mjs`, qui sert aussi de mode d'emploi.
+
+Le décor se construit en boîtes et cylindres bordés d'un trait, sur lesquels on colle ces images. Leur `usage` (manifeste) dit comment :
+
+| `usage` | Ce que c'est | Comment la poser |
+|---|---|---|
+| `silhouette` | carte dressée, fond transparent, pied au bas de l'image | debout, ancrée par le milieu de son bord bas |
+| `calque` | dessin transparent sans fond | collé sur une face **déjà colorée** ; `repete` dit s'il se répète |
+| `face` | image qui couvre toute la face d'une boîte | une par face (conteneur, caisse) |
+| `sol` | à plat par terre | disque, flèche, passage piéton |
+| `objet` | article de boutique | étagère et fiche |
+
+**Paires teinte / fixe** (`version` `teinte` et `fixe`, même cadrage, ordre dans `pile`) : l'image « teinte » est blanche et prend
+la couleur donnée par `Color3` (une multiplication : le trait d'encre reste noir, l'ombre suit la teinte) ; l'image « fixe »
+garde ses couleurs. On empile les deux. La découpe est exacte : aucun pixel n'appartient aux deux (`controle_monde.mjs` :
+0 px commun, 0 px de fente sur les cinq paires). Une seule paire sert donc toutes les couleurs. Les six couleurs d'atelier, dans
+l'ordre du rang (`COULEURS`, `monde_kit.mjs`) : rouge `#ff3355`, orange `#ff8a1f`, jaune `#ffd60a`, vert `#4be04b`, bleu
+`#1f8fff`, violet `#8f5bff`.
+
+**Aucun mot n'est dessiné.** Enseignes, plaque du nom et pancartes sont vierges : le jeu écrit dedans, dans la boîte donnée
+par `reperes` (`texte`, `textes`, `plaque`). Seuls les chiffres des portes sont des images.
+
+### Atelier du joueur (`png/atelier/`)
+
+Un petit garage d'artiste noyé sous un seau de peinture renversé : la peinture, le rideau, le cadre et le fanion prennent la
+couleur du joueur. Six côte à côte (un tous les 30 studs) font un arc-en-ciel.
+
+| Nom | Image | Studs | Usage |
+|---|---|---|---|
+| `facade_teinte`, `facade_fixe` | 1024 × 1004 | 24 × 23,5 | la paire. `reperes.panneau` : l'ouverture où se pose le panneau d'équipe, 7 × 4 cases de `casePx` ; `reperes.plaque` : la place de la plaque |
+| `cuve` | 512 × 520 | 11 × 11,2 (6,5 de large devant un atelier) | la grosse cuve de l'atelier actuel : regard en coin, sourcils froncés, sourire de travers |
+| `plaque_nom` | 512 × 128 | étirable (`tranche`) | bout de carton scotché, vierge |
+| `case_vide`, `case_prise`, `case_verrou` | 256 × 256 | 2,2 | à soi et libre ; le fond sous un gribouillis (qui déborde de 12 %) ; à débloquer, au crayon gris |
+| `monde/disque_teinte`, `disque_fixe` | 512 × 512 | 8 | **le code unique de ce qui s'utilise** : disque blanc, cercle de couleur |
+| `monde/fleche_sol` | 256 × 256 | 3 | blanche, à teinter : mène aux ateliers libres |
+
+### Porte de zone (`png/porte/`)
+
+| Nom | Image | Studs | Usage |
+|---|---|---|---|
+| `arche_teinte`, `arche_fixe` | 940 × 1024 | 20,2 × 22 | l'arche prend la couleur de la zone ; sa clef de voûte regarde qui arrive |
+| `vitre` | 940 × 1024 | même cadrage | hachures au crayon sur un voile bleu, transparente : se pose derrière l'arche, se retire quand la porte s'ouvre |
+| `chiffre_0` à `chiffre_9` | 320 × 512 | 5,4 × 8,7 | blancs, à teinter ; centrés sur `reperes.chiffre.centre`, hauts de `hauteurPx`, espacés de 0,84 fois leur largeur |
+
+Lisibilité, mesurée sur la planche (le chiffre réduit à l'échelle de l'écran, pas en jeu) : à 150 studs, 44 px de haut sur un
+écran de 1080 px, 30 px sur un Galaxy A06 ; un et deux chiffres se lisent aux deux tailles.
+
+### Ville (`png/ville/`)
+
+Un immeuble est **une boîte de couleur** : un calque de rez-de-chaussée par colonne, un calque d'étage répété, un toit dressé au
+bord. Une colonne fait 12,5 studs de large, un étage 10 de haut. Les dessins des calques ne touchent pas les bords : ils se
+répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
+
+| Nom | Image | Studs | Ce qu'on voit |
+|---|---|---|---|
+| `etage_a` à `etage_d` | 640 × 512 | 12,5 × 10 | volets verts et jardinière ; verrière et climatiseur qui goutte ; arches sur un balcon, deux yeux dans le noir ; petites fenêtres et linge qui sèche |
+| `rdc_a` à `rdc_d` | 640 × 512 | 12,5 × 10 | le café ; le garage au rideau à moitié levé ; l'épicerie ; l'entrée d'immeuble |
+| `toit_a`, `toit_b` | 640 × 280 | 12,5 × 5,5 | cheminée, antenne et chat ; château d'eau de toit et verrière |
+| `reverbere`, `arbre`, `banc`, `arret_bus` | | 5 × 12 ; 10 × 12,5 ; 7 × 4,2 ; 15 × 12 | mobilier de rue |
+| `panneau_rue` | 512 × 752 | 6,5 × 9,5 | deux pancartes vierges (`reperes.textes`) |
+| `passage_pieton` | 512 × 512 | 8 × 8 | trois bandes, se répète en largeur |
+| `artshop_devanture` | 1024 × 410 | 25 × 10 | calque de rez-de-chaussée large de deux colonnes |
+| `artshop_enseigne` | 1024 × 684 | 16 × 10,7 | palette géante et pinceau qui goutte, banderole vierge (`reperes.texte`) |
+| `kiosque` | 800 × 920 | 12 × 13,8 | le kiosque aux boulettes, coiffé d'une boulette géante |
+
+### Fête hantée (`png/fete/`)
+
+| Nom | Image | Studs | Usage |
+|---|---|---|---|
+| `roue` | 1024 × 1024 | 59 | **tourne** autour de `reperes.centre` ; `reperes.nacelles` : ses huit points d'accroche |
+| `roue_support` | 724 × 680 | 41,7 × 39,2 | même échelle que la roue ; son centre se pose sur `reperes.axe` |
+| `nacelle` | 300 × 350 | 6,4 × 7,5 | huit par roue, accrochées par `reperes.accroche`, toujours droites |
+| `chapiteau` | 1024 × 780 | 50 × 38 | |
+| `stand_boites`, `stand_canards`, `stand_barbe` | 640 × 640 | 10 | chamboule-tout, pêche aux canards, barbe à papa |
+| `guirlande` | 1024 × 196 | 24 × 4,6 | se répète en largeur : le fil arrive à la même hauteur des deux côtés |
+| `arbre_mort`, `lune` | | 12 × 14,2 ; 20 × 20,6 | la lune pend à ses ficelles depuis le haut de l'image |
+| `prizebooth_devanture` | 1024 × 880 | 26 × 22,3 | porte **percée** (`reperes.porte`, transparente : on voit dedans), enseigne vierge (`reperes.texte`) |
+
+### Préhistoire (`png/prehistoire/`) et docks (`png/docks/`)
+
+| Nom | Image | Studs | Ce qu'on voit |
+|---|---|---|---|
+| `volcan` | 1024 × 800 | 90 × 70 | repère géant : il tire une langue de lave |
+| `squelette` | 1024 × 640 | 40 × 25 | un grand carnassier debout, d'un seul tenant |
+| `fougere`, `palmier`, `nid`, `rocher` | | 14 ; 16 × 18,5 ; 12 × 9,2 ; 10 × 7,5 | |
+| `fossilshop_devanture` | 1024 × 880 | 26 × 22,3 | hutte de pierre, porte percée encadrée d'os, enseigne en os vierge |
+| `grue` | 1024 × 1024 | 70 | repère géant : portique jaune, cabine rouge à deux yeux |
+| `conteneur_teinte`, `_fixe` ; `conteneur_bout_teinte`, `_fixe` | 1024 × 410 ; 410 × 410 | 20 × 8 ; 8 × 8 | flanc et bout : une paire pour toutes les couleurs |
+| `bateau`, `bouee`, `bitte` | | 44 × 28,4 ; 7 × 10 ; 5 × 4,6 | |
+| `caisse` | 512 × 512 | 5 | une face de planches, pour les six faces d'une boîte |
+
+### Lance-pierres (`png/monde/`) et chaussures (`png/objets/`)
+
+`lancepierre_support` et `lancepierre_elastique` ont le même cadrage (512 × 700, 8 × 11 studs) : on les empile, l'élastique
+devant, et on l'étire seul en hauteur depuis les deux `reperes.fourches`. `baskets`, `patins`, `bottes_fusees` (512 px) : les trois
+se distinguent à 64 px et en ombre (planche).
+
+### Pièges rencontrés
+
+- **Un trait d'encre disparaît sur la nuit** (le fil de la guirlande) : sur fond sombre, un élément fin se dessine comme une
+  pièce claire cernée d'encre.
+- **`version: 'zone'` est réservé aux grands dessins** (`import.mjs` et `controle.mjs` les prennent tous) : une paire à teinter
+  porte `teinte` et `fixe`.
+- **Un panneau de cases verrouillées pèse plus que les gribouillis** (28 cadenas gris sombre) : la case à débloquer est un
+  fantôme au crayon sur papier, la case prise reste la plus colorée.
+- **Rien de détaché** : la fumée du volcan et celle du bateau touchent leur cheminée, sinon la carte dressée a un morceau en l'air.
+- **Un seau caché n'est pas un gag** : sur la première façade, la peinture recouvrait le seau ; il se pose par-dessus le toit, la
+  peinture ne couvre que sa gueule.
+- **Un trou dans une pièce** (porte percée, anneau) : un second tracé dans l'autre sens, ajouté au premier (`troue`, `anneau`).
+
 ## manifest.json
+
+Champs propres aux lieux du monde ouvert : `usage`, `reperes`, `pile` (ordre d'empilement d'une paire), `repete`, `pied` (`false`
+pour une image qui ne touche pas le sol), `note`, `quoi`, `bonus`. `version` vaut aussi `teinte`, `fixe`, `vitre`.
 
 Une entrée par image : `fichier`, `px` (taille de l'image), `studs` (taille conseillée, absente pour l'interface), `boite`
 (`[x, y, largeur, hauteur]` réellement dessinés), et selon le cas `famille`, `version` (`trait`, `rempli`, `zone`),

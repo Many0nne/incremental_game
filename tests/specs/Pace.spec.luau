@@ -7,7 +7,18 @@ return function(T, Loader)
 	T.describe("Rythme (joueur simulé, 4 s d'hésitation par étape)", function()
 		local loader = Loader.new()
 		local Balance = loader:require("src/shared/Balance")
-		local log = Bot.play(loader, 40, { seed = 2, hesitation = 4 })
+		-- Temps passé à peindre sur chaque page : ni dialogues, ni boutiques, ni marche entre les lieux du monde
+		local painting: { number } = { 0 }
+		local log = Bot.play(loader, 40, {
+			seed = 2,
+			hesitation = 4,
+			onStep = function(_, player, mode, dt)
+				local page = player.pagesTurned + 1
+				-- Sur une page qui se tourne : au retour des quais, il peint un moment sur le quai, qui ne se tourne pas
+				local counts = mode == "paint" and player.page.field.big ~= nil
+				painting[page] = (painting[page] or 0) + (if counts then dt else 0)
+			end,
+		})
 		local stats = log.stats
 
 		T.it("le vrai jeu : aucun multiplicateur de test", function()
@@ -57,13 +68,12 @@ return function(T, Loader)
 			T.expect(log.troopShare > 0.3 and log.troopShare < 0.85, `{log.troopShare}`)
 		end)
 
-		-- Un joueur moyen est environ une fois et demie plus lent : 4 min ici, 6 pour lui. Sur 9 graines, la page la plus longue d'une partie dure
-		-- 189 à 230 s sans monstres, 196 à 231 avec : 200 s ne tenait que pour cette graine-ci
-		T.it("première page tournée avant 4 min, puis jamais plus de 240 s par page", function()
+		-- Un joueur moyen est environ une fois et demie plus lent. Seule la peinture compte : dans un monde ouvert, la durée d'une page dépend surtout
+		-- de ce qu'on fait entre-temps (jusqu'à 374 s pour la 2e, dont 168 à peindre)
+		T.it("première page tournée avant 4 min, puis jamais plus de 200 s à peindre par page", function()
 			T.expect(stats.pageTurns[1] ~= nil and stats.pageTurns[1] < 240, `{stats.pageTurns[1]} s`)
-			for index = 2, #stats.pageTurns do
-				local wait = stats.pageTurns[index] - stats.pageTurns[index - 1]
-				T.expect(wait < 240, `page {index} : {wait} s`)
+			for index = 1, #stats.pageTurns do
+				T.expect(painting[index] < 200, `page {index} : {painting[index]} s`)
 			end
 		end)
 

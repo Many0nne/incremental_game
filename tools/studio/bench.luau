@@ -98,11 +98,9 @@ bench.OnInvoke = function(order: any): string
 			end
 			done[quest.id] = true
 		end
-		Quests.restore(
-			player.quests,
-			{ [order.quest] = { count = order.count or 0, accepted = order.accepted } },
-			player.pagesTurned
-		)
+		-- Le reste de la liste s'efface aussi des quêtes en cours : seule celle-ci continue
+		table.clear(player.quests.active)
+		Quests.restore(player.quests, { [order.quest] = { count = order.count or 0, accepted = order.accepted } })
 	end
 	for _, big in order.posters or {} do
 		player.posters[big] = true

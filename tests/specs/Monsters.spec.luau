@@ -32,6 +32,8 @@ return function(T, Loader)
 		local player = sim:addPlayer(1)
 		player.welcome, player.scribbles = nil, {}
 		player.wallet.PotTier = #Balance.pots
+		-- Toutes les portes ouvertes : ici, ce sont les monstres qu'on juge
+		player.zones.docks, player.zones.fair, player.zones.hill = true, true, true
 		local field = player.page.field
 		player.x, player.z = field.x, field.z
 		return sim, player, Monsters.of(player.page)
@@ -155,6 +157,21 @@ return function(T, Loader)
 			for _ = 1, 5 do
 				player.x = -player.x + 3
 				T.expectEqual(#run(sim, 5, "appear"), 0)
+			end
+		end)
+
+		T.it("jamais à travers la vitre d'une zone fermée, ni pour un joueur au pied d'une page perchée", function()
+			local deck = Fields.find("deck")
+			for _, case in { { isOpen = true }, { isOpen = false }, { isOpen = true, y = 0.6 } } do
+				local sim, player, monsters = setup(3, { deck })
+				player.zones.docks, player.y = case.isOpen or nil, case.y
+				player.x, player.z = monsters[1].homeX, monsters[1].homeZ + 20
+				local count = #run(sim, 1, "appear")
+				T.expectEqual(
+					count,
+					if case.isOpen and not case.y then 1 else 0,
+					`ouverte {case.isOpen}, pieds {case.y}`
+				)
 			end
 		end)
 
@@ -402,7 +419,7 @@ return function(T, Loader)
 			run(sim, 3)
 			T.expectEqual(fighters(player), "blot")
 			T.expect(monster.health < monster.most)
-			player.x, player.z = Layout.WORKSHOP.x, Layout.WORKSHOP.z
+			player.x, player.z = Layout.WORKSHOPS[4].x, Layout.WORKSHOPS[4].z
 			run(sim, 0.1)
 			T.expect(not Monsters.isAwake(monster))
 			T.expectEqual(fighters(player), "")
@@ -420,7 +437,7 @@ return function(T, Loader)
 			local sim, player, monster = meet()
 			Monsters.hurt(sim, player, monster, 5, "brush")
 			local x, z = player.x, player.z
-			player.x, player.z = Layout.WORKSHOP.x, Layout.WORKSHOP.z
+			player.x, player.z = Layout.WORKSHOPS[4].x, Layout.WORKSHOPS[4].z
 			run(sim, settings.forget / 2)
 			player.x, player.z = x, z
 			run(sim, 0.1)
@@ -679,56 +696,66 @@ return function(T, Loader)
 			{ field = "first", size = 3, brush = 1, pot = 2, page = 3 },
 			{ field = "quay", size = 4, brush = 1, pot = 3, page = 4 },
 			{ field = "bigtop", size = 6, brush = 2, pot = 5, page = 4 },
-			{ field = "hill", size = 8, brush = 2, pot = 7, page = 4 },
+			-- Trois combats à peine par partie : une seule ne dit rien de leur durée
+			{ field = "hill", size = 8, brush = 2, pot = 7, page = 4, games = 3 },
 		}
 		T.itSplit(
 			"dans chaque zone : combats de 5 à 13 s, butin sous 15 % du revenu, moins de 25 % d'encre perdue, une dizaine de messages au plus",
 			ZONES,
 			function(zone)
-				local own = Loader.new()
-				local options: any = { seed = 97, hesitation = 3, lost = 0.7, walkSpeed = 16, monsters = "ignore" }
-				for _, field in TrialWorld.planned(own) do
-					options.fields = if field.id == zone.field then { field } else options.fields
-				end
-				options.gear = {
-					brush = zone.brush,
-					notch = 0,
-					pot = zone.pot,
-					page = zone.page,
-					team = table.move(CREW, 1, zone.size, 1, {}),
-				}
-				local born, fights, seconds, worst = {}, {}, {}, 0
-				local Game = own:require("src/server/Sim")
-				local emit = Game.emit
-				Game.emit = function(sim, event)
-					if event.type == "monster" or event.type == "drop" or event.type == "take" then
-						local now = math.floor(sim.now)
-						seconds[now] = (seconds[now] or 0) + 1
-						worst = math.max(worst, seconds[now])
-						if event.act == "appear" then
-							born[event.id] = sim.now
-						elseif event.act == "dead" then
-							table.insert(fights, sim.now - born[event.id])
-						end
+				local fights, worst, count = {}, 0, 0
+				local spilled, painted, looted = 0, 0, 0
+				for game = 1, zone.games or 1 do
+					local own = Loader.new()
+					local options: any =
+						{ seed = 97 * game, hesitation = 3, lost = 0.7, walkSpeed = 16, monsters = "ignore" }
+					for _, field in TrialWorld.planned(own) do
+						options.fields = if field.id == zone.field then { field } else options.fields
 					end
-					emit(sim, event)
+					options.gear = {
+						brush = zone.brush,
+						notch = 0,
+						pot = zone.pot,
+						page = zone.page,
+						team = table.move(CREW, 1, zone.size, 1, {}),
+					}
+					local born, seconds = {}, {}
+					local Game = own:require("src/server/Sim")
+					local emit = Game.emit
+					Game.emit = function(sim, event)
+						if event.type == "monster" or event.type == "drop" or event.type == "take" then
+							local now = math.floor(sim.now)
+							seconds[now] = (seconds[now] or 0) + 1
+							worst = math.max(worst, seconds[now])
+							if event.act == "appear" then
+								born[event.id] = sim.now
+							elseif event.act == "dead" then
+								table.insert(fights, sim.now - born[event.id])
+							end
+						end
+						emit(sim, event)
+					end
+					-- Il ne ramasse que ce qu'il traverse : le pire cas pour l'encre lâchée
+					local log = Bot.play(own, 20, options)
+					local stats = log.stats.monsters
+					local value = 0
+					for _, monster in log.player.page.monsters do
+						local coins, ink = own:require("src/shared/Species").loot(monster.species, monster.level)
+						value += (coins + ink) / #log.player.page.monsters
+					end
+					spilled += stats.spilled - stats.recovered
+					painted += log.total
+					looted += value * stats.beaten
+					count += stats.beaten
 				end
-				-- Il ne ramasse que ce qu'il traverse : le pire cas pour l'encre lâchée
-				local log = Bot.play(own, 20, options)
-				local stats = log.stats.monsters
 				table.sort(fights)
-				local value = 0
-				for _, monster in log.player.page.monsters do
-					local coins, ink = own:require("src/shared/Species").loot(monster.species, monster.level)
-					value += (coins + ink) / #log.player.page.monsters
-				end
 				return {
 					field = zone.field,
-					count = #fights,
+					count = count,
 					middle = fights[math.ceil(#fights / 2)],
-					lost = (stats.spilled - stats.recovered) / log.total,
+					lost = spilled / painted,
 					-- Comme s'il ramassait tout
-					loot = value * stats.beaten / (log.total + value * stats.beaten),
+					loot = looted / (painted + looted),
 					worst = worst,
 				}
 			end,

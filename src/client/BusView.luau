@@ -11,7 +11,7 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 local SceneryView = require(script.Parent:WaitForChild("SceneryView"))
 
 local SPOT = Layout.SCENERY[Layout.SCENERY_INDEX.bus]
-local BASE = CFrame.new(SPOT.x, Layout.GROUND_Y, SPOT.z) * CFrame.Angles(0, math.rad(SPOT.turn), 0)
+local BASE = CFrame.new(SPOT.x, Layout.floorAt(SPOT.x, SPOT.z), SPOT.z) * CFrame.Angles(0, math.rad(SPOT.turn), 0)
 local LIGHT, PALE = Color3.fromRGB(150, 216, 255), Color3.fromRGB(196, 234, 255)
 -- Les vitres du bus (SceneryModel) : leur milieu, leur bas, leur taille et leur façade ; la cinquième est bouchée par une planche
 local PANES, PANE_LOW, PANE_WIDE, PANE_TALL, PANE_Z = { -9.25, -5.55, -1.85, 1.85, 9.25 }, 7.65, 2.5, 2.5, 4.46
@@ -38,6 +38,7 @@ end
 local function buildZone(folder: Instance)
 	local zone = ModelKit.new("BusPour")
 	local pour = Layout.BUS_POUR
+	local floor = Layout.floorAt(pour.x, pour.z)
 	for _, disc in
 		{
 			{ radius = pour.radius + 0.4, y = 0.14, color = ModelKit.INK },
@@ -48,7 +49,7 @@ local function buildZone(folder: Instance)
 		zone:add({
 			shape = "tube",
 			size = Vector3.new(0.12, disc.radius * 2, disc.radius * 2),
-			at = CFrame.new(pour.x, disc.y, pour.z) * ModelKit.UPRIGHT,
+			at = CFrame.new(pour.x, floor + disc.y, pour.z) * ModelKit.UPRIGHT,
 			color = disc.color,
 			name = "Zone",
 		})
@@ -57,7 +58,7 @@ local function buildZone(folder: Instance)
 		shape = "box",
 		size = Vector3.new(3, 0.06, 9),
 		-- Il se lit en arrivant de la page, vers le nord ; celui de l'atelier, vers le sud
-		at = CFrame.new(pour.x, 0.38, pour.z) * CFrame.Angles(0, -math.pi / 2, 0),
+		at = CFrame.new(pour.x, floor + 0.38, pour.z) * CFrame.Angles(0, -math.pi / 2, 0),
 		color = PALE,
 		transparency = 1,
 		name = "Text",

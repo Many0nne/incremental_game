@@ -1,5 +1,6 @@
 -- Flèche au sol devant le joueur, puis chemin de points qui défilent. Trois fois dans la vie d'un joueur : premier dessin, premier versement,
 -- premier achat (Objective.pick). Au quotidien, il se débrouille : le bêta-testeur s'est senti « trop assisté ».
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -42,12 +43,13 @@ for _, side in { -1, 1 } do
 	table.insert(arrow, { part = bar, offset = CFrame.Angles(0, side * 0.75, 0) * CFrame.new(0, 0, 1.2) })
 end
 
--- Cette méthode permet de trouver le point visé lorsqu'une consigne a une destination : "skull", "pour" ou un présentoir.
+-- Cette méthode permet de trouver le point visé lorsqu'une consigne a une destination : "skull", "pour" (son atelier) ou un présentoir.
 local function goalOf(name: string)
+	local workshop = Players.LocalPlayer:GetAttribute("Workshop")
 	if name == "pour" then
-		return Layout.POUR
+		return Layout.workshop(workshop)
 	elseif name == "skull" then
-		return Layout.WELCOME
+		return Layout.welcomeAt(workshop)
 	end
 	return Layout.STANDS[name]
 end

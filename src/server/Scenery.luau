@@ -1,4 +1,4 @@
--- Décor à colorier d'un joueur : chaque silhouette boit l'encre de ses pots, ou attend un nombre de pages tournées.
+-- Décor à colorier d'un joueur : chaque silhouette boit l'encre de ses pots, ou se gagne par une quête.
 -- Une fois coloriée, elle le reste. Règles pures, sans service Roblox.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,8 +18,8 @@ function Scenery.new()
 end
 
 -- Cette méthode permet de donner un coup de pinceau à une silhouette. Renvoie "paint" (la couleur monte), "finish" (elle
--- vient d'être finie), "done" (déjà finie), "dry" (pots vides), "pages" (pas assez de pages tournées) ou "quest" (elle se gagne).
-function Scenery.paint(list, index: number, wallet, pagesTurned: number): string
+-- vient d'être finie), "done" (déjà finie), "dry" (pots vides) ou "quest" (elle se gagne).
+function Scenery.paint(list, index: number, wallet): string
 	local state = list[index]
 	local cost = Balance.scenery[state.id]
 	if state.fill >= 1 then
@@ -27,21 +27,13 @@ function Scenery.paint(list, index: number, wallet, pagesTurned: number): string
 	elseif cost.quest then
 		return "quest"
 	end
-	if cost.pages then
-		if pagesTurned < cost.pages then
-			return "pages"
-		end
-		-- Épargne aux huit coups les restes de virgule flottante
-		state.fill = math.min(1, math.round((state.fill + 1 / Balance.sceneryStrokes) * 1000) / 1000)
-	else
-		local sip = math.min(math.ceil(cost.ink / Balance.sceneryStrokes), cost.ink - state.spent, wallet.Ink)
-		if sip <= 0 then
-			return "dry"
-		end
-		wallet.Ink -= sip
-		state.spent += sip
-		state.fill = state.spent / cost.ink
+	local sip = math.min(math.ceil(cost.ink / Balance.sceneryStrokes), cost.ink - state.spent, wallet.Ink)
+	if sip <= 0 then
+		return "dry"
 	end
+	wallet.Ink -= sip
+	state.spent += sip
+	state.fill = state.spent / cost.ink
 	state.changed = true
 	return if state.fill >= 1 then "finish" else "paint"
 end

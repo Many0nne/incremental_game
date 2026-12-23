@@ -18,14 +18,14 @@ return function(T, Loader)
 		end)
 	end
 
-	-- Cette méthode permet de préparer un joueur de la simulation, à l'atelier, et de relire son carnet comme le ferait son client.
+	-- Cette méthode permet de préparer un joueur de la simulation, au kiosque, et de relire son carnet comme le ferait son client.
 	local function setup(coins: number)
 		local sim = Sim.new(function()
 			return 0.5
 		end)
 		local player = sim:addPlayer(1)
 		player.welcome = nil
-		player.x, player.z = Layout.WORKSHOP.x, Layout.WORKSHOP.z
+		player.x, player.z = Layout.SHOPS.kiosk.counter.x, Layout.SHOPS.kiosk.counter.z
 		player.wallet.Coins = coins
 		local function screen()
 			local attributes = table.clone(Collection.describe(player.collection))
@@ -172,7 +172,7 @@ return function(T, Loader)
 			end
 		)
 
-		T.it("au hasard, 20 000 appuis : le serveur n'en refuse aucun à l'atelier", function()
+		T.it("au hasard, 20 000 appuis : le serveur n'en refuse aucun chez soi", function()
 			local sim, player, screen, rest = setup(1e9)
 			local seed = 7
 			local function random(count: number): number
@@ -186,6 +186,7 @@ return function(T, Loader)
 				Collection.open(player.collection, sim.random, "any")
 			end
 			sim:syncTroop(player)
+			player.x, player.z = Layout.WORKSHOPS[player.workshop].x, Layout.WORKSHOPS[player.workshop].z
 			local choice, asked = {} :: any, 0
 			local now = screen()
 			for _ = 1, 20000 do
@@ -208,7 +209,7 @@ return function(T, Loader)
 	end)
 
 	T.describe("Réponses du serveur", function()
-		T.it("loin de l'atelier : chaque demande reçoit son refus, rien n'est payé", function()
+		T.it("loin de tout : chaque demande reçoit son refus, rien n'est payé", function()
 			local sim, player, _, rest = setup(1e6)
 			player.x, player.z = 0, 0
 			for _, case in { { "boulette", "boulette" }, { "slot", "slot" }, { "equip", "equip" }, { "buy", "buy" } } do

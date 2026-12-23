@@ -106,7 +106,8 @@ end
 -- Cette méthode permet de verser l'encre puis d'acheter tout ce qui est à portée de bourse, avant de revenir à la page.
 local function shop()
 	workspace:SetAttribute("PilotDoing", "trajet")
-	walk(Layout.POUR.x, Layout.POUR.z, 20)
+	local shop = Layout.workshop(game.Players.LocalPlayer:GetAttribute("Workshop"))
+	walk(shop.x, shop.z, 20)
 	while read("Ink") > 0 and workspace:GetAttribute("Pilot") == "play" do
 		task.wait(0.2)
 	end
@@ -123,7 +124,7 @@ local function shop()
 		prompt:InputHoldEnd()
 		task.wait(0.5)
 	end
-	walk(Layout.SPAWN.x, Layout.SPAWN.z, 12)
+	walk(0, Layout.PAGE.halfZ - 8, 12)
 end
 
 -- Cette méthode permet de colorier le premier élément du décor que l'on peut s'offrir ; renvoie faux s'il n'y en a pas.
@@ -136,7 +137,7 @@ local function color(): boolean
 			then read("PagesTurned") >= cost.pages
 			else cost.ink ~= nil and read("Ink") >= cost.ink
 		-- L'autre rive attend que le pont soit ouvert
-		local canGo = spot.z > Layout.RIVER.z or not workspace.Scenery:FindFirstChild("bridge")
+		local canGo = spot.z > Layout.RIVER.z
 		if sheet and enough and canGo then
 			workspace:SetAttribute("PilotDoing", "trajet")
 			walk(spot.x, spot.z + spot.radius + Balance.stroke.offset, 14)
