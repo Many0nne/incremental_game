@@ -32,7 +32,16 @@ local tierOf = Upgrades.reader(player)
 local INK_VALUE = Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 local Hud = {}
 local ui: any = {}
-local shown = { ink = 0, coins = 0, bump = 0, zones = -1, pageBump = 0, color = ModelKit.PAINTS[1], fullShake = 0 }
+local shown = {
+	ink = 0,
+	coins = 0,
+	bump = 0,
+	zones = -1,
+	pageBump = 0,
+	color = ModelKit.PAINTS[1],
+	fullShake = 0,
+	swell = { ink = 0, coins = 0 },
+}
 
 -- Cette méthode permet de poser une jauge vide sur la ligne du bandeau ; HudLayout règle sa place et sa largeur.
 local function gauge(row: Instance, name: string, color: Color3, radius: number): Frame
@@ -60,6 +69,7 @@ local function buildInk(row: Instance)
 	}, ui.fill)
 	ui.ink = text({ Size = UDim2.fromScale(1, 1), TextSize = 30, ZIndex = 3 }, bar)
 	ui.bar = bar
+	ui.barScale = new("UIScale", {}, bar)
 
 	local coins = gauge(row, "Coins", PAPER, 27)
 	local coin = new(
@@ -416,6 +426,23 @@ function Hud.boxes()
 	return list
 end
 
+-- Cette méthode permet de connaître le milieu d'une jauge ("ink" ou "coins"), en pixels depuis le coin de l'écran, lorsqu'un effet du
+-- monde y entre ou en sort.
+function Hud.spot(name: string): Vector2
+	local frame = if name == "ink" then ui.bar else ui.coinsFrame
+	return frame.AbsolutePosition + frame.AbsoluteSize / 2 + GuiService:GetGuiInset()
+end
+
+-- Cette méthode permet de gonfler une jauge un instant lorsque quelque chose y arrive, ou qu'on y boit.
+function Hud.swell(name: string)
+	shown.swell[name] = 1
+end
+
+-- Cette méthode permet de connaître la couleur de l'encre dans la jauge.
+function Hud.inkColor(): Color3
+	return shown.color
+end
+
 -- Cette méthode permet de donner à la jauge la couleur du dernier dessin fini.
 function Hud.tint(color: Color3)
 	shown.color = color
@@ -498,9 +525,15 @@ function Hud.step(dt: number, view)
 	ui.ink.Text = if full
 		then `FULL! {Format.number(capacity)}`
 		else `{Format.number(shown.ink)} / {Format.number(capacity)}`
+	for name, value in shown.swell do
+		shown.swell[name] = math.max(0, value - dt * 2.6)
+	end
+	-- Un ressort : elle gonfle, dépasse, puis revient
+	local gulp = shown.swell.ink
+	ui.barScale.Scale = 1 + 0.14 * gulp * math.abs(math.sin(gulp * 12))
 	ui.bar.Rotation = if shown.fullShake > 0 then math.sin(os.clock() * 60) * 2.2 else 0
 	ui.coins.Text = Format.number(shown.coins)
-	ui.coinsScale.Scale = 1 + shown.bump * 0.1
+	ui.coinsScale.Scale = 1 + shown.bump * 0.1 + 0.3 * shown.swell.coins ^ 2
 
 	local kind, item = Upgrades.cheapest(tierOf)
 	ui.nextCard.Visible = kind ~= nil

@@ -21,7 +21,8 @@ local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
 -- (minutes où il reçoit une boulette offerte de plus, pour les quêtes qui n'existent pas encore), `decor` (noms des décors qu'il colorie, dans
 -- l'ordre : une fois les quêtes rendues, un au plus entre deux achats, quand il allait rentrer et que son encre paie le suivant),
 -- `loud` (peint du côté du mur d'enceintes tant qu'il y a de quoi), `given` (décors déjà coloriés, sans
--- rien payer : mesure ce que rend chacun), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
+-- rien payer : mesure ce que rend chacun), `gear` ({ brush, notch, pot, page, team } : équipement et équipe fixes, page toujours aussi dure, sans achat
+-- ni quête, trajets compris : compare des gains), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
@@ -57,8 +58,9 @@ function Bot.play(loader, minutes: number, options)
 		player.page:layout(0, player.x, player.z)
 	end
 	local dt, nextStroke, waitUntil = 1 / 30, 0, options.hesitation or 0
-	local hasQuests = not (options.maxed or options.idle or options.drain or options.noQuests)
-	if options.maxed or options.idle then
+	local gear = options.gear
+	local hasQuests = not (options.maxed or options.idle or options.drain or options.noQuests or gear)
+	if options.maxed or options.idle or gear then
 		-- Ni l'un ni l'autre n'est un nouveau joueur
 		player.welcome = nil
 	else
@@ -69,6 +71,16 @@ function Bot.play(loader, minutes: number, options)
 	if options.maxed then
 		wallet.PotTier, wallet.BrushTier, wallet.Slots = #Balance.pots, #Balance.brushes, #Upgrades.LISTS.scribble
 		sim:syncTroop(player)
+	end
+	if gear then
+		wallet.PotTier, wallet.BrushTier, wallet.BrushNotch, wallet.Slots = gear.pot, gear.brush, gear.notch, #gear.team
+		for _, id in gear.team do
+			player.collection.copies[id] = 1
+		end
+		player.collection.team = table.clone(gear.team)
+		sim:syncTroop(player)
+		player.page.number = gear.page
+		player.page:layout(0, player.x, player.z)
 	end
 	for _, id in options.given or {} do
 		player.scenery[Layout.SCENERY_INDEX[id]].fill = 1
@@ -106,6 +118,9 @@ function Bot.play(loader, minutes: number, options)
 	-- Cette méthode permet de choisir le prochain achat, hors boulettes : le moins cher ; une case de plus seulement si
 	-- quelqu'un attend de l'occuper.
 	local function nextPurchase(): (string?, any)
+		if gear then
+			return nil, nil
+		end
 		local kind, item = Upgrades.cheapest(tierOf)
 		if options.collect and wallet.Slots >= #Upgrades.LISTS.scribble and album() > wallet.Slots then
 			local price = Upgrades.slotPrice(wallet.Slots + 1)
@@ -323,6 +338,9 @@ function Bot.play(loader, minutes: number, options)
 			wallet.Ink = 0
 		end
 		sim:step(dt)
+		if gear and player.page.turnAt then
+			player.page.number = gear.page - 1
+		end
 		if options.collect and player.quests.done[TREAT_QUEST] then
 			purse += math.max(wallet.Coins - coinsBefore, 0) * TREAT
 		end
@@ -346,8 +364,10 @@ function Bot.play(loader, minutes: number, options)
 	log.player = player
 	log.found = album()
 	log.stats = player.stats
-	log.total = ink.brush + ink.scribble + ink.rain
-	log.troopShare = (ink.scribble + ink.rain) / math.max(log.total, 1)
+	log.total = ink.brush + ink.scribble + ink.rain + ink.move
+	-- Tout ce qu'il a gagné, en pièces, encre des pots comprise (sans achat : `gear`)
+	log.income = wallet.Coins + wallet.Ink * Balance.workshop.coinsPerInk
+	log.troopShare = (log.total - ink.brush) / math.max(log.total, 1)
 	return log
 end
 

@@ -123,6 +123,14 @@ return function(T, Loader)
 		end)
 	end)
 
+	T.describe("Carnet : encre rapportée", function()
+		T.it("celle de chacun, zéro pour qui n'a rien rapporté ou avant la sauvegarde", function()
+			T.expectEqual(Album.earned("blot=120,zippy=45", "zippy"), 45)
+			T.expectEqual(Album.earned("blot=120", "krok"), 0)
+			T.expectEqual(Album.earned(nil, "blot"), 0)
+		end)
+	end)
+
 	T.describe("Carnet : toucher", function()
 		local album = read({ Slots = 3, Team = "blot,zippy,", Carnet = "blot=1,zippy=1,krok=1,volt=1" })
 

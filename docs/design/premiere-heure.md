@@ -61,7 +61,7 @@ page contient toujours assez de dessins demandés. Pour rendre une quête, il su
 
 - **Le mur** : chaque nouveau grand dessin fini s'y affiche. **Ton** : Sket se vante, Pigeon refuse l'entrée à tous, Mamie
   insulte les gommes. Une phrase courte, facultative.
-- **Écarts avec le prototype** : quête 4 rendue à 15,4 min en médiane dans le jeu simulé (14,1 à 16,2), pour 13 visées ; méga rampe coloriée par la quête 9 (300 encre
+- **Écarts avec le prototype** : quête 4 rendue à 12,4 min en médiane dans le jeu simulé (11,8 à 13,0), pour 13 visées ; méga rampe coloriée par la quête 9 (300 encre
   aujourd'hui). La 2e petite rampe reste libre, à 140 encre, avec le même élan. Une quête déjà remplie se valide aussitôt.
 
 ## 3. Collection : 14 gribouillis
@@ -76,7 +76,7 @@ chaque couleur a aussi un signe : flamme, goutte, éclair.
 | **Blot** ✔ | crayon | bleu | Peintre | goutte à grande langue | gourmand ; lèche la peinture | éclabousse les 2 dessins les plus proches |
 | **Zippy** ✔ | crayon | jaune | Supporter | soleil à longues jambes | ne tient pas en place ; court en rond | toute la troupe accélère 5 s |
 | **Grumpf** ✔ | crayon | rouge | Bagarreur | gros bloc à cornes | grognon au grand cœur ; boxe le vide | cogne la zone la plus proche du grand dessin |
-| **Plume** ✔ | crayon | violet | Porteur | oiseau à long cou, deux seaux | tête en l'air ; trébuche | l'encre de ce dessin part en avion à l'atelier |
+| **Plume** ✔ | crayon | violet | Porteur | oiseau à long cou, deux seaux | tête en l'air ; trébuche | l'encre de ce dessin part en avion à l'atelier, qui la paie un peu plus cher |
 | **Mine** | crayon | jaune | Peintre | crayon de bois sur pattes | maniaque ; se retaille la tête | finit d'un trait les dessins identiques de la page, payés double |
 | **Krok** | feutre | rouge | Bagarreur | agrafeuse à gueule de crocodile | affamé ; claque des dents | croque (finit) les 4 petits dessins les plus proches |
 | **Skwiz** | feutre | bleu | Peintre | tube de peinture chenille | gaffeur ; hoquette une goutte | sa prochaine course peint tout ce qu'elle traverse |
@@ -85,7 +85,7 @@ chaque couleur a aussi un signe : flamme, goutte, éclair.
 | **Tako** | aquarelle | bleu | Peintre | poulpe, un pinceau par bras | artiste vexé ; juge, tête penchée | mouille 7 dessins : la troupe y court, ils paient double |
 | **Buvard** | aquarelle | violet | Porteur | fantôme de papier taché | timide ; se cache derrière sa feuille | la moitié des pots part à l'atelier |
 | **Piko** | aquarelle | rouge | Bagarreur | cactus rond en gants cloutés | câlin, personne n'ose ; tend les bras | ses piquants touchent tous les dessins autour |
-| **Volt** | néon | jaune | Supporter | anguille en zigzag | insolent ; fait sauter la lumière | un éclair finit les 5 dessins les plus proches |
+| **Volt** | néon | jaune | Supporter | anguille en zigzag | insolent ; fait sauter la lumière | un éclair finit les 6 dessins les plus proches |
 | **Mégalo** | néon | rouge | Bagarreur | mini-dinosaure à cape et couronne | se croit énorme ; rugit, tout petit | devient géant 5 s et peint ce qu'il piétine |
 
 ✔ : déjà dessiné. La **famille** se voit à l'objet tenu ; elle range le carnet, sans bonus, mais les coups des Bagarreurs
@@ -97,7 +97,7 @@ laisse voir leur trait. **Un seul grand effet à la fois** : le plus rare se jou
 leur couleur, sans perdre leur gain. Seuls Volt et Mégalo prennent de la place. Les coups des autres joueurs sont cachés.
 
 **Replis** si le jeu contredit la simulation. Mine : trop forte, ses dessins paient simple ; trop faible, elle prend le coup
-de Blot. Volt : 3 dessins, ou 8, au lieu de 5. Radin : x2,5, ou x4, au lieu de x3.
+de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x3.
 
 - **Case** : un gribouillis de plus sur le terrain. Les cases 2 à 4 amènent toujours Zippy, Grumpf puis Plume ; dès la 5e
   (2 400 pièces), on y met qui on veut. Échanger est gratuit, à l'atelier.

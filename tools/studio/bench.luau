@@ -4,6 +4,13 @@
 -- Puis, côté Server : `game:GetService("ServerStorage").Bench:Invoke({ coins = 5000 })`. Champs, tous facultatifs :
 --   coins, ink, slots, pity, bought ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
 --   colored = true : tout le décor colorié, ou la liste de ce qui l'est, { "bridge" } ; turn = true : la page se tourne ; slices : parts de pizza sur le comptoir du camion ;
+--   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
+--   touched = 5 : les cinq dessins les plus proches devant lui, à moitié peints par lui (pour Boucan) ;
+--   calm = true : page neuve, sans boombox ni bombe, ni pluie en cours, pour filmer un coup seul ; twins = "skull" : ce dessin sur trois
+--   feuilles devant lui (pour Mine) ;
+--   strike = "krok" (ou "krok,volt") : chacun court finir un dessin touché, devant le joueur, et fait son coup ;
+--   moves = false : plus aucun coup, jusqu'à `moves = true` (pour comparer avec et sans) ;
+--   log = true : renvoie combien de coups chacun a faits ;
 --   quest = "sketPages" : quête en cours, les précédentes rendues ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
 local RunService = game:GetService("RunService")
@@ -15,11 +22,14 @@ end
 
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
+local Moves = require(Server:WaitForChild("Moves")) :: any
 local Quests = require(Server:WaitForChild("Quests")) :: any
 local Sim = require(Server:WaitForChild("Sim")) :: any
+local Stride = require(Server:WaitForChild("Stride")) :: any
 
 local sim: any = nil
 local rolls: { number } = {}
+local allMoves = table.clone(Moves.LIST)
 local step = Sim.step
 -- La partie se livre à son premier pas
 function Sim.step(self, dt: number)
@@ -85,6 +95,83 @@ bench.OnInvoke = function(order: any): string
 	player.slices = order.slices or player.slices
 	rolls = order.rolls or rolls
 	sim:syncTroop(player)
+	if order.moves ~= nil then
+		table.clear(Moves.LIST)
+		for id, move in if order.moves then allMoves else {} do
+			Moves.LIST[id] = move
+		end
+	end
+	if order.ready then
+		player.welcome = nil
+		local found = {}
+		for _, item in player.page.items do
+			local distance = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2)
+			-- Assez loin pour que son propre pinceau ne les finisse pas
+			if item.state == "alive" and item.painted == 0 and item.z < player.z - 4 and distance > item.radius + 9 then
+				table.insert(found, { item = item, distance = distance })
+			end
+		end
+		table.sort(found, function(a, b)
+			return a.distance < b.distance
+		end)
+		for index = 1, math.min(order.ready, #found) do
+			local item = found[index].item
+			sim:paint(player, item.index, item.work - 2, "brush")
+		end
+	end
+	if order.calm then
+		table.clear(player.rains)
+		player.beatStacks, player.welcome = 0, nil
+		player.page:layout(sim.now, player.x, player.z)
+		for index = 1, 22 do
+			local item = player.page.items[index]
+			item.kind = if item.kind == "spray" then "banana" elseif item.kind == "boombox" then "cat" else item.kind
+		end
+	end
+	-- Dessins ordinaires devant le joueur, du plus proche au plus lointain, assez loin pour que son pinceau ne les finisse pas
+	local ahead = {}
+	for index = 1, 22 do
+		local item = player.page.items[index]
+		local distance = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2)
+		if item.state == "alive" and item.z < player.z - 6 and distance > item.radius + 7 and distance < 46 then
+			if item.kind ~= "spray" and item.kind ~= "boombox" then
+				table.insert(ahead, { item = item, distance = distance })
+			end
+		end
+	end
+	table.sort(ahead, function(a, b)
+		return a.distance < b.distance
+	end)
+	local twins = 0
+	for _, entry in if order.twins then ahead else {} do
+		if entry.item.class == "small" and twins < 3 then
+			twins += 1
+			entry.item.kind = order.twins
+			player.page.changed[entry.item.index] = true
+		end
+	end
+	for index = 1, math.min(order.touched or 0, #ahead) do
+		local item = ahead[index].item
+		sim:paint(player, item.index, math.floor((item.work - item.painted) / 2), "brush")
+	end
+	for turn, id in if order.strike then string.split(order.strike, ",") else {} do
+		player.welcome = nil
+		for _, scribble in player.scribbles do
+			local found = ahead[turn]
+			if scribble.id == id and found then
+				local item = found.item
+				sim:paint(player, item.index, item.work - item.painted - 1, "brush")
+				Stride.claim(scribble, item, true)
+			end
+		end
+	end
+	if order.log then
+		local lines = {}
+		for id, count in player.stats.moves do
+			table.insert(lines, `{id} {count}`)
+		end
+		return table.concat(lines, ", ")
+	end
 	return `{wallet.Coins} pièces, {wallet.Slots} cases, équipe {table.concat(collection.team, ",")}`
 end
 bench.Parent = ServerStorage

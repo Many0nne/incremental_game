@@ -1,0 +1,182 @@
+-- Les coups des Peintres : Blot, Mine, Skwiz, Tako. `play(show)` : ce qui part du gribouillis ; `show` = { event, at (sa bouche),
+-- color, hits (dessins touchés, tels que le client les connaît), id, owner }. Les gestes sont dans Gestures.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local ModelKit = require(Shared:WaitForChild("ModelKit"))
+
+local Client = script.Parent.Parent
+local Audio = require(Client:WaitForChild("Audio"))
+local DrawingView = require(Client:WaitForChild("DrawingView"))
+local Effects = require(Client:WaitForChild("Effects"))
+local MarkView = require(Client:WaitForChild("MarkView"))
+local TroopView = require(Client:WaitForChild("TroopView"))
+local MoveKit = require(script.Parent:WaitForChild("MoveKit"))
+
+local LANDS = Balance.moves.lands
+-- Copeaux de Mine
+local WOOD = Color3.fromRGB(255, 214, 150)
+-- Bras de Tako : segments de chacun, longueur (studs) et couleur du pinceau qui le termine
+local ARM, TIP = 6, 2.4
+local TIPS = { ModelKit.PAINTS[1], ModelKit.PAINTS[3], Color3.fromRGB(86, 214, 110), Color3.fromRGB(255, 120, 200) }
+-- Traînée de Skwiz : une tache tous les `STEP` studs, son temps au sol, et attente au plus de sa course
+local STEP, TRAIL_SECONDS, PATIENCE = 1.5, 2.2, 7
+
+local Painters = {}
+
+-- Blot crache une grosse goutte sur chaque dessin voisin
+Painters.blot = {
+	play = function(show)
+		local delay = 0.15
+		MoveKit.after(delay, function()
+			Audio.play("splash", 1.5)
+		end)
+		for _, index in show.hits do
+			MoveKit.launch({
+				model = "glob",
+				color = show.color,
+				from = show.at,
+				to = function()
+					return MoveKit.target(index)
+				end,
+				delay = delay,
+				seconds = LANDS - delay,
+				height = 3.5,
+				stretch = 1.35,
+				onLand = function()
+					DrawingView.splash(index, show.color)
+					Audio.play("splash", 1.1)
+				end,
+			})
+		end
+	end,
+}
+
+-- Mine se taille, des copeaux volent, et un crayon tout neuf file hachurer chaque dessin identique
+Painters.mine = {
+	play = function(show)
+		for burst = 0, 2 do
+			MoveKit.after(burst * 0.08, function()
+				Audio.play("stroke", 1.6 + burst * 0.2)
+				Effects.burst(show.at + Vector3.new(0, 1.5, 0), { WOOD, show.color }, 4, 4)
+			end)
+		end
+		for _, index in show.hits do
+			MarkView.put(index, "hatch", show.color, 0.22)
+			local kit = MoveKit.take("pencil", show.color)
+			MoveKit.run(function(age): boolean
+				local side = MarkView.sideOf(index)
+				if age > 0.72 or not side then
+					MoveKit.give(kit)
+					return false
+				end
+				local goal = MoveKit.target(index)
+				local at, scale = goal, 0.8
+				if age < 0.2 then
+					local t = math.max(age, 0.02) / 0.2
+					at, scale = show.at:Lerp(goal, t) + Vector3.new(0, 6 * t * (1 - t), 0), 0.8 * t
+				else
+					-- Il suit ses propres hachures, du haut du dessin vers le bas
+					local x, z = MarkView.hatchAt(math.min((age - 0.2) / 0.3, 1))
+					at = goal + Vector3.new(x * side, 0, z * side)
+					scale = 0.8 * math.clamp((0.72 - age) / 0.14, 0, 1)
+				end
+				-- Penché en arrière et vers la droite : sa pointe touche le papier
+				local tilt = CFrame.Angles(0, math.rad(200), 0) * CFrame.Angles(0, 0, math.rad(-52))
+				MoveKit.place(kit, CFrame.new(at) * tilt, math.max(scale, 0.01))
+				return true
+			end)
+		end
+		MoveKit.after(0.22, function()
+			Audio.play(if #show.hits > 0 then "double" else "pop", 1.4)
+		end)
+	end,
+}
+
+-- Skwiz hoquette, puis toute sa course laisse une large bande de peinture
+Painters.skwiz = {
+	play = function(show)
+		MoveKit.after(0.27, function()
+			Audio.play("cheer", 2.1)
+			Effects.burst(show.at, { show.color, Color3.new(1, 1, 1) }, 10, 6)
+		end)
+		local last, hasRun = nil, false
+		MoveKit.run(function(age, _, isCut): boolean
+			local at, mode = TroopView.place(show.owner, show.id), TroopView.modeOf(show.owner, show.id)
+			local isOver = hasRun and mode ~= "run"
+			if isCut or not at or age > PATIENCE or isOver then
+				return false
+			end
+			if mode == "run" and age > Balance.moves.seconds then
+				if not hasRun then
+					hasRun = true
+					Audio.play("splash", 0.9)
+				end
+				last = last or at
+				-- Une tache tous les `STEP`, même si l'image a tardé : la bande reste d'un seul tenant
+				while (at - last).Magnitude >= STEP do
+					last += (at - last).Unit * STEP
+					local wave = 1 + 0.12 * math.sin(last.X + last.Z)
+					MoveKit.stamp(last.X, last.Z, Balance.moves.skwiz.width * 1.35 * wave, show.color, TRAIL_SECONDS)
+				end
+			end
+			return true
+		end)
+	end,
+}
+
+-- Tako allonge un bras jusqu'à chaque dessin, y donne un coup de pinceau, et le ramène
+Painters.tako = {
+	play = function(show)
+		local count = #show.hits
+		if count == 0 then
+			return
+		end
+		Audio.play("rise", 0.8)
+		local line = MoveKit.takeLine(count * ARM)
+		local wet = {}
+		MoveKit.run(function(age): boolean
+			if age > 0.85 then
+				MoveKit.give(line)
+				return false
+			end
+			for arm, index in show.hits do
+				-- Ils partent en éventail, l'un après l'autre
+				local own = age - 0.02 * arm
+				local reach = math.clamp(own / 0.3, 0, 1)
+				reach = 1 - (1 - reach) ^ 2
+				if own > 0.5 then
+					reach = math.clamp(1 - (own - 0.5) / 0.22, 0, 1)
+				end
+				local goal = MoveKit.target(index)
+				-- Le dernier segment est le pinceau : toujours aussi long, que le bras soit court ou étiré
+				local tip = math.min(TIP / math.max((goal - show.at).Magnitude, 1), 0.5 * reach)
+				local middle = show.at:Lerp(goal, 0.5) + Vector3.new(0, 4 + 1.2 * math.sin(age * 16 + arm), 0)
+				local from = show.at
+				for part = 1, ARM do
+					local u = if part == ARM then reach else part / (ARM - 1) * (reach - tip)
+					local to = show.at:Lerp(middle, u):Lerp(middle:Lerp(goal, u), u)
+					local isTip = part == ARM
+					MoveKit.segment(
+						line,
+						(arm - 1) * ARM + part,
+						if reach > 0.02 then from else nil,
+						to,
+						if isTip then 1.15 else 1.3 - part * 0.13,
+						if isTip then TIPS[arm % #TIPS + 1] else show.color
+					)
+					from = to
+				end
+				if own >= 0.3 and not wet[arm] then
+					wet[arm] = true
+					DrawingView.splash(index, show.color)
+					Audio.play("splash", 1.3 + arm * 0.06)
+				end
+			end
+			return true
+		end)
+	end,
+}
+
+return table.freeze(Painters)

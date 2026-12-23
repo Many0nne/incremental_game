@@ -299,7 +299,10 @@ end
 -- Cette méthode permet de rendre un dessin à son trait nu lorsqu'il se dessine.
 function Page:reset(item)
 	item.painted = 0
-	item.by = { brush = 0, scribble = 0, rain = 0 }
+	item.by = { brush = 0, scribble = 0, rain = 0, move = 0 }
+	-- [gribouillis] = couches qu'il y a mises, lui ou son coup ; `wetBy` : celui dont le coup l'a rendu frais, à qui revient le double
+	item.crew = {}
+	item.wetBy = nil
 	item.freshUntil = 0
 	item.wasFresh = false
 	item.claims = 0
@@ -329,8 +332,20 @@ function Page.keepFresh(item, seconds: number, now: number)
 	end
 end
 
--- Cette méthode permet de passer des couches sur un dessin lorsque le joueur ("brush"), sa troupe ("scribble") ou une
--- bombe de peinture ("rain") le touche. Renvoie, s'il vient d'être fini (sinon nil), l'encre gagnée et si elle est doublée.
+-- Cette méthode permet de mouiller un dessin pendant `seconds` secondes lorsqu'un coup le touche : la troupe y court, et il paie
+-- double comme si le joueur venait de le peindre.
+function Page:wet(index: number, seconds: number, now: number, who: string?)
+	local item = self.items[index]
+	if not Page.isFresh(item, now) then
+		item.wetBy = who
+	end
+	item.freshUntil = math.max(item.freshUntil, now + seconds)
+	item.wasFresh = true
+	self.changed[index] = true
+end
+
+-- Cette méthode permet de passer des couches sur un dessin lorsque le joueur ("brush"), sa troupe ("scribble"), une bombe de
+-- peinture ("rain") ou un coup ("move") le touche. Renvoie, s'il vient d'être fini (sinon nil), l'encre gagnée et si elle est doublée.
 function Page:paint(index: number, work: number, source: string, now: number): (number?, boolean)
 	local item = self.items[index]
 	if not Page.isAlive(item) then
@@ -345,7 +360,8 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 
 	if item.painted < item.work then
 		if not byTroop then
-			item.freshUntil = now + settings.freshSeconds
+			item.wetBy = nil
+			item.freshUntil = math.max(item.freshUntil, now + settings.freshSeconds)
 			item.wasFresh = true
 		end
 		return nil, false

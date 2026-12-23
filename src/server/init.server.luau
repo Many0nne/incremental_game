@@ -18,6 +18,8 @@ local Wallet = require(script:WaitForChild("Wallet"))
 local World = require(script:WaitForChild("World"))
 
 local STEP = 1 / 30
+-- L'encre de chaque gribouillis change à chaque dessin fini : le carnet se contente de la relire de temps en temps
+local EARNED_EVERY = 1
 -- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
 local PUBLIC = { scribble = true, boost = true }
 
@@ -63,6 +65,10 @@ local function publish(player: Player, state)
 		Welcomed = state.welcome == nil,
 		Painting = sim.now - state.lastStrokeAt < Balance.stroke.interval + 0.25,
 	}
+	if sim.now >= (state.earnedAt or 0) then
+		state.earnedAt = sim.now + EARNED_EVERY
+		values.Earned = Collection.describeEarned(state.collection)
+	end
 	-- Équipe et carnet : voir Collection.describe
 	for _, list in { values, Collection.describe(state.collection) } do
 		for name, value in list do
@@ -80,7 +86,7 @@ local function logPace(player: Player, state, label: string)
 	end
 	local stats = state.stats
 	local ink = stats.ink
-	local total = math.max(ink.brush + ink.scribble + ink.rain, 1)
+	local total = math.max(ink.brush + ink.scribble + ink.rain + ink.move, 1)
 	print(
 		string.format(
 			"[Pace] %s, %s at %.0f s after first stroke | ink %d, troop %.0f %% | %d drawings, %d doubled, %d pages | nothing to paint nearby %.1f %% of %.0f s on page, longest %.1f s",
@@ -88,7 +94,7 @@ local function logPace(player: Player, state, label: string)
 			label,
 			sim.now - (stats.startedAt or sim.now),
 			total,
-			(ink.scribble + ink.rain) / total * 100,
+			(total - ink.brush) / total * 100,
 			stats.pops,
 			stats.doubles,
 			state.pagesTurned,

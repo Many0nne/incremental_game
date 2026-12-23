@@ -152,10 +152,11 @@ local function readBig(data, repairs: { string }): string?
 	return if big and Drawings.BIG_ART[big] then big else nil
 end
 
--- Cette méthode permet de lire les exemplaires de chaque gribouillis connu. Une entrée abîmée reste la preuve qu'il a été
--- trouvé : il en garde un.
-local function readCopies(saved, repairs: { string })
-	local owned, copies = keepKeys(readTable(saved, "owned", repairs), "string", "collection.owned", repairs), {}
+-- Cette méthode permet de lire les exemplaires de chaque gribouillis connu, et l'encre qu'il a rapportée (absente : pas encore
+-- comptée). Une entrée abîmée reste la preuve qu'il a été trouvé : il en garde un.
+local function readOwned(saved, repairs: { string })
+	local owned = keepKeys(readTable(saved, "owned", repairs), "string", "collection.owned", repairs)
+	local copies, earned = {}, {}
 	for _, character in Characters.LIST do
 		local id = character.id
 		local entry = owned[id]
@@ -167,12 +168,13 @@ local function readCopies(saved, repairs: { string })
 				table.insert(wrong, "copies")
 			end
 			copies[id] = readCount(entry, "copies", 1, 1, MAX_COUNT, wrong)
+			earned[id] = readCount(entry, "ink", 0, 0, MAX_COUNT, wrong)
 			if #wrong > 0 then
 				table.insert(repairs, "collection.owned." .. id)
 			end
 		end
 	end
-	return copies
+	return copies, earned
 end
 
 -- Cette méthode permet de lire l'équipe, case par case : une case abîmée est vidée, un gribouillis que cette version du jeu ne
@@ -201,7 +203,7 @@ local function readCollection(data, slots: number, repairs: { string })
 	keepKeys(readTable(saved, "team", repairs), "number", "collection.team", repairs)
 	local collection = Collection.new()
 	local wrong = {}
-	collection.copies = readCopies(saved, repairs)
+	collection.copies, collection.earned = readOwned(saved, repairs)
 	collection.team, collection.hidden = readTeam(saved, slots, collection.copies, repairs)
 	collection.pity = readCount(saved, "pity", 0, 0, Balance.boulettes.sureAfter - 1, wrong)
 	collection.bought = readCount(saved, "bought", 0, 0, MAX_COUNT, wrong)
@@ -232,6 +234,7 @@ local function writeCollection(saved, collection)
 	for id, count in collection.copies do
 		local entry = saved.owned[id] or {}
 		entry.copies = count
+		entry.ink = math.floor(collection.earned[id] or 0)
 		saved.owned[id] = entry
 	end
 	for slot, id in collection.team do
