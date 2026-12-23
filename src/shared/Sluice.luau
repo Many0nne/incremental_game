@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Layout = require(Shared:WaitForChild("Layout"))
 
 local Sluice = {}
 
@@ -19,6 +20,26 @@ Sluice.CELL_RADIUS = 31
 Sluice.WHEEL = { x = 512, y = 206, radius = 138 }
 -- Bas et haut de la partie dessinée
 local BOTTOM, TOP = 712, 64
+
+-- Du quai, le volant doit tenir sous les jauges ; de la page, les cases doivent dépasser le mur. Une taille fixe qui fait les deux serait de
+-- 20 studs de large : illisible de loin. Elle rapetisse donc à mesure qu'on approche, moins vite que la distance ne diminue : à l'écran,
+-- elle ne fait jamais que grandir. `scale` et `y` (pied du dessin) aux deux bouts, et `z` du joueur où ils sont atteints
+local QUAY = { scale = 0.55, y = 0.9, z = Layout.RIVER.z + Layout.RIVER.halfWidth }
+local PAGE = { scale = 1, y = Layout.SLUICE.y - 1.2, z = 6 }
+-- La caméra suit le joueur à cette distance, au sol
+local BEHIND = 24.5
+local POWER = math.log(PAGE.scale / QUAY.scale)
+	/ math.log((PAGE.z + BEHIND - Layout.SLUICE.z) / (QUAY.z + BEHIND - Layout.SLUICE.z))
+
+-- Cette méthode permet de connaître la taille de la vanne (1 : celle qu'on voit de la page) et la hauteur de son pied lorsque le joueur est
+-- à la profondeur `z`.
+function Sluice.pose(z: number): (number, number)
+	local far = z + BEHIND - Layout.SLUICE.z
+	local near = QUAY.z + BEHIND - Layout.SLUICE.z
+	local scale = math.clamp(QUAY.scale * (math.max(far, near) / near) ^ POWER, QUAY.scale, PAGE.scale)
+	local t = (scale - QUAY.scale) / (PAGE.scale - QUAY.scale)
+	return scale, QUAY.y + (PAGE.y - QUAY.y) * t
+end
 
 -- Cette méthode permet de connaître le nombre de cases pleines : une par page tournée, jamais plus qu'il n'y en a.
 function Sluice.filled(pages: number): number

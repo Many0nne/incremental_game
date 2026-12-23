@@ -55,7 +55,7 @@ local SPECS = {
 		heads = { guard = 0.84, aside = 0.84, head = 0.84 },
 		shadow = 6.5,
 		-- Le mur des affiches, à côté de lui : sa bulle passe devant
-		front = 14.5,
+		front = 7,
 		-- Lourd et lent : il n'a pas que ça à faire
 		beat = 1.6,
 		sway = 0.025,
@@ -110,7 +110,13 @@ function Cast.step(dt: number, quest, count: number, isReady: boolean, from: Vec
 	local wanted = quest and quest.goal.scenery
 	local isCalled = wanted and SceneryView.isReady(wanted, pages) and not Cast.isNear()
 	if quest and asker and asker.shownPose and not asker:isJoyful() and not isCalled then
-		Bubble.step(asker.clock, quest, count, isReady, asker:isTalking(), asker:body(), from, view)
+		local others = {}
+		for _, character in views do
+			if character ~= asker and character.shownPose then
+				table.insert(others, character:body())
+			end
+		end
+		Bubble.step(asker.clock, quest, count, isReady, asker:isTalking(), asker:body(), others, from, view)
 	else
 		Bubble.hide()
 	end

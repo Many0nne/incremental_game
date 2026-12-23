@@ -44,7 +44,9 @@ vient sans l'écrire**. Règles dans `src/server/Perks.luau`, réglages dans `Ba
 - **Le quai** est en papier blanc, et la couleur le gagne depuis le pont. On y trouve un coin pêche, des barils d'encre, et une rampe à
   colorier (400 encre) qui renvoie **sur la page, par-dessus la rivière** : le raccourci pour rentrer. C'est le même élan que les autres,
   en plus long (`leap` dans `Layout`).
-- **La vanne** retient la mer d'encre des Abysses. Elle dépasse le mur et la palissade, donc se voit de la page dès l'arrivée. Au trait
+- **La vanne** retient la mer d'encre des Abysses. Elle dépasse le mur et la palissade, donc se voit de la page dès l'arrivée ; du
+  quai, elle tient entière sous les jauges. Aucune taille fixe ne fait les deux : elle rapetisse à mesure qu'on approche (`Sluice.pose`),
+  sans jamais paraître plus petite à l'écran. Au trait
   d'abord, sauf son volant rouge ; chaque page tournée y envoie une goutte, remplit une case, fait monter la couleur et tourne le volant
   d'un cran. À 12 pages, elle frémit et un petit « COMING SOON » apparaît : la zone suivante n'existe pas encore.
 

@@ -53,6 +53,8 @@ local STYLES = {
 		-- Son étiquette passe devant le cordon et le bout du mur des affiches, et à côté de Pigeon
 		front = 22,
 		aside = 4,
+		-- De la page, elle se pose au pied du tapis : plus haut, elle couvrirait Pigeon, le pont ou Sket
+		far = Vector3.new(8, Layout.PAGE_Y, -57),
 	},
 	truck = {
 		line = "decor/camion_trait",
@@ -164,20 +166,28 @@ end
 
 -- Cette méthode permet d'accrocher une étiquette au pied de sa silhouette, en avant du papier ; si elle devait passer
 -- derrière l'interface du haut de l'écran, qui finit à `roof` pixels, elle descend juste dessous, devant le sol. `style.front` : de
--- combien ce qui se tient devant la silhouette avance vers le sud ; `style.aside` : décalage vers l'est.
-local function hang(tag, sheet: BasePart, roof: number, style)
+-- combien ce qui se tient devant la silhouette avance vers le sud ; `style.aside` : décalage vers l'est ; `style.far` : où la poser quand le
+-- joueur est loin (`away`, de 0 tout près à 1).
+local function hang(tag, sheet: BasePart, roof: number, style, away: number)
 	local camera = workspace.CurrentCamera
 	local foot = sheet.Position + Vector3.new(style.aside or 0, 2.6 - sheet.Size.Y / 2, 0)
+	local ahead = Vector3.new(0, 0, style.front or 0)
+	local below = 0
+	if style.far then
+		ahead = ahead:Lerp(Vector3.new(0, 0, style.far.Z - sheet.Position.Z), away)
+		foot = foot:Lerp(style.far, away)
+		below = away
+	end
 	local spot = camera:WorldToScreenPoint(foot)
 	if spot.Z <= 0 then
 		return
 	end
 	local half = tag.gui.Size.Y.Offset / 2
-	local y = math.max(spot.Y, roof + 6 + half)
+	local y = math.max(spot.Y + half * below, roof + 6 + half)
 	local through = camera:ScreenPointToRay(spot.X, y).Direction
 	local low = camera:ScreenPointToRay(spot.X, y + half).Direction
-	local ahead = Vector3.new(0, 0, style.front or 0)
-	local reach = Framing.reach(camera.CFrame, through, low, foot + ahead, sheet.Position + ahead, Layout.PAGE_Y + 0.2)
+	local front = Vector3.new(foot.X, foot.Y, sheet.Position.Z + ahead.Z)
+	local reach = Framing.reach(camera.CFrame, through, low, front, sheet.Position + ahead, Layout.PAGE_Y + 0.2)
 	local at = camera.CFrame.Position + through * reach
 	-- Malgré son nom, StudsOffsetWorldSpace suit l'orientation de la pièce
 	local offset = sheet.CFrame:PointToObjectSpace(at)
@@ -502,11 +512,12 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 				local text, ready = describe(item, pages)
 				writeTag(item.tag, text, screenHeight)
 				item.tag.card.BackgroundColor3 = if ready then ModelKit.GOLD else ModelKit.PAPER
-				local near = from ~= nil and (from - item.sheet.Position).Magnitude < TAG_NEAR
+				local gap = if from then (from - item.sheet.Position).Magnitude else math.huge
+				local near = gap < TAG_NEAR
 				local shown = near or item.index == target
 				item.tag.gui.Enabled = shown
 				if shown then
-					hang(item.tag, item.sheet, roof, item.style)
+					hang(item.tag, item.sheet, roof, item.style, math.clamp((gap - TAG_NEAR + 12) / 12, 0, 1))
 				end
 			end
 		elseif item.age >= 0 then

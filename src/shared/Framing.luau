@@ -18,7 +18,7 @@ local REST_ROOM = 50
 -- Distance à la caméra sous laquelle le crayon rapetisse
 local CLOSE = 28
 -- Places d'une bulle, la préférée d'abord : au-dessus (`shift` : décalée de tant de sa largeur), puis à côté, à hauteur de la tête ou
--- relevée (`lift`, en part de sa hauteur). `cost` : part d'elle-même qu'elle accepte de cacher pour éviter cette place
+-- relevée (`lift`, en part de sa hauteur), enfin dessous, quand tout le reste cache quelque chose. `cost` : part d'elle-même qu'elle accepte de cacher pour éviter cette place
 local PLACES = {
 	{ side = "above", shift = 0, lift = 1, cost = 0 },
 	{ side = "above", shift = -0.36, lift = 1, cost = 0.02 },
@@ -29,6 +29,7 @@ local PLACES = {
 	{ side = "right", shift = 0, lift = 0.5, cost = 0.08 },
 	{ side = "left", shift = 0, lift = 1, cost = 0.12 },
 	{ side = "right", shift = 0, lift = 1, cost = 0.12 },
+	{ side = "below", shift = 0, lift = 0, cost = 0.15 },
 }
 
 -- Cette méthode permet de décrire la caméra lorsqu'une image commence ; `fov` vertical en degrés, `aspect` largeur sur
@@ -180,7 +181,7 @@ end
 
 -- Cette méthode permet de placer une bulle de `wide` sur `tall` pixels autour de celui qui parle (`body`, son rectangle à l'écran), là
 -- où elle couvre le moins `avoid` (rectangles, `weight` : leur importance) sans sortir de `area`. `last` : la place (numéro) de l'image
--- d'avant, qu'elle ne quitte pas pour un rien. Renvoie son centre, son côté ("above", "left" ou "right") et le numéro de sa place.
+-- d'avant, qu'elle ne quitte pas pour un rien. Renvoie son centre, son côté ("above", "left", "right" ou "below") et le numéro de sa place.
 function Framing.bubble(body, wide: number, tall: number, area, avoid, last: number?): (number, number, string, number)
 	local middle = (body.left + body.right) / 2
 	-- Celui qui parle est hors de l'écran : sa bulle y reste avec lui
@@ -193,7 +194,7 @@ function Framing.bubble(body, wide: number, tall: number, area, avoid, last: num
 		elseif place.side == "right" then
 			x = body.right + wide / 2
 		end
-		local y = body.top + (0.5 - place.lift) * tall
+		local y = if place.side == "below" then body.bottom + tall * 0.6 else body.top + (0.5 - place.lift) * tall
 		if isSeen then
 			x = math.max(math.min(x, area.right - wide / 2), area.left + wide / 2)
 		end

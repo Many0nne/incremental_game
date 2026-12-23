@@ -114,6 +114,22 @@ return function(T, Loader)
 			T.expectEqual(Story.place("pigeon", ""), PIGEON.places.aside, "il s'écarte, pour toujours")
 		end)
 
+		T.it(
+			"le mur des affiches ne le cache pas : ni de l'arrivée, ni du centre, ni de la gauche de la page",
+			function()
+				-- Bout du mur et de son trait (WallView), demi-largeur du dessin de Pigeon
+				local wall, half = Layout.WALL.x + 21.7, 9.6 * 0.93 / 2
+				for _, place in { PIGEON, PIGEON.places.aside } do
+					for _, eye in { { x = 0, z = 70.5 }, { x = 0, z = 24.5 }, { x = -40, z = 24.5 } } do
+						-- Où passe, à hauteur du mur, la ligne vers son bord gauche ; devant le mur, rien ne le cache
+						local t = math.min((eye.z - Layout.WALL.z) / (eye.z - place.z), 1)
+						local x = eye.x + (place.x - half - eye.x) * t
+						T.expect(place.z > Layout.WALL.z or x > wall, `de {eye.x}, {eye.z} : {x}, mur à {wall}`)
+					end
+				end
+			end
+		)
+
 		T.it("on lui rend sa quête d'où l'on peint le pont, jamais depuis la page", function()
 			local spot = Layout.SCENERY[BRIDGE]
 			T.expect(Layout.inside(PIGEON, spot.x, spot.z + spot.radius + Balance.stroke.offset))
@@ -161,17 +177,53 @@ return function(T, Loader)
 			T.expect(Sluice.CELLS[1].y > Sluice.CELLS[12].y)
 		end)
 
-		T.it("ses cases dépassent le mur des grands dessins, vues de la caméra d'arrivée", function()
-			-- Caméra d'arrivée : 27 studs derrière le joueur, qu'elle regarde de haut
-			local eyeY, eyeZ = 14.8, Layout.SPAWN.z + 24.5
-			local wallTop, wallZ = 11.6, Layout.WALL.z
-			local sluice = Layout.SLUICE
-			local slope = (wallTop - eyeY) / (eyeZ - wallZ)
-			local line = eyeY + slope * (eyeZ - sluice.z)
-			-- 1,2 : de combien le dessin s'enfonce dans son socle (SluiceView)
-			local lowest = sluice.y - 1.2 + (712 - Sluice.CELLS[1].y - Sluice.CELL_RADIUS) * sluice.width / 1024
-			T.expect(lowest > line, `bas des cases à {lowest}, ligne de vue à {line}`)
+		-- Caméra par défaut, relevée en jeu : 24,5 studs derrière le joueur, à 16,2 de haut
+		local EYE_Y, BEHIND = 16.2, 24.5
+
+		-- Cette méthode permet de connaître la hauteur d'une ligne du dessin (en pixels) lorsque le joueur est à la profondeur `z`.
+		local function heightOf(pixel: number, z: number): number
+			local scale, y = Sluice.pose(z)
+			return y + (712 - pixel) * Layout.SLUICE.width / 1024 * scale
+		end
+
+		T.it("de la page, toutes ses cases dépassent le mur des affiches et la silhouette du pont", function()
+			local lowest = Sluice.CELLS[1].y + Sluice.CELL_RADIUS
+			for _, z in { Layout.SPAWN.z, 20, 0 } do
+				local eyeZ = z + BEHIND
+				for _, block in { { top = 11.6, z = Layout.WALL.z }, { top = 10.6, z = -87 } } do
+					local line = EYE_Y - (EYE_Y - block.top) / (eyeZ - block.z) * (eyeZ - Layout.SLUICE.z)
+					T.expect(
+						heightOf(lowest, z) > line,
+						`joueur en {z} : cases à {heightOf(lowest, z)}, vue à {line}`
+					)
+				end
+			end
 		end)
+
+		T.it("du quai, le volant entier tient sous les jauges, sur PC comme sur Galaxy A06", function()
+			local pitch, tangent = math.atan(0.46), math.tan(math.rad(35))
+			for name, hud in { pc = 68 / 685, a06 = 50 / 378 } do
+				for _, z in { -106, -108 } do
+					local slope = math.tan(math.atan((1 - 2 * hud) * tangent) - pitch)
+					local highest = EYE_Y + slope * (z + BEHIND - Layout.SLUICE.z)
+					local top = heightOf(Sluice.WHEEL.y - Sluice.WHEEL.radius, z)
+					T.expect(top < highest, `{name} : volant à {top}, jauges à {highest}`)
+				end
+			end
+		end)
+
+		T.it(
+			"à l'écran, elle ne rapetisse jamais quand on approche, et ne change plus une fois sur le pont",
+			function()
+				local last = 0
+				for z = Layout.SPAWN.z, -141, -1 do
+					local size = Sluice.pose(z) / (z + BEHIND - Layout.SLUICE.z)
+					T.expect(size > last, `en {z}`)
+					last = size
+				end
+				T.expectEqual(Sluice.pose(-90), Sluice.pose(-141))
+			end
+		)
 	end)
 
 	T.describe("Quai", function()

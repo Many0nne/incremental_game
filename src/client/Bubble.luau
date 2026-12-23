@@ -72,9 +72,22 @@ local function rectOf(at: CFrame, size: Vector3)
 	return rect
 end
 
--- Cette méthode permet de lister ce que la bulle ne doit pas couvrir : ce qui est demandé, le joueur, puis les boutons.
-local function kept(quest, from: Vector3?, boxes)
+-- Cette méthode permet de connaître la place d'un personnage à l'écran (`body` : x, z, size).
+local function rectOfBody(body)
+	return rectOf(CFrame.new(body.x, body.size.Y / 2, body.z), body.size)
+end
+
+-- Cette méthode permet de lister ce que la bulle ne doit pas couvrir : ce qui est demandé, les autres personnages (`others`), le
+-- joueur, puis les boutons.
+local function kept(quest, from: Vector3?, boxes, others)
 	local list = table.clone(boxes)
+	for _, body in others do
+		local rect = rectOfBody(body)
+		if rect then
+			rect.weight = 3
+			table.insert(list, rect)
+		end
+	end
 	local wanted = nil
 	if quest.goal.scenery then
 		wanted = rectOf(SceneryView.box(quest.goal.scenery))
@@ -94,12 +107,21 @@ local function kept(quest, from: Vector3?, boxes)
 end
 
 -- Cette méthode permet de placer la bulle, de `wide` sur `tall` pixels, autour de celui qui parle (`body` : x, z, size, front), sous
--- l'interface du haut (`view.roof`) et là où elle ne couvre rien d'utile. Renvoie son côté ("above", "left" ou "right") et où il est,
--- en pixels depuis son bord gauche.
-local function place(quest, body, wide: number, tall: number, hop: number, from: Vector3?, view): (string, number)
+-- l'interface du haut (`view.roof`) et là où elle ne couvre rien d'utile. Renvoie son côté (Framing.bubble) et où il est, en pixels
+-- depuis son bord gauche.
+local function place(
+	quest,
+	body,
+	others,
+	wide: number,
+	tall: number,
+	hop: number,
+	from: Vector3?,
+	view
+): (string, number)
 	local camera = workspace.CurrentCamera
 	local x, z = body.x, body.z
-	local rect = rectOf(CFrame.new(x, body.size.Y / 2, z), body.size)
+	local rect = rectOfBody(body)
 	if not rect then
 		-- Derrière la caméra : rien à montrer
 		anchor.CFrame = CFrame.new(x, -50, z)
@@ -107,7 +129,7 @@ local function place(quest, body, wide: number, tall: number, hop: number, from:
 	end
 	local screen = camera.ViewportSize
 	local area = { left = 8, top = view.roof + 6, right = screen.X - 8, bottom = screen.Y - 8 }
-	local avoid = kept(quest, from, view.boxes)
+	local avoid = kept(quest, from, view.boxes, others)
 	local centerX, centerY, side, index = Framing.bubble(rect, wide, tall, area, avoid, bubblePlace)
 	bubblePlace = index
 	-- Le saut vient après le choix : il ne fait pas changer de côté
@@ -122,8 +144,19 @@ local function place(quest, body, wide: number, tall: number, hop: number, from:
 end
 
 -- Cette méthode permet d'afficher la bulle à une taille lisible à l'écran, de près comme depuis la page : la réplique (`wantsTalk`),
--- sinon la demande en images, toujours petite. Prête à rendre, elle saute sur place. `view` : voir Cast.step.
-function Bubble.step(clock: number, quest, count: number, isReady: boolean, wantsTalk: boolean, body, from, view)
+-- sinon la demande en images, toujours petite. Prête à rendre, elle saute sur place. `body` : celui qui parle, `others` : les autres
+-- (CharacterView.body) ; `view` : voir Cast.step.
+function Bubble.step(
+	clock: number,
+	quest,
+	count: number,
+	isReady: boolean,
+	wantsTalk: boolean,
+	body,
+	others,
+	from,
+	view
+)
 	gui.Enabled = true
 	local screen = workspace.CurrentCamera.ViewportSize.Y
 	local height = math.clamp(math.round(screen * 0.085), 40, 84)
@@ -157,13 +190,15 @@ function Bubble.step(clock: number, quest, count: number, isReady: boolean, want
 	local spike = 46 * scale
 	gui.Size = UDim2.fromOffset(width + spike * 2, tall + spike)
 	local hop = if isReady then math.abs(math.sin(clock * 5)) else 0
-	local side, ownerAt = place(quest, body, width + spike * 2, tall + spike, hop, from, view)
-	fill.Position = UDim2.fromOffset(spike, 0)
+	local side, ownerAt = place(quest, body, others, width + spike * 2, tall + spike, hop, from, view)
+	fill.Position = UDim2.fromOffset(spike, if side == "below" then spike else 0)
 	tail.Size = UDim2.fromOffset(112 * scale * 1.3, 80 * scale * 1.3)
-	-- Elle montre celui qui parle : vers le bas, ou vers lui quand la bulle est à côté
-	tail.Rotation = if side == "above" then 0 elseif side == "right" then 90 else -90
+	-- Elle montre celui qui parle : vers le bas, vers le haut, ou vers lui quand la bulle est à côté
+	tail.Rotation = if side == "above" then 0 elseif side == "below" then 180 elseif side == "right" then 90 else -90
+	local along = math.clamp(ownerAt, spike + 90 * scale, spike + width - 90 * scale)
 	tail.Position = if side == "above"
-		then UDim2.fromOffset(math.clamp(ownerAt, spike + 90 * scale, spike + width - 90 * scale), tall + 14 * scale)
+		then UDim2.fromOffset(along, tall + 14 * scale)
+		elseif side == "below" then UDim2.fromOffset(along, spike - 14 * scale)
 		elseif side == "right" then UDim2.fromOffset(spike * 0.62, tall * 0.55)
 		else UDim2.fromOffset(width + spike * 1.38, tall * 0.55)
 	fill.ImageColor3 = if isReady

@@ -119,6 +119,12 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Le pont mérité se comprend de la page** (#55) : tapis rouge qui se déroule jusqu'à elle, silhouette qui sautille, « PAINT! » (avant tout
   décor payé en encre), points au sol. Pigeon se tait alors jusqu'à ce qu'on soit devant lui : sa bulle couvrait l'étiquette. Relevé en
   jeu, de la quatrième page tournée au bout de la jetée : 21 s, dont 10 pour rejoindre le pont et 3 pour le peindre.
+- **La vanne change de taille selon le joueur** (#55) : 50 studs de large vue de la page, 27,5 du quai. La borne du haut est le bas des jauges
+  vu du quai (19 studs de haut sur Galaxy A06), celle du bas le mur des affiches vu de l'arrivée (9 studs). Une taille fixe tiendrait dans ces
+  dix studs, à 20 de large : ses cases feraient 3 pixels.
+- **Un personnage se tient à la hauteur de ce qui l'entoure, jamais derrière** (#55) : posé au pied du pont, Pigeon était mangé par le mur des
+  affiches, qui a aussi reculé de 7 studs vers l'ouest. Une étiquette vue de loin se pose au pied du tapis : à 34 pixels de haut, elle couvre
+  vingt studs de décor sur un téléphone.
 - La caméra n'est jamais tournée à la place du joueur : refusé à la relecture. Une flèche et des points au sol suffisent.
 
 ## Pièges de rendu

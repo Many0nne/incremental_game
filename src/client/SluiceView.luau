@@ -18,9 +18,8 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 local LINE, FILL = "decor/vanne_trait", "decor/vanne_rempli"
 local SPOT = Layout.SLUICE
 local frame = PlaceModel.frame(FILL, SPOT.width)
--- Le trait du bas est un peu au-dessus du pied de l'image : sans cela, la vanne flotte au-dessus de son socle
-local SINK = 1.2
-local HOME = CFrame.new(SPOT.x, SPOT.y - SINK, SPOT.z)
+-- Elle se dresse devant le barrage, de tant de studs
+local AHEAD = 2.4
 
 local BLUE, YELLOW, RED = Color3.fromRGB(33, 146, 255), Color3.fromRGB(255, 212, 13), Color3.fromRGB(255, 51, 85)
 local STEEL, STONE = Color3.fromRGB(145, 152, 176), Color3.fromRGB(196, 202, 218)
@@ -62,6 +61,8 @@ local known: number? = nil
 local landed, level, wheelFrom, spinAt = 0, 0, 0, -10
 local flying = {}
 local clock, nextDrip, wasNear, isShivering = 0, 0, false, false
+-- Taille et place du moment (Sluice.pose) : tout est construit autour de l'origine, puis posé par `arrange`
+local scale, home = 0, CFrame.identity
 
 -- Cette méthode permet de noter une pièce posée à la main, pour qu'elle frémisse avec les autres.
 local function remember(part: Part, offset: CFrame)
@@ -83,9 +84,7 @@ local function addPanel(rect: { number }, z: number)
 		images[index] = image
 	end
 	part.Parent = kit.model
-	local offset = HOME * CFrame.new(frame.x((rect[1] + rect[3]) / 2), frame.y((rect[2] + rect[4]) / 2), z)
-	part.CFrame = offset
-	remember(part, offset)
+	remember(part, CFrame.new(frame.x((rect[1] + rect[3]) / 2), frame.y((rect[2] + rect[4]) / 2), z))
 	local gradient = Paper.gradient(images[2], "wipe")
 	gradient.Rotation = -90
 	return canvas, images[2], gradient
@@ -123,7 +122,7 @@ local function addCell(canvas: SurfaceGui, rect: { number }, index: number)
 	corner:Clone().Parent = shine
 	shine.Parent = cell
 	cell.Parent = canvas
-	local at = HOME * Vector3.new(frame.x(spot.x), frame.y(spot.y), 4)
+	local at = Vector3.new(frame.x(spot.x), frame.y(spot.y), 4)
 	cells[index] = { frame = cell, gradient = gradient, shine = shine, side = side, at = at, fillAt = nil }
 end
 
@@ -131,7 +130,7 @@ end
 -- de la page, seule tache rouge au-dessus de la rivière.
 local function buildWheel()
 	local spot = Sluice.WHEEL
-	local center = HOME * CFrame.new(frame.x(spot.x), frame.y(spot.y), 5)
+	local center = CFrame.new(frame.x(spot.x), frame.y(spot.y), 5)
 	local size = spot.radius * 2 * frame.unit
 	kit:add({
 		shape = "tube",
@@ -159,15 +158,15 @@ local function buildWheel()
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = image
 	part.Parent = kit.model
-	local home = center * CFrame.new(0, 0, 0.72)
-	remember(part, home)
-	wheel = { part = part, home = home, center = center }
+	local offset = center * CFrame.new(0, 0, 0.72)
+	remember(part, offset)
+	wheel = { part = part, offset = offset }
 end
 
--- Cette méthode permet de préparer le petit panneau qui n'apparaît qu'une fois la vanne pleine, sur son socle.
+-- Cette méthode permet de préparer le petit panneau qui n'apparaît qu'une fois la vanne pleine, sur le barrage.
 local function buildSign()
-	-- À côté de l'axe de la jetée : dedans, le joueur le cacherait
-	local at = CFrame.new(SPOT.x - 13, 3.8, SPOT.z + 4.2)
+	-- À côté de la vanne : dans l'axe de la jetée, le joueur le cacherait
+	local at = CFrame.new(SPOT.x - 21, 3, SPOT.z + 2.7)
 	sign = ModelKit.new("SluiceSign")
 	local board = sign:add({
 		shape = "box",
@@ -198,7 +197,7 @@ function SluiceView.start()
 		local part = kit:add({
 			shape = "box",
 			size = Vector3.new(right - left, top - bottom, block.depth),
-			at = HOME * CFrame.new((left + right) / 2, (top + bottom) / 2, block.front - block.depth / 2),
+			at = CFrame.new((left + right) / 2, (top + bottom) / 2, block.front - block.depth / 2),
 			color = ModelKit.PAPER,
 			outline = OUTLINE,
 			name = "SluiceBlock",
@@ -217,6 +216,30 @@ function SluiceView.start()
 	buildWheel()
 	buildSign()
 	kit.model.Parent = workspace
+end
+
+-- Cette méthode permet de situer dans le monde un point du dessin, à la taille et à la place du moment.
+local function toWorld(at: Vector3): Vector3
+	return home * (at * scale)
+end
+
+-- Cette méthode permet de poser toutes les pièces ; `shake` : le frisson du moment. `isNew` : la taille a changé.
+local function arrange(shake: CFrame, isNew: boolean)
+	for _, piece in kit.pieces do
+		if isNew then
+			ModelKit.resize(piece, piece.size * scale)
+		end
+		piece.part.CFrame = shake * home * CFrame.new(piece.offset.Position * scale) * piece.offset.Rotation
+	end
+end
+
+-- Cette méthode permet de suivre le joueur : la vanne prend la taille qui se lit d'où il est.
+local function fit(from: Vector3?)
+	local wanted, y = Sluice.pose(if from then from.Z else Layout.SPAWN.z)
+	if math.abs(wanted - scale) > 0.001 then
+		scale, home = wanted, CFrame.new(SPOT.x, y, SPOT.z + AHEAD)
+		arrange(CFrame.identity, true)
+	end
 end
 
 -- Cette méthode permet de mettre le dessin et ses volumes à la couleur du niveau affiché.
@@ -244,11 +267,11 @@ local function land(index: number)
 	landed = math.max(landed, index)
 	Audio.play("splash", 0.75)
 	Audio.play("bass", 1.2)
-	Effects.burst(cell.at, { cell.frame.BackgroundColor3, Color3.new(1, 1, 1) }, 18, 9)
+	Effects.burst(toWorld(cell.at), { cell.frame.BackgroundColor3, Color3.new(1, 1, 1) }, 18, 9)
 	if landed >= Balance.sluice.pages then
 		sign.model.Parent = workspace
 		Audio.play("cheer", 0.7)
-		Effects.burst(wheel.center.Position, { ModelKit.GOLD, RED, BLUE, Color3.new(1, 1, 1) }, 40, 22)
+		Effects.burst(toWorld(wheel.offset.Position), { ModelKit.GOLD, RED, BLUE, Color3.new(1, 1, 1) }, 40, 22)
 	end
 end
 
@@ -285,7 +308,7 @@ local function stepDrops(dt: number)
 			local from = Vector3.new(Layout.BIG.x, Layout.PAGE_Y + 5, Layout.BIG.z)
 			for tail = 0, 5 do
 				Effects.drop(from, function()
-					return cell.at
+					return toWorld(cell.at)
 				end, cell.frame.BackgroundColor3, FLY_SECONDS + tail * 0.05, 7, 5.5 - tail * 0.8)
 			end
 			Audio.play("rise", 0.7)
@@ -318,7 +341,7 @@ local function drawWheel(shake: CFrame)
 	local t = math.clamp((clock - spinAt) / SPIN_SECONDS, 0, 1)
 	local turned = 1 - (1 - t) ^ 3 + 0.5 * math.sin(t * math.pi * 3) * (1 - t)
 	local angle = Sluice.angle(wheelFrom + (landed - wheelFrom) * turned)
-	wheel.part.CFrame = shake * wheel.home * CFrame.Angles(0, 0, angle)
+	wheel.part.CFrame = shake * home * CFrame.new(wheel.offset.Position * scale) * CFrame.Angles(0, 0, angle)
 end
 
 -- Cette méthode permet de faire frémir toute la vanne lorsqu'elle est pleine ; renvoie son décalage du moment.
@@ -331,9 +354,7 @@ local function shiver(): CFrame
 		shake = CFrame.new(math.sin(clock * 55) * 0.16 * force, math.abs(math.sin(clock * 47)) * 0.14 * force, 0)
 	end
 	if isOn or isShivering then
-		for _, piece in kit.pieces do
-			piece.part.CFrame = shake * piece.offset
-		end
+		arrange(shake, false)
 	end
 	isShivering = isOn
 	return shake
@@ -344,7 +365,7 @@ local function stepNear(from: Vector3?)
 	local gap = if from then (Vector3.new(from.X, 0, from.Z) - Vector3.new(SPOT.x, 0, SPOT.z)).Magnitude else math.huge
 	if gap < SEEN_FROM and clock >= nextDrip then
 		nextDrip = clock + DRIP_EVERY
-		local leak = HOME * Vector3.new(frame.x(915), frame.y(700), 5.4)
+		local leak = toWorld(Vector3.new(frame.x(915), frame.y(700), 5.4))
 		Effects.drop(leak, function()
 			return Vector3.new(leak.X, 0.1, leak.Z + 1.5)
 		end, ModelKit.INK, 0.5, 0.4, 1.1)
@@ -360,6 +381,7 @@ end
 -- Cette méthode permet d'animer la vanne à chaque image ; `from` : position du joueur.
 function SluiceView.step(dt: number, from: Vector3?)
 	clock += dt
+	fit(from)
 	follow()
 	if not known then
 		return

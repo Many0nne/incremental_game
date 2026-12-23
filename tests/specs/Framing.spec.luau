@@ -552,6 +552,17 @@ return function(T, Loader)
 			T.expect(y + 35 <= body.top + 10, "elle ne mord que sur le haut de son bonnet")
 		end)
 
+		T.it("dessous, quand le haut de l'écran manque et qu'un voisin est de chaque côté", function()
+			-- De l'arrivée sur un Galaxy A06 : Sket contre les jauges, Pigeon à sa gauche, la rampe à sa droite
+			local body = { left = 380, right = 400, top = 62, bottom = 80 }
+			local pigeon = { left = 340, right = 358, top = 62, bottom = 82, weight = 3 }
+			local ramp = { left = 402, right = 450, top = 58, bottom = 80, weight = 3 }
+			local x, y, side = Framing.bubble(body, 150, 60, AREA, { pigeon, ramp }, nil)
+			T.expectEqual(side, "below")
+			T.expect(not covers(x, y, 150, 60, pigeon) and not covers(x, y, 150, 60, ramp), `{x}, {y}`)
+			T.expect(not covers(x, y, 150, 60, body))
+		end)
+
 		T.it("ne change pas de côté pour un rien", function()
 			local body = { left = 380, right = 420, top = 80, bottom = 140 }
 			local near = { left = 260, right = 265, top = 60, bottom = 100 }

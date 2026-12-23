@@ -32,17 +32,18 @@ local Layout = {
 	-- (QuestList, `pose`) les emmène, sur sa rampe pour Sket, hors du passage pour Pigeon ; `name` : leur nom à l'écran
 	CHARACTERS = {
 		sket = { name = "Sket", x = 30, z = -71, radius = 12, places = { skating = { x = 48, z = -70, radius = 14 } } },
-		-- À l'entrée du pont, dans la trouée entre le mur et la palissade : ailleurs, on ne le verrait pas depuis la page
+		-- À l'entrée du tapis, à la hauteur du mur et de la palissade : plus au nord, ils le cacheraient depuis la page. Écarté, il se
+		-- tient à côté du tapis
 		pigeon = {
 			name = "Pigeon",
-			x = 2.6,
-			z = -78,
-			radius = 12,
-			places = { aside = { x = -3, z = -80, radius = 12 } },
+			x = 2.4,
+			z = -69,
+			radius = 14,
+			places = { aside = { x = -1.9, z = -63.6, radius = 9 } },
 		},
 	},
 	-- Le mur des grands dessins, entre la page et la rivière, à gauche du chemin du pont
-	WALL = { x = -18.5, z = -66, slots = 3 },
+	WALL = { x = -25.5, z = -66, slots = 3 },
 
 	-- Rivière d'est en ouest ; seul le pont la franchit
 	RIVER = { z = -96, halfWidth = 7 },
@@ -51,7 +52,7 @@ local Layout = {
 	QUAY = { minX = -46, maxX = 92, south = -104, north = -131, y = 0.5 },
 	-- La jetée, dans l'axe du pont, mène au pied de la vanne
 	JETTY = { x = 8, halfWidth = 5, north = -141 },
-	-- La vanne, posée sur son barrage (`y` : le dessus) pour dépasser le mur et la palissade vus de la page ; `width` : largeur du dessin
+	-- La vanne et son barrage (`y` : le dessus) ; `width` : largeur du dessin vu de la page (Sluice.pose)
 	SLUICE = { x = 8, y = 6.2, z = -150, width = 50 },
 
 	-- Décor à colorier : `radius` est la distance à laquelle le pinceau le touche, `turn` son orientation en degrés ; `reach` : de

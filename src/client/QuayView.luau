@@ -223,14 +223,14 @@ local function buildBasin()
 		outline = 0.3,
 		name = "Dam",
 	})
-	-- Le socle de la vanne et les contreforts
+	-- Le seuil de la vanne, au ras de l'eau, et les contreforts
 	add({
 		shape = "box",
-		size = Vector3.new(SLUICE.width + 4, SLUICE.y, 7.2),
-		at = CFrame.new(SLUICE.x, SLUICE.y / 2, SLUICE.z),
+		size = Vector3.new(32, 1, 6),
+		at = CFrame.new(SLUICE.x, 0.5, SLUICE.z + 2.6),
 		color = CONCRETE,
-		outline = 0.3,
-		name = "DamBase",
+		outline = 0.24,
+		name = "DamSill",
 	})
 	for _, x in { -100, -62, 78, 116 } do
 		add({
