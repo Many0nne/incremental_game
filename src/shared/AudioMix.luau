@@ -40,6 +40,29 @@ AudioMix.SOUNDS = {
 -- L'encre qui coule, en boucle tant qu'on verse ; `rise`, `fall` : secondes pour s'installer et se taire
 AudioMix.POUR = { id = 75232856473344, loud = 0.189, level = 0.03, rise = 0.12, fall = 0.2 }
 
+-- La musique, une ambiance par zone (MusicBox). `level` : niveau moyen voulu, sous celui de tous les sons ; `mean` : niveau moyen du fichier (RMS sur toute
+-- sa durée). `fade` : secondes d'un fondu, `hush` : quand on la coupe ; `settle` : temps passé dans une zone avant d'en changer ; `rest` : silence entre deux
+-- morceaux. Changer un morceau : sa ligne dans TRACKS, avec son `mean` (remplaçants prêts : docs/design/sons.md)
+AudioMix.MUSIC = {
+	level = 0.008,
+	fade = 2,
+	hush = 0.4,
+	settle = 2.5,
+	rest = 6,
+	TRACKS = {
+		calm = { id = 15675069601, mean = 0.1 },
+		stroll = { id = 130053244401794, mean = 0.1 },
+		flute = { id = 15930255433, mean = 0.1 },
+	},
+	-- Zones de Layout.ZONES -> leurs morceaux, à tour de rôle
+	ZONES = {
+		downtown = { "stroll", "calm" },
+		docks = { "flute" },
+		fair = { "calm" },
+		hill = { "flute" },
+	},
+}
+
 -- Cette méthode permet de connaître le volume à donner au lecteur d'un son.
 function AudioMix.volume(sound): number
 	return sound.level / sound.loud

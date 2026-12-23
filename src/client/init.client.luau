@@ -42,6 +42,7 @@ local Hud = require(script:WaitForChild("Hud"))
 local HurtView = require(script:WaitForChild("HurtView"))
 local MarkView = require(script:WaitForChild("MarkView"))
 local MotionView = require(script:WaitForChild("MotionView"))
+local MusicView = require(script:WaitForChild("MusicView"))
 local MonsterView = require(script:WaitForChild("MonsterView"))
 local MoveView = require(script:WaitForChild("MoveView"))
 local NotebookView = require(script:WaitForChild("NotebookView"))
@@ -774,7 +775,12 @@ local function openCrew()
 	end
 end
 
-PaintInput.start(Hud.start({ notebook = toggleNotebook, quests = toggleQuests, gift = openGift }), canPaint)
+-- Cette méthode permet de garder dans la sauvegarde que la musique est coupée, ou non.
+local function saveMusic(isOff: boolean)
+	Remotes.Collection:FireServer("music", isOff)
+end
+
+PaintInput.start(Hud.start({ notebook = toggleNotebook, quests = toggleQuests, gift = openGift }, saveMusic), canPaint)
 OpeningView.start(onReveal)
 NotebookView.start()
 CrewView.start(ask, openCrew)
@@ -784,6 +790,7 @@ CollectionInput.start({
 	toggle = toggleNotebook,
 	quests = toggleQuests,
 	gift = openGift,
+	music = MusicView.toggle,
 	close = closePanels,
 	strike = OpeningView.press,
 	previous = function()
@@ -948,6 +955,7 @@ RunService.RenderStepped:Connect(function(dt)
 		pourDrops(root, state.vatIn)
 	end
 	Audio.pour(dt, if isPouring then state.ink / state.capacity else nil)
+	Audio.music(dt, root and Layout.zoneAt(root.Position.X, root.Position.Z), MusicView.isOn())
 	-- Avant l'affichage : ils règlent le champ de vision et la place de la caméra, dont dépend le cadrage
 	BoostView.step(dt, if SlingView.isFlying() then nil else root)
 	SlingView.step(dt, root and root.Position)

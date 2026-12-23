@@ -390,6 +390,8 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.zones = readZones(data, repairs)
 	progress.welcomed = readWelcomed(data, progress)
 	progress.poured = readPoured(data, progress)
+	-- Coupée seulement si c'est écrit : une sauvegarde d'avant la musique l'entend
+	progress.isMusicOff = data.musicOff == true
 	return progress, data, repairs
 end
 
@@ -419,6 +421,7 @@ function SaveFormat.restore(sim, state, progress)
 		state.welcome = nil
 	end
 	state.hasPoured = progress.poured
+	state.isMusicOff = progress.isMusicOff
 	Quests.restore(state.quests, progress.quests)
 	state.pagesTurned = progress.pagesTurned
 	state.savedPages = progress.pages
@@ -461,6 +464,7 @@ function SaveFormat.write(data, state)
 	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
 	result.poured = Guide.hasPoured(state)
+	result.musicOff = state.isMusicOff == true
 	result.pages = result.pages or {}
 	for id, page in state.pages do
 		local entry = result.pages[id] or {}
