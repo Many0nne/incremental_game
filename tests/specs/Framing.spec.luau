@@ -247,14 +247,12 @@ return function(T, Loader)
 	local function puffs()
 		local list = {}
 		for _, kind in Drawings.KINDS do
-			local size = Drawings.CLASS_SIZE[kind.class] * 0.85
+			local size = Drawings.CLASS_SIZE[kind.class] * PuffView.SIZE
 			if kind.effect then
-				table.insert(
-					list,
-					{ name = kind.fill, width = size * 0.85, height = size * 0.85, hold = 5, flyTo = 17 }
-				)
+				local side = size * PuffView.EFFECT_SIZE
+				table.insert(list, { name = kind.fill, width = side, height = side, hold = PuffView.BEAT, flyTo = 17 })
 			else
-				table.insert(list, { name = kind.fill, width = size, height = size, hold = 0.95 })
+				table.insert(list, { name = kind.fill, width = size, height = size, hold = PuffView.STAND })
 			end
 		end
 		local big = Drawings.BIG_SIZE
@@ -296,7 +294,7 @@ return function(T, Loader)
 		-- Cette méthode permet de lever un même dessin à toutes les places autour du joueur.
 		local function measure(case)
 			local puff = case.puff
-			local top, hiding = { share = 0 }, nil
+			local top, hiding = { share = 0, isBig = puff.big ~= nil }, nil
 			for _ = 1, case.before do
 				PuffView.step(0.05)
 			end
@@ -306,7 +304,7 @@ return function(T, Loader)
 					options.at = Vector3.new(x + 0.5, 0.4, z)
 					local share, hidden = play(puff.name, options, player, case.turn, case.aspect)
 					if share > top.share then
-						top = { share = share, name = puff.name, x = x, z = z }
+						top = { share = share, name = puff.name, x = x, z = z, isBig = puff.big ~= nil }
 					end
 					if hidden ~= 0 then
 						hiding = hiding or `{puff.name} en {x}, {z} cache le joueur`
@@ -318,9 +316,12 @@ return function(T, Loader)
 
 		-- Cette méthode permet de juger l'ensemble des mesures, dans l'ordre des cas.
 		local function judge(results)
-			local top = { share = 0 }
+			local top, modest = { share = 0 }, { share = 0 }
 			for _, result in results do
 				T.expect(not result.hiding, result.hiding)
+				if not result.top.isBig and result.top.share > modest.share then
+					modest = result.top
+				end
 				if result.top.share > top.share then
 					top = result.top
 				end
@@ -335,6 +336,9 @@ return function(T, Loader)
 				)
 			)
 			T.expect(top.share < 0.15, `{top.name} en {top.x}, {top.z} : {top.share}`)
+			-- Un petit dessin, lui, laisse voir le sol et les monstres
+			print(string.format("  petit dessin levé le plus gros : %.1f %% (%s)", modest.share * 100, modest.name))
+			T.expect(modest.share < 0.06, `{modest.name} : {modest.share}`)
 		end
 
 		local title = "moins de 15 % de l'écran et jamais devant le joueur, où qu'ils soient autour de lui"

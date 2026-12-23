@@ -226,6 +226,31 @@ return function(T)
 			end
 		end)
 
+		T.it("un appui sur le papier, entre deux cases, ne ferme ni l'équipe, ni l'album ; dehors, si", function()
+			for name, panel in { CrewView = "Crew", NotebookView = "Notebook" } do
+				local stage = setup()
+				local Album = stage.loader:require("src/shared/Album")
+				local view = stage.loader:require(`src/client/{name}`)
+				view.start(function()
+					return true
+				end, function() end)
+				local album = Album.read(function(attribute)
+					return stage.player:GetAttribute(attribute)
+				end)
+				view.step(1 / 60, album, true)
+				view.open()
+				local gui = stage.gui:FindFirstChild(panel)
+				-- Dans Roblox, seul un bouton arrête l'appui destiné au voile dessous : il couvre tout le livre, sous ses pages
+				local floor = find(gui, "Book"):FindFirstChild("Floor")
+				T.expectEqual(floor.ClassName, "TextButton", panel)
+				T.expect(floor.Size.X.Scale == 1 and floor.Size.Y.Scale == 1 and floor.ZIndex == 0, panel)
+				floor.Activated.fire()
+				T.expect(view.isOpen, `{panel} : fermé par son papier`)
+				find(gui, "Veil").Activated.fire()
+				T.expect(not view.isOpen, `{panel} : dehors`)
+			end
+		end)
+
 		T.it("une case vide, un seul gribouillis, tous les gribouillis", function()
 			local all = {}
 			for _, id in

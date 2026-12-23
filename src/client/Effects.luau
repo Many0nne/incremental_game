@@ -26,11 +26,13 @@ local memory = Words.new()
 local gains = nil :: any
 -- Petits comptes en cours, par sorte : { group, label }
 local tallies: { [string]: any } = {}
--- Durée d'un grand mot, et d'un petit ; taille du texte dans son cadre : grand mot, petit mot, compte
+-- Durée d'un grand mot, et d'un petit ; taille du texte dans son cadre : grand mot, cri d'un effet (« PAINT RAIN! »), petit mot, compte
 local LONG, SHORT = 1.05, 0.75
-local BIG, SMALL, TINY = 0.78, 0.5, 0.36
+local BIG, CRY, SMALL, TINY = 0.78, 0.55, 0.5, 0.36
 -- Une goutte de pluie qui manque la page tombe jusqu'au sol, s'il est au moins à tant de studs plus bas ou plus haut
 local DROP_OFF = 1
+-- Plus près de la caméra que tant de studs, une goutte rapetisse : elle boucherait la vue
+local CLOSE = 20
 
 -- Cette méthode permet de créer une pièce d'effet inerte lorsqu'une réserve se remplit.
 local function effectPart(shape: Enum.PartType): Part
@@ -93,15 +95,15 @@ function Effects.drop(
 	dropCursor = dropCursor % DROPS + 1
 	local drop = drops[dropCursor]
 	drop.from, drop.target, drop.seconds, drop.height, drop.size = from, target, seconds, height, size
-	drop.life, drop.age = seconds, 0
+	drop.life, drop.age, drop.isShrunk = seconds, 0, false
 	drop.part.Color = color
 	drop.part.Size = Vector3.new(size, size, size)
 	drop.part.CFrame = CFrame.new(from)
 	drop.part.Parent = folder
 end
 
--- Cette méthode permet de projeter des gouttes tout autour d'un point lorsqu'il faut un éclat franc.
-function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radius: number)
+-- Cette méthode permet de projeter des gouttes tout autour d'un point lorsqu'il faut un éclat franc ; `size` : leur grosseur, 1 sinon.
+function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radius: number, size: number?)
 	for _ = 1, count do
 		local angle, distance = random:NextNumber(0, math.pi * 2), random:NextNumber(0.4, 1) * radius
 		local landing = center + Vector3.new(math.cos(angle) * distance, 0.1, math.sin(angle) * distance)
@@ -113,7 +115,7 @@ function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radiu
 			colors[random:NextInteger(1, #colors)],
 			random:NextNumber(0.35, 0.65),
 			random:NextNumber(2.5, 5.5),
-			random:NextNumber(0.3, 0.7)
+			random:NextNumber(0.3, 0.7) * (size or 1)
 		)
 	end
 end
@@ -142,10 +144,10 @@ function Effects.label(at: Vector3, message: string, color: Color3, big: boolean
 	float(at, message, color, big)
 end
 
--- Cette méthode permet de dire un grand mot (« BOOMBOX! »), sauf s'il y en a déjà deux ou s'il vient d'être dit.
+-- Cette méthode permet de pousser le cri d'un effet (« PAINT RAIN! »), sauf s'il y a déjà deux grands mots ou s'il vient d'être dit.
 function Effects.word(at: Vector3, message: string, color: Color3)
 	if Words.allow(memory, message, clock, LONG) then
-		float(at, message, color, true)
+		float(at, message, color, true).size = CRY
 	end
 end
 
@@ -203,14 +205,16 @@ function Effects.ring(center: Vector3, color: Color3, radius: number, veil: numb
 	table.insert(rings, { part = part, center = center, radius = radius, veil = veil or 0.25, age = 0 })
 end
 
--- Cette méthode permet de faire pleuvoir de la peinture sous une bombe : `center` au sol, `height` d'où tombent les gouttes.
+-- Cette méthode permet de faire pleuvoir de la peinture sous une bombe : `center` au sol, `height` d'où tombent les gouttes ; `size` : leur
+-- grosseur, 1 sinon.
 function Effects.rain(
 	center: Vector3,
 	height: number,
 	radius: number,
 	colors: { Color3 },
 	delay: number,
-	seconds: number
+	seconds: number,
+	size: number?
 )
 	table.insert(rains, {
 		center = center,
@@ -219,6 +223,7 @@ function Effects.rain(
 		colors = colors,
 		age = -delay,
 		seconds = seconds,
+		size = size or 1,
 		nextAt = 0,
 	})
 end
@@ -244,7 +249,7 @@ local function stepRain(rain, dt: number): boolean
 			+ Vector3.new(math.cos(angle) * reach * 0.3, rain.height, math.sin(angle) * reach * 0.3)
 		Effects.drop(from, function()
 			return landing
-		end, rain.colors[random:NextInteger(1, #rain.colors)], 0.55, 0, random:NextNumber(0.6, 1))
+		end, rain.colors[random:NextInteger(1, #rain.colors)], 0.55, 0, random:NextNumber(0.6, 1) * rain.size)
 	end
 	return rain.age < rain.seconds
 end
@@ -257,6 +262,7 @@ function Effects.step(dt: number)
 			table.remove(rains, index)
 		end
 	end
+	local eye = workspace.CurrentCamera.CFrame.Position
 	for _, drop in drops do
 		if drop.life > 0 then
 			drop.life -= dt
@@ -264,6 +270,12 @@ function Effects.step(dt: number)
 			local t = math.min(drop.age / drop.seconds, 1)
 			local at = drop.from:Lerp(drop.target(), t * t) + Vector3.new(0, 4 * drop.height * t * (1 - t), 0)
 			drop.part.CFrame = CFrame.new(at)
+			local near = math.min((at - eye).Magnitude / CLOSE, 1)
+			if near < 1 or drop.isShrunk then
+				local side = math.max(drop.size * near, 0.05)
+				drop.part.Size = Vector3.new(side, side, side)
+				drop.isShrunk = near < 1
+			end
 			if drop.life <= 0 then
 				drop.part.Parent = nil
 			end

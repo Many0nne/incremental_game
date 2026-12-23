@@ -67,7 +67,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   n'en connaît aucune : proposée, acceptée, remplie, rendue). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
 - **Quêtes** : une suite par personnage, menées de front, sans condition de pages (`opensAt` n'existe plus) : voir [carte.md](carte.md).
 - **Personnages de quête** : `Cast` (les données : en ajouter un, c'est une entrée là, sa place dans `Layout.CHARACTERS`, ses quêtes et ses
-  bavardages dans `Chatter`), `CharacterView` (allures, marche, saut de joie, pareils pour tous), `TalkView` (signe et invite « Talk »). Ce que Sket
+  bavardages dans `Chatter`), `CharacterView` (allures, marche, saut de joie, pareils pour tous), `TalkView` (signe et invite « Talk » ; le signe ne se voit qu'à 48 studs du joueur, sauf pour la toute
+  première rencontre, `Story.isFirstMeeting`, visible de toute la première page). Ce que Sket
   est seul à faire est dans `SketRide` et `SketCorner` ; le cordon et le tapis de Pigeon, dans `PigeonCorner`.
 - **Dialogues** (#70) : `Dialogue` (ce qui se dit et comment ça s'enchaîne, calcul pur, testé), `DialogueView` (la boîte), `DialogueLayout` (sa
   taille et son côté). Le client ne décide de rien : `Remotes.Talk` porte « accept » ou « finish », `Sim:talk` vérifie la distance
@@ -98,13 +99,20 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   appareil), `InkGauge` dessine la jauge peinte ; l'onglet des quêtes est `QuestPanel`, ce qu'il écrit, l'image de ce que demande chaque quête (`icon`) et sa place sont dans `QuestLog` (purs, testés à 1, 3 et 8 quêtes) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter.
   Un essai se relit avec `tools/studio/journal.luau` : consignes et flèches affichées, leur durée, chaque signe vu dans le monde et de quelle distance, et part de l'écran couverte ; les sons, avec
   `tools/studio/audio.luau`.
+- **Effets du joueur** (#102) : `Buffs` est une liste de données (icône, nom, phrase, attribut lu), `BuffView` les montre en petits carrés en haut à droite. En ajouter un : une entrée, et son
+  attribut dans `server/init` (le test `Buffs` vérifie qu'il est publié). Seulement ce qui agit sur le joueur ou sa troupe ; aucun texte au milieu de l'écran ne le répète.
+- **Un écran calme** (#102) : un petit dessin fini se lève à 60 % de sa taille au sol (`PuffView.SIZE`), un grand garde la sienne. `Framing.fit` plafonne la place à l'écran : réduire la taille
+  sans réduire ce plafond (`MODEST`) ne change rien près de la caméra. Avec 11 gribouillis en plein travail, les dessins levés prenaient 18,4 % de l'écran, ils en prennent 4,0 %.
+- **Un clic traverse un cadre, même `Active`** (#102) : `Active` et `InputSink` n'arrêtent pas l'appui destiné à un bouton placé dessous. Un panneau posé sur un voile qui le ferme a besoin
+  d'un vrai bouton sous son contenu : `Ui.stopPresses`. Un test Lune ne le voit pas, seul un clic dans Studio le montre.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
   envoi des adresses listées par l'outil `upload_image` du MCP Studio, `record`, `build`. `Drawings.luau` relie chaque
   dessin à ses images. Le port de `serve` (34990) est le même pour tous les worktrees : s'il est déjà pris par un autre, `upload_image` répond
   « Unable to read file » pour chaque image nouvelle (#71). Servir alors `assets/art/png` sur un autre port, et remettre 34990 dans les adresses
   données à `record`.
 - **Essais d'interface par le MCP** : sous le simulateur d'appareil, un clic donné par `instance_path` tombe à côté (une case trop à gauche,
-  relevé sur Galaxy A06, #71). Y tester au clavier, et les clics sur PC. Une touche pressée fait aussi quitter le mode tactile (`PreferredInput`).
+  relevé sur Galaxy A06, #71). Viser par `x` et `y` : 47 px de plus à droite que `AbsolutePosition` sur cet appareil (#102, à relire par `UserInputService.InputBegan`), et `y` se compte sous
+  le bandeau de Roblox, sur PC aussi. Une touche pressée fait aussi quitter le mode tactile (`PreferredInput`).
 - **Grands dessins** : `Page.pickBig` choisit parmi ceux de la page (`bigs` de `Fields` : page 1 le dragon, puis un jamais fini, puis au hasard sans
   répéter). Une page qui a le sien (`star`) le remet trois fois sur quatre (`Balance.page.guestBig`). Leurs zones,
   images et couleurs viennent du manifeste par `ArtBigs`, généré. En ajouter un : dix zones en 2:1 dans le manifeste, puis
