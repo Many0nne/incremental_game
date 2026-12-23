@@ -16,6 +16,9 @@
 --   strikeNow = true : les monstres présents frappent de nouveau sans attendre, et le joueur n'est plus protégé entre deux coups (essais d'esquive) ;
 --   open = true : toutes les zones sont ouvertes ;
 --   health = 20 : sa vie ; hit = 25 : un coup lui en enlève autant ; ko = true : il tombe tout de suite ; loot = "sharpener" : cette espèce éclate en jetons à trois pas de lui ;
+--   clips = 20 : ses trombones ; garnish = true : les trente cachettes garnies, ou la liste de celles qui le sont, { "nestBack" } ; sheets = 1 : papiers calques ;
+--   items = { sign = 3, stencil = 3, mustache = 3 } : sa poche ; trace = { "blot", 38 } : calque collé, et son compte ; order = "riddle:nestBack" (ou
+--   "quay") : la commande que Smudge propose, sa première quête rendue ;
 --   log = true : renvoie combien de coups chacun a faits ;
 --   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées, `accepted = false` : pas encore acceptée ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
@@ -28,6 +31,8 @@ end
 
 local Species = require(game:GetService("ReplicatedStorage").Shared.Species) :: any
 local Zones = require(game:GetService("ReplicatedStorage").Shared.Zones) :: any
+local Clips = require(game:GetService("ReplicatedStorage").Shared.Clips) :: any
+local Orders = require(game:GetService("ReplicatedStorage").Shared.Orders) :: any
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
 local Drops = require(Server:WaitForChild("Drops")) :: any
@@ -219,6 +224,34 @@ bench.OnInvoke = function(order: any): string
 	for _, zone in if order.open then Zones.LIST else {} do
 		player.zones[zone.id] = true
 	end
+	local clips = player.clips
+	clips.count, clips.sheets = order.clips or clips.count, order.sheets or clips.sheets
+	if order.garnish then
+		table.clear(clips.spots)
+		for _, spot in Clips.SPOTS do
+			if order.garnish == true or table.find(order.garnish, spot.id) then
+				clips.spots[spot.id] = 0
+			end
+		end
+	end
+	for id, count in order.items or {} do
+		player.pocket.items[id] = count
+	end
+	if order.trace then
+		local id = order.trace[1]
+		clips.trace = { id = id, count = order.trace[2], target = Clips.workOf(id, true) }
+	end
+	if order.order then
+		local id, spot = string.match(order.order, "^(%a+):?(%a*)$")
+		local target = 1
+		for _, entry in Orders.LIST do
+			target = if entry.id == id then entry.counts[1] else target
+		end
+		player.quests.done.smudgeClips, player.quests.isChanged = true, true
+		clips.orders.active[Orders.ID] = nil
+		clips.offer = Orders.make(id, target, if spot ~= "" then spot else nil, clips.turn)
+	end
+	clips.isChanged = true
 	if order.loot then
 		local species = Species.BY_ID[order.loot]
 		Drops.loot(sim, player, { species = species, level = species.level, x = player.x + 12, z = player.z })

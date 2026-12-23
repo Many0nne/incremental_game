@@ -45,7 +45,7 @@ local Clips = {
 	BY_ID = {} :: { [string]: Spot },
 }
 
--- { id, x, z, devinette } : on y va à pied et on en revient (Clips.spec)
+-- { id, x, z, devinette } : on y va à pied, on en revient, et la caméra du joueur la voit d'un côté au moins (Clips.spec)
 local PLACES: { { any } } = {
 	-- La ville
 	{ "busStop", 67, 66, "Behind the stop where no bus ever stops." },
@@ -76,11 +76,11 @@ local PLACES: { { any } } = {
 	-- La colline
 	{ "hillEdge", 247, -134, "By the fence, with a giant bone behind you." },
 	{ "fossilBack", 419, -138, "Behind the shop of very, very old things." },
-	{ "nestBack", 181, -148, "Behind the biggest nest you ever saw." },
+	{ "nestBack", 177, -152, "Behind the biggest nest you ever saw." },
 	{ "ferns", 435, -214, "Under ferns taller than a house." },
 	{ "bigRock", 435, -304, "Behind a rock too big to kick." },
-	{ "skeleton", 331, -328, "Under the ribs of someone very, very dead." },
-	{ "volcano", 181, -314, "Behind the mountain that smokes." },
+	{ "skeleton", 331, -332, "Under the ribs of someone very, very dead." },
+	{ "volcano", 185, -310, "Behind the mountain that smokes." },
 }
 
 for index, place in PLACES do

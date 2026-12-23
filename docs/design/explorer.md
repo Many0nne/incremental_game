@@ -46,7 +46,8 @@ alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs.
 - On le prend en passant à 4 studs. Il fait 2 studs, jaune, cerné de noir, posé debout. Un petit bruit de métal quand on le prend. Ni lueur, ni clignotement, ni flèche.
 - Un monstre battu en laisse un dans **4 %** des cas.
 
-**Les 30 places.** Toutes vérifiées dans le décor bâti (`Built` et `Walk`) : on y va, on en revient, à 3 studs au moins d'une page. Leur vue à la caméra n'est **pas vérifiée** (Studio, lot 1).
+**Les 30 places.** Toutes vérifiées dans le décor bâti (`Built` et `Walk`) : on y va, on en revient, à 3 studs au moins d'une page. Chacune se voit à la caméra du joueur, à
+10 studs, d'un côté au moins : calculé dans le décor bâti (`Clips.spec`), à confirmer dans Studio.
 
 | Zone | Place (x ; z) | Pourquoi on le trouve | Place (x ; z) | Pourquoi on le trouve |
 |---|---|---|---|---|
@@ -63,9 +64,9 @@ alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs.
 |  | `wheelBack` (433 ; 4) | derrière la grande roue | `fairNorth` (435 ; -54) | le coin le plus loin de la porte |
 |  | `palisade` (435 ; 112) | au bout de l'allée des fantômes |  |  |
 | Hill | `hillEdge` (247 ; -134) | derrière l'os planté, au bord du vide | `fossilBack` (419 ; -138) | dans le dos du Fossil Shop |
-|  | `nestBack` (181 ; -148) | derrière le nid géant, avec la vue sur la ville | `ferns` (435 ; -214) | sous les fougères géantes |
-|  | `bigRock` (435 ; -304) | derrière le gros rocher | `skeleton` (331 ; -328) | sous le squelette |
-|  | `volcano` (181 ; -314) | derrière le volcan, le plus loin de tous : 32 s de l'atelier |  |  |
+|  | `nestBack` (177 ; -152) | derrière le nid géant, avec la vue sur la ville | `ferns` (435 ; -214) | sous les fougères géantes |
+|  | `bigRock` (435 ; -304) | derrière le gros rocher | `skeleton` (331 ; -332) | sous le squelette |
+|  | `volcano` (185 ; -310) | derrière le volcan, le plus loin de tous : 32 s de l'atelier |  |  |
 
 **Gains par heure de jeu.**
 
@@ -170,8 +171,8 @@ Six phrases d'introduction suffisent, à tour de rôle : « Somebody needs this 
 | `sketPipe` | Fly off the dock pipe {count} times | `boost` depuis `ramp4`, 3 | 12 000 + 3 | Docks | il a parié que personne n'oserait |
 | `pigeonCrabs` | Beat {count} Stapler Crabs | `pop`, `monster = crab`, 8 | 12 000 + 3 | Docks | ils ont agrafé sa cravate. Il n'a pas de cravate |
 | `pigeonNest` | Finish {count} drawings in the nest | `pop`, `field = nest`, 200 | 25 000 + 4 | Hill | un oiseau sans nid : quelqu'un d'autre a le sien |
-| `mamieSkatepark` | Finish {count} drawings in the skatepark | `pop`, `field = skatepark`, 120 | 12 000 + 3 | Downtown, est | « too clean », dit-elle du skatepark |
-| `mamieTent` | Finish {count} giant drawings at the fair | `turn`, `field = bigtop`, 3 | **boulette** + 3 | Fair | signer le chapiteau, de l'intérieur |
+| `mamieSkatepark` | Finish {count} drawings in the skatepark | `pop`, `field = skatepark`, 120 | **boulette** + 3 | Downtown, est | « too clean », dit-elle du skatepark |
+| `mamieTent` | Finish {count} giant drawings at the fair | `turn`, `field = bigtop`, 3 | 12 000 + 3 | Fair | signer le chapiteau, de l'intérieur |
 | `zazaOctopus` | Paint {count} octopuses on the docks | `pop`, `kind = octopus`, 25 | 15 000 + 3 | Docks | elle a vu 25 poulpes. Ou 25 chaussettes |
 | `zazaClips` | Find {count} paper clips | `clip`, 4 | 15 000 + 4 | partout | ses cartes ne tiennent plus ensemble |
 | `rockyPark` | Finish {count} giant drawings in the park | `turn`, `field = first`, 5 | 30 000 + 4 | Downtown | de son temps, le parc était une flaque |
@@ -180,7 +181,8 @@ Six phrases d'introduction suffisent, à tour de rôle : « Somebody needs this 
 | `smudgeCopy` | Trace {count} scribble | `traced`, 1 | 5 trombones | chez soi | vérifier que sa marchandise marche |
 | `smudgeCoat` | Find {count} more paper clips | `clip`, 6 | **boulette** | partout | un manteau neuf. Enfin, plus vieux |
 
-- **Les deux boulettes peuvent se gagner avant la colline**, avec un gribouillis nouveau garanti tant qu'il en manque.
+- **Les deux boulettes peuvent se gagner avant la colline**, avec un gribouillis nouveau garanti tant qu'il en manque. Médianes sur 8 parties, avant le lot A : `mamieSkatepark` à 38 min, `smudgeCoat` à 48 ; `mamieTent` tombait à
+  71 min ou plus tard, trop tard pour aider.
 - **Durée**, mesurée (3 parties de 4 h, joueur qui explore) : la dernière quête, hors trombones à trouver, est rendue entre 81 et 101 min, au lieu de 37 à 47 min. Depuis que les trombones sont plus fréquents (6 parties) : `zazaClips` à 73 min et
   `smudgeCoat` à 51 min en médiane.
 - `sketTrains` et `zazaOctopus` n'ont pas de `needs` : le test `Quests` exige qu'un genre demandé existe dans la zone de celui qui le demande. Les dessins sont assez fréquents sans cela.

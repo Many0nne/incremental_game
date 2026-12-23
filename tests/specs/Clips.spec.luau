@@ -123,6 +123,20 @@ return function(T, Loader)
 				local cell = Walk.cellAt(map, SMUDGE.x, SMUDGE.z)
 				T.expect(there[cell] and back[cell], "Smudge : on n'y va pas")
 				T.expectEqual(`{count.downtown} {count.docks} {count.fair} {count.hill}`, "10 6 7 7")
+				-- D'un côté au moins, le joueur qui arrive la voit : sa caméra est 24,5 studs derrière lui, 16,5 au-dessus du sol
+				local V = require("@lune/roblox").Vector3.new
+				for _, spot in Clips.SPOTS do
+					local isSeen = false
+					for turn = 0, 7 do
+						local dx, dz = math.sin(turn * math.pi / 4), -math.cos(turn * math.pi / 4)
+						local from = Walk.cellAt(map, spot.x + dx * 10, spot.z + dz * 10)
+						if not isSeen and there[from] and math.abs(map.cells[from] - spot.y) < 3 then
+							local eye = V(spot.x + dx * 34.5, spot.y + 16.5, spot.z + dz * 34.5)
+							isSeen = #Built.between(folder, eye, V(spot.x, spot.y + 1.3, spot.z)) == 0
+						end
+					end
+					T.expect(isSeen, `{spot.id} : la caméra ne le voit de nulle part`)
+				end
 			end
 		)
 
@@ -704,7 +718,7 @@ return function(T, Loader)
 				QuestLog.reward(Story.find("sketTrains")),
 				`{10000 * Balance.testCoinMultiplier} coins + 3 clips`
 			)
-			T.expectEqual(QuestLog.reward(Story.find("mamieTent")), "1 paper ball + 3 clips")
+			T.expectEqual(QuestLog.reward(Story.find("mamieSkatepark")), "1 paper ball + 3 clips")
 			T.expectEqual(QuestLog.reward(Story.find("smudgeClips")), "1 tracing paper")
 		end)
 
