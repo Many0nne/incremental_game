@@ -7,19 +7,27 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
+local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Collection = require(Server:WaitForChild("Collection"))
+local Guide = require(Server:WaitForChild("Guide"))
 local Page = require(Server:WaitForChild("Page"))
 local Quests = require(Server:WaitForChild("Quests"))
 
 local SaveFormat = {}
 
-SaveFormat.VERSION = 1
+SaveFormat.VERSION = 2
 -- [n] fait passer une sauvegarde de la version n à la version n + 1, en la modifiant sur place
-SaveFormat.MIGRATIONS = {}
+SaveFormat.MIGRATIONS = {
+	-- Il n'y avait qu'une page : ses pages tournées (`pagesTurned` reste le total du joueur) et son grand dessin vont à la première
+	function(data)
+		data.pages = { [Fields.LIST[1].id] = { turned = data.pagesTurned, big = data.big } }
+		data.big = nil
+	end,
+}
 
 -- Au-delà, un nombre à virgule flottante ne compte plus les unités
 local MAX_COUNT = 2 ^ 53
@@ -109,7 +117,8 @@ local function keepKeys(saved, kind: string, label: string, repairs: { string })
 	return saved
 end
 
--- Cette méthode permet de lire l'avancement de chaque quête connue : { done, count }.
+-- Cette méthode permet de lire l'avancement de chaque quête connue : { done, count, accepted }. Avant les dialogues, `accepted` n'existait
+-- pas : seule une quête commencée était notée, elle compte donc comme acceptée.
 local function readQuests(data, repairs: { string })
 	local result, saved = {}, readTable(data, "quests", repairs)
 	for _, quest in QuestList do
@@ -120,7 +129,10 @@ local function readQuests(data, repairs: { string })
 			if #wrong > 0 then
 				table.insert(repairs, `quests.{quest.id}.count`)
 			end
-			result[quest.id] = { done = entry.done == true, count = count }
+			if entry.accepted ~= nil and type(entry.accepted) ~= "boolean" then
+				table.insert(repairs, `quests.{quest.id}.accepted`)
+			end
+			result[quest.id] = { done = entry.done == true, count = count, accepted = entry.accepted ~= false }
 		elseif entry ~= nil then
 			table.insert(repairs, "quests." .. quest.id)
 			saved[quest.id] = nil
@@ -142,15 +154,32 @@ local function readPosters(data, pagesTurned: number, repairs: { string })
 	return result
 end
 
--- Cette méthode permet de lire le grand dessin de la page en cours, pour retrouver le même au retour ; nil s'il manque (avant
--- les trois grands dessins) ou si cette version du jeu ne le connaît pas.
-local function readBig(data, repairs: { string }): string?
-	local big = data.big
-	if big ~= nil and type(big) ~= "string" then
-		table.insert(repairs, "big")
-		return nil
+-- Cette méthode permet de lire où en est chaque page : { turned, big }, les pages qu'on y a tournées et son grand dessin en cours, pour
+-- retrouver le même au retour ; `big` vaut nil s'il manque ou si cette version du jeu ne le connaît pas. Une page inconnue reste dans `data`.
+local function readPages(data, repairs: { string })
+	local result = {}
+	local saved = keepKeys(readTable(data, "pages", repairs), "string", "pages", repairs)
+	for id, entry in saved do
+		local wrong = {}
+		if type(entry) ~= "table" then
+			entry = {}
+			saved[id] = entry
+			table.insert(wrong, "turned")
+		end
+		local big = entry.big
+		if big ~= nil and type(big) ~= "string" then
+			big = nil
+			table.insert(wrong, "big")
+		end
+		result[id] = {
+			turned = readCount(entry, "turned", 0, 0, MAX_COUNT, wrong),
+			big = if big and Drawings.BIG_ART[big] then big else nil,
+		}
+		for _, name in wrong do
+			table.insert(repairs, `pages.{id}.{name}`)
+		end
 	end
-	return if big and Drawings.BIG_ART[big] then big else nil
+	return result
 end
 
 -- Cette méthode permet de lire les exemplaires de chaque gribouillis connu, et l'encre qu'il a rapportée (absente : pas encore
@@ -263,6 +292,15 @@ local function readWelcomed(data, progress): boolean
 	return false
 end
 
+-- Cette méthode permet de savoir si un joueur a déjà versé son encre : écrit dans la sauvegarde, ou déduit de ses pièces et de ses pages si
+-- elle date d'avant (un achat, lui, se lit dans ce qu'il possède : Guide).
+local function readPoured(data, progress): boolean
+	if type(data.poured) == "boolean" then
+		return data.poured
+	end
+	return progress.coins + progress.pagesTurned > 0
+end
+
 -- Cette méthode permet d'amener une sauvegarde à la version `target` lorsque le format a changé depuis son écriture.
 function SaveFormat.migrate(data, migrations, target: number)
 	for version = data.version, target - 1 do
@@ -321,13 +359,14 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	end
 	progress.quests = readQuests(data, repairs)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
-	progress.big = readBig(data, repairs)
+	progress.pages = readPages(data, repairs)
 	progress.welcomed = readWelcomed(data, progress)
+	progress.poured = readPoured(data, progress)
 	return progress, data, repairs
 end
 
--- Cette méthode permet de rendre sa progression à un joueur que la simulation vient d'accueillir. La page repart à neuf,
--- mais au niveau où il en était : ses dessins et sa récompense vont ensemble.
+-- Cette méthode permet de rendre sa progression à un joueur que la simulation vient d'accueillir. Ses pages repartent à neuf,
+-- mais au niveau où il en était : leurs dessins et leur récompense vont ensemble. Les autres que la première : voir Sim:openPage.
 function SaveFormat.restore(sim, state, progress)
 	local wallet = state.wallet
 	wallet.Ink, wallet.Coins = progress.ink, progress.coins
@@ -348,14 +387,18 @@ function SaveFormat.restore(sim, state, progress)
 	if progress.welcomed then
 		state.welcome = nil
 	end
+	state.hasPoured = progress.poured
 	Quests.restore(state.quests, progress.quests, progress.pagesTurned)
-	state.page.wantedKinds, state.page.wantedCount = Quests.wanted(state.quests)
-	if progress.pagesTurned > 0 then
-		state.pagesTurned = progress.pagesTurned
-		state.page.number = progress.pagesTurned + 1
+	state.pagesTurned = progress.pagesTurned
+	state.savedPages = progress.pages
+	local home = state.home
+	home.wantedKinds, home.wantedCount = Quests.wanted(state.quests)
+	local saved = progress.pages[home.field.id]
+	if saved and saved.turned > 0 then
+		home.number = saved.turned + 1
 		-- Sans grand dessin enregistré, le dernier vu était le dragon, longtemps le seul
-		state.page.big = progress.big or Page.pickBig(state.posters, Drawings.FIRST_BIG, sim.random)
-		state.page:layout(sim.now, state.x, state.z)
+		home.big = saved.big or Page.pickBig(state.posters, Drawings.FIRST_BIG, sim.random)
+		home:layout(sim.now, state.x, state.z)
 	end
 	sim:syncTroop(state)
 end
@@ -384,8 +427,15 @@ function SaveFormat.write(data, state)
 	end
 	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
-	-- Pendant que la page se tourne, c'est déjà la suivante qui compte
-	result.big = state.page.nextBig or state.page.big
+	result.poured = Guide.hasPoured(state)
+	result.pages = result.pages or {}
+	for id, page in state.pages do
+		local entry = result.pages[id] or {}
+		entry.turned = page:turned()
+		-- Pendant que la page se tourne, c'est déjà la suivante qui compte
+		entry.big = if page.field.big then page.nextBig or page.big else nil
+		result.pages[id] = entry
+	end
 	result.posters = result.posters or {}
 	for id in state.posters do
 		result.posters[id] = true
@@ -394,13 +444,13 @@ function SaveFormat.write(data, state)
 	local quests = state.quests
 	for id in quests.done do
 		local entry = result.quests[id] or {}
-		entry.done, entry.count = true, nil
+		entry.done, entry.count, entry.accepted = true, nil, nil
 		result.quests[id] = entry
 	end
 	local current = quests.quest
-	if current and (quests.count > 0 or result.quests[current.id]) then
+	if current and (quests.isAccepted or result.quests[current.id]) then
 		local entry = result.quests[current.id] or {}
-		entry.count = quests.count
+		entry.count, entry.accepted = quests.count, quests.isAccepted
 		result.quests[current.id] = entry
 	end
 	return result

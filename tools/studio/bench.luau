@@ -13,7 +13,7 @@
 --   gum = true : la gomme arrive tout de suite, près de dessins commencés pour elle devant le joueur ; false : plus aucune ;
 --   belly = 1 : elle a déjà le ventre plein ; gumLeft = 12 : secondes qui lui restent ; gumPaint = 0.9 : part déjà coloriée par le joueur ;
 --   log = true : renvoie combien de coups chacun a faits ;
---   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées ; posters = { "dragon" } : affiches du mur ;
+--   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées, `accepted = false` : pas encore acceptée ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -93,7 +93,7 @@ bench.OnInvoke = function(order: any): string
 			end
 			done[quest.id] = true
 		end
-		Quests.restore(player.quests, { [order.quest] = { count = order.count or 0 } }, player.pagesTurned)
+		Quests.restore(player.quests, { [order.quest] = { count = order.count or 0, accepted = order.accepted } }, player.pagesTurned)
 	end
 	for _, big in order.posters or {} do
 		player.posters[big] = true
@@ -129,14 +129,14 @@ bench.OnInvoke = function(order: any): string
 		table.clear(player.rains)
 		player.beatStacks, player.welcome = 0, nil
 		player.page:layout(sim.now, player.x, player.z)
-		for index = 1, 22 do
+		for index = 1, player.page.slots do
 			local item = player.page.items[index]
 			item.kind = if item.kind == "spray" then "banana" elseif item.kind == "boombox" then "cat" else item.kind
 		end
 	end
 	-- Dessins ordinaires devant le joueur, du plus proche au plus lointain, assez loin pour que son pinceau ne les finisse pas
 	local ahead = {}
-	for index = 1, 22 do
+	for index = 1, player.page.slots do
 		local item = player.page.items[index]
 		local distance = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2)
 		if item.state == "alive" and item.z < player.z - 6 and distance > item.radius + 7 and distance < 46 then

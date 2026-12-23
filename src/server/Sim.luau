@@ -7,7 +7,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Boost = require(Shared:WaitForChild("Boost"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
+local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Server = ServerScriptService:WaitForChild("Server")
@@ -30,18 +32,21 @@ Sim.__index = Sim
 local ASK_SECONDS = 0.15
 -- Événement qui répond à une demande, quand il n'a pas le nom de l'action
 local ANSWERS = { gift = "boulette" }
+-- Pages ouvertes d'avance : tours de rangement par pas de simulation, pour tout le serveur (environ 1 ms sur la plus grande page)
+local OPENING_ROUNDS = 8
 
--- Cette méthode permet de démarrer une partie vide lorsque le serveur (ou un test) se lance.
-function Sim.new(random: () -> number)
-	return setmetatable({ now = 0, random = random, players = {}, events = {} }, Sim)
+-- Cette méthode permet de démarrer une partie vide lorsque le serveur se lance ; `fields` remplace les pages du jeu dans les tests.
+function Sim.new(random: () -> number, fields: { Fields.Field }?)
+	return setmetatable({ now = 0, random = random, players = {}, events = {}, fields = fields or Fields.LIST }, Sim)
 end
 
 -- Cette méthode permet de noter un événement à transmettre aux clients lorsqu'il se passe quelque chose de visible ; la
--- quête de son joueur en tient compte.
+-- quête de son joueur en tient compte. `field` : la page où est ce joueur, dont `index` numérote les dessins.
 function Sim:emit(event)
 	table.insert(self.events, event)
 	local player = self.players[event.playerId]
 	if player then
+		event.field = player.page.field.id
 		Quests.notify(player.quests, event)
 	end
 end
@@ -55,13 +60,22 @@ end
 
 -- Cette méthode permet d'accueillir un joueur avec son premier gribouillis lorsqu'il rejoint le serveur.
 function Sim:addPlayer(id: number)
+	local home = Page.new(self.random, self.fields[1])
 	local player = {
 		id = id,
 		x = Layout.SPAWN.x,
 		z = Layout.SPAWN.z,
 		wallet = Wallet.new(),
 		collection = Collection.new(),
-		page = Page.new(self.random),
+		-- Ses pages, par `id` de Fields, créées à la première visite ; `page` : celle où il est, ou la dernière quittée, seule à vivre ;
+		-- `home` : la première, celle de l'accueil ; `savedPages` : celles de sa sauvegarde, pour les rouvrir à leur niveau
+		pages = { [home.field.id] = home },
+		page = home,
+		home = home,
+		-- Celle qui se prépare avant sa visite, pour qu'on la voie de loin (voir stepOpening), et vrai quand toutes sont ouvertes
+		opening = nil,
+		isWorldOpen = false,
+		savedPages = {},
 		scenery = Scenery.new(),
 		pagesTurned = 0,
 		quests = Quests.new(),
@@ -76,11 +90,12 @@ function Sim:addPlayer(id: number)
 		boostUntil = 0,
 		boostSpeed = 0,
 		scribbles = {},
-		rains = {},
+		-- Pluies de la page courante
+		rains = home.rains,
 		beatStacks = 0,
 		beatUntil = 0,
-		-- Coups partis qui n'ont pas encore touché leurs dessins, et cri de Zippy (voir Moves)
-		strikes = {},
+		-- Coups partis qui n'ont pas encore touché leurs dessins (ceux de la page courante), et cri de Zippy (voir Moves)
+		strikes = home.strikes,
 		hasteUntil = 0,
 		hastePace = 0,
 		hasteBy = nil,
@@ -126,11 +141,110 @@ function Sim:arrive(id: number)
 	local player = self.players[id]
 	if player and player.welcome and not player.welcome.since then
 		player.welcome.since = self.now
-		player.page:layout(self.now, player.x, player.z, true)
+		player.home:layout(self.now, player.x, player.z, true)
 	end
 end
 
--- Cette méthode permet d'oublier un joueur, sa page et sa troupe lorsqu'il quitte le serveur.
+-- Cette méthode permet de préparer une page qu'un joueur n'a jamais visitée, au niveau que dit sa sauvegarde ; ses dessins ne sont pas posés.
+function Sim:newPage(player, field: Fields.Field)
+	local page = Page.open(self.random, field)
+	local saved = player.savedPages[field.id]
+	page.number = if saved then saved.turned + 1 else 1
+	if field.big then
+		-- Pas un de ceux qu'il a déjà sous les yeux ailleurs, tant qu'il en reste d'autres
+		local seen = table.clone(player.posters)
+		for _, other in player.pages do
+			seen[other.big] = seen[other.big] or other.field.big ~= nil
+		end
+		page.big = saved and saved.big or Page.pickBig(seen, player.page.big, self.random)
+	end
+	return page
+end
+
+-- Cette méthode permet de poser les dessins d'une page neuve et de la donner à son joueur.
+function Sim:openPage(player, page)
+	page.wantedKinds, page.wantedCount = Quests.wanted(player.quests)
+	page:layout(self.now, player.x, player.z)
+	player.pages[page.field.id] = page
+	player.opening = nil
+end
+
+-- Cette méthode permet d'ouvrir d'avance, un peu à chaque pas, les pages que les joueurs n'ont pas encore visitées : de loin, on y voit déjà
+-- les dessins qu'on y trouvera. Un seul joueur à la fois.
+function Sim:stepOpening()
+	for _, player in self.players do
+		if player.isWorldOpen then
+			continue
+		end
+		local page = player.opening
+		for _, field in if page then {} else self.fields do
+			if not player.pages[field.id] then
+				page = self:newPage(player, field)
+				player.opening = page
+				break
+			end
+		end
+		if not page then
+			player.isWorldOpen = true
+		elseif page:prepare(OPENING_ROUNDS) then
+			self:openPage(player, page)
+			page:finishDrawing(self.now)
+			page:pause(self.now)
+		end
+		return
+	end
+end
+
+-- Cette méthode permet de changer la page courante lorsque le joueur entre sur une autre : celle qu'il quitte se fige avec ses coups
+-- et ses pluies, la troupe lâche ses dessins et le suit.
+function Sim:stepField(player)
+	local field = Fields.current(self.fields, player.page.field, player.x, player.z)
+	if field == player.page.field then
+		return
+	end
+	for _, scribble in player.scribbles do
+		Stride.release(scribble)
+		scribble.mode = "done"
+	end
+	player.page:pause(self.now)
+	local page = player.pages[field.id]
+	if page then
+		page:resume(self.now, #player.scribbles)
+	else
+		page = player.opening
+		if not page or page.field ~= field then
+			page = self:newPage(player, field)
+		end
+		self:openPage(player, page)
+	end
+	player.page, player.strikes, player.rains = page, page.strikes, page.rains
+	-- Le client change de page à cet événement : tout ce qui le suit parle de la nouvelle
+	self:emit({ type = "field", playerId = player.id })
+	for _, rain in page.rains do
+		local delay = math.max(rain.nextAt - self.now, 0)
+		local seconds = math.max(rain.untilAt - self.now - delay, 0) + Balance.rain.lead
+		self:emit({
+			type = "rain",
+			playerId = player.id,
+			x = rain.x,
+			z = rain.z,
+			seconds = seconds,
+			delay = delay,
+			isBack = true,
+		})
+	end
+end
+
+-- Cette méthode permet de laisser les pages quittées finir ce qui se redessine, vues de loin.
+function Sim:driftPages(player)
+	for _, page in player.pages do
+		if page ~= player.page and not page.isStill then
+			page:drift(self.now, #player.scribbles, player.x, player.z)
+		end
+	end
+end
+
+-- Cette méthode permet d'oublier un joueur, ses pages et sa troupe lorsqu'il quitte le serveur.
 function Sim:removePlayer(id: number)
 	self.players[id] = nil
 end
@@ -213,7 +327,7 @@ function Sim:turnPage(player)
 	local refund = Wallet.addInk(player.wallet, owed)
 	for _, crew in crews do
 		-- Rien de commencé : rien à rendre
-		self:payCrew(player, crew, if owed > 0 then refund / owed else 0)
+		self:payCrew(player, crew, if owed > 0 then refund / owed * player.page.field.gain else 0)
 	end
 	player.stats.ink.brush += refund
 	table.clear(player.rains)
@@ -221,7 +335,7 @@ function Sim:turnPage(player)
 	player.pagesTurned += 1
 	Perks.onTurn(player)
 	-- `workOf` vaut encore pour la page finie : son numéro ne change qu'à l'arrivée de la suivante
-	local ink = Balance.page.turnCoins * player.page:workOf("small") * Balance.page.inkPerWork
+	local ink = math.round(Balance.page.turnCoins * player.page:workOf("small") * player.page.inkPerWork)
 	local coins = ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 	player.wallet.Coins += coins
 	table.insert(player.stats.pageTurns, self.now)
@@ -283,9 +397,10 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	local stats = player.stats
 	-- Répartition mesurée par couches peintes ; le bonus de peinture fraîche revient à qui finit le dessin
 	local kept = gained / due
-	local bonus = ink - Page.worth(item)
+	local worth = player.page:worth(item)
+	local bonus = ink - worth
 	-- Une couche de gomme vaut plus qu'une autre : ce qu'elle rend se partage entre ceux qui l'ont coloriée
-	local rate = kept * Page.worth(item) / (item.work * Balance.page.inkPerWork)
+	local rate = kept * worth / (item.work * Balance.page.inkPerWork)
 	for author, painted in item.by do
 		stats.ink[author] += painted * Balance.page.inkPerWork * rate
 	end
@@ -543,7 +658,7 @@ function Sim:stepRains(player)
 	for at = #player.rains, 1, -1 do
 		local rain = player.rains[at]
 		while rain and self.now >= rain.nextAt and rain.nextAt < rain.untilAt do
-			rain.nextAt += settings.interval
+			rain.nextAt += settings.interval / player.page.rainShare
 			local near = player.page:near(rain.x, rain.z, settings.radius)
 			if #near > 0 then
 				local pick = near[math.floor(self.random() * #near) + 1]
@@ -583,7 +698,7 @@ end
 function Sim:stepWelcome(player)
 	local welcome = player.welcome
 	local after = welcome and Balance.welcome.helpAt[welcome.step + 1]
-	if after and welcome.since and self.now - welcome.since >= after then
+	if after and welcome.since and player.page == player.home and self.now - welcome.since >= after then
 		welcome.step += 1
 		self:emit({ type = "help", playerId = player.id, step = welcome.step, index = Page.WELCOME_SLOT })
 	end
@@ -611,9 +726,24 @@ function Sim:stepBoost(player)
 	end
 end
 
--- Cette méthode permet de payer la quête en cours lorsque le joueur la rend à son personnage.
+-- Cette méthode permet de relever où en est la quête en cours à chaque pas.
 function Sim:stepQuest(player)
-	local quest = Quests.step(player.quests, player, self.now)
+	Quests.step(player.quests, player)
+end
+
+-- Cette méthode permet de répondre à un joueur qui parle au personnage de sa quête en cours, `questId` : "accept" la commence, "finish" la
+-- rend et la paie. Renvoie faux s'il est trop loin, ou si ce n'est pas le moment : rien ne change.
+function Sim:talk(id: number, action: any, questId: any): boolean
+	local player = self.players[id]
+	local current = player and player.quests.quest
+	if not current or current.id ~= questId then
+		return false
+	elseif not Story.canTalk(current.npc, current.id, player.x, player.z, Story.LAG) then
+		return false
+	elseif action == "accept" then
+		return Quests.accept(player.quests, player)
+	end
+	local quest = if action == "finish" then Quests.finish(player.quests, player) else nil
 	if quest then
 		local coins = (Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier
 		player.wallet.Coins += coins
@@ -626,13 +756,14 @@ function Sim:stepQuest(player)
 		table.insert(player.stats.quests, { id = quest.id, at = self.now })
 		self:emit({ type = "quest", playerId = player.id, id = quest.id, coins = coins, isGift = gift ~= nil })
 	end
+	return quest ~= nil
 end
 
 -- Cette méthode permet de mesurer le temps passé sur la page sans rien à peindre à portée : la crainte du testeur.
 function Sim:measureBlank(player, dt: number)
 	local stats = player.stats
 	-- L'attente du départ (chargement, lecture de la consigne) ne compte pas
-	if not stats.startedAt or not Layout.onPage(player.x, player.z) then
+	if not stats.startedAt or not player.page:covers(player.x, player.z) then
 		stats.blankRun = 0
 		return
 	end
@@ -652,7 +783,10 @@ end
 -- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, boombox, gribouillis, coups, pluies, versement.
 function Sim:step(dt: number)
 	self.now += dt
+	self:stepOpening()
 	for _, player in self.players do
+		self:stepField(player)
+		self:driftPages(player)
 		local kinds, count = Quests.wanted(player.quests)
 		player.page:want(kinds, count, self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then

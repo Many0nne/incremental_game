@@ -1,0 +1,77 @@
+-- Les sons du jeu et leur dosage : quel fichier, à quel niveau, et combien par seconde. Calcul pur, testé hors Roblox ; Audio les joue.
+-- Tous publiés par le compte officiel Roblox (docs/design/sons.md : titres, mesures, raisons).
+local AudioMix = {
+	-- Volume général : 0 = muet, 1 = normal
+	MASTER = 1,
+	-- Un son étiré de trop sonne faux : les hauteurs demandées restent dans ces bornes
+	LOWEST = 0.75,
+	HIGHEST = 1.5,
+	-- Sons fréquents : autant d'affilée, puis autant par seconde ; les suivants se taisent
+	CROWD = 4,
+	CROWD_PER_SECOND = 3,
+}
+
+-- `loud` : niveau du fichier (RMS de ses 0,1 s les plus fortes, d'après son onde) ; `level` : celui qu'on veut entendre. Le volume s'en déduit, donc
+-- deux sons de même `level` paraissent aussi forts. `often` : peut revenir plusieurs fois par seconde ; `gap` : temps entre deux
+AudioMix.SOUNDS = {
+	-- Un dessin fini : une bulle ; fini par la troupe (x2) : on ramasse
+	pop = { id = 17208204604, loud = 0.083, level = 0.022, gap = 0.12, often = true },
+	double = { id = 17208319162, loud = 0.097, level = 0.028, gap = 0.18, often = true },
+	-- Un dessin se lève, un gribouillis s'élance : un souffle
+	rise = { id = 15675024286, loud = 0.172, level = 0.014, gap = 0.2, often = true },
+	coin = { id = 127645268874265, loud = 0.083, level = 0.022, gap = 0.1, often = true },
+	-- Peinture qui gicle : le plus discret, c'est lui qui gênait
+	splash = { id = 103840356233584, loud = 0.448, level = 0.018, gap = 0.25, often = true },
+	-- Bombe de peinture, taille-crayon ; coup de pinceau sur une boulette
+	spray = { id = 17208402198, loud = 0.092, level = 0.014, gap = 0.12, often = true },
+	swish = { id = 17208405682, loud = 0.045, level = 0.022, gap = 0.1 },
+	bass = { id = 16480567638, loud = 0.262, level = 0.03, gap = 0.12, often = true },
+	-- Les moments rares
+	cheer = { id = 15675043410, loud = 0.244, level = 0.036, gap = 0.4 },
+	page = { id = 15675037413, loud = 0.087, level = 0.034, gap = 0.2 },
+	buy = { id = 17208380755, loud = 0.108, level = 0.04, gap = 0.2 },
+	-- L'encre versée est payée
+	cash = { id = 99366249808641, loud = 0.244, level = 0.036, gap = 0.2 },
+	deny = { id = 17208353912, loud = 0.131, level = 0.03, gap = 0.2 },
+}
+
+-- L'encre qui coule, en boucle tant qu'on verse ; `rise`, `fall` : secondes pour s'installer et se taire
+AudioMix.POUR = { id = 75232856473344, loud = 0.189, level = 0.03, rise = 0.12, fall = 0.2 }
+
+-- Cette méthode permet de connaître le volume à donner au lecteur d'un son.
+function AudioMix.volume(sound): number
+	return sound.level / sound.loud
+end
+
+-- Cette méthode permet de préparer la mémoire des sons joués lorsque le client démarre.
+function AudioMix.memory()
+	return { playedAt = {}, crowd = 0, crowdAt = 0 }
+end
+
+-- Cette méthode permet de savoir si un son passe, et avec quelle force (0 à 1) ; nil s'il doit se taire. Plus les sons fréquents
+-- s'enchaînent, plus ils baissent ; un moment rare passe toujours.
+function AudioMix.admit(memory, name: string, now: number): number?
+	local sound = AudioMix.SOUNDS[name]
+	if not sound or now - (memory.playedAt[name] or -math.huge) < sound.gap then
+		return nil
+	end
+	local gain = 1
+	if sound.often then
+		memory.crowd = math.max(memory.crowd - (now - memory.crowdAt) * AudioMix.CROWD_PER_SECOND, 0)
+		memory.crowdAt = now
+		if memory.crowd > AudioMix.CROWD - 1 then
+			return nil
+		end
+		gain = 1 - 0.5 * memory.crowd / AudioMix.CROWD
+		memory.crowd += 1
+	end
+	memory.playedAt[name] = now
+	return gain
+end
+
+-- Cette méthode permet de borner la hauteur demandée pour un son.
+function AudioMix.pitch(pitch: number?): number
+	return math.clamp(pitch or 1, AudioMix.LOWEST, AudioMix.HIGHEST)
+end
+
+return table.freeze(AudioMix)

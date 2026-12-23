@@ -5,12 +5,15 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Balance = require(Shared:WaitForChild("Balance"))
+local BrushTool = require(Shared:WaitForChild("BrushTool"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
-local Layout = require(Shared:WaitForChild("Layout"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
+local BrushGiver = require(script:WaitForChild("BrushGiver"))
 local Collection = require(script:WaitForChild("Collection"))
+local Doodles = require(script:WaitForChild("Doodles"))
+local Guide = require(script:WaitForChild("Guide"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
@@ -24,6 +27,7 @@ local EARNED_EVERY = 1
 local PUBLIC = { scribble = true, boost = true }
 
 local stands = World.build()
+Doodles.prepare()
 local random = Random.new()
 local sim = Sim.new(function()
 	return random:NextNumber()
@@ -56,15 +60,19 @@ local function publish(player: Player, state)
 		-- Parts de pizza au comptoir du camion
 		Slices = state.slices,
 		ZonesDone = state.page.zonesDone,
-		-- Quête en cours ("" : plus aucune), demandée ou pas encore (`opensAt`), cases cochées, prête à rendre ; affiches du mur, séparées par des virgules
+		-- Quête en cours ("" : plus aucune), proposée ou pas encore (`opensAt`), acceptée, cases cochées, prête à rendre ; affiches du mur, séparées par des virgules
 		Quest = if quests.quest then quests.quest.id else "",
 		QuestOpen = quests.isOpen,
+		QuestAccepted = quests.isAccepted,
 		QuestCount = quests.count,
 		QuestReady = quests.isReady,
 		Posters = table.concat(posters, ","),
 		-- Faux tant qu'un nouveau joueur n'a rien peint
 		Welcomed = state.welcome == nil,
-		Painting = sim.now - state.lastStrokeAt < Balance.stroke.interval + 0.25,
+		-- Ce que la flèche au sol a encore à montrer : "pour", "buy", ou "" pour toujours
+		Lesson = Guide.lesson(state),
+		-- Vu des autres : un coup de plus que le retard d'un message, et le pinceau s'arrête
+		Painting = sim.now - state.lastStrokeAt < Upgrades.strokeInterval(wallet.BrushNotch) + 0.12,
 	}
 	if sim.now >= (state.earnedAt or 0) then
 		state.earnedAt = sim.now + EARNED_EVERY
@@ -117,6 +125,7 @@ local function onPlayerAdded(player: Player)
 	end
 end
 
+BrushGiver.start()
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
 	ready[player] = nil
@@ -143,27 +152,26 @@ Remotes.Ready.OnServerEvent:Connect(function(player)
 	sim:arrive(player.UserId)
 	local state = sim.players[player.UserId]
 	if state then
-		Remotes.Drawings:FireClient(player, state.page:describeAll())
+		Remotes.Drawings:FireClient(player, state.page:describeAll(), state.page.field.id)
+		Remotes.Events:FireClient(player, { { type = "field", playerId = player.UserId, field = state.page.field.id } })
 		Remotes.Scenery:FireClient(player, Scenery.drain(state.scenery, true))
 	end
 end)
 
 Remotes.Stroke.OnServerEvent:Connect(function(player, x, z, dirX, dirZ)
-	if type(x) == "number" and type(z) == "number" and type(dirX) == "number" and type(dirZ) == "number" then
+	local isValid = type(x) == "number" and type(z) == "number" and type(dirX) == "number" and type(dirZ) == "number"
+	-- Pinceau rangé, ou joueur à terre : le coup ne compte pas, quoi qu'en dise le client
+	if isValid and BrushTool.isHeld(player.Character) then
 		sim:stroke(player.UserId, x, z, dirX, dirZ)
-	end
-end)
-
-Remotes.Bookmark.OnServerEvent:Connect(function(player)
-	local state = sim.players[player.UserId]
-	local character = player.Character
-	if state and character and Layout.inside(Layout.WORKSHOP, state.x, state.z) then
-		character:PivotTo(CFrame.new(Layout.SPAWN.x, Layout.PAGE_Y + 3.5, Layout.SPAWN.z))
 	end
 end)
 
 Remotes.Collection.OnServerEvent:Connect(function(player, action, a, b)
 	sim:request(player.UserId, action, a, b)
+end)
+
+Remotes.Talk.OnServerEvent:Connect(function(player, action, questId)
+	sim:talk(player.UserId, action, questId)
 end)
 
 for _, stand in stands:GetChildren() do
@@ -193,9 +201,11 @@ local function flush()
 		if state then
 			publish(player, state)
 			if ready[player] then
-				local drawings = state.page:drainChanges()
-				if #drawings > 0 then
-					Remotes.Drawings:FireClient(player, drawings)
+				-- Les autres pages aussi : on les voit de loin
+				for id, page in state.pages do
+					if next(page.changed) ~= nil then
+						Remotes.Drawings:FireClient(player, page:drainChanges(), id)
+					end
 				end
 				local scenery = Scenery.drain(state.scenery)
 				if #scenery > 0 then

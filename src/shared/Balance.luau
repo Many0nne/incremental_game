@@ -289,8 +289,6 @@ local Balance = {
 		},
 		-- Boulettes offertes, par `id` de QuestList : la rareté promise, ou "any"
 		boulettes = { sketPages = "feutre", mamieBus = "any", mamieDoubles = "any" },
-		-- Entre deux quêtes rendues d'affilée : le temps de voir la récompense, puis la demande suivante
-		pauseSeconds = 2.5,
 	},
 
 	-- Saut d'une rampe coloriée : hauteur et longueur en studs. `gravity` est celle de Roblox (Workspace.Gravity)

@@ -6,7 +6,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtMasks = require(Shared:WaitForChild("ArtMasks"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
-local Layout = require(Shared:WaitForChild("Layout"))
 
 local settings = Balance.page.doodle
 local SIDE = Drawings.CLASS_SIZE.doodle
@@ -65,6 +64,14 @@ local function spotsOf(id: string)
 	return spots
 end
 
+-- Cette méthode permet de relever d'avance les places de tous les grands dessins lorsque le serveur démarre : une quinzaine de millisecondes
+-- chacun, qui tombaient en pleine partie quand un joueur arrivait sur une page.
+function Doodles.prepare()
+	for _, id in Drawings.BIGS do
+		spotsOf(id)
+	end
+end
+
 -- Cette méthode permet de savoir si une place est libre : que des zones finies dessous, et aucun autre griffonnage.
 -- `items` : les dessins de la page ; `first` : numéro de la première zone, les griffonnages suivant la dernière.
 local function isFree(spot, x: number, z: number, items, first: number): boolean
@@ -83,21 +90,14 @@ local function isFree(spot, x: number, z: number, items, first: number): boolean
 end
 
 -- Cette méthode permet de trouver où griffonner lorsque le joueur est en (`x`, `z`) : la place la plus vide près de lui, où
--- rien d'autre n'est à peindre à moins de `settings.gap`. `isAlone` : il n'a plus rien à portée, on accepte alors de cacher le
+-- rien d'autre n'est à peindre à moins de `settings.gap`. `page` : une page qui a un grand dessin ; `isAlone` : il n'a plus rien à portée, on accepte alors de cacher le
 -- visage du grand dessin. Renvoie nil s'il n'y a pas de place.
-function Doodles.find(
-	big: string,
-	items,
-	first: number,
-	distanceTo,
-	x: number,
-	z: number,
-	isAlone: boolean
-): (number?, number?)
+function Doodles.find(page, distanceTo, x: number, z: number, isAlone: boolean): (number?, number?)
+	local items, first = page.items, page.slots + 1
 	local bestX, bestZ, bestScore = nil, nil, math.huge
-	local face = Drawings.BIG_ART[big].face
-	for _, spot in spotsOf(big) do
-		local ownX, ownZ = Layout.BIG.x + spot.x, Layout.BIG.z + spot.z
+	local face = Drawings.BIG_ART[page.big].face
+	for _, spot in spotsOf(page.big) do
+		local ownX, ownZ = page.bigX + spot.x, page.bigZ + spot.z
 		local hidesFace = face ~= nil and spot.zones[face] ~= nil
 		if (isAlone or not hidesFace) and isFree(spot, ownX, ownZ, items, first) then
 			local empty = math.huge

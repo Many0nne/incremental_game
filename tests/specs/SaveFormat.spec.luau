@@ -43,13 +43,116 @@ return function(T, Loader)
 		end
 	end
 
+	T.describe("Flèche au sol : deux leçons dans la vie d'un joueur", function()
+		local Guide = loader:require("src/server/Guide")
+
+		-- Cette méthode permet de quitter le jeu et de revenir : la leçon qui reste à donner.
+		local function comeBack(before): string
+			local progress = SaveFormat.read(SaveFormat.write({ scenery = {} }, before))
+			local sim, after = newPlayer()
+			SaveFormat.restore(sim, after, progress)
+			return Guide.lesson(after)
+		end
+
+		T.it("verser, puis acheter, puis plus rien ; chaque étape survit à une reconnexion", function()
+			local _, state = newPlayer()
+			T.expectEqual(Guide.lesson(state), "pour")
+			T.expectEqual(comeBack(state), "pour")
+			state.stats.firstReturnAt = 12
+			T.expectEqual(Guide.lesson(state), "buy")
+			T.expectEqual(comeBack(state), "buy")
+			state.wallet.PotTier = 2
+			T.expectEqual(Guide.lesson(state), "")
+			T.expectEqual(comeBack(state), "")
+		end)
+
+		T.it("tout achat compte : pots, pinceau, cran, case ou boulette", function()
+			for _, field in { "PotTier", "BrushTier", "BrushNotch", "Slots" } do
+				local _, state = newPlayer()
+				state.wallet[field] += 1
+				T.expectEqual(Guide.lesson(state), "", field)
+			end
+			local _, state = newPlayer()
+			state.collection.bought = 1
+			T.expectEqual(Guide.lesson(state), "")
+		end)
+
+		T.it("version 1 sans `poured` : la migration garde ses pages, et il sait déjà verser", function()
+			local raw = { version = 1, pagesTurned = 3, big = "roirat", ink = 20 }
+			local progress, data, repairs = SaveFormat.read(raw)
+			T.expectEqual(#repairs, 0)
+			T.expectEqual(data.version, SaveFormat.VERSION)
+			local id, page = next(progress.pages)
+			T.expectEqual(page.turned, 3)
+			T.expectEqual(page.big, "roirat")
+			T.expectEqual(progress.poured, true)
+			-- Relue après écriture : les deux y sont, au format d'aujourd'hui
+			local sim, state = newPlayer()
+			SaveFormat.restore(sim, state, progress)
+			local written = SaveFormat.write(data, state)
+			T.expectEqual(written.poured, true)
+			T.expectEqual(written.pages[id].turned, 3)
+			T.expectEqual(written.big, nil)
+			T.expectEqual(SaveFormat.read(written).pages[id].turned, 3)
+			T.expectEqual(comeBack(state), "buy")
+		end)
+
+		T.it(
+			"version 1 où tout est à déduire : encre versée, pages par nom et quête acceptée ensemble",
+			function()
+				local raw = {
+					version = 1,
+					pagesTurned = 1,
+					big = "roirat",
+					coins = 60,
+					quests = { sketRamp = { done = true }, sketSkates = { count = 2 } },
+				}
+				local progress, data, repairs = SaveFormat.read(raw)
+				T.expectEqual(#repairs, 0)
+				for turn = 1, 2 do
+					local sim, state = newPlayer()
+					SaveFormat.restore(sim, state, progress)
+					T.expectEqual(Guide.lesson(state), "buy", `passage {turn} : il sait verser`)
+					T.expectEqual(state.home.number, 2, `passage {turn} : sa page`)
+					T.expectEqual(state.home.big, "roirat")
+					T.expectEqual(state.quests.quest.id, "sketSkates")
+					T.expect(state.quests.isAccepted, `passage {turn} : sa quête`)
+					T.expectEqual(state.quests.count, 2)
+					T.expectEqual(state.home.wantedCount, 1)
+					-- Relue au format d'aujourd'hui : les trois sont écrits, plus rien à déduire
+					local written = SaveFormat.write(data, state)
+					T.expectEqual(written.poured, true)
+					T.expectEqual(written.pages[state.home.field.id].turned, 1)
+					T.expectEqual(written.quests.sketSkates.accepted, true)
+					progress, data, repairs = SaveFormat.read(written)
+					T.expectEqual(#repairs, 0)
+				end
+			end
+		)
+
+		T.it("sauvegarde d'avant : qui a déjà acheté ne revoit rien, qui a déjà gagné sait verser", function()
+			local cases = {
+				{ raw = { version = 1, potTier = 2 }, lesson = "" },
+				{ raw = { version = 1, scribbles = 3 }, lesson = "" },
+				{ raw = { version = 1, coins = 60 }, lesson = "buy" },
+				{ raw = { version = 1, ink = 40 }, lesson = "pour" },
+				{ raw = {}, lesson = "pour" },
+			}
+			for index, case in cases do
+				local sim, state = newPlayer()
+				SaveFormat.restore(sim, state, (SaveFormat.read(case.raw)))
+				T.expectEqual(Guide.lesson(state), case.lesson, `cas {index}`)
+			end
+		end)
+	end)
+
 	T.describe("Format de sauvegarde", function()
 		T.it("aller-retour : tout ce qui est acquis revient, la page repart à neuf au même niveau", function()
 			local _, before = newPlayer()
 			local wallet = before.wallet
 			wallet.Ink, wallet.Coins = 321, 98765
 			wallet.PotTier, wallet.BrushTier, wallet.BrushNotch, wallet.Slots = 3, 2, 3, 4
-			before.pagesTurned = 6
+			before.pagesTurned, before.page.number = 6, 7
 			Collection.fill(before.collection, wallet.Slots)
 			before.page.items[1].painted = 5
 			local bus, bridge = find(before, "bus"), find(before, "bridge")
@@ -308,6 +411,68 @@ return function(T, Loader)
 			T.expect(after.quests.isReady)
 		end)
 
+		T.it("acceptée ou non : la sauvegarde le retient, même sans une case cochée", function()
+			local _, before = newPlayer()
+			before.quests.done.sketRamp = true
+			Quests.restore(before.quests, {})
+			local after = rejoin(before)
+			T.expect(after.quests.isOpen and not after.quests.isAccepted, "jamais acceptée")
+			T.expectEqual(after.page.wantedCount, 0)
+			T.expect(Quests.accept(after.quests, after))
+			local back, data = rejoin(after)
+			T.expect(back.quests.isAccepted)
+			T.expectEqual(back.quests.count, 0)
+			T.expectEqual(back.page.wantedCount, 3)
+			-- Rendue, il ne reste d'elle que « rendue »
+			for _ = 1, 3 do
+				Quests.notify(back.quests, { type = "pop", kind = "skate" })
+			end
+			T.expectEqual(Quests.finish(back.quests, back).id, "sketSkates")
+			local entry = SaveFormat.write(data, back).quests.sketSkates
+			T.expect(entry.done and entry.accepted == nil and entry.count == nil)
+		end)
+
+		T.it("sauvegarde d'avant les dialogues : une quête commencée revient acceptée, avec ses cases", function()
+			for _, case in
+				{
+					{
+						quests = { sketRamp = { done = true }, sketSkates = { count = 2 } },
+						id = "sketSkates",
+						count = 2,
+					},
+					-- Cochée en entier, pas encore rendue
+					{ quests = { sketRamp = { count = 1 } }, id = "sketRamp", count = 1, isReady = true },
+					-- Commencée, puis décochée par la page tournée ou le silence : elle était bien en cours
+					{ quests = { sketRamp = { count = 0 } }, id = "sketRamp", count = 0 },
+					{ quests = { sketRamp = { done = true } }, id = "sketSkates", count = 0, isNew = true },
+				}
+			do
+				-- D'avant les pages multiples (1), ou juste après elles (2) : ni l'une ni l'autre ne connaît `accepted`
+				for version = 1, SaveFormat.VERSION do
+					local raw =
+						{ version = version, coins = 700, pagesTurned = 1, welcomed = true, quests = case.quests }
+					local progress, data, repairs = SaveFormat.read(raw)
+					T.expectEqual(#repairs, 0, "rien à réparer")
+					local sim, state = newPlayer()
+					SaveFormat.restore(sim, state, progress)
+					T.expectEqual(state.quests.quest.id, case.id)
+					T.expectEqual(state.quests.isAccepted, not case.isNew, `{case.id}, version {version}`)
+					T.expectEqual(state.quests.count, case.count)
+					T.expectEqual(state.quests.isReady, case.isReady == true)
+					T.expectEqual(state.wallet.Coins, 700)
+					T.expectEqual(state.pagesTurned, 1)
+					-- Réécrite, elle le reste
+					local again = SaveFormat.read(SaveFormat.write(data, state))
+					local entry = again.quests[case.id]
+					T.expectEqual(entry ~= nil and entry.accepted, not case.isNew, `{case.id}, réécrite`)
+				end
+			end
+			local progress, _, repairs =
+				SaveFormat.read({ version = 1, quests = { sketRamp = { count = 0, accepted = 3 } } })
+			T.expect(progress.quests.sketRamp.accepted, "abîmée : gardée")
+			T.expectEqual(repairs[1], "quests.sketRamp.accepted")
+		end)
+
 		T.it("tout rendu : plus de quête au retour, aucune récompense deux fois", function()
 			local _, before = newPlayer()
 			for _, quest in QuestList do
@@ -453,11 +618,11 @@ return function(T, Loader)
 						T.expectEqual(scribble.id, state.collection.team[slot])
 						T.expectEqual(scribble.power, 1)
 					end
-					for _, name in
-						{ "ink", "coins", "pagesTurned", "potTier", "brushTier", "brushNotch", "scribbles", "big" }
-					do
+					for _, name in { "ink", "coins", "pagesTurned", "potTier", "brushTier", "brushNotch", "scribbles" } do
 						T.expectEqual(saved[name], raw[name], name)
 					end
+					T.expectEqual(saved.pages.first.turned, 2)
+					T.expectEqual(saved.pages.first.big, "roirat")
 					T.expectEqual(saved.scenery.ramp1.fill, 1)
 					T.expectEqual(saved.scenery.bus.spent, 60)
 					T.expectEqual(saved.quests.sketSkates.count, 1)

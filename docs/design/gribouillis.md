@@ -61,7 +61,8 @@ Ils te suivent tous et agissent seuls. **Tous peignent et te défendent.** Chaqu
 ## L'atelier
 
 Verser prend quelques secondes, quel que soit le niveau : on n'attend jamais devant. On y achète, déplie, nourrit et
-achète son prochain pinceau. Un **marque-page** ramène ensuite au dernier champ ; l'aller se fait à pied, pots pleins, donc à risque.
+achète son prochain pinceau. L'aller et le retour se font à pied : le marque-page qui
+ramenait à la page a été retiré à la demande du bêta-testeur (#69).
 
 ## Les pages
 

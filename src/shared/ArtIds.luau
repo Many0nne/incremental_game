@@ -250,6 +250,7 @@ return {
 	["interface/etoile"] = { id = "110000813169331", width = 128, height = 128, box = { 3, 4, 122, 117 } },
 	["interface/etoile_vide"] = { id = "121336628280771", width = 128, height = 128, box = { 3, 4, 122, 117 } },
 	["interface/carnet"] = { id = "72692494306659", width = 128, height = 128, box = { 14, 7, 104, 112 } },
+	["interface/pinceau"] = { id = "107899603342273", width = 128, height = 128, box = { 11, 7, 107, 111 } },
 	["personnages/pigeon_tete_seule"] = {
 		id = "70552145169901",
 		width = 512,

@@ -20,7 +20,8 @@ local TAPE = Color3.fromRGB(255, 214, 51)
 local FLY_SECONDS, SLAP_SECONDS = 1.1, 0.35
 local TILTS = { -2.5, 1.5, -1 }
 
-local WallView = {}
+-- `origin` : d'où s'arrache une affiche, le grand dessin de la dernière page tournée
+local WallView = { origin = Vector3.zero }
 local frames, flights = {}, {}
 local known: { [string]: boolean }? = nil
 local folder = Instance.new("Folder")
@@ -122,12 +123,6 @@ function WallView.start()
 	folder.Parent = workspace
 end
 
--- Cette méthode permet de connaître la place et la taille du mur lorsque rien ne doit le couvrir à l'écran.
-function WallView.box(): (CFrame, Vector3)
-	local wall = Layout.WALL
-	return CFrame.new(wall.x, BASE + HEIGHT / 2 + 0.4, wall.z), Vector3.new(wall.slots * (WIDTH + GAP), HEIGHT, 1)
-end
-
 -- Cette méthode permet de poser les affiches que le serveur annonce (attribut Posters) : tout de suite au chargement, en vol
 -- pour une nouvelle. Une affiche dont le mur n'a pas la place est ignorée.
 function WallView.refresh()
@@ -165,7 +160,7 @@ function WallView.step(dt: number)
 			local t = math.min(flight.age / FLY_SECONDS, 1)
 			local eased = t * t * (3 - 2 * t)
 			if t < 1 then
-				local from = Vector3.new(Layout.BIG.x, Layout.PAGE_Y + 6, Layout.BIG.z)
+				local from = WallView.origin + Vector3.new(0, 6, 0)
 				-- Une cloche basse : plus haut, elle passerait derrière la jauge
 				local path = from:Lerp(goal.Position, eased) + Vector3.new(0, 4 * math.sin(t * math.pi), 0)
 				local spin = CFrame.Angles((1 - eased) * 1.1, 0, (1 - eased) * math.pi * 4)

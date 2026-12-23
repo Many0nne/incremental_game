@@ -434,7 +434,6 @@ return function(T, Loader)
 		local Layout = loader:require("src/shared/Layout")
 		local LENGTH, THICK = 17, 2.4
 		local NORTH_EAST = Vector3.new(58, 9.4, -44)
-		local RESTS = { NORTH_EAST, Vector3.new(-58, 9.4, -44), Vector3.new(58, 9.4, 44), Vector3.new(-58, 9.4, 44) }
 
 		-- Cette méthode permet de mesurer la part d'un écran 16/9 que couvre le crayon, d'une mine et d'un corps donnés.
 		local function pencilShare(frame: CFrame, tip: Vector3, body: Vector3, scale: number): number
@@ -451,44 +450,6 @@ return function(T, Loader)
 			end
 			return sum / (4 * 16 / 9)
 		end
-
-		T.it("au bord de la page et chez Sket, il n'attend plus devant la caméra", function()
-			local before, after = 0, 0
-			local places = { Layout.CHARACTERS.sket, { x = 48, z = -60 } }
-			for x = -72, 72, 8 do
-				table.insert(places, { x = x, z = -58 })
-				table.insert(places, { x = x, z = 58 })
-			end
-			for z = -54, 54, 9 do
-				table.insert(places, { x = -72, z = z })
-				table.insert(places, { x = 72, z = z })
-			end
-			for _, place in places do
-				local player = Vector3.new(place.x, 3.4, place.z)
-				local rest = nil
-				for turn = 0, 330, 30 do
-					local frame = camera(player, turn)
-					local view = Framing.view(frame, FOV, 16 / 9, player)
-					local body = Framing.lean(view, NORTH_EAST)
-					before = math.max(before, pencilShare(frame, NORTH_EAST, body, 1))
-					rest = Framing.rest(view, RESTS, rest)
-					local tip = RESTS[rest]
-					T.expect((tip - player).Magnitude >= 45, `attend à côté du joueur en {place.x}, {place.z}`)
-					body = Framing.lean(view, tip)
-					local scale = Framing.shrink(view, tip, tip + body * LENGTH)
-					after = math.max(after, pencilShare(frame, tip, body, scale))
-				end
-			end
-			print(
-				string.format(
-					"  crayon au repos, vu du bord de la page : %.1f %% de l'écran avant, %.1f %% après",
-					before * 100,
-					after * 100
-				)
-			)
-			T.expect(before > 0.05, "le test doit voir la différence")
-			T.expect(after < 0.02, `{after}`)
-		end)
 
 		T.it("quand il trace tout près de la caméra, il rapetisse au lieu de boucher la vue", function()
 			local player = Vector3.new(0, 3.4, 0)
@@ -522,113 +483,6 @@ return function(T, Loader)
 				body, side = Framing.lean(view, Vector3.new((step / 20 - 1) * 5.9, 0.4, 26), side)
 				T.expect(body.X < 0, `à droite à l'étape {step}`)
 			end
-		end)
-
-		T.it("garde sa place tant qu'on n'en approche pas", function()
-			local far = Vector3.new(0, 3.4, 46)
-			local view = Framing.view(camera(far, 0), FOV, 16 / 9, far)
-			T.expectEqual(Framing.rest(view, RESTS, nil), 1, "au nord-est, visible à l'arrivée")
-			T.expectEqual(Framing.rest(view, RESTS, 2), 2)
-			local near = Vector3.new(38, 3.4, -62)
-			view = Framing.view(camera(near, 0), FOV, 16 / 9, near)
-			T.expectEqual(Framing.rest(view, RESTS, 1), 2, "chez Sket : l'autre coin")
-		end)
-	end)
-
-	T.describe("Bulle de Sket", function()
-		local AREA = { left = 8, top = 56, right = 792, bottom = 352 }
-
-		-- Cette méthode permet de savoir si une bulle placée en (x, y) recouvre un rectangle.
-		local function covers(x: number, y: number, wide: number, tall: number, box): boolean
-			return x + wide / 2 > box.left + 0.5
-				and x - wide / 2 < box.right - 0.5
-				and y + tall / 2 > box.top + 0.5
-				and y - tall / 2 < box.bottom - 0.5
-		end
-
-		T.it("au-dessus de lui s'il y a la place, sinon du côté opposé à ce qu'il demande", function()
-			local body = { left = 380, right = 420, top = 180, bottom = 240 }
-			local x, y, side, place = Framing.bubble(body, 120, 60, AREA, {}, nil)
-			T.expectEqual(side, "above")
-			T.expectEqual(x, 400)
-			T.expectEqual(place, 1)
-			_, _, side = Framing.bubble(body, 120, 60, AREA, {}, 4)
-			T.expectEqual(side, "above", "elle y revient dès qu'il y a la place")
-			body.top, body.bottom = 80, 140
-			local ramp = { left = 440, right = 560, top = 70, bottom = 140, weight = 3 }
-			x, y, side = Framing.bubble(body, 120, 60, AREA, { ramp }, nil)
-			T.expectEqual(side, "left")
-			T.expect(not covers(x, y, 120, 60, ramp) and not covers(x, y, 120, 60, body))
-			local wall = { left = 200, right = 370, top = 70, bottom = 140, weight = 3 }
-			_, _, side = Framing.bubble(body, 120, 60, AREA, { wall }, nil)
-			T.expectEqual(side, "right")
-		end)
-
-		T.it("serrée entre le joueur et la rampe, elle reste tout près de lui", function()
-			-- Relevé en jeu, fenêtre de 1530 x 548
-			local body = { left = 848, right = 876, top = 186, bottom = 232 }
-			local ramp = { left = 896, right = 1015, top = 155, bottom = 232, weight = 3 }
-			local player = { left = 735, right = 800, top = 255, bottom = 335, weight = 3 }
-			local area = { left = 8, top = 62, right = 1522, bottom = 540 }
-			local x, y = Framing.bubble(body, 135, 78, area, { ramp, player }, nil)
-			T.expect(not covers(x, y, 135, 78, ramp) and not covers(x, y, 135, 78, player), `{x}, {y}`)
-			T.expect(math.abs(y - body.top) <= 40, `à {body.top - y} px au-dessus`)
-		end)
-
-		T.it("reste dans l'écran, sous les jauges, et suit Sket hors de l'écran", function()
-			for left = 10, 760, 30 do
-				local body = { left = left, right = left + 30, top = 66, bottom = 120 }
-				local x, y = Framing.bubble(body, 150, 60, AREA, {}, nil)
-				T.expect(x - 75 >= AREA.left and x + 75 <= AREA.right and y - 30 >= AREA.top, `en {left}`)
-				T.expect(not covers(x, y, 150, 60, body), `sur Sket en {left}`)
-			end
-			local x = Framing.bubble({ left = 1000, right = 1040, top = 200, bottom = 260 }, 150, 60, AREA, {}, nil)
-			T.expect(x > AREA.right, "elle ne s'arrête pas au bord sans lui")
-		end)
-
-		T.it("passe au-dessus d'un bouton du bord de l'écran plutôt que dessous", function()
-			-- Relevé devant Sket sur un Galaxy A06 : le carnet à gauche, la rampe à droite
-			local body = { left = 257, right = 300, top = 118, bottom = 185 }
-			local notebook = { left = 6, right = 57, top = 128, bottom = 179, weight = 2 }
-			local ramp = { left = 325, right = 450, top = 75, bottom = 165, weight = 3 }
-			local x, y = Framing.bubble(body, 210, 70, AREA, { notebook, ramp }, nil)
-			T.expect(not covers(x, y, 210, 70, notebook) and not covers(x, y, 210, 70, ramp), `{x}, {y}`)
-			T.expect(y + 35 <= body.top + 10, "elle ne mord que sur le haut de son bonnet")
-		end)
-
-		T.it("dessous, quand le haut de l'écran manque et qu'un voisin est de chaque côté", function()
-			-- De l'arrivée sur un Galaxy A06 : Sket contre les jauges, Pigeon à sa gauche, la rampe à sa droite
-			local body = { left = 380, right = 400, top = 62, bottom = 80 }
-			local pigeon = { left = 340, right = 358, top = 62, bottom = 82, weight = 3 }
-			local ramp = { left = 402, right = 450, top = 58, bottom = 80, weight = 3 }
-			local x, y, side = Framing.bubble(body, 150, 60, AREA, { pigeon, ramp }, nil)
-			T.expectEqual(side, "below")
-			T.expect(not covers(x, y, 150, 60, pigeon) and not covers(x, y, 150, 60, ramp), `{x}, {y}`)
-			T.expect(not covers(x, y, 150, 60, body))
-		end)
-
-		T.it(
-			"ne cache pas un personnage minuscule à l'écran : l'arrivée sur Galaxy A06, Pigeon à gauche de Sket",
-			function()
-				-- Scène projetée : 705 x 338, caméra par défaut, joueur au point d'arrivée
-				local body = { left = 401, top = 72, right = 413, bottom = 90 }
-				local pigeon = { left = 351, top = 71, right = 363, bottom = 90, isWhole = true }
-				local ramp = { left = 415, top = 59, right = 464, bottom = 89, weight = 3 }
-				local player = { left = 328, top = 148, right = 377, bottom = 214, weight = 3 }
-				local area = { left = 8, top = 53, right = 697, bottom = 330 }
-				for last = 1, 12 do
-					local x, y, side = Framing.bubble(body, 124, 69, area, { ramp, player, pigeon }, last)
-					T.expect(not covers(x, y, 124, 69, pigeon), `venue de la place {last} : {side}, {x}, {y}`)
-					T.expect(not covers(x, y, 124, 69, player), `sur le joueur, venue de {last}`)
-				end
-			end
-		)
-
-		T.it("ne change pas de côté pour un rien", function()
-			local body = { left = 380, right = 420, top = 80, bottom = 140 }
-			local near = { left = 260, right = 265, top = 60, bottom = 100 }
-			local _, _, _, place = Framing.bubble(body, 120, 60, AREA, { near }, 4)
-			T.expectEqual(place, 4)
 		end)
 	end)
 

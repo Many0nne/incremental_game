@@ -1,5 +1,6 @@
 -- La gomme à l'écran : un autocollant debout, face à la caméra, qui grossit avec son ventre et se remplit de couleur par le bas. Son
--- état arrive avec les dessins (DrawingView.drawings[Drawings.GUM]), ses gestes par l'événement "gum" (server/Gum). Ce module ne décide de rien.
+-- état arrive avec les dessins (DrawingView.gum), ses gestes par l'événement "gum" (server/Gum). Ce module ne décide de rien.
+-- Chaque page peut avoir la sienne ; seule se montre celle de la page où est le joueur, les autres l'attendent.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -299,6 +300,36 @@ local function hide()
 	gum.act, gum.state, gum.goalLevel = nil, "none", 0
 end
 
+-- Cette méthode permet d'oublier la gomme de la page lorsqu'elle est finie, repartie ou emportée.
+local function forget()
+	local _, key = DrawingView.gum()
+	DrawingView.drawings[key] = nil
+end
+
+-- Cette méthode permet de passer à la gomme de la page où le joueur vient d'entrer : l'autre disparaît, celle-ci reprend là où il l'avait
+-- laissée. `left` : la page qu'il quitte.
+function GumView.enter(left)
+	local ending = gum.act and gum.act.onEnd
+	hide()
+	if ending then
+		-- Elle éclatait : ce qu'elle rend ne se perd pas
+		ending(middle())
+	end
+	local old = DrawingView.key(left.field.id, Drawings.GUM)
+	local over = DrawingView.drawings[old]
+	if over and over.state ~= "alive" and over.state ~= "fall" then
+		DrawingView.drawings[old] = nil
+	end
+	local drawing = DrawingView.gum()
+	if drawing then
+		gum.x, gum.z, gum.state, gum.stateAt = drawing.x, drawing.z, drawing.state, clock
+		gum.tall, gum.isFat = GumPoses.height(drawing.belly or 0), (drawing.belly or 0) >= PLUMP
+		gum.level, gum.goalLevel = drawing.level, drawing.level
+		gum.told, gum.seconds = drawing.told, drawing.seconds
+		gum.landedAt, gum.showAt = clock, clock + SHOW_AFTER
+	end
+end
+
 -- Cette méthode permet de poser l'autocollant selon son geste ; `view` : la caméra et le joueur (voir Framing).
 local function pose(drawing, view, dt: number)
 	local playing, move = gum.act, nil
@@ -311,7 +342,7 @@ local function pose(drawing, view, dt: number)
 			end
 			if playing.name == "burst" or playing.name == "left" or playing.name == "gone" then
 				hide()
-				DrawingView.drawings[Drawings.GUM] = nil
+				forget()
 				return
 			end
 		else
@@ -367,31 +398,6 @@ local function sweat(drawing)
 	end, SWEAT, 0.5, 2.5, 0.5)
 end
 
--- Cette méthode permet d'ajouter à `boxes` la place de la gomme à l'écran, en pixels : la bulle d'un personnage ne la couvre pas. Sans
--- effet si elle n'est pas là, ou derrière la caméra.
-function GumView.avoid(boxes: { any }): { any }
-	local part = sticker and sticker.part
-	if not part or not part.Parent then
-		return boxes
-	end
-	local camera, half = workspace.CurrentCamera, part.Size / 2
-	local low = camera:WorldToViewportPoint(part.CFrame * Vector3.new(-half.X, -half.Y, 0))
-	local high = camera:WorldToViewportPoint(part.CFrame * Vector3.new(half.X, half.Y, 0))
-	if low.Z <= 0 or high.Z <= 0 then
-		return boxes
-	end
-	local list = table.clone(boxes)
-	table.insert(list, {
-		left = math.min(low.X, high.X),
-		right = math.max(low.X, high.X),
-		top = math.min(low.Y, high.Y),
-		bottom = math.max(low.Y, high.Y),
-		weight = 3,
-		isWhole = true,
-	})
-	return list
-end
-
 -- Cette méthode permet de savoir si le joueur regarde la gomme manger sans jamais avoir essayé de la peindre : il est temps de le dire.
 function GumView.isIgnored(): boolean
 	return gum.state == "alive" and not gum.isKnown and clock - gum.landedAt > TELL_AFTER
@@ -408,7 +414,7 @@ end
 -- Cette méthode permet d'animer la gomme à chaque image.
 function GumView.step(dt: number, view)
 	clock += dt
-	local drawing = DrawingView.drawings[Drawings.GUM]
+	local drawing = DrawingView.gum()
 	if not drawing then
 		if gum.state ~= "none" then
 			hide()
@@ -419,7 +425,7 @@ function GumView.step(dt: number, view)
 	local isOver = drawing.state ~= "alive" and drawing.state ~= "fall"
 	if isOver and not gum.act and clock - gum.stateAt > GRACE then
 		hide()
-		DrawingView.drawings[Drawings.GUM] = nil
+		forget()
 		return
 	end
 	if not sticker then

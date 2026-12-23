@@ -10,9 +10,8 @@ local RIDE_SECONDS, TRICK_EVERY = 3.4, 3
 local ramp = Layout.SCENERY[Layout.SCENERY_INDEX.ramp1]
 
 local SketRide = {
-	-- Sa bulle se place autour de toute la rampe au lieu de rouler avec lui
+	-- On est devant lui dès qu'on est devant sa rampe
 	spot = ramp,
-	size = Vector3.new(25, 13.5, 6),
 }
 
 -- Cette méthode permet de placer Sket dans la cuvette : renvoie ses pieds et la pente qu'il suit. Tous les trois passages,

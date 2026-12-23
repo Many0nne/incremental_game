@@ -134,7 +134,7 @@ return function(T, Loader)
 			T.expectEqual(#repairs, 0)
 			T.expect(Drawings.BIG_ART[back.page.big] ~= nil)
 			back, repairs = rejoin({ version = 1, pagesTurned = 2, big = 7 }, 4)
-			T.expectEqual(repairs[1], "big")
+			T.expectEqual(repairs[1], "pages.first.big")
 			T.expect(Drawings.BIG_ART[back.page.big] ~= nil)
 		end)
 	end)
@@ -153,6 +153,7 @@ return function(T, Loader)
 					T.expect(ArtMasks[zone.image] ~= nil, zone.image)
 				end
 				local line = Objective.pick({
+					lesson = "",
 					ink = 0,
 					capacity = 10,
 					coins = 0,

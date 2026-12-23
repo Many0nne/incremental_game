@@ -1,5 +1,6 @@
 -- Interface : page, encre, pièces et prochain achat sur une ligne, dans le bandeau de Roblox (HudLayout) ; dessous, à gauche, la collection
--- et la quête ; la consigne en bas (l'horizon reste libre : Sket et le mur y sont) et le bouton de peinture au pouce.
+-- et la quête ; la consigne en bas (l'horizon reste libre : Sket et le mur y sont), au-dessus de la barre d'inventaire de Roblox, et le bouton de
+-- peinture au pouce.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -38,8 +39,12 @@ local shown = {
 	bump = 0,
 	zones = -1,
 	pageBump = 0,
+	field = nil :: string?,
+	-- Changer de page change aussi le compte des zones : jusque-là, la jauge ne rebondit pas
+	quietUntil = 0,
 	color = ModelKit.PAINTS[1],
 	fullShake = 0,
+	inventory = nil :: boolean?,
 	swell = { ink = 0, coins = 0 },
 }
 
@@ -144,11 +149,11 @@ local function buildPage(row: Instance)
 	ui.pageCard = card
 end
 
--- Cette méthode permet de construire le rappel de la quête, sous les boutons de la collection : le dessin voulu et ses cases.
+-- Cette méthode permet de construire la carte de la quête acceptée, sous les boutons de la collection.
 local function buildQuest(root: Instance)
 	local frame = new("Frame", {
 		-- Sous les boutons : en haut à gauche, elle cachait le silo et sa fresque sur un téléphone
-		Position = UDim2.fromOffset(12, 232),
+		Position = UDim2.fromOffset(12, 226),
 		Size = UDim2.fromOffset(100, 62),
 		BackgroundColor3 = PAPER,
 		Visible = false,
@@ -258,8 +263,8 @@ local function buildNext(row: Instance)
 	ui.nextCard = card
 end
 
--- Cette méthode permet de construire les boutons du bas : peinture (tactile), retour au champ, et l'aide clavier.
-local function buildBottom(root: Instance, onBookmark: () -> ())
+-- Cette méthode permet de construire le bouton de peinture au pouce (tactile).
+local function buildPaint(root: Instance)
 	local paint = new("TextButton", {
 		Name = "PaintButton",
 		AnchorPoint = Vector2.new(1, 1),
@@ -282,30 +287,6 @@ local function buildBottom(root: Instance, onBookmark: () -> ())
 		paint
 	)
 	ui.paint = paint
-
-	local back = new("TextButton", {
-		Name = "BackButton",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -18),
-		Size = UDim2.fromOffset(250, 62),
-		BackgroundColor3 = ModelKit.PAINTS[1],
-		Text = "",
-		Visible = false,
-	}, root)
-	felt(back, 18, 4)
-	text({ Size = UDim2.fromScale(1, 1), TextSize = 28, Text = "Back to the page" }, back, true)
-	back.Activated:Connect(onBookmark)
-	ui.back = back
-
-	ui.hint = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -26),
-		Size = UDim2.fromOffset(430, 48),
-		BackgroundColor3 = PAPER,
-		Visible = false,
-	}, root)
-	felt(ui.hint, 16, 4)
-	ui.hintText = text({ Size = UDim2.fromScale(1, 1), TextSize = 23 }, ui.hint)
 end
 
 -- Cette méthode permet de ranger les jauges dans la place que Roblox laisse libre en haut de l'écran, ou juste dessous s'il n'y en a pas.
@@ -338,23 +319,15 @@ local function layout(scale: UIScale)
 	ui.paint.Position = if small
 		then UDim2.new(1, -112 / scale.Scale, 1, -22 / scale.Scale)
 		else UDim2.new(1, -186 / scale.Scale, 1, -80 / scale.Scale)
-	-- Un bouton assez haut pour un pouce, et la consigne juste au-dessus
-	local back = HudLayout.thumb(62, scale.Scale)
-	ui.back.Size = UDim2.fromOffset(250, back)
-	ui.objective.Position = UDim2.new(0.5, 0, 1, -18 - back - 14)
-	ui.hintText.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
-		then "R2: hold to paint, tap to keep painting"
-		else "Click or F: hold to paint, tap to keep painting"
-	ui.touch = touch
+	ui.objective.Position = UDim2.new(0.5, 0, 1, -HudLayout.aboveInventory(scale.Scale))
 	local isPad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 	ui.notebook.key.Visible, ui.gift.key.Visible = not touch, not touch
 	ui.notebook.key.Text, ui.gift.key.Text = if isPad then "Y" else "N", if isPad then "↑" else "G"
 end
 
--- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : bookmark, notebook, gift, les fonctions de ses
+-- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, gift, les fonctions de ses
 -- boutons. Renvoie le bouton tactile du pinceau.
 function Hud.start(on: { [string]: () -> () }): GuiButton
-	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	local gui = new("ScreenGui", {
@@ -382,7 +355,7 @@ function Hud.start(on: { [string]: () -> () }): GuiButton
 	buildWords(scaled)
 	buildQuest(scaled)
 	buildLoading(scaled)
-	buildBottom(scaled, on.bookmark)
+	buildPaint(scaled)
 	buildCollection(scaled, on.notebook, on.gift)
 
 	-- Cette méthode permet de garder le cadre à la taille de l'écran malgré son échelle.
@@ -411,20 +384,6 @@ end
 function Hud.top(): number
 	local frame = if ui.cheer.Visible then ui.cheer else ui.bar
 	return frame.AbsolutePosition.Y + frame.AbsoluteSize.Y + GuiService:GetGuiInset().Y
-end
-
--- Cette méthode permet de connaître la place des boutons et du rappel de quête à l'écran, bandeau compris, en pixels, pour qu'une bulle du
--- monde ne se glisse pas dessous.
-function Hud.boxes()
-	local list = {}
-	local inset = GuiService:GetGuiInset()
-	for _, frame in { ui.quest, ui.notebook.button, ui.gift.button, ui.paint, ui.back } do
-		if frame.Visible then
-			local at, size = frame.AbsolutePosition + inset, frame.AbsoluteSize
-			table.insert(list, { left = at.X, top = at.Y, right = at.X + size.X, bottom = at.Y + size.Y, weight = 5 })
-		end
-	end
-	return list
 end
 
 -- Cette méthode permet de connaître le milieu d'une jauge ("ink" ou "coins"), en pixels depuis le coin de l'écran, lorsqu'un effet du
@@ -463,17 +422,17 @@ local function chase(value: number, goal: number, dt: number): number
 	return value + gap * math.min(dt * 12, 1)
 end
 
--- Cette méthode permet d'afficher le rappel de la quête en cours, qui bat quand elle est à rendre, ou la promesse de la suivante (`promise` :
--- face, page) ; caché s'il n'y a ni l'une ni l'autre.
+-- Cette méthode permet d'afficher la quête acceptée, qui bat quand elle est à rendre, ou la promesse de la suivante (`promise` :
+-- face, words) ; caché s'il n'y a ni l'une ni l'autre.
 local function stepQuest(quest, count: number, isReady: boolean, promise)
 	ui.quest.Visible = quest ~= nil or promise ~= nil
 	if promise then
-		local width = QuestCard.wait(ui.questCard, promise.face, promise.page, 12, 6, 50)
-		ui.quest.Size = UDim2.fromOffset(width + 24, 62)
+		local size = QuestCard.wait(ui.questCard, promise.face, promise.words)
+		ui.quest.Size = UDim2.fromOffset(size.X, size.Y)
 		ui.quest.BackgroundColor3, ui.questScale.Scale = PAPER, 1
 	elseif quest then
-		local width = QuestCard.show(ui.questCard, quest, count, isReady, 12, 8, 46)
-		ui.quest.Size = UDim2.fromOffset(width + 24, 62)
+		local size = QuestCard.show(ui.questCard, quest, count, isReady)
+		ui.quest.Size = UDim2.fromOffset(size.X, size.Y)
 		ui.quest.BackgroundColor3 = if isReady then GOLD else PAPER
 		ui.questScale.Scale = if isReady then 1 + 0.05 * math.sin(os.clock() * 8) else 1
 	end
@@ -504,9 +463,10 @@ local function stepCollection(album, coins: number)
 	end
 end
 
--- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, inWorkshop, showHint, painting,
--- loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, promise (quête à venir : face, page), album, isOpening
--- (une boulette s'ouvre : le bas de l'écran lui laisse la place), isReading (le carnet est ouvert : il a ses propres consignes).
+-- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, painting, hasBrush (pinceau en
+-- main), loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, promise (quête à venir : face, words), album, isOpening
+-- (une boulette s'ouvre : le bas de l'écran lui laisse la place), isReading (le carnet est ouvert : il a ses propres consignes),
+-- isTalking (un personnage parle), field (nom de la page où est le joueur), hasBig (elle a un grand dessin).
 function Hud.step(dt: number, view)
 	-- Un chargement court ne montre rien : le message clignoterait
 	ui.loading.Visible = view.loading ~= nil and view.loading > 1
@@ -560,20 +520,31 @@ function Hud.step(dt: number, view)
 
 	ui.objective.Visible = view.objective ~= "" and not view.isOpening and not view.isReading
 	ui.objectiveText.Text = view.objective
-	ui.back.Visible = view.inWorkshop and not view.isOpening
-	ui.hint.Visible = view.showHint and not ui.touch and not view.inWorkshop and not view.isOpening
 	ui.paint.BackgroundColor3 = if view.painting then GOLD else PAPER
 	ui.paintText.Text = if view.painting then "PAINTING" else "PAINT"
-	ui.paintDot.BackgroundColor3 = shown.color
+	-- Pinceau rangé : le bouton s'éteint, et l'appuyer dit comment le ressortir
+	ui.paintDot.BackgroundColor3 = if view.hasBrush then shown.color else Color3.fromRGB(205, 203, 214)
+	ui.paintText.TextTransparency = if view.hasBrush then 0 else 0.55
+	-- Un écran ouvert, ou la boîte de dialogue, prend la place : la barre de Roblox passerait devant
+	local hasInventory = not view.isOpening and not view.isReading and not view.isTalking
+	if shown.inventory ~= hasInventory then
+		shown.inventory = hasInventory
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, hasInventory)
+	end
 
 	local stacks, left = player:GetAttribute("BeatStacks") or 0, player:GetAttribute("BeatLeft") or 0
 	ui.cheer.Visible = stacks > 0
 	ui.cheerText.Text = `Boombox! Fast crew x{stacks}  {left}s`
 
+	-- Rien à finir sur une page sans grand dessin : ni numéro, ni zones
+	ui.pageCard.Visible = view.hasBig
+	if view.field ~= shown.field then
+		shown.field, shown.quietUntil = view.field, os.clock() + 0.5
+	end
 	local done = player:GetAttribute("ZonesDone") or 0
 	if done ~= shown.zones then
 		shown.zones = done
-		shown.pageBump = 1
+		shown.pageBump = if os.clock() < shown.quietUntil then 0 else 1
 		for zone, box in ui.zones do
 			box.BackgroundColor3 = if zone <= done then GREEN else PAPER
 		end

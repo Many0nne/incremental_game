@@ -1,28 +1,30 @@
 return function(T, Loader)
 	local Objective = Loader.new():require("src/shared/Objective")
 
-	-- Cette méthode permet de partir d'un joueur en pleine page et de ne changer que ce que le test regarde.
+	-- Cette méthode permet de partir d'un joueur en pleine page, qui a déjà tout appris, et de ne changer que ce que le test regarde.
 	local function pick(changes)
 		local state = {
+			device = "mouse",
+			isNew = false,
+			isLearning = false,
+			help = 0,
+			wantsBrush = false,
+			lesson = "",
 			ink = 10,
 			capacity = 180,
 			coins = 0,
 			nextPrice = 150,
 			nextName = "Big Jar",
 			nextKind = "pot",
-			hasBought = false,
 			inWorkshop = false,
 			inPour = false,
 			onPage = true,
 			nearAsker = false,
-			asker = "sket",
-			askerName = "Sket",
-			wish = "Sket wants his ramp in color!",
+			wantsBridge = false,
 			pops = 50,
 			doubles = 50,
 			pages = 3,
 			zones = 0,
-			gifts = 0,
 		}
 		for key, value in changes do
 			state[key] = value
@@ -42,148 +44,101 @@ return function(T, Loader)
 	end
 
 	T.describe("Objective.pick", function()
+		T.it("accueil : le geste avec la commande de l'appareil, puis une flèche vers le crâne", function()
+			for device, words in { mouse = "Hold click", pad = "Hold R2", touch = "Hold PAINT" } do
+				expectPick({ isNew = true, isLearning = true, device = device }, words, nil)
+			end
+			expectPick({ isNew = true, isLearning = true, help = 1 }, "Hold click", "skull")
+			expectPick({ isLearning = true, help = 1 }, "Hold click", nil)
+			expectPick({}, "", nil)
+		end)
+
+		T.it("arrivé hors d'une page : la flèche mène tout de suite au premier dessin", function()
+			expectPick({ isNew = true, isLearning = true, onPage = false }, "Follow the arrow!", "skull")
+			-- Il a déjà peint une fois, ou il revient : plus de flèche
+			expectPick({ isLearning = true, onPage = false }, "Hold click", nil)
+		end)
+
+		T.it("page sans grand dessin : rien à finir, rien à lire", function()
+			expectPick({ pages = 0, big = "the big dragon" }, "Finish the big dragon!", nil)
+			expectPick({ pages = 0, bigless = true }, "", nil)
+		end)
+
+		T.it("peindre sans pinceau en main : dit comment le ressortir, avant tout le reste", function()
+			for device, words in { mouse = "Press 1", pad = "Press R1", touch = "Tap your brush" } do
+				expectPick({ wantsBrush = true, device = device, isLearning = true, isNew = true }, words, nil)
+			end
+		end)
+
+		T.it("premiers pots pleins : la cuve, jusqu'à ce que l'encre coule", function()
+			expectPick({ lesson = "pour", ink = 179 }, "", nil)
+			expectPick({ lesson = "pour", ink = 180 }, "Pour your ink!", "pour")
+			expectPick({ lesson = "pour", ink = 180, inWorkshop = true, onPage = false }, "Pour your ink!", "pour")
+			expectPick({ lesson = "pour", ink = 180, inPour = true, onPage = false }, "", nil)
+		end)
+
+		T.it("premier achat payable : son présentoir, où que soit le joueur", function()
+			for _, onPage in { true, false } do
+				expectPick({ lesson = "buy", coins = 149, onPage = onPage }, "", nil)
+				expectPick({ lesson = "buy", coins = 150, onPage = onPage }, "Get your Big Jar!", "pot")
+			end
+			-- Payé par une quête avant d'avoir versé : l'atelier, pour l'un comme pour l'autre
+			expectPick({ lesson = "pour", coins = 150 }, "Big Jar", "pot")
+			expectPick({ lesson = "pour", coins = 150, ink = 180 }, "Pour your ink!", "pour")
+		end)
+
+		T.it("ensuite, plus jamais de flèche ni de rappel du quotidien", function()
+			local daily = {
+				{ ink = 180 },
+				{ ink = 180, inWorkshop = true, onPage = false },
+				{ coins = 1e6, inWorkshop = true, onPage = false },
+				{ questReady = true, asker = "sket", askerName = "Sket" },
+				{ gifts = 3 },
+				{ inWorkshop = true, onPage = false, recruit = "Krok", canTryBall = true },
+			}
+			for index, state in daily do
+				local text, goal = pick(state)
+				T.expectEqual(text, "", `cas {index}`)
+				T.expectEqual(goal, nil, `cas {index}`)
+			end
+		end)
+
 		T.it("première gomme laissée tranquille : trois mots, seulement sur la page", function()
 			expectPick({ gumIgnored = true, ink = 180 }, "Paint the eraser!", nil)
-			T.expect(pick({ gumIgnored = true, onPage = false }) ~= "Paint the eraser!")
-			T.expect(pick({}) ~= "Paint the eraser!")
+			expectPick({ gumIgnored = true, onPage = false }, "", nil)
 			expectPick({ gumIgnored = true, turning = true }, "", nil)
 		end)
 
-		T.it("pots pleins : envoie à la cuve, avec les mêmes mots une fois à l'atelier", function()
-			expectPick({ ink = 180 }, "Pour your ink", "pour")
-			T.expectEqual(pick({ ink = 180 }), pick({ ink = 40, inWorkshop = true, onPage = false }))
+		T.it("personne de la couleur demandée : dit pourquoi rien ne se coche, puis à l'atelier", function()
+			local state = { crew = { name = "Krok", isOwned = true } }
+			expectPick(state, "", nil)
+			state.missed = true
+			expectPick(state, "Only reds count: put Krok", nil)
+			state.missed, state.inWorkshop, state.onPage = false, true, false
+			expectPick(state, "Only reds count: put Krok", nil)
+			state.crew = { name = "Grumpf", isOwned = false }
+			expectPick(state, "Only reds count: get Grumpf", nil)
 		end)
 
-		T.it("bus colorié : pots pleins, la cuve la plus proche ; de quoi acheter, l'atelier", function()
-			expectPick({ ink = 180, vat = "bus", worth = 149 }, "Pour your ink", "bus")
-			expectPick({ ink = 180, vat = "bus", worth = 150 }, "Pour your ink", "pour")
-			expectPick({ ink = 180, vat = "bus", worth = 1e6, nextPrice = false }, "Pour your ink", "bus")
-			expectPick({ ink = 90, vat = "bus", inPour = true, onPage = false }, "", nil)
+		T.it("le pont mérité se dit ; devant Pigeon, sa bulle le montre déjà", function()
+			expectPick({ bridgeReady = true, ink = 180 }, "bridge", nil)
+			expectPick({ bridgeReady = true, nearAsker = true, wantsBridge = true }, "", nil)
+			expectPick({ bridgeReady = true, nearAsker = true, wantsBridge = false }, "bridge", nil)
 		end)
 
-		T.it(
-			"personne de la couleur demandée : dit pourquoi au moment où rien ne se coche, puis à l'atelier",
-			function()
-				local state = { crew = { name = "Krok", isOwned = true } }
-				expectPick(state, "", nil)
-				state.missed = true
-				expectPick(state, "Only reds count: put Krok", "pour")
-				state.newQuay = true
-				expectPick(state, "Only reds count: put Krok", "pour")
-				state.newQuay, state.ink = nil, 180
-				expectPick(state, "Pour your ink", "pour")
-				state.missed, state.inWorkshop, state.onPage, state.ink = false, true, false, 0
-				expectPick(state, "Only reds count: put Krok", nil)
-				state.crew = { name = "Grumpf", isOwned = false }
-				expectPick(state, "Only reds count: get Grumpf", "scribble")
-			end
-		)
-
-		T.it("à l'atelier : verser, puis acheter, sans revenir en arrière pour un fond d'encre", function()
-			local here = { inWorkshop = true, onPage = false, coins = 150, ink = 120 }
-			expectPick(here, "Pour your ink", "pour")
-			here.inPour = true
-			expectPick(here, "", nil)
-			-- La troupe peint toujours : quelques gouttes arrivent encore
-			for _, drops in { 0, 4, 20 } do
-				here.ink = drops
-				here.inPour = drops > 10
-				expectPick(here, "Big Jar", "pot")
-			end
-			here.coins = 0
-			expectPick(here, "", nil)
-		end)
-
-		T.it("assez de pièces à l'atelier : envoie au bon présentoir", function()
-			expectPick({ coins = 150, inWorkshop = true, ink = 0 }, "Big Jar", "pot")
-		end)
-
-		T.it("accueil : rien, puis une flèche vers le crâne, puis une phrase", function()
-			expectPick({ isNew = true, help = 0 }, "", nil)
-			expectPick({ isNew = true, help = 1 }, "", "skull")
-			expectPick({ isNew = true, help = 3 }, "Walk on the skull", "skull")
-			expectPick({ isNew = true, help = 3, onPage = false }, "", "skull")
-		end)
-
-		T.it("une quête à rendre ou à colorier passe avant les pots pleins", function()
-			expectPick({ ink = 180, questReady = true }, "Sket has something", "sket")
-			expectPick({ ink = 180, questColor = "ramp1" }, "ramp in color", "ramp1")
-		end)
-
-		T.it("devant Sket, sa bulle suffit : plus de texte, mais toujours le chemin", function()
-			local here = { onPage = false, nearAsker = true, pages = 0, zones = 1, doubles = 0 }
-			expectPick(here, "", nil)
-			-- Le bord de la page est à deux pas de lui
-			here.onPage = true
-			expectPick(here, "", nil)
-			here.questColor = "ramp1"
-			expectPick(here, "", "ramp1")
-			here.questReady = true
-			expectPick(here, "", "sket")
-		end)
-
-		T.it("les consignes de la page se taisent dès qu'on la quitte", function()
+		T.it("les leçons de la page se taisent dès qu'on la quitte, ou une fois comprises", function()
 			for _, changes in { { doubles = 0 }, { pages = 0 } } do
 				T.expect(pick(changes) ~= "", "sur la page")
 				changes.onPage = false
 				expectPick(changes, "", nil)
-				changes.inWorkshop, changes.ink = true, 0
-				expectPick(changes, "", nil)
 			end
-		end)
-
-		T.it("une boulette offerte se rappelle au joueur, après les pots pleins", function()
-			expectPick({ gifts = 1 }, "paper ball", nil)
-			expectPick({ gifts = 1, ink = 180 }, "Pour your ink", "pour")
-		end)
-
-		T.it("à l'atelier : qui attend une case vide, puis la machine, une seule fois, puis le silence", function()
-			local state = { inWorkshop = true, onPage = false, ink = 0, coins = 600, nextPrice = 900 }
-			-- Le bouton « Back to the page » dit déjà comment repartir
-			expectPick(state, "", nil)
-			state.canTryBall = true
-			expectPick(state, "Try a paper ball", "dispenser")
-			state.recruit = "Krok"
-			expectPick(state, "Krok", nil)
+			expectPick({ pages = 0, big = "the big dragon" }, "Finish the big dragon!", nil)
+			expectPick({ pages = 0, big = "the big dragon", zones = 2 }, "", nil)
 		end)
 
 		T.it("ce qui se voit ne s'écrit pas : page qui tourne, encre qui coule", function()
 			expectPick({ turning = true, pages = 0 }, "", nil)
-			expectPick({ inWorkshop = true, inPour = true, ink = 50, coins = 500 }, "", nil)
-		end)
-
-		T.it("se tait une fois les gestes appris", function()
-			expectPick({}, "", nil)
-		end)
-
-		T.it("ne propose plus d'achat quand tout est possédé", function()
-			expectPick({ coins = 1e6, inWorkshop = true, ink = 0, nextPrice = false }, "", nil)
-		end)
-
-		T.it(
-			"avant la première page tournée, montre le grand dessin ; le chemin s'arrête quand il s'y est mis",
-			function()
-				expectPick({ pages = 0, big = "the big dragon" }, "Finish the big dragon!", "big")
-				expectPick({ pages = 0, big = "the big dragon", zones = 2 }, "Finish the big dragon!", nil)
-			end
-		)
-
-		T.it("le pont passe devant le reste dès qu'il est mérité", function()
-			expectPick({ ink = 180, questReady = true, bridgeReady = true }, "bridge", "bridge")
-		end)
-
-		T.it("devant Pigeon, sa bulle montre déjà le pont ; devant Sket, la consigne reste", function()
-			expectPick({ bridgeReady = true, nearAsker = true, wantsBridge = true }, "", "bridge")
-			expectPick({ bridgeReady = true, nearAsker = true, wantsBridge = false }, "bridge", "bridge")
-		end)
-
-		T.it("une quête à rendre nomme celui qui l'a demandée", function()
-			expectPick({ questReady = true, asker = "pigeon", askerName = "Pigeon" }, "Pigeon has something", "pigeon")
-		end)
-
-		T.it("pont ouvert : le chemin mène au quai, sans un mot, après la quête à rendre", function()
-			expectPick({ newQuay = true, ink = 180 }, "", "quay")
-			expectPick({ newQuay = true, questReady = true }, "Sket has something", "sket")
+			expectPick({ inWorkshop = true, inPour = true, ink = 50, coins = 500, lesson = "buy" }, "", nil)
 		end)
 	end)
 

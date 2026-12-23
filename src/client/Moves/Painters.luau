@@ -58,7 +58,7 @@ Painters.mine = {
 	play = function(show)
 		for burst = 0, 2 do
 			MoveKit.after(burst * 0.08, function()
-				Audio.play("stroke", 1.6 + burst * 0.2)
+				Audio.play("spray", 1.2 + burst * 0.15)
 				Effects.burst(show.at + Vector3.new(0, 1.5, 0), { WOOD, show.color }, 4, 4)
 			end)
 		end
