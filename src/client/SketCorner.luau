@@ -28,6 +28,8 @@ local FADE_SECONDS, WAVE_SPEED = 0.35, 16
 
 local SketCorner = {}
 local home = Layout.CHARACTERS.sket
+-- Le coin est décrit autour de Sket quand il était en (30, -71) ; il le suit là où Layout le met
+local SHIFT = CFrame.new(home.x - 30, 0, home.z + 71)
 -- Pièces à colorier : { part, color, stage, delay }, et images : { line, fill, stage, delay }
 local pieces, tags = {}, {}
 local stage, waveAt, spill = 0, nil, nil
@@ -37,6 +39,7 @@ local kit
 local function add(at: number, spec)
 	local color = spec.color
 	spec.color = ModelKit.PAPER
+	spec.at = SHIFT * spec.at
 	local part = kit:add(spec)
 	local distance = math.abs(part.Position.X - home.x)
 	table.insert(pieces, { part = part, color = color, stage = at, delay = distance / WAVE_SPEED })
@@ -46,18 +49,18 @@ end
 -- Cette méthode permet de peindre un dessin du jeu sur la palissade : au trait, puis en couleur à l'étape `at`.
 local function addTag(at: number, name: string, x: number, y: number, size: number, tilt: number)
 	local part = Paper.part("Tag", Vector3.new(size, size, 0.05))
-	part.CFrame = CFrame.new(x, y, FENCE_Z + 0.75) * CFrame.Angles(0, 0, math.rad(tilt))
+	part.CFrame = SHIFT * CFrame.new(x, y, FENCE_Z + 0.75) * CFrame.Angles(0, 0, math.rad(tilt))
 	local canvas = Paper.canvas(part, Enum.NormalId.Back, size, size)
 	local line, fill = Paper.image(canvas, name .. "_trait", 1), Paper.image(canvas, name .. "_rempli", 2)
 	fill.Visible = false
 	part.Parent = kit.model
-	table.insert(tags, { line = line, fill = fill, stage = at, delay = math.abs(x - home.x) / WAVE_SPEED })
+	table.insert(tags, { line = line, fill = fill, stage = at, delay = math.abs(x - 30) / WAVE_SPEED })
 end
 
 -- Cette méthode permet d'écrire le nom de Sket sur la palissade, à la bombe : gris d'abord, puis rouge vif.
 local function addName(at: number, x: number, y: number)
 	local part = Paper.part("Name", Vector3.new(12.5, 5.4, 0.05))
-	part.CFrame = CFrame.new(x, y, FENCE_Z + 0.8) * CFrame.Angles(0, 0, math.rad(4))
+	part.CFrame = SHIFT * CFrame.new(x, y, FENCE_Z + 0.8) * CFrame.Angles(0, 0, math.rad(4))
 	local canvas = Paper.canvas(part, Enum.NormalId.Back, 12.5, 5.4)
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
@@ -72,7 +75,7 @@ local function addName(at: number, x: number, y: number)
 	edge.Color = ModelKit.INK
 	edge.Parent = text
 	part.Parent = kit.model
-	table.insert(tags, { text = text, stage = at, delay = math.abs(x - home.x) / WAVE_SPEED })
+	table.insert(tags, { text = text, stage = at, delay = math.abs(x - 30) / WAVE_SPEED })
 end
 
 -- Cette méthode permet de poser un pneu, à plat ou debout selon `turn`.
@@ -115,7 +118,7 @@ function SketCorner.start()
 	add(1, {
 		shape = "box",
 		size = Vector3.new(8, 1.4, 5.5),
-		at = CFrame.new(home.x, 0.7, home.z),
+		at = CFrame.new(30, 0.7, -71),
 		color = WOOD,
 		outline = 0.26,
 		name = "Pallet",
@@ -184,7 +187,7 @@ function SketCorner.start()
 	spill = kit:add({
 		shape = "tube",
 		size = Vector3.new(0.05, 1, 1),
-		at = CFrame.new(25, 0.04, -73.5) * ModelKit.UPRIGHT,
+		at = SHIFT * CFrame.new(25, 0.04, -73.5) * ModelKit.UPRIGHT,
 		color = SPILL,
 		transparency = 1,
 		name = "Spill",

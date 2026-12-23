@@ -112,7 +112,8 @@ function PerkView.start()
 	end
 	local art = PlaceModel.ART.truck
 	local frame = PlaceModel.frame(art.fill, art.width)
-	local base = CFrame.new(TRUCK.x, Layout.GROUND_Y, TRUCK.z) * CFrame.Angles(0, math.rad(TRUCK.turn), 0)
+	local base = CFrame.new(TRUCK.x, Layout.floorAt(TRUCK.x, TRUCK.z), TRUCK.z)
+		* CFrame.Angles(0, math.rad(TRUCK.turn), 0)
 	for index, px in SLICE_AT do
 		slices[index] = {}
 		-- Une sur chaque comptoir : on les voit de l'atelier comme de la page
@@ -151,7 +152,8 @@ end
 function PerkView.spit(goal: Vector3, delay: number)
 	local art = PlaceModel.ART.tower
 	local frame = PlaceModel.frame(art.fill, art.width)
-	local base = CFrame.new(TOWER.x, Layout.GROUND_Y, TOWER.z) * CFrame.Angles(0, math.rad(TOWER.turn), 0)
+	local base = CFrame.new(TOWER.x, Layout.floorAt(TOWER.x, TOWER.z), TOWER.z)
+		* CFrame.Angles(0, math.rad(TOWER.turn), 0)
 	-- De sa bouche
 	local from = base * (Vector3.new(frame.x(400), frame.y(480), 6) * TOWER.scale)
 	SceneryView.bounce("tower", 0.14)

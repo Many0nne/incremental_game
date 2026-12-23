@@ -477,7 +477,10 @@ function TroopView.step(dt: number)
 						scribble.facing = if across > 0 then 1 else -1
 					end
 				elseif scribble.mode == "point" then
-					scribble.facing = if (Layout.WELCOME.x - scribble.x) * right.X >= 0 then 1 else -1
+					scribble.facing = if (Layout.welcomeAt(player:GetAttribute("Workshop")).x - scribble.x) * right.X
+							>= 0
+						then 1
+						else -1
 				elseif painting and scribble.faceX then
 					scribble.facing = if (scribble.faceX - scribble.x) * right.X >= 0 then 1 else -1
 				end

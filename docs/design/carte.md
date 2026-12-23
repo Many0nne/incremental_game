@@ -1,48 +1,119 @@
 # Gribouillis : la carte du monde ouvert
 
-23 décembre 2026, issue #73. **Proposition, pas encore validée par le bêta-testeur** : ne rien construire avant son accord. Une fois validée, elle
-prime sur [monde.md](monde.md) et [premiere-heure.md](premiere-heure.md) pour les lieux et l'ordre d'ouverture.
+23 décembre 2026, issue #73. Décidé par le pilote, à la demande du bêta-testeur (« à toi de le voir, à toi de réfléchir »), d'après sa vidéo de Bee Swarm
+Simulator (`worktrees/.briefs/retours-2/analyse-bss.md`). **Prime sur `monde.md` et `premiere-heure.md`** pour les lieux, l'ouverture des zones, l'atelier, les
+boutiques, les quêtes et les gommes. Prix, forces et minutes : à régler par simulation, aucun n'est mesuré à ce jour.
 
-## Ce qu'on retient de Bee Swarm Simulator (la structure, rien d'autre)
+## L'idée
 
-- Une base commune où l'on revient sans cesse, au contact de **plusieurs champs ouverts dès la première minute**.
-- Des champs de tailles, de formes et de densités différentes : on choisit où aller, on n'est pas mené.
-- Des paliers de plus en plus hauts et riches, visibles depuis le départ, chacun avec son personnage et sa boutique ou sa machine.
-- Une carte compacte : une à deux minutes pour la traverser.
+Une **cuvette de papier**. Au centre, bas et plat, une petite ville. Autour, des terrasses de plus en plus hautes, chacune avec son thème, sa couleur, ses pages, ses monstres et son grand
+repère qu'on voit depuis la ville. On voit toujours la suite avant d'y avoir droit. Rien n'est posé au hasard : chaque objet dit où l'on est, ou sert à quelque chose.
 
-## La ville
+Repère : studs, le parc centré sur l'origine, nord vers -z, `y` du sol. Un joueur marche à 20 studs/s (`CharacterWalkSpeed`).
 
-Une ville de papier, blanche au départ, que l'on recolorie quartier par quartier. Repère de `Layout` : le parc est centré sur l'origine, le nord vers -z.
+**Les coordonnées qui font foi sont dans `src/shared/Layout.luau`** ; [carte.svg](carte.svg) en est le dessin, refait par `lune run tools/carte.luau`.
+Les écarts avec les tableaux ci-dessous sont listés à la fin.
 
-| Lieu | Page (studs) | Densité | Hauteur | Ouverture | Rôle | Personnage, repères |
-|---|---|---|---|---|---|---|
-| **Grand-Place** | aucune | | 0 | départ | arrivée, fontaine d'encre, magasin d'équipement, kiosque des gribouillis | la fontaine, visible de partout |
-| **Parc central** | 140 × 108 | moyenne, grand dessin | 0 | départ | la grande page de tous les jours | mur des grands dessins, enceintes |
-| **Ruelle** | 44 × 32 | très dense, petits dessins | 0 | départ | remplir vite un petit réservoir | canapé, poubelles, borne qui fuit |
-| **Skatepark** | 84 × 60 | moyenne, surtout des skates | -4 (cuvette) | départ | premières quêtes, l'élan | Sket, ses rampes |
-| **Port** | 130 × 46 | peu de dessins, moyens | 0 | passage 1 : le pont | premier vrai lieu gagné | Pigeon, le quai, la vanne |
-| **Toits** | 3 × (32 × 24) | dense | +20, +28, +36 | passage 2 : la méga rampe | petites pages riches, de toit en toit | château d'eau, panier de basket |
-| **Dépôt** | 96 × 72 | clairsemée, dessins moyens, grand dessin | +4 | passage 3 : la passerelle des rails | couleurs, fresque | Mamie Bombe, bus, silo |
-| **Colline** | 180 × 140 | très grande, grand dessin | +24 | passage 4 : l'escalier | la page des équipes fortes | vue sur toute la ville |
-| **Les Abysses** | à définir | | -20 | la vanne | plus tard | Scaph, le phare |
+![La carte vue de dessus](carte.svg)
 
-## Règles
+## Les zones
 
-- **Un passage est un dessin à plat, posé là où il servira** : le pont est couché en travers de la rivière, l'escalier contre la pente. Peint, il se lève en
-  volume et on passe. Son prix se lit dessus, en encre (« 640 / 1 500 »), et l'avancée se garde. Plus aucun lieu ne s'ouvre par un nombre de pages tournées.
-- **Un décor qui sert à se déplacer montre où il mène** avant d'être peint. Un décor qui ne sert à rien n'a pas de prix.
-- **La fontaine** : on verse n'importe où sur son pourtour, à plusieurs. **Le magasin** vend pinceaux et réservoirs, **le kiosque** boulettes et cases, et
-  c'est là que l'on change son équipe. Le carnet (N) n'est qu'un bestiaire. Le bus du Dépôt reste une deuxième cuve.
-- **Chacun ses dessins** : les pages sont au même endroit pour tous, mais personne ne prend le dessin d'un autre.
-- **Mise en scène** : des rues, des trottoirs, des immeubles alignés. Un petit décor a une raison d'être là.
-- **Fluidité** : seules les pages proches s'affichent en détail, une page lointaine est une seule image. Le chargement par morceaux de Roblox est à étudier dès le premier lot. Mesure
-  avant et après chaque lot, sur le même poste.
+| Zone | Porte | Sol | Emprise (x ; z) | Thème | Repère géant | Boutique | Personnage | Monstre |
+|---|---:|---:|---|---|---|---|---|---|
+| **Downtown** | libre | 0 | -170..180 ; -88..150 | petite ville : rues, trottoirs, immeubles alignés, parc | la rangée d'ateliers | Art Shop | Sket | Gomme (Eraser) |
+| **The Docks** | 3 | +0,5 | -170..150 ; -190..-104 | port : grue, conteneurs, bateau, caisses | la grue | aucune | Pigeon (à la porte), Mamie Bombe | Crabe agrafeuse (Stapler Crab) |
+| **Haunted Fair** | 5 | +16 | 250..440 ; -60..155 | fête foraine hantée, de nuit : violet, orange, guirlandes | la grande roue | Prize Booth | Zaza, voyante fantôme | Ballon clown (Balloon Clown) |
+| **Dino Hill** | 8 | +36 | 175..440 ; -335..-130 | préhistoire : volcan, os, fougères | le volcan | Fossil Shop | Rocky, tout petit dinosaure très vieux | Taille-crayosaure (Sharpenosaur) |
+| Les Abysses | 12 | | au nord des Docks, derrière la vanne | plus tard | la vanne | | | |
 
-## Ordre de construction (chaque lot se teste seul)
+**Le chiffre d'une porte est le nombre de gribouillis différents trouvés** (celui du carnet, « 9 / 14 found »). Assez : la vitre se traverse en marchant, sans rien payer.
 
-1. **Le centre** : Grand-Place, Parc, Ruelle, Skatepark, rues. Le jeu change déjà de visage.
-2. **Le port** : rivière, pont à plat, quai, vanne.
-3. **Les toits et le dépôt.**
-4. **La colline.**
+## Les pages
 
-Prix des passages, gains par page et minutes d'ouverture se règlent par simulation à chaque lot : aucun n'est mesuré à ce jour.
+| Page | Zone | Centre (x ; z) | Taille | Sol | Forme et densité | Grand dessin |
+|---|---|---|---|---:|---|---|
+| `first` Parc | Downtown | 0 ; 0 | 140 × 108 | 0,4 | la grande page de tous les jours (inchangée) | oui |
+| `alley` Ruelle | Downtown | -118 ; 10 | 48 × 36 | 0,4 | toute petite, très dense, petits dessins | non |
+| `skatepark` | Downtown | 135 ; -10 | 84 × 60 | 0,4 | moyenne, beaucoup de skates | non |
+| `quay` Quai | The Docks | -20 ; -132 | 160 × 44 | 0,9 | long couloir au bord de l'eau | non |
+| `deck` Conteneurs | The Docks | 110 ; -140 | 72 × 60 | 12 | en hauteur, sur des conteneurs | non |
+| `bigtop` Chapiteau | Haunted Fair | 320 ; 0 | 100 × 100 | 16,4 | carrée, sous un chapiteau ouvert | oui |
+| `ghosts` Allée des fantômes | Haunted Fair | 340 ; 95 | 130 × 40 | 16,4 | couloir entre des stands | non |
+| `hill` Grande Prairie | Dino Hill | 330 ; -235 | 180 × 140 | 36,4 | la plus grande de toutes | oui |
+| `nest` Nid | Dino Hill | 205 ; -190 | 56 × 44 | 44 | petite, perchée, vue sur toute la ville | non |
+
+Chaque thème a ses propres dessins à peindre, mêlés à quelques-uns de la ville. Une page plus haute demande plus de travail et paie
+plus (`work`, `gain` de `Fields`).
+
+## Le centre
+
+- **Les ateliers** : un par joueur, six en rang au sud, `x` = -75, -45, -15, 15, 45, 75, façade à `z` = 118, tournée vers le parc ; un disque au pied, à `z` = 104, où l'on verse. **Attribué d'office
+  à l'arrivée, on apparaît devant**, face au parc. Nom du joueur, sa cuve à visage, et un grand panneau où sont collés les gribouillis de son équipe, une case par place : c'est sa vitrine, les autres la voient. On y
+  verse son encre et on y change son équipe. **On n'y achète rien.** On ne verse que chez soi. Rien n'est partagé, rien ne se vole.
+- **Art Shop** : bâtiment à l'est de la place, (115 ; 96), ouvert vers l'ouest. **Kiosque aux boulettes** à l'ouest, (-115 ; 96) : boulettes et cases d'équipe.
+- Rues entre le parc et les immeubles, trottoirs, passages piétons, un mur des grands dessins, un arrêt de bus. Le canapé, la borne, le caddie servent une scène (un vide-grenier devant le kiosque), ou disparaissent.
+- **La rivière** (z = -96) reste infranchissable, sauf par le pont (x = 8). La porte « 3 » est au bout, gardée par Pigeon.
+
+## Monter et redescendre
+
+- **Vers la fête** : rampe large de (190 ; 60) à (250 ; 60), 16 studs de haut. Porte « 5 » en haut.
+- **Vers la colline** : rampe large au nord de la fête, de (320 ; -58) à (320 ; -130), 20 studs. Porte « 8 » en haut.
+- **Conteneurs** : escalier depuis le quai. **Nid** : passerelle depuis la prairie.
+- **Lance-pierres** : dans chaque zone haute, un qui ramène devant son atelier en 2 à 3 s ; sur la place, un par zone haute, avec son chiffre, pour y retourner.
+- **Raccourcis à colorier** : c'est à cela que sert de peindre le décor. Chacun est un dessin **à plat, posé là où il servira**, qui se lève en volume une fois peint : une échelle du skatepark vers la fête (il
+  faut quand même la porte), une rampe du quai qui ramène au parc, un pont de planches entre conteneurs et quai. Prix visible seulement tout près.
+- Le mur d'enceintes, le camion, le panier et le château d'eau gardent leur effet ; chacun va dans la zone où il a un sens et le dit quand on lui parle ou qu'on s'en approche.
+
+## Les boutiques
+
+On entre à pied, les objets sont posés en vrai sur les étagères. Près du comptoir, « E » : la caméra se place devant un objet, deux flèches pour passer au suivant, une fiche courte (nom, effet, prix), un bouton qui dit
+l'état (acheter, déjà à toi, « Too expensive »). Rien d'autre. On sort quand on veut.
+
+| Boutique | Vend |
+|---|---|
+| Art Shop | bocaux 2 à 4, pinceau large, crans du petit pinceau, baskets |
+| Prize Booth | bocaux 5 et 6, rouleau, crans du pinceau large, patins à roulettes |
+| Fossil Shop | bocaux 7 et 8, crans du rouleau, bottes-fusées |
+
+Les chaussures sont nouvelles : elles font marcher plus vite (à titre d'essai : +12, +25 et +40 %).
+
+## Les monstres
+
+- Un ou deux par page, **sur presque toutes les pages, dès la ville**. Ils apparaissent quand on approche, et reviennent un moment après leur mort (1 à 5 min selon leur force). Jamais sur la page `alley`, ni avant le premier achat
+  d'un nouveau joueur.
+- Ils avancent vers le joueur et frappent au contact. **La troupe se bat seule** pendant qu'il continue de peindre ; son pinceau les blesse aussi. Un combat dure 5 à 13 s.
+- Barre de vie dessinée au-dessus, nom, niveau. Touché : l'écran rougit un instant, on lâche **un peu d'encre en flaque**, qu'on peut reprendre en marchant dessus. Pas de mort.
+- Vaincu, il éclate en jetons à ramasser : pièces, encre, parfois une boulette.
+- Ils remplacent la gomme voleuse (`server/Gum`) : la Gomme devient le monstre de la ville, et ne mange plus les dessins.
+
+## Les quêtes
+
+Chaque personnage a **sa propre suite**, on peut en mener plusieurs à la fois, et tout ignorer. Elles se suivent dans l'onglet, rien ne s'affiche sinon. Plus aucune ne dépend d'un nombre de pages tournées pour s'ouvrir : être arrivé
+jusqu'au personnage suffit. Récompenses en pièces, encre et boulettes.
+
+## Fluidité
+
+Une page lointaine est une seule image. Décor en pièces peu nombreuses et partagées, sans ombre pour les petites. Chargement par morceaux de Roblox (`StreamingEnabled`) à étudier dès le premier lot. Mesure avant et après
+chaque lot, même poste, même endroit.
+
+## Écarts au plan, écrits dans `Layout`
+
+- **Nid** : la prairie commence à 7 studs de sa page, trop peu pour une passerelle. Son socle avance donc vers le sud, et la passerelle y arrive depuis le bas de la
+  prairie, à deux pas de la porte « 8 ».
+- **Rampe du quai** (`ramp4`) : son ancienne place est sous la page du quai. Elle est au bord de l'eau, face au parc, et lance par-dessus la page et la rivière.
+- **Méga rampe et rampe du quai** se suivent : moins de 70 studs à pied de l'une à l'autre (40 du temps du petit quai).
+- **Rampe de la colline** : elle part de z = -60, le bord de la fête, et non de -58.
+- **Ville** : le terrain va jusqu'au pied de la falaise (x = 250), les rues s'arrêtent à 180.
+- **Mur d'enceintes** : à la fête, entre ses deux pages. **Château d'eau, camion, panier** : en ville. **Coin de Sket** : entre le parc et le skatepark.
+- **Place commune de secours**, en (0 ; 78) : seulement quand les six ateliers sont pris.
+
+## Règles, et où elles sont
+
+- `Zones` : le chiffre des portes et la boutique de chaque zone. `Sim` refuse page, peinture, décor, versement, achat et parole dans une zone fermée ; la vitre
+  (`ZoneView`) n'est qu'un affichage. Une zone ouverte est notée dans la sauvegarde (`zones`) : baisser ou monter un chiffre ne met personne dehors.
+- `Workshops` : l'atelier est réservé dès la connexion, avant la sauvegarde, car on apparaît devant. Ceux du milieu partent les premiers.
+- **Une page perchée ne se peint pas depuis son pied** (`Fields.isInReach`) : le serveur relève la hauteur des pieds du joueur.
+- **Page sans grand dessin** : ses bombes ne lâchent que 40 % de leurs gouttes (`Balance.rain.bigless`). Les zones du grand dessin en boivent d'ordinaire la moitié ; sans
+  elles, chaque bombe en finissait une autre, et le skatepark était vide 40 à 55 % du temps (9 à 18 % depuis, 1,8 s d'affilée au plus).
+- Attributs publics de chaque joueur : `Workshop` (numéro), `Team` (son équipe), `Found`, `Zones`.
+- Ajouter un genre de dessin à une page : son nom dans `kinds` (`Fields`), et le dessin dans `Drawings.KINDS`.

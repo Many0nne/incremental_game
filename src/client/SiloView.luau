@@ -14,7 +14,7 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 
 local WOOD = Color3.fromRGB(235, 178, 112)
 local SPOT = Layout.SILO
-local BASE = CFrame.new(SPOT.x, Layout.GROUND_Y, SPOT.z) * CFrame.Angles(0, math.rad(SPOT.turn), 0)
+local BASE = CFrame.new(SPOT.x, Layout.floorAt(SPOT.x, SPOT.z), SPOT.z) * CFrame.Angles(0, math.rad(SPOT.turn), 0)
 -- Quêtes rendues à Mamie qu'il faut pour que l'esquisse soit là, puis la fresque
 local SKETCH_AFTER, MURAL_AFTER = 2, 3
 -- Elle fête d'abord son bras, puis trace ; une giclée tous les `SPRAY_EVERY`
@@ -50,7 +50,7 @@ end
 -- Cette méthode permet de poser le coin de Mamie : la caisse où elle se perche, et ses bombes vides autour.
 local function buildCorner()
 	local home = Layout.CHARACTERS.mamie
-	local base = CFrame.new(home.x, Layout.GROUND_Y, home.z) * CFrame.Angles(0, math.rad(8), 0)
+	local base = CFrame.new(home.x, Layout.floorAt(home.x, home.z), home.z) * CFrame.Angles(0, math.rad(8), 0)
 	local kit = ModelKit.new("MamieCorner")
 	-- Un peu en arrière : elle se tient au bord, et ses chaussures passent devant
 	kit:add({

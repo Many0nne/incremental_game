@@ -30,7 +30,7 @@ local QUEST_TARGETS = {
 	sketRamp = 5,
 	sketSkates = 6,
 	sketPages = 8,
-	pigeonBridge = 13,
+	pigeonThree = 13,
 	pigeonGum = 15,
 	mamieBus = 19,
 	mamieReds = 25,
@@ -256,7 +256,7 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 		else
 			away += dt
 			if mode == "pour" then
-				where = if Layout.inside(Layout.WORKSHOP, player.x, player.z) then "atelier" else "bus"
+				where = if Layout.atHome(player.x, player.z, player.workshop) then "atelier" else "bus"
 			end
 		end
 		-- Combien de pages il passe sur une quête qui repart de zéro à chaque page

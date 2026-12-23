@@ -6,6 +6,7 @@ return function(T, Loader)
 	local Balance = loader:require("src/shared/Balance")
 	local Boost = loader:require("src/shared/Boost")
 	local Drawings = loader:require("src/shared/Drawings")
+	local Fields = loader:require("src/shared/Fields")
 	local Layout = loader:require("src/shared/Layout")
 	local QuestList = loader:require("src/shared/QuestList")
 	local Story = loader:require("src/shared/Story")
@@ -41,6 +42,8 @@ return function(T, Loader)
 		local player = sim:addPlayer(1)
 		player.welcome, player.scribbles = nil, {}
 		player.wallet.PotTier = 4
+		-- Elle vit derrière la porte « 3 »
+		player.zones.docks = true
 		for _, quest in QuestList do
 			if quest.id == id then
 				break
@@ -136,7 +139,7 @@ return function(T, Loader)
 
 		T.it("une quête déjà commencée dans une sauvegarde reste ouverte, même s'il manque des pages", function()
 			local state = Quests.new()
-			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonBridge", "pigeonGum", "mamieBus" } do
+			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonThree", "pigeonGum", "mamieBus" } do
 				state.done[id] = true
 			end
 			Quests.restore(state, { mamieReds = { done = false, count = 2 } }, 6)
@@ -208,12 +211,12 @@ return function(T, Loader)
 			"colorié, il vaut la cuve de l'atelier : même gain, même durée, même sans avoir fait la quête",
 			function()
 				local coins, seconds, vat = pour(POUR, true)
-				local shopCoins, shopSeconds, shopVat = pour(Layout.POUR, true)
+				local shopCoins, shopSeconds, shopVat = pour(Layout.WORKSHOPS[4], true)
 				T.expectEqual(coins, 1000 * Balance.testCoinMultiplier)
 				T.expectEqual(coins, shopCoins)
 				T.expectEqual(seconds, shopSeconds)
 				T.expectEqual(vat, "bus")
-				T.expectEqual(shopVat, "pour")
+				T.expectEqual(shopVat, "home")
 			end
 		)
 
@@ -225,12 +228,25 @@ return function(T, Loader)
 			T.expectEqual(sim.players[1].wallet.Coins, coins)
 		end)
 
-		T.it("on n'y verse jamais depuis la page, et c'est bien plus court que l'atelier", function()
-			T.expect(POUR.z + POUR.radius < -Layout.PAGE.halfZ, "il faut sortir")
-			T.expect(POUR.z + POUR.radius > -Layout.PAGE.halfZ - 5, "de quelques pas")
-			T.expectEqual(Layout.nearestVat(0, -20, true), "bus")
-			T.expectEqual(Layout.nearestVat(0, -20, false), "pour", "pas encore colorié")
-			T.expectEqual(Layout.nearestVat(40, 40, true), "pour")
+		T.it("on n'y verse depuis aucune page, et des quais c'est bien plus court que l'atelier", function()
+			for _, field in Fields.LIST do
+				T.expect(Fields.distance(field, POUR.x, POUR.z) > POUR.radius, `depuis {field.id} : il faut sortir`)
+			end
+			local quay, shop = Fields.find("quay"), Layout.WORKSHOPS[4]
+			local toShop = math.sqrt((quay.x - shop.x) ^ 2 + (quay.z - shop.z) ^ 2)
+			T.expect(math.sqrt((quay.x - POUR.x) ^ 2 + (quay.z - POUR.z) ^ 2) < toShop / 2, "deux fois plus court")
+			T.expectEqual(Layout.nearestVat(quay.x, quay.z, true, 4), "bus")
+			T.expectEqual(Layout.nearestVat(quay.x, quay.z, false, 4), "home", "pas encore colorié")
+			T.expectEqual(Layout.nearestVat(40, 40, true, 4), "home")
+		end)
+
+		T.it("zone fermée : le bus, même colorié, ne prend rien", function()
+			local sim, player = setup("sketRamp")
+			decor(player, "bus").fill, player.wallet.Ink, player.zones.docks = 1, 100, nil
+			player.x, player.z = POUR.x, POUR.z
+			run(sim, 3)
+			T.expectEqual(player.wallet.Ink, 100)
+			T.expectEqual(player.wallet.Coins, 0)
 		end)
 	end)
 
@@ -371,7 +387,7 @@ return function(T, Loader)
 			"d'où qu'on la prenne et où qu'on se dirige, on retombe sur les planches, loin de tout décor",
 			function()
 				for _, x in { mega.x - half, mega.x, mega.x + half } do
-					local launch = Boost.launch(mega, -1, true, x, mega.z)
+					local launch = Boost.launch(mega, -1, { docks = true }, x, mega.z)
 					-- Un peu plus longtemps que prévu : les planches sont plus basses que son élan, et le client suit à l'image près
 					local seconds = launch.seconds + 0.1
 					local drift = Balance.boost.steer * seconds
@@ -381,8 +397,11 @@ return function(T, Loader)
 						local name = `de {x}, dirigé {steer[1]}, {steer[2]} : {landX}, {landZ}`
 						T.expect(Layout.onQuay(landX - 1.5, landZ) and Layout.onQuay(landX + 1.5, landZ), name)
 						T.expect(Layout.onQuay(landX, landZ - 1.5) and Layout.onQuay(landX, landZ + 1.5), name)
-						-- Le bord de la rampe du quai : 11,8 studs de tours
-						T.expect(landX > dock.x + 12 + 1.5, `sur la rampe du quai, {name}`)
+						for _, spot in Layout.SCENERY do
+							local gap = math.sqrt((landX - spot.x) ^ 2 + (landZ - spot.z) ^ 2)
+							-- Le bord d'une rampe : 11,8 studs de tours
+							T.expect(gap > math.max(spot.radius, 12) + 1.5, `sur {spot.id}, {name}`)
+						end
 					end
 				end
 			end
@@ -403,23 +422,24 @@ return function(T, Loader)
 			T.expectNear(launch.seconds, Boost.launch(Layout.SCENERY[1], 1).seconds, 0.001)
 		end)
 
-		T.it("pont pas encore colorié : elle ne dépose personne sur une rive d'où il ne reviendrait pas", function()
-			local launch = Boost.launch(mega, -1, false)
+		T.it("quais fermés : elle ne fait passer personne par-dessus la vitre", function()
+			local open = { downtown = true }
+			local launch = Boost.launch(mega, -1, open)
 			T.expect(launch.landZ > Layout.RIVER.z + Layout.RIVER.halfWidth, `{launch.landZ}`)
-			T.expect(Boost.leap(mega, -1, true) ~= nil)
-			T.expectEqual(Boost.leap(mega, -1, false), nil)
-			T.expect(Boost.leap(dock, 1, false) ~= nil, "du quai, on rentre toujours")
+			T.expect(Boost.leap(mega, -1, { downtown = true, docks = true }) ~= nil)
+			T.expectEqual(Boost.leap(mega, -1, open), nil)
+			T.expect(Boost.leap(dock, 1, open) ~= nil, "du quai, on rentre toujours")
 		end)
 
 		T.it(
-			"l'aller et le retour s'enchaînent : moins de 40 studs à pied entre les deux, de chaque côté",
+			"l'aller et le retour s'enchaînent : moins de 70 studs à pied entre les deux, de chaque côté",
 			function()
 				local go, back = Boost.launch(mega, -1), Boost.launch(dock, 1)
 				-- On prend la rampe du quai par son dos, au nord, et la méga rampe par sa façade, au sud
 				local toDock = math.sqrt((go.landX - dock.x) ^ 2 + (go.landZ - (dock.z - 6)) ^ 2)
 				local toMega = math.sqrt((back.landX - mega.x) ^ 2 + (back.landZ - (mega.z + 8)) ^ 2)
-				T.expect(toDock < 40, `{toDock}`)
-				T.expect(toMega < 40, `{toMega}`)
+				T.expect(toDock < 70, `{toDock}`)
+				T.expect(toMega < 70, `{toMega}`)
 			end
 		)
 
@@ -432,7 +452,7 @@ return function(T, Loader)
 
 		T.it("le serveur voit le même vol que le client, et le dit aux autres joueurs", function()
 			local sim, player = setup("sketBoombox")
-			decor(player, "ramp3").fill, decor(player, "bridge").fill = 1, 1
+			decor(player, "ramp3").fill = 1
 			player.x, player.z = mega.x + 4, mega.z + 0.4
 			run(sim, STEP)
 			sim:drainEvents()
@@ -493,21 +513,11 @@ return function(T, Loader)
 	end)
 
 	T.describe("Sa place et celle du silo", function()
-		-- Cette méthode permet de situer à l'horizon, vu de (x, z), une façade de `half` studs de part et d'autre de son milieu.
-		local function span(eye, spot, half: number): (number, number)
-			local turn = math.rad(spot.turn)
-			local low, high = math.huge, -math.huge
-			for _, side in { -1, 1 } do
-				local x, z = spot.x + side * half * math.cos(turn), spot.z - side * half * math.sin(turn)
-				local angle = math.deg(math.atan2(x - eye.x, eye.z - z))
-				low, high = math.min(low, angle), math.max(high, angle)
-			end
-			return low, high
-		end
-
 		T.it("on lui parle d'où l'on peint le bus et d'où l'on y verse, jamais depuis la page", function()
 			for _, zone in { MAMIE, MAMIE.desk } do
-				T.expect(zone.z + zone.radius < -Layout.PAGE.halfZ, `{zone.z + zone.radius}`)
+				for _, field in Fields.LIST do
+					T.expect(Fields.distance(field, zone.x, zone.z) > zone.radius, `depuis {field.id}`)
+				end
 			end
 			T.expect(Layout.inside(MAMIE.desk, MAMIE.x, MAMIE.z))
 			for angle = 0, 350, 10 do
@@ -518,17 +528,16 @@ return function(T, Loader)
 			T.expect(Layout.inside(MAMIE.desk, BUS.x, BUS.z + BUS.radius + Balance.stroke.offset - 1))
 		end)
 
-		T.it("de la page, le silo ne cache ni le bus, ni le panier, et tient sur la rive", function()
-			local silo, hoop = Layout.SILO, Layout.SCENERY[Layout.SCENERY_INDEX.hoop]
-			for _, eye in { { x = 0, z = 70.5 }, { x = 0, z = 24.5 }, { x = -40, z = 24.5 }, { x = 40, z = 24.5 } } do
-				local left, right = span(eye, silo, silo.width * 0.42)
-				local busLeft = span(eye, BUS, 12.5)
-				local _, hoopRight = span(eye, hoop, 10)
-				T.expect(right < busLeft + 1, `de {eye.x}, {eye.z} : silo jusqu'à {right}, bus dès {busLeft}`)
-				T.expect(left > hoopRight - 1, `de {eye.x}, {eye.z} : silo dès {left}, panier jusqu'à {hoopRight}`)
+		T.it("le silo tient sur les planches, à l'écart du bus et de la page du quai", function()
+			local silo = Layout.SILO
+			local half = silo.width * 0.42
+			local reach = half * math.sin(math.rad(silo.turn)) + 5.5
+			T.expect(silo.z - reach > Layout.QUAY.north and silo.z + reach < Layout.QUAY.south, "sur les planches")
+			T.expect(silo.x - half > Layout.QUAY.minX, `{silo.x - half}`)
+			T.expect(math.sqrt((silo.x - BUS.x) ^ 2 + (silo.z - BUS.z) ^ 2) > half + BUS.radius, "à côté du bus")
+			for _, field in Fields.LIST do
+				T.expect(Fields.distance(field, silo.x, silo.z) > half, field.id)
 			end
-			local back = silo.z - silo.width * 0.42 * math.sin(math.rad(silo.turn)) - 5.5
-			T.expect(back > Layout.RIVER.z + Layout.RIVER.halfWidth, `{back}`)
 		end)
 	end)
 end

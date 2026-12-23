@@ -24,7 +24,7 @@ local BOTTOM, TOP = 712, 64
 -- Du quai, le volant doit tenir sous les jauges ; de la page, les cases doivent dépasser le mur. Une taille fixe qui fait les deux serait de
 -- 20 studs de large : illisible de loin. Elle rapetisse donc à mesure qu'on approche, moins vite que la distance ne diminue : à l'écran,
 -- elle ne fait jamais que grandir. `scale` et `y` (pied du dessin) aux deux bouts, et `z` du joueur où ils sont atteints
-local QUAY = { scale = 0.55, y = 0.9, z = Layout.RIVER.z + Layout.RIVER.halfWidth }
+local QUAY = { scale = 0.58, y = 0.7, z = Layout.RIVER.z + Layout.RIVER.halfWidth }
 local PAGE = { scale = 1, y = Layout.SLUICE.y - 1.2, z = 6 }
 -- La caméra suit le joueur à cette distance, au sol
 local BEHIND = 24.5

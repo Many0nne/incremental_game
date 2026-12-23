@@ -59,12 +59,12 @@ local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
 local WaitingView = require(script:WaitForChild("WaitingView"))
 local WallView = require(script:WaitForChild("WallView"))
+local ZoneView = require(script:WaitForChild("ZoneView"))
 
 local player = Players.LocalPlayer
 local tierOf = Upgrades.reader(player)
 local WHITE = Color3.new(1, 1, 1)
 local WARNING = Color3.fromRGB(255, 120, 90)
-local VAT_TOP = Vector3.new(Layout.VAT.x, 8.2, Layout.VAT.z)
 -- Temps qu'un dessin fini passe debout avant d'éclater, et altitude où flottent la boombox et la bombe
 local STAND_SECONDS, SKY = 0.95, 17
 -- Le « x2 » reste en grand le temps de l'apprendre : le joueur moyen en voit une trentaine en cinq minutes
@@ -125,6 +125,12 @@ local function rootPosition(): Vector3?
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	return root and root.Position
+end
+
+-- Cette méthode permet de situer le haut de la cuve du joueur, dans son atelier.
+local function vatTop(): Vector3
+	local shop = Layout.workshop(player:GetAttribute("Workshop"))
+	return Vector3.new(shop.x, 8.2, shop.door)
 end
 
 -- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate.
@@ -465,7 +471,7 @@ local HANDLERS = {
 		if event.vat == "bus" then
 			BusView.burp()
 		else
-			Effects.burst(VAT_TOP, { ModelKit.GOLD, WHITE }, 18, 7)
+			Effects.burst(vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
 		end
 		TroopView.cheer(player.UserId, 1)
 	end,
@@ -520,7 +526,7 @@ local function pourDrops(root: BasePart, vat: string)
 		return
 	end
 	nextPourDrop = os.clock() + 0.06
-	local top = if vat == "bus" then BusView.top() else VAT_TOP
+	local top = if vat == "bus" then BusView.top() else vatTop()
 	Effects.drop(GearView.potTop(player), function()
 		return top
 	end, ModelKit.PAINTS[math.random(1, 3)], 0.5, 5, 0.8)
@@ -559,7 +565,8 @@ local function describe(root: BasePart?)
 	local kind, item = Upgrades.cheapest(tierOf)
 	local ink, pages = player:GetAttribute("Ink") or 0, player:GetAttribute("PagesTurned") or 0
 	local quest = acceptedQuest()
-	local vatIn = Layout.vatAt(x, z, SceneryView.level("bus") >= 1)
+	local workshop = player:GetAttribute("Workshop")
+	local vatIn = Layout.vatAt(x, z, SceneryView.level("bus") >= 1, workshop)
 	local hasBrush = BrushTool.isHeld(player.Character)
 	local crew = nil
 	if quest and quest.crew then
@@ -579,7 +586,7 @@ local function describe(root: BasePart?)
 		lesson = player:GetAttribute("Lesson") or "",
 		questReady = player:GetAttribute("QuestReady") == true,
 		nearAsker = quest ~= nil and Cast.isNear(),
-		wantsBridge = quest ~= nil and quest.goal.scenery == "bridge",
+		wantsBridge = false,
 		onPage = isOnPage,
 		ink = ink,
 		capacity = player:GetAttribute("Capacity") or 1,
@@ -589,7 +596,8 @@ local function describe(root: BasePart?)
 		nextKind = kind,
 		nextName = item and item.name,
 		nextPrice = item and item.price,
-		inWorkshop = Layout.inside(Layout.WORKSHOP, x, z),
+		-- Le carnet sert encore aux deux : l'équipe se change chez soi, les cases s'achètent au kiosque (le serveur juge)
+		inWorkshop = Layout.atHome(x, z, workshop) or Layout.shopAt(x, z) == "kiosk",
 		inPour = vatIn ~= nil,
 		vatIn = vatIn,
 		pops = progress.pops,
@@ -599,7 +607,7 @@ local function describe(root: BasePart?)
 		big = DrawingView.bigName(),
 		bigless = DrawingView.here.field.big == nil,
 		turning = os.clock() < turningUntil and DrawingView.here.field.id == turningField,
-		bridgeReady = SceneryView.isReady("bridge", pages),
+		bridgeReady = false,
 		-- La quête 5 rendue, il sait s'y prendre
 		gumIgnored = GumView.isIgnored() and select(2, Story.progress("pigeon", questId())) ~= "head",
 	}
@@ -706,6 +714,7 @@ Cast.start(function(npc: string)
 	end
 end)
 WallView.start()
+ZoneView.start()
 -- En parallèle : la page n'attend ni l'atelier, ni les images
 task.spawn(ShopView.start, NotebookView.open)
 task.spawn(function()
@@ -735,15 +744,14 @@ task.spawn(function()
 	player:GetAttributeChangedSignal("Posters"):Connect(WallView.refresh)
 end)
 
--- Le pont colorié ouvre l'autre rive : la couleur gagne le quai
-SceneryView.onFinish = function(id: string, silent: boolean)
-	if id == "bridge" then
-		QuayView.color(silent)
-	elseif id == "bus" then
+SceneryView.onFinish = function(id: string)
+	if id == "bus" then
 		BusView.open()
 	end
 end
 local sceneryKnown = false
+-- Les quais sont-ils en couleur ; nil tant que la sauvegarde n'est pas là
+local isQuayColored: boolean? = nil
 Remotes.Drawings.OnClientEvent:Connect(function(list, id)
 	DrawingView.apply(list, id, rootPosition())
 end)
@@ -840,8 +848,14 @@ RunService.RenderStepped:Connect(function(dt)
 	WallView.step(dt)
 	SketCorner.step(dt)
 	SiloView.step(dt, sprayFrom, actMamie)
-	if sceneryKnown and read("PagesTurned") then
-		PigeonCorner.set(state.bridgeReady, SceneryView.level("bridge") >= 1)
+	if read("Zones") then
+		local isOpen = ZoneView.open().docks == true
+		PigeonCorner.set(isOpen)
+		-- Les quais ouverts prennent leur couleur : d'un coup s'ils l'étaient déjà au chargement, sinon une vague venue du pont
+		if isOpen and isQuayColored ~= true then
+			QuayView.color(isQuayColored == nil)
+		end
+		isQuayColored = isOpen
 	end
 	PigeonCorner.step(dt)
 	PigeonHead.step(dt)

@@ -11,6 +11,7 @@ local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
@@ -24,6 +25,7 @@ local Scenery = require(Server:WaitForChild("Scenery"))
 local Stride = require(Server:WaitForChild("Stride"))
 local Troop = require(Server:WaitForChild("Troop"))
 local Wallet = require(Server:WaitForChild("Wallet"))
+local Workshops = require(Server:WaitForChild("Workshops"))
 
 local Sim = {}
 Sim.__index = Sim
@@ -37,7 +39,29 @@ local OPENING_ROUNDS = 8
 
 -- Cette méthode permet de démarrer une partie vide lorsque le serveur se lance ; `fields` remplace les pages du jeu dans les tests.
 function Sim.new(random: () -> number, fields: { Fields.Field }?)
-	return setmetatable({ now = 0, random = random, players = {}, events = {}, fields = fields or Fields.LIST }, Sim)
+	if fields then
+		Layout.setSheets(fields :: any)
+	end
+	return setmetatable({
+		now = 0,
+		random = random,
+		players = {},
+		events = {},
+		fields = fields or Fields.LIST,
+		-- Qui occupe quel atelier (Workshops)
+		workshops = Workshops.new(),
+	}, Sim)
+end
+
+-- Cette méthode permet de donner son atelier à un joueur dès qu'il se connecte, avant même sa sauvegarde : c'est là qu'il apparaît.
+-- Renvoie son numéro ; 0 : la place commune.
+function Sim:claim(id: number): number
+	return Workshops.claim(self.workshops, id)
+end
+
+-- Cette méthode permet de rendre l'atelier d'un joueur qui s'en va, même en plein chargement.
+function Sim:release(id: number)
+	Workshops.release(self.workshops, id)
 end
 
 -- Cette méthode permet de noter un événement à transmettre aux clients lorsqu'il se passe quelque chose de visible ; la
@@ -61,10 +85,19 @@ end
 -- Cette méthode permet d'accueillir un joueur avec son premier gribouillis lorsqu'il rejoint le serveur.
 function Sim:addPlayer(id: number)
 	local home = Page.new(self.random, self.fields[1])
+	local workshop = self:claim(id)
+	local shop = Layout.workshop(workshop)
 	local player = {
 		id = id,
-		x = Layout.SPAWN.x,
-		z = Layout.SPAWN.z,
+		x = shop.x,
+		z = shop.spawn,
+		-- Hauteur de ses pieds, relevée par le serveur ; nil : ceux d'un joueur posé au sol (les tests)
+		y = nil,
+		-- Numéro de son atelier (Layout.WORKSHOPS), 0 : la place commune
+		workshop = workshop,
+		-- Zones ouvertes, pour toujours (Zones), et gribouillis différents trouvés
+		zones = Zones.new(),
+		found = 0,
 		wallet = Wallet.new(),
 		collection = Collection.new(),
 		-- Ses pages, par `id` de Fields, créées à la première visite ; `page` : celle où il est, ou la dernière quittée, seule à vivre ;
@@ -85,8 +118,8 @@ function Sim:addPlayer(id: number)
 		-- page, `step` : aides déjà données
 		welcome = { since = nil, step = 0 },
 		-- Position au pas précédent, et fin du dernier saut de rampe
-		lastX = Layout.SPAWN.x,
-		lastZ = Layout.SPAWN.z,
+		lastX = shop.x,
+		lastZ = shop.spawn,
 		boostUntil = 0,
 		boostSpeed = 0,
 		scribbles = {},
@@ -141,7 +174,7 @@ function Sim:arrive(id: number)
 	local player = self.players[id]
 	if player and player.welcome and not player.welcome.since then
 		player.welcome.since = self.now
-		player.home:layout(self.now, player.x, player.z, true)
+		player.home:layout(self.now, player.x, player.z, Layout.welcomeAt(player.workshop))
 	end
 end
 
@@ -198,7 +231,9 @@ end
 -- Cette méthode permet de changer la page courante lorsque le joueur entre sur une autre : celle qu'il quitte se fige avec ses coups
 -- et ses pluies, la troupe lâche ses dessins et le suit.
 function Sim:stepField(player)
-	local field = Fields.current(self.fields, player.page.field, player.x, player.z)
+	local field = Fields.current(self.fields, player.page.field, player.x, player.z, Sim.feet(player), function(one)
+		return one.zone == nil or player.zones[one.zone] == true
+	end)
 	if field == player.page.field then
 		return
 	end
@@ -244,9 +279,24 @@ function Sim:driftPages(player)
 	end
 end
 
--- Cette méthode permet d'oublier un joueur, ses pages et sa troupe lorsqu'il quitte le serveur.
+-- Cette méthode permet d'oublier un joueur, ses pages et sa troupe lorsqu'il quitte le serveur ; son atelier se libère.
 function Sim:removePlayer(id: number)
 	self.players[id] = nil
+	self:release(id)
+end
+
+-- Cette méthode permet de connaître la hauteur des pieds d'un joueur : la vraie, sinon celle du sol sous lui.
+function Sim.feet(player): number
+	return player.y or Layout.groundAt(player.x, player.z)
+end
+
+-- Cette méthode permet d'ouvrir les zones que la collection d'un joueur mérite : la vitre de leur porte tombe, pour toujours. Événement
+-- "zone" : `id`, et `need`, le chiffre de sa porte.
+function Sim:stepZones(player)
+	player.found = Collection.found(player.collection)
+	for _, zone in Zones.open(player.zones, player.found) do
+		self:emit({ type = "zone", playerId = player.id, id = zone.id, need = zone.need })
+	end
 end
 
 -- Cette méthode permet de mettre la troupe à jour lorsqu'une case, l'équipe ou les étoiles changent : ceux qui restent
@@ -460,7 +510,7 @@ function Sim:strokeScenery(player, tipX: number, tipZ: number)
 	if not index then
 		return
 	end
-	local result = Scenery.paint(player.scenery, index, player.wallet, player.pagesTurned)
+	local result = Scenery.paint(player.scenery, index, player.wallet)
 	if result ~= "done" then
 		self:emit({ type = "scenery", playerId = player.id, index = index, result = result })
 	end
@@ -488,36 +538,46 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	if self.now < player.nextStrokeAt - Balance.stroke.earlyTolerance then
 		return false
 	end
+	-- Ni depuis une zone fermée, ni par-dessus sa vitre
+	if not Zones.allows(player.zones, player.x, player.z) or not Zones.allows(player.zones, x, z) then
+		return false
+	end
 	player.nextStrokeAt = math.max(self.now, player.nextStrokeAt) + Upgrades.strokeInterval(player.wallet.BrushNotch)
 	player.lastStrokeAt = self.now
 	player.stats.startedAt = player.stats.startedAt or self.now
 
 	dirX, dirZ = dirX / length, dirZ / length
 	local tier = player.wallet.BrushTier
-	local targets = Brush.targets(player.page, tier, x, z, dirX, dirZ)
+	-- Au pied d'une page perchée, son bord est à portée de pinceau, mais pas à portée de bras
+	local isInReach = Fields.isInReach(player.page.field, Sim.feet(player))
+	local targets = if isInReach then Brush.targets(player.page, tier, x, z, dirX, dirZ) else {}
 	for _, index in targets do
 		self:paint(player, index, Balance.brushes[tier].work, "brush")
 	end
-	if #targets == 0 then
-		self:strokeScenery(player, Brush.tip(x, z, dirX, dirZ))
+	local tipX, tipZ = Brush.tip(x, z, dirX, dirZ)
+	if #targets == 0 and Zones.allows(player.zones, tipX, tipZ) then
+		self:strokeScenery(player, tipX, tipZ)
 	end
 	return true
 end
 
--- Cette méthode permet de retrouver un joueur lorsqu'il demande quelque chose à l'atelier ; sinon nil et la raison.
-function Sim:atWorkshop(id: number): (any, string?)
+-- Cette méthode permet de retrouver un joueur lorsqu'il achète dans une boutique (Layout.SHOPS) ; sinon nil et la raison : "far", ou
+-- "closed" si sa zone n'est pas ouverte.
+function Sim:atShop(id: number, shop: string?): (any, string?)
 	local player = self.players[id]
-	if not player then
+	if not player or not shop then
 		return nil, "unknown"
-	elseif not Layout.inside(Layout.WORKSHOP, player.x, player.z) then
+	elseif Layout.shopAt(player.x, player.z) ~= shop then
 		return nil, "far"
+	elseif not Zones.allows(player.zones, player.x, player.z) then
+		return nil, "closed"
 	end
 	return player, nil
 end
 
--- Cette méthode permet d'acheter le palier suivant lorsque le joueur valide un présentoir de l'atelier.
+-- Cette méthode permet d'acheter le palier suivant d'une famille, dans la boutique qui la vend.
 function Sim:buy(id: number, kind: string): (boolean, string?)
-	local player, problem = self:atWorkshop(id)
+	local player, problem = self:atShop(id, if type(kind) == "string" then Upgrades.SHOPS[kind] else nil)
 	if not player then
 		return false, problem
 	end
@@ -533,7 +593,7 @@ end
 -- Cette méthode permet d'acheter la case suivante, quel que soit son rang ; au-delà de la 4e, elle est vide.
 -- Événement "slot" : `slot`, et `id` de qui l'occupe ("" : personne).
 function Sim:buySlot(id: number): (boolean, string?)
-	local player, problem = self:atWorkshop(id)
+	local player, problem = self:atShop(id, Upgrades.SHOPS.scribble)
 	if not player then
 		return false, problem
 	end
@@ -566,7 +626,7 @@ end
 
 -- Cette méthode permet d'acheter une boulette, ouverte aussitôt. Événement "boulette" : voir Collection.open.
 function Sim:buyBoulette(id: number): (boolean, string?)
-	local player, problem = self:atWorkshop(id)
+	local player, problem = self:atShop(id, Upgrades.SHOPS.boulette)
 	if not player then
 		return false, problem
 	end
@@ -595,12 +655,14 @@ function Sim:openGift(id: number): (boolean, string?)
 	return true, nil
 end
 
--- Cette méthode permet de mettre un gribouillis possédé dans une case, à l'atelier et sans rien payer ; celui qui l'occupait
--- retourne au carnet. Événement "equip" ; raisons d'un refus : voir Collection.equip.
+-- Cette méthode permet de mettre un gribouillis possédé dans une case, chez soi et sans rien payer ; celui qui l'occupait
+-- retourne au carnet. Événement "equip" ; raisons d'un refus : "far", ou voir Collection.equip.
 function Sim:equip(id: number, slot: any, scribbleId: any): (boolean, string?)
-	local player, problem = self:atWorkshop(id)
+	local player = self.players[id]
 	if not player then
-		return false, problem
+		return false, "unknown"
+	elseif not Layout.atHome(player.x, player.z, player.workshop) then
+		return false, "far"
 	end
 	local ok, reason = Collection.equip(player.collection, slot, scribbleId)
 	if ok then
@@ -622,7 +684,7 @@ local REQUESTS = {
 }
 
 -- Cette méthode permet de traiter une demande d'un client (`action` de REQUESTS) au rythme où un joueur peut cliquer ; rien de
--- ce qu'il envoie n'est cru. Raisons propres à cette porte : "unknown", "fast". Un refus "far" ou "fast" répond par le même
+-- ce qu'il envoie n'est cru. Raisons propres à cette porte : "unknown", "fast". Un refus "far", "closed" ou "fast" répond par le même
 -- événement qu'une réussite : l'écran qui attend n'est jamais laissé sans nouvelles.
 function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?)
 	local player = self.players[id]
@@ -644,8 +706,8 @@ function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?
 	end
 	player.nextAskAt = self.now + ASK_SECONDS
 	local ok, reason = handler(self, id, a, b)
-	if reason == "far" then
-		answer.reason = "far"
+	if reason == "far" or reason == "closed" then
+		answer.reason = reason
 		self:emit(answer)
 	end
 	return ok, reason
@@ -677,10 +739,10 @@ function Sim:stepRains(player)
 	end
 end
 
--- Cette méthode permet de verser l'encre lorsque le joueur se tient devant une cuve : celle de l'atelier, ou son bus colorié.
+-- Cette méthode permet de verser l'encre lorsque le joueur se tient devant une cuve : celle de son atelier, ou son bus colorié.
 function Sim:stepPour(player, dt: number)
-	local vat = Layout.vatAt(player.x, player.z, Perks.has(player, "bus"))
-	if not vat then
+	local vat = Layout.vatAt(player.x, player.z, Perks.has(player, "bus"), player.workshop)
+	if not vat or not Zones.allows(player.zones, player.x, player.z) then
 		Wallet.stopPour(player.wallet)
 		return
 	end
@@ -711,13 +773,12 @@ function Sim:stepBoost(player)
 	if self.now < player.boostUntil then
 		return
 	end
-	local hasBridge = Perks.has(player, "bridge")
 	for index, spot in Layout.SCENERY do
 		local side = if player.scenery[index].fill >= 1
 			then Boost.enters(spot, fromX, fromZ, player.x, player.z)
 			else nil
 		if side then
-			local launch = Boost.launch(spot, side, hasBridge, player.x, player.z)
+			local launch = Boost.launch(spot, side, player.zones, player.x, player.z)
 			player.boostUntil = self.now + launch.seconds + Balance.boost.graceSeconds
 			player.boostSpeed = launch.speed
 			self:emit({ type = "boost", playerId = player.id, index = index, side = side, seconds = launch.seconds })
@@ -739,6 +800,8 @@ function Sim:talk(id: number, action: any, questId: any): boolean
 	if not current or current.id ~= questId then
 		return false
 	elseif not Story.canTalk(current.npc, current.id, player.x, player.z, Story.LAG) then
+		return false
+	elseif not Zones.allows(player.zones, player.x, player.z) then
 		return false
 	elseif action == "accept" then
 		return Quests.accept(player.quests, player)
@@ -785,6 +848,7 @@ function Sim:step(dt: number)
 	self.now += dt
 	self:stepOpening()
 	for _, player in self.players do
+		self:stepZones(player)
 		self:stepField(player)
 		self:driftPages(player)
 		local kinds, count = Quests.wanted(player.quests)

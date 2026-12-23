@@ -32,4 +32,18 @@ return table.freeze({
 			"You paint all right. For a baby.",
 		},
 	},
+	zaza = {
+		start = {
+			"I see your future! You will meet a ghost. Oh. That's me.",
+			"Tomorrow, it will rain soup. Bring a spoon.",
+			"I knew you would come! No, wait. I was expecting a horse.",
+		},
+	},
+	rocky = {
+		start = {
+			"65 million years ago, THIS was a nice neighborhood.",
+			"In my day, we painted with mud. And we liked it!",
+			"I'm not small. Everything else got big.",
+		},
+	},
 })

@@ -7,7 +7,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
-local Layout = require(Shared:WaitForChild("Layout"))
 local Doodles = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Doodles"))
 
 local settings = Balance.page
@@ -38,9 +37,9 @@ Page.FIRST_DOODLE = Page.SLOTS + Drawings.BIG_ZONES + 1
 Page.GUM = GUM
 
 -- Cette méthode permet de jeter au hasard les emplacements d'une page qui commence ; `settle` les écarte ensuite.
--- `isWelcome` : première page d'un nouveau joueur, un petit dessin est cloué devant lui et rien d'autre à portée de pinceau.
+-- `welcome` : première page d'un nouveau joueur, un petit dessin est cloué en ce point, au bord, devant son atelier.
 -- Tout se calcule depuis le centre de la page (`field`).
-local function scatter(field: Fields.Field, random: () -> number, isWelcome: boolean?)
+local function scatter(field: Fields.Field, random: () -> number, welcome: { x: number, z: number }?)
 	local halfX, halfZ = field.halfX, field.halfZ
 	local spots = {}
 	for index = 1, field.small + field.medium do
@@ -53,19 +52,12 @@ local function scatter(field: Fields.Field, random: () -> number, isWelcome: boo
 			z = (random() * 2 - 1) * (halfZ - radius),
 		})
 	end
-	if isWelcome then
+	if welcome then
 		local first = spots[WELCOME_SLOT]
-		first.x, first.z, first.isPinned = Layout.WELCOME.x - field.x, Layout.WELCOME.z - field.z, true
-		-- La pointe du pinceau d'un joueur qui n'a pas bougé : une place vide, retirée à la fin
-		table.insert(spots, {
-			radius = 3,
-			x = Layout.SPAWN.x - field.x,
-			z = Layout.SPAWN.z - field.z - Balance.stroke.offset,
-			isPinned = true,
-		})
+		first.x, first.z, first.isPinned = welcome.x - field.x, welcome.z - field.z, true
 	end
 	local rounds = math.floor(ROUNDS * math.min(Page.SLOTS / (field.small + field.medium), 1))
-	return { field = field, spots = spots, round = 0, rounds = rounds, isWelcome = isWelcome }
+	return { field = field, spots = spots, round = 0, rounds = rounds }
 end
 
 -- Cette méthode permet d'écarter des emplacements jetés en vrac, pendant `most` tours au plus : ils se repoussent jusqu'à laisser la place à
@@ -125,14 +117,7 @@ local function settle(cast, most: number): boolean
 		end
 	end
 	cast.round = last
-	if last < rounds then
-		return false
-	end
-	if cast.isWelcome then
-		table.remove(spots)
-		cast.isWelcome = nil
-	end
-	return true
+	return last >= rounds
 end
 
 -- Cette méthode permet de lister les genres qu'une page accepte dans une taille.
@@ -162,8 +147,10 @@ function Page.open(random: () -> number, field: Fields.Field)
 		inkPerWork = settings.inkPerWork * field.gain,
 		-- Moins de dessins que sur la première : le crayon s'y presse, sinon ils sont tous finis avant qu'il en ait retracé un
 		tempo = math.max(math.sqrt(Page.SLOTS / slots), 1),
-		-- Part d'une pluie qui tombe sur la feuille : une bombe viderait à elle seule une page plus petite que son averse
-		rainShare = math.min(4 * field.halfX * field.halfZ / (math.pi * Balance.rain.radius ^ 2), 1),
+		-- Part d'une pluie qui tombe sur la feuille : une bombe viderait à elle seule une page plus petite que son averse. Et sans grand dessin,
+		-- dont les zones boivent la moitié des gouttes, chaque bombe en finirait une autre, sans fin
+		rainShare = math.min(4 * field.halfX * field.halfZ / (math.pi * Balance.rain.radius ^ 2), 1)
+			* (if field.big then 1 else Balance.rain.bigless),
 		-- Coups partis et pluies en cours (voir Moves, Sim:addRain) : ils restent sur cette page si le joueur la quitte
 		strikes = {},
 		rains = {},
@@ -187,8 +174,10 @@ end
 
 -- Cette méthode permet de créer la page d'un joueur qui arrive, dessins posés.
 function Page.new(random: () -> number, field: Fields.Field?)
-	local self = Page.open(random, field or FIRST)
-	self:layout(0, Layout.SPAWN.x, Layout.SPAWN.z)
+	local own = field or FIRST
+	local self = Page.open(random, own)
+	-- Tracée depuis son bord sud, d'où l'on arrive
+	self:layout(0, own.x, own.z + own.halfZ)
 	return self
 end
 
@@ -341,8 +330,8 @@ function Page:workOf(class: string): number
 end
 
 -- Cette méthode permet de poser une nouvelle page de dessins : les petits se tracent en cascade en partant du joueur, en
--- (`x`, `z`) ; le grand est déjà là. `isWelcome` : pour un nouveau joueur, le crayon trace d'abord un crâne juste devant lui.
-function Page:layout(now: number, x: number, z: number, isWelcome: boolean?)
+-- (`x`, `z`) ; le grand est déjà là. `welcome` : pour un nouveau joueur, le crayon trace d'abord un crâne en ce point, devant lui.
+function Page:layout(now: number, x: number, z: number, welcome: { x: number, z: number }?)
 	self.items = {}
 	table.clear(self.changed)
 	self.zonesDone = 0
@@ -350,8 +339,8 @@ function Page:layout(now: number, x: number, z: number, isWelcome: boolean?)
 	self.turnAt = nil
 	self.doodleAt = 0
 	local field = self.field
-	local cast = if isWelcome then nil else self.cast
-	cast = cast or scatter(field, self.random, isWelcome)
+	local cast = if welcome then nil else self.cast
+	cast = cast or scatter(field, self.random, welcome)
 	settle(cast, math.huge)
 	self.cast = nil
 	for index, spot in cast.spots do
@@ -371,13 +360,13 @@ function Page:layout(now: number, x: number, z: number, isWelcome: boolean?)
 		local distance = math.sqrt((item.x - x) ^ 2 + (item.z - z) ^ 2)
 		item.seconds = 0.2 + math.min(distance / field.halfX, 1) * settings.introSeconds
 		item.readyAt = now + item.seconds
-		if isWelcome and index == WELCOME_SLOT then
+		if welcome and index == WELCOME_SLOT then
 			item.kind = "skull"
 			item.angle = 0
 			item.seconds = Balance.welcome.drawSeconds
 			item.readyAt = now + item.seconds
 			self.pencil = index
-		elseif isWelcome then
+		elseif welcome then
 			item.state = "wait"
 			item.drawAt = now + Balance.welcome.drawSeconds
 			item.readyAt = item.drawAt + item.seconds

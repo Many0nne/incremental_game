@@ -67,7 +67,7 @@ return function(T, Loader)
 
 		T.it("les nombres viennent de Balance", function()
 			T.expectEqual(Dialogue.fill(Story.find("sketRamp"), "{ink} {coins}"), "50 100")
-			T.expectEqual(Dialogue.fill(Story.find("pigeonBridge"), "{pages}"), "4")
+			T.expectEqual(Dialogue.fill(Story.find("pigeonThree"), "{count} {coins}"), "3 500")
 			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{left}, {count}", 5), "2 more giant drawings, 3")
 			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{left}", 6), "1 more giant drawing")
 			-- La page se tourne : sa quête va s'ouvrir, on ne dit jamais « 0 »

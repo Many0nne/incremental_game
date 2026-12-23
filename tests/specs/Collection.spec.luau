@@ -29,12 +29,13 @@ return function(T, Loader)
 		return collection
 	end
 
-	-- Cette méthode permet de préparer un joueur riche, debout à l'atelier.
-	local function atWorkshop(coins: number)
+	-- Cette méthode permet de préparer un joueur riche, debout au kiosque, ou devant son atelier (`isHome`).
+	local function atPlace(coins: number, isHome: boolean?)
 		local sim = Sim.new(dice(5))
 		local player = sim:addPlayer(1)
 		player.welcome = nil
-		player.x, player.z = Layout.WORKSHOP.x, Layout.WORKSHOP.z
+		local spot = if isHome then Layout.workshop(player.workshop) else Layout.SHOPS.kiosk.counter
+		player.x, player.z = spot.x, spot.z
 		player.wallet.Coins = coins
 		sim:step(1 / 30)
 		sim:drainEvents()
@@ -265,7 +266,7 @@ return function(T, Loader)
 
 	T.describe("Cases et équipe", function()
 		T.it("les cases 2 à 4 amènent Zippy, Grumpf puis Plume ; la 5e est vide", function()
-			local sim, player = atWorkshop(1e9)
+			local sim, player = atPlace(1e9)
 			for slot = 2, 4 do
 				local expected = ({ "blot", "zippy", "grumpf", "plume" })[slot]
 				local coins = player.wallet.Coins
@@ -315,7 +316,7 @@ return function(T, Loader)
 		end)
 
 		T.it("échange : l'ancien lâche son dessin, le nouveau entre dans la troupe, à sa place", function()
-			local sim, player = atWorkshop(0)
+			local sim, player = atPlace(0, true)
 			player.wallet.Slots = 4
 			sim:syncTroop(player)
 			player.collection.copies.volt = 2
@@ -345,7 +346,7 @@ return function(T, Loader)
 
 	T.describe("Demandes refusées", function()
 		T.it("sans pièces : ni case, ni boulette, ni palier", function()
-			local sim, player = atWorkshop(399)
+			local sim, player = atPlace(399)
 			expectRefused(player, "poor", function()
 				return sim:buySlot(1)
 			end)
@@ -365,7 +366,7 @@ return function(T, Loader)
 		end)
 
 		T.it("gribouillis non possédé, inconnu ou d'un autre type", function()
-			local sim, player = atWorkshop(0)
+			local sim, player = atPlace(0, true)
 			for _, id in { "volt", "", "nobody", 3, true, {}, 0 / 0 } :: { any } do
 				expectRefused(player, "locked", function()
 					return sim:equip(1, 1, id)
@@ -377,7 +378,7 @@ return function(T, Loader)
 		end)
 
 		T.it("deux fois le même dans l'équipe", function()
-			local sim, player = atWorkshop(0)
+			local sim, player = atPlace(0, true)
 			player.wallet.Slots = 2
 			sim:syncTroop(player)
 			expectRefused(player, "twice", function()
@@ -389,7 +390,7 @@ return function(T, Loader)
 		end)
 
 		T.it("case inexistante, pas encore achetée ou absurde", function()
-			local sim, player = atWorkshop(0)
+			local sim, player = atPlace(0, true)
 			player.collection.copies.volt = 1
 			for _, slot in { 2, 0, -1, 1.5, 99, math.huge, 0 / 0, "1", {}, true } :: { any } do
 				expectRefused(player, "slot", function()
@@ -402,7 +403,7 @@ return function(T, Loader)
 		end)
 
 		T.it("plus de cases à vendre : au présentoir après la 4e, partout après la dernière", function()
-			local sim, player = atWorkshop(1e12)
+			local sim, player = atPlace(1e12)
 			player.wallet.Slots = 4
 			sim:syncTroop(player)
 			expectRefused(player, "max", function()
@@ -415,8 +416,30 @@ return function(T, Loader)
 			end)
 		end)
 
-		T.it("loin de l'atelier ; une boulette offerte, elle, s'ouvre partout, si on en a une", function()
-			local sim, player = atWorkshop(1e6)
+		T.it("chaque chose à sa place : au kiosque les cases et les boulettes, chez soi l'équipe", function()
+			local sim, player = atPlace(1e6)
+			expectRefused(player, "far", function()
+				return sim:equip(1, 1, "blot")
+			end)
+			expectRefused(player, "far", function()
+				return sim:buy(1, "pot")
+			end)
+			sim, player = atPlace(1e6, true)
+			for _, ask in { sim.buySlot, sim.buyBoulette } do
+				expectRefused(player, "far", function()
+					return ask(sim, 1)
+				end)
+			end
+			-- Chez un autre, ce n'est pas chez soi
+			player.collection.copies.volt = 1
+			player.x = Layout.WORKSHOPS[player.workshop % #Layout.WORKSHOPS + 1].x
+			expectRefused(player, "far", function()
+				return sim:equip(1, 1, "volt")
+			end)
+		end)
+
+		T.it("loin de tout ; une boulette offerte, elle, s'ouvre partout, si on en a une", function()
+			local sim, player = atPlace(1e6)
 			player.x, player.z = 0, 0
 			for _, ask in
 				{
@@ -445,7 +468,7 @@ return function(T, Loader)
 		end)
 
 		T.it("trop vite, action inconnue ou joueur absent", function()
-			local sim, player = atWorkshop(1e6)
+			local sim, player = atPlace(1e6)
 			T.expect(sim:request(1, "boulette"))
 			expectRefused(player, "fast", function()
 				return sim:request(1, "boulette")
@@ -466,7 +489,7 @@ return function(T, Loader)
 		end)
 
 		T.it("en rafale pendant 10 s : pas plus d'une demande toutes les 0,15 s", function()
-			local sim = atWorkshop(1e15)
+			local sim = atPlace(1e15)
 			local accepted = 0
 			for _ = 1, 600 do
 				sim:step(1 / 60)

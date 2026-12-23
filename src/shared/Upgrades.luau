@@ -10,6 +10,8 @@ local Upgrades = {
 	-- Attribut du joueur (et champ de son portefeuille) qui porte le palier de chaque famille d'achat
 	FIELDS = { pot = "PotTier", brush = "BrushTier", notch = "BrushNotch", scribble = "Slots" },
 	START = { pot = 1, brush = 1, notch = 0, scribble = 1 },
+	-- Boutique (Layout.SHOPS) où chaque famille se vend ; les boulettes, au kiosque
+	SHOPS = { pot = "art", brush = "art", notch = "art", scribble = "kiosk", boulette = "kiosk" },
 	-- `scribble` : les cases vendues au présentoir, chacune avec son gribouillis
 	LISTS = { pot = Balance.pots, brush = Balance.brushes, scribble = {} },
 	-- Un seul exemplaire de chacun dans la troupe : plus de cases que de gribouillis ne servirait à rien

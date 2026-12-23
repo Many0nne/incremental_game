@@ -9,6 +9,7 @@ local BrushTool = require(Shared:WaitForChild("BrushTool"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
 local BrushGiver = require(script:WaitForChild("BrushGiver"))
 local Collection = require(script:WaitForChild("Collection"))
@@ -18,11 +19,14 @@ local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
 local Wallet = require(script:WaitForChild("Wallet"))
+local Workshops = require(script:WaitForChild("Workshops"))
 local World = require(script:WaitForChild("World"))
 
 local STEP = 1 / 30
 -- L'encre de chaque gribouillis change à chaque dessin fini : le carnet se contente de la relire de temps en temps
 local EARNED_EVERY = 1
+-- Du milieu du corps aux pieds, en studs : la taille d'un avatar ordinaire
+local FEET = 3
 -- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
 local PUBLIC = { scribble = true, boost = true }
 
@@ -57,6 +61,11 @@ local function publish(player: Player, state)
 		BeatStacks = state.beatStacks,
 		BeatLeft = math.max(0, math.ceil(state.beatUntil - sim.now)),
 		PagesTurned = state.pagesTurned,
+		-- Son atelier (Layout.WORKSHOPS ; 0 : la place commune) : tous le lisent, avec son équipe (Team)
+		Workshop = state.workshop,
+		-- Gribouillis différents trouvés, et zones ouvertes (Zones.read)
+		Found = state.found,
+		Zones = Zones.describe(state.zones),
 		-- Parts de pizza au comptoir du camion
 		Slices = state.slices,
 		ZonesDone = state.page.zonesDone,
@@ -114,8 +123,21 @@ local function logPace(player: Player, state, label: string)
 	)
 end
 
+-- Cette méthode permet de faire apparaître un joueur devant son atelier, à son arrivée comme après une chute.
+local function settle(player: Player, index: number)
+	local spawn = workspace.World:FindFirstChild("Spawn" .. index) :: SpawnLocation
+	player.RespawnLocation = spawn
+	World.setOwner(index, player.DisplayName)
+	-- Déjà apparu ailleurs, avant que son atelier soit connu
+	local character = player.Character
+	if character then
+		character:PivotTo(spawn.CFrame + Vector3.new(0, FEET + 0.5, 0))
+	end
+end
+
 -- Cette méthode permet d'accueillir un joueur lorsqu'il se connecte : il ne joue qu'une fois sa sauvegarde chargée.
 local function onPlayerAdded(player: Player)
+	settle(player, sim:claim(player.UserId))
 	local state = saves:join(player)
 	if state then
 		if ready[player] then
@@ -129,7 +151,17 @@ BrushGiver.start()
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
 	ready[player] = nil
+	local index = Workshops.of(sim.workshops, player.UserId)
 	saves:leave(player)
+	-- Le même compte vient de se reconnecter : l'atelier reste le sien
+	for _, other in Players:GetPlayers() do
+		if other ~= player and other.UserId == player.UserId then
+			return
+		end
+	end
+	-- Parti avant la fin de son chargement, il n'est jamais entré dans la partie
+	sim:release(player.UserId)
+	World.setOwner(index, "")
 end)
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
@@ -190,6 +222,7 @@ local function readPositions()
 		local root = player.Character and player.Character.PrimaryPart
 		if state and root then
 			state.x, state.z = root.Position.X, root.Position.Z
+			state.y = root.Position.Y - FEET
 		end
 	end
 end

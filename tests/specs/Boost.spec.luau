@@ -80,15 +80,15 @@ return function(T, Loader)
 		end)
 
 		T.it("retombe toujours sur la carte, sur la même rive, et assez loin vers la page", function()
-			local edge, river = Layout.EDGE, Layout.RIVER
+			local land = Layout.ZONES.downtown
 			for _, spot in ramps() do
 				local best = 0
 				for _, side in { -1, 1 } do
 					local launch = Boost.launch(spot, side)
 					local name = `{spot.id}, sens {side}`
-					T.expect(launch.landX > edge.minX + 2 and launch.landX < edge.maxX - 2, name)
-					T.expect(launch.landZ > river.z + river.halfWidth + 2 and launch.landZ < edge.maxZ - 2, name)
-					T.expect(not Layout.inside(Layout.WORKSHOP, launch.landX, launch.landZ), name)
+					T.expect(launch.landX > land.minX + 2 and launch.landX < land.maxX - 2, name)
+					T.expect(launch.landZ > land.minZ + 2 and launch.landZ < land.maxZ - 2, name)
+					T.expect(launch.landZ < Layout.WORKSHOPS[1].spawn, name)
 					local gone = math.sqrt((launch.landX - spot.x) ^ 2 + (launch.landZ - spot.z) ^ 2)
 					T.expectNear(launch.speed * launch.seconds, gone, 0.01, name)
 					best = math.max(best, gone)

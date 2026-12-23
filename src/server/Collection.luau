@@ -63,6 +63,15 @@ function Collection.power(collection, id: string): number
 	return 1 + Balance.stars.gain * Upgrades.stars(collection.copies[id] or 1)
 end
 
+-- Cette méthode permet de compter les gribouillis différents trouvés : c'est ce que regardent les portes des zones (Zones).
+function Collection.found(collection): number
+	local count = 0
+	for _, character in Characters.LIST do
+		count += if collection.copies[character.id] then 1 else 0
+	end
+	return count
+end
+
 -- Cette méthode permet de trouver un gribouillis possédé qui n'a pas de case, dans l'ordre du catalogue ; nil s'il n'y en a pas.
 local function benched(collection): string?
 	for _, character in Characters.LIST do

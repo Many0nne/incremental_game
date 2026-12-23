@@ -155,9 +155,9 @@ return function(T, Loader)
 			before.pagesTurned, before.page.number = 6, 7
 			Collection.fill(before.collection, wallet.Slots)
 			before.page.items[1].painted = 5
-			local bus, bridge = find(before, "bus"), find(before, "bridge")
+			local bus, hoop = find(before, "bus"), find(before, "hoop")
 			bus.spent, bus.fill = 150, 150 / Balance.scenery.bus.ink
-			bridge.fill = 1
+			hoop.fill, hoop.spent = 1, Balance.scenery.hoop.ink
 
 			local progress, data, repairs = SaveFormat.read(SaveFormat.write({ scenery = {} }, before))
 			T.expectEqual(#repairs, 0)
@@ -171,7 +171,7 @@ return function(T, Loader)
 			T.expectEqual(#after.scribbles, 4, "la troupe est au complet")
 			T.expectEqual(find(after, "bus").spent, 150)
 			T.expectEqual(find(after, "bus").fill, bus.fill)
-			T.expectEqual(find(after, "bridge").fill, 1)
+			T.expectEqual(find(after, "hoop").fill, 1)
 			T.expectEqual(find(after, "ramp1").fill, 0)
 			T.expectEqual(after.page.number, 7, "ses dessins valent ceux de la page 7")
 			T.expectEqual(after.page.items[1].work, after.page:workOf(after.page.items[1].class))
@@ -333,7 +333,7 @@ return function(T, Loader)
 			T.expectEqual(progress.scenery.ramp2.fill, 1)
 			T.expectEqual(progress.scenery.ramp2.spent, Balance.scenery.ramp2.ink)
 			T.expectEqual(progress.scenery.bus.fill, 0)
-			T.expectEqual(progress.scenery.bridge.fill, 0.5)
+			T.expectEqual(progress.scenery.bridge, nil, "le pont ne se colorie plus")
 			for _, name in { "ink", "brushTier", "brushNotch", "scribbles", "pagesTurned", "scenery.ramp1" } do
 				T.expect(table.find(repairs, name), `{name} doit être signalé`)
 			end

@@ -142,7 +142,8 @@ end
 -- Ce que l'écran répond à un refus du serveur (raisons : Sim et Collection)
 local REFUSALS = {
 	poor = "Not enough coins",
-	far = "Only at the workshop!",
+	far = "Too far away!",
+	closed = "This place is still closed!",
 	fast = "Easy! Try again",
 	max = "No more slots for now",
 	none = "No paper ball left",

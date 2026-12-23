@@ -1,5 +1,6 @@
 -- Mesures d'un monde à plusieurs pages, sur le monde d'essai de tests/lib/TrialWorld : `lune run tools/fields.luau <mesure>`.
 --   blank [page]  temps sans rien à peindre à portée (Sim:measureBlank), 9 parties de 10 min, équipe de départ puis équipe forte
+--   game [page…]  la même chose sur les pages du jeu (shared/Fields), 5 parties de 6 min ; une ou deux pages par processus, en parallèle
 --   cost          durée d'un pas de simulation avec 6 joueurs : chacun sur sa première page, puis sur 6 pages différentes
 --   send          ouverture d'avance des pages (envoi, durée des pas), puis taille de l'envoi et durée du pas quand un joueur change de page
 local process = require("@lune/process")
@@ -15,17 +16,18 @@ local GEARS = {
 	{ name = "forte, 10e", gear = { pot = 5, brush = 2, notch = 2, page = 10, team = STRONG } },
 }
 
--- Cette méthode permet de mesurer les temps morts d'un joueur simulé qui ne quitte pas une page.
-local function blank(wanted: string?)
-	for at, field in TrialWorld.fields(Loader.new()) do
-		for _, player in if not wanted or wanted == field.id then GEARS else {} do
+-- Cette méthode permet de mesurer les temps morts d'un joueur simulé qui ne quitte pas une page ; `list` donne les pages d'un chargeur, `wanted`
+-- les noms de celles à mesurer (aucun : toutes).
+local function blank(list: (any) -> { any }, wanted: { string }, seeds: number, minutes: number)
+	for at, field in list(Loader.new()) do
+		for _, player in if #wanted == 0 or table.find(wanted, field.id) then GEARS else {} do
 			local onPage, empty, turning, longest, pops, income = 0, 0, 0, 0, 0, 0
-			for seed = 1, 9 do
+			for seed = 1, seeds do
 				local loader = Loader.new()
-				local own = TrialWorld.fields(loader)[at]
+				local own = list(loader)[at]
 				local options =
 					{ seed = seed * 97, drain = true, gear = player.gear, fields = { own }, hesitation = 0.5 }
-				local stats = Bot.play(loader, 10, options).stats
+				local stats = Bot.play(loader, minutes, options).stats
 				onPage += stats.onPage
 				empty += stats.blank
 				turning += stats.turning
@@ -195,7 +197,11 @@ end
 
 local wanted = process.args[1]
 if wanted == "blank" then
-	blank(process.args[2])
+	blank(TrialWorld.fields, { process.args[2] }, 9, 10)
+elseif wanted == "game" then
+	blank(function(loader)
+		return loader:require("src/shared/Fields").LIST
+	end, table.move(process.args, 2, #process.args, 1, {}), 5, 6)
 elseif wanted == "cost" then
 	cost(false)
 	cost(true)
@@ -205,5 +211,5 @@ elseif wanted == "costfirst" then
 elseif wanted == "send" then
 	send()
 else
-	print("Mesures : blank [page], cost, costfirst, send")
+	print("Mesures : blank [page], game [page…], cost, costfirst, send")
 end

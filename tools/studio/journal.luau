@@ -35,7 +35,7 @@ local function place(): string
 	local x, z = root.Position.X, root.Position.Z
 	if Layout.onPage(x, z) then
 		return "page"
-	elseif Layout.inside(Layout.WORKSHOP, x, z) then
+	elseif Layout.atHome(x, z, game.Players.LocalPlayer:GetAttribute("Workshop")) then
 		return "atelier"
 	end
 	local sket = Layout.CHARACTERS.sket
@@ -70,7 +70,7 @@ local function pointed(): string
 		return "tout près"
 	end
 	local places =
-		{ cuve = Layout.POUR, crane = Layout.WELCOME, grand_dessin = Layout.BIG, distributeur = Layout.DISPENSER }
+		{ cuve = Layout.WORKSHOPS[4], crane = Layout.welcomeAt(4), grand_dessin = Layout.BIG, distributeur = Layout.DISPENSER }
 	for _, list in { Layout.STANDS, Layout.CHARACTERS } do
 		for name, spot in list do
 			places[name] = spot

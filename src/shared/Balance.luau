@@ -50,8 +50,8 @@ local Balance = {
 	-- La boombox accélère la troupe ; la bombe de peinture arrose les dessins autour d'elle
 	beat = { seconds = 15, speedPerStack = 0.6, maxStacks = 3 },
 	-- `rain.work` : encre d'une goutte, en S, pour peser autant à la page 40 qu'à la première
-	-- `lead` : le temps que la bombe se lève
-	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6 },
+	-- `lead` : le temps que la bombe se lève ; `bigless` : part des gouttes sur une page sans grand dessin
+	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6, bigless = 0.4 },
 
 	-- `nearest` : les `count` dessins les plus proches de la pointe ; `band` : tout ce que touche une bande devant le joueur
 	brushes = {
@@ -234,19 +234,20 @@ local Balance = {
 		dashSpeed = 20,
 	},
 
-	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées ; `quest` : il ne se peint pas, il
+	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau ; `quest` : il ne se peint pas, il
 	-- prend sa couleur quand cette quête est rendue
 	scenery = {
 		ramp1 = { name = "Half-pipe", ink = 50 },
 		ramp2 = { name = "Half-pipe", ink = 140 },
 		ramp3 = { name = "Mega pipe", quest = "sketBoombox" },
 		bus = { name = "Old bus", ink = 600 },
-		bridge = { name = "Scrap bridge", pages = 4 },
 		truck = { name = "Pizza truck", ink = 1800 },
 		hoop = { name = "Hungry hoop", ink = 2200 },
 		speakers = { name = "Wall of sound", ink = 2600 },
 		tower = { name = "Water tower", ink = 3500 },
 		ramp4 = { name = "Dock pipe", ink = 400 },
+		planks = { name = "Plank walk", ink = 700 },
+		ladder = { name = "Cliff ladder", ink = 1200 },
 	},
 	-- La vanne du quai : une case par page tournée
 	sluice = { pages = 12 },
@@ -282,7 +283,7 @@ local Balance = {
 		coins = {
 			sketRamp = 100,
 			sketSkates = 250,
-			pigeonBridge = 500,
+			pigeonThree = 500,
 			pigeonGum = 600,
 			mamieReds = 1000,
 			sketBoombox = 1500,

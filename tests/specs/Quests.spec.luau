@@ -7,6 +7,7 @@ return function(T, Loader)
 	local ArtIds = loader:require("src/shared/ArtIds")
 	local Balance = loader:require("src/shared/Balance")
 	local Drawings = loader:require("src/shared/Drawings")
+	local Fields = loader:require("src/shared/Fields")
 	local Layout = loader:require("src/shared/Layout")
 	local Rarity = loader:require("src/shared/Rarity")
 	local QuestList = loader:require("src/shared/QuestList")
@@ -137,7 +138,7 @@ return function(T, Loader)
 				player.x, player.z = SKET.x, SKET.z
 				run(sim, 3)
 				T.expectEqual(earned(), 0, "passer à côté ne suffit plus : il faut lui parler")
-				player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
+				player.x, player.z = 0, 46
 				T.expect(not sim:talk(1, "finish", "sketRamp"), "ni de loin")
 				T.expectEqual(earned(), 0)
 				visit(sim, player)
@@ -177,8 +178,8 @@ return function(T, Loader)
 					end
 				end
 				T.expectEqual(#player.collection.gifts, 0)
-				T.expectEqual(quests.quest.id, "pigeonBridge")
-				color(player, "bridge")
+				T.expectEqual(quests.quest.id, "pigeonThree")
+				player.collection.copies.zippy, player.collection.copies.plume = 1, 1
 				earned()
 				visit(sim, player)
 				T.expectEqual(earned(), 500)
@@ -271,11 +272,13 @@ return function(T, Loader)
 			T.expectEqual(pose, "skating")
 			-- Aucune des deux places ne se touche depuis la page : l'invite n'y gêne pas qui peint
 			for _, spot in { SKET, ramp } do
-				T.expect(spot.z + spot.radius < -Layout.PAGE.halfZ, "depuis la page")
+				for _, field in Fields.LIST do
+					T.expect(Fields.distance(field, spot.x, spot.z) > spot.radius, `depuis {field.id}`)
+				end
 			end
 			T.expect(not Story.canTalk("sket", "sketPages", SKET.x - 5, SKET.z))
 			T.expect(Story.canTalk("sket", "sketPages", ramp.x, ramp.z))
-			T.expect(Story.canTalk("pigeon", "pigeonBridge", Layout.CHARACTERS.pigeon.desk.x, -90), "du bout du pont")
+			T.expect(Story.canTalk("pigeon", "pigeonThree", Layout.CHARACTERS.pigeon.desk.x, -90), "du bout du pont")
 		end)
 
 		T.it("chaque joueur a les siennes", function()
@@ -386,8 +389,8 @@ return function(T, Loader)
 			return sim, player, player.quests
 		end
 
-		T.it("4, 6 et 10 : le pont, le bus, douze pages", function()
-			for _, id in { "bridge", "bus" } do
+		T.it("4, 6 et 10 : le panier, le bus, douze pages", function()
+			for _, id in { "hoop", "bus" } do
 				local sim, player, quests = play({ scenery = id })
 				run(sim, 0.1)
 				T.expect(not quests.isReady, id)
@@ -464,7 +467,7 @@ return function(T, Loader)
 					sketRamp = 5,
 					sketSkates = 6,
 					sketPages = 8,
-					pigeonBridge = 13,
+					pigeonThree = 13,
 					pigeonGum = 15,
 					mamieBus = 19,
 					mamieReds = 25,

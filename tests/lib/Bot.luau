@@ -34,6 +34,7 @@ function Bot.play(loader, minutes: number, options)
 	local Characters = loader:require("src/shared/Characters")
 	local Layout = loader:require("src/shared/Layout")
 	local Upgrades = loader:require("src/shared/Upgrades")
+	local Zones = loader:require("src/shared/Zones")
 	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
 	local Collection = loader:require("src/server/Collection")
@@ -59,6 +60,13 @@ function Bot.play(loader, minutes: number, options)
 	local sim = Sim.new(random, options.fields)
 	local player = sim:addPlayer(1)
 	local wallet = player.wallet
+	if options.fields then
+		-- Une page à lui seul, où qu'elle soit dans le monde
+		for _, zone in Zones.LIST do
+			player.zones[zone.id] = true
+		end
+		player.x, player.z = options.fields[1].x, options.fields[1].z
+	end
 	if options.big and options.big ~= "mix" then
 		Page.pickBig = function()
 			return options.big
@@ -99,8 +107,8 @@ function Bot.play(loader, minutes: number, options)
 		sim:syncTroop(player)
 	end
 	local mode, heading, target, leaveAt, choices = "paint", -1, nil, 0, 0
-	-- Cuve où il va verser : celle que montre la consigne du jeu
-	local vat = "pour"
+	-- Cuve où il va verser : la plus proche. Une case achetée au kiosque se remplit au prochain passage chez soi
+	local vat = "home"
 	local paintingSince, startedAt = 0, 0
 	-- Cette méthode permet de lire un palier du joueur simulé lorsqu'il consulte le catalogue.
 	local function tierOf(name: string): number
@@ -145,6 +153,16 @@ function Bot.play(loader, minutes: number, options)
 	-- Cette méthode permet de savoir si la réserve paie une boulette.
 	local function canTreat(): boolean
 		return options.collect and purse >= Upgrades.boulettePrice(player.collection.bought)
+	end
+
+	-- Cette méthode permet de mettre dans les cases vides ceux qui attendent, lorsqu'il est chez lui.
+	local function fillTeam()
+		for slot, id in player.collection.team do
+			local _, waiting = album()
+			if id == "" and waiting then
+				sim:equip(1, slot, waiting)
+			end
+		end
 	end
 
 	-- Cette méthode permet d'ouvrir une boulette, achetée ou offerte, et de noter ce qui en sort.
@@ -235,18 +253,16 @@ function Bot.play(loader, minutes: number, options)
 		if not cost then
 			return nil
 		end
-		local canPay = if cost.pages then player.pagesTurned >= cost.pages else wallet.Ink >= cost.ink
-		return if canPay then "color" else nil
+		return if cost.ink and wallet.Ink >= cost.ink then "color" else nil
 	end
 
 	-- Cette méthode permet de savoir si le joueur a dans ses pots de quoi finir le prochain décor qu'il veut ; renvoie son nom.
 	local function affordable(): string?
 		local id = options.decor and options.decor[nextDecor]
 		local state = id and player.scenery[Layout.SCENERY_INDEX[id]]
-		-- Une quête qui attend des pages tournées n'occupe pas son encre
+		-- Une quête pas encore ouverte n'occupe pas son encre
 		local quest = hasQuests and player.quests.quest
 		local isWaiting = quest and not player.quests.isOpen
-			or quest and (Balance.scenery[quest.goal.scenery or ""] or {}).pages ~= nil
 		local isFree = (not quest or isWaiting) and #log.purchases > boughtBefore
 		return if state and isFree and wallet.Ink >= Balance.scenery[id].ink - state.spent then id else nil
 	end
@@ -303,7 +319,7 @@ function Bot.play(loader, minutes: number, options)
 				-- De quoi acheter : à l'atelier ; sinon, à la cuve la plus proche
 				local mustShop = wanted and worth >= wanted.price or canTreat()
 				local hasBus = player.scenery[Layout.SCENERY_INDEX.bus].fill >= 1 and not options.noBus
-				vat = if mustShop then "pour" else Layout.nearestVat(player.x, player.z, hasBus)
+				vat = if mustShop then "home" else Layout.nearestVat(player.x, player.z, hasBus, player.workshop)
 				target = nil
 				waitUntil = sim.now + (options.hesitation or 0)
 			end
@@ -340,13 +356,18 @@ function Bot.play(loader, minutes: number, options)
 				waitUntil = sim.now + READ_SECONDS * #(if isReady then quest.thanks else quest.offer)
 			end
 		elseif mode == "return" then
-			local spot = if vat == "bus" then Layout.BUS_POUR else Layout.POUR
-			if walk(spot.x, spot.z) then
+			local spot = if vat == "bus" then Layout.BUS_POUR else Layout.workshop(player.workshop)
+			-- Le bord du disque suffit
+			walk(spot.x, spot.z)
+			if Layout.inside({ x = spot.x, z = spot.z, radius = spot.radius - 1 }, player.x, player.z) then
 				mode = "pour"
 				log.returns += 1
 			end
 		elseif mode == "pour" then
 			if wallet.Ink == 0 then
+				if vat == "home" then
+					fillTeam()
+				end
 				-- On n'achète rien au bus : il repart aussitôt peindre
 				mode = if vat == "bus" then "paint" else "shop"
 				paintingSince = sim.now
@@ -357,9 +378,7 @@ function Bot.play(loader, minutes: number, options)
 				local stand = Layout.STANDS[if kind == "slot" then "scribble" else kind]
 				if walk(stand.x, stand.z) then
 					if kind == "slot" then
-						local _, waiting = album()
 						sim:buySlot(1)
-						sim:equip(1, wallet.Slots, waiting)
 					else
 						sim:buy(1, kind)
 					end
@@ -367,7 +386,9 @@ function Bot.play(loader, minutes: number, options)
 					waitUntil = sim.now + (options.hesitation or 0)
 				end
 			elseif canTreat() then
-				open(false)
+				if walk(Layout.DISPENSER.x, Layout.DISPENSER.z - 4) then
+					open(false)
+				end
 			elseif player.slices > 0 then
 				-- Une pizza l'attend : il rentre à pied, en passant par le camion
 				local truck = Layout.SCENERY[Layout.SCENERY_INDEX.truck]
@@ -375,10 +396,8 @@ function Bot.play(loader, minutes: number, options)
 				if player.slices > 0 then
 					paintingSince = sim.now
 				end
-			elseif not Layout.inside(Layout.WORKSHOP, player.x, player.z) then
-				mode = "paint"
-				paintingSince = sim.now
-			elseif walk(Layout.SPAWN.x, Layout.SPAWN.z) then
+			else
+				-- Il retourne peindre : le dessin le plus proche est au bord de la page
 				mode = "paint"
 				paintingSince = sim.now
 			end

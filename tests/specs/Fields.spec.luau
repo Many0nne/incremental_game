@@ -85,7 +85,10 @@ return function(T, Loader)
 			T.expectEqual(`{first.small},{first.medium},{first.work},{first.gain}`, "14,8,1,1")
 			T.expectEqual(`{first.big.x},{first.big.z}`, "0,-20")
 			T.expectEqual(first.kinds, nil)
-			T.expect(Fields.covers(first, Layout.SPAWN.x, Layout.SPAWN.z))
+			for index = 0, #Layout.WORKSHOPS do
+				local welcome = Layout.welcomeAt(index)
+				T.expect(Fields.covers(first, welcome.x, welcome.z, -Drawings.CLASS_SIZE.small / 2), `atelier {index}`)
+			end
 		end)
 
 		T.it(
@@ -163,6 +166,13 @@ return function(T, Loader)
 			end
 			-- Juste dehors, tourné vers le dessin le plus proche du bord
 			player.x, player.z = math.min(item.x - Balance.stroke.offset, edge - 1), item.z
+			sim:step(1 / 30)
+			T.expectEqual(player.page, player.home, "au pied du mur qui la porte, elle est hors d'atteinte")
+			sim:stroke(1, player.x, player.z, 1, 0)
+			T.expectEqual(item.painted, 0)
+			run(sim, 1)
+			-- Sur le trottoir, à sa hauteur
+			player.y = SMALL.y
 			sim:step(1 / 30)
 			T.expectEqual(player.page, page)
 			if item.x - edge < 8 then
@@ -481,7 +491,7 @@ return function(T, Loader)
 			visit(sim, player, SMALL)
 			run(sim, 20)
 			T.expect(player.welcome ~= nil and player.welcome.step == 0)
-			player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
+			player.x, player.z = 0, 46
 			run(sim, 1)
 			T.expectEqual(player.welcome.step, 3)
 			T.expectEqual(player.home.items[Page.WELCOME_SLOT].kind, "skull")

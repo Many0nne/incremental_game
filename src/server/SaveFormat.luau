@@ -11,6 +11,7 @@ local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Collection = require(Server:WaitForChild("Collection"))
 local Guide = require(Server:WaitForChild("Guide"))
@@ -29,6 +30,8 @@ SaveFormat.MIGRATIONS = {
 	end,
 }
 
+-- Quêtes remplacées : [ancien id] = la nouvelle. Qui avait rendu l'une n'a pas à refaire l'autre
+local REPLACED = { pigeonBridge = "pigeonThree" }
 -- Au-delà, un nombre à virgule flottante ne compte plus les unités
 local MAX_COUNT = 2 ^ 53
 -- Boulettes offertes en attente : bien plus que le jeu n'en donne
@@ -121,6 +124,11 @@ end
 -- pas : seule une quête commencée était notée, elle compte donc comme acceptée.
 local function readQuests(data, repairs: { string })
 	local result, saved = {}, readTable(data, "quests", repairs)
+	for old, new in REPLACED do
+		if type(saved[old]) == "table" and saved[new] == nil then
+			saved[new] = copy(saved[old])
+		end
+	end
 	for _, quest in QuestList do
 		local entry = saved[quest.id]
 		if type(entry) == "table" then
@@ -150,6 +158,17 @@ local function readPosters(data, pagesTurned: number, repairs: { string })
 	local result, saved = {}, readTable(data, "posters", repairs)
 	for _, id in Drawings.BIGS do
 		result[id] = saved[id] == true or nil
+	end
+	return result
+end
+
+-- Cette méthode permet de lire les zones déjà ouvertes : si le chiffre d'une porte monte un jour, personne n'est mis dehors.
+local function readZones(data, repairs: { string })
+	local result = Zones.new()
+	for id, isOpen in keepKeys(readTable(data, "zones", repairs), "string", "zones", repairs) do
+		if Zones.BY_ID[id] and isOpen == true then
+			result[id] = true
+		end
 	end
 	return result
 end
@@ -360,6 +379,7 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.quests = readQuests(data, repairs)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
 	progress.pages = readPages(data, repairs)
+	progress.zones = readZones(data, repairs)
 	progress.welcomed = readWelcomed(data, progress)
 	progress.poured = readPoured(data, progress)
 	return progress, data, repairs
@@ -374,6 +394,9 @@ function SaveFormat.restore(sim, state, progress)
 		wallet[Upgrades.FIELDS[tier.kind]] = progress[name]
 	end
 	state.collection = progress.collection
+	-- Ouvertes en silence : ce qu'il a déjà trouvé ne se fête pas à chaque retour
+	state.zones, state.found = progress.zones, Collection.found(state.collection)
+	Zones.open(state.zones, state.found)
 	state.slices = progress.slices
 	for _, item in state.scenery do
 		local saved = progress.scenery[item.id]
@@ -435,6 +458,10 @@ function SaveFormat.write(data, state)
 		-- Pendant que la page se tourne, c'est déjà la suivante qui compte
 		entry.big = if page.field.big then page.nextBig or page.big else nil
 		result.pages[id] = entry
+	end
+	result.zones = result.zones or {}
+	for id in state.zones do
+		result.zones[id] = true
 	end
 	result.posters = result.posters or {}
 	for id in state.posters do

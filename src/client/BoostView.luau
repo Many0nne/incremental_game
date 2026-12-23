@@ -16,6 +16,7 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 local GearView = require(script.Parent:WaitForChild("GearView"))
 local SceneryView = require(script.Parent:WaitForChild("SceneryView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
+local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
 
 local settings = Balance.boost
 -- Figures, l'une après l'autre : tours en avant (X), sur soi (Y), sur le côté (Z), et le cri qui va avec
@@ -82,9 +83,9 @@ end
 
 -- Cette méthode permet de faire décoller le personnage lorsqu'il franchit un décor dans le sens `side`.
 local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
-	local hasBridge = SceneryView.level("bridge") >= 1
-	local jump = Boost.launch(spot, side, hasBridge, root.Position.X, root.Position.Z)
-	local isOver = Boost.leap(spot, side, hasBridge) ~= nil
+	local open = ZoneView.open()
+	local jump = Boost.launch(spot, side, open, root.Position.X, root.Position.Z)
+	local isOver = Boost.leap(spot, side, open) ~= nil
 	jumps = if os.clock() - landedAt < CHAIN_SECONDS then jumps + 1 else 1
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "BoostAttachment"

@@ -49,7 +49,7 @@ function CharacterView.new(spec)
 		-- Il parle au joueur (Cast.step)
 		isSpeaking = false,
 		-- Où sont ses pieds en ce moment
-		feet = Vector3.new(home.x, Layout.GROUND_Y + spec.pedestal, home.z),
+		feet = Vector3.new(home.x, Layout.floorAt(home.x, home.z) + spec.pedestal, home.z),
 		isNear = false,
 		nearAt = 0,
 		greetAt = -10,
@@ -101,7 +101,7 @@ function CharacterView:call()
 	Audio.play("rise", 0.9)
 	Audio.play("double", 0.7)
 	Effects.burst(at, { ModelKit.GOLD, Color3.new(1, 1, 1) }, 18, 8)
-	Effects.ring(Vector3.new(at.X, Layout.GROUND_Y, at.Z), ModelKit.GOLD, 16)
+	Effects.ring(Vector3.new(at.X, Layout.floorAt(at.X, at.Z), at.Z), ModelKit.GOLD, 16)
 end
 
 -- Cette méthode permet de lui faire jouer un geste de peintre : "spray" (il se jette sur sa bombe) ou "throw" (il la lance en pirouette).
@@ -262,7 +262,8 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 	local joyful = clock < self.joyUntil
 	local isCalling = clock < self.callUntil
 	local feet, lean, squash = nil, 0, 0
-	local ground = Layout.GROUND_Y + 0.12
+	local floor = Layout.floorAt(self.x, self.z)
+	local ground = floor + 0.12
 	if self:rides() and morph >= 1 then
 		feet, lean = spec.ride.at(clock)
 		self.feet = feet
@@ -273,10 +274,10 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 		end
 	else
 		local isWalking = self:stroll(dt)
-		self.feet = Vector3.new(self.x, Layout.GROUND_Y + spec.pedestal, self.z)
+		self.feet = Vector3.new(self.x, floor + spec.pedestal, self.z)
 		local beat = if isReady or joyful or isCalling or isWalking then 9 else spec.beat
 		local hop = if isCalling then 3.4 elseif joyful then 2.4 elseif isReady then 1.2 elseif isWalking then 0.5 else 0
-		feet = Vector3.new(self.x, Layout.GROUND_Y + spec.pedestal + math.abs(math.sin(clock * beat)) * hop, self.z)
+		feet = Vector3.new(self.x, floor + spec.pedestal + math.abs(math.sin(clock * beat)) * hop, self.z)
 		squash = 0.035 * math.sin(clock * beat * 2)
 		-- Il hoche la tête en rythme : sûr de lui, même incomplet
 		lean = math.sin(clock * beat) * (if hop > 0 then 0.12 else spec.sway)
@@ -288,7 +289,7 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 		lean += self:rattle()
 		local jump, tilt, crouch = self:gesture()
 		if jump then
-			feet = Vector3.new(self.x, Layout.GROUND_Y + spec.pedestal + jump, self.z)
+			feet = Vector3.new(self.x, floor + spec.pedestal + jump, self.z)
 			lean, squash = tilt, crouch
 		end
 		local no = (clock - self.nearAt) % NO_EVERY

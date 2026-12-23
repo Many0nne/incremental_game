@@ -128,7 +128,7 @@ return function(T, Loader)
 			run(sim, 3)
 			T.expectEqual(player.page.items[GUM], nil, "rien de commencé")
 			begin(sim, player, 3, 0.5)
-			player.x, player.z = Layout.WORKSHOP.x, Layout.WORKSHOP.z
+			player.x, player.z = Layout.WORKSHOPS[4].x, Layout.WORKSHOPS[4].z
 			run(sim, 3)
 			T.expectEqual(player.page.items[GUM], nil, "joueur à l'atelier")
 			player.x, player.z = 0, 20
@@ -566,7 +566,7 @@ return function(T, Loader)
 		local function hunt(number: number)
 			local sim, player = setup(number)
 			player.gumAt = nil
-			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonBridge" } do
+			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonThree" } do
 				player.quests.done[id] = true
 			end
 			Quests.restore(player.quests, { pigeonGum = { count = 0 } })
@@ -639,7 +639,7 @@ return function(T, Loader)
 			local sim, player, gum = invite()
 			run(sim, 3)
 			local left, eaten = gum.leavesAt - sim.now, gum.eaten
-			player.x, player.z = Layout.WORKSHOP.x, Layout.WORKSHOP.z
+			player.x, player.z = Layout.WORKSHOPS[4].x, Layout.WORKSHOPS[4].z
 			run(sim, 60)
 			T.expectEqual(gum.state, "alive")
 			T.expectEqual(gum.eaten, eaten)
