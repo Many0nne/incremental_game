@@ -225,8 +225,9 @@ function Page.pickBig(
 	if star and (previous ~= star or random() >= settings.guestBig) then
 		return star
 	end
+	local offered = (if field and field.bigs then field.bigs else Drawings.BIGS) :: { string }
 	local others = {}
-	for _, id in if field and field.bigs then field.bigs else Drawings.BIGS do
+	for _, id in offered do
 		if id ~= previous then
 			if not finished[id] then
 				return id

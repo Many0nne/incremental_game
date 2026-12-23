@@ -82,19 +82,19 @@ const LAINE = TEINTE.brun.base, GENCIVE = '#ff8fb0';
 const CHARENTAISE = 'M -44 14 C -48 -14, -18 -30, 12 -26 C 40 -22, 54 -6, 52 14 Z';
 
 // le dentier : trop grand, trop blanc, de travers, il depasse des deux cotes
-const DENTIER = 'M 150 286 C 196 304, 316 304, 362 286 C 370 322, 334 352, 256 352 C 178 352, 142 322, 150 286 Z';
+export const DENTIER = 'M 150 286 C 196 304, 316 304, 362 286 C 370 322, 334 352, 256 352 C 178 352, 142 322, 150 286 Z';
 const DENTS_H = 'M 164 296 C 204 312, 308 312, 348 296 L 344 320 C 308 332, 204 332, 168 320 Z';
-const dentier = `<g transform="rotate(-4 256 320)">${plat(DENTIER, GENCIVE, 6.5)}${plat(DENTS_H, '#fff', 5)}` +
+export const dentier = () => `<g transform="rotate(-4 256 320)">${plat(DENTIER, GENCIVE, 6.5)}${plat(DENTS_H, '#fff', 5)}` +
 	encre('M 168 320 C 206 334, 306 334, 344 320', 4) + encre('M 190 304 L 192 327 M 212 308 L 213 330 M 234 311 L 235 332 M 256 312 L 256 333 M 278 311 L 277 332 M 300 308 L 299 330 M 322 304 L 320 327', 4) +
 	plat('M 180 328 C 208 340, 304 340, 332 328 C 326 344, 300 346, 256 346 C 212 346, 186 344, 180 328 Z', '#fff', 4.5) + encre('M 216 337 l 0 8 M 242 339 l 0 8 M 270 339 l 0 8 M 296 337 l 0 8', 3.5) + '</g>';
 // la bouche sans lui : un trou fripe, deux gencives, plus une dent
 const BOUCHE = 'M 204 304 C 224 288, 288 288, 308 304 C 304 332, 208 332, 204 304 Z';
-const bouche = plat(BOUCHE, ENCRE, 6.5) + plat('M 218 300 C 236 292, 276 292, 294 300 C 276 307, 236 307, 218 300 Z', GENCIVE, 3) + plat('M 224 320 C 240 313, 272 313, 288 320 C 272 327, 240 327, 224 320 Z', GENCIVE, 3) +
+const bouche = () => plat(BOUCHE, ENCRE, 6.5) + plat('M 218 300 C 236 292, 276 292, 294 300 C 276 307, 236 307, 218 300 Z', GENCIVE, 3) + plat('M 224 320 C 240 313, 272 313, 288 320 C 272 327, 240 327, 224 320 Z', GENCIVE, 3) +
 	encre('M 196 292 C 190 300, 190 308, 196 316 M 316 292 C 322 300, 322 308, 316 316 M 232 338 l 4 7 M 256 340 l 0 7 M 280 338 l -4 7', 4);
 
 // Cette methode permet de composer Rocky : voute sur sa canne en os, une main dans le dos, un dentier trop grand pour lui ;
 // « sansDents » : il vient de le perdre.
-function rocky(sansDents) {
+export function rocky(sansDents) {
 	const C = [];
 	// la queue, qui traine, un pansement dessus
 	const QUEUE = ruban([[300, 520], [372, 566], [430, 596], [478, 604]], 64, 12);
@@ -139,14 +139,11 @@ function rocky(sansDents) {
 		encre('M 254 202 C 258 194, 262 194, 266 202', 11) + encre('M 146 196 L 120 186 M 363 194 L 392 184', 9);
 	const SOURCILS = ['M 136 158 C 150 122, 214 112, 252 140 L 246 158 C 222 142, 176 146, 152 174 Z', 'M 376 156 C 364 124, 306 116, 270 140 L 276 158 C 298 144, 340 148, 360 172 Z'];
 	const rides = encre('M 150 252 C 160 262, 170 266, 182 266 M 330 266 C 344 266, 354 262, 362 252', 4) + encre('M 236 276 l 4 4 M 276 276 l -4 4', 5.5) + encre('M 222 122 C 240 116, 272 116, 290 122', 3.5);
-	C.push({ plein: [TETE, VERRE_G, VERRE_D, ...SOURCILS], art: col([TETE], 'vert', { ...VIEUX, dessus: taches }) + rides + (sansDents ? bouche : dentier) + lunettes + SOURCILS.map((d) => plat(d, '#fff', 5.5)).join('') + encre('M 166 142 l -6 14 M 190 132 l -4 14 M 216 130 l 0 14 M 346 140 l 6 14 M 322 132 l 4 14 M 298 130 l 0 14', 3.5) });
+	C.push({ plein: [TETE, VERRE_G, VERRE_D, ...SOURCILS], art: col([TETE], 'vert', { ...VIEUX, dessus: taches }) + rides + (sansDents ? bouche() : dentier()) + lunettes + SOURCILS.map((d) => plat(d, '#fff', 5.5)).join('') + encre('M 166 142 l -6 14 M 190 132 l -4 14 M 216 130 l 0 14 M 346 140 l 6 14 M 322 132 l 4 14 M 298 130 l 0 14', 3.5) });
 	// il tremble : la canne et les genoux
 	C.push(trait('M 58 430 C 50 440, 62 450, 54 460', 7), trait('M 60 500 C 52 510, 64 520, 56 530', 7), trait('M 410 476 l 22 -8', 7), trait('M 414 500 l 24 2', 7));
 	return autocollant(W, H, C, { tr: 'translate(8 0)' });
 }
-
-// Cette methode permet de composer son dentier tout seul, tombe de sa bouche : meme echelle que dans la sienne.
-const seul = () => autocollant(272, 128, [{ plein: [DENTIER], art: dentier }], { tr: 'translate(-120 -255)' });
 
 export const PERSONNAGES = [
 	{ nom: 'zaza', fn: zaza, studs: [6.4, 8], lieu: 'Haunted Fair', quand: 'la voyante fantôme de la fête : sa boule de cristal est fêlée', tete: [106, 88, 300, 300] },
@@ -155,10 +152,5 @@ export const PERSONNAGES = [
 
 // Cette methode permet de lister les images des personnages des zones hautes, avec le cadre de leur tete.
 export function images() {
-	// le tic de Rocky : lui sans son dentier, au meme cadrage, et le dentier a part
-	const tic = [
-		{ groupe: 'personnages', nom: 'rocky_bouche', W, H, svg: rocky(true), studs: [4, 5], famille: 'rocky', meta: { role: 'tic', lieu: 'Dino Hill', quand: 'son dentier vient de tomber' } },
-		{ groupe: 'personnages', nom: 'rocky_dentier', W: 272, H: 128, svg: seul(), studs: [2.125, 1], famille: 'rocky', meta: { role: 'tic', lieu: 'Dino Hill', quand: 'le dentier, par terre' } },
-	];
-	return PERSONNAGES.map((p) => ({ groupe: 'personnages', nom: p.nom, W, H, svg: p.fn(), studs: p.studs, famille: p.nom, meta: { role: 'quete', lieu: p.lieu, quand: p.quand, tete: p.tete } })).concat(tic);
+	return PERSONNAGES.map((p) => ({ groupe: 'personnages', nom: p.nom, W, H, svg: p.fn(), studs: p.studs, famille: p.nom, meta: { role: 'quete', lieu: p.lieu, quand: p.quand, tete: p.tete } }));
 }

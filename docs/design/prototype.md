@@ -117,6 +117,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   - Une petite page rapporte plus par minute que la première à travail égal (1 260 d'encre contre 920, équipe de départ) : on n'y marche pas.
     `gain` est là pour le corriger.
 
+- **Autant de dessins à effet partout** (#73). Le tirage égalise les genres : avec trois dessins du lieu au lieu de quatre, bombes et boombox montaient à 33 à
+  35 % d'une page, et tombaient à 10 à 20 % quand il en manquait une. Leur poids suit donc le nombre de genres sans effet (`effectWeightOf` dans
+  `Page`) : 28 à 31 % partout, contre 25 à 29 % quand toutes les pages montraient les dix dessins de la ville. Encre par minute d'une équipe forte : de
+  - 3 à + 5 % selon la page. `lune run tools/fields.luau game <page>` donne effets, dessins du lieu et couleurs.
+
 - **Assez à peindre.** Mesuré : temps passé sur la page sans dessin à moins d'une demi-seconde de marche. Premier réglage :
   21 à 25 % avec le joueur simulé. Ce qui l'a fait tomber à 7 %, dont plus de la moitié est la page qui tourne : le crayon
   redessine d'abord **près du joueur** et accélère avec la troupe, chaque page demande plus de couches que la précédente

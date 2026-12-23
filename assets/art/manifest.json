@@ -6375,48 +6375,6 @@
 				614
 			]
 		},
-		"personnages/rocky_bouche": {
-			"fichier": "png/personnages/rocky_bouche.png",
-			"px": [
-				512,
-				640
-			],
-			"studs": [
-				4,
-				5
-			],
-			"role": "tic",
-			"lieu": "Dino Hill",
-			"quand": "son dentier vient de tomber",
-			"famille": "rocky",
-			"boite": [
-				44,
-				21,
-				458,
-				614
-			]
-		},
-		"personnages/rocky_dentier": {
-			"fichier": "png/personnages/rocky_dentier.png",
-			"px": [
-				272,
-				128
-			],
-			"studs": [
-				2.125,
-				1
-			],
-			"role": "tic",
-			"lieu": "Dino Hill",
-			"quand": "le dentier, par terre",
-			"famille": "rocky",
-			"boite": [
-				13,
-				16,
-				245,
-				96
-			]
-		},
 		"page/ancre_trait": {
 			"fichier": "png/page/ancre_trait.png",
 			"px": [
@@ -7299,6 +7257,48 @@
 				7,
 				115,
 				118
+			]
+		},
+		"personnages/rocky_bouche": {
+			"fichier": "png/personnages/rocky_bouche.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				4,
+				5
+			],
+			"role": "tic",
+			"lieu": "Dino Hill",
+			"quand": "son dentier vient de tomber",
+			"famille": "rocky",
+			"boite": [
+				44,
+				21,
+				458,
+				614
+			]
+		},
+		"personnages/rocky_dentier": {
+			"fichier": "png/personnages/rocky_dentier.png",
+			"px": [
+				272,
+				128
+			],
+			"studs": [
+				2.125,
+				1
+			],
+			"role": "tic",
+			"lieu": "Dino Hill",
+			"quand": "le dentier, par terre",
+			"famille": "rocky",
+			"boite": [
+				13,
+				16,
+				245,
+				96
 			]
 		}
 	}

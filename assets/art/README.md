@@ -212,7 +212,7 @@ Même méthode que Sket : sol au bas de l'image, personnage centré. Une image c
 | `zaza` | Haunted Fair | 6,4 × 8 | `[106, 88, 300, 300]` | fantôme vert d'eau qui flotte, turban violet à rubis et plume, créoles, trois colliers, bracelets jusqu'au coude, une bague par doigt ; sa boule de cristal est fêlée et rafistolée au ruban adhésif |
 | `rocky` | Dino Hill | 4 × 5 | `[102, 30, 324, 324]` | dinosaure olive voûté sur une canne en os plus grande que lui, gilet de laine, charentaises, lunettes en hublots (un œil énorme, l'autre minuscule), dentier trop grand et de travers, crête de plaques dont une ébréchée |
 
-Deux images de plus pour le tic de Rocky (`CharacterTics`) : `rocky_bouche` (lui sans son dentier, même cadrage, 0 px d'écart ailleurs qu'à la
+Deux images de plus pour le tic de Rocky (`src/tics.mjs`, `CharacterTics`) : `rocky_bouche` (lui sans son dentier, même cadrage, 0 px d'écart ailleurs qu'à la
 bouche) et `rocky_dentier` (272 × 128, le dentier seul, à la même échelle ; sa place dans l'image de Rocky est centrée en x = 264, y = 319).
 La carte de Zaza n'est pas une image : le jeu pose un dessin de page sur un carton blanc.
 

@@ -609,72 +609,102 @@ return function(T, Loader)
 		-- Une page par zone, avec l'équipe qu'on y a d'habitude
 		local ZONES = {
 			{ field = "first", size = 3, brush = 1, pot = 2, page = 3 },
-			{ field = "quay", size = 4, brush = 1, pot = 3, page = 4 },
+			-- D'une partie à l'autre, la médiane va de 8 à 15 s (11 s sur neuf parties)
+			{ field = "quay", size = 4, brush = 1, pot = 3, page = 4, games = 3 },
 			{ field = "bigtop", size = 6, brush = 2, pot = 5, page = 4 },
-			-- Trois combats à peine par partie : une seule ne dit rien de leur durée
-			{ field = "hill", size = 8, brush = 2, pot = 7, page = 4, games = 3 },
+			-- Deux combats à peine par partie : trois ne disent rien de leur durée (12 à 13 s sur douze parties, de 6 à 20)
+			{ field = "hill", size = 8, brush = 2, pot = 7, page = 4, games = 8 },
 		}
+		-- Une partie par processus, réunies au jugement
+		local GAMES = {}
+		for _, zone in ZONES do
+			for game = 1, zone.games or 1 do
+				table.insert(GAMES, { zone = zone, game = game })
+			end
+		end
 		T.itSplit(
 			"dans chaque zone : combats de 5 à 13 s, butin sous 15 % du revenu, moins de 25 % d'encre perdue, une dizaine de messages au plus",
-			ZONES,
-			function(zone)
+			GAMES,
+			function(case)
+				local zone, game = case.zone, case.game
 				local fights, worst, count = {}, 0, 0
 				local spilled, painted, looted = 0, 0, 0
-				for game = 1, zone.games or 1 do
-					local own = Loader.new()
-					local options: any =
-						{ seed = 97 * game, hesitation = 3, lost = 0.7, walkSpeed = 16, monsters = "ignore" }
-					for _, field in TrialWorld.planned(own) do
-						options.fields = if field.id == zone.field then { field } else options.fields
-					end
-					options.gear = {
-						brush = zone.brush,
-						notch = 0,
-						pot = zone.pot,
-						page = zone.page,
-						team = table.move(CREW, 1, zone.size, 1, {}),
-					}
-					local born, seconds = {}, {}
-					local Game = own:require("src/server/Sim")
-					local emit = Game.emit
-					Game.emit = function(sim, event)
-						if event.type == "monster" or event.type == "drop" or event.type == "take" then
-							local now = math.floor(sim.now)
-							seconds[now] = (seconds[now] or 0) + 1
-							worst = math.max(worst, seconds[now])
-							if event.act == "appear" then
-								born[event.id] = sim.now
-							elseif event.act == "dead" then
-								table.insert(fights, sim.now - born[event.id])
-							end
-						end
-						emit(sim, event)
-					end
-					-- Il ne ramasse que ce qu'il traverse : le pire cas pour l'encre lâchée
-					local log = Bot.play(own, 20, options)
-					local stats = log.stats.monsters
-					local value = 0
-					for _, monster in log.player.page.monsters do
-						local coins, ink = own:require("src/shared/Species").loot(monster.species, monster.level)
-						value += (coins + ink) / #log.player.page.monsters
-					end
-					spilled += stats.spilled - stats.recovered
-					painted += log.total
-					looted += value * stats.beaten
-					count += stats.beaten
+				local own = Loader.new()
+				local options: any =
+					{ seed = 97 * game, hesitation = 3, lost = 0.7, walkSpeed = 16, monsters = "ignore" }
+				for _, field in TrialWorld.planned(own) do
+					options.fields = if field.id == zone.field then { field } else options.fields
 				end
-				table.sort(fights)
+				options.gear = {
+					brush = zone.brush,
+					notch = 0,
+					pot = zone.pot,
+					page = zone.page,
+					team = table.move(CREW, 1, zone.size, 1, {}),
+				}
+				local born, seconds = {}, {}
+				local Game = own:require("src/server/Sim")
+				local emit = Game.emit
+				Game.emit = function(sim, event)
+					if event.type == "monster" or event.type == "drop" or event.type == "take" then
+						local now = math.floor(sim.now)
+						seconds[now] = (seconds[now] or 0) + 1
+						worst = math.max(worst, seconds[now])
+						if event.act == "appear" then
+							born[event.id] = sim.now
+						elseif event.act == "dead" then
+							table.insert(fights, sim.now - born[event.id])
+						end
+					end
+					emit(sim, event)
+				end
+				-- Il ne ramasse que ce qu'il traverse : le pire cas pour l'encre lâchée
+				local log = Bot.play(own, 20, options)
+				local stats = log.stats.monsters
+				local value = 0
+				for _, monster in log.player.page.monsters do
+					local coins, ink = own:require("src/shared/Species").loot(monster.species, monster.level)
+					value += (coins + ink) / #log.player.page.monsters
+				end
+				spilled += stats.spilled - stats.recovered
+				painted += log.total
+				looted += value * stats.beaten
+				count += stats.beaten
 				return {
 					field = zone.field,
 					count = count,
-					middle = fights[math.ceil(#fights / 2)],
-					lost = spilled / painted,
-					-- Comme s'il ramassait tout
-					loot = looted / (painted + looted),
+					fights = fights,
+					spilled = spilled,
+					painted = painted,
+					looted = looted,
 					worst = worst,
 				}
 			end,
-			function(rows)
+			function(games)
+				local rows = {}
+				for _, zone in ZONES do
+					local fights, sum = {}, { count = 0, spilled = 0, painted = 0, looted = 0 }
+					local worst = 0
+					for _, game in games do
+						if game.field == zone.field then
+							table.move(game.fights, 1, #game.fights, #fights + 1, fights)
+							for name in sum do
+								sum[name] += game[name]
+							end
+							worst = math.max(worst, game.worst)
+						end
+					end
+					table.sort(fights)
+					table.insert(rows, {
+						field = zone.field,
+						count = sum.count,
+						middle = fights[math.ceil(#fights / 2)],
+						lost = sum.spilled / sum.painted,
+						-- Comme s'il ramassait tout
+						loot = sum.looted / (sum.painted + sum.looted),
+						worst = worst,
+					})
+				end
 				for _, row in rows do
 					local label =
 						`{row.field} : {row.count} combats de {row.middle} s, encre perdue {row.lost}, butin {row.loot}, {row.worst} messages`

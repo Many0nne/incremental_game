@@ -365,8 +365,6 @@ return {
 	["monstres/crayosaure_touche"] = { id = "79265552460217", width = 512, height = 512, box = { 43, 75, 452, 437 } },
 	["personnages/zaza"] = { id = "117260422550309", width = 512, height = 640, box = { 64, 23, 384, 565 } },
 	["personnages/rocky"] = { id = "121012861167736", width = 512, height = 640, box = { 44, 21, 458, 614 } },
-	["personnages/rocky_bouche"] = { id = "", width = 512, height = 640, box = { 44, 21, 458, 614 } },
-	["personnages/rocky_dentier"] = { id = "", width = 272, height = 128, box = { 13, 16, 245, 96 } },
 	["page/ancre_trait"] = { id = "76865015962059", width = 384, height = 384, box = { 43, 28, 297, 325 } },
 	["page/ancre_rempli"] = { id = "112665545790573", width = 384, height = 384, box = { 41, 27, 301, 327 } },
 	["page/bouteille_trait"] = { id = "96268112966416", width = 384, height = 384, box = { 63, 28, 260, 333 } },
@@ -408,4 +406,6 @@ return {
 	["butin/jeton_piece"] = { id = "122849910811686", width = 128, height = 128, box = { 7, 9, 114, 114 } },
 	["butin/goutte_encre"] = { id = "119037481442392", width = 128, height = 128, box = { 21, 9, 86, 110 } },
 	["butin/mini_boulette"] = { id = "126894111727747", width = 128, height = 128, box = { 8, 7, 115, 118 } },
+	["personnages/rocky_bouche"] = { id = "", width = 512, height = 640, box = { 44, 21, 458, 614 } },
+	["personnages/rocky_dentier"] = { id = "", width = 272, height = 128, box = { 13, 16, 245, 96 } },
 }

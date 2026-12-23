@@ -249,10 +249,11 @@ return function(T, Loader)
 					if field.zone ~= "downtown" then
 						T.expect(own / total > 0.45, `{field.id} : {own / total} du lieu`)
 					end
-					-- Autant d'effets partout qu'au Parc, où ils ont été réglés ; la ruelle, toute petite, n'en a pas
+					-- Environ autant d'effets partout qu'au Parc (26 %), où ils ont été réglés ; un peu plus dans le nid, où deux moyens tiennent à
+					-- peine. La ruelle n'en a pas
 					if field.id ~= "alley" then
 						T.expect(
-							effects / total > 0.2 and effects / total < 0.33,
+							effects / total > 0.2 and effects / total < 0.36,
 							`{field.id} : {effects / total} d'effets`
 						)
 					end
