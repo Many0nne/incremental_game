@@ -49,7 +49,7 @@ return function(T, Loader)
 			local wallet = before.wallet
 			wallet.Ink, wallet.Coins = 321, 98765
 			wallet.PotTier, wallet.BrushTier, wallet.BrushNotch, wallet.Slots = 3, 2, 3, 4
-			before.pagesTurned = 6
+			before.pagesTurned, before.page.number = 6, 7
 			Collection.fill(before.collection, wallet.Slots)
 			before.page.items[1].painted = 5
 			local bus, bridge = find(before, "bus"), find(before, "bridge")
@@ -453,11 +453,11 @@ return function(T, Loader)
 						T.expectEqual(scribble.id, state.collection.team[slot])
 						T.expectEqual(scribble.power, 1)
 					end
-					for _, name in
-						{ "ink", "coins", "pagesTurned", "potTier", "brushTier", "brushNotch", "scribbles", "big" }
-					do
+					for _, name in { "ink", "coins", "pagesTurned", "potTier", "brushTier", "brushNotch", "scribbles" } do
 						T.expectEqual(saved[name], raw[name], name)
 					end
+					T.expectEqual(saved.pages.first.turned, 2)
+					T.expectEqual(saved.pages.first.big, "roirat")
 					T.expectEqual(saved.scenery.ramp1.fill, 1)
 					T.expectEqual(saved.scenery.bus.spent, 60)
 					T.expectEqual(saved.quests.sketSkates.count, 1)
