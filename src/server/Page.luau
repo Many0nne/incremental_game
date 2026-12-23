@@ -452,13 +452,12 @@ function Page:reset(item)
 	item.freshUntil = 0
 	item.wasFresh = false
 	item.claims = 0
-	-- Dernier coup de pinceau du joueur
-	item.handAt = -math.huge
 end
 
--- Cette méthode permet de savoir si le joueur vient de toucher ce dessin : alors seulement, le finir donne droit à un coup ou à un effet.
-function Page.isInHand(item, now: number): boolean
-	return now - item.handAt <= settings.handSeconds
+-- Cette méthode permet de savoir si finir ce dessin donne droit à un coup ou à un effet : le joueur l'a touché, et il peint encore ; `lastPaintAt` :
+-- son dernier coup de pinceau, où que ce soit.
+function Page.isInHand(item, now: number, lastPaintAt: number): boolean
+	return item.by.brush > 0 and now - lastPaintAt <= settings.handSeconds
 end
 
 -- Cette méthode permet de connaître la couleur d'un dessin ou d'une zone (numéro de ModelKit.PAINTS) lorsqu'un gribouillis
@@ -509,7 +508,6 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 	local added = math.min(work, item.work - item.painted)
 	item.painted += added
 	item.by[source] += added
-	item.handAt = if byTroop then item.handAt else now
 	self.changed[index] = true
 
 	if item.painted < item.work then
@@ -713,7 +711,6 @@ function Page:resume(now: number, troopSize: number)
 	local away = now - self.pausedAt
 	for _, item in self.items do
 		item.freshUntil += if item.wasFresh then away else 0
-		item.handAt += away
 	end
 	for _, strike in self.strikes do
 		strike.at += away

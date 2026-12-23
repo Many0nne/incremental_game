@@ -310,9 +310,9 @@ local function turnOf(sim, player, scribble, item)
 	return move, { sim = sim, player = player, scribble = scribble, item = item, set = settings[scribble.id] }
 end
 
--- Cette méthode permet de savoir si un dessin fini donne droit à un coup : un gribouillis le finit, et son joueur vient de le toucher.
-function Moves.isEarned(item, source: string, scribble, now: number): boolean
-	return source == "scribble" and scribble ~= nil and LIST[scribble.id] ~= nil and Page.isInHand(item, now)
+-- Cette méthode permet de savoir si un dessin fini donne droit à un coup : un gribouillis le finit, son joueur l'a touché, et il peint encore.
+function Moves.isEarned(item, source: string, scribble, now: number, lastPaintAt: number): boolean
+	return source == "scribble" and scribble ~= nil and LIST[scribble.id] ~= nil and Page.isInHand(item, now, lastPaintAt)
 end
 
 -- Cette méthode permet de changer ce que rapporte le dessin qui donne un coup ; renvoie son encre.

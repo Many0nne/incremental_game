@@ -26,8 +26,9 @@ local Balance = {
 		-- Peinture fraîche : durée de brillance, et gain si un gribouillis finit le dessin pendant ce temps
 		freshSeconds = 6,
 		freshMultiplier = 2,
-		-- La main du joueur : un coup, une boombox ou une bombe ne partent que si son pinceau a touché ce dessin depuis moins de tant de secondes.
-		-- Sans cela, la troupe au repos en déclenchait encore une minute après son dernier geste
+		-- La main du joueur : un coup, une boombox ou une bombe ne partent que s'il a touché ce dessin, et s'il a peint, où que ce soit, depuis moins de
+		-- tant de secondes. Sans cela, la troupe au repos en déclenchait encore une minute après son dernier geste. Compter depuis sa touche sur ce
+		-- dessin-là rendait les rares fades : sur une page avancée, la troupe met plus longtemps à le finir
 		handSeconds = 12,
 
 		-- Grand crayon : pause après l'éclatement, puis durée du tracé. Il trace plus vite quand la troupe grandit et
