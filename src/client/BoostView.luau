@@ -144,17 +144,25 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 	TroopView.leap(player.UserId, jump.seconds)
 end
 
--- Cette méthode permet de rendre la main au joueur lorsqu'il touche le sol, dans une gerbe de peinture.
-local function land()
-	local at = flight.root.Position
+-- Cette méthode permet d'arrêter un saut en cours, sans gerbe ni figure de plus, lorsqu'il finit ou que son joueur tombe KO.
+function BoostView.cancel()
+	if not flight then
+		return
+	end
 	flight.push:Destroy()
 	flight.attachment:Destroy()
 	if flight.isOver then
 		openBanks(false)
 	end
 	flight = nil
-	landedAt = os.clock()
 	GearView.spin(player, nil)
+end
+
+-- Cette méthode permet de rendre la main au joueur lorsqu'il touche le sol, dans une gerbe de peinture.
+local function land()
+	local at = flight.root.Position
+	BoostView.cancel()
+	landedAt = os.clock()
 	local ground = Vector3.new(at.X, Layout.groundAt(at.X, at.Z), at.Z)
 	Effects.ring(ground, ModelKit.PAINTS[jumps % 3 + 1], 9)
 	Effects.burst(ground, ModelKit.PAINTS, 22, 9)

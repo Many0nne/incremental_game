@@ -285,7 +285,7 @@ return function(T, Loader)
 			"colorié, il vaut la cuve de l'atelier : même gain, même durée, même sans avoir fait la quête",
 			function()
 				local coins, seconds, vat = pour(POUR, true)
-				local shopCoins, shopSeconds, shopVat = pour(Layout.WORKSHOPS[4], true)
+				local shopCoins, shopSeconds, shopVat = pour(Layout.WORKSHOPS[3], true)
 				T.expectEqual(coins, 1000 * Balance.testCoinMultiplier)
 				T.expectEqual(coins, shopCoins)
 				T.expectEqual(seconds, shopSeconds)

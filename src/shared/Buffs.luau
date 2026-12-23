@@ -60,6 +60,15 @@ Buffs.LIST = {
 		words = "Your crew paints much faster near the speakers.",
 		on = "Loud",
 	},
+	-- Après un KO (server/Health)
+	{
+		id = "rest",
+		icon = "gribouillis/blot_repos",
+		name = "Sleepy crew",
+		words = "Your crew naps at home, then runs back to you.",
+		left = "CrewRest",
+		lasts = Balance.health.rest,
+	},
 } :: { Buff }
 
 -- Cette méthode permet de lister ce qui agit sur le joueur, dans l'ordre de LIST ; `get` lit un de ses attributs. Champs de chacun : `id`, `icon`,

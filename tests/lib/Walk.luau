@@ -95,4 +95,41 @@ function Walk.flood(map, starts: { number }, isBack: boolean, lifts: { { number 
 	return seen, #queue
 end
 
+-- Cette méthode permet de mesurer, en studs, le plus court chemin à pied d'un point à un autre, en huit directions ; infini s'il n'y en a pas. Du
+-- milieu d'une case à l'autre, il est au plus 8 % plus long que le vrai.
+function Walk.length(map, fromX: number, fromZ: number, toX: number, toZ: number): number
+	local start, goal = Walk.cellAt(map, fromX, fromZ), Walk.cellAt(map, toX, toZ)
+	-- Files par longueur arrondie au stud : assez fin, et sans tas à tenir
+	local best, queues, last = { [start] = 0 }, { [0] = { start } }, 0
+	local at = 0
+	while at <= last do
+		for _, cell in queues[at] or {} do
+			if math.floor(best[cell]) ~= at then
+				continue
+			elseif cell == goal then
+				return best[cell]
+			end
+			for row = -1, 1 do
+				for column = -1, 1 do
+					local other = cell + row * map.wide + column
+					local here, there = map.cells[cell], map.cells[other]
+					-- En biais, les deux cases d'à côté doivent être libres aussi
+					local isOpen = here and there and there - here <= STEP_UP
+					isOpen = isOpen and map.cells[cell + column] ~= nil and map.cells[cell + row * map.wide] ~= nil
+					local length = best[cell] + GRID * math.sqrt(row * row + column * column)
+					if isOpen and other ~= cell and length < (best[other] or math.huge) then
+						best[other] = length
+						local slot = math.floor(length)
+						queues[slot] = queues[slot] or {}
+						table.insert(queues[slot], other)
+						last = math.max(last, slot)
+					end
+				end
+			end
+		end
+		at += 1
+	end
+	return math.huge
+end
+
 return Walk

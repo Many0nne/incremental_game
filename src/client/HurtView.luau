@@ -1,5 +1,5 @@
 -- Le joueur vient d'être touché par un monstre : le bord de l'écran rougit, moins d'une demi-seconde. Rien ne secoue la caméra, le milieu reste
--- net : on voit toujours où l'on va. L'encre qu'il lâche est dans DropView.
+-- net : on voit toujours où l'on va. Sa vie est dans LifeGauge, sa chute dans KoView.
 local Players = game:GetService("Players")
 
 local Ui = require(script.Parent:WaitForChild("Ui"))

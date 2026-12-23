@@ -1,6 +1,6 @@
--- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces, rien d'autre (HudLayout) ; à gauche, trois petits boutons dessinés
--- (carnet, quêtes, boulette offerte s'il y en a une) et celui de la musique, plus petit (MusicView) ; à droite, ce qui agit sur le joueur (BuffView) ; la consigne en bas, et le bouton de
--- peinture au pouce. Le milieu reste libre : aucun texte ne s'y pose.
+-- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces (HudLayout), et la vie dessous quand il en manque (LifeGauge) ; à gauche, trois
+-- petits boutons dessinés (carnet, quêtes, boulette offerte s'il y en a une) et celui de la musique, plus petit (MusicView) ; à droite, ce qui agit sur le
+-- joueur (BuffView) ; la consigne en bas, et le bouton de peinture au pouce. Le milieu reste libre : aucun texte ne s'y pose.
 -- Rien ne bat ni ne réclame : le joueur doit pouvoir jouer sans qu'on lui demande rien.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
@@ -10,6 +10,7 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -17,6 +18,7 @@ local QuestLog = require(Shared:WaitForChild("QuestLog"))
 local BuffView = require(script.Parent:WaitForChild("BuffView"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local InkGauge = require(script.Parent:WaitForChild("InkGauge"))
+local LifeGauge = require(script.Parent:WaitForChild("LifeGauge"))
 local MusicView = require(script.Parent:WaitForChild("MusicView"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
@@ -50,6 +52,7 @@ local function buildInk(row: Instance)
 	ui.gauge = InkGauge.new(row)
 	ui.bar = ui.gauge.frame
 	ui.barScale = new("UIScale", {}, ui.bar)
+	ui.life = LifeGauge.new(row)
 
 	local coins = new("Frame", { Name = "Coins", Size = UDim2.fromOffset(170, 48), BackgroundTransparency = 1 }, row)
 	local coin = Paper.image(coins, "interface/piece", 1)
@@ -193,6 +196,7 @@ local function layoutBand(scale: number)
 	ui.bandScale.Scale = size
 	ui.band.Position = UDim2.fromOffset(0, band.top)
 	ui.bar.Position = UDim2.fromOffset(band.ink.x / size, 0)
+	LifeGauge.place(ui.life, band.ink.x / size)
 	ui.coinsFrame.Position = UDim2.fromOffset(band.coins.x / size, HudLayout.INK_TOP + HudLayout.INK_BODY / 2 - 24)
 	ui.coinsFrame.Size = UDim2.fromOffset(band.coins.width / size, 48)
 	-- Sous une ligne descendue, le reste descend aussi
@@ -281,9 +285,9 @@ function Hud.start(on: { [string]: () -> () }, saveMusic: (boolean) -> ()): GuiB
 	return ui.paint
 end
 
--- Cette méthode permet de connaître le bas de la traînée d'encre à l'écran, sans la marge vide de son image.
+-- Cette méthode permet de connaître le bas de la traînée d'encre à l'écran, ou de celle de la vie si on la voit, sans la marge vide de son image.
 local function inkBottom(): number
-	local frame = ui.bar
+	local frame = if ui.life.frame.Visible then ui.life.frame else ui.bar
 	local body = (HudLayout.INK_TOP + HudLayout.INK_BODY) / HudLayout.INK_TALL
 	return frame.AbsolutePosition.Y + frame.AbsoluteSize.Y * body
 end
@@ -423,6 +427,7 @@ function Hud.step(dt: number, view)
 	ui.paintText.Text = if view.painting then "PAINTING" else "PAINT"
 	ui.paintDot.BackgroundColor3 = shown.color
 
+	LifeGauge.set(ui.life, player:GetAttribute("Health") or Balance.health.most, Balance.health.most, dt)
 	BuffView.step(dt, readAttribute, view.isReading or view.isOpening)
 	MusicView.step(dt, view.isReading)
 end

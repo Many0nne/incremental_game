@@ -70,6 +70,31 @@ return function(T, Loader)
 			T.expect(jump <= FRAME / MUSIC.fade + 1e-6, `saut de {jump}`)
 		end)
 
+		T.it(
+			"un KO loin de l'atelier : elle continue pendant la chute et la réapparition, puis passe en fondu à celle de la ville",
+			function()
+				local _, there = twoZones()
+				local old, new = MUSIC.ZONES[there][1], MUSIC.ZONES.downtown[1]
+				-- Secondes sans personnage : aucune pour un KO, deux pour une vraie mort
+				for _, gone in { 0, 2 } do
+					local box = MusicBox.new()
+					pass(box, 5, there)
+					local jump = pass(box, 1.7, there)
+					jump = math.max(jump, pass(box, gone, nil))
+					T.expectEqual(box.gains[old], 1, "la chute ne la coupe pas")
+					for _ = 1, 60 * (MUSIC.settle + MUSIC.fade + 1) do
+						jump = math.max(jump, pass(box, FRAME, "downtown"))
+						-- Les deux forces se croisent : jamais de trou
+						local power = MusicBox.volume(old, box.gains[old]) / MusicBox.volume(old, 1)
+						local other = MusicBox.volume(new, box.gains[new] or 0) / MusicBox.volume(new, 1)
+						T.expect(power ^ 2 + other ^ 2 > 0.98, `trou : {power}, {other}`)
+					end
+					T.expect(jump <= FRAME / MUSIC.fade + 1e-6, `saut de {jump}`)
+					T.expectEqual(box.current, new)
+				end
+			end
+		)
+
 		T.it("changer de zone croise les deux morceaux ; un aller-retour au bord ne change rien", function()
 			local here, there = twoZones()
 			local old, new = MUSIC.ZONES[here][1], MUSIC.ZONES[there][1]

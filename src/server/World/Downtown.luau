@@ -46,6 +46,9 @@ local SLABS = {
 	{ 3, 13, -69, -58, LAYER.road, WALK },
 	-- La place des ateliers, d'une boutique à l'autre
 	{ -135.5, 136, 84, 135, LAYER.walk, TILE, true },
+	-- Un square à chaque bout de leur rangée
+	{ -87, -58, 104, 134, LAYER.road + 0.01, LAWN, true },
+	{ 58, 87, 104, 134, LAYER.road + 0.01, LAWN, true },
 }
 -- Ses grandes dalles, une sur deux : coin, côté, colonnes et rangs
 local TILES = { x = -133, z = 85, side = 16.8, columns = 16, rows = 3 }
@@ -162,6 +165,13 @@ local FURNITURE = {
 	{ image = "ville/arbre", x = 226, z = 20, width = 8.8, solid = 1 },
 	{ image = "ville/arbre", x = 204, z = -24, width = 8.8, solid = 1 },
 	{ image = "ville/arbre", x = 132, z = 90, width = 8.8, solid = 1 },
+	-- Les deux squares : leurs arbres au fond, sinon ils couperaient la vue de qui arrive ; le banc regarde le parc
+	{ image = "ville/arbre", x = -65, z = 129, width = 10.4, solid = 1 },
+	{ image = "ville/arbre", x = -80, z = 127, width = 9.6, solid = 1 },
+	{ image = "ville/banc", x = -72.5, z = 118, turn = 180, width = 7, solid = 1.6 },
+	{ image = "ville/arbre", x = 65, z = 129, width = 10.4, solid = 1 },
+	{ image = "ville/arbre", x = 80, z = 127, width = 9.6, solid = 1 },
+	{ image = "ville/banc", x = 72.5, z = 118, turn = 180, width = 7, solid = 1.6 },
 	{ image = "ville/banc", x = -76.5, z = -6, turn = 90, width = 7, solid = 1.6 },
 	{ image = "ville/banc", x = -76.5, z = 42, turn = 90, width = 7, solid = 1.6 },
 	{ image = "ville/banc", x = 77, z = 32, turn = -90, width = 7, solid = 1.6 },
@@ -194,7 +204,7 @@ local FENCES = {
 local FILLS = {
 	{ -170, -149, -89, 80 },
 	{ -170, -135.5, 80.8, 150 },
-	{ -86, 86, 120.3, 135 },
+	{ -56, 56, 120.3, 135 },
 	{ -137, 150, 147, 150 },
 	{ 136.8, 250, 116, 150 },
 	{ 188, 250, 98, 116 },
