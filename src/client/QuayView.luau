@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
@@ -42,7 +43,7 @@ local function add(spec)
 	local color, paper = spec.color, spec.paper or ModelKit.PAPER
 	spec.color = paper
 	local part = kit:add(spec)
-	local delay = (part.Position - WAVE_FROM).Magnitude / WAVE_SPEED
+	local delay = (part.CFrame.Position - WAVE_FROM).Magnitude / WAVE_SPEED
 	table.insert(pieces, { part = part, paper = paper, color = color, delay = delay })
 	return part
 end
@@ -71,25 +72,18 @@ local function addDeck(x1: number, x2: number, z1: number, z2: number, random: R
 	end
 end
 
--- Cette méthode permet de planter une bitte d'amarrage : un fût et sa tête plate.
+-- Cette méthode permet de planter une bitte d'amarrage : une carte (client/CardView la tourne), et ce qui arrête le joueur, invisible pour sa caméra.
 local function addBollard(x: number, z: number)
 	local at = CFrame.new(x, QUAY.y, z)
-	add({
-		shape = "tube",
-		size = Vector3.new(2, 1.7, 1.7),
-		at = at * CFrame.new(0, 1, 0) * ModelKit.UPRIGHT,
-		color = STEEL,
-		outline = 0.2,
-		name = "Bollard",
+	CardModel.build({ image = "docks/bitte", at = at, width = 4.4 }).Parent = kit.model
+	kit:add({
+		shape = "box",
+		size = Vector3.new(1.7, 2.6, 1.7),
+		at = at * CFrame.new(0, 1.3, 0),
+		color = ModelKit.INK,
+		transparency = 1,
+		name = "Collider",
 		collide = true,
-	})
-	add({
-		shape = "tube",
-		size = Vector3.new(0.7, 2.5, 2.5),
-		at = at * CFrame.new(0, 2.3, 0) * ModelKit.UPRIGHT,
-		color = ModelKit.PAINTS[1],
-		outline = 0.2,
-		name = "BollardHead",
 	})
 end
 
@@ -103,8 +97,8 @@ local function addRope(from: Vector3, to: Vector3)
 	for link = 1, links do
 		local a, b = along((link - 1) / links), along(link / links)
 		add({
-			shape = "tube",
-			size = Vector3.new((b - a).Magnitude + 0.1, 0.42, 0.42),
+			shape = "box",
+			size = Vector3.new((b - a).Magnitude + 0.1, 0.4, 0.4),
 			at = CFrame.lookAt(a:Lerp(b, 0.5), b) * ModelKit.FORWARD,
 			color = ROPE,
 			-- Du papier blanc sur du papier blanc ne se verrait pas
@@ -277,7 +271,12 @@ local function stepWave(dt: number)
 		if t > 0 and piece.shown ~= 1 then
 			piece.part.Color = piece.paper:Lerp(piece.color, t)
 			if not piece.shown and index % 6 == 0 then
-				Effects.burst(piece.part.Position + Vector3.new(0, 1, 0), { piece.color, Color3.new(1, 1, 1) }, 3, 4)
+				Effects.burst(
+					piece.part.CFrame.Position + Vector3.new(0, 1, 0),
+					{ piece.color, Color3.new(1, 1, 1) },
+					3,
+					4
+				)
 			end
 			piece.shown = t
 		end

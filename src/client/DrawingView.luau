@@ -30,6 +30,9 @@ local KEYS = 1000
 local NEAR, LEAVE, MOVED = 40, 60, 4
 -- Pixels par stud de la toile d'une page lointaine
 local FAR_DENSITY = 8
+-- Très loin : distance au bord où toute la page est aplatie en une seule image, puis où elle retrouve ses dessins ; pixels par stud de cette image.
+-- Pas plus fine : réduite à l'écran, elle hacherait les traits
+local FLAT, UNFLAT, FLAT_DENSITY = 100, 90, 2.5
 -- Chaque feuille est un rien plus haute que la précédente, sinon deux images au même niveau scintilleraient : ce pas, et la hauteur de toutes
 local STEP, STACK = 0.006, 0.132
 -- Pixels par stud de la toile du grand dessin
@@ -55,6 +58,7 @@ for order, field in Fields.LIST do
 		firstDoodle = slots + (if field.big then Drawings.BIG_ZONES else 0) + 1,
 		step = math.min(STEP, STACK / math.max(slots, 1)),
 		isNear = order == 1,
+		isFlat = false,
 		-- Sa feuille se tourne : elle reste en détail jusqu'à ce que ses dessins soient partis avec
 		isTurning = false,
 		big = nil :: any,
@@ -148,8 +152,42 @@ local function complete(drawing)
 	end
 end
 
--- Cette méthode permet d'ouvrir la toile unique où une page montre tous ses dessins de loin.
-local function farCanvas(page): SurfaceGui
+-- Cette méthode permet d'aplatir une toile en une seule image (`isFlat`), un appel de rendu au lieu d'un par dessin, ou de lui rendre sa finesse ;
+-- `size` : sa taille en studs, `density` : ses pixels par stud de près.
+local function flatten(canvas: SurfaceGui, isFlat: boolean, size: Vector2, density: number)
+	local group = canvas:FindFirstChild("Flat") :: CanvasGroup?
+	if not group then
+		if not isFlat then
+			return
+		end
+		local new = Instance.new("CanvasGroup")
+		new.Name = "Flat"
+		new.Size = UDim2.fromScale(1, 1)
+		new.BackgroundTransparency = 1
+		new.Parent = canvas
+		group = new
+	end
+	for _, item in (if isFlat then canvas else group :: Instance):GetChildren() do
+		if item:IsA("GuiObject") and item ~= group then
+			item.Parent = if isFlat then group else canvas
+		end
+	end
+	canvas.CanvasSize = size * (if isFlat then FLAT_DENSITY else density)
+end
+
+-- Cette méthode permet d'aplatir une page lointaine et son grand dessin, ou de leur rendre leur finesse.
+local function flattenPage(page, isFlat: boolean)
+	page.isFlat = isFlat
+	if page.far then
+		flatten(page.far, isFlat, Vector2.new(page.field.halfX, page.field.halfZ) * 2, FAR_DENSITY)
+	end
+	if page.big then
+		flatten(page.big.canvas, isFlat, Vector2.new(Drawings.BIG_SIZE.x, Drawings.BIG_SIZE.z), BIG_DENSITY)
+	end
+end
+
+-- Cette méthode permet d'ouvrir la toile unique où une page montre tous ses dessins de loin ; renvoie où les ranger.
+local function farCanvas(page): Instance
 	if not page.far then
 		local field = page.field
 		local width, depth = field.halfX * 2, field.halfZ * 2
@@ -158,8 +196,11 @@ local function farCanvas(page): SurfaceGui
 		page.far = Paper.canvas(part, Enum.NormalId.Top, width, depth)
 		page.far.CanvasSize = Vector2.new(width, depth) * FAR_DENSITY
 		part.Parent = DrawingView.folder
+		if page.isFlat then
+			flattenPage(page, true)
+		end
 	end
-	return page.far
+	return if page.isFlat then page.far:FindFirstChild("Flat") else page.far
 end
 
 -- Cette méthode permet de fabriquer la grande feuille des grands dessins d'une page : un trait, et une image par zone, que `dressBig`
@@ -269,13 +310,14 @@ local function place(drawing, scale: number)
 	end
 	-- À plat sur une toile plus grande que lui : celle du grand dessin, ou celle de toute la page vue de loin
 	local field, frame = drawing.page.field, sheet.frame or sheet.root
-	local x, z, wide, deep, density = field.x, field.z, field.halfX * 2, field.halfZ * 2, FAR_DENSITY
+	local x, z, wide, deep = field.x, field.z, field.halfX * 2, field.halfZ * 2
 	if sheet.frame then
 		local center = drawing.page.big.center
-		x, z, wide, deep, density = center.X, center.Z, Drawings.BIG_SIZE.x, Drawings.BIG_SIZE.z, BIG_DENSITY
+		x, z, wide, deep = center.X, center.Z, Drawings.BIG_SIZE.x, Drawings.BIG_SIZE.z
 		frame.Visible = scale > 0
 	end
-	frame.Size = UDim2.fromOffset(size * density, size * density)
+	-- En parts de la toile : elle change de finesse avec la distance, pas ses dessins
+	frame.Size = UDim2.fromScale(size / wide, size / deep)
 	frame.Position = UDim2.fromScale(0.5 + (drawing.x - x) / wide, 0.5 + (drawing.z - z) / deep)
 	frame.Rotation = -drawing.angle - (drawing.tilt or 0)
 end
@@ -692,6 +734,10 @@ local function watch(from: Vector3)
 	for _, page in DrawingView.pages do
 		local gap = Fields.distance(page.field, from.X, from.Z)
 		local isNear = page.isTurning or gap <= (if page.isNear then LEAVE else NEAR)
+		local isFlat = not isNear and gap > (if page.isFlat then UNFLAT else FLAT)
+		if isFlat ~= page.isFlat then
+			flattenPage(page, isFlat)
+		end
 		if isNear ~= page.isNear then
 			page.isNear = isNear
 			for _, drawing in DrawingView.drawings do

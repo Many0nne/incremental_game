@@ -93,6 +93,9 @@ function Client.world(players)
 					NextNumber = function(_, from: number?, to: number?)
 						return ((from or 0) + (to or 1)) / 2
 					end,
+					NextInteger = function(_, from: number, to: number)
+						return (from + to) // 2
+					end,
 				}
 			end,
 		},
