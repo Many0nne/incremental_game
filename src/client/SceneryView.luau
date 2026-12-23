@@ -235,6 +235,7 @@ local function newItem(index: number)
 	if spot.flat then
 		local flat = newFlat(spot)
 		flat.Parent = folder
+		local tag = buildTag(flat, false)
 		return {
 			index = index,
 			spot = spot,
@@ -243,7 +244,9 @@ local function newItem(index: number)
 			base = CFrame.identity,
 			sheet = flat,
 			fills = {},
-			tag = buildTag(flat, false),
+			tag = tag,
+			near = NearTag.new(tag.gui, spot.radius + TAG_NEAR, spot.radius + TAG_FAR),
+			strokeAt = -math.huge,
 			level = 0,
 			shown = 0,
 			age = -1,
