@@ -8,9 +8,10 @@ local Paper = require(Shared:WaitForChild("Paper"))
 
 local StickerModel = {}
 
--- Cette méthode permet de construire l'autocollant du n-ième gribouillis ; `twoSided` : visible aussi de dos (présentoir).
-function StickerModel.build(index: number, twoSided: boolean)
-	local style = Characters[index]
+-- Cette méthode permet de construire l'autocollant d'un gribouillis (`id` de Characters) ; `twoSided` : visible aussi de dos
+-- (présentoir).
+function StickerModel.build(id: string, twoSided: boolean)
+	local style = Characters.BY_ID[id]
 	local pixels = Art.size(style.rest)
 	local size = Vector2.new(style.height * pixels.X / pixels.Y, style.height)
 	local part = Paper.part("Sticker", Vector3.new(size.X, size.Y, 0.05))

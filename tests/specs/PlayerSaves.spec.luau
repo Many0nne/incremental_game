@@ -53,7 +53,7 @@ return function(T, Loader)
 			local player = enter(cloud, first)
 			local wallet = player.state.wallet
 			wallet.Ink, wallet.Coins, wallet.PotTier, wallet.BrushTier, wallet.BrushNotch = 77, 4200, 2, 2, 1
-			wallet.Scribbles = 3
+			wallet.Slots = 3
 			player.state.pagesTurned = 2
 			player.state.scenery[1].fill, player.state.scenery[1].spent = 0.5, 25
 			player.state.quests.done.sketRamp = true
@@ -64,7 +64,7 @@ return function(T, Loader)
 			cloud:advance(2)
 
 			local back = enter(cloud, second)
-			for name, value in { Ink = 77, Coins = 4200, PotTier = 2, BrushTier = 2, BrushNotch = 1, Scribbles = 3 } do
+			for name, value in { Ink = 77, Coins = 4200, PotTier = 2, BrushTier = 2, BrushNotch = 1, Slots = 3 } do
 				T.expectEqual(back.state.wallet[name], value, name)
 			end
 			T.expectEqual(back.state.pagesTurned, 2)

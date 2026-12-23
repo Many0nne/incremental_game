@@ -15,7 +15,8 @@ function Wallet.new()
 		PotTier = 1,
 		BrushTier = 1,
 		BrushNotch = 0,
-		Scribbles = 1,
+		-- Cases : combien de gribouillis sur le terrain (lesquels : voir Collection)
+		Slots = 1,
 		pourRate = nil,
 		pourPart = 0,
 	}
@@ -58,6 +59,15 @@ function Wallet.stopPour(wallet)
 	wallet.pourRate = nil
 end
 
+-- Cette méthode permet de payer un prix lorsque le joueur a assez de pièces ; renvoie faux, sans rien débiter, sinon.
+function Wallet.spend(wallet, price: number): boolean
+	if wallet.Coins < price then
+		return false
+	end
+	wallet.Coins -= price
+	return true
+end
+
 -- Cette méthode permet d'acheter le palier suivant d'une famille lorsque le joueur a assez de pièces ;
 -- renvoie la réussite et, sinon, la raison ("unknown", "max" ou "poor").
 function Wallet.buy(wallet, kind: string): (boolean, string?)
@@ -71,10 +81,9 @@ function Wallet.buy(wallet, kind: string): (boolean, string?)
 	if not item then
 		return false, "max"
 	end
-	if wallet.Coins < item.price then
+	if not Wallet.spend(wallet, item.price) then
 		return false, "poor"
 	end
-	wallet.Coins -= item.price
 	wallet[field] += 1
 	if kind == "brush" then
 		wallet.BrushNotch = 0

@@ -5,11 +5,13 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Characters = require(Shared:WaitForChild("Characters"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
+local Collection = require(Server:WaitForChild("Collection"))
 local Page = require(Server:WaitForChild("Page"))
 local Quests = require(Server:WaitForChild("Quests"))
 
@@ -21,12 +23,15 @@ SaveFormat.MIGRATIONS = {}
 
 -- Au-delà, un nombre à virgule flottante ne compte plus les unités
 local MAX_COUNT = 2 ^ 53
+-- Boulettes offertes en attente : bien plus que le jeu n'en donne
+local MAX_GIFTS = 100
 -- Champ enregistré -> famille d'achat et dernier palier existant
 local TIERS = {
 	potTier = { kind = "pot", last = #Balance.pots },
 	brushTier = { kind = "brush", last = #Balance.brushes },
 	brushNotch = { kind = "notch", last = Balance.notches.count },
-	scribbles = { kind = "scribble", last = #Balance.scribbles },
+	-- Le nombre de cases : une par gribouillis, du temps où ils s'achetaient dans l'ordre
+	scribbles = { kind = "scribble", last = Upgrades.MAX_SLOTS },
 }
 
 -- Cette méthode permet de copier une sauvegarde lorsqu'on la modifie : celle en cours d'envoi ne doit pas bouger.
@@ -87,6 +92,22 @@ local function readTable(data, name: string, repairs: { string })
 	return data[name]
 end
 
+-- Cette méthode permet de retirer d'une table les entrées dont la clé n'est pas du type attendu : textes et numéros mêlés, le
+-- DataStore refuserait d'enregistrer le joueur.
+local function keepKeys(saved, kind: string, label: string, repairs: { string })
+	local isWrong = false
+	for key in saved do
+		if type(key) ~= kind then
+			saved[key] = nil
+			isWrong = true
+		end
+	end
+	if isWrong then
+		table.insert(repairs, label)
+	end
+	return saved
+end
+
 -- Cette méthode permet de lire l'avancement de chaque quête connue : { done, count }.
 local function readQuests(data, repairs: { string })
 	local result, saved = {}, readTable(data, "quests", repairs)
@@ -129,6 +150,96 @@ local function readBig(data, repairs: { string }): string?
 		return nil
 	end
 	return if big and Drawings.BIG_ART[big] then big else nil
+end
+
+-- Cette méthode permet de lire les exemplaires de chaque gribouillis connu. Une entrée abîmée reste la preuve qu'il a été
+-- trouvé : il en garde un.
+local function readCopies(saved, repairs: { string })
+	local owned, copies = keepKeys(readTable(saved, "owned", repairs), "string", "collection.owned", repairs), {}
+	for _, character in Characters.LIST do
+		local id = character.id
+		local entry = owned[id]
+		if entry ~= nil then
+			local wrong = {}
+			if type(entry) ~= "table" then
+				entry = {}
+				owned[id] = entry
+				table.insert(wrong, "copies")
+			end
+			copies[id] = readCount(entry, "copies", 1, 1, MAX_COUNT, wrong)
+			if #wrong > 0 then
+				table.insert(repairs, "collection.owned." .. id)
+			end
+		end
+	end
+	return copies
+end
+
+-- Cette méthode permet de lire l'équipe, case par case : une case abîmée est vidée, un gribouillis que cette version du jeu ne
+-- connaît pas est mis de côté (`hidden`) pour être rendu à l'écriture.
+local function readTeam(saved, slots: number, copies, repairs: { string }): ({ string }, any)
+	local team, hidden = {}, {}
+	for slot = 1, slots do
+		local id = saved.team[slot]
+		if id == nil or id == "" then
+			continue
+		elseif copies[id] and not table.find(team, id) then
+			team[slot] = id
+		elseif type(id) == "string" and not Characters.BY_ID[id] then
+			hidden[slot] = { id = id }
+		else
+			table.insert(repairs, "collection.team." .. slot)
+		end
+	end
+	return team, hidden
+end
+
+-- Cette méthode permet de lire la collection. Absente (sauvegarde d'avant elle), `Collection.fill` rend au joueur les
+-- gribouillis de ses cases : ce sont les mêmes, dans le même ordre.
+local function readCollection(data, slots: number, repairs: { string })
+	local saved = keepKeys(readTable(data, "collection", repairs), "string", "collection", repairs)
+	keepKeys(readTable(saved, "team", repairs), "number", "collection.team", repairs)
+	local collection = Collection.new()
+	local wrong = {}
+	collection.copies = readCopies(saved, repairs)
+	collection.team, collection.hidden = readTeam(saved, slots, collection.copies, repairs)
+	collection.pity = readCount(saved, "pity", 0, 0, Balance.boulettes.sureAfter - 1, wrong)
+	collection.bought = readCount(saved, "bought", 0, 0, MAX_COUNT, wrong)
+	for _, name in wrong do
+		table.insert(repairs, "collection." .. name)
+	end
+	local gifts = readTable(saved, "gifts", repairs)
+	for index = 1, MAX_GIFTS do
+		if type(gifts[index]) == "string" then
+			table.insert(collection.gifts, gifts[index])
+		elseif gifts[index] ~= nil then
+			-- Promesse illisible : la boulette reste due
+			table.insert(collection.gifts, "any")
+			table.insert(repairs, "collection.gifts")
+		end
+	end
+	Collection.fill(collection, slots)
+	for slot, entry in collection.hidden do
+		entry.stand = collection.team[slot]
+	end
+	return collection
+end
+
+-- Cette méthode permet de compléter la collection enregistrée avec celle du joueur. Un gribouillis inconnu garde sa case tant
+-- que le joueur n'y a mis personne d'autre.
+local function writeCollection(saved, collection)
+	saved.owned, saved.team = saved.owned or {}, saved.team or {}
+	for id, count in collection.copies do
+		local entry = saved.owned[id] or {}
+		entry.copies = count
+		saved.owned[id] = entry
+	end
+	for slot, id in collection.team do
+		local hidden = collection.hidden[slot]
+		saved.team[slot] = if hidden and hidden.stand == id then hidden.id else id
+	end
+	saved.pity, saved.bought, saved.gifts = collection.pity, collection.bought, table.clone(collection.gifts)
+	return saved
 end
 
 -- Cette méthode permet de savoir si un joueur a déjà peint : écrit dans la sauvegarde, ou déduit de ce qu'il possède si elle
@@ -181,6 +292,14 @@ function SaveFormat.read(raw): (any, any, { string }?)
 		local first = Upgrades.START[tier.kind]
 		progress[name] = readCount(data, name, first, first, tier.last, repairs)
 	end
+	-- Une équipe plus grande que le nombre de cases : c'est lui qui est abîmé, car on n'en perd jamais
+	local team = type(data.collection) == "table" and data.collection.team
+	local slots = math.min(if type(team) == "table" then #team else 0, TIERS.scribbles.last)
+	if slots > progress.scribbles then
+		progress.scribbles = slots
+		table.insert(repairs, "scribbles")
+	end
+	progress.collection = readCollection(data, progress.scribbles, repairs)
 	progress.ink = readCount(data, "ink", 0, 0, Balance.pots[progress.potTier].capacity, repairs)
 	progress.coins = readCount(data, "coins", 0, 0, MAX_COUNT, repairs)
 	progress.pagesTurned = readCount(data, "pagesTurned", 0, 0, MAX_COUNT, repairs)
@@ -210,6 +329,7 @@ function SaveFormat.restore(sim, state, progress)
 	for name, tier in TIERS do
 		wallet[Upgrades.FIELDS[tier.kind]] = progress[name]
 	end
+	state.collection = progress.collection
 	for _, item in state.scenery do
 		local saved = progress.scenery[item.id]
 		if saved then
@@ -255,6 +375,7 @@ function SaveFormat.write(data, state)
 			result.scenery[item.id] = entry
 		end
 	end
+	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
 	-- Pendant que la page se tourne, c'est déjà la suivante qui compte
 	result.big = state.page.nextBig or state.page.big

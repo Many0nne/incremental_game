@@ -12,6 +12,7 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
+local Collection = require(Server:WaitForChild("Collection"))
 local Page = require(Server:WaitForChild("Page"))
 local Quests = require(Server:WaitForChild("Quests"))
 local Scenery = require(Server:WaitForChild("Scenery"))
@@ -20,6 +21,9 @@ local Wallet = require(Server:WaitForChild("Wallet"))
 
 local Sim = {}
 Sim.__index = Sim
+
+-- Temps au moins entre deux demandes d'un client : aucun joueur ne clique plus vite, un client modifié si
+local ASK_SECONDS = 0.15
 
 -- Cette méthode permet de démarrer une partie vide lorsque le serveur (ou un test) se lance.
 function Sim.new(random: () -> number)
@@ -50,6 +54,7 @@ function Sim:addPlayer(id: number)
 		x = Layout.SPAWN.x,
 		z = Layout.SPAWN.z,
 		wallet = Wallet.new(),
+		collection = Collection.new(),
 		page = Page.new(self.random),
 		scenery = Scenery.new(),
 		pagesTurned = 0,
@@ -69,6 +74,7 @@ function Sim:addPlayer(id: number)
 		beatStacks = 0,
 		beatUntil = 0,
 		nextStrokeAt = 0,
+		nextAskAt = 0,
 		lastStrokeAt = -math.huge,
 		-- Mesures de rythme : premier coup, premier retour, premier achat, encre par origine, temps sans rien à peindre
 		stats = {
@@ -106,11 +112,26 @@ function Sim:removePlayer(id: number)
 	self.players[id] = nil
 end
 
--- Cette méthode permet d'ajouter les gribouillis manquants lorsque le joueur vient d'en acheter un.
+-- Cette méthode permet de mettre la troupe à jour lorsqu'une case, l'équipe ou les étoiles changent : ceux qui restent
+-- continuent leur travail, les autres lâchent le leur.
 function Sim:syncTroop(player)
-	for index = #player.scribbles + 1, player.wallet.Scribbles do
-		table.insert(player.scribbles, Troop.new(index, player.x, player.z))
+	Collection.fill(player.collection, player.wallet.Slots)
+	local old, troop = {}, {}
+	for _, scribble in player.scribbles do
+		old[scribble.id] = scribble
 	end
+	for slot, id in player.collection.team do
+		if id ~= "" then
+			local scribble = old[id] or Troop.new(id, slot, player.x, player.z)
+			old[id] = nil
+			scribble.index, scribble.power = slot, Collection.power(player.collection, id)
+			table.insert(troop, scribble)
+		end
+	end
+	for _, scribble in old do
+		Troop.release(scribble)
+	end
+	player.scribbles = troop
 end
 
 -- Cette méthode permet de connaître la vitesse de la troupe (1 = normale) lorsque des boombox sont actives.
@@ -256,14 +277,22 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	return true
 end
 
--- Cette méthode permet d'acheter le palier suivant lorsque le joueur valide un présentoir de l'atelier.
-function Sim:buy(id: number, kind: string): (boolean, string?)
+-- Cette méthode permet de retrouver un joueur lorsqu'il demande quelque chose à l'atelier ; sinon nil et la raison.
+function Sim:atWorkshop(id: number): (any, string?)
 	local player = self.players[id]
 	if not player then
-		return false, "unknown"
+		return nil, "unknown"
+	elseif not Layout.inside(Layout.WORKSHOP, player.x, player.z) then
+		return nil, "far"
 	end
-	if not Layout.inside(Layout.WORKSHOP, player.x, player.z) then
-		return false, "far"
+	return player, nil
+end
+
+-- Cette méthode permet d'acheter le palier suivant lorsque le joueur valide un présentoir de l'atelier.
+function Sim:buy(id: number, kind: string): (boolean, string?)
+	local player, problem = self:atWorkshop(id)
+	if not player then
+		return false, problem
 	end
 	local ok, reason = Wallet.buy(player.wallet, kind)
 	if ok then
@@ -272,6 +301,111 @@ function Sim:buy(id: number, kind: string): (boolean, string?)
 	end
 	self:emit({ type = "buy", playerId = id, kind = kind, ok = ok, reason = reason })
 	return ok, reason
+end
+
+-- Cette méthode permet d'acheter la case suivante, quel que soit son rang ; au-delà de la 4e, elle est vide.
+-- Événement "slot" : `slot`, et `id` de qui l'occupe ("" : personne).
+function Sim:buySlot(id: number): (boolean, string?)
+	local player, problem = self:atWorkshop(id)
+	if not player then
+		return false, problem
+	end
+	local slot = player.wallet.Slots + 1
+	local price = Upgrades.slotPrice(slot)
+	if not price then
+		problem = "max"
+	elseif not Wallet.spend(player.wallet, price) then
+		problem = "poor"
+	else
+		player.wallet.Slots = slot
+		self:syncTroop(player)
+	end
+	local ok = problem == nil
+	local owner = player.collection.team[slot]
+	self:emit({ type = "slot", playerId = id, ok = ok, reason = problem, slot = slot, id = owner })
+	return ok, problem
+end
+
+-- Cette méthode permet d'ouvrir une boulette et d'annoncer ce qui en sort ; le tirage est fait ici, et enregistré, avant
+-- que le client ne montre quoi que ce soit.
+function Sim:openBoulette(player, gift: string?)
+	local result = Collection.open(player.collection, self.random, gift)
+	self:syncTroop(player)
+	local event: any = table.clone(result)
+	event.type, event.playerId, event.ok, event.isGift = "boulette", player.id, true, gift ~= nil
+	self:emit(event)
+	return result
+end
+
+-- Cette méthode permet d'acheter une boulette, ouverte aussitôt. Événement "boulette" : voir Collection.open.
+function Sim:buyBoulette(id: number): (boolean, string?)
+	local player, problem = self:atWorkshop(id)
+	if not player then
+		return false, problem
+	end
+	local collection = player.collection
+	if not Wallet.spend(player.wallet, Upgrades.boulettePrice(collection.bought)) then
+		self:emit({ type = "boulette", playerId = id, ok = false, reason = "poor" })
+		return false, "poor"
+	end
+	collection.bought += 1
+	self:openBoulette(player)
+	return true, nil
+end
+
+-- Cette méthode permet d'ouvrir, n'importe où, la plus ancienne boulette offerte ; "none" s'il n'y en a pas.
+function Sim:openGift(id: number): (boolean, string?)
+	local player = self.players[id]
+	if not player then
+		return false, "unknown"
+	end
+	local gift = table.remove(player.collection.gifts, 1)
+	if not gift then
+		self:emit({ type = "boulette", playerId = id, ok = false, reason = "none" })
+		return false, "none"
+	end
+	self:openBoulette(player, gift)
+	return true, nil
+end
+
+-- Cette méthode permet de mettre un gribouillis possédé dans une case, à l'atelier et sans rien payer ; celui qui l'occupait
+-- retourne au carnet. Événement "equip" ; raisons d'un refus : voir Collection.equip.
+function Sim:equip(id: number, slot: any, scribbleId: any): (boolean, string?)
+	local player, problem = self:atWorkshop(id)
+	if not player then
+		return false, problem
+	end
+	local ok, reason = Collection.equip(player.collection, slot, scribbleId)
+	if ok then
+		self:syncTroop(player)
+		self:emit({ type = "equip", playerId = id, ok = true, slot = slot, id = scribbleId })
+	else
+		self:emit({ type = "equip", playerId = id, ok = false, reason = reason })
+	end
+	return ok, reason
+end
+
+-- Ce qu'un client peut demander, et qui y répond
+local REQUESTS = {
+	buy = Sim.buy,
+	slot = Sim.buySlot,
+	boulette = Sim.buyBoulette,
+	gift = Sim.openGift,
+	equip = Sim.equip,
+}
+
+-- Cette méthode permet de traiter une demande d'un client (`action` de REQUESTS) au rythme où un joueur peut cliquer ; rien de
+-- ce qu'il envoie n'est cru. Raisons propres à cette porte : "unknown", "fast".
+function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?)
+	local player = self.players[id]
+	local handler = if type(action) == "string" then REQUESTS[action] else nil
+	if not player or not handler then
+		return false, "unknown"
+	elseif self.now < player.nextAskAt then
+		return false, "fast"
+	end
+	player.nextAskAt = self.now + ASK_SECONDS
+	return handler(self, id, a, b)
 end
 
 -- Cette méthode permet de faire tomber la pluie d'une bombe de peinture : elle arrose au hasard les dessins autour, et
@@ -389,6 +523,7 @@ function Sim:step(dt: number)
 		if player.beatStacks > 0 and self.now >= player.beatUntil then
 			player.beatStacks = 0
 		end
+		Troop.callColors(self, player)
 		for _, scribble in player.scribbles do
 			Troop.step(self, player, scribble, dt)
 		end

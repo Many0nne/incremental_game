@@ -11,10 +11,14 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   en petits dessins de la page en cours.
 - **Règles** : `src/server/Sim.luau` et ses modules (`Page`, `Doodles`, `Troop`, `Brush`, `Scenery`, `Wallet`), sans service Roblox.
   Le serveur y verse positions et coups de pinceau ; les tests y font jouer un joueur simulé.
+- **Collection** : `Characters` (les données : ajouter un gribouillis se fait là), `Collection` (possession, équipe, tirage), prix et
+  étoiles dans `Upgrades`. Un gribouillis est désigné partout par son `id` ; sa case ne sert qu'à le placer autour du joueur.
+  Tout ce qu'un client demande passe par `Sim:request`. Boulettes, cases vides et échange n'ont pas encore d'écran (#42).
 - **Quêtes** : `QuestList` (les données : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
   n'en connaît aucune). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
 - **Élan** : `Boost`, mêmes calculs pour le client, qui fait sauter le personnage, et le serveur, qui vérifie la traversée.
-- **Rythme** : `lune run tools/pace.luau <scénario> [minutes]` ; `quests` compare les quêtes aux cibles de la première heure. `tests/specs/Pace.spec.luau` échoue si le premier retour
+- **Rythme** : `lune run tools/pace.luau <scénario> [minutes]` ; `quests` compare les quêtes aux cibles de la première heure, `colors` les mêmes parties avec et sans la
+  couleur des dessins, `collection` les cases et boulettes d'une heure de jeu. `tests/specs/Pace.spec.luau` échoue si le premier retour
   dépasse 1 min, le premier achat 2 min, ou si le joueur manque de dessins à peindre.
 - **Client** : ne décide de rien. Un module par sujet affiché (`DrawingView`, `PuffView`, `PageView`, `PencilView`,
   `SceneryView`, `TroopView`…).
@@ -53,6 +57,13 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   - Rejeté : le papier crème carré (on croit voir un trou dans la page, et ses coins cachent la tête du dragon) ; le visage
     toujours interdit (attentes jusqu'à 12 s à côté de la tête du dragon) ; une troupe qui laisse les griffonnages au joueur
     (aucun effet mesurable).
+- **La couleur appelle** (`Troop.callColors`). Un petit dessin frais prend d'abord un gribouillis libre de sa couleur, à 20 studs de
+  détour au plus ; ceux d'une autre couleur le lui laissent et restent libres pour le suivant. Personne de sa couleur : un autre
+  vient. Une zone du grand dessin, trop longue pour un seul, appelle toute la troupe.
+  - Joueur moyen simulé, 4 gribouillis (100 parties) : 50 % des petits dessins et zones finis par leur couleur, contre 33 % sans
+    la règle ; encre par minute - 2,6 %, temps par page - 0,4 %.
+  - Rejeté : le détour seul, comme dans `tools/balance/` (36 % : toute la troupe libre court au même dessin, la règle ne se
+    voit pas) ; la même exclusivité sur les zones (56 %, mais - 4,3 % d'encre et + 2,9 % de temps par page).
 - **Accueil.** Tant qu'un nouveau joueur n'a rien touché, Blot ne peint pas : il finirait le crâne à sa place. Et comme le
   pinceau est allumé dès l'arrivée, aucun dessin n'est posé à portée du point d'apparition : sinon il se peindrait tout seul.
 - **Élan : le serveur accepte les coups de pinceau de plus loin** pendant un saut. À 54 studs/s et 0,5 s de retard, il voit le

@@ -46,7 +46,7 @@ return function(T, Loader)
 			T.expectEqual(reason, "poor")
 
 			wallet.Coins = 1e9
-			wallet.Scribbles = #Balance.scribbles
+			wallet.Slots = #Upgrades.LISTS.scribble
 			ok, reason = Wallet.buy(wallet, "scribble")
 			T.expect(not ok)
 			T.expectEqual(reason, "max")

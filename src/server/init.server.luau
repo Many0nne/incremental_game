@@ -10,6 +10,7 @@ local Drawings = require(Shared:WaitForChild("Drawings"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
+local Collection = require(script:WaitForChild("Collection"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
@@ -46,7 +47,7 @@ local function publish(player: Player, state)
 		PotTier = wallet.PotTier,
 		BrushTier = wallet.BrushTier,
 		BrushNotch = wallet.BrushNotch,
-		Scribbles = wallet.Scribbles,
+		Slots = wallet.Slots,
 		BeatStacks = state.beatStacks,
 		BeatLeft = math.max(0, math.ceil(state.beatUntil - sim.now)),
 		PagesTurned = state.pagesTurned,
@@ -60,9 +61,12 @@ local function publish(player: Player, state)
 		Welcomed = state.welcome == nil,
 		Painting = sim.now - state.lastStrokeAt < Balance.stroke.interval + 0.25,
 	}
-	for name, value in values do
-		if player:GetAttribute(name) ~= value then
-			player:SetAttribute(name, value)
+	-- Équipe et carnet : voir Collection.describe
+	for _, list in { values, Collection.describe(state.collection) } do
+		for name, value in list do
+			if player:GetAttribute(name) ~= value then
+				player:SetAttribute(name, value)
+			end
 		end
 	end
 end
@@ -149,11 +153,15 @@ Remotes.Bookmark.OnServerEvent:Connect(function(player)
 	end
 end)
 
+Remotes.Collection.OnServerEvent:Connect(function(player, action, a, b)
+	sim:request(player.UserId, action, a, b)
+end)
+
 for _, stand in stands:GetChildren() do
 	local prompt = stand:FindFirstChildOfClass("ProximityPrompt")
 	if prompt then
 		prompt.Triggered:Connect(function(player)
-			sim:buy(player.UserId, prompt:GetAttribute("Kind"))
+			sim:request(player.UserId, "buy", prompt:GetAttribute("Kind"))
 		end)
 	end
 end

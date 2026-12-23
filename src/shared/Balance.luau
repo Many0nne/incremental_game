@@ -107,13 +107,35 @@ local Balance = {
 		{ name = "Monster Tanks", perk = "Holds 30,000 ink", price = 200000, capacity = 30000 },
 	},
 
-	-- Le gribouillis n°i est possédé quand le joueur en a au moins i
-	scribbles = {
-		{ name = "Blot", perk = "Always hungry for paint", price = 0 },
-		{ name = "Zippy", perk = "Way too much energy", price = 400 },
-		{ name = "Grumpf", perk = "Picks fights with air", price = 620 },
-		{ name = "Plume", perk = "Head in the clouds", price = 960 },
+	-- COLLECTION (premiere-heure.md, section 3) ; les gribouillis eux-mêmes sont dans Characters
+
+	-- Une case : un gribouillis de plus sur le terrain. Prix de la n-ième, puis `ratio` à chaque case au-delà de la liste.
+	-- `starters` : qui arrive toujours avec les premières (`id` de Characters) ; les suivantes sont vides à l'achat.
+	-- `onStand` : le présentoir de l'atelier s'arrête à cette case, tant que le carnet ne permet pas de remplir les suivantes
+	slots = {
+		prices = { 0, 400, 620, 960, 2400, 6000, 15000, 45000 },
+		ratio = 1.5,
+		max = 28,
+		starters = { "blot", "zippy", "grumpf", "plume" },
+		onStand = 4,
 	},
+	-- Boulette : un gribouillis au hasard. Prix multiplié par `ratio` à chaque achat, au plus `cap` fois le premier.
+	-- `rarities` : de la plus courante à la plus rare, et leurs chances. La `sureAfter`-ième de suite sous la rareté `sure` la donne
+	boulettes = {
+		price = 500,
+		ratio = 1.5,
+		cap = 200,
+		rarities = {
+			{ id = "crayon", odds = 0.6 },
+			{ id = "feutre", odds = 0.3 },
+			{ id = "aquarelle", odds = 0.09 },
+			{ id = "neon", odds = 0.01 },
+		},
+		sure = "aquarelle",
+		sureAfter = 12,
+	},
+	-- Doublons qu'il faut pour chaque étoile, et vitesse de peinture gagnée par étoile
+	stars = { at = { 1, 3, 7, 15 }, gain = 0.1 },
 	scribble = {
 		speed = 24,
 		-- Une couche toutes les `paintSeconds`
@@ -126,6 +148,8 @@ local Balance = {
 		idlePace = 0.55,
 		-- Détour accepté pour ne pas peindre le même dessin qu'un autre
 		crowdPenalty = 16,
+		-- Détour accepté pour courir à un dessin frais de sa couleur plutôt qu'au plus proche (0 : la couleur ne compte pas)
+		colorPenalty = 20,
 	},
 
 	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées

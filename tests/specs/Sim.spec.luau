@@ -206,7 +206,7 @@ return function(T, Loader)
 		T.it("survit à une page tournée par la troupe ou par la pluie", function()
 			for _, source in { "scribble", "rain" } do
 				local sim, player = setup()
-				player.wallet.Scribbles = 4
+				player.wallet.Slots = 4
 				sim:syncTroop(player)
 				player.x, player.z = Layout.BIG.x, Layout.BIG.z
 				for index = Page.SLOTS + 1, Page.SLOTS + Drawings.BIG_ZONES do
@@ -395,7 +395,7 @@ return function(T, Loader)
 		T.it("vend seulement sur place, et le gribouillis acheté rejoint la troupe", function()
 			local sim, player = setup()
 			sim:syncTroop(player)
-			player.wallet.Coins = Balance.scribbles[2].price
+			player.wallet.Coins = Balance.slots.prices[2]
 			local ok, reason = sim:buy(1, "scribble")
 			T.expect(not ok)
 			T.expectEqual(reason, "far")

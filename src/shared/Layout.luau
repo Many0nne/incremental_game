@@ -76,11 +76,16 @@ function Layout.sceneryAt(x: number, z: number, reach: number): number?
 	return best
 end
 
--- Cette méthode permet de placer le n-ième gribouillis autour de son joueur lorsqu'il le suit,
--- au même endroit pour la simulation et pour l'affichage.
+-- Cette méthode permet de placer le n-ième gribouillis autour de son joueur lorsqu'il le suit, au même endroit pour la
+-- simulation et pour l'affichage : quatre tout près, puis des cercles de plus en plus larges de 8 et de 16.
 function Layout.followOffset(index: number): (number, number)
-	local angle = math.rad(45 + (index - 1) * 90)
-	return math.cos(angle) * 6.5, math.sin(angle) * 6.5
+	local count, radius, start = 4, 6.5, 45
+	while index > count do
+		index -= count
+		count, radius, start = count * 2, radius + 4, start / 2
+	end
+	local angle = math.rad(start + (index - 1) * 360 / count)
+	return math.cos(angle) * radius, math.sin(angle) * radius
 end
 
 -- Cette méthode permet de placer le n-ième gribouillis au bord d'un dessin lorsqu'il le peint : la troupe l'entoure
