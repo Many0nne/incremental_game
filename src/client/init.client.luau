@@ -39,6 +39,7 @@ local PaintInput = require(script:WaitForChild("PaintInput"))
 local PencilView = require(script:WaitForChild("PencilView"))
 local PerkView = require(script:WaitForChild("PerkView"))
 local PigeonCorner = require(script:WaitForChild("PigeonCorner"))
+local PigeonHead = require(script:WaitForChild("PigeonHead"))
 local PropView = require(script:WaitForChild("PropView"))
 local PuffView = require(script:WaitForChild("PuffView"))
 local QuayView = require(script:WaitForChild("QuayView"))
@@ -138,7 +139,17 @@ local function onPop(event)
 	GearView.tint(player, color)
 	Hud.tint(color)
 	if event.index == Drawings.GUM then
+		-- C'est elle qui avait mangé la tête de Pigeon
+		local hasHead = Cast.isWaiting("pigeonGum")
+		if hasHead then
+			PigeonHead.expect()
+		end
 		GumView.burst(function(where)
+			if hasHead then
+				PigeonHead.launch(where, function()
+					return Cast.crown("pigeon")
+				end)
+			end
 			for index = 1, 18 do
 				local spread = Vector3.new(math.random() * 8 - 4, math.random() * 6 - 2, math.random() * 4 - 2)
 				Effects.drop(where + spread, function()
@@ -501,6 +512,8 @@ local function describe(root: BasePart?)
 		big = DrawingView.bigName(),
 		turning = os.clock() < turningUntil,
 		bridgeReady = SceneryView.isReady("bridge", pages),
+		-- La quête 5 rendue, il sait s'y prendre
+		gumIgnored = GumView.isIgnored() and select(2, Story.progress("pigeon", questId())) ~= "head",
 		gifts = album.gifts,
 		-- Quelqu'un attend, et une case est vide
 		recruit = album.empty and album.waiting[1] and Characters.BY_ID[album.waiting[1]].name,
@@ -718,11 +731,12 @@ RunService.RenderStepped:Connect(function(dt)
 		PigeonCorner.set(state.bridgeReady, SceneryView.level("bridge") >= 1)
 	end
 	PigeonCorner.step(dt)
+	PigeonHead.step(dt)
 	QuayView.step(dt, root and root.Position)
 	SluiceView.step(dt, root and root.Position)
 	local quest = Story.find(questId())
 	local count = player:GetAttribute("QuestCount") or 0
-	local place = { roof = Hud.top(), boxes = Hud.boxes() }
+	local place = { roof = Hud.top(), boxes = GumView.avoid(Hud.boxes()) }
 	Cast.step(dt, quest, count, state.questReady, root and root.Position, place, state.pages)
 	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée. Devant celui qui demande, sa bulle suffit
 	local isTold = (state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0) and not Cast.isNear()

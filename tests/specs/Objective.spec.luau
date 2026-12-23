@@ -42,6 +42,13 @@ return function(T, Loader)
 	end
 
 	T.describe("Objective.pick", function()
+		T.it("première gomme laissée tranquille : trois mots, seulement sur la page", function()
+			expectPick({ gumIgnored = true, ink = 180 }, "Paint the eraser!", nil)
+			T.expect(pick({ gumIgnored = true, onPage = false }) ~= "Paint the eraser!")
+			T.expect(pick({}) ~= "Paint the eraser!")
+			expectPick({ gumIgnored = true, turning = true }, "", nil)
+		end)
+
 		T.it("pots pleins : envoie à la cuve, avec les mêmes mots une fois à l'atelier", function()
 			expectPick({ ink = 180 }, "Pour your ink", "pour")
 			T.expectEqual(pick({ ink = 180 }), pick({ ink = 40, inWorkshop = true, onPage = false }))

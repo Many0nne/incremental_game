@@ -6,6 +6,7 @@ return function(T, Loader)
 	local Drawings = loader:require("src/shared/Drawings")
 	local Layout = loader:require("src/shared/Layout")
 	local Page = loader:require("src/server/Page")
+	local Quests = loader:require("src/server/Quests")
 	local Sim = loader:require("src/server/Sim")
 
 	local settings = Balance.gum
@@ -33,6 +34,8 @@ return function(T, Loader)
 		end
 		player.wallet.PotTier = #Balance.pots
 		player.gumAt = math.huge
+		-- Il joue : la gomme ne vient pas pour qui ne peint rien
+		player.lastPaintAt = math.huge
 		sim:drainEvents()
 		return sim, player
 	end
@@ -86,6 +89,18 @@ return function(T, Loader)
 		sim:paint(player, GUM, 1, "brush")
 	end
 
+	-- Cette méthode permet d'achever la gomme aussi vite qu'elle l'accepte ; renvoie les secondes qu'il a fallu.
+	local function finish(sim, player, source: string, scribble: any?): number
+		local from = sim.now
+		for _ = 1, 600 do
+			if sim:paint(player, GUM, 1e6, source, scribble) then
+				return sim.now - from
+			end
+			sim:step(1 / 30)
+		end
+		error("elle résiste encore après 20 secondes")
+	end
+
 	-- Cette méthode permet de laisser la gomme s'engraisser jusqu'à plus faim.
 	local function fatten(sim, gum)
 		for _ = 1, 38 do
@@ -119,6 +134,32 @@ return function(T, Loader)
 			player.x, player.z = 0, 20
 			run(sim, 0.2)
 			T.expect(player.page.items[GUM] ~= nil)
+		end)
+
+		T.it("joueur qui ne peint plus depuis 20 s : elle ne vient pas ; il repeint, elle arrive", function()
+			local sim, player = setup()
+			begin(sim, player, 4, 0.5)
+			sim:paint(player, 1, 1, "brush")
+			player.lastPaintAt = sim.now - settings.idle
+			player.gumAt = sim.now
+			run(sim, 5)
+			T.expectEqual(player.page.items[GUM], nil, "personne pour choisir")
+			sim:paint(player, 2, 1, "brush")
+			T.expectEqual(player.lastPaintAt, sim.now)
+			run(sim, 0.2)
+			T.expect(player.page.items[GUM] ~= nil)
+		end)
+
+		T.it("un pinceau allumé dans le vide ne compte pas : le joueur est quand même absent", function()
+			local sim, player = setup()
+			player.lastPaintAt = 0
+			player.x, player.z = Layout.PAGE.halfX, Layout.PAGE.halfZ
+			for _ = 1, 10 do
+				sim:stroke(1, player.x, player.z, 0, 1)
+				run(sim, Balance.stroke.interval)
+			end
+			T.expect(sim.now - player.lastStrokeAt < 1, "il donnait bien des coups")
+			T.expectEqual(player.lastPaintAt, 0)
 		end)
 
 		T.it("en tombant, elle ne se touche pas encore", function()
@@ -233,6 +274,19 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it("joueur parti faire autre chose, manette posée : au bout de 20 s, elle ne mange plus", function()
+			local sim, player, gum = invite(14)
+			player.lastPaintAt = sim.now - settings.idle + 3
+			run(sim, 3)
+			local eaten = gum.eaten
+			T.expect(eaten > 0)
+			run(sim, 10)
+			T.expectEqual(gum.eaten, eaten)
+			player.lastPaintAt = sim.now
+			run(sim, 5)
+			T.expect(gum.eaten > eaten, "il revient, elle aussi")
+		end)
+
 		T.it("un dessin entièrement effacé redevient neuf : plus frais, plus touché par personne", function()
 			local sim, player = setup()
 			local item = begin(sim, player, 1, 0.3)[1]
@@ -276,6 +330,34 @@ return function(T, Loader)
 			T.expect(gum.painted > 0, "un vrai coup de pinceau")
 		end)
 
+		T.it("pleine, même la plus forte des troupes met plus de trois secondes ; maigre, moins de deux", function()
+			for _, isFull in { true, false } do
+				local sim, player, gum = invite(14)
+				if isFull then
+					fatten(sim, gum)
+				end
+				attack(sim, player)
+				local seconds = finish(sim, player, "scribble", { id = "volt" })
+				if isFull then
+					T.expect(seconds > 3 and seconds < 5, `pleine : {seconds} s`)
+				else
+					T.expect(seconds < 1.8, `maigre : {seconds} s`)
+				end
+			end
+		end)
+
+		T.it("elle n'a pas de couleur : ni dessin rouge à cocher, ni rouge qui accourt pour elle", function()
+			local sim, player, gum = invite()
+			T.expectEqual(Page.inkOf(gum), nil)
+			finish(sim, player, "brush")
+			for _, event in sim:drainEvents() do
+				if event.type == "pop" then
+					T.expectEqual(event.kind, "gum")
+					T.expectEqual((event :: any).color, nil)
+				end
+			end
+		end)
+
 		T.it(
 			"coloriée, elle éclate et rend le triple, au prix de la peinture fraîche, en plus de son travail",
 			function()
@@ -283,7 +365,7 @@ return function(T, Loader)
 				run(sim, 12)
 				local eaten, work = gum.eaten, gum.work
 				player.wallet.Ink = 0
-				T.expect(sim:paint(player, GUM, 1e6, "brush"))
+				finish(sim, player, "brush")
 				T.expectEqual(gum.state, "rest")
 				T.expectEqual(player.wallet.Ink, work + eaten * settings.payback * Balance.page.freshMultiplier)
 				T.expectEqual(player.stats.gums.beaten, 1)
@@ -300,7 +382,7 @@ return function(T, Loader)
 			run(sim, 12)
 			player.wallet.Ink = 0
 			attack(sim, player)
-			sim:paint(player, GUM, 1e6, "scribble", { id = "blot" })
+			finish(sim, player, "scribble", { id = "blot" })
 			local triple = gum.eaten * settings.payback * Balance.page.freshMultiplier
 			T.expectEqual(player.wallet.Ink, gum.work * Balance.page.freshMultiplier + triple)
 			T.expectNear(
@@ -316,7 +398,7 @@ return function(T, Loader)
 			player.wallet.PotTier = 1
 			player.wallet.Ink = Balance.pots[1].capacity
 			local due = gum.work + gum.bonus
-			sim:paint(player, GUM, 1e6, "brush")
+			finish(sim, player, "brush")
 			T.expectEqual(player.wallet.Coins, due * Balance.workshop.coinsPerInk)
 			T.expectEqual(player.stats.lost, 0)
 		end)
@@ -427,6 +509,28 @@ return function(T, Loader)
 			end
 		)
 
+		T.it("quatre gribouillis suffisent, Bagarreurs en plus : les autres continuent la page", function()
+			for name, team in
+				{
+					["quatre"] = { "blot", "zippy", "plume", "mine", "skwiz", "radin", "tako" },
+					["avec un Bagarreur"] = { "blot", "zippy", "plume", "mine", "skwiz", "radin", "grumpf" },
+				}
+			do
+				local sim, player, gum = invite(14)
+				player.wallet.Slots, player.collection.team = #team, team
+				for _, id in team do
+					player.collection.copies[id] = 1
+				end
+				sim:syncTroop(player)
+				player.x, player.z = gum.x, gum.z + 8
+				gum.work = 1000
+				attack(sim, player)
+				run(sim, 2)
+				local limit = settings.crowd + (if table.find(team, "grumpf") then 1 else 0)
+				T.expect(gum.claims >= settings.crowd and gum.claims <= limit, `{name} : {gum.claims}`)
+			end
+		end)
+
 		T.it("la troupe lui court après quand elle détale", function()
 			local sim, player, gum = invite()
 			sim:syncTroop(player)
@@ -454,6 +558,55 @@ return function(T, Loader)
 				beaten += player.stats.gums.beaten
 			end
 			T.expect(beaten > 0, "jamais battue")
+		end)
+	end)
+
+	T.describe("Gomme : la quête de Pigeon", function()
+		-- Cette méthode permet d'amener un joueur à la quête de la gomme, sur la page `number`.
+		local function hunt(number: number)
+			local sim, player = setup(number)
+			player.gumAt = nil
+			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonBridge" } do
+				player.quests.done[id] = true
+			end
+			Quests.restore(player.quests, {})
+			T.expectEqual(player.quests.quest.id, "pigeonGum")
+			return sim, player
+		end
+
+		T.it("la première arrive dans les 20 s, quelle que soit la page, même presque finie", function()
+			for _, number in { 1, settings.fromPage + 3 } do
+				local sim, player = hunt(number)
+				for zone = 1, Drawings.BIG_ZONES - 1 do
+					sim:paint(player, Page.SLOTS + zone, 1e6, "brush")
+				end
+				begin(sim, player, 6, 0.5)
+				T.expectEqual(#run(sim, 20, "land"), 1, `page {number}`)
+			end
+		end)
+
+		T.it("elle attend que le joueur soit revenu sur la page, et qu'il peigne", function()
+			local sim, player = hunt(5)
+			begin(sim, player, 6, 0.5)
+			player.x, player.z = Layout.CHARACTERS.pigeon.x, Layout.CHARACTERS.pigeon.z
+			T.expectEqual(#run(sim, 40, "land"), 0)
+			player.x, player.z = 0, 20
+			T.expectEqual(#run(sim, 1, "land"), 1)
+		end)
+
+		T.it("ratée, une autre revient vite ; battue, la quête est à rendre et le rythme normal reprend", function()
+			local sim, player = hunt(5)
+			begin(sim, player, 14, 0.8)
+			run(sim, settings.hunt + settings.fall + settings.stay + 1)
+			T.expectEqual(player.stats.gums.left, 1)
+			begin(sim, player, 6, 0.8)
+			T.expectEqual(#run(sim, settings.hunt + 1, "land"), 1, "la suivante")
+			run(sim, settings.fall)
+			finish(sim, player, "brush")
+			T.expect(player.quests.isReady)
+			begin(sim, player, 6, 0.8)
+			player.gumAt = nil
+			T.expectEqual(#run(sim, settings.first - 1, "land"), 0)
 		end)
 	end)
 
@@ -512,7 +665,7 @@ return function(T, Loader)
 		T.it("deux joueurs, chacun la sienne : l'une mange et éclate sans que l'autre le sache", function()
 			local sim, player, gum = invite()
 			local friend = sim:addPlayer(2)
-			friend.welcome, friend.scribbles = nil, {}
+			friend.welcome, friend.scribbles, friend.lastPaintAt = nil, {}, math.huge
 			friend.page.number = settings.fromPage
 			friend.page:layout(sim.now, friend.x, friend.z)
 			friend.x, friend.z = 0, 20
@@ -523,7 +676,7 @@ return function(T, Loader)
 			run(sim, settings.fall + 0.1)
 			local other = friend.page.items[GUM]
 			T.expect(other ~= nil and other ~= gum)
-			sim:paint(player, GUM, 1e6, "brush")
+			finish(sim, player, "brush")
 			T.expectEqual(gum.state, "rest")
 			T.expectEqual(other.state, "alive")
 			T.expectEqual(other.painted, 0)

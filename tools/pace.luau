@@ -26,7 +26,7 @@ local SCENARIOS = {
 }
 
 -- Minutes visées par docs/design/premiere-heure.md pour chaque quête, joueur moyen
-local QUEST_TARGETS = { sketRamp = 5, sketSkates = 6, sketPages = 8, pigeonBridge = 13 }
+local QUEST_TARGETS = { sketRamp = 5, sketSkates = 6, sketPages = 8, pigeonBridge = 13, pigeonGum = 15 }
 
 -- Cette méthode permet de comparer aux cibles du document le moment où chaque quête est rendue : médiane et étendue de 9
 -- parties d'un joueur moyen, et d'un robot sans temps mort.

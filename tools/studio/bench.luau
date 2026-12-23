@@ -22,6 +22,7 @@ if not RunService:IsStudio() then
 	return
 end
 
+local Balance = require(game:GetService("ReplicatedStorage").Shared.Balance) :: any
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
 local Moves = require(Server:WaitForChild("Moves")) :: any
@@ -173,6 +174,8 @@ bench.OnInvoke = function(order: any): string
 		player.gumAt = if order.gum then sim.now else math.huge
 		if order.gum then
 			player.welcome = nil
+			-- Elle ne vient que pour un joueur qui vient de peindre
+			player.lastPaintAt = sim.now
 			player.page.number = math.max(player.page.number, 5)
 			player.page.items[0] = nil
 			for index = 1, math.min(5, #ahead) do
@@ -187,7 +190,7 @@ bench.OnInvoke = function(order: any): string
 			local small = player.page:workOf("small")
 			gum.eaten = math.round(3 * small * order.belly)
 			gum.belly, gum.bonus = order.belly, gum.eaten * 6
-			gum.work = small + math.round(gum.eaten * 0.25)
+			gum.work = small + math.round(gum.eaten * Balance.gum.workPerEaten)
 			gum.radius = 1.2 + 2.3 * order.belly
 		end
 		if order.gumLeft then
@@ -195,7 +198,10 @@ bench.OnInvoke = function(order: any): string
 			gum.seconds = order.gumLeft
 		end
 		if order.gumPaint then
-			sim:paint(player, 0, math.floor(gum.work * order.gumPaint) - gum.painted, "brush")
+			-- D'un coup, sans la laisser résister (Page.soak)
+			gum.painted = math.floor(gum.work * order.gumPaint) - 1
+			gum.by.brush, gum.room, gum.pokedAt = gum.painted, 2, sim.now - 1
+			sim:paint(player, 0, 1, "brush")
 		end
 		player.page.changed[0] = true
 	end

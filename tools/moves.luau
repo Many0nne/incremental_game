@@ -3,8 +3,9 @@
 --   lune run tools/moves.luau partie [parties] [gomme] [réglage=valeur …]     première heure entière, sans puis avec les coups ; ou
 --                                                                     sans gomme, gomme ignorée, gomme battue
 --   lune run tools/moves.luau immobile [parties]                      part du joueur immobile
---   lune run tools/moves.luau gomme <quart|heure|3h> [parties] [plans] [réglage=valeur …]   sans gomme, puis selon ce que le joueur en
---                                                                     fait ; plans : ignore,now,wait,late,idle (tous par défaut)
+--   lune run tools/moves.luau gomme <quart|heure|3h> [parties] [plans] [rares] [réglage=valeur …]   sans gomme, puis selon ce que le joueur
+--                                                                     en fait ; plans : ignore,now,wait,late,idle (tous par défaut) ;
+--                                                                     rares : l'équipe commence par les plus forts, le cas le plus dur pour elle
 -- Un réglage s'essaie sans toucher au jeu : `plume.gain=2` change Balance.moves.plume.gain, `gum.work=3` la gomme. Les parties sont réparties entre
 -- plusieurs processus (MOVES_JOBS, 10 par défaut).
 local process = require("@lune/process")
@@ -17,6 +18,7 @@ local Loader = require("../tests/lib/Loader")
 local AVERAGE = { hesitation = 3, lost = 0.7, walkSpeed = 16 }
 local COMPANIONS =
 	{ "blot", "zippy", "grumpf", "plume", "krok", "skwiz", "radin", "mine", "boucan", "tako", "piko", "buvard" }
+local RARES = { "volt", "megalo", "tako", "piko", "krok", "boucan" }
 -- Équipements fixes : à 40 min, et à 3 h avec ce que le jeu sait déjà donner (le Rouleau, pas encore l'Aérographe)
 local STAGES = {
 	-- Vers 15 min, quand la première gomme arrive
@@ -47,11 +49,13 @@ local function newLoader(sets: { string }, only: { string }?)
 end
 
 -- Cette méthode permet de composer l'équipe d'une mesure : le gribouillis mesuré, puis toujours les mêmes compagnons.
-local function teamOf(id: string?, size: number): { string }
+local function teamOf(id: string?, size: number, first: { string }?): { string }
 	local team = { id }
-	for _, other in COMPANIONS do
-		if other ~= id and #team < size then
-			table.insert(team, other)
+	for _, list in { first or {}, COMPANIONS } do
+		for _, other in list do
+			if not table.find(team, other) and #team < size then
+				table.insert(team, other)
+			end
 		end
 	end
 	return team
@@ -61,20 +65,21 @@ end
 local function playFixed(job)
 	local options = table.clone(AVERAGE) :: any
 	local gear = table.clone(STAGES[job.stage])
-	gear.team = teamOf(job.id, gear.size)
+	gear.team = teamOf(job.id, gear.size, if job.isRare then RARES else nil)
 	options.seed, options.gear, options.idle, options.drain = job.seed * 97, gear, job.idle, job.idle
 	-- Les mesures des coups se font sans gomme : elles restent comparables à celles d'avant
 	options.gum = job.gum or "none"
-	-- Combat : du premier coup de pinceau à l'éclatement ; vide compté sans la gomme parmi les choses à peindre
+	-- Combat : de l'instant où le joueur l'attaque vraiment (elle est fraîche) à l'éclatement ; vide compté sans la gomme parmi les choses à peindre
 	local fights, fought, since = 0, 0, nil
-	local ripeness, bare = 0, 0
+	local ripeness, bare, short = 0, 0, 0
 	options.onStep = function(sim, player, _, dt)
 		local gum = player.page.items[0]
 		if gum and gum.state == "alive" then
-			since = since or if gum.painted > 0 and (gum.by.brush > 0 or job.idle) then sim.now else nil
+			since = since or if sim.now < gum.freshUntil or gum.painted > 0 and job.idle then sim.now else nil
 			local near = player.page:near(player.x, player.z, 10)
 			bare += if #near == 1 and near[1].index == 0 then dt else 0
 		elseif gum and gum.state == "rest" and since then
+			short += if sim.now - since < 3 then 1 else 0
 			fights, fought, since = fights + 1, fought + sim.now - since, nil
 			ripeness += gum.belly
 		else
@@ -103,6 +108,7 @@ local function playFixed(job)
 		fights = fights,
 		fought = fought,
 		ripeness = ripeness,
+		short = short,
 	}
 end
 
@@ -348,7 +354,7 @@ end
 
 -- Cette méthode permet de comparer les mêmes parties sans gomme, puis avec, selon ce que le joueur en fait ; et ce que vaut une gomme.
 local function reportGum()
-	local stage, games = words[1] or "quart", tonumber(words[2]) or 40
+	local stage, games, isRare = words[1] or "quart", tonumber(words[2]) or 40, words[4] == "rares"
 	local plans = {
 		{ name = "sans gomme", gum = "none" },
 		{ name = "ignorée", gum = "ignore" },
@@ -371,7 +377,18 @@ local function reportGum()
 	local jobs = {}
 	for _, plan in plans do
 		for seed = 1, games do
-			table.insert(jobs, { kind = "fixed", stage = stage, seed = seed, sets = sets, gum = plan.gum, idle = plan.idle })
+			table.insert(
+				jobs,
+				{
+					kind = "fixed",
+					stage = stage,
+					seed = seed,
+					sets = sets,
+					gum = plan.gum,
+					idle = plan.idle,
+					isRare = isRare,
+				}
+			)
 		end
 	end
 	local rows, base = playAll(jobs), {}
@@ -410,13 +427,14 @@ local function reportGum()
 		if sum.came > 0 then
 			print(
 				string.format(
-					"                venues %.1f, battues %.0f %%, reparties %.0f %% ; mangé %.0f, rendu %.0f par gomme battue ; combat %.1f s, ventre à %.0f %%",
+					"                venues %.1f, battues %.0f %%, reparties %.0f %% ; mangé %.0f, rendu %.0f par gomme battue ; combat %.1f s (%.0f %% sous 3 s), ventre à %.0f %%",
 					sum.came / games,
 					sum.beaten / came * 100,
 					sum.left / came * 100,
 					sum.eaten / came,
 					sum.paid / math.max(sum.beaten, 1),
 					sum.fought / fights,
+					sum.short / fights * 100,
 					sum.ripeness / fights * 100
 				)
 			)

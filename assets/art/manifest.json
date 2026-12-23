@@ -4091,6 +4091,27 @@
 				104,
 				112
 			]
+		},
+		"personnages/pigeon_tete_seule": {
+			"fichier": "png/personnages/pigeon_tete_seule.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				5,
+				5
+			],
+			"role": "quete",
+			"quand": "pendant la quête 5 : la gomme éclatée la recrache, elle rentre à la maison",
+			"famille": "pigeon",
+			"pose": "tete_seule",
+			"boite": [
+				37,
+				105,
+				435,
+				304
+			]
 		}
 	}
 }

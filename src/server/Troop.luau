@@ -66,6 +66,14 @@ local function isServed(player, scribble, item): boolean
 	return false
 end
 
+-- Cette méthode permet de savoir si assez de monde s'occupe déjà de la gomme : elle encaisse à son rythme, un de plus perdrait son temps.
+local function isCrowded(scribble, item, now: number): boolean
+	return item.index == Page.GUM
+		and item.claims >= Balance.gum.crowd
+		and scribble.target ~= item
+		and not Page.isRival(scribble, item, now)
+end
+
 -- Cette méthode permet de trouver le meilleur dessin lorsqu'un gribouillis cherche du travail : la peinture fraîche de son
 -- joueur (`fresh`), ou n'importe quel dessin à portée du joueur ; proche, et peu fréquenté.
 local function search(sim, player, scribble, fresh: boolean)
@@ -73,7 +81,8 @@ local function search(sim, player, scribble, fresh: boolean)
 	local best, bestScore = nil, math.huge
 	for _, item in player.page.items do
 		if if fresh then Page.isFresh(item, sim.now) else Page.isAlive(item) and not Page.isSpared(item, sim.now) then
-			if Page.distance(item, player.x, player.z) <= radius and not isServed(player, scribble, item) then
+			local isTaken = isServed(player, scribble, item) or isCrowded(scribble, item, sim.now)
+			if Page.distance(item, player.x, player.z) <= radius and not isTaken then
 				-- Elle clignote et personne ne s'en occupe : les désœuvrés foncent dessus
 				local isLastCall = not fresh and item.index == Page.GUM
 				local isFirst = isLastCall or Page.isRival(scribble, item, sim.now)

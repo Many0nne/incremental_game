@@ -86,12 +86,15 @@ function Sim:addPlayer(id: number)
 		hasteBy = nil,
 		-- Parts de pizza qui attendent au comptoir du camion
 		slices = 0,
-		-- Prochaine gomme ; nil tant que sa page n'est pas atteinte (voir Gum)
+		-- Prochaine gomme ; nil tant que sa page n'est pas atteinte (voir Gum). `gumWanted` : la quête en cours en réclame une
 		gumAt = nil,
+		gumWanted = false,
 		nextStrokeAt = 0,
 		nextAskAt = 0,
 		toldFastAt = -1,
 		lastStrokeAt = -math.huge,
+		-- Dernière fois que son pinceau a vraiment peint : allumé dans le vide, il ne compte pas
+		lastPaintAt = -math.huge,
 		-- Mesures de rythme : premier coup, premier retour, premier achat, encre par origine, temps sans rien à peindre
 		stats = {
 			ink = { brush = 0, scribble = 0, rain = 0, move = 0 },
@@ -259,6 +262,7 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	if source == "brush" then
 		-- Il a compris le geste : l'accueil est fini
 		player.welcome = nil
+		player.lastPaintAt = if item.painted > before then self.now else player.lastPaintAt
 	end
 	if not ink then
 		return false

@@ -62,6 +62,18 @@ local function fill(page, item, taken: number)
 	item.radius = settings.thin + (settings.fat - settings.thin) * item.belly
 end
 
+-- Cette méthode permet de savoir si le joueur joue vraiment : son pinceau a peint quelque chose il y a peu.
+local function isPlaying(player, now: number): boolean
+	return now - player.lastPaintAt < settings.idle
+end
+
+-- Cette méthode permet de savoir si la quête en cours attend encore une gomme battue.
+local function isHunted(player): boolean
+	local quests = player.quests
+	local goal = quests.quest and quests.quest.goal
+	return goal ~= nil and not quests.isReady and goal.on == "pop" and (goal.where or {}).kind == "gum"
+end
+
 -- Cette méthode permet de savoir si un dessin peut être mangé : commencé, pas fini, zone du grand dessin comprise.
 local function isEdible(item): boolean
 	return item.index ~= Page.GUM and Page.isAlive(item) and item.painted > 0
@@ -120,6 +132,9 @@ local function arrive(sim, player, prey)
 	fill(page, item, 0)
 	page.items[Page.GUM] = item
 	player.gumAt = now + settings.every * (1 + (sim.random() * 2 - 1) * settings.jitter)
+	if isHunted(player) then
+		player.gumAt = item.leavesAt + settings.hunt
+	end
 	player.stats.gums.came += 1
 	tell(page, item, now)
 	announce(sim, player, item, "land")
@@ -204,7 +219,7 @@ local function live(sim, player, item, dt: number, isHere: boolean)
 		if item.goalX and Stride.moveTo(item, item.goalX, item.goalZ, settings.dashSpeed * dt) == 0 then
 			item.goalX = nil
 		end
-	else
+	elseif isPlaying(player, now) then
 		feed(sim, player, item, dt)
 	end
 	local hasMoved = item.x ~= item.toldX or item.z ~= item.toldZ
@@ -219,6 +234,11 @@ function Gum.step(sim, player, dt: number)
 	local page = player.page
 	local isHere = Layout.onPage(player.x, player.z, 6)
 	local item = page.items[Page.GUM]
+	local isWanted = isHunted(player)
+	if isWanted and not player.gumWanted then
+		player.gumAt = math.min(player.gumAt or math.huge, sim.now + settings.hunt)
+	end
+	player.gumWanted = isWanted
 	if item and item.state == "fall" then
 		if sim.now >= item.readyAt then
 			item.state = "alive"
@@ -226,11 +246,11 @@ function Gum.step(sim, player, dt: number)
 		end
 	elseif item and Page.isAlive(item) then
 		live(sim, player, item, dt, isHere)
-	elseif page.number >= settings.fromPage and not page.turnAt and not player.welcome then
+	elseif (isWanted or page.number >= settings.fromPage) and not page.turnAt and not player.welcome then
 		player.gumAt = player.gumAt or sim.now + settings.first
-		-- Grand dessin presque fini : la page l'emporterait en plein repas. Elle attend la suivante
-		local isCalm = Drawings.BIG_ZONES - page.zonesDone > settings.zonesLeft
-		local isTime = isHere and isCalm and sim.now >= player.gumAt
+		-- Grand dessin presque fini : la page l'emporterait en plein repas. Elle attend la suivante, sauf si une quête la réclame
+		local isCalm = isWanted or Drawings.BIG_ZONES - page.zonesDone > settings.zonesLeft
+		local isTime = isHere and isCalm and sim.now >= player.gumAt and isPlaying(player, sim.now)
 		local prey = if isTime then findPrey(page, player, player.x, player.z) else nil
 		if prey then
 			arrive(sim, player, prey)

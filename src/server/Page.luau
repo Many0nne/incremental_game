@@ -315,8 +315,8 @@ function Page:reset(item)
 end
 
 -- Cette méthode permet de connaître la couleur d'un dessin ou d'une zone (numéro de ModelKit.PAINTS) lorsqu'un gribouillis
--- cherche la sienne.
-function Page.inkOf(item): number
+-- cherche la sienne ; la gomme n'en a pas.
+function Page.inkOf(item): number?
 	return if item.zone then Drawings.BIG_ART[item.kind].zones[item.zone].ink else Drawings.KINDS[item.kind].ink
 end
 
@@ -376,6 +376,18 @@ function Page.isChallenge(item, now: number): boolean
 	return since >= Balance.gum.poke
 end
 
+-- Cette méthode permet de limiter ce que la gomme encaisse : une réserve, qui se remplit avec le temps, borne les couches qu'elle prend.
+-- Renvoie celles qui passent, entières ; plus son ventre est plein, plus le combat dure.
+function Page.soak(item, work: number, now: number): number
+	local gum = Balance.gum
+	local most = math.max(item.work * gum.gulp, 2)
+	local pace = item.work / (gum.lean + (gum.full - gum.lean) * item.belly)
+	local room = math.min((item.room or most) + (now - (item.soakedAt or now)) * pace, most)
+	local taken = math.min(work, math.floor(room))
+	item.room, item.soakedAt = room - taken, now
+	return taken
+end
+
 -- Cette méthode permet de passer des couches sur un dessin lorsque le joueur ("brush"), sa troupe ("scribble"), une bombe de
 -- peinture ("rain") ou un coup ("move") le touche. Renvoie, s'il vient d'être fini (sinon nil), l'encre gagnée et si elle est doublée.
 function Page:paint(index: number, work: number, source: string, now: number): (number?, boolean)
@@ -385,7 +397,7 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 	end
 	local byTroop = source ~= "brush"
 	local double = byTroop and Page.isFresh(item, now)
-	local added = math.min(work, item.work - item.painted)
+	local added = math.min(if index == GUM then Page.soak(item, work, now) else work, item.work - item.painted)
 	item.painted += added
 	item.by[source] += added
 	self.changed[index] = true

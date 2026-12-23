@@ -93,6 +93,25 @@ function Framing.aside(view, foot: Vector3, halfWidth: number, side: number?): (
 	return view.right * (own * math.max(missing, 0) * front), own
 end
 
+-- Cette méthode permet de savoir si un grand autocollant debout en `foot` cache le joueur : il est entre la caméra et lui, sur la même
+-- ligne, et assez haut pour le couvrir. Contre lui mais derrière ou à côté, il ne cache rien.
+function Framing.hides(view, foot: Vector3, halfWidth: number, height: number): boolean
+	if not view.player then
+		return false
+	end
+	local before = (view.player - foot):Dot(Vector3.new(view.right.Z, 0, -view.right.X))
+	-- La caméra plonge : ce qui est assez loin devant le joueur passe sous lui à l'écran
+	local slope = view.pitch / math.sqrt(math.max(1 - view.pitch * view.pitch, 0.01))
+	if before < 1 or before * slope > height then
+		return false
+	end
+	local target = view.player - view.at
+	local far = math.max(target:Dot(view.look), 1)
+	local depth = math.max((foot - view.at):Dot(view.look), 0.5)
+	local gap = (foot - view.at):Dot(view.right) - target:Dot(view.right) * depth / far
+	return math.abs(gap) < halfWidth + PLAYER_HALF * math.min(depth / far, 1)
+end
+
 -- Cette méthode permet de pencher le crayon du côté de l'écran où se trouve sa mine : son corps s'éloigne de la ligne
 -- caméra-joueur au lieu de la croiser. Renvoie la direction de son corps et le côté choisi.
 function Framing.lean(view, tip: Vector3, side: number?): (Vector3, number)

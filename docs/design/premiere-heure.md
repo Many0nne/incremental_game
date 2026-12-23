@@ -135,7 +135,9 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x
   peinture fraîche.
 - **La décision** : plus elle est grosse, plus elle rapporte et plus elle demande de coups ; au bout de 40 s, elle s'en va
   en rotant. Tout se lit sur sa taille et sur son trait, qui clignote les 10 dernières secondes.
-- **Personne ne l'attaque à la place du joueur** : troupe et coups l'épargnent, sauf quand elle clignote.
+- **Personne ne l'attaque à la place du joueur** : troupe et coups l'épargnent, sauf quand elle clignote. Sans joueur, pas de gomme :
+  s'il n'a rien peint depuis 20 s, elle ne vient pas et ne mange plus.
+- **Un vrai combat** : elle encaisse à son rythme, 4 s le ventre plein quelle que soit la troupe. On la voit se remplir et paniquer.
 - **Le farm n'en dépend pas** : elle ne touche ni dessins neufs, ni zones finies, ni décor, et mange au plus 3 petits dessins.
   L'ignorer coûte quelques secondes de travail ; la battre est un bonus, jamais une condition pour peindre.
 - **Elle ne blesse pas.** Seule la **Grosse Gomme** (page 10, puis une page sur quatre) attaque : bande rouge au sol pendant

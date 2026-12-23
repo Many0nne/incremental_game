@@ -39,8 +39,9 @@ local Drawings = {
 		eye = { class = "small", ink = 2, line = "page/oeil_trait", fill = "page/oeil_rempli" },
 		skate = { class = "small", ink = 1, line = "page/skate_trait", fill = "page/skate_rempli" },
 		banana = { class = "small", ink = 3, line = "page/banane_trait", fill = "page/banane_rempli" },
-		-- La gomme se peint comme un dessin (server/Gum) ; le crayon ne la trace jamais : aucun emplacement n'a sa classe
-		gum = { class = "gum", ink = 1, line = "gommes/gomme_gonflee_trait", fill = "gommes/gomme_gonflee_rempli" },
+		-- La gomme se peint comme un dessin (server/Gum) ; le crayon ne la trace jamais : aucun emplacement n'a sa classe.
+		-- Pas d'encre : ce n'est pas un dessin rouge, bleu ou jaune
+		gum = { class = "gum", line = "gommes/gomme_gonflee_trait", fill = "gommes/gomme_gonflee_rempli" },
 	},
 
 	-- Grands dessins : leurs noms dans la sauvegarde (affiches du mur), dans l'ordre du mur, et le premier qu'on rencontre

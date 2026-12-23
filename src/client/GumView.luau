@@ -32,8 +32,11 @@ local PLUMP = 0.22
 local PANIC = 0.65
 -- Une fois finie, repartie ou emportée, elle reste affichée ce temps-là en attendant l'événement qui dit comment
 local GRACE = 0.4
--- Distance à la caméra (studs) sous laquelle elle rapetisse
-local CLOSE = 40
+-- Distance à la caméra (studs) sous laquelle elle rapetisse, et au-delà de laquelle elle grandit, un peu : on la repère de l'autre bout
+-- de la page
+local CLOSE, FAR, MOST = 40, 55, 1.4
+-- Première rencontre, joueur qui ne la touche pas : secondes avant qu'un anneau d'or la montre, tous les combien, puis avant la consigne
+local SHOW_AFTER, SHOW_EVERY, TELL_AFTER = 6, 2.5, 12
 -- Quand le joueur passe derrière elle, elle se laisse voir au travers
 local VEIL = 0.35
 
@@ -59,6 +62,10 @@ local gum = {
 	sweatAt = 0,
 	walkedAt = -1,
 	hitAt = -1,
+	-- Il l'a déjà peinte : il sait ; et depuis quand celle-ci est là
+	isKnown = false,
+	landedAt = 0,
+	showAt = 0,
 	isFat = false,
 	goalLevel = 0,
 	-- Dernière nouvelle lue (voir DrawingView, noteGum)
@@ -108,6 +115,11 @@ end
 -- Cette méthode permet de situer le milieu de son corps, d'où partent gouttes et mots.
 local function middle(): Vector3
 	return Vector3.new(gum.x, Layout.groundAt(gum.x, gum.z) + gum.tall * 0.5, gum.z)
+end
+
+-- Cette méthode permet de situer un mot à côté d'elle : au-dessus, les jauges le cachaient dès qu'elle était loin.
+local function beside(): Vector3
+	return middle() + workspace.CurrentCamera.CFrame.RightVector * gum.tall * 1.4 - Vector3.new(0, gum.tall * 0.2, 0)
 end
 
 -- Cette méthode permet de situer ses pieds.
@@ -185,7 +197,7 @@ local function cue(t: number)
 		playing.cue = 1
 		Audio.play("bass", 0.8)
 		Audio.play("pop", 0.7)
-		Effects.word(feet() + Vector3.new(0, gum.tall * 1.9, 0), "POP!", PINK)
+		Effects.word(beside(), "POP!", PINK)
 		Effects.ring(feet(), PINK, 13)
 		Effects.burst(feet(), { PINK, WHITE }, 10, 7)
 		TroopView.startle(playing.playerId, feet())
@@ -193,7 +205,7 @@ local function cue(t: number)
 		playing.cue = 1
 		Audio.play("bass", 0.55)
 		Audio.play("deny", 0.5)
-		Effects.word(middle() + Vector3.new(0, gum.tall * 0.4, 0), "BUUURP!", PINK)
+		Effects.word(beside(), "BUUURP!", PINK)
 		Effects.burst(middle(), ModelKit.PAINTS, 8, 7)
 	end
 end
@@ -202,6 +214,9 @@ end
 local function follow(drawing)
 	if drawing.state ~= gum.state then
 		gum.state, gum.stateAt = drawing.state, clock
+		if drawing.state == "alive" then
+			gum.landedAt, gum.showAt = clock, clock + SHOW_AFTER
+		end
 		if drawing.state == "gone" then
 			act("gone")
 		end
@@ -211,6 +226,7 @@ local function follow(drawing)
 	end
 	if drawing.level > gum.goalLevel and drawing.state == "alive" then
 		gum.hitAt = clock
+		gum.isKnown = true
 	end
 	gum.goalLevel = drawing.level
 end
@@ -316,6 +332,7 @@ local function pose(drawing, view, dt: number)
 	local camera = workspace.CurrentCamera.CFrame
 	local depth = (Vector3.new(gum.x, ground, gum.z) - camera.Position):Dot(camera.LookVector)
 	local side = gum.tall / body.box.height * (move.scale or 1) * math.clamp(depth / CLOSE, 0.4, 1)
+	side *= math.clamp(depth / FAR, 1, MOST)
 	local wide, tall = side * (1 + squash * 0.6) * flatness, side * (1 - squash)
 	sticker.part.Size = Vector3.new(wide, tall, 0.05)
 	local foot = Vector3.new(gum.x, ground + (move.hop or 0), gum.z) + right * ((move.slide or 0) * gum.facing)
@@ -330,10 +347,8 @@ local function pose(drawing, view, dt: number)
 	sticker.shadow.Size = Vector3.new(0.05, round, round)
 	sticker.shadow.CFrame = CFrame.new(gum.x, ground + 0.12, gum.z) * ModelKit.UPRIGHT
 
-	-- Elle passe devant le joueur : on doit toujours voir où l'on marche
-	local aside = Framing.aside(view, foot, gum.tall * 0.4)
-	-- Sauf pour éclater : c'est le moment de la voir toute coloriée
-	local isVeiled = aside.Magnitude > 0.5 and drawing.state == "alive"
+	-- Elle passe devant le joueur : on doit toujours voir où l'on marche. Sauf pour éclater : c'est le moment de la voir toute coloriée
+	local isVeiled = drawing.state == "alive" and Framing.hides(view, foot, gum.tall * 0.4, gum.tall)
 	gum.veil += ((if isVeiled then VEIL else 0) - gum.veil) * math.min(dt * 12, 1)
 	dress(drawing)
 end
@@ -349,6 +364,44 @@ local function sweat(drawing)
 	Effects.drop(from, function()
 		return feet() + out
 	end, SWEAT, 0.5, 2.5, 0.5)
+end
+
+-- Cette méthode permet d'ajouter à `boxes` la place de la gomme à l'écran, en pixels : la bulle d'un personnage ne la couvre pas. Sans
+-- effet si elle n'est pas là, ou derrière la caméra.
+function GumView.avoid(boxes: { any }): { any }
+	local part = sticker and sticker.part
+	if not part or not part.Parent then
+		return boxes
+	end
+	local camera, half = workspace.CurrentCamera, part.Size / 2
+	local low = camera:WorldToViewportPoint(part.CFrame * Vector3.new(-half.X, -half.Y, 0))
+	local high = camera:WorldToViewportPoint(part.CFrame * Vector3.new(half.X, half.Y, 0))
+	if low.Z <= 0 or high.Z <= 0 then
+		return boxes
+	end
+	local list = table.clone(boxes)
+	table.insert(list, {
+		left = math.min(low.X, high.X),
+		right = math.max(low.X, high.X),
+		top = math.min(low.Y, high.Y),
+		bottom = math.max(low.Y, high.Y),
+		weight = 3,
+		isWhole = true,
+	})
+	return list
+end
+
+-- Cette méthode permet de savoir si le joueur regarde la gomme manger sans jamais avoir essayé de la peindre : il est temps de le dire.
+function GumView.isIgnored(): boolean
+	return gum.state == "alive" and not gum.isKnown and clock - gum.landedAt > TELL_AFTER
+end
+
+-- Cette méthode permet de montrer sans un mot qu'on peut la toucher : le même anneau d'or que le premier dessin d'un nouveau joueur.
+local function point(drawing)
+	if drawing.state == "alive" and not gum.isKnown and clock >= gum.showAt then
+		gum.showAt = clock + SHOW_EVERY
+		Effects.ring(feet(), ModelKit.GOLD, 10)
+	end
 end
 
 -- Cette méthode permet d'animer la gomme à chaque image.
@@ -376,6 +429,7 @@ function GumView.step(dt: number, view)
 	-- Là où les coups la visent (DrawingView.heart)
 	drawing.tall = gum.tall
 	sweat(drawing)
+	point(drawing)
 	pose(drawing, view, dt)
 end
 

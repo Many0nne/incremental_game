@@ -22,6 +22,7 @@ local SLOTS = Balance.page.small + Balance.page.medium
 local FIRST_DOODLE = SLOTS + Drawings.BIG_ZONES + 1
 -- La gomme : son état arrive avec les dessins, mais GumView l'affiche
 local GUM = Drawings.GUM
+local PINK = Color3.fromRGB(255, 94, 174)
 -- Pixels par stud de la toile du grand dessin
 local BIG_DENSITY = 12
 -- Secondes que met une vignette à se poser, puis à s'envoler quand le grand dessin se lève
@@ -43,7 +44,8 @@ function DrawingView.color(index: number): Color3
 	local source = if drawing.zone
 		then Drawings.BIG_ART[drawing.kind].zones[drawing.zone]
 		else Drawings.KINDS[drawing.kind]
-	return ModelKit.PAINTS[source.ink]
+	-- La gomme n'a pas d'encre à elle
+	return ModelKit.PAINTS[source.ink] or PINK
 end
 
 -- Cette méthode permet de connaître le côté d'un dessin, en studs, lorsqu'on le pose, le trace ou le fait se lever.

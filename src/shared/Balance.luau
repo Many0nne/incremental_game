@@ -184,6 +184,12 @@ local Balance = {
 		first = 20,
 		every = 170,
 		jitter = 0.1,
+		-- Joueur qui n'a rien peint depuis `idle` secondes : elle ne vient pas, et ne mange plus. Sans personne pour choisir, elle ne serait
+		-- qu'une perte
+		idle = 20,
+		-- Quand une quête en demande une : la première arrive au bout de `hunt` secondes, quelle que soit la page ; ratée, la suivante
+		-- vient autant de secondes après son départ
+		hunt = 12,
 		-- Elle ne vient pas s'il reste ce nombre de zones ou moins à peindre au grand dessin
 		zonesLeft = 2,
 		-- Elle reste `stay` secondes et clignote les `warn` dernières ; joueur hors de la page, elle l'attend
@@ -201,7 +207,14 @@ local Balance = {
 		appetite = 3,
 		-- Travail pour la colorier : `work` à jeun, plus `workPerEaten` par S avalé
 		work = 1,
-		workPerEaten = 0.25,
+		workPerEaten = 0.6,
+		-- Elle encaisse au plus `gulp` de son travail d'un coup, puis de quoi la finir en `lean` secondes à jeun, `full` le ventre plein. Sept
+		-- gribouillis rares l'achevaient en une ou deux secondes : on ne la voyait pas paniquer
+		gulp = 0.1,
+		lean = 1.5,
+		full = 5,
+		-- Gribouillis qui accourent, Bagarreurs en plus : davantage n'irait pas plus vite, les autres continuent la page
+		crowd = 4,
 		-- Coloriée, elle paie son travail comme tout dessin, et rend `payback` fois ce qu'elle a mangé, au prix de la peinture fraîche
 		payback = 3,
 		-- Rayon où le pinceau la touche, à jeun et le ventre plein : plus petit que son image, et elle mange à `elbow` studs du bord du
@@ -265,7 +278,7 @@ local Balance = {
 
 	quests = {
 		-- Récompenses en pièces normales (multipliées comme les autres), par `id` de QuestList
-		coins = { sketRamp = 100, sketSkates = 250, pigeonBridge = 500 },
+		coins = { sketRamp = 100, sketSkates = 250, pigeonBridge = 500, pigeonGum = 600 },
 		-- Boulettes offertes, par `id` de QuestList : la rareté promise, ou "any"
 		boulettes = { sketPages = "feutre" },
 		-- Entre deux quêtes rendues d'affilée : le temps de voir la récompense, puis la demande suivante
