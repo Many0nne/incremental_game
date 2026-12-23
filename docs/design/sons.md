@@ -28,6 +28,7 @@ de la même façon.
 | `spray` | bombe de Mamie, taille-crayon | Roblox GUI - Spraypaint | 17208402198 | Roblox | 1,0 s | 0,092 | 0,014 | 0,007 |
 | `swish` | coup de pinceau sur une boulette | Roblox GUI - Swipe | 17208405682 | Roblox | 0,6 s | 0,045 | 0,022 | 0,007 |
 | `bass` | choc, morsure, chute | Audio/Roblox_Pinball_Bumper_Weighted_Click_04 | 16480567638 | Roblox | 0,6 s | 0,262 | 0,030 | 0,043 |
+| `thump` | coup de la troupe sur un monstre | le fichier de `bass`, bien plus bas | 16480567638 | Roblox | 0,6 s | 0,262 | 0,012 | - |
 | `cheer` | fête : page, quête, boombox | Roblox_UI_Tonal_Stinger | 15675043410 | Roblox | 1,5 s | 0,244 | 0,036 | 0,019 |
 | `page` | page tournée, carnet | Roblox_UI_Paper_Swipe | 15675037413 | Roblox | 0,6 s | 0,087 | 0,034 | 0,015 |
 | `buy` | achat | Roblox GUI - Purchase | 17208380755 | Roblox | 0,9 s | 0,108 | 0,040 | 0,156 |

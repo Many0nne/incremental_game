@@ -6,9 +6,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
-local Client = script.Parent.Parent
-local DrawingView = require(Client:WaitForChild("DrawingView"))
 local MoveModels = require(script.Parent:WaitForChild("MoveModels"))
+local Target = require(script.Parent:WaitForChild("Target"))
 
 local MoveKit = {}
 
@@ -239,9 +238,9 @@ local function stepStamp(stamp, dt: number)
 	stamp.rim.CFrame = CFrame.new(stamp.x, ground + 0.015, stamp.z) * ModelKit.UPRIGHT
 end
 
--- Cette méthode permet de situer le milieu d'un dessin touché, un peu au-dessus de la page.
+-- Cette méthode permet de situer le milieu de ce que touche un coup, dessin ou monstre (Target).
 function MoveKit.target(index: number): Vector3
-	return DrawingView.heart(index) + Vector3.new(0, 0.8, 0)
+	return Target.at(index)
 end
 
 -- Cette méthode permet de connaître la droite de la caméra, à plat.

@@ -182,6 +182,10 @@ return function(T, Loader)
 			T.expect(not Framing.hides(view, Vector3.new(12, 0.4, 12), 5.4, 13.5), "à côté")
 			T.expect(not Framing.hides(view, Vector3.new(0, 0.4, -20), 5.4, 13.5), "au fond")
 			T.expect(not Framing.hides(Framing.view(camera(player, 0), FOV, 1, nil), player, 5, 13), "sans joueur")
+			-- Un monstre compte comme le joueur : devant lui, on le cache ; derrière lui, non
+			local foe = Vector3.new(14, 0.4, -4)
+			T.expect(Framing.hides(view, Vector3.new(12, 0.4, 4), 3, 8, foe), "devant le monstre")
+			T.expect(not Framing.hides(view, Vector3.new(14, 0.4, -12), 3, 8, foe), "derrière le monstre")
 		end)
 	end)
 

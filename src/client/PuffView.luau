@@ -248,13 +248,19 @@ local function announce(puff)
 	end
 end
 
--- Cette méthode permet d'animer tous les volumes à chaque image ; `view` : la caméra et le joueur (voir Framing).
-function PuffView.step(dt: number, view)
+-- Cette méthode permet d'animer tous les volumes à chaque image ; `view` : la caméra et le joueur (voir Framing). `isInWay(pied, demi-largeur,
+-- hauteur)` : un dessin levé cache quelqu'un qu'on doit voir ; il éclate aussitôt.
+function PuffView.step(dt: number, view, isInWay: ((Vector3, number, number) -> boolean)?)
 	clock += dt
 	for index = #puffs, 1, -1 do
 		local puff = puffs[index]
 		puff.age += dt
-		if puff.age >= puff.options.hold then
+		local options = puff.options
+		local isBothering = isInWay ~= nil
+			and not puff.moves
+			and not options.flyTo
+			and isInWay(options.at, options.width * 0.5, options.height * 1.2)
+		if puff.age >= options.hold or isBothering then
 			local at = puff.center or puff.options.at
 			destroy(puff)
 			table.remove(puffs, index)
