@@ -57,15 +57,5 @@ return function(T, Loader)
 				expectLine(band, 360, "debout")
 			end
 		end)
-
-		T.it("la consigne passe au-dessus de la barre d'inventaire, sur tous les écrans", function()
-			for _, screen in SCREENS do
-				local scale = scaleOf(screen[1], screen[2])
-				local gap = HudLayout.aboveInventory(scale) * scale - HudLayout.INVENTORY
-				T.expect(gap >= 6 and gap <= 16, `{screen.name} : {gap} px au-dessus de la barre`)
-				-- Ses 42 unités de haut restent dans la moitié basse
-				T.expect((HudLayout.aboveInventory(scale) + 42) * scale < screen[2] / 2, screen.name)
-			end
-		end)
 	end)
 end

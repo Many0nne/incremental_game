@@ -1,6 +1,5 @@
 -- Interface : page, encre, pièces et prochain achat sur une ligne, dans le bandeau de Roblox (HudLayout) ; dessous, à gauche, la collection
--- et la quête ; la consigne en bas (l'horizon reste libre : Sket et le mur y sont), au-dessus de la barre d'inventaire de Roblox, et le bouton de
--- peinture au pouce.
+-- et la quête ; la consigne en bas (l'horizon reste libre : Sket et le mur y sont), et le bouton de peinture au pouce.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -44,7 +43,6 @@ local shown = {
 	quietUntil = 0,
 	color = ModelKit.PAINTS[1],
 	fullShake = 0,
-	inventory = nil :: boolean?,
 	swell = { ink = 0, coins = 0 },
 }
 
@@ -98,7 +96,7 @@ end
 local function buildWords(root: Instance)
 	ui.objective = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -94),
+		Position = UDim2.new(0.5, 0, 1, -26),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, 42),
 		BackgroundColor3 = GOLD,
@@ -319,7 +317,6 @@ local function layout(scale: UIScale)
 	ui.paint.Position = if small
 		then UDim2.new(1, -112 / scale.Scale, 1, -22 / scale.Scale)
 		else UDim2.new(1, -186 / scale.Scale, 1, -80 / scale.Scale)
-	ui.objective.Position = UDim2.new(0.5, 0, 1, -HudLayout.aboveInventory(scale.Scale))
 	local isPad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 	ui.notebook.key.Visible, ui.gift.key.Visible = not touch, not touch
 	ui.notebook.key.Text, ui.gift.key.Text = if isPad then "Y" else "N", if isPad then "↑" else "G"
@@ -330,6 +327,8 @@ end
 function Hud.start(on: { [string]: () -> () }): GuiButton
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+	-- Le pinceau est toujours en main : rien à ranger
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	local gui = new("ScreenGui", {
 		Name = "Hud",
 		ResetOnSpawn = false,
@@ -463,10 +462,9 @@ local function stepCollection(album, coins: number)
 	end
 end
 
--- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, painting, hasBrush (pinceau en
--- main), loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, promise (quête à venir : face, words), album, isOpening
+-- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, painting, loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, promise (quête à venir : face, words), album, isOpening
 -- (une boulette s'ouvre : le bas de l'écran lui laisse la place), isReading (le carnet est ouvert : il a ses propres consignes),
--- isTalking (un personnage parle), field (nom de la page où est le joueur), hasBig (elle a un grand dessin).
+-- field (nom de la page où est le joueur), hasBig (elle a un grand dessin).
 function Hud.step(dt: number, view)
 	-- Un chargement court ne montre rien : le message clignoterait
 	ui.loading.Visible = view.loading ~= nil and view.loading > 1
@@ -522,15 +520,7 @@ function Hud.step(dt: number, view)
 	ui.objectiveText.Text = view.objective
 	ui.paint.BackgroundColor3 = if view.painting then GOLD else PAPER
 	ui.paintText.Text = if view.painting then "PAINTING" else "PAINT"
-	-- Pinceau rangé : le bouton s'éteint, et l'appuyer dit comment le ressortir
-	ui.paintDot.BackgroundColor3 = if view.hasBrush then shown.color else Color3.fromRGB(205, 203, 214)
-	ui.paintText.TextTransparency = if view.hasBrush then 0 else 0.55
-	-- Un écran ouvert, ou la boîte de dialogue, prend la place : la barre de Roblox passerait devant
-	local hasInventory = not view.isOpening and not view.isReading and not view.isTalking
-	if shown.inventory ~= hasInventory then
-		shown.inventory = hasInventory
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, hasInventory)
-	end
+	ui.paintDot.BackgroundColor3 = shown.color
 
 	local stacks, left = player:GetAttribute("BeatStacks") or 0, player:GetAttribute("BeatLeft") or 0
 	ui.cheer.Visible = stacks > 0

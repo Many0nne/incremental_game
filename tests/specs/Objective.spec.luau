@@ -8,7 +8,6 @@ return function(T, Loader)
 			isNew = false,
 			isLearning = false,
 			help = 0,
-			wantsBrush = false,
 			lesson = "",
 			ink = 10,
 			capacity = 180,
@@ -19,12 +18,6 @@ return function(T, Loader)
 			inWorkshop = false,
 			inPour = false,
 			onPage = true,
-			nearAsker = false,
-			wantsBridge = false,
-			pops = 50,
-			doubles = 50,
-			pages = 3,
-			zones = 0,
 		}
 		for key, value in changes do
 			state[key] = value
@@ -57,17 +50,6 @@ return function(T, Loader)
 			expectPick({ isNew = true, isLearning = true, onPage = false }, "Follow the arrow!", "skull")
 			-- Il a déjà peint une fois, ou il revient : plus de flèche
 			expectPick({ isLearning = true, onPage = false }, "Hold click", nil)
-		end)
-
-		T.it("page sans grand dessin : rien à finir, rien à lire", function()
-			expectPick({ pages = 0, big = "the big dragon" }, "Finish the big dragon!", nil)
-			expectPick({ pages = 0, bigless = true }, "", nil)
-		end)
-
-		T.it("peindre sans pinceau en main : dit comment le ressortir, avant tout le reste", function()
-			for device, words in { mouse = "Press 1", pad = "Press R1", touch = "Tap your brush" } do
-				expectPick({ wantsBrush = true, device = device, isLearning = true, isNew = true }, words, nil)
-			end
 		end)
 
 		T.it("premiers pots pleins : la cuve, jusqu'à ce que l'encre coule", function()
@@ -103,37 +85,23 @@ return function(T, Loader)
 			end
 		end)
 
-		T.it("première gomme laissée tranquille : trois mots, seulement sur la page", function()
-			expectPick({ gumIgnored = true, ink = 180 }, "Paint the eraser!", nil)
-			expectPick({ gumIgnored = true, onPage = false }, "", nil)
-			expectPick({ gumIgnored = true, turning = true }, "", nil)
-		end)
-
-		T.it("personne de la couleur demandée : dit pourquoi rien ne se coche, puis à l'atelier", function()
-			local state = { crew = { name = "Krok", isOwned = true } }
-			expectPick(state, "", nil)
-			state.missed = true
-			expectPick(state, "Only reds count: put Krok", nil)
-			state.missed, state.inWorkshop, state.onPage = false, true, false
-			expectPick(state, "Only reds count: put Krok", nil)
-			state.crew = { name = "Grumpf", isOwned = false }
-			expectPick(state, "Only reds count: get Grumpf", nil)
-		end)
-
-		T.it("le pont mérité se dit ; devant Pigeon, sa bulle le montre déjà", function()
-			expectPick({ bridgeReady = true, ink = 180 }, "bridge", nil)
-			expectPick({ bridgeReady = true, nearAsker = true, wantsBridge = true }, "", nil)
-			expectPick({ bridgeReady = true, nearAsker = true, wantsBridge = false }, "bridge", nil)
-		end)
-
-		T.it("les leçons de la page se taisent dès qu'on la quitte, ou une fois comprises", function()
-			for _, changes in { { doubles = 0 }, { pages = 0 } } do
-				T.expect(pick(changes) ~= "", "sur la page")
-				changes.onPage = false
-				expectPick(changes, "", nil)
+		T.it("aucun ordre : ni page à finir, ni pont, ni gomme, ni couleur, ni conseil", function()
+			local pushy = {
+				{ pages = 0, zones = 0, big = "the big dragon" },
+				{ pops = 9, doubles = 0 },
+				{ bridgeReady = true, pages = 4 },
+				{ gumIgnored = true },
+				{ crew = { name = "Krok", isOwned = true }, missed = true },
+				{ wantsBrush = true },
+			}
+			for index, state in pushy do
+				for _, onPage in { true, false } do
+					state.onPage = onPage
+					local text, goal = pick(state)
+					T.expectEqual(text, "", `cas {index}`)
+					T.expectEqual(goal, nil, `cas {index}`)
+				end
 			end
-			expectPick({ pages = 0, big = "the big dragon" }, "Finish the big dragon!", nil)
-			expectPick({ pages = 0, big = "the big dragon", zones = 2 }, "", nil)
 		end)
 
 		T.it("ce qui se voit ne s'écrit pas : page qui tourne, encre qui coule", function()

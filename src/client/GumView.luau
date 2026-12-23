@@ -36,8 +36,6 @@ local GRACE = 0.4
 -- Distance à la caméra (studs) sous laquelle elle rapetisse, et au-delà de laquelle elle grandit, un peu : on la repère de l'autre bout
 -- de la page
 local CLOSE, FAR, MOST = 40, 55, 1.4
--- Première rencontre, joueur qui ne la touche pas : secondes avant qu'un anneau d'or la montre, tous les combien, puis avant la consigne
-local SHOW_AFTER, SHOW_EVERY, TELL_AFTER = 6, 2.5, 12
 -- Quand le joueur passe derrière elle, elle se laisse voir au travers
 local VEIL = 0.35
 
@@ -63,10 +61,6 @@ local gum = {
 	sweatAt = 0,
 	walkedAt = -1,
 	hitAt = -1,
-	-- Il l'a déjà peinte : il sait ; et depuis quand celle-ci est là
-	isKnown = false,
-	landedAt = 0,
-	showAt = 0,
 	isFat = false,
 	goalLevel = 0,
 	-- Dernière nouvelle lue (voir DrawingView, noteGum)
@@ -165,8 +159,6 @@ function GumView.onEvent(event, playerId: number)
 	elseif event.act == "bite" then
 		onBite(event.index)
 	elseif event.act == "poke" then
-		-- Son pinceau l'a frôlée : il a compris. La troupe, elle, peut s'y mettre sans lui
-		gum.isKnown = true
 		act("startle")
 		Audio.play("rise", 1.9)
 		Effects.burst(middle(), { SWEAT, WHITE }, 6, 5)
@@ -217,9 +209,6 @@ end
 local function follow(drawing)
 	if drawing.state ~= gum.state then
 		gum.state, gum.stateAt = drawing.state, clock
-		if drawing.state == "alive" then
-			gum.landedAt, gum.showAt = clock, clock + SHOW_AFTER
-		end
 		if drawing.state == "gone" then
 			act("gone")
 		end
@@ -326,7 +315,6 @@ function GumView.enter(left)
 		gum.tall, gum.isFat = GumPoses.height(drawing.belly or 0), (drawing.belly or 0) >= PLUMP
 		gum.level, gum.goalLevel = drawing.level, drawing.level
 		gum.told, gum.seconds = drawing.told, drawing.seconds
-		gum.landedAt, gum.showAt = clock, clock + SHOW_AFTER
 	end
 end
 
@@ -398,19 +386,6 @@ local function sweat(drawing)
 	end, SWEAT, 0.5, 2.5, 0.5)
 end
 
--- Cette méthode permet de savoir si le joueur regarde la gomme manger sans jamais avoir essayé de la peindre : il est temps de le dire.
-function GumView.isIgnored(): boolean
-	return gum.state == "alive" and not gum.isKnown and clock - gum.landedAt > TELL_AFTER
-end
-
--- Cette méthode permet de montrer sans un mot qu'on peut la toucher : le même anneau d'or que le premier dessin d'un nouveau joueur.
-local function point(drawing)
-	if drawing.state == "alive" and not gum.isKnown and clock >= gum.showAt then
-		gum.showAt = clock + SHOW_EVERY
-		Effects.ring(feet(), ModelKit.GOLD, 10)
-	end
-end
-
 -- Cette méthode permet d'animer la gomme à chaque image.
 function GumView.step(dt: number, view)
 	clock += dt
@@ -436,7 +411,6 @@ function GumView.step(dt: number, view)
 	-- Là où les coups la visent (DrawingView.heart)
 	drawing.tall = gum.tall
 	sweat(drawing)
-	point(drawing)
 	pose(drawing, view, dt)
 end
 
