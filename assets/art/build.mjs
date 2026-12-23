@@ -149,10 +149,10 @@ try {
 	writeFileSync(join(RACINE, 'planche.png'), Buffer.from(data, 'base64'));
 	console.log(`planche.png  ${P.W}x${P.H}`);
 	// seconde planche : les vivants du monde ouvert (monstres, personnages des zones, dessins des nouvelles pages, butin)
-	const V = (await import(pathToFileURL(join(RACINE, 'src', 'planche_vivants.mjs')).href)).planche(manifeste);
-	writeFileSync(join(RACINE, 'planche_vivants.html'), V.html);
-	writeFileSync(join(RACINE, 'planche_vivants.png'), Buffer.from(await photographier(S, join(RACINE, 'planche_vivants.html'), V.W, V.H), 'base64'));
-	console.log(`planche_vivants.png  ${V.W}x${V.H}`);
+	const vivants = (await import(pathToFileURL(join(RACINE, 'src', 'planche_vivants.mjs')).href)).planche(manifeste);
+	writeFileSync(join(RACINE, 'planche_vivants.html'), vivants.html);
+	writeFileSync(join(RACINE, 'planche_vivants.png'), Buffer.from(await photographier(S, join(RACINE, 'planche_vivants.html'), vivants.W, vivants.H), 'base64'));
+	console.log(`planche_vivants.png  ${vivants.W}x${vivants.H}`);
 
 	// planches par famille et vues d'ambiance des lieux (vues/) : celles que le filtre designe, toutes sans filtre
 	const { vues } = await import(pathToFileURL(join(RACINE, 'src', 'vues.mjs')).href);

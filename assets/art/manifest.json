@@ -4127,1208 +4127,6 @@
 				304
 			]
 		},
-		"monstres/gomme_repos": {
-			"fichier": "png/monstres/gomme_repos.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Eraser",
-			"lieu": "Downtown",
-			"famille": "gomme",
-			"pose": "repos",
-			"boite": [
-				83,
-				155,
-				352,
-				349
-			]
-		},
-		"monstres/gomme_attaque": {
-			"fichier": "png/monstres/gomme_attaque.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Eraser",
-			"lieu": "Downtown",
-			"famille": "gomme",
-			"pose": "attaque",
-			"boite": [
-				19,
-				80,
-				475,
-				427
-			]
-		},
-		"monstres/gomme_touche": {
-			"fichier": "png/monstres/gomme_touche.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Eraser",
-			"lieu": "Downtown",
-			"famille": "gomme",
-			"pose": "touche",
-			"boite": [
-				50,
-				67,
-				405,
-				443
-			]
-		},
-		"monstres/crabe_repos": {
-			"fichier": "png/monstres/crabe_repos.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Stapler Crab",
-			"lieu": "The Docks",
-			"famille": "crabe",
-			"pose": "repos",
-			"boite": [
-				21,
-				154,
-				462,
-				352
-			]
-		},
-		"monstres/crabe_attaque": {
-			"fichier": "png/monstres/crabe_attaque.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Stapler Crab",
-			"lieu": "The Docks",
-			"famille": "crabe",
-			"pose": "attaque",
-			"boite": [
-				9,
-				64,
-				487,
-				442
-			]
-		},
-		"monstres/crabe_touche": {
-			"fichier": "png/monstres/crabe_touche.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Stapler Crab",
-			"lieu": "The Docks",
-			"famille": "crabe",
-			"pose": "touche",
-			"boite": [
-				35,
-				208,
-				426,
-				298
-			]
-		},
-		"monstres/clown_repos": {
-			"fichier": "png/monstres/clown_repos.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Balloon Clown",
-			"lieu": "Haunted Fair",
-			"famille": "clown",
-			"pose": "repos",
-			"boite": [
-				62,
-				46,
-				414,
-				450
-			]
-		},
-		"monstres/clown_attaque": {
-			"fichier": "png/monstres/clown_attaque.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Balloon Clown",
-			"lieu": "Haunted Fair",
-			"famille": "clown",
-			"pose": "attaque",
-			"boite": [
-				37,
-				16,
-				442,
-				482
-			]
-		},
-		"monstres/clown_touche": {
-			"fichier": "png/monstres/clown_touche.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Balloon Clown",
-			"lieu": "Haunted Fair",
-			"famille": "clown",
-			"pose": "touche",
-			"boite": [
-				30,
-				59,
-				432,
-				439
-			]
-		},
-		"monstres/crayosaure_repos": {
-			"fichier": "png/monstres/crayosaure_repos.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Sharpenosaur",
-			"lieu": "Dino Hill",
-			"famille": "crayosaure",
-			"pose": "repos",
-			"boite": [
-				59,
-				103,
-				440,
-				409
-			]
-		},
-		"monstres/crayosaure_attaque": {
-			"fichier": "png/monstres/crayosaure_attaque.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Sharpenosaur",
-			"lieu": "Dino Hill",
-			"famille": "crayosaure",
-			"pose": "attaque",
-			"boite": [
-				29,
-				74,
-				468,
-				432
-			]
-		},
-		"monstres/crayosaure_touche": {
-			"fichier": "png/monstres/crayosaure_touche.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"role": "monstre",
-			"anglais": "Sharpenosaur",
-			"lieu": "Dino Hill",
-			"famille": "crayosaure",
-			"pose": "touche",
-			"boite": [
-				43,
-				75,
-				452,
-				437
-			]
-		},
-		"personnages/zaza": {
-			"fichier": "png/personnages/zaza.png",
-			"px": [
-				512,
-				640
-			],
-			"studs": [
-				6.4,
-				8
-			],
-			"role": "quete",
-			"lieu": "Haunted Fair",
-			"quand": "la voyante fantôme de la fête : sa boule de cristal est fêlée",
-			"tete": [
-				106,
-				88,
-				300,
-				300
-			],
-			"famille": "zaza",
-			"boite": [
-				64,
-				23,
-				384,
-				565
-			]
-		},
-		"personnages/rocky": {
-			"fichier": "png/personnages/rocky.png",
-			"px": [
-				512,
-				640
-			],
-			"studs": [
-				4,
-				5
-			],
-			"role": "quete",
-			"lieu": "Dino Hill",
-			"quand": "le doyen de la colline : dentier, lunettes, canne en os",
-			"tete": [
-				102,
-				30,
-				324,
-				324
-			],
-			"famille": "rocky",
-			"boite": [
-				44,
-				21,
-				458,
-				614
-			]
-		},
-		"page/ancre_trait": {
-			"fichier": "png/page/ancre_trait.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "docks",
-			"famille": "ancre",
-			"version": "trait",
-			"taille": "petit",
-			"couleur": "rouge",
-			"boite": [
-				43,
-				28,
-				297,
-				325
-			]
-		},
-		"page/ancre_rempli": {
-			"fichier": "png/page/ancre_rempli.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "docks",
-			"famille": "ancre",
-			"version": "rempli",
-			"taille": "petit",
-			"couleur": "rouge",
-			"boite": [
-				41,
-				27,
-				301,
-				327
-			]
-		},
-		"page/bouteille_trait": {
-			"fichier": "png/page/bouteille_trait.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "docks",
-			"famille": "bouteille",
-			"version": "trait",
-			"taille": "petit",
-			"couleur": "bleu",
-			"boite": [
-				63,
-				28,
-				260,
-				333
-			]
-		},
-		"page/bouteille_rempli": {
-			"fichier": "png/page/bouteille_rempli.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "docks",
-			"famille": "bouteille",
-			"version": "rempli",
-			"taille": "petit",
-			"couleur": "bleu",
-			"boite": [
-				62,
-				27,
-				263,
-				335
-			]
-		},
-		"page/mouette_trait": {
-			"fichier": "png/page/mouette_trait.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "docks",
-			"famille": "mouette",
-			"version": "trait",
-			"taille": "petit",
-			"couleur": "jaune",
-			"boite": [
-				24,
-				72,
-				332,
-				284
-			]
-		},
-		"page/mouette_rempli": {
-			"fichier": "png/page/mouette_rempli.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "docks",
-			"famille": "mouette",
-			"version": "rempli",
-			"taille": "petit",
-			"couleur": "jaune",
-			"boite": [
-				23,
-				70,
-				334,
-				287
-			]
-		},
-		"page/poulpe_trait": {
-			"fichier": "png/page/poulpe_trait.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"lieu": "docks",
-			"famille": "poulpe",
-			"version": "trait",
-			"taille": "moyen",
-			"couleur": "rouge",
-			"boite": [
-				55,
-				63,
-				423,
-				396
-			]
-		},
-		"page/poulpe_rempli": {
-			"fichier": "png/page/poulpe_rempli.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"lieu": "docks",
-			"famille": "poulpe",
-			"version": "rempli",
-			"taille": "moyen",
-			"couleur": "rouge",
-			"boite": [
-				54,
-				61,
-				425,
-				399
-			]
-		},
-		"page/fantome_trait": {
-			"fichier": "png/page/fantome_trait.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "fete",
-			"famille": "fantome",
-			"version": "trait",
-			"taille": "petit",
-			"couleur": "bleu",
-			"boite": [
-				48,
-				41,
-				286,
-				313
-			]
-		},
-		"page/fantome_rempli": {
-			"fichier": "png/page/fantome_rempli.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "fete",
-			"famille": "fantome",
-			"version": "rempli",
-			"taille": "petit",
-			"couleur": "bleu",
-			"boite": [
-				47,
-				40,
-				288,
-				315
-			]
-		},
-		"page/popcorn_trait": {
-			"fichier": "png/page/popcorn_trait.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "fete",
-			"famille": "popcorn",
-			"version": "trait",
-			"taille": "petit",
-			"couleur": "rouge",
-			"boite": [
-				47,
-				40,
-				285,
-				311
-			]
-		},
-		"page/popcorn_rempli": {
-			"fichier": "png/page/popcorn_rempli.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "fete",
-			"famille": "popcorn",
-			"version": "rempli",
-			"taille": "petit",
-			"couleur": "rouge",
-			"boite": [
-				47,
-				38,
-				286,
-				315
-			]
-		},
-		"page/ticket_trait": {
-			"fichier": "png/page/ticket_trait.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "fete",
-			"famille": "ticket",
-			"version": "trait",
-			"taille": "petit",
-			"couleur": "jaune",
-			"boite": [
-				33,
-				78,
-				319,
-				255
-			]
-		},
-		"page/ticket_rempli": {
-			"fichier": "png/page/ticket_rempli.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "fete",
-			"famille": "ticket",
-			"version": "rempli",
-			"taille": "petit",
-			"couleur": "jaune",
-			"boite": [
-				31,
-				77,
-				322,
-				257
-			]
-		},
-		"page/train_trait": {
-			"fichier": "png/page/train_trait.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"lieu": "fete",
-			"famille": "train",
-			"version": "trait",
-			"taille": "moyen",
-			"couleur": "bleu",
-			"boite": [
-				37,
-				112,
-				443,
-				324
-			]
-		},
-		"page/train_rempli": {
-			"fichier": "png/page/train_rempli.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"lieu": "fete",
-			"famille": "train",
-			"version": "rempli",
-			"taille": "moyen",
-			"couleur": "bleu",
-			"boite": [
-				36,
-				111,
-				445,
-				326
-			]
-		},
-		"page/oeuf_trait": {
-			"fichier": "png/page/oeuf_trait.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "colline",
-			"famille": "oeuf",
-			"version": "trait",
-			"taille": "petit",
-			"couleur": "jaune",
-			"boite": [
-				79,
-				41,
-				254,
-				312
-			]
-		},
-		"page/oeuf_rempli": {
-			"fichier": "png/page/oeuf_rempli.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "colline",
-			"famille": "oeuf",
-			"version": "rempli",
-			"taille": "petit",
-			"couleur": "jaune",
-			"boite": [
-				77,
-				39,
-				257,
-				315
-			]
-		},
-		"page/os_trait": {
-			"fichier": "png/page/os_trait.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "colline",
-			"famille": "os",
-			"version": "trait",
-			"taille": "petit",
-			"couleur": "rouge",
-			"boite": [
-				32,
-				100,
-				319,
-				178
-			]
-		},
-		"page/os_rempli": {
-			"fichier": "png/page/os_rempli.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "colline",
-			"famille": "os",
-			"version": "rempli",
-			"taille": "petit",
-			"couleur": "rouge",
-			"boite": [
-				31,
-				99,
-				321,
-				180
-			]
-		},
-		"page/silex_trait": {
-			"fichier": "png/page/silex_trait.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "colline",
-			"famille": "silex",
-			"version": "trait",
-			"taille": "petit",
-			"couleur": "bleu",
-			"boite": [
-				56,
-				34,
-				269,
-				325
-			]
-		},
-		"page/silex_rempli": {
-			"fichier": "png/page/silex_rempli.png",
-			"px": [
-				384,
-				384
-			],
-			"studs": [
-				6,
-				6
-			],
-			"lieu": "colline",
-			"famille": "silex",
-			"version": "rempli",
-			"taille": "petit",
-			"couleur": "bleu",
-			"boite": [
-				55,
-				33,
-				271,
-				327
-			]
-		},
-		"page/ptero_trait": {
-			"fichier": "png/page/ptero_trait.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"lieu": "colline",
-			"famille": "ptero",
-			"version": "trait",
-			"taille": "moyen",
-			"couleur": "jaune",
-			"boite": [
-				44,
-				85,
-				464,
-				349
-			]
-		},
-		"page/ptero_rempli": {
-			"fichier": "png/page/ptero_rempli.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"lieu": "colline",
-			"famille": "ptero",
-			"version": "rempli",
-			"taille": "moyen",
-			"couleur": "jaune",
-			"boite": [
-				43,
-				84,
-				466,
-				351
-			]
-		},
-		"page/mammouth_trait": {
-			"fichier": "png/page/mammouth_trait.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"lieu": "colline",
-			"famille": "mammouth",
-			"version": "trait",
-			"taille": "moyen",
-			"couleur": "bleu",
-			"boite": [
-				35,
-				66,
-				437,
-				381
-			]
-		},
-		"page/mammouth_rempli": {
-			"fichier": "png/page/mammouth_rempli.png",
-			"px": [
-				512,
-				512
-			],
-			"studs": [
-				8,
-				8
-			],
-			"lieu": "colline",
-			"famille": "mammouth",
-			"version": "rempli",
-			"taille": "moyen",
-			"couleur": "bleu",
-			"boite": [
-				33,
-				65,
-				439,
-				383
-			]
-		},
-		"tyranno/tyranno_trait": {
-			"fichier": "png/tyranno/tyranno_trait.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"famille": "tyranno",
-			"version": "trait",
-			"boite": [
-				53,
-				9,
-				932,
-				495
-			]
-		},
-		"tyranno/tyranno_rempli": {
-			"fichier": "png/tyranno/tyranno_rempli.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"famille": "tyranno",
-			"version": "rempli",
-			"boite": [
-				51,
-				8,
-				936,
-				498
-			]
-		},
-		"tyranno/tyranno_zone_01": {
-			"fichier": "png/tyranno/tyranno_zone_01.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"partie": "tete",
-			"famille": "tyranno",
-			"version": "zone",
-			"couleur": "rouge",
-			"zone": 1,
-			"boite": [
-				51,
-				35,
-				308,
-				160
-			]
-		},
-		"tyranno/tyranno_zone_02": {
-			"fichier": "png/tyranno/tyranno_zone_02.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"partie": "machoire",
-			"famille": "tyranno",
-			"version": "zone",
-			"couleur": "jaune",
-			"zone": 2,
-			"boite": [
-				75,
-				163,
-				266,
-				147
-			]
-		},
-		"tyranno/tyranno_zone_03": {
-			"fichier": "png/tyranno/tyranno_zone_03.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"partie": "casque",
-			"famille": "tyranno",
-			"version": "zone",
-			"couleur": "bleu",
-			"zone": 3,
-			"boite": [
-				183,
-				8,
-				175,
-				148
-			]
-		},
-		"tyranno/tyranno_zone_04": {
-			"fichier": "png/tyranno/tyranno_zone_04.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"partie": "cou",
-			"famille": "tyranno",
-			"version": "zone",
-			"couleur": "bleu",
-			"zone": 4,
-			"boite": [
-				324,
-				142,
-				158,
-				160
-			]
-		},
-		"tyranno/tyranno_zone_05": {
-			"fichier": "png/tyranno/tyranno_zone_05.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"partie": "corps",
-			"famille": "tyranno",
-			"version": "zone",
-			"couleur": "jaune",
-			"zone": 5,
-			"boite": [
-				425,
-				91,
-				323,
-				273
-			]
-		},
-		"tyranno/tyranno_zone_06": {
-			"fichier": "png/tyranno/tyranno_zone_06.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"partie": "petits bras",
-			"famille": "tyranno",
-			"version": "zone",
-			"couleur": "rouge",
-			"zone": 6,
-			"boite": [
-				295,
-				213,
-				120,
-				129
-			]
-		},
-		"tyranno/tyranno_zone_07": {
-			"fichier": "png/tyranno/tyranno_zone_07.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"partie": "jambe avant",
-			"famille": "tyranno",
-			"version": "zone",
-			"couleur": "rouge",
-			"zone": 7,
-			"boite": [
-				356,
-				234,
-				290,
-				181
-			]
-		},
-		"tyranno/tyranno_zone_08": {
-			"fichier": "png/tyranno/tyranno_zone_08.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"partie": "jambe arriere",
-			"famille": "tyranno",
-			"version": "zone",
-			"couleur": "bleu",
-			"zone": 8,
-			"boite": [
-				651,
-				275,
-				152,
-				170
-			]
-		},
-		"tyranno/tyranno_zone_09": {
-			"fichier": "png/tyranno/tyranno_zone_09.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"partie": "queue",
-			"famille": "tyranno",
-			"version": "zone",
-			"couleur": "rouge",
-			"zone": 9,
-			"boite": [
-				729,
-				87,
-				258,
-				269
-			]
-		},
-		"tyranno/tyranno_zone_10": {
-			"fichier": "png/tyranno/tyranno_zone_10.png",
-			"px": [
-				1024,
-				512
-			],
-			"studs": [
-				36,
-				18
-			],
-			"partie": "skate",
-			"famille": "tyranno",
-			"version": "zone",
-			"couleur": "jaune",
-			"zone": 10,
-			"boite": [
-				214,
-				345,
-				644,
-				161
-			]
-		},
-		"butin/jeton_piece": {
-			"fichier": "png/butin/jeton_piece.png",
-			"px": [
-				128,
-				128
-			],
-			"studs": [
-				2,
-				2
-			],
-			"usage": "butin : des pièces",
-			"boite": [
-				7,
-				9,
-				114,
-				114
-			]
-		},
-		"butin/goutte_encre": {
-			"fichier": "png/butin/goutte_encre.png",
-			"px": [
-				128,
-				128
-			],
-			"studs": [
-				2,
-				2
-			],
-			"usage": "butin : de l'encre, aux trois couleurs du jeu",
-			"boite": [
-				21,
-				9,
-				86,
-				110
-			]
-		},
-		"butin/mini_boulette": {
-			"fichier": "png/butin/mini_boulette.png",
-			"px": [
-				128,
-				128
-			],
-			"studs": [
-				2,
-				2
-			],
-			"usage": "butin rare : une boulette",
-			"boite": [
-				8,
-				7,
-				115,
-				118
-			]
-		},
 		"interface/jauge_papier": {
 			"fichier": "png/interface/jauge_papier.png",
 			"px": [
@@ -7257,6 +6055,1208 @@
 				48,
 				413,
 				422
+			]
+		},
+		"monstres/gomme_repos": {
+			"fichier": "png/monstres/gomme_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Eraser",
+			"lieu": "Downtown",
+			"famille": "gomme",
+			"pose": "repos",
+			"boite": [
+				83,
+				155,
+				352,
+				349
+			]
+		},
+		"monstres/gomme_attaque": {
+			"fichier": "png/monstres/gomme_attaque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Eraser",
+			"lieu": "Downtown",
+			"famille": "gomme",
+			"pose": "attaque",
+			"boite": [
+				19,
+				80,
+				475,
+				427
+			]
+		},
+		"monstres/gomme_touche": {
+			"fichier": "png/monstres/gomme_touche.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Eraser",
+			"lieu": "Downtown",
+			"famille": "gomme",
+			"pose": "touche",
+			"boite": [
+				50,
+				67,
+				405,
+				443
+			]
+		},
+		"monstres/crabe_repos": {
+			"fichier": "png/monstres/crabe_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Stapler Crab",
+			"lieu": "The Docks",
+			"famille": "crabe",
+			"pose": "repos",
+			"boite": [
+				36,
+				168,
+				440,
+				338
+			]
+		},
+		"monstres/crabe_attaque": {
+			"fichier": "png/monstres/crabe_attaque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Stapler Crab",
+			"lieu": "The Docks",
+			"famille": "crabe",
+			"pose": "attaque",
+			"boite": [
+				23,
+				82,
+				466,
+				424
+			]
+		},
+		"monstres/crabe_touche": {
+			"fichier": "png/monstres/crabe_touche.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Stapler Crab",
+			"lieu": "The Docks",
+			"famille": "crabe",
+			"pose": "touche",
+			"boite": [
+				35,
+				208,
+				426,
+				298
+			]
+		},
+		"monstres/clown_repos": {
+			"fichier": "png/monstres/clown_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Balloon Clown",
+			"lieu": "Haunted Fair",
+			"famille": "clown",
+			"pose": "repos",
+			"boite": [
+				62,
+				46,
+				414,
+				450
+			]
+		},
+		"monstres/clown_attaque": {
+			"fichier": "png/monstres/clown_attaque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Balloon Clown",
+			"lieu": "Haunted Fair",
+			"famille": "clown",
+			"pose": "attaque",
+			"boite": [
+				37,
+				16,
+				442,
+				482
+			]
+		},
+		"monstres/clown_touche": {
+			"fichier": "png/monstres/clown_touche.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Balloon Clown",
+			"lieu": "Haunted Fair",
+			"famille": "clown",
+			"pose": "touche",
+			"boite": [
+				30,
+				59,
+				432,
+				439
+			]
+		},
+		"monstres/crayosaure_repos": {
+			"fichier": "png/monstres/crayosaure_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Sharpenosaur",
+			"lieu": "Dino Hill",
+			"famille": "crayosaure",
+			"pose": "repos",
+			"boite": [
+				59,
+				103,
+				440,
+				409
+			]
+		},
+		"monstres/crayosaure_attaque": {
+			"fichier": "png/monstres/crayosaure_attaque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Sharpenosaur",
+			"lieu": "Dino Hill",
+			"famille": "crayosaure",
+			"pose": "attaque",
+			"boite": [
+				29,
+				74,
+				468,
+				432
+			]
+		},
+		"monstres/crayosaure_touche": {
+			"fichier": "png/monstres/crayosaure_touche.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Sharpenosaur",
+			"lieu": "Dino Hill",
+			"famille": "crayosaure",
+			"pose": "touche",
+			"boite": [
+				43,
+				75,
+				452,
+				437
+			]
+		},
+		"personnages/zaza": {
+			"fichier": "png/personnages/zaza.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				6.4,
+				8
+			],
+			"role": "quete",
+			"lieu": "Haunted Fair",
+			"quand": "la voyante fantôme de la fête : sa boule de cristal est fêlée",
+			"tete": [
+				106,
+				88,
+				300,
+				300
+			],
+			"famille": "zaza",
+			"boite": [
+				64,
+				23,
+				384,
+				565
+			]
+		},
+		"personnages/rocky": {
+			"fichier": "png/personnages/rocky.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				4,
+				5
+			],
+			"role": "quete",
+			"lieu": "Dino Hill",
+			"quand": "le doyen de la colline : dentier, lunettes, canne en os",
+			"tete": [
+				102,
+				30,
+				324,
+				324
+			],
+			"famille": "rocky",
+			"boite": [
+				44,
+				21,
+				458,
+				614
+			]
+		},
+		"page/ancre_trait": {
+			"fichier": "png/page/ancre_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "docks",
+			"famille": "ancre",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				43,
+				28,
+				297,
+				325
+			]
+		},
+		"page/ancre_rempli": {
+			"fichier": "png/page/ancre_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "docks",
+			"famille": "ancre",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				41,
+				27,
+				301,
+				327
+			]
+		},
+		"page/bouteille_trait": {
+			"fichier": "png/page/bouteille_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "docks",
+			"famille": "bouteille",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				63,
+				28,
+				260,
+				333
+			]
+		},
+		"page/bouteille_rempli": {
+			"fichier": "png/page/bouteille_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "docks",
+			"famille": "bouteille",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				62,
+				27,
+				263,
+				335
+			]
+		},
+		"page/mouette_trait": {
+			"fichier": "png/page/mouette_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "docks",
+			"famille": "mouette",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				24,
+				72,
+				332,
+				284
+			]
+		},
+		"page/mouette_rempli": {
+			"fichier": "png/page/mouette_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "docks",
+			"famille": "mouette",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				23,
+				70,
+				334,
+				287
+			]
+		},
+		"page/poulpe_trait": {
+			"fichier": "png/page/poulpe_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "docks",
+			"famille": "poulpe",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				55,
+				63,
+				423,
+				396
+			]
+		},
+		"page/poulpe_rempli": {
+			"fichier": "png/page/poulpe_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "docks",
+			"famille": "poulpe",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				54,
+				61,
+				425,
+				399
+			]
+		},
+		"page/fantome_trait": {
+			"fichier": "png/page/fantome_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "fete",
+			"famille": "fantome",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				48,
+				41,
+				286,
+				313
+			]
+		},
+		"page/fantome_rempli": {
+			"fichier": "png/page/fantome_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "fete",
+			"famille": "fantome",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				47,
+				40,
+				288,
+				315
+			]
+		},
+		"page/popcorn_trait": {
+			"fichier": "png/page/popcorn_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "fete",
+			"famille": "popcorn",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				47,
+				40,
+				285,
+				311
+			]
+		},
+		"page/popcorn_rempli": {
+			"fichier": "png/page/popcorn_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "fete",
+			"famille": "popcorn",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				47,
+				38,
+				286,
+				315
+			]
+		},
+		"page/ticket_trait": {
+			"fichier": "png/page/ticket_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "fete",
+			"famille": "ticket",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				33,
+				78,
+				319,
+				255
+			]
+		},
+		"page/ticket_rempli": {
+			"fichier": "png/page/ticket_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "fete",
+			"famille": "ticket",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				31,
+				77,
+				322,
+				257
+			]
+		},
+		"page/train_trait": {
+			"fichier": "png/page/train_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "fete",
+			"famille": "train",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "bleu",
+			"boite": [
+				37,
+				112,
+				443,
+				324
+			]
+		},
+		"page/train_rempli": {
+			"fichier": "png/page/train_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "fete",
+			"famille": "train",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "bleu",
+			"boite": [
+				36,
+				111,
+				445,
+				326
+			]
+		},
+		"page/oeuf_trait": {
+			"fichier": "png/page/oeuf_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "colline",
+			"famille": "oeuf",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				79,
+				41,
+				254,
+				312
+			]
+		},
+		"page/oeuf_rempli": {
+			"fichier": "png/page/oeuf_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "colline",
+			"famille": "oeuf",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				77,
+				39,
+				257,
+				315
+			]
+		},
+		"page/os_trait": {
+			"fichier": "png/page/os_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "colline",
+			"famille": "os",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				32,
+				100,
+				319,
+				178
+			]
+		},
+		"page/os_rempli": {
+			"fichier": "png/page/os_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "colline",
+			"famille": "os",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				31,
+				99,
+				321,
+				180
+			]
+		},
+		"page/silex_trait": {
+			"fichier": "png/page/silex_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "colline",
+			"famille": "silex",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				56,
+				34,
+				269,
+				325
+			]
+		},
+		"page/silex_rempli": {
+			"fichier": "png/page/silex_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "colline",
+			"famille": "silex",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				55,
+				33,
+				271,
+				327
+			]
+		},
+		"page/ptero_trait": {
+			"fichier": "png/page/ptero_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "colline",
+			"famille": "ptero",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				44,
+				85,
+				464,
+				349
+			]
+		},
+		"page/ptero_rempli": {
+			"fichier": "png/page/ptero_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "colline",
+			"famille": "ptero",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				43,
+				84,
+				466,
+				351
+			]
+		},
+		"page/mammouth_trait": {
+			"fichier": "png/page/mammouth_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "colline",
+			"famille": "mammouth",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "bleu",
+			"boite": [
+				35,
+				66,
+				437,
+				381
+			]
+		},
+		"page/mammouth_rempli": {
+			"fichier": "png/page/mammouth_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "colline",
+			"famille": "mammouth",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "bleu",
+			"boite": [
+				33,
+				65,
+				439,
+				383
+			]
+		},
+		"tyranno/tyranno_trait": {
+			"fichier": "png/tyranno/tyranno_trait.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "tyranno",
+			"version": "trait",
+			"boite": [
+				53,
+				9,
+				932,
+				495
+			]
+		},
+		"tyranno/tyranno_rempli": {
+			"fichier": "png/tyranno/tyranno_rempli.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "tyranno",
+			"version": "rempli",
+			"boite": [
+				51,
+				8,
+				936,
+				498
+			]
+		},
+		"tyranno/tyranno_zone_01": {
+			"fichier": "png/tyranno/tyranno_zone_01.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "tete",
+			"famille": "tyranno",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 1,
+			"boite": [
+				51,
+				35,
+				308,
+				160
+			]
+		},
+		"tyranno/tyranno_zone_02": {
+			"fichier": "png/tyranno/tyranno_zone_02.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "machoire",
+			"famille": "tyranno",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 2,
+			"boite": [
+				75,
+				163,
+				266,
+				147
+			]
+		},
+		"tyranno/tyranno_zone_03": {
+			"fichier": "png/tyranno/tyranno_zone_03.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "casque",
+			"famille": "tyranno",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 3,
+			"boite": [
+				183,
+				8,
+				175,
+				148
+			]
+		},
+		"tyranno/tyranno_zone_04": {
+			"fichier": "png/tyranno/tyranno_zone_04.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "cou",
+			"famille": "tyranno",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 4,
+			"boite": [
+				324,
+				142,
+				158,
+				160
+			]
+		},
+		"tyranno/tyranno_zone_05": {
+			"fichier": "png/tyranno/tyranno_zone_05.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "corps",
+			"famille": "tyranno",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 5,
+			"boite": [
+				425,
+				91,
+				323,
+				273
+			]
+		},
+		"tyranno/tyranno_zone_06": {
+			"fichier": "png/tyranno/tyranno_zone_06.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "petits bras",
+			"famille": "tyranno",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 6,
+			"boite": [
+				295,
+				213,
+				120,
+				129
+			]
+		},
+		"tyranno/tyranno_zone_07": {
+			"fichier": "png/tyranno/tyranno_zone_07.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "jambe avant",
+			"famille": "tyranno",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 7,
+			"boite": [
+				356,
+				234,
+				290,
+				181
+			]
+		},
+		"tyranno/tyranno_zone_08": {
+			"fichier": "png/tyranno/tyranno_zone_08.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "jambe arriere",
+			"famille": "tyranno",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 8,
+			"boite": [
+				651,
+				275,
+				152,
+				170
+			]
+		},
+		"tyranno/tyranno_zone_09": {
+			"fichier": "png/tyranno/tyranno_zone_09.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "queue",
+			"famille": "tyranno",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 9,
+			"boite": [
+				729,
+				87,
+				258,
+				269
+			]
+		},
+		"tyranno/tyranno_zone_10": {
+			"fichier": "png/tyranno/tyranno_zone_10.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "skate",
+			"famille": "tyranno",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 10,
+			"boite": [
+				214,
+				345,
+				644,
+				161
+			]
+		},
+		"butin/jeton_piece": {
+			"fichier": "png/butin/jeton_piece.png",
+			"px": [
+				128,
+				128
+			],
+			"studs": [
+				2,
+				2
+			],
+			"usage": "butin : des pièces",
+			"boite": [
+				7,
+				9,
+				114,
+				114
+			]
+		},
+		"butin/goutte_encre": {
+			"fichier": "png/butin/goutte_encre.png",
+			"px": [
+				128,
+				128
+			],
+			"studs": [
+				2,
+				2
+			],
+			"usage": "butin : de l'encre, aux trois couleurs du jeu",
+			"boite": [
+				21,
+				9,
+				86,
+				110
+			]
+		},
+		"butin/mini_boulette": {
+			"fichier": "png/butin/mini_boulette.png",
+			"px": [
+				128,
+				128
+			],
+			"studs": [
+				2,
+				2
+			],
+			"usage": "butin rare : une boulette",
+			"boite": [
+				8,
+				7,
+				115,
+				118
 			]
 		}
 	}
