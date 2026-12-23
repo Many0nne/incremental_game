@@ -180,6 +180,7 @@ rojo serve                  # checkout principal, port 35100 (worktrees : script
 rojo build -o "Game.rbxlx"
 bash tools/check.sh         # selene + stylua --check + luau-lsp analyze sur src/, puis tests Lune
 lune run tests/run.luau     # tests unitaires seuls
+lune run tests/run.luau Framing  # ces specs seules (plusieurs noms possibles)
 bash tools/check.sh --fix   # idem, en appliquant le formatage StyLua
 ```
 
@@ -192,6 +193,9 @@ bash tools/check.sh --fix   # idem, en appliquant le formatage StyLua
 - Tests unitaires (Lune, hors Roblox) dans `tests/specs/*.spec.luau` : chaque spec retourne `function(T, Loader)`.
   `Loader.new({ Players = mock }, { task = fake }?):require("src/...")` charge un module de `src/` en simulant
   `game:GetService`, `WaitForChild` et le `require` d'Instances Rojo ; les services non simulés lèvent une erreur.
+- Le lanceur isole chaque spec dans son processus, au plus `CHECK_JOBS` à la fois (défaut : les cœurs du poste, 6 au plus).
+  Un test long fait de cas indépendants passe par `T.itSplit(nom, cas, mesurer, juger)`, un processus par cas : un état
+  qui passait d'un cas au suivant (horloge d'un module) doit être reconstitué dans `mesurer`.
 - Git LFS : les binaires d'assets sont suivis par LFS via `.gitattributes` (`git lfs install` avant de cloner). Un nouveau
   format binaire y est ajouté avant son premier commit.
 - CI (`.github/workflows/ci.yml`) : sur chaque PR et push sur `main`, `tools/check.sh` puis `rojo build`.
