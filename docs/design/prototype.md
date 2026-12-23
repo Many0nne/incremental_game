@@ -98,7 +98,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   relevé sur Galaxy A06, #71). Y tester au clavier, et les clics sur PC. Une touche pressée fait aussi quitter le mode tactile (`PreferredInput`).
 - **Grands dessins** : `Page.pickBig` choisit (page 1 le dragon, puis un jamais fini, puis au hasard sans répéter). Leurs zones,
   images et couleurs viennent du manifeste par `ArtBigs`, généré. En ajouter un : dix zones en 2:1 dans le manifeste, puis
-  `import.mjs build` et `masks.luau`. Facultatif : son nom dans `Drawings` (consigne) et son moment dans `BigMoves`.
+  `import.mjs build` et `masks.luau`. Obligatoire : son moment dans `BigMoves` (test `Bigs`) ; facultatif : son nom et son visage
+  dans `Drawings`. Un grand dessin dont la page n'existe pas encore attend dans `EN_ATTENTE` (`import.mjs`) : ses images et ses
+  masques sont générés, le jeu ne le propose pas (le tyrannosaure en skate, pour la Grande Prairie).
   Le comparer aux autres : `lune run tools/pace.luau bigs <nom> average` (écart visé : 5 % d'encre au plus).
 - **Retouche d'une image déjà en jeu** : `import.mjs todo <nom>` ne liste que ce qui a changé, puis les mêmes étapes.
 

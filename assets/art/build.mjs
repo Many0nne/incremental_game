@@ -105,7 +105,7 @@ async function boite(S, base64) {
 }
 
 // les modules ajoutes apres coup restent en fin de liste : les identifiants internes des SVG deja livres ne bougent pas
-const modules = ['gribouillis', 'dessins', 'dragon', 'decor', 'page', 'sket', 'collection', 'grands', 'dessins2', 'interface', 'collection2', 'boulettes', 'bords', 'personnages', 'lieux', 'ambiance', 'signes', 'envol', 'hud', 'atelier', 'porte', 'ville', 'fete', 'prehistoire', 'docks', 'objets'];
+const modules = ['gribouillis', 'dessins', 'dragon', 'decor', 'page', 'sket', 'collection', 'grands', 'dessins2', 'interface', 'collection2', 'boulettes', 'bords', 'personnages', 'lieux', 'ambiance', 'signes', 'envol', 'hud', 'atelier', 'porte', 'ville', 'fete', 'prehistoire', 'docks', 'objets', 'monstres', 'personnages2', 'dessins3', 'grands2', 'butin'];
 const toutes = [];
 for (const m of modules) {
 	const chemin = join(RACINE, 'src', `${m}.mjs`);
@@ -148,6 +148,11 @@ try {
 	const data = await photographier(S, join(RACINE, 'planche.html'), P.W, P.H);
 	writeFileSync(join(RACINE, 'planche.png'), Buffer.from(data, 'base64'));
 	console.log(`planche.png  ${P.W}x${P.H}`);
+	// seconde planche : les vivants du monde ouvert (monstres, personnages des zones, dessins des nouvelles pages, butin)
+	const vivants = (await import(pathToFileURL(join(RACINE, 'src', 'planche_vivants.mjs')).href)).planche(manifeste);
+	writeFileSync(join(RACINE, 'planche_vivants.html'), vivants.html);
+	writeFileSync(join(RACINE, 'planche_vivants.png'), Buffer.from(await photographier(S, join(RACINE, 'planche_vivants.html'), vivants.W, vivants.H), 'base64'));
+	console.log(`planche_vivants.png  ${vivants.W}x${vivants.H}`);
 
 	// planches par famille et vues d'ambiance des lieux (vues/) : celles que le filtre designe, toutes sans filtre
 	const { vues } = await import(pathToFileURL(join(RACINE, 'src', 'vues.mjs')).href);
