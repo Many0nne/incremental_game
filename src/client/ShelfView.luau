@@ -46,8 +46,8 @@ local function keyOf(kind: string, tier: number): string
 		else `{kind}{tier}`
 end
 
--- Cette méthode permet de fabriquer un article, posé à l'origine et tourné vers +Z ; `shift` : ce qui met son pied à zéro.
-local function build(article): ({ model: Model, pieces: { any } }, CFrame)
+-- Cette méthode permet de fabriquer un article, posé à l'origine et tourné vers +Z ; `wide` : sa largeur (Shelves.place) ; `shift` : ce qui met son pied à zéro.
+local function build(article, wide: number): ({ model: Model, pieces: { any } }, CFrame)
 	local kind, tier = article.kind, article.tier
 	if kind == "pot" then
 		local kit, liquids = PotModel.build(tier)
@@ -90,7 +90,7 @@ local function build(article): ({ model: Model, pieces: { any } }, CFrame)
 		return WatchModel.build(), CFrame.new(0, 1.6, 0) * CFrame.Angles(0, math.pi, 0)
 	elseif kind == "shoes" then
 		local model = Instance.new("Model")
-		local pieces = Paper.cutout(SHOES[tier], 3.5 * 64 / Art.size(SHOES[tier]).X)
+		local pieces = Paper.cutout(SHOES[tier], wide * 64 / Art.size(SHOES[tier]).X)
 		for _, piece in pieces do
 			piece.part.Parent = model
 		end
@@ -130,7 +130,7 @@ local function stock(shop: string, tierOf: (kind: string) -> number)
 	for _, article in Upgrades.shelf(shop, tierOf) do
 		-- Le distributeur a son propre affichage (DispenserView)
 		if article.kind ~= "ball" then
-			local kit, shift = build(article)
+			local kit, shift = build(article, Shelves.place(shop, article.kind, article.tier).wide)
 			local item = {
 				model = kit.model,
 				pieces = kit.pieces,
@@ -150,7 +150,7 @@ end
 local function furnish(shop: string)
 	local kit = ModelKit.new(`{shop}_boards`)
 	local frame, color = Shelves.frame(shop), WOODS[shop]
-	local boards = if shop == Upgrades.KIOSK then { Shelves.STALL } else Shelves.BOARDS
+	local boards = if shop == Upgrades.KIOSK then { Shelves.STALL } else Shelves.BOARDS[shop]
 	for _, board in boards do
 		local top = board.top
 		local at = frame * CFrame.new(board.x, 0, board.z)

@@ -1,6 +1,6 @@
 -- Les étagères des boutiques : où se pose chaque article, et où la caméra se place pour le regarder. Tout est donné dans le repère du bâtiment
 -- (Layout.SHOPS) : son milieu au sol, +Z vers la rue, +X à droite quand on regarde la rue. Calcul pur, testé hors Roblox.
--- Une famille est toujours au même endroit : pinceaux et vitesse à gauche en entrant, bocaux au fond, chaussures à droite.
+-- Pinceaux et vitesse à gauche en entrant, bocaux au fond, chaussures à droite ; seul l'article vedette d'une zone haute quitte son côté (STARS).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -22,10 +22,6 @@ export type Place = {
 local Shelves = {
 	-- Intérieur d'une boutique où l'on entre : demi-largeur, demi-profondeur, hauteur sous plafond
 	ROOM = { halfX = 12, halfZ = 10, tall = 11 },
-	-- Dessus de la planche du fond, qui passe au-dessus du comptoir de l'Art Shop (3,4), et des planches des côtés, plus basses : l'auvent ne coupe
-	-- pas ce qu'on y pose
-	TOP = 4.1,
-	SIDE_TOP = 3,
 	THICK = 0.4,
 	-- L'étal du kiosque, dehors
 	STALL = { x = 5.7, z = 7.2, wide = 15.4, deep = 2.6, top = 2.7 },
@@ -33,16 +29,33 @@ local Shelves = {
 	LEAVE = 1.5,
 	-- Les bocaux exposés sont plus gros que ceux qu'on porte : on les reconnaît de la rue
 	POT_SCALE = 1.25,
-	-- Planches des salles : milieu, dessus, largeur (X), profondeur (Z)
+	-- Planches de chaque salle, celle du fond d'abord : milieu, dessus, largeur (X), profondeur (Z). À l'Art Shop, le fond passe au-dessus du
+	-- comptoir (3,4), et les côtés sont plus bas, sous l'auvent. Au Prize Booth et au Fossil Shop, on ne voit de la rue que ce qui est
+	-- dans l'axe de la porte : celle du fond, basse, va d'un mur à l'autre, avec l'article vedette au milieu
 	BOARDS = {
-		{ x = 0, z = -8.5, top = 4.1, wide = 16.4, deep = 3 },
-		{ x = -10.3, z = -2, top = 3, wide = 3.4, deep = 9.6 },
-		{ x = 10.3, z = -2.2, top = 3, wide = 3.4, deep = 6 },
+		art = {
+			{ x = 0, z = -8.5, top = 4.1, wide = 16.4, deep = 3 },
+			{ x = -10.3, z = -2, top = 3, wide = 3.4, deep = 9.6 },
+			{ x = 10.3, z = -2.2, top = 3, wide = 3.4, deep = 6 },
+		},
+		prize = {
+			{ x = 0, z = -8.5, top = 2.2, wide = 23.6, deep = 3 },
+			{ x = -10.3, z = -2.2, top = 2.2, wide = 3.4, deep = 6 },
+			{ x = 10.3, z = -2.2, top = 2.2, wide = 3.4, deep = 6 },
+		},
+		fossil = {
+			{ x = 0, z = -8.5, top = 2.2, wide = 23.6, deep = 3 },
+			{ x = -10.3, z = -2.2, top = 2.2, wide = 3.4, deep = 6 },
+		},
 	},
+	-- Famille de l'article vedette, au milieu du fond, face à la porte
+	STARS = { prize = "brush", fossil = "shoes" },
 }
 
 -- Milieu de chaque bocal sur la planche du fond, par palier : deux ou trois par boutique
-local POT_X = { [2] = -6.2, [3] = -1.9, [4] = 4.4, [5] = -4, [6] = 4, [7] = -4.05, [8] = 4.05 }
+local POT_X = { [2] = -6.2, [3] = -1.9, [4] = 4.4, [5] = -7, [6] = 7.1, [7] = -7.1, [8] = 7.1 }
+-- Largeur et hauteur d'une paire de chaussures ; la vedette est plus grosse, pour se voir de la rue
+local SHOE, SHOE_STAR = { wide = 3.5, tall = 2.9 }, { wide = 5.6, tall = 4.7 }
 -- Un pinceau debout, manche dans son pied : le dernier est un rouleau, bien plus large
 local BRUSHES = { [2] = { wide = 2.6, tall = 6.6 }, [3] = { wide = 5.8, tall = 6.6 } }
 -- Part de la hauteur, puis de la largeur de l'écran que prend l'article regardé : ses voisins dépassent, la fiche tient à droite
@@ -60,6 +73,7 @@ end
 
 -- Cette méthode permet de connaître la place d'un article dans sa boutique ; `kind`, `tier` : voir Upgrades.shelf.
 function Shelves.place(shop: string, kind: string, tier: number): Place
+	local boards = (Shelves.BOARDS :: any)[shop]
 	if kind == "ball" then
 		-- Le distributeur a déjà sa place dans le monde (Layout.DISPENSER), façade au nord : on la ramène dans le repère du kiosque
 		local spot = Shelves.frame(shop):Inverse() * CFrame.new(Layout.DISPENSER.x, 0, Layout.DISPENSER.z)
@@ -73,7 +87,7 @@ function Shelves.place(shop: string, kind: string, tier: number): Place
 		local scale = Shelves.POT_SCALE
 		return {
 			x = POT_X[tier],
-			y = Shelves.TOP,
+			y = boards[1].top,
 			z = -9.9,
 			turn = 0,
 			wide = (wide + 0.2) * scale,
@@ -81,19 +95,25 @@ function Shelves.place(shop: string, kind: string, tier: number): Place
 		}
 	elseif kind == "brush" then
 		local size = BRUSHES[tier]
-		return { x = -9.3, y = Shelves.SIDE_TOP, z = -4, turn = 50, wide = size.wide, tall = size.tall }
+		if Shelves.STARS[shop] == kind then
+			return { x = 0, y = boards[1].top, z = -8.9, turn = 0, wide = size.wide, tall = size.tall }
+		end
+		return { x = -9.3, y = boards[2].top, z = -4, turn = 50, wide = size.wide, tall = size.tall }
 	elseif kind == "notch" then
-		-- Le Fossil Shop ne vend pas de pinceau : le chronomètre est seul sur sa planche
+		-- Seul sur sa planche dans les zones hautes, près du pinceau à l'Art Shop
 		return {
 			x = -9.9,
-			y = Shelves.SIDE_TOP,
-			z = if shop == "fossil" then -2 else 0.9,
+			y = boards[2].top,
+			z = if shop == "art" then 0.9 else -2.2,
 			turn = 50,
 			wide = 3.2,
 			tall = 3.9,
 		}
 	end
-	return { x = 10, y = Shelves.SIDE_TOP, z = -2.2, turn = -50, wide = 3.5, tall = 2.9 }
+	if Shelves.STARS[shop] == kind then
+		return { x = 0, y = boards[1].top, z = -8.9, turn = 0, wide = SHOE_STAR.wide, tall = SHOE_STAR.tall }
+	end
+	return { x = 10, y = boards[2].top, z = -2.2, turn = -50, wide = SHOE.wide, tall = SHOE.tall }
 end
 
 -- Cette méthode permet de situer le pied d'un article dans le monde, tourné vers qui le regarde (+Z).

@@ -149,6 +149,32 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it("de la rue, on voit l'article vedette en entier par la porte des deux boutiques hautes", function()
+			-- Percée de la façade (assets/art : prizebooth_devanture, fossilshop_devanture) : 27,6 studs pour 1 024 px, dans le mur à z = 10
+			local DOOR = { left = -3.05, right = 3, top = 10, z = 10 }
+			for shop, kind in Shelves.STARS do
+				local star = nil
+				for _, article in Upgrades.shelf(shop, reader({})) do
+					star = if article.kind == kind then article else star
+				end
+				local place = Shelves.place(shop, kind, star.tier)
+				-- La caméra du joueur, à 27 studs derrière lui, 12 de haut ; il est à 10 studs de la porte, en face ou un pas de côté
+				for _, side in { -2, 0, 2 } do
+					local eye = Vector3.new(side, 12, 47)
+					for _, corner in { { -0.5, 0 }, { 0.5, 0 }, { -0.5, 1 }, { 0.5, 1 } } do
+						local at =
+							Vector3.new(place.x + corner[1] * place.wide, place.y + corner[2] * place.tall, place.z)
+						local seen = eye:Lerp(at, (eye.Z - DOOR.z) / (eye.Z - at.Z))
+						T.expect(
+							seen.X >= DOOR.left - 0.3 and seen.X <= DOOR.right + 0.3,
+							`{shop} : {seen.X} de {side}`
+						)
+						T.expect(seen.Y <= DOOR.top and seen.Y > 0, `{shop} : {seen.Y} de haut`)
+					end
+				end
+			end
+		end)
+
 		T.it("chaque article repose sur une planche", function()
 			for shop in Layout.SHOPS do
 				for _, article in Upgrades.shelf(shop, reader({})) do
@@ -156,7 +182,7 @@ return function(T, Loader)
 						continue
 					end
 					local place = Shelves.place(shop, article.kind, article.tier)
-					local boards = if shop == "kiosk" then { Shelves.STALL } else Shelves.BOARDS
+					local boards = if shop == "kiosk" then { Shelves.STALL } else Shelves.BOARDS[shop]
 					local isHeld = false
 					for _, board in boards do
 						isHeld = isHeld
@@ -202,7 +228,7 @@ return function(T, Loader)
 		T.it("elle glisse de gauche à droite, et commence par ce qu'on peut vouloir", function()
 			for _, shop in ROOMS do
 				local list = Shelves.sort(shop, Upgrades.shelf(shop, reader({ pot = 3 })))
-				T.expectEqual(list[#list].kind, "shoes", shop)
+				T.expectEqual(list[#list].kind, if shop == "fossil" then "pot" else "shoes", shop)
 				T.expect(list[1].kind == "notch", shop)
 			end
 			local art = Shelves.sort("art", Upgrades.shelf("art", reader({ pot = 2 })))

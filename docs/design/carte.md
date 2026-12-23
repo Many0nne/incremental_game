@@ -69,7 +69,8 @@ plus (`work`, `gain` de `Fields`).
 On entre à pied, les objets sont posés en vrai sur les étagères. Près du comptoir, « E » : la caméra se place devant un objet, deux flèches pour passer au suivant, une fiche courte (nom, effet, prix), un bouton qui dit
 l'état (acheter, déjà à toi, « Too expensive »). Rien d'autre. On sort quand on veut.
 
-- **Une famille est toujours au même endroit** : pinceaux et vitesse à gauche en entrant, bocaux au fond, chaussures à droite. Tout y est, même ce qu'on a déjà ou ce qu'on ne peut pas payer.
+- **Une famille est toujours au même endroit** : pinceaux et vitesse à gauche en entrant, bocaux au fond, chaussures à droite. Une seule exception : au Prize Booth et au
+  Fossil Shop, l'article vedette (rouleau, bottes-fusées) est au milieu du fond, dans l'axe de la porte, pour se voir de la rue. Tout y est, même ce qu'on a déjà ou ce qu'on ne peut pas payer.
 - **Le kiosque** suit le même principe, dehors : le distributeur de boulettes, puis l'étal des cases d'équipe (celles de Zippy, Grumpf et Plume, puis la case vide suivante).
 - **L'ordre des paliers se voit** : l'article d'après est sur l'étagère, son bouton dit lequel prendre d'abord (« Twin Jars first »).
 - **L'écran de l'équipe** (touche C, à son atelier seulement) ne vend rien : il montre les quatorze cases, les fermées comprises.
