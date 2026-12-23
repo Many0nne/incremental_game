@@ -15,6 +15,7 @@ local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForC
 local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
+local Health = require(script:WaitForChild("Health"))
 local Perks = require(script:WaitForChild("Perks"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Quests = require(script:WaitForChild("Quests"))
@@ -152,6 +153,30 @@ local function settle(player: Player, index: number)
 	end
 end
 
+-- Réglages de caméra d'un joueur KO, mis de côté jusqu'à son réveil
+local cameras: { [Player]: any } = {}
+-- Temps que met sa caméra à se poser après le réveil
+local SETTLE = 1
+
+-- Cette méthode permet de tenir la caméra d'un joueur KO, puis de lui rendre son réglage un peu après son réveil : en « Follow », celui des téléphones,
+-- Roblox la tourne vers lui depuis là où elle était ; ramené au sud, il se réveillait face aux ateliers. Le serveur seul peut changer ces réglages.
+local function steadyCamera(player: Player, isDown: boolean)
+	if isDown then
+		cameras[player] = cameras[player]
+			or { touch = player.DevTouchCameraMode, computer = player.DevComputerCameraMode }
+		player.DevTouchCameraMode = Enum.DevTouchCameraMovementMode.Classic
+		player.DevComputerCameraMode = Enum.DevComputerCameraMovementMode.Classic
+		return
+	end
+	task.wait(SETTLE)
+	local state, own = sim.players[player.UserId], cameras[player]
+	-- Retombé entre-temps : ce sera pour le prochain réveil
+	if own and state and not Health.isDown(state) then
+		player.DevTouchCameraMode, player.DevComputerCameraMode = own.touch, own.computer
+		cameras[player] = nil
+	end
+end
+
 -- Joueurs qui ont déjà eu un personnage : le suivant est une réapparition
 local hasLived: { [Player]: boolean } = {}
 
@@ -189,7 +214,7 @@ end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
-	ready[player], hasLived[player] = nil, nil
+	ready[player], hasLived[player], cameras[player] = nil, nil, nil
 	saves:leave(player)
 	-- Le même compte vient de se reconnecter : l'atelier reste le sien
 	for _, other in Players:GetPlayers() do
@@ -293,8 +318,10 @@ local function flush()
 			elseif event.type == "ko" and event.playerId == player.UserId and player.RespawnLocation then
 				-- Son atelier se charge pendant qu'il est à terre
 				task.spawn(player.RequestStreamAroundAsync, player, player.RespawnLocation.Position)
+				steadyCamera(player, true)
 			elseif event.type == "wake" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
+				task.spawn(steadyCamera, player, false)
 			end
 			if PUBLIC[event.type] or event.playerId == player.UserId then
 				table.insert(list, event)

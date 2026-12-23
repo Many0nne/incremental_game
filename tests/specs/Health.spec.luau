@@ -270,7 +270,7 @@ return function(T, Loader)
 		-- Cette méthode permet de préparer notre joueur dans le monde simulé, à (0 ; 20) ; `step` avance la physique puis l'affichage.
 		local function stage()
 			local me = Client.newPlayer(1, "Lina", { Workshop = 2 })
-			local own, _, _, calls, before = Client.world({ me })
+			local own, world, _, calls, before = Client.world({ me })
 			own.cache["src/client/GearView.luau"].spin = function() end
 			me.CharacterRemoving = { Connect = function() end }
 			me.root.Position, me.root.CFrame = V(0, 3.4, 20), roblox.CFrame.new(0, 3.4, 20)
@@ -284,12 +284,13 @@ return function(T, Loader)
 						KoView.step(1 / 60)
 					end
 				end,
-				calls
+				calls,
+				world
 		end
 
 		T.it("il s'étale en moins de deux secondes sur place, puis se relève devant chez lui, libre", function()
 			T.expect(settings.fall < 2)
-			local KoView, me, step = stage()
+			local KoView, me, step, _, world = stage()
 			local humanoid = me.humanoid
 			KoView.onKo({ seconds = settings.fall }, me.root)
 			T.expect(KoView.isDown() and humanoid.PlatformStand)
@@ -300,6 +301,12 @@ return function(T, Loader)
 			KoView.onWake({ x = -15, y = 0.1, z = 92 }, me.root)
 			T.expect(not KoView.isDown() and not humanoid.PlatformStand)
 			T.expect(math.abs(me.root.CFrame.X + 15) < 0.01 and me.root.CFrame.LookVector.Z < -0.99, "face au parc")
+			-- Même si son corps paraît encore couché, la caméra regarde le parc
+			me.root.CFrame = lying
+			step(0.1)
+			-- `CFrame.lookAt` de Lune regarde à l'envers de celui de Roblox : on compare à ce qu'il donne pour le nord (vérifié dans Studio)
+			local north = roblox.CFrame.lookAt(V(0, 0, 0), V(0, -0.35, -1)).LookVector
+			T.expect((world.CurrentCamera.CFrame.LookVector - north).Magnitude < 1e-3)
 			step(1)
 		end)
 

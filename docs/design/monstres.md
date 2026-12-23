@@ -34,7 +34,8 @@ Vie et jetons sont ceux du plus bas niveau ; un niveau de plus : + 35 % de vie, 
 « Si on meurt, on est retéléporté à sa base et nos gribouillis se reposent pendant un certain temps, qui est quelques secondes, je pense. »
 
 - **Il s'étale** (1,7 s, une galipette, trois étoiles, ni écran de mort ni voile), puis se relève devant son atelier, pleine vie, face au parc.
-- **Sa troupe dort 8 s** autour de l'atelier, puis le rejoint ; elle ne peint ni ne se bat. S'il repart sans elle, elle le rattrape. L'attribut `CrewRest` donne le temps restant.
+- **Sa troupe dort 8 s** autour de l'atelier, puis le rejoint ; elle ne peint ni ne se bat. S'il repart sans elle, elle le rattrape. L'attribut `CrewRest` donne le temps
+  restant, montré par un carré d'effet (`shared/Buffs`, « Sleepy crew »).
 - **La moitié de l'encre de ses pots reste en flaque là où il avait pied, 60 s**, une goutte debout dedans ; il garde l'autre. Sinon, tomber serait un retour gratuit à l'atelier.
 - **Il garde** pièces, quêtes, page et effets en cours. Le monstre rentre chez lui.
 - **Une mort de Roblox** (chute hors du monde, réinitialisation) suit le même chemin : `Sim:die`, puis `Sim:respawn` quand son personnage réapparaît. Mourir pendant qu'on est à
@@ -149,6 +150,10 @@ zone, 20 fois sur 20. À la limite exacte de la zone, non mesuré avec le délai
 
 ## Pièges et pistes rejetées
 
+- **La caméra du téléphone après une téléportation** : son mode « Follow » se tourne vers le joueur depuis là où elle était. Ramené au sud, il se réveillait face aux ateliers, et tourner la
+  caméra à la main n'y changeait rien. Le serveur la met en « Classic » le temps du KO (`steadyCamera`, `init.server`), puis rend son réglage au joueur. Un client ne peut pas le faire.
+- **Juste après un KO, le serveur voit encore le joueur là où il est tombé** : il reprendrait sa flaque sans y retourner. `Health.trusts` ignore ces places pendant 1,5 s.
+- **Une jauge de vie rouge** se confondait avec celle de l'encre quand celle-ci est rouge. Elle est verte : aucune encre ne l'est.
 - **Des jetons en part du revenu du moment** : toujours juste, mais un monstre faible aurait payé autant qu'un fort, et rien n'aurait poussé à monter. Des nombres fixes,
   comme les prix.
 - **Un monstre qui bouge fait parler toute la troupe** : chaque combattant annonçait son but à chaque pas du monstre. Il ne le redit qu'au-delà de 6 studs (`Stride`).

@@ -1,6 +1,6 @@
 -- Notre joueur est KO (server/Health) : il fait une galipette, s'étale à plat ventre dans son encre, voit des étoiles, puis se relève devant son
 -- atelier. Moins de deux secondes, ni écran de mort ni voile : seul son corps joue la scène. Le serveur décide quand il tombe et quand il se relève ;
--- s'il ne répond plus, le joueur reprend la main quand même. Une vraie mort (réinitialisation, chute hors du monde) garde celle de Roblox.
+-- s'il ne répond plus, le joueur reprend la main quand même. C'est lui aussi qui tient la caméra du téléphone pendant ce temps (steadyCamera). Une vraie mort (réinitialisation, chute hors du monde) garde celle de Roblox.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -26,8 +26,8 @@ local TURN = math.pi * 2.5
 local STARS, STAR_SIDE, STAR_RADIUS, STAR_SPEED = 3, 1.3, 2.1, 0.8
 -- Sans nouvelles du serveur tant de secondes après la fin, il se relève sur place
 local PATIENCE = 2
--- Temps pendant lequel la caméra est tournée vers le parc, à son réveil, s'il ne bouge pas ; et sa pente
-local LOOK_SECONDS, LOOK_TILT = 0.3, -0.35
+-- Temps pendant lequel la caméra est tournée vers le parc, à son réveil, s'il ne bouge pas ; et où elle regarde : au nord, un peu plongeante
+local LOOK_SECONDS, LOOK = 0.3, Vector3.new(0, -0.35, -1).Unit
 
 local player = Players.LocalPlayer
 local fall: any = nil
@@ -151,9 +151,7 @@ function KoView.step(dt: number)
 		return
 	end
 	local camera = workspace.CurrentCamera
-	local ahead = look.root.CFrame.LookVector
-	camera.CFrame =
-		CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(ahead.X, LOOK_TILT, ahead.Z).Unit)
+	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + LOOK)
 end
 
 -- Cette méthode permet de connaître la scène en cours, pour les tests : secondes écoulées, ou nil.
