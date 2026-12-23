@@ -13,7 +13,8 @@ local Balance = {
 		-- un dessin sans effet (le test « Banane et chat » le dit)
 		effectWeight = 0.65,
 		-- Travail d'un dessin, en couches ; chaque couche vaut `inkPerWork` d'encre
-		work = { small = 10, medium = 18, zone = 42 },
+		-- `doodle` : un griffonnage ; ils retiennent un peu le joueur, d'où une zone à 40 et non 42 : une page dure autant qu'avant
+		work = { small = 10, medium = 18, doodle = 10, zone = 40 },
 		inkPerWork = 1,
 		-- Chaque page est plus riche que la précédente : ses dessins demandent plus de couches et rapportent autant de plus.
 		-- Sans cela, un joueur bien équipé vide la page plus vite que le crayon ne la remplit
@@ -29,6 +30,10 @@ local Balance = {
 		drawPerScribble = 0.35,
 		-- Il préfère tracer près du joueur : une seconde d'attente vaut ce nombre de studs
 		drawPatience = 8,
+		-- Griffonnages : petits dessins ajoutés sur les zones déjà peintes du grand dessin, dont le milieu serait vide sinon.
+		-- `perZone` : combien par zone finie, jusqu'à `most` ; `gap` : pas à moins de ces studs d'un autre dessin à peindre ;
+		-- `lean` : inclinaison au plus, en degrés
+		doodle = { perZone = 0.5, most = 5, gap = 4, lean = 8 },
 
 		-- Page tournée : le grand dessin se lève, la feuille passe, puis les nouveaux dessins se tracent en cascade
 		riseSeconds = 1.3,

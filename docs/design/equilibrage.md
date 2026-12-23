@@ -118,7 +118,7 @@ et l'immobile n'a ni double, ni coup, ni quête, et doit quand même rentrer vid
 | Réglage | Aujourd'hui | Proposé |
 |---|---|---|
 | `testCoinMultiplier` | 9 | 1 |
-| `page.work.zone` ; `page.growth.zone` | 40 ; 0,3 | 42 ; 0,75 |
+| `page.work.zone` ; `page.growth.zone` | 40 ; 0,3 | 42 ; 0,75 (puis 40 ; 0,75 avec les griffonnages, #16) |
 | `page.turnCoins` | 40 x pages tournées | 6 S x pièces par encre de la zone |
 | `rain.work` | 3 couches | 0,3 S |
 | `brushes` (prix) | 1 500, 40 000 | 1 500, **7 500**, puis **Aérographe 60 000** (nouveau : bande de 14 x 34 studs, 7 couches), Tampon 350 000, Bombe 4 M, Seau 35 M |

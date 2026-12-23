@@ -106,7 +106,7 @@ local function onPop(event)
 		return
 	end
 	local kind = Drawings.KINDS[drawing.kind]
-	local size = Drawings.CLASS_SIZE[kind.class] * 0.85
+	local size = DrawingView.sizeOf(drawing) * 0.85
 	Audio.play("rise", 1.1 + math.random() * 0.15)
 	if kind.effect then
 		sendInk(at + Vector3.new(0, 2, 0), event, color, 6)

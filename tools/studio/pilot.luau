@@ -1,6 +1,8 @@
--- Pilote de vérification dans une partie Studio, à exécuter côté Client (MCP `execute_luau`) après avoir allumé le pinceau
--- (touche F). Il joue comme un débutant appliqué : peint, avance le grand dessin, verse, achète, colorie le décor.
--- Attribut `Pilot` de workspace : "play" (par défaut), "farm" (sans décor ni achats), "stop", ou "x,z" pour aller quelque part.
+-- Pilote de vérification dans une partie Studio, à exécuter côté Client (MCP `execute_luau`). Le pinceau est allumé dès
+-- l'arrivée : ne pas appuyer sur F, cela l'éteindrait. Il joue comme un débutant appliqué : peint, avance le grand dessin, verse, achète, colorie le décor.
+-- Attribut `Pilot` de workspace : "play" (par défaut), "farm" (sans décor ni achats), "wander" (erre
+-- sur le grand dessin, 1,2 s à chaque arrêt : le cas le plus sévère pour « rien à peindre »), "stop", ou "x,z" pour aller quelque part.
+-- Il écrit dans l'attribut `PilotDoing` ce qu'il fait ("page" ou "trajet"), pour tools/studio/blank.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -34,7 +36,13 @@ local function walk(x: number, z: number, limit: number): boolean
 	return false
 end
 
--- Cette méthode permet de trouver le petit dessin à peindre le plus proche, d'après ce qui est affiché.
+-- Cette méthode permet de situer un griffonnage affiché sur la toile du grand dessin.
+local function doodleAt(frame: Frame): Vector3
+	local size, at = Drawings.BIG_SIZE, frame.Position
+	return Vector3.new(Layout.BIG.x + (at.X.Scale - 0.5) * size.x, 0, Layout.BIG.z + (at.Y.Scale - 0.5) * size.z)
+end
+
+-- Cette méthode permet de trouver le petit dessin à peindre le plus proche, griffonnages compris, d'après ce qui est affiché.
 local function nearestDrawing(): Vector3?
 	local best, bestDistance = nil, math.huge
 	for _, part in workspace.Drawings:GetChildren() do
@@ -46,6 +54,16 @@ local function nearestDrawing(): Vector3?
 						best, bestDistance = part.Position, distance
 					end
 				end
+			end
+		end
+	end
+	for _, frame in workspace.Drawings.BigDrawing:FindFirstChildOfClass("SurfaceGui"):GetChildren() do
+		if string.find(frame.Name, "^Doodle") and frame.Visible then
+			local at = doodleAt(frame)
+			local offset = at - player.Character.PrimaryPart.Position
+			local distance = Vector3.new(offset.X, 0, offset.Z).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = at, distance
 			end
 		end
 	end
@@ -86,6 +104,7 @@ end
 
 -- Cette méthode permet de verser l'encre puis d'acheter tout ce qui est à portée de bourse, avant de revenir à la page.
 local function shop()
+	workspace:SetAttribute("PilotDoing", "trajet")
 	walk(Layout.POUR.x, Layout.POUR.z, 20)
 	while read("Ink") > 0 and workspace:GetAttribute("Pilot") == "play" do
 		task.wait(0.2)
@@ -114,6 +133,7 @@ local function color(): boolean
 		local sheet = workspace.Scenery:FindFirstChild(spot.id)
 		local enough = if cost.pages then read("PagesTurned") >= cost.pages else read("Ink") >= cost.ink
 		if sheet and enough then
+			workspace:SetAttribute("PilotDoing", "trajet")
 			walk(spot.x, spot.z + spot.radius + Balance.stroke.offset, 14)
 			local start = os.clock()
 			while sheet.Parent and os.clock() - start < 8 do
@@ -132,11 +152,16 @@ task.spawn(function()
 		local x, z = string.match(mode, "([^,]+),([^,]+)")
 		if not (player.Character and player.Character.PrimaryPart) or mode == "stop" then
 			task.wait(0.2)
+		elseif mode == "wander" then
+			workspace:SetAttribute("PilotDoing", "page")
+			walk(math.random(-28, 28), Layout.BIG.z + math.random(-12, 12) + Balance.stroke.offset, 5)
+			task.wait(1.2)
 		elseif x then
 			walk(tonumber(x) :: number, tonumber(z) :: number, 20)
 			task.wait(0.3)
 		else
 			turn += 1
+			workspace:SetAttribute("PilotDoing", "page")
 			if mode == "play" and color() then
 				task.wait(0.5)
 			elseif mode == "play" and read("Ink") >= read("Capacity") then

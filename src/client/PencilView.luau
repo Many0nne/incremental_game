@@ -3,7 +3,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Drawings = require(Shared:WaitForChild("Drawings"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local PencilModel = require(Shared:WaitForChild("Models"):WaitForChild("PencilModel"))
@@ -63,7 +62,7 @@ function PencilView.step(dt: number, view)
 	end
 	local goal, tilt
 	if drawing then
-		local size = Drawings.CLASS_SIZE[Drawings.KINDS[drawing.kind].class] * 0.42
+		local size = DrawingView.sizeOf(drawing) * 0.42
 		local local_ = Vector3.new((progress * 2 - 1) * size, 0, math.sin(progress * 34) * size * 0.75)
 		goal = CFrame.new(drawing.x, Layout.PAGE_Y, drawing.z)
 			* CFrame.Angles(0, math.rad(drawing.angle), 0)
