@@ -11,9 +11,10 @@ local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
 local DrawingView = require(Client:WaitForChild("DrawingView"))
 local Effects = require(Client:WaitForChild("Effects"))
-local MarkView = require(Client:WaitForChild("MarkView"))
+local MonsterView = require(Client:WaitForChild("MonsterView"))
 local TroopView = require(Client:WaitForChild("TroopView"))
 local MoveKit = require(script.Parent:WaitForChild("MoveKit"))
+local Target = require(script.Parent:WaitForChild("Target"))
 
 local LANDS = Balance.moves.lands
 -- Mégalo : sa taille de géant, celle qu'il prend s'il cache le joueur, et le temps que ses empreintes restent
@@ -41,7 +42,7 @@ Fighters.grumpf = {
 			seconds = LANDS - delay,
 			height = 1.2,
 			onLand = function()
-				DrawingView.splash(index, show.color)
+				Target.splash(index, show.color)
 				Audio.play("bass", 1.4)
 			end,
 		})
@@ -83,9 +84,9 @@ Fighters.krok = {
 					}
 				end,
 				onLand = function()
-					MarkView.put(index, "bite", ModelKit.PAGE, 0)
+					Target.mark(index, "bite", ModelKit.PAGE, 0)
 					Audio.play("bass", 1.8 + order * 0.15)
-					Effects.burst(MoveKit.target(index), { DrawingView.color(index), WHITE }, 5, 5)
+					Effects.burst(MoveKit.target(index), { Target.color(index), WHITE }, 5, 5)
 				end,
 			})
 		end
@@ -115,8 +116,8 @@ Fighters.piko = {
 					return 1 + 0.9 * t
 				end,
 				onLand = function()
-					DrawingView.splash(index, show.color)
-					DrawingView.jolt(index)
+					Target.splash(index, show.color)
+					Target.jolt(index)
 					Audio.play("pop", 0.7 + order * 0.08)
 				end,
 			})
@@ -140,6 +141,9 @@ local function stomp(at: Vector3, color: Color3, heading: Vector3)
 		if not drawing.zone and away < Balance.moves.megalo.radius + 5 then
 			DrawingView.jolt(index)
 		end
+	end
+	for _, id in MonsterView.around(at, Balance.moves.megalo.radius) do
+		MonsterView.jolt(id)
 	end
 end
 

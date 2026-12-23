@@ -26,6 +26,8 @@ AudioMix.SOUNDS = {
 	spray = { id = 17208402198, loud = 0.092, level = 0.014, gap = 0.12, often = true },
 	swish = { id = 17208405682, loud = 0.045, level = 0.022, gap = 0.1 },
 	bass = { id = 16480567638, loud = 0.262, level = 0.03, gap = 0.12, often = true },
+	-- Un coup de la troupe sur un monstre : le même choc, presque un murmure, car il revient pendant tout le combat
+	thump = { id = 16480567638, loud = 0.262, level = 0.012, gap = 0.4, often = true },
 	-- Les moments rares
 	cheer = { id = 15675043410, loud = 0.244, level = 0.036, gap = 0.4 },
 	page = { id = 15675037413, loud = 0.087, level = 0.034, gap = 0.2 },
