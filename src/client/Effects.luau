@@ -175,7 +175,7 @@ local function isShowing(entry): boolean
 end
 
 -- Cette méthode permet d'afficher l'encre gagnée ; les gains d'un même instant font un seul chiffre, là où est tombé le premier que
--- le joueur voit. `times` : 1, 2 ou 3 ; `big` : en grand, pour apprendre le « x2 », s'il reste de la place pour un grand mot.
+-- le joueur voit. `times` : 1, 2 ou 7 ; `big` : en grand, pour apprendre le « x2 », s'il reste de la place pour un grand mot.
 function Effects.gain(at: Vector3, ink: number, times: number, big: boolean?)
 	local isFull = isShowing(gains) and countNumbers() >= Words.NUMBERS
 	local group, isNew = Words.gain(gains and gains.group, ink, times, clock, isFull)

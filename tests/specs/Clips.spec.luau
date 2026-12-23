@@ -434,7 +434,7 @@ return function(T, Loader)
 							if isTouched then
 								sim:paint(player, index, 1, "brush")
 							elseif isNear then
-								item.handAt, player.lastPaintAt = sim.now, sim.now
+								player.lastPaintAt = sim.now
 							end
 							sim:paint(player, index, 1e6, "scribble", blot)
 							return

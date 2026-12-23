@@ -548,8 +548,13 @@ return function(T, Loader)
 				local middle = minutes[math.ceil(#minutes / 2)]
 				T.expect(middle > limit[1] and middle < limit[2], `{id} : {middle} min au milieu`)
 			end
+			-- Une partie très chanceuse arrive ; deux sur neuf, c'est que les portes sont trop basses
+			local early = 0
+			for _, game in games do
+				early += if game.hill < 30 * 60 then 1 else 0
+			end
+			T.expect(early <= 1, `la colline avant 30 min dans {early} parties`)
 			for seed, game in games do
-				T.expect(game.hill > 25 * 60, `graine {seed} : la colline dès {game.hill / 60} min`)
 				T.expect(game.walked < 1 / 3, `graine {seed} : {game.walked * 100} % du temps à marcher`)
 				T.expectEqual(game.shops, 0, `graine {seed} : deux boutiques pour un seul retour`)
 			end

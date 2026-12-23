@@ -16,6 +16,8 @@ return function(T, Loader)
 			{ stage = "40min", field = "skatepark", movers = { "mine", "buvard" }, extra = "decor" },
 			{ stage = "3h", field = "ghosts", extra = "decor" },
 			{ stage = "3h", field = "hill", extra = "decor" },
+			{ stage = "3h", field = "ghosts", extra = "monstre" },
+			{ stage = "40min", field = "skatepark", movers = { "volt", "piko" }, extra = "monstre" },
 			-- La poche de Smudge, jamais vide
 			{ stage = "3h", field = "ghosts", extra = "poche" },
 			{ stage = "40min", field = "first", extra = "poche" },
@@ -46,15 +48,21 @@ return function(T, Loader)
 				party = 20,
 				full = 10,
 				outside = 0,
+				hasty = 20,
 				still = 0.2,
 				isWhole = true,
 			}
 			T.expectEqual(#Combo.judge(fine), 0)
-			T.expectEqual(
-				#Combo.judge({ tail = 5, tailBy = "", rush = 1, party = 20, full = 10, outside = 0, still = 0.9 }),
-				0,
-				"une paire"
-			)
+			T.expectEqual(#Combo.judge({
+				tail = 5,
+				tailBy = "",
+				rush = 1,
+				party = 20,
+				full = 10,
+				outside = 0,
+				hasty = 20,
+				still = 0.9,
+			}), 0, "une paire")
 			for name, limit in Combo.LIMITS do
 				if fine[name] then
 					local row = table.clone(fine)

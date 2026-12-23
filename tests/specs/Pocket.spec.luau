@@ -167,7 +167,7 @@ return function(T, Loader)
 			-- Il peignait, mais pas ce dessin, qu'un coup a mouillé : x2, pas x4
 			local near = pick(player)
 			local wet = player.page.items[near]
-			wet.handAt, wet.freshUntil, player.lastPaintAt = sim.now, sim.now + 5, sim.now
+			wet.freshUntil, player.lastPaintAt = sim.now + 5, sim.now
 			event, worth = finish(sim, player, krok, near, false)
 			T.expect(event.double)
 			T.expectEqual(event.ink, worth * 2)

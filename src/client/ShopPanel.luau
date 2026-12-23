@@ -28,6 +28,8 @@ local TINTS = {
 local SHOES = { "objets/baskets", "objets/patins", "objets/bottes_fusees" }
 -- Fiche et barre du bas, en unités
 local CARD, PICTURE = 292, 132
+-- En dessous de cette largeur, en unités, la fiche touche la barre du bas
+local NARROW = 1400
 local ARROW, BUY = 84, 310
 -- Un glissement du doigt compte à partir de tant de pixels
 local SWIPE = 44
@@ -303,7 +305,9 @@ local function relayout()
 	ui.left.key.Text, ui.right.key.Text = "←", "→"
 	ui.buy.Size = UDim2.fromOffset(BUY, HudLayout.thumb(76, scale.Scale))
 	-- Au doigt, aucune touche à écrire : la barre descend d'autant et découvre l'article
-	ui.bar.Position = UDim2.new(0.5, 0, 1, if isTouch then -12 else -34)
+	-- Écran étroit : la barre se pousse un peu, sinon la fiche, plus haute pour une boulette, mord sur la flèche de droite
+	local aside = if size.X / scale.Scale < NARROW then -20 else 0
+	ui.bar.Position = UDim2.new(0.5, aside, 1, if isTouch then -12 else -34)
 	ui.buyKey.Visible = not isTouch
 	ui.buyKey.Text = if isPad then "A" else "Enter"
 	ui.exitKey.Visible = not isTouch

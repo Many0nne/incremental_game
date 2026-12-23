@@ -207,7 +207,7 @@ Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et
 
 ## Rythme
 
-**Portes à 4, 8 et 11 depuis #101** : 11, 21 et 45 min au milieu ([equilibrage.md](equilibrage.md), « Le jeu n'avance pas tout seul »). Les mesures ci-dessous datent des portes à 3, 5 et 8.
+**Portes à 4, 8 et 11 depuis #101** : 10, 19 et 43 min au milieu ([equilibrage.md](equilibrage.md), « Le jeu n'avance pas tout seul »). Les mesures ci-dessous datent des portes à 3, 5 et 8.
 
 `lune run tools/monde.luau 40 <graines>`, joueur moyen, 9 parties. Il passe par les vrais passages, prend les lance-pierres à l'aller une fois la zone visitée, et fait les quêtes de ceux qu'il croise.
 

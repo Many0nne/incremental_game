@@ -98,20 +98,20 @@ chaque couleur a aussi un signe : flamme, goutte, éclair.
 
 | Nom | Rareté | Couleur | Famille | Silhouette | Caractère et tic | Son coup |
 |---|---|---|---|---|---|---|
-| **Blot** ✔ | crayon | bleu | Peintre | goutte à grande langue | gourmand ; lèche la peinture | éclabousse les 2 dessins les plus proches |
-| **Zippy** ✔ | crayon | jaune | Supporter | soleil à longues jambes | ne tient pas en place ; court en rond | toute la troupe accélère 5 s |
+| **Blot** ✔ | crayon | bleu | Peintre | goutte à grande langue | gourmand ; lèche la peinture | éclabousse les 4 dessins les plus proches |
+| **Zippy** ✔ | crayon | jaune | Supporter | soleil à longues jambes | ne tient pas en place ; court en rond | toute la troupe accélère 6 s |
 | **Grumpf** ✔ | crayon | rouge | Bagarreur | gros bloc à cornes | grognon au grand cœur ; boxe le vide | cogne la zone la plus proche du grand dessin |
 | **Plume** ✔ | crayon | violet | Porteur | oiseau à long cou, deux seaux | tête en l'air ; trébuche | ses 2 avions finissent les dessins commencés les plus loin de la troupe, payés double |
 | **Mine** | crayon | jaune | Peintre | crayon de bois sur pattes | maniaque ; se retaille la tête | finit d'un trait les dessins identiques de la page, payés double |
-| **Krok** | feutre | rouge | Bagarreur | agrafeuse à gueule de crocodile | affamé ; claque des dents | croque (finit) les 4 petits dessins les plus proches |
+| **Krok** | feutre | rouge | Bagarreur | agrafeuse à gueule de crocodile | affamé ; claque des dents | croque (finit) les 9 petits dessins les plus proches |
 | **Skwiz** | feutre | bleu | Peintre | tube de peinture chenille | gaffeur ; hoquette une goutte | sa prochaine course peint tout ce qu'elle traverse |
-| **Radin** | feutre | jaune | Porteur | cochon tirelire à crête | avare ; se secoue pour s'écouter | le dessin paie x3 au lieu de x2, avec une pluie de pièces |
-| **Boucan** | feutre | bleu | Supporter | mur d'enceintes sur baskets | croit chanter juste ; larsen | rallume les 5 dessins commencés les plus proches, même secs |
-| **Tako** | aquarelle | bleu | Peintre | poulpe, un pinceau par bras | artiste vexé ; juge, tête penchée | mouille 7 dessins : la troupe y court, ils paient double |
+| **Radin** | feutre | jaune | Porteur | cochon tirelire à crête | avare ; se secoue pour s'écouter | le dessin paie x7 au lieu de x2, avec une pluie de pièces |
+| **Boucan** | feutre | bleu | Supporter | mur d'enceintes sur baskets | croit chanter juste ; larsen | rallume les 8 dessins commencés les plus proches, même secs |
+| **Tako** | aquarelle | bleu | Peintre | poulpe, un pinceau par bras | artiste vexé ; juge, tête penchée | mouille 14 dessins : la troupe y court, ils paient double |
 | **Buvard** | aquarelle | violet | Porteur | fantôme de papier taché | timide ; se cache derrière sa feuille | une feuille de plus sur les pots (12 %, 6 au plus), jusqu'au versement |
 | **Piko** | aquarelle | rouge | Bagarreur | cactus rond en gants cloutés | câlin, personne n'ose ; tend les bras | ses piquants touchent tous les dessins autour |
-| **Volt** | néon | jaune | Supporter | anguille en zigzag | insolent ; fait sauter la lumière | un éclair finit les 6 dessins les plus proches |
-| **Mégalo** | néon | rouge | Bagarreur | mini-dinosaure à cape et couronne | se croit énorme ; rugit, tout petit | devient géant 5 s et peint ce qu'il piétine |
+| **Volt** | néon | jaune | Supporter | anguille en zigzag | insolent ; fait sauter la lumière | un éclair finit les 17 dessins les plus proches |
+| **Mégalo** | néon | rouge | Bagarreur | mini-dinosaure à cape et couronne | se croit énorme ; rugit, tout petit | devient géant 7 s et peint ce qu'il piétine |
 
 ✔ : déjà dessiné. La **famille** se voit à l'objet tenu ; elle range le carnet, sans bonus, mais les coups des Bagarreurs
 frappent aussi les gommes. La **rareté** se voit au bord : gris crayonné, trait épais, halo délavé, tube lumineux.
