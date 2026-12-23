@@ -1,5 +1,6 @@
 -- La vie de notre joueur : la même traînée peinte que l'encre (InkGauge), plus petite, juste dessous, avec un cœur. Elle n'existe à l'écran que
 -- tant qu'il lui manque de la vie : ni battement, ni couleur qui change.
+-- Verte : aucune encre ne l'est, on ne la confond pas avec celle des pots.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -14,7 +15,7 @@ local LifeGauge = {
 	SHIFT = 84,
 }
 
-local RED = Color3.fromRGB(255, 77, 94)
+local RED, GREEN = Color3.fromRGB(255, 77, 94), Color3.fromRGB(76, 214, 84)
 -- Côté du cœur, et épaisseur de son trait
 local HEART, LINE = 62, 5
 -- Vitesse à laquelle la peinture rattrape la vraie vie
@@ -79,7 +80,7 @@ function LifeGauge.set(life, health: number, most: number, dt: number)
 		return
 	end
 	life.shown += (part - life.shown) * math.min(dt * CATCH_UP, 1)
-	InkGauge.set(life.gauge, life.shown, RED, false, `{math.ceil(health)} / {most}`)
+	InkGauge.set(life.gauge, life.shown, GREEN, false, `{math.ceil(health)} / {most}`)
 end
 
 return table.freeze(LifeGauge)

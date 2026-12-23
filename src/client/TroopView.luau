@@ -113,7 +113,7 @@ local function newDoze(): Part
 end
 
 -- Cette méthode permet de poser le « Zzz » au-dessus d'un gribouillis qui dort, où il monte et descend lentement ; sinon il disparaît.
-local function poseDoze(scribble, isAsleep: boolean, feet: Vector3, facingCamera: CFrame)
+local function poseDoze(scribble, isAsleep: boolean, facingCamera: CFrame)
 	if not isAsleep or scribble.index % 2 == 0 then
 		if scribble.doze then
 			scribble.doze.Parent = nil
@@ -124,7 +124,7 @@ local function poseDoze(scribble, isAsleep: boolean, feet: Vector3, facingCamera
 	scribble.doze.Parent = folder
 	table.insert(parts, scribble.doze)
 	local rise = scribble.sticker.size.X * 0.5 + 1.6 + 0.35 * math.sin(clock * 1.6 + scribble.index)
-	table.insert(frames, CFrame.new(feet.X, scribble.y + rise, feet.Z) * facingCamera)
+	table.insert(frames, CFrame.new(scribble.x, scribble.y + rise, scribble.z) * facingCamera)
 end
 
 -- Cette méthode permet de retirer un gribouillis de l'écran lorsqu'il quitte la troupe.
@@ -412,7 +412,8 @@ local function pose(
 		scribble.turn = scribble.facing
 		roll = math.pi / 2 + 0.05
 		hop = scribble.sticker.size.X * 0.36
-		slide = -scribble.sticker.size.Y * 0.45
+		-- Il bascule vers l'arrière : on le recentre sur sa place
+		slide = scribble.sticker.size.Y * 0.45
 		squash = 0.035 * math.sin(clock * 2 + scribble.index)
 	elseif startle and startle >= 0 and startle < 1 then
 		-- Le cri l'atteint : il décolle, tout étiré
@@ -515,12 +516,14 @@ local function pose(
 			* CFrame.new(0, tall / 2, 0)
 	)
 	table.insert(parts, scribble.shadow)
-	table.insert(frames, CFrame.new(feet.X, ground + 0.12, feet.Z) * ModelKit.UPRIGHT)
+	-- Couché, son ombre est sous son corps, pas sous ses pieds
+	local under = if isAsleep then Vector3.new(scribble.x, 0, scribble.z) else feet
+	table.insert(frames, CFrame.new(under.X, ground + 0.12, under.Z) * ModelKit.UPRIGHT)
 	local round = SHADOW * scribble.size
 	if math.abs(scribble.shadow.Size.Y - round) > 0.05 then
 		scribble.shadow.Size = Vector3.new(0.05, round, round)
 	end
-	poseDoze(scribble, isAsleep, feet, facingCamera)
+	poseDoze(scribble, isAsleep, facingCamera)
 	poseDashes(
 		scribble,
 		isHurried and moving and not scribble.isBrawling and not act and not leap,

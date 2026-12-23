@@ -29,7 +29,7 @@ function Health.setup(player, x: number, z: number)
 	player.downUntil, player.isDead = nil, false
 	-- Fin du repos de sa troupe, et de l'attente de son arrivée chez lui
 	player.restUntil, player.homeUntil = 0, 0
-	-- Dernier endroit où il avait les pieds au sol : c'est là que tombe son encre
+	-- Dernier endroit où il avait les pieds au sol
 	player.solidX, player.solidZ = x, z
 end
 
@@ -49,6 +49,7 @@ function Health.knockOut(sim, player, isDead: boolean?)
 		player.isDead = player.isDead or isDead == true
 		return
 	end
+	local feet = player.y or Layout.groundAt(player.x, player.z)
 	player.health, player.downUntil, player.isDead = 0, sim.now + settings.fall, isDead == true
 	-- Un vol en cours s'arrête là
 	player.boostUntil, player.flyingUntil = 0, 0
@@ -57,7 +58,9 @@ function Health.knockOut(sim, player, isDead: boolean?)
 		Stride.release(scribble)
 		scribble.mode, scribble.act, scribble.busyUntil = "done", nil, 0
 	end
-	local x, z = player.solidX, player.solidZ
+	-- Au-dessus de sa page, juste sous lui ; ailleurs (en vol, hors du monde), là où il avait encore pied
+	local isAbove = player.page:covers(player.x, player.z) and feet > Layout.groundAt(player.x, player.z) - STANDING
+	local x, z = if isAbove then player.x else player.solidX, if isAbove then player.z else player.solidZ
 	local ink = Drops.spill(sim, player, x, z)
 	sim:emit({
 		type = "ko",

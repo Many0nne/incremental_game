@@ -182,6 +182,12 @@ return function(T, Loader)
 			local puddle = player.drops[1]
 			T.expect(puddle.x == 8 and puddle.z == -80, `{puddle.x}, {puddle.z}`)
 			T.expect(player.boostUntil == 0 and player.flyingUntil == 0, "son vol continue")
+			-- Au-dessus de sa page, sans l'avoir encore touchée : juste sous lui
+			local other, flyer = setup()
+			flyer.x, flyer.y, flyer.z = 30, 12, 10
+			run(other, 0.1)
+			other:die(1)
+			T.expect(flyer.drops[1].x == 30 and flyer.drops[1].z == 10, `{flyer.drops[1].x}, {flyer.drops[1].z}`)
 			-- Mort pour de bon : seule sa réapparition le relève
 			run(sim, 10)
 			T.expect(player.downUntil ~= nil)

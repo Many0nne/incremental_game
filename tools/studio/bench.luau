@@ -223,7 +223,10 @@ bench.OnInvoke = function(order: any): string
 		local species = Species.BY_ID[order.loot]
 		Drops.loot(sim, player, { species = species, level = species.level, x = player.x + 12, z = player.z })
 	end
-	player.health = order.health or player.health
+	if order.health then
+		-- Comme s'il venait d'être touché : elle ne remonte pas tout de suite
+		player.health, player.hurtAt = order.health, sim.now
+	end
 	if order.hit or order.ko then
 		Health.hurt(sim, player, if order.ko then math.huge else order.hit)
 	end
