@@ -1,5 +1,5 @@
 -- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces, rien d'autre (HudLayout) ; à gauche, trois petits boutons dessinés
--- (carnet, quêtes, boulette offerte s'il y en a une) ; à droite, ce qui agit sur le joueur (BuffView) ; la consigne en bas, et le bouton de
+-- (carnet, quêtes, boulette offerte s'il y en a une) et celui de la musique, plus petit (MusicView) ; à droite, ce qui agit sur le joueur (BuffView) ; la consigne en bas, et le bouton de
 -- peinture au pouce. Le milieu reste libre : aucun texte ne s'y pose.
 -- Rien ne bat ni ne réclame : le joueur doit pouvoir jouer sans qu'on lui demande rien.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
@@ -17,6 +17,7 @@ local QuestLog = require(Shared:WaitForChild("QuestLog"))
 local BuffView = require(script.Parent:WaitForChild("BuffView"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local InkGauge = require(script.Parent:WaitForChild("InkGauge"))
+local MusicView = require(script.Parent:WaitForChild("MusicView"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local new, felt, text = Ui.new, Ui.felt, Ui.text
@@ -24,6 +25,8 @@ local new, felt, text = Ui.new, Ui.felt, Ui.text
 local PAPER, GOLD = ModelKit.PAPER, ModelKit.GOLD
 -- Côté d'un bouton de gauche, écart entre deux, et leur haut : sous les boutons de Roblox, l'horizon reste libre
 local BUTTON, BUTTON_GAP, BUTTONS_TOP = 76, 10, 118
+-- Côté du bouton de la musique, et écart avec la rangée du dessus quand la touche du carnet y dépasse ; au doigt, l'écart ordinaire
+local MUSIC, MUSIC_GAP = 50, 22
 -- Une avancée de quête s'annonce pendant tant de secondes, puis plus rien
 local TOAST = 1.1
 
@@ -219,11 +222,18 @@ local function layout(scale: UIScale)
 	ui.notebook.key.Text = if isPad then "Y" else "N"
 	ui.quests.key.Text = if isPad then "←" else "J"
 	ui.gift.key.Text = if isPad then "↑" else "G"
+	local lesser = HudLayout.thumb(MUSIC, scale.Scale)
+	MusicView.layout(
+		12 + (side - lesser) / 2,
+		BUTTONS_TOP + side + (if touch then BUTTON_GAP else MUSIC_GAP),
+		lesser,
+		if touch then nil elseif isPad then "↓" else "M"
+	)
 end
 
 -- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, quests, gift, les fonctions de ses
--- boutons. Renvoie le bouton tactile du pinceau.
-function Hud.start(on: { [string]: () -> () }): GuiButton
+-- boutons ; `saveMusic` : garde le choix de la musique. Renvoie le bouton tactile du pinceau.
+function Hud.start(on: { [string]: () -> () }, saveMusic: (boolean) -> ()): GuiButton
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	-- Le pinceau est toujours en main : rien à ranger
@@ -253,6 +263,7 @@ function Hud.start(on: { [string]: () -> () }): GuiButton
 	buildPaint(scaled)
 	buildButtons(scaled, on)
 	BuffView.start(scaled)
+	MusicView.start(scaled, saveMusic)
 
 	-- Cette méthode permet de garder le cadre à la taille de l'écran malgré son échelle.
 	local function relayout()
@@ -413,6 +424,7 @@ function Hud.step(dt: number, view)
 	ui.paintDot.BackgroundColor3 = shown.color
 
 	BuffView.step(dt, readAttribute, view.isReading or view.isOpening)
+	MusicView.step(dt, view.isReading)
 end
 
 return Hud

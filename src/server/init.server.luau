@@ -77,6 +77,8 @@ local function publish(player: Player, state)
 		-- Carnet de quêtes (QuestBook.read) ; affiches du mur, séparées par des virgules
 		Quests = Quests.describe(state.quests),
 		Posters = table.concat(posters, ","),
+		-- Musique coupée par le joueur (client/MusicView)
+		MusicOff = state.isMusicOff == true,
 		-- Faux tant qu'un nouveau joueur n'a rien peint
 		Welcomed = state.welcome == nil,
 		-- Ce que la flèche au sol a encore à montrer : "pour", "buy", ou "" pour toujours
