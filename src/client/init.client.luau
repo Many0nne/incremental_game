@@ -25,6 +25,9 @@ local Zones = require(Shared:WaitForChild("Zones"))
 
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
+local BrawlView = require(script:WaitForChild("BrawlView"))
+local CardView = require(script:WaitForChild("CardView"))
+local MotionView = require(script:WaitForChild("MotionView"))
 local BusView = require(script:WaitForChild("BusView"))
 local Cast = require(script:WaitForChild("Cast"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
@@ -32,11 +35,13 @@ local CrewView = require(script:WaitForChild("CrewView"))
 local DialogueView = require(script:WaitForChild("DialogueView"))
 local DispenserView = require(script:WaitForChild("DispenserView"))
 local DrawingView = require(script:WaitForChild("DrawingView"))
+local DropView = require(script:WaitForChild("DropView"))
 local Effects = require(script:WaitForChild("Effects"))
 local GearView = require(script:WaitForChild("GearView"))
-local GumView = require(script:WaitForChild("GumView"))
 local Hud = require(script:WaitForChild("Hud"))
+local HurtView = require(script:WaitForChild("HurtView"))
 local MarkView = require(script:WaitForChild("MarkView"))
+local MonsterView = require(script:WaitForChild("MonsterView"))
 local MoveView = require(script:WaitForChild("MoveView"))
 local NotebookView = require(script:WaitForChild("NotebookView"))
 local OpeningView = require(script:WaitForChild("OpeningView"))
@@ -52,14 +57,17 @@ local QuayView = require(script:WaitForChild("QuayView"))
 local QuestPanel = require(script:WaitForChild("QuestPanel"))
 local QuestMarks = require(script:WaitForChild("QuestMarks"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
+local SkyView = require(script:WaitForChild("SkyView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
 local ShopView = require(script:WaitForChild("ShopView"))
 local SiloView = require(script:WaitForChild("SiloView"))
+local SlingView = require(script:WaitForChild("SlingView"))
 local SluiceView = require(script:WaitForChild("SluiceView"))
 local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
 local WaitingView = require(script:WaitForChild("WaitingView"))
 local WallView = require(script:WaitForChild("WallView"))
+local WorkshopView = require(script:WaitForChild("WorkshopView"))
 local ZoneView = require(script:WaitForChild("ZoneView"))
 
 local player = Players.LocalPlayer
@@ -74,6 +82,8 @@ local LESSON = 40
 local SENT_SECONDS = 0.2
 -- Fini par un coup : ils sont plusieurs à la fois, ils restent debout moins longtemps
 local STRUCK_SECONDS = 0.6
+-- Fini à moins de tant de studs d'un monstre, un dessin se lève bien plus petit et éclate vite : c'est le monstre qu'on doit voir
+local FOE_NEAR, FOE_SIZE, FOE_SECONDS = 15, 0.42, 0.32
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
 
@@ -125,23 +135,29 @@ end
 
 -- Cette méthode permet de situer le haut de la cuve du joueur, dans son atelier.
 local function vatTop(): Vector3
-	local shop = Layout.workshop(player:GetAttribute("Workshop"))
-	return Vector3.new(shop.x, 8.2, shop.door)
+	return WorkshopView.vatTop(player:GetAttribute("Workshop"))
 end
 
--- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate.
+-- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate ; près d'un monstre qui annonce son coup,
+-- rien que deux gouttes.
 local function sendInk(at: Vector3, event, color: Color3, count: number)
+	local isTense = MonsterView.isTense(at)
 	if event.full then
 		Hud.shakeFull()
-		Effects.word(at, "FULL!", WARNING)
+		if not isTense then
+			Effects.word(at, "FULL!", WARNING)
+		end
 		return
 	end
-	for _ = 1, count do
+	for _ = 1, if isTense then 2 else count do
 		local spread = Vector3.new(math.random() * 4 - 2, math.random() * 3, math.random() * 4 - 2)
 		Effects.drop(at + spread, function()
 			-- Plume emporte l'encre : elle vole vers elle, pas vers les pots
 			return event.sent and TroopView.place(player.UserId, event.move) or GearView.potTop(player)
 		end, if event.double then ModelKit.GOLD else color, 0.45 + math.random() * 0.3, 3 + math.random() * 3, 0.75)
+	end
+	if isTense then
+		return
 	end
 	-- Les dessins enchaînés montent la gamme
 	combo = if os.clock() - comboAt < 1.6 then math.min(combo + 1, 14) else 0
@@ -179,8 +195,13 @@ local function onPop(event)
 	-- Celui dont le gribouillis fait un coup lui laisse la place
 	local isStruck = event.source == "move"
 	local size = DrawingView.sizeOf(drawing) * (if event.move or isStruck then 0.6 else 0.85)
-	if not kind.effect and MoveView.isEaten(event.index) or SiloView.isWatched(rootPosition()) then
-		-- Krok l'a avalé, ou il cacherait la fresque que Mamie peint : il ne se lève pas
+	local isByFoe = #MonsterView.around(at, FOE_NEAR) > 0
+	size *= if isByFoe then FOE_SIZE else 1
+	local view = MoveView.view
+	local isInWay = isByFoe
+		and (MonsterView.isTense(at) or view ~= nil and MonsterView.isHiddenBy(view, at, size * 0.5, size * 1.2))
+	if not kind.effect and MoveView.isEaten(event.index) or SiloView.isWatched(rootPosition()) or isInWay then
+		-- Krok l'a avalé, ou il cacherait la fresque que Mamie peint, ou un monstre : il ne se lève pas
 		sendInk(at + Vector3.new(0, 1, 0), event, color, 6)
 		return
 	end
@@ -203,7 +224,11 @@ local function onPop(event)
 		at = at,
 		width = size,
 		height = size,
-		hold = if event.sent then SENT_SECONDS elseif isStruck then STRUCK_SECONDS else STAND_SECONDS,
+		hold = if event.sent
+			then SENT_SECONDS
+			elseif isByFoe then FOE_SECONDS
+			elseif isStruck then STRUCK_SECONDS
+			else STAND_SECONDS,
 		onBurst = function(where)
 			sendInk(where, event, color, if event.double and not event.move then 9 else 6)
 		end,
@@ -384,17 +409,23 @@ end
 local HANDLERS = {
 	pop = onPop,
 	turn = onTurn,
-	scribble = function(event)
-		-- En attendant ses gestes de combat (#84, étape 2), il frappe comme il peint
-		event.mode = if event.mode == "fight" then "paint" else event.mode
-		TroopView.onEvent(event)
-	end,
+	scribble = TroopView.onEvent,
 	move = MoveView.onEvent,
 	monster = function(event)
-		GumView.onEvent(event, rootPosition(), onBeaten)
+		if event.act == "strike" and event.isHit then
+			HurtView.flash()
+		end
+		MonsterView.onEvent(event, onBeaten)
 	end,
-	drop = GumView.onDrop,
-	take = GumView.onTake,
+	drop = function(event)
+		local gear = GearView.gears[player]
+		DropView.onDrop(event, GearView.potTop(player), if gear then gear.color else ModelKit.PAINTS[1])
+	end,
+	take = function(event)
+		DropView.onTake(event, function()
+			return GearView.potTop(player)
+		end)
+	end,
 	buy = onBuy,
 	boulette = onBoulette,
 	slot = onCrew,
@@ -404,7 +435,7 @@ local HANDLERS = {
 		local left = DrawingView.here
 		if left.field.id ~= event.field then
 			DrawingView.enter(event.field)
-			GumView.enter()
+			MonsterView.enter()
 			Effects.stopRains()
 		end
 	end,
@@ -415,8 +446,10 @@ local HANDLERS = {
 			PerkView.takeSlices(rootPosition)
 		end
 		Audio.play("cheer")
-		Effects.ring(at, ModelKit.GOLD, 26)
-		Effects.word(at + Vector3.new(0, 5, 0), if isPizza then "PIZZA!" else "BOOMBOX!", ModelKit.GOLD)
+		if not MonsterView.isTense(at, 26) then
+			Effects.ring(at, ModelKit.GOLD, 26)
+			Effects.word(at + Vector3.new(0, 5, 0), if isPizza then "PIZZA!" else "BOOMBOX!", ModelKit.GOLD)
+		end
 		TroopView.cheer(player.UserId, 1.2)
 	end,
 	rain = function(event)
@@ -424,11 +457,25 @@ local HANDLERS = {
 		-- `isBack` : elle tombait déjà quand il est parti, elle reprend
 		if not event.isBack then
 			Audio.play("splash")
-			Effects.word(at + Vector3.new(0, 5, 0), "PAINT RAIN!", ModelKit.PAINTS[2])
+			if not MonsterView.isTense(at) then
+				Effects.word(at + Vector3.new(0, 5, 0), "PAINT RAIN!", ModelKit.PAINTS[2])
+			end
 		end
 		Effects.rain(at, SKY + 1, Balance.rain.radius, ModelKit.PAINTS, event.delay + 0.2, event.seconds)
 		if event.source == "tower" then
 			PerkView.spit(at + Vector3.new(0, SKY + 1, 0), event.delay)
+		end
+	end,
+	-- Le serveur accepte, ou dit pourquoi pas ; le vol des autres emporte leur troupe
+	sling = function(event)
+		if event.playerId == player.UserId then
+			askedUntil = 0
+		end
+		if event.ok then
+			local character = player.Character
+			SlingView.onEvent(event, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
+		elseif event.playerId == player.UserId then
+			refuse(event.reason)
 		end
 	end,
 	scenery = function(event)
@@ -437,16 +484,7 @@ local HANDLERS = {
 	help = function(event)
 		help, helpIndex, nextHelp = event.step, event.index, 0
 	end,
-	-- Le serveur accepte, ou dit pourquoi pas
-	sling = function(event)
-		if event.ok then
-			local character = player.Character
-			BoostView.fling(event.id, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
-		else
-			refuse(event.reason)
-		end
-	end,
-	-- Une porte vient de s'ouvrir : sa vitre tombe toute seule (ZoneView)
+	-- Une porte vient de s'ouvrir : sa vitre attend qu'on la traverse (ZoneView)
 	zone = function(event)
 		Audio.play("cheer")
 		Effects.label(
@@ -491,6 +529,7 @@ local HANDLERS = {
 		if event.vat == "bus" then
 			BusView.burp()
 		else
+			WorkshopView.burp(player:GetAttribute("Workshop"))
 			Effects.burst(vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
 		end
 		TroopView.cheer(player.UserId, 1)
@@ -639,18 +678,46 @@ local function remind()
 	PencilView.retrace(drawing, 1.2)
 end
 
--- Cette méthode permet de cadrer la page de haut lorsque le personnage apparaît : on voit son chemin, les dessins, la troupe,
--- et au fond, sous l'interface, Sket et le mur. Le joueur garde ensuite la main sur la caméra.
+-- À l'arrivée, la caméra regarde un peu à droite du parc (degrés) : on y voit la page, la porte 3, la rampe et la porte 5, la grande roue et le volcan
+local ARRIVAL_TURN = 14
+-- De plus loin et moins penchée : l'horizon passe sous la jauge d'encre
+local ARRIVAL_ZOOM, ARRIVAL_TILT = 32, -0.2
+-- Elle vise tant de studs au-dessus de lui : il est dans le tiers bas, le monde au-dessus. Dès qu'il marche, elle revient sur lui en `ARRIVAL_EASE` s
+local ARRIVAL_LIFT, ARRIVAL_EASE = 7, 1.4
+-- Temps pendant lequel son angle est tenu, à l'arrivée comme après une chute
+local ARRIVAL_HOLD = 1.5
+
+-- Cette méthode permet de cadrer le monde de haut lorsque le personnage apparaît devant son atelier : le parc à gauche, et au fond tout ce qui
+-- l'attend. Le joueur garde ensuite la main sur la caméra.
 local function frameCamera(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	player.CameraMaxZoomDistance = 60
-	player.CameraMinZoomDistance = 27
+	player.CameraMinZoomDistance = ARRIVAL_ZOOM
 	task.wait(0.3)
 	local camera = workspace.CurrentCamera
-	local look = root.CFrame.LookVector
-	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(look.X, -0.46, look.Z))
-	task.wait(0.3)
+	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	humanoid.CameraOffset = Vector3.new(0, ARRIVAL_LIFT, 0)
+	local ahead = CFrame.Angles(0, -math.rad(ARRIVAL_TURN), 0) * root.CFrame.LookVector
+	local wanted = Vector3.new(ahead.X, ARRIVAL_TILT, ahead.Z).Unit
+	-- La caméra de Roblox peut démarrer après nous, ou reprendre son angle un peu après une réapparition : on tient le nôtre un instant, sauf si le
+	-- joueur part déjà
+	local held = 0
+	while held < ARRIVAL_HOLD and root.Parent and humanoid.MoveDirection.Magnitude < 0.1 do
+		if camera.CFrame.LookVector:Dot(wanted) < 0.999 then
+			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + wanted)
+		end
+		held += RunService.RenderStepped:Wait()
+	end
 	player.CameraMinZoomDistance = 8
+	while root.Parent and humanoid.MoveDirection.Magnitude < 0.1 do
+		RunService.RenderStepped:Wait()
+	end
+	local since = 0
+	while root.Parent and since < ARRIVAL_EASE do
+		since += RunService.RenderStepped:Wait()
+		local left = 1 - math.min(since / ARRIVAL_EASE, 1)
+		humanoid.CameraOffset = Vector3.new(0, ARRIVAL_LIFT * left * left * (3 - 2 * left), 0)
+	end
 end
 
 player.CharacterAdded:Connect(frameCamera)
@@ -714,7 +781,11 @@ WaitingView.start()
 PencilView.start()
 SceneryView.start()
 PerkView.start()
+WorkshopView.start()
+SkyView.start()
 PropView.start()
+CardView.start()
+MotionView.start()
 QuayView.start()
 SluiceView.start()
 PigeonCorner.start()
@@ -733,6 +804,9 @@ Cast.start(function(npc: string)
 end)
 WallView.start()
 ZoneView.start()
+SlingView.start(function(id: string)
+	ask("sling", id)
+end)
 -- En parallèle : la page n'attend ni l'atelier, ni les images
 task.spawn(ShopView.start, openCrew)
 task.spawn(function()
@@ -850,20 +924,31 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	Audio.pour(dt, if isPouring then state.ink / state.capacity else nil)
 	-- Avant l'affichage : il règle le champ de vision dont dépend le cadrage
-	BoostView.step(dt, root)
+	BoostView.step(dt, if SlingView.isFlying() then nil else root)
+	SlingView.step(dt, root and root.Position)
+	ZoneView.step(dt, root)
 	local camera = workspace.CurrentCamera
 	local screen = camera.ViewportSize
 	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
 	DrawingView.step(dt, root and root.Position)
-	GumView.step(dt, view)
+	MonsterView.step(dt, view)
+	DropView.step(dt)
+	HurtView.step(dt)
 	PencilView.step(dt, view)
-	PuffView.step(dt, view)
+	PuffView.step(dt, view, function(foot: Vector3, halfWidth: number, height: number): boolean
+		return MonsterView.isHiddenBy(view, foot, halfWidth, height)
+	end)
 	PageView.step(dt)
 	SceneryView.step(dt, root and root.Position, Hud.bottom())
 	BusView.step(dt, state.ink, state.vatIn == "bus" and state.ink > 0)
 	PerkView.step(dt, root and root.Position)
+	WorkshopView.step(dt)
+	SkyView.step(dt, root and root.Position, ZoneView.open())
 	PropView.step(dt)
+	CardView.step(dt)
+	MotionView.step(dt)
 	TroopView.step(dt)
+	BrawlView.step(dt)
 	MoveView.step(dt, view)
 	MarkView.step(dt)
 	GearView.step(dt)

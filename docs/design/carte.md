@@ -107,10 +107,78 @@ chaque lot, même poste, même endroit.
 - **Mur d'enceintes** : à la fête, entre ses deux pages. **Château d'eau, camion, panier** : en ville. **Coin de Sket** : entre le parc et le skatepark.
 - **Place commune de secours**, en (0 ; 78) : seulement quand les six ateliers sont pris.
 
+## Construire une zone
+
+Un module par zone, dans `server/World` : `Downtown`, `Docks`, `Fair`, `Hill`. `init` est le sommaire. **Un décor = une ligne de données**, posée avec les
+outils de `Build` ; les coordonnées des lieux viennent de `Layout`.
+
+| Outil de `Build` | Ce qu'il fait |
+|---|---|
+| `terrace`, `ramp`, `stairs`, `cliff` | socle plein, rampe pleine, marches (on monte sur une pente invisible), pans de roche avec les passages à laisser libres (`gaps`) |
+| `tower` | immeuble : une boîte par suite d'étages pareils, calques de `ville/`, toit dressé |
+| `card`, `cards` | image dressée (`CardModel`) : une pièce, une face, que `client/CardView` tourne vers la caméra ; `fixed` : elle garde sa façade ; `solid` : rayon qui arrête le joueur |
+| `landmark` | grand repère, en images fixes imprimées des deux côtés |
+| `gate` | l'arche d'une zone ; la vitre et le chiffre sont au client (`ZoneView`), les mesures dans `shared/Gate` |
+| `slab`, `disc`, `fence`, `signpost`, `write` | dalle au sol, disque de ce qui s'utilise, clôture basse, panneau dont chaque pancarte pointe vers son lieu, texte |
+
+Les trois zones hautes ont en plus `Scenes` :
+
+| Outil de `Scenes` | Ce qu'il fait |
+|---|---|
+| `landmark` | grand repère d'une seule image, qui se tourne vers le joueur (grue, volcan) |
+| `shop` | boutique où l'on entre : murs pleins, porte percée, 24 × 20 studs vides, sans toit |
+| `hills`, `plain` | collines d'horizon et couleur du terrain hors du monde |
+| `triangle` | toile tendue entre trois points (deux cales), pour le chapiteau |
+
+- **Ce qui bouge** passe par `shared/Motion` : le serveur pose et étiquette la pièce, `client/MotionView` l'anime. Quatre mouvements lents : la roue (48 s par tour), ses
+  nacelles, le bateau, la fumée.
+- **La nuit de la fête est peinte** (`client/SkyView`) : l'heure reste celle du jour et le ciel change d'images, derrière un voile de brume, au passage de la porte.
+  La vraie nuit de Roblox (`ClockTime` 23,9) noircit le ciel, et la page avec.
+- **Ce qui coûte est surtout le nombre d'images** : un conteneur n'imprime que les faces qu'on peut voir, à plus de 100 studs, les dessins d'une
+  page sont aplatis en une seule image (`CanvasGroup`, `DrawingView`), à 2,5 pixels par stud : plus fine, elle hache les traits ; les cacher laissait des feuilles vides, guirlandes et enseignes ont une distance (`MaxDistance`). Un cylindre cerné pèse 336 triangles, une boîte 24 : ce qui est petit est carré.
+- **Deux paquets par zone** (`Build.stage`) : `ground`, persistant (sols, falaises, portes, grands repères), et `decor`, un modèle atomique par immeuble ou objet
+  (`Build.object`). Ce qui doit se voir de loin va dans `ground`.
+- **Rien de visible et solide entre le joueur et sa caméra** : Roblox la ferait bondir vers lui. Une carte s'arrête par un cylindre invisible.
+- **La caméra est à 24,5 studs derrière le joueur et 16,5 au-dessus du sol** (zoom d'arrivée). Au bord d'une page, un décor plein reste donc sous 5 studs plus 0,46 par stud de
+  distance ; ce qui pend (guirlande, toile) passe au-dessus de 20 studs. Le chapiteau est relevé au nord, car la caméra de qui monte vers la colline est encore dessous.
+- **Un grand repère plat vu de profil n'est qu'un trait** : la grue et le volcan se tournent vers le joueur ; la roue, qui doit rester en place, est plus grande que son image conseillée
+  (72 studs au lieu de 59) et sur une estrade, sinon le chapiteau la cache depuis les ateliers.
+- **Un stand est ouvert dans son dos** (image d'un seul côté, comptoir, auvent mince) : la caméra placée derrière lui voit encore le joueur.
+- **`tests/specs/World.spec.luau` bâtit tout le décor** et vérifie que le sol solide est là où `Layout.groundAt` le dit, que rien ne flotte, et que rien de solide ne
+  dépasse sur une page, un disque, une porte, une rampe ou la route d'un lance-pierres : `lune run tests/run.luau World` (6 s). Dans les zones hautes, il compte
+  aussi les vues du joueur que le décor coupe (moins de 5 % par page).
+
+### Ce que le premier regard doit montrer
+
+Retour du pilote sur les premières captures, 23 décembre 2026.
+
+- **La page est la chose la plus claire du cadre.** Autour, trois matières franches cernées d'un trait : dalles chaudes sur la place, trottoirs sombres,
+  pelouse sur 15 studs au moins. Du beige sur du beige ne se lit pas.
+- **Un seul regard à la fois** : beaucoup d'images ont des yeux. Les arches n'en ont pas, les balcons, garages et chats à yeux sont rares, une cuve
+  n'apparaît que chez un atelier occupé.
+- **Le nord-est reste bas** : de chaque atelier on voit Sket, les portes, la grande roue et le volcan (vérifié par `World.spec`, à la caméra de l'arrivée).
+- **Aperçu sans Studio** : `tools/view.luau` puis `tools/view.py` (Blender) dessinent le décor bâti, 30 s par vue. Bon pour les masses et ce qui cache quoi ; la
+  lumière et la fluidité se jugent dans Studio.
+
+### Chargement par morceaux
+
+Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et délais **non mesurés**.
+
+- Le monde fait 610 × 490 studs : il tient en entier dans le rayon de chargement par défaut (1 024). `StreamingEnabled` reste donc allumé avec ses réglages par défaut
+  (64 / 1 024) : le plus proche arrive d'abord, et un téléphone à court de mémoire peut rendre le décor lointain.
+- **Persistants**, jamais retirés : pages, sols, falaises, arches, grands repères, pont, murs invisibles, présentoirs. Le reste est atomique.
+- **Le client n'attend que** `World.Stands` et `World.Walls`. Les cartes arrivent par leur étiquette (`CollectionService`), quand elles veulent. Tout ce que le client
+  bâtit lui-même (dessins, vitres, lance-pierres, quai, décor à colorier) n'est pas concerné.
+- Au lance-pierres, le serveur demande le lieu d'arrivée dès le départ (`RequestStreamAroundAsync`).
+- **SLIM** (doublures lointaines de Roblox) : écarté, il ne traite que des modèles présents à l'édition, et tout le nôtre est bâti au lancement.
+
 ## Règles, et où elles sont
 
 - `Zones` : le chiffre des portes et la boutique de chaque zone. `Sim` refuse page, peinture, décor, versement, achat et parole dans une zone fermée ; la vitre
   (`ZoneView`) n'est qu'un affichage. Une zone ouverte est notée dans la sauvegarde (`zones`) : baisser ou monter un chiffre ne met personne dehors.
+- **Vitre d'une zone ouverte en cours de partie** : elle n'arrête plus, mais reste debout jusqu'à ce que son joueur la traverse ; elle se brise alors, une seule fois.
+- **Lance-pierres** : `Sim:sling` accepte (sur le disque, zone d'arrivée ouverte), `shared/Sling` donne la courbe, `client/SlingView` fait voler. 2,7 s, élastique
+  compris, quelle que soit la distance. Les pages survolées ne deviennent pas la sienne.
 - `Workshops` : l'atelier est réservé dès la connexion, avant la sauvegarde, car on apparaît devant. Ceux du milieu partent les premiers.
 - **Une page perchée ne se peint pas depuis son pied** (`Fields.isInReach`) : le serveur relève la hauteur des pieds du joueur.
 - **Page sans grand dessin** : ses bombes ne lâchent que 40 % de leurs gouttes (`Balance.rain.bigless`). Les zones du grand dessin en boivent d'ordinaire la moitié ; sans
@@ -122,7 +190,6 @@ chaque lot, même poste, même endroit.
 - **Boutiques** : chaque article porte la sienne (`shop`, dans `Balance`) ; `Upgrades.next` la donne, `Upgrades.shelf(boutique, …)` garnit une étagère avec l'état de chaque
   article. Les cases 2 et 3 coûtent 320 et 440 pièces (400 et 620 avant) : ce sont elles qui ouvrent les quais.
 - **Chaussures** : 22,4, 25 et 28 studs/s au lieu de 20. Le serveur seul règle la marche ; la troupe presse le pas d'autant, et la tolérance des coups de pinceau suit.
-- **Lance-pierres** : 2,4 s de vol (`Boost.fling`). Le serveur vérifie la place et la porte, le client vole, tous murs invisibles ouverts le temps du vol.
 - **Quêtes** : une suite par personnage, toutes de front. L'attribut `Quests` donne tout le carnet ; `QuestBook.accepted(QuestBook.read(…))` est ce que l'onglet doit lister,
   celles à rendre en haut. Zaza : 5 ballons clowns, 40 dessins sur l'allée des fantômes, 8 gribouillis. Rocky : 15 dessins dans le nid, 2 taille-crayosaures, le grand dessin de la prairie.
 

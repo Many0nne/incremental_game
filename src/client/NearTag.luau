@@ -8,6 +8,7 @@ local FADE_SECONDS = 0.25
 local FADES = {
 	Frame = { "BackgroundTransparency" },
 	TextLabel = { "BackgroundTransparency", "TextTransparency" },
+	ImageLabel = { "ImageTransparency" },
 	UIStroke = { "Transparency" },
 }
 

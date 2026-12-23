@@ -51,7 +51,7 @@ function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
 	local Characters = loader:require("src/shared/Characters")
-	local Boost = loader:require("src/shared/Boost")
+	local Sling = loader:require("src/shared/Sling")
 	local Fields = loader:require("src/shared/Fields")
 	local Layout = loader:require("src/shared/Layout")
 	local Upgrades = loader:require("src/shared/Upgrades")
@@ -300,14 +300,14 @@ function Bot.play(loader, minutes: number, options)
 			end
 			return step(x, z)
 		end
-		local sling = if point.sling then Boost.sling(point.sling) else nil
+		local sling = if point.sling then Sling.find(point.sling) else nil
 		local arrived, dirX, dirZ = step(if sling then sling.x else point[1], if sling then sling.z else point[2])
 		if arrived then
 			table.remove(route.points, 1)
 			if sling then
 				assert(sim:sling(1, sling.id), sling.id)
-				local flight = Boost.fling(sling, player.workshop, player.x, player.z)
-				player.x, player.z, flyUntil = flight.landX, flight.landZ, sim.now + flight.seconds
+				local land = Sling.landing(sling, player.workshop)
+				player.x, player.z, flyUntil = land.X, land.Z, sim.now + Sling.PULL + Sling.FLIGHT
 			end
 		end
 		return false, dirX, dirZ

@@ -9,6 +9,7 @@ local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local PencilModel = require(Shared:WaitForChild("Models"):WaitForChild("PencilModel"))
 
 local DrawingView = require(script.Parent:WaitForChild("DrawingView"))
+local MonsterView = require(script.Parent:WaitForChild("MonsterView"))
 
 local LENGTH = 17
 -- D'où il arrive et par où il repart, par rapport au dessin ; et le temps qu'il lui faut, en secondes
@@ -104,7 +105,14 @@ function PencilView.step(dt: number, view)
 	local rise = math.atan2(body.Y, flat.Magnitude)
 	local pose = CFrame.new(tip) * CFrame.Angles(0, heading, 0) * CFrame.Angles(0, 0, -rise + lean)
 	-- Mesuré à pleine taille : sinon, réduit, il ne gênerait plus et regrandirait aussitôt
-	local fitted = Framing.shrink(view, tip, pose * Vector3.new(-LENGTH, 0, 0))
+	local top = pose * Vector3.new(-LENGTH, 0, 0)
+	local fitted = Framing.shrink(view, tip, top)
+	-- Il ne passe pas non plus devant un monstre
+	for _, heart in MonsterView.hearts() do
+		local other = table.clone(view)
+		other.player = heart
+		fitted = math.min(fitted, Framing.shrink(other, tip, top))
+	end
 	-- Il s'efface plus vite qu'il ne revient : il file parfois d'un bout à l'autre de la page juste devant la caméra
 	local speed = if fitted < scale then 30 else 8
 	setScale(

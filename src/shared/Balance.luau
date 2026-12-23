@@ -204,9 +204,11 @@ local Balance = {
 		-- Ce qu'un niveau de plus ajoute à sa vie et à son butin
 		perLevel = { health = 0.35, loot = 0.3 },
 		-- Il arme son coup à moins de `reach` studs du joueur ; à la fin de son annonce, il touche jusqu'à `slack` studs de plus : deux pas
-		-- suffisent pour l'esquiver. Touché, le joueur ne peut plus l'être pendant `safe` secondes
+		-- suffisent pour l'esquiver. Il ne touche que qui est encore là `grace` secondes plus tard : le temps que sa sortie arrive au serveur,
+		-- sinon un joueur sorti à l'écran était touché quand même. Touché, le joueur ne peut plus l'être pendant `safe` secondes
 		reach = 3,
 		slack = 1.5,
+		grace = 0.35,
 		safe = 1.5,
 		-- Joueur à plus de `margin` studs de la page, ou qui n'a ni bougé ni peint depuis `idle` secondes : il rentre au repaire et disparaît au
 		-- bout de `forget` secondes ; il peut revenir, guéri, `rest` secondes plus tard
@@ -316,8 +318,6 @@ local Balance = {
 		longestStep = 12,
 		-- La gueule du panier de taille 1 : son centre par rapport au pied du décor (`x` à droite, `z` vers la façade), et son rayon
 		mouth = { x = -3.4, z = 3.4, radius = 3 },
-		-- Lance-pierres (Layout.SLINGS) : durée du vol, la même pour tous
-		slingSeconds = 2.4,
 		-- Vitesse de la troupe pendant le saut (1 = normale) : elle vole avec le joueur
 		troopPace = 2.4,
 		-- Ce que le joueur peut ajouter à sa trajectoire en se dirigeant, en studs par seconde

@@ -540,7 +540,7 @@ répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
 | `squelette` | 1024 × 640 | 40 × 25 | un grand carnassier debout, d'un seul tenant |
 | `fougere`, `palmier`, `nid`, `rocher` | | 14 ; 16 × 18,5 ; 12 × 9,2 ; 10 × 7,5 | |
 | `fossilshop_devanture` | 1024 × 880 | 26 × 22,3 | hutte de pierre, porte percée encadrée d'os, enseigne en os vierge |
-| `grue` | 1024 × 1024 | 70 | repère géant : portique jaune, cabine rouge à deux yeux |
+| `grue` | 1024 × 1024 | 70 | repère géant : portique jaune, cabine rouge aux yeux clos : elle dort |
 | `conteneur_teinte`, `_fixe` ; `conteneur_bout_teinte`, `_fixe` | 1024 × 410 ; 410 × 410 | 20 × 8 ; 8 × 8 | flanc et bout : une paire pour toutes les couleurs |
 | `bateau`, `bouee`, `bitte` | | 44 × 28,4 ; 7 × 10 ; 5 × 4,6 | |
 | `caisse` | 512 × 512 | 5 | une face de planches, pour les six faces d'une boîte |
@@ -550,6 +550,14 @@ répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
 `lancepierre_support` et `lancepierre_elastique` ont le même cadrage (512 × 700, 8 × 11 studs) : on les empile, l'élastique
 devant, et on l'étire seul en hauteur depuis les deux `reperes.fourches`. `baskets`, `patins`, `bottes_fusees` (512 px) : les trois
 se distinguent à 64 px et en ombre (planche).
+
+### Ciel (`png/ciel/`, 512 × 512, opaques)
+
+La skybox du jour (`src/ciel.mjs`), pour `client/SkyView` : `jour_cote`, `jour_haut`, `jour_bas`. Un seul côté sert aux quatre : la
+couleur ne dépend que de la hauteur au-dessus de l'horizon, les faces se raccordent donc sans couture.
+
+La nuit de la fête : `nuit_cote`, `nuit_haut`, `nuit_bas`, indigo et étoilée. **Une première série, aux étoiles trop grosses, a été envoyée puis
+abandonnée : ne pas reprendre** `72475911575303`, `84375748017106`, `92821589947851`. De même pour la première grue, aux yeux ouverts (`132380240204098`).
 
 ### Pièges rencontrés
 
