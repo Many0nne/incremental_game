@@ -2,7 +2,7 @@
 -- Le code du jeu ne connaît que ses propres modules : une sonde lancée par le MCP ne peut pas atteindre la partie en cours.
 -- Copier donc ce fichier en `src/server/Bench.server.luau` le temps de l'essai, et l'y supprimer ensuite (jamais versionné là).
 -- Puis, côté Server : `game:GetService("ServerStorage").Bench:Invoke({ coins = 5000 })`. Champs, tous facultatifs :
---   coins, ink, slots, pity, bought ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
+--   coins, ink, slots, pity, bought ; brush, notch, pot : paliers de l'équipement ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
 --   colored = true : tout le décor colorié, ou la liste de ce qui l'est, { "bridge" } ; turn = true : la page se tourne ; slices : parts de pizza sur le comptoir du camion ;
 --   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
 --   touched = 5 : les cinq dessins les plus proches devant lui, à moitié peints par lui (pour Boucan) ;
@@ -11,7 +11,7 @@
 --   strike = "krok" (ou "krok,volt") : chacun court finir un dessin touché, devant le joueur, et fait son coup ;
 --   moves = false : plus aucun coup, jusqu'à `moves = true` (pour comparer avec et sans) ;
 --   log = true : renvoie combien de coups chacun a faits ;
---   quest = "sketPages" : quête en cours, les précédentes rendues ; posters = { "dragon" } : affiches du mur ;
+--   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -58,6 +58,9 @@ bench.OnInvoke = function(order: any): string
 	wallet.Coins = order.coins or wallet.Coins
 	wallet.Ink = order.ink or wallet.Ink
 	wallet.Slots = order.slots or wallet.Slots
+	wallet.BrushTier = order.brush or wallet.BrushTier
+	wallet.BrushNotch = order.notch or wallet.BrushNotch
+	wallet.PotTier = order.pot or wallet.PotTier
 	player.pagesTurned = order.pages or player.pagesTurned
 	collection.pity = order.pity or collection.pity
 	collection.bought = order.bought or collection.bought
@@ -87,7 +90,7 @@ bench.OnInvoke = function(order: any): string
 			end
 			done[quest.id] = true
 		end
-		Quests.restore(player.quests, {})
+		Quests.restore(player.quests, { [order.quest] = { count = order.count or 0 } }, player.pagesTurned)
 	end
 	for _, big in order.posters or {} do
 		player.posters[big] = true

@@ -17,20 +17,21 @@ local DEPTH, BASE_DEPTH = 9, 11
 local FRONT, FOOT = { 100, 30, 960, 930 }, { 100, 930, 960, 1000 }
 -- La fresque { gauche, haut, droite, bas }, sans ses trois coulures : elles pendent dessous, jusque sur le socle
 local PICTURE, DRIPS_LOW = { 200, 312, 824, 912 }, 968
--- Taches de peinture qui la dévoilent, l'une après l'autre : centre (0 à 1). La couleur monte ; la couronne vient en dernier
+-- Taches de peinture qui la dévoilent, l'une après l'autre : centre et rayon (0 à 1, la largeur de la fresque). La couleur monte par
+-- les bords ; le visage, au milieu, reste nu jusqu'à la dernière : de près, le haut de la fresque passe sous les jauges
 local BLOBS = {
-	{ 0.14, 0.86 },
-	{ 0.5, 0.9 },
-	{ 0.86, 0.84 },
-	{ 0.84, 0.52 },
-	{ 0.48, 0.56 },
-	{ 0.13, 0.5 },
-	{ 0.15, 0.15 },
-	{ 0.86, 0.16 },
-	{ 0.5, 0.14 },
+	{ 0.13, 0.87, 0.3 },
+	{ 0.5, 0.98, 0.26 },
+	{ 0.87, 0.87, 0.3 },
+	{ 0.92, 0.5, 0.28 },
+	{ 0.08, 0.5, 0.28 },
+	{ 0.13, 0.13, 0.3 },
+	{ 0.5, 0.04, 0.27 },
+	{ 0.87, 0.13, 0.3 },
+	{ 0.5, 0.53, 0.46 },
 }
 -- Largeur d'une coulure fraîche, en pixels du dessin
-local RUN_WIDE = 17
+local RUN_WIDE = 24
 
 local SiloModel = {}
 
@@ -55,10 +56,10 @@ local function buildMural(front: Instance, foot: Instance)
 		local gradient = Paper.gradient(image, "blot")
 		gradient.Offset = Vector2.new(at[1] - 0.5, at[2] - 0.5)
 		local x, y = PICTURE[1] + (PICTURE[3] - PICTURE[1]) * at[1], PICTURE[2] + (PICTURE[4] - PICTURE[2]) * at[2]
-		mural.blobs[index] = { image = image, gradient = gradient, x = x, y = y }
+		mural.blobs[index] = { image = image, gradient = gradient, x = x, y = y, radius = at[3] }
 		local run = Instance.new("Frame")
 		run.AnchorPoint = Vector2.new(0.5, 0)
-		run.Position = UDim2.fromOffset(x - FRONT[1] + (index % 3 - 1) * 34, y - FRONT[2])
+		run.Position = UDim2.fromOffset(x - FRONT[1] + (index % 3 - 1) * 60, y - FRONT[2])
 		run.Size = UDim2.fromOffset(RUN_WIDE, 0)
 		run.BackgroundColor3 = ModelKit.PAINTS[index % 3 + 1]
 		run.BorderSizePixel = 0
@@ -67,8 +68,12 @@ local function buildMural(front: Instance, foot: Instance)
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0.5, 0)
 		corner.Parent = run
+		local edge = Instance.new("UIStroke")
+		edge.Thickness = 6
+		edge.Color = ModelKit.INK
+		edge.Parent = run
 		run.Parent = front
-		mural.runs[index] = run
+		mural.runs[index] = { frame = run, edge = edge }
 	end
 	for _, part in { { front, FRONT, PICTURE[4], FRONT[4] }, { foot, FOOT, FOOT[2], DRIPS_LOW } } do
 		local image = crop(part[1], { PICTURE[1], part[3], PICTURE[3], part[4] }, part[2], 3)

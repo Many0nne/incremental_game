@@ -143,7 +143,10 @@ local function color(): boolean
 	for _, spot in Layout.SCENERY do
 		local cost = Balance.scenery[spot.id]
 		local sheet = workspace.Scenery:FindFirstChild(spot.id)
-		local enough = if cost.pages then read("PagesTurned") >= cost.pages else read("Ink") >= cost.ink
+		-- Ni encre ni pages : une quête le donne
+		local enough = if cost.pages
+			then read("PagesTurned") >= cost.pages
+			else cost.ink ~= nil and read("Ink") >= cost.ink
 		-- L'autre rive attend que le pont soit ouvert
 		local canGo = spot.z > Layout.RIVER.z or not workspace.Scenery:FindFirstChild("bridge")
 		if sheet and enough and canGo then

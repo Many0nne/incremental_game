@@ -503,7 +503,11 @@ return function(T, Loader)
 				T.expect(zone.z + zone.radius < -Layout.PAGE.halfZ, `{zone.z + zone.radius}`)
 			end
 			T.expect(Layout.inside(MAMIE.desk, MAMIE.x, MAMIE.z))
-			T.expect(Layout.inside(MAMIE.desk, POUR.x, POUR.z))
+			for angle = 0, 350, 10 do
+				local x = POUR.x + math.cos(math.rad(angle)) * POUR.radius
+				local z = POUR.z + math.sin(math.rad(angle)) * POUR.radius
+				T.expect(Layout.inside(MAMIE.desk, x, z), `au bord du rond, à {angle}°`)
+			end
 			T.expect(Layout.inside(MAMIE.desk, BUS.x, BUS.z + BUS.radius + Balance.stroke.offset - 1))
 		end)
 

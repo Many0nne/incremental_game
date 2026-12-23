@@ -159,8 +159,8 @@ local function onPop(event)
 	-- Celui dont le gribouillis fait un coup lui laisse la place
 	local isStruck = event.source == "move"
 	local size = DrawingView.sizeOf(drawing) * (if event.move or isStruck then 0.6 else 0.85)
-	if not kind.effect and MoveView.isEaten(event.index) then
-		-- Krok l'a avalé : il ne se lève pas
+	if not kind.effect and MoveView.isEaten(event.index) or SiloView.isWatched(rootPosition()) then
+		-- Krok l'a avalé, ou il cacherait la fresque que Mamie peint : il ne se lève pas
 		sendInk(at + Vector3.new(0, 1, 0), event, color, 6)
 		return
 	end

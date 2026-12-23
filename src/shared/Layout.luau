@@ -52,8 +52,8 @@ local Layout = {
 			x = -70.5,
 			z = -63.5,
 			radius = 8.5,
-			-- Jusque devant le bus : qui le colorie, ou y verse son encre, est déjà chez elle
-			desk = { x = -62.5, z = -67.7, radius = 13.5 },
+			-- Jusque devant le bus : qui le colorie, ou y verse son encre, est déjà chez elle, où qu'il soit sur le rond
+			desk = { x = -60, z = -69.2, radius = 15 },
 		},
 	},
 	-- Le silo de Mamie Bombe, à l'ouest du bus : sa fresque se voit de la page. `width` : largeur du dessin en studs

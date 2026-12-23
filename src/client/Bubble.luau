@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
@@ -108,6 +109,14 @@ local function kept(quest, from: Vector3?, boxes, others)
 	if wanted then
 		wanted.weight = 3
 		table.insert(list, wanted)
+	end
+	-- Ce que cette quête fera gagner : la méga rampe de Sket
+	for id, cost in Balance.scenery do
+		local prize = cost.quest == quest.id and rectOf(SceneryView.box(id))
+		if prize then
+			prize.weight = 2
+			table.insert(list, prize)
+		end
 	end
 	-- La fresque de Mamie, qui se regarde de la page
 	local mural = rectOf(SiloView.box())

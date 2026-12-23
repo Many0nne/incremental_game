@@ -34,8 +34,8 @@ local SPECS = {
 		heads = { sitting = 0.7, legs = 0.88, skating = 0.94 },
 		faces = { skating = { 108, 44, 252, 268 } },
 		shadow = 5,
-		-- La façade de la rampe
-		front = 5,
+		-- La façade de la rampe, et son enseigne : vue de biais, elle est plus près de la caméra que lui
+		front = 18,
 		beat = 3,
 		sway = 0.045,
 		ride = SketRide,

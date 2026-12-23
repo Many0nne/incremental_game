@@ -24,10 +24,12 @@ local LEFT, TOP, RIGHT, BOTTOM = 211, 321, 815, 900
 -- La fresque : sa récompense s'envole d'abord, puis un jet tous les `JET_EVERY` ; une tache met `GROW_SECONDS` à s'étaler, sa coulure
 -- `RUN_SECONDS` à descendre de `RUN_TALL` pixels. Pour la dernière, Mamie lance sa bombe : elle s'élance, puis la bombe vole
 local HOLD_SECONDS, JET_EVERY, GROW_SECONDS = 1.1, 0.29, 0.4
-local RUN_SECONDS, RUN_TALL = 0.8, 96
+local RUN_SECONDS, RUN_TALL = 1.1, 170
 local WINDUP_SECONDS, FLY_SECONDS, DRIP_SECONDS, SHAKE_SECONDS = 0.33, 0.45, 0.7, 0.55
--- Rayon d'une tache étalée (1 : la largeur de la fresque), et part du dégradé qui se voit (Paper, BLOT)
-local BLOB, EDGE = 0.36, 0.955
+-- Part du dégradé qui se voit (Paper, BLOT)
+local EDGE = 0.955
+-- Le joueur assez près pour regarder Mamie peindre
+local WATCHED = 85
 
 local SiloView = {}
 local sketch: UIGradient, pixelAt: (number, number) -> Vector3
@@ -134,7 +136,7 @@ local function finishMural()
 	mural.whole.Visible = true
 	for index, blob in mural.blobs do
 		blob.image:Destroy()
-		mural.runs[index]:Destroy()
+		mural.runs[index].frame:Destroy()
 	end
 	table.clear(mural.blobs)
 	table.clear(mural.runs)
@@ -205,6 +207,11 @@ function SiloView.isBusy(): boolean
 	return age ~= nil or muralAge ~= nil
 end
 
+-- Cette méthode permet de savoir si le joueur, en `from`, regarde Mamie à l'œuvre : ce qui se dresse sur la page la cacherait.
+function SiloView.isWatched(from: Vector3?): boolean
+	return SiloView.isBusy() and from ~= nil and (from - BASE.Position).Magnitude < WATCHED
+end
+
 -- Cette méthode permet de situer dans le monde le milieu d'une tache.
 local function blobAt(index: number): Vector3
 	local blob = mural.blobs[index]
@@ -220,27 +227,29 @@ local function spread(index: number, t: number)
 	end
 	local grown = math.min(t / GROW_SECONDS, 1)
 	-- Elle dépasse un peu, puis se reprend, comme une éclaboussure
-	local radius = BLOB * (1 - (1 - grown) ^ 3 + 0.12 * math.sin(grown * math.pi))
+	local radius = blob.radius * (1 - (1 - grown) ^ 3 + 0.12 * math.sin(grown * math.pi))
 	blob.gradient.Scale = radius * 2 / EDGE
 	local flow = math.clamp((t - 0.12) / RUN_SECONDS, 0, 1)
-	run.Visible = flow > 0 and flow < 1
-	run.Size = UDim2.fromOffset(run.Size.X.Offset, RUN_TALL * (1 - (1 - flow) ^ 2))
-	run.BackgroundTransparency = math.clamp((flow - 0.7) / 0.3, 0, 1)
+	local fade = math.clamp((flow - 0.7) / 0.3, 0, 1)
+	-- Rien ne coule sur le visage : c'est lui qu'on regarde
+	run.frame.Visible = flow > 0 and flow < 1 and index < #mural.blobs
+	run.frame.Size = UDim2.fromOffset(run.frame.Size.X.Offset, RUN_TALL * (1 - (1 - flow) ^ 2))
+	run.frame.BackgroundTransparency, run.edge.Transparency = fade, fade
 end
 
 -- Cette méthode permet de faire jaillir la peinture de la bombe de Mamie vers la tache `index`.
 local function spray(index: number, from: () -> Vector3)
 	local goal = blobAt(index)
-	for _ = 1, 2 do
+	for _ = 1, 3 do
 		local spot = goal + Vector3.new(math.random() * 6 - 3, math.random() * 6 - 3, 0)
 		Effects.drop(from(), function()
 			return spot
-		end, ModelKit.PAINTS[math.random(1, 3)], 0.22, 2, 0.8 + math.random() * 0.8)
+		end, ModelKit.PAINTS[math.random(1, 3)], 0.22, 2, 1 + math.random() * 1.1)
 	end
 	Audio.play("stroke", 0.75 + math.random() * 0.4)
 end
 
--- Cette méthode permet de faire voler la bombe de Mamie jusqu'à la couronne, `t` de 0 à 1.
+-- Cette méthode permet de faire voler la bombe de Mamie jusqu'au milieu de la fresque, `t` de 0 à 1.
 local function throw(t: number, from: Vector3)
 	local at = from:Lerp(blobAt(#mural.blobs), t) + Vector3.new(0, 4 * 5 * t * (1 - t), 0)
 	local pose = CFrame.new(at) * CFrame.Angles(t * 5, 0, t * 17)
@@ -250,7 +259,7 @@ local function throw(t: number, from: Vector3)
 	thrown.model.Parent = workspace
 end
 
--- Cette méthode permet de peindre la fresque à chaque image : les jets, la bombe lancée, la couronne, puis les coulures du bas. `act` :
+-- Cette méthode permet de peindre la fresque à chaque image : les jets, la bombe lancée, le visage qui apparaît, puis les coulures du bas. `act` :
 -- fait jouer un geste à Mamie.
 local function stepMural(dt: number, from: () -> Vector3, act: (string) -> ())
 	local now = (muralAge :: number) + dt
@@ -290,7 +299,8 @@ local function stepMural(dt: number, from: () -> Vector3, act: (string) -> ())
 		Audio.play("bass", 1.2)
 		Audio.play("cheer")
 		Effects.burst(at, { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], Color3.new(1, 1, 1) }, 40, 15)
-		Effects.label(at, "SPLAT!", ModelKit.GOLD, true)
+		-- Sous le visage qui apparaît, et devant le socle
+		Effects.label(at + BASE.ZVector * 9 - BASE.XVector * 6 - Vector3.new(0, 11, 0), "SPLAT!", ModelKit.GOLD, true)
 	end
 	if not hitAt then
 		return

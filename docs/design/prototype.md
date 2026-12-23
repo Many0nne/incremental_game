@@ -45,7 +45,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Élan** : `Boost`, mêmes calculs pour le client, qui fait sauter le personnage, et le serveur, qui vérifie la traversée. Un `leap` (Layout)
   franchit la rivière et vise toujours le même point de chute, d'où que l'on parte entre les tours ; depuis la page, il attend le pont colorié.
 - **Silo et fresque** (#62) : `SiloModel` (volumes, taches et coulures créées d'avance), `SiloView` (le tracé, puis la peinture : huit jets, et la
-  bombe que Mamie lance sur la couronne). Mamie joue ses gestes par `Cast.act`.
+  bombe que Mamie lance au milieu, où son visage apparaît). Pendant ce temps, aucun dessin fini ne se dresse devant (`SiloView.isWatched`). Mamie joue ses gestes par `Cast.act`.
 - **Grands décors** (#46) : `Perks` (ce qu'ils rendent), `PerkView` (ce qu'on en voit), `PlaceModel` (leurs volumes, calés sur les pixels
   de leur dessin). `Layout.PROPS` et `PropView` : les petits décors ; en ajouter un, c'est ajouter une ligne à `Layout.PROPS`.
 - **Rythme** : `lune run tools/pace.luau <scénario> [minutes]` ; `quests` compare les quêtes aux cibles de la première heure, `colors` les mêmes parties avec et sans la
