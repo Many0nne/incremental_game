@@ -161,6 +161,7 @@ return function(T, Loader)
 					pages = 0,
 					zones = 0,
 					big = art.name,
+					onPage = true,
 				})
 				T.expect(string.find(line, art.name, 1, true) ~= nil, line)
 			end

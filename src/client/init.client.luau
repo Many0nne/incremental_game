@@ -59,7 +59,8 @@ local SENT_SECONDS = 0.2
 local ASK_SECONDS = 1.5
 
 -- Ce que le joueur a déjà fait, pour ne lui montrer que la consigne suivante
-local progress = { strokes = 0, pops = 0, doubles = 0, hasBought = false, colored = 0 }
+local progress = { strokes = 0, pops = 0, doubles = 0, hasBought = false }
+local said, isOnPage = Objective.memory(), false
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
 -- Aides déjà données à un nouveau joueur (voir Balance.welcome), et prochain rappel du premier dessin
 local help, helpIndex, nextHelp = 0, nil, 0
@@ -324,7 +325,6 @@ local HANDLERS = {
 		end
 	end,
 	scenery = function(event)
-		progress.colored += if event.result == "finish" then 1 else 0
 		SceneryView.onStroke(event, GearView.potTop(player))
 	end,
 	help = function(event)
@@ -365,6 +365,9 @@ local HANDLERS = {
 		TroopView.cheer(player.UserId, 1)
 	end,
 }
+
+-- Ce qui répond à une consigne : elle n'a plus à rester
+local DONE = { buy = true, slot = true, equip = true, boulette = true, quest = true, poured = true, turn = true }
 
 -- Cette méthode permet de donner un coup de pinceau lorsque le bouton est actif et que la cadence le permet.
 local function paint(root: BasePart)
@@ -417,16 +420,28 @@ local function describe(root: BasePart?)
 	end
 	local kind, item = Upgrades.cheapest(tierOf)
 	local ink, pages = player:GetAttribute("Ink") or 0, player:GetAttribute("PagesTurned") or 0
-	local colorable = SceneryView.affordable(ink, pages)
 	local quest = Story.find(questId())
 	local wanted = quest and quest.goal.scenery
 	local cost = wanted and Balance.scenery[wanted]
+	local level = if wanted then SceneryView.level(wanted) else 0
+	local nearSket = SketView.isNear()
+	-- On peint les dessins du bord en se tenant juste dehors ; on ne quitte la page qu'un peu plus loin, pour ne pas hésiter
+	isOnPage = Layout.onPage(x, z, if isOnPage then 10 else 5)
 	return {
 		isNew = player:GetAttribute("Welcomed") == false,
 		help = help,
 		questReady = player:GetAttribute("QuestReady") == true,
-		-- Demandé seulement après une première page : avant, l'encre sert à découvrir l'atelier
-		questColor = if cost and cost.ink and pages >= 1 and ink >= cost.ink then wanted else nil,
+		-- Demandé seulement après une première page : avant, l'encre sert à découvrir l'atelier. Sauf s'il est déjà venu voir Sket.
+		-- On compte ce qui manque encore : le chemin ne s'efface pas au milieu du coloriage
+		questColor = if cost
+				and cost.ink
+				and level < 1
+				and (pages >= 1 or nearSket)
+				and ink >= (if level > 0 then 1 else cost.ink)
+			then wanted
+			else nil,
+		nearSket = nearSket,
+		onPage = isOnPage,
 		ink = ink,
 		capacity = player:GetAttribute("Capacity") or 1,
 		coins = player:GetAttribute("Coins") or 0,
@@ -442,8 +457,6 @@ local function describe(root: BasePart?)
 		zones = player:GetAttribute("ZonesDone") or 0,
 		big = DrawingView.bigName(),
 		turning = os.clock() < turningUntil,
-		colored = progress.colored,
-		canColor = colorable and Layout.SCENERY[colorable].id,
 		bridgeReady = SceneryView.isReady("bridge", pages),
 		gifts = album.gifts,
 		-- Quelqu'un attend, et une case est vide
@@ -584,6 +597,9 @@ end)
 Remotes.Events.OnClientEvent:Connect(function(events)
 	for _, event in events do
 		local handler = HANDLERS[event.type]
+		if DONE[event.type] then
+			Objective.done(said)
+		end
 		if handler then
 			handler(event)
 		end
@@ -605,7 +621,8 @@ RunService.RenderStepped:Connect(function(dt)
 		album = readAlbum()
 	end
 	local state = describe(root)
-	local objective, goal = Objective.pick(state)
+	local text, wanted = Objective.pick(state)
+	local objective, goal = Objective.settle(said, text, wanted, os.clock())
 	if root then
 		paint(root)
 		if state.inPour and state.ink > 0 then
@@ -634,7 +651,7 @@ RunService.RenderStepped:Connect(function(dt)
 	MoveView.step(dt, view)
 	GearView.step(dt)
 	ShopView.step(dt)
-	WaitingView.step(dt, album)
+	WaitingView.step(dt, album, Album.call(album, state.coins) ~= nil)
 	DispenserView.step(dt, album, state.coins, os.clock() < askedUntil or OpeningView.isBusy(), root and root.Position)
 	NotebookView.step(dt, album, { isHere = state.inWorkshop, coins = state.coins })
 	Effects.step(dt)
@@ -644,9 +661,10 @@ RunService.RenderStepped:Connect(function(dt)
 	SketCorner.step(dt)
 	local quest = Story.find(questId())
 	local count = player:GetAttribute("QuestCount") or 0
-	SketView.step(dt, quest, count, state.questReady, root and root.Position, Hud.top())
-	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée
-	local isTold = state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0
+	local place = { roof = Hud.top(), boxes = Hud.boxes() }
+	SketView.step(dt, quest, count, state.questReady, root and root.Position, place)
+	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée. Devant Sket, sa bulle suffit
+	local isTold = (state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0) and not SketView.isNear()
 	Hud.step(dt, {
 		loading = if player:GetAttribute("Coins") == nil then os.clock() - startedAt else nil,
 		quest = if isTold then quest else nil,
@@ -659,5 +677,6 @@ RunService.RenderStepped:Connect(function(dt)
 		painting = PaintInput.active,
 		album = album,
 		isOpening = OpeningView.isBusy(),
+		isReading = NotebookView.isOpen,
 	})
 end)

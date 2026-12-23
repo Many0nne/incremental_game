@@ -42,7 +42,8 @@ Les trois grands dessins alternent d'une page à l'autre, sans rien demander.
 
 ## 2. Quêtes du monde à colorier
 
-Une seule quête à la fois, dans cet ordre. La demande est une bulle en images : le dessin voulu et des cases à cocher. La
+Une seule quête à la fois, dans cet ordre. La demande est une bulle en images : le dessin voulu et des cases à cocher (pour la
+quête 3, une petite affiche par grand dessin à finir, « ? » tant qu'il ne l'est pas, car ils changent d'une page à l'autre). La
 page contient toujours assez de dessins demandés. Pour rendre une quête, il suffit de passer près du personnage.
 
 | # | Min | Personnage | Demande | Récompense | Reste pour toujours |

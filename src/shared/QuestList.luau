@@ -9,7 +9,9 @@
 --   { on = "pop", where = { ... } }   des événements de la partie (Sim:emit) dont tous les champs cités correspondent, comptés
 --                                     depuis le début de la quête ; `samePage` : repart de zéro à chaque page.
 -- `needs` : genres de dessins que la page doit toujours contenir tant qu'il en manque.
--- `icon` : dessin montré dans la bulle, au trait (comme sur la page) puis en couleur une fois la demande remplie. `line` : réplique facultative du personnage.
+-- `icon` : dessin montré dans la bulle, au trait (comme sur la page) puis en couleur une fois la demande remplie.
+-- `posters`, à la place d'`icon` : une petite affiche par grand dessin à finir, un « ? » tant qu'il ne l'est pas, comme sur le mur.
+-- `line` : réplique facultative du personnage.
 -- `pose` : allure du personnage une fois la quête rendue, pour toujours.
 local QuestList = {
 	{
@@ -33,7 +35,7 @@ local QuestList = {
 		id = "sketPages",
 		npc = "sket",
 		goal = { stat = "pagesTurned", count = 2 },
-		icon = "dragon/dragon",
+		posters = true,
 		line = "Two big ones on the wall, or you're a poser!",
 	},
 }

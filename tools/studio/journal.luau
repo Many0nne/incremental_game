@@ -1,0 +1,135 @@
+-- Journal des consignes d'une partie Studio, et part de l'écran que couvre l'interface. À copier le temps de l'essai en
+-- `src/client/Journal.client.luau`, puis à supprimer (jamais versionné là). Se lit depuis le MCP, côté Client :
+-- `workspace.Journal.Value` : une ligne par consigne, « début, durée, lieu, texte » ; `workspace.JournalCover:Invoke()` : couverture de
+-- l'écran en %, en tout et sous le bandeau de Roblox, et boutons trop petits ou qui se chevauchent.
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Layout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Layout")) :: any
+local player = Players.LocalPlayer
+local gui = player:WaitForChild("PlayerGui")
+local hud = gui:WaitForChild("Hud")
+
+local journal = Instance.new("StringValue")
+journal.Name = "Journal"
+journal.Parent = workspace
+
+-- Cette méthode permet de reconnaître la consigne : le seul cadre penché de l'interface qui suit la largeur de son texte.
+local function findObjective(): Frame
+	for _, item in hud:GetDescendants() do
+		if item:IsA("Frame") and item.AutomaticSize == Enum.AutomaticSize.X and item.Rotation == -1 then
+			return item
+		end
+	end
+	error("consigne introuvable")
+end
+
+-- Cette méthode permet de nommer l'endroit où se trouve le joueur, pour juger si la consigne y a un sens.
+local function place(): string
+	local root = player.Character and player.Character.PrimaryPart
+	if not root then
+		return "?"
+	end
+	local x, z = root.Position.X, root.Position.Z
+	if Layout.onPage(x, z) then
+		return "page"
+	elseif Layout.inside(Layout.WORKSHOP, x, z) then
+		return "atelier"
+	end
+	local sket = Layout.CHARACTERS.sket
+	return if (x - sket.x) ^ 2 + (z - sket.z) ^ 2 < 24 ^ 2 then "Sket" else "ailleurs"
+end
+
+local objective = findObjective()
+local label = objective:FindFirstChildOfClass("TextLabel") :: TextLabel
+local start = os.clock()
+local text, since, where = "", start, "?"
+RunService.RenderStepped:Connect(function()
+	local now = if objective.Visible then label.Text else ""
+	if now ~= text then
+		local clock = os.clock()
+		if text ~= "" then
+			journal.Value ..= string.format("%.1f\t%.1f\t%s\t%s\n", since - start, clock - since, where, text)
+		end
+		text, since, where = now, clock, place()
+	end
+end)
+
+-- Cette méthode permet de lister les cadres opaques affichés de l'interface, en pixels depuis le haut de l'écran.
+local function frames()
+	local list = {}
+	local inset = GuiService:GetGuiInset()
+	-- Cette méthode permet de descendre jusqu'au premier cadre peint : ce qu'il contient ne couvre rien de plus.
+	local function visit(item: Instance)
+		for _, child in item:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				if child.BackgroundTransparency < 0.9 then
+					local at, size = child.AbsolutePosition + inset, child.AbsoluteSize
+					table.insert(list, { x = at.X, y = at.Y, w = size.X, h = size.Y, item = child })
+				else
+					visit(child)
+				end
+			end
+		end
+	end
+	visit(hud)
+	local top = gui:FindFirstChild("HudTop")
+	if top then
+		visit(top)
+	end
+	return list
+end
+
+local cover = Instance.new("BindableFunction")
+cover.Name = "JournalCover"
+cover.OnInvoke = function(): string
+	local screen = workspace.CurrentCamera.ViewportSize
+	local list, inset = frames(), GuiService:GetGuiInset().Y
+	local all, under, total = 0, 0, 0
+	for x = 1, screen.X, 3 do
+		for y = 1, screen.Y, 3 do
+			total += 1
+			for _, frame in list do
+				if x >= frame.x and x < frame.x + frame.w and y >= frame.y and y < frame.y + frame.h then
+					all += 1
+					under += if y > inset then 1 else 0
+					break
+				end
+			end
+		end
+	end
+	local out = {
+		string.format("%dx%d, bandeau %d px", screen.X, screen.Y, inset),
+		`libre {GuiService.TopbarInset}`,
+		string.format("couvert %.1f %%, dont sous le bandeau %.1f %%", all / total * 100, under / total * 100),
+	}
+	-- Les commandes tactiles de Roblox comptent comme des boutons
+	local touch = gui:FindFirstChild("TouchGui")
+	if touch then
+		for _, name in { "JumpButton", "ThumbstickStart", "ThumbstickFrame" } do
+			local item = touch:FindFirstChild(name, true) :: GuiObject?
+			if item and item.Visible then
+				local at, size = item.AbsolutePosition + GuiService:GetGuiInset(), item.AbsoluteSize
+				table.insert(out, string.format("%s %d,%d %dx%d", name, at.X, at.Y, size.X, size.Y))
+			end
+		end
+	end
+	for index, a in list do
+		if a.item:IsA("GuiButton") then
+			table.insert(out, string.format("%s %d,%d %dx%d", a.item.Name, a.x, a.y, a.w, a.h))
+			if math.min(a.w, a.h) < 44 then
+				table.insert(out, `TROP PETIT : {a.item.Name}`)
+			end
+		end
+		for other = index + 1, #list do
+			local b = list[other]
+			if a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h then
+				table.insert(out, `SE CHEVAUCHENT : {a.item.Name} et {b.item.Name}`)
+			end
+		end
+	end
+	return table.concat(out, "\n")
+end
+cover.Parent = workspace
