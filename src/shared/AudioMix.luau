@@ -1,5 +1,5 @@
 -- Les sons du jeu et leur dosage : quel fichier, à quel niveau, et combien par seconde. Calcul pur, testé hors Roblox ; Audio les joue.
--- Tous publiés par le compte officiel Roblox (docs/design/sons.md : titres, mesures, raisons).
+-- Sons du compte officiel Roblox ; musique : lui, ou APMOfficial, son catalogue sous licence (docs/design/sons.md : titres, mesures, raisons).
 local AudioMix = {
 	-- Volume général : 0 = muet, 1 = normal
 	MASTER = 1,
@@ -44,22 +44,28 @@ AudioMix.POUR = { id = 75232856473344, loud = 0.189, level = 0.03, rise = 0.12, 
 -- sa durée). `fade` : secondes d'un fondu, `hush` : quand on la coupe ; `settle` : temps passé dans une zone avant d'en changer ; `rest` : silence entre deux
 -- morceaux. Changer un morceau : sa ligne dans TRACKS, avec son `mean` (remplaçants prêts : docs/design/sons.md)
 AudioMix.MUSIC = {
-	level = 0.008,
+	level = 0.007,
 	fade = 2,
 	hush = 0.4,
 	settle = 2.5,
 	rest = 6,
 	TRACKS = {
-		calm = { id = 15675069601, mean = 0.1 },
-		stroll = { id = 130053244401794, mean = 0.1 },
-		flute = { id = 15930255433, mean = 0.1 },
+		-- Lakefront Days (ukulélé) ; Roblox_UI_Loop_Calm_Music (marimba, glockenspiel)
+		lakefront = { id = 9038622066, mean = 0.1049 },
+		calm = { id = 15675069601, mean = 0.0457 },
+		-- Lonely Cruiser (sifflement, ukulélé)
+		cruiser = { id = 1843278556, mean = 0.1787 },
+		-- The Toy Maker (cordes pincées)
+		toymaker = { id = 9044773664, mean = 0.0665 },
+		-- Exploration (cordes pincées, clochettes)
+		exploration = { id = 9043326195, mean = 0.1003 },
 	},
 	-- Zones de Layout.ZONES -> leurs morceaux, à tour de rôle
 	ZONES = {
-		downtown = { "stroll", "calm" },
-		docks = { "flute" },
-		fair = { "calm" },
-		hill = { "flute" },
+		downtown = { "lakefront", "calm" },
+		docks = { "cruiser" },
+		fair = { "toymaker" },
+		hill = { "exploration" },
 	},
 }
 

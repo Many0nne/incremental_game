@@ -25,7 +25,7 @@ local new, felt, text = Ui.new, Ui.felt, Ui.text
 local PAPER, GOLD = ModelKit.PAPER, ModelKit.GOLD
 -- Côté d'un bouton de gauche, écart entre deux, et leur haut : sous les boutons de Roblox, l'horizon reste libre
 local BUTTON, BUTTON_GAP, BUTTONS_TOP = 76, 10, 118
--- Côté du bouton de la musique, et écart avec la rangée du dessus : la touche du carnet y dépasse
+-- Côté du bouton de la musique, et écart avec la rangée du dessus quand la touche du carnet y dépasse ; au doigt, l'écart ordinaire
 local MUSIC, MUSIC_GAP = 50, 22
 -- Une avancée de quête s'annonce pendant tant de secondes, puis plus rien
 local TOAST = 1.1
@@ -225,7 +225,7 @@ local function layout(scale: UIScale)
 	local lesser = HudLayout.thumb(MUSIC, scale.Scale)
 	MusicView.layout(
 		12 + (side - lesser) / 2,
-		BUTTONS_TOP + side + MUSIC_GAP,
+		BUTTONS_TOP + side + (if touch then BUTTON_GAP else MUSIC_GAP),
 		lesser,
 		if touch then nil elseif isPad then "↓" else "M"
 	)

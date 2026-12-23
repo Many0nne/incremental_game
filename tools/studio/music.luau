@@ -87,7 +87,10 @@ local function measure(id: number): string
 	local shape = {}
 	for part = 0, 11 do
 		local size = #powers / 12
-		table.insert(shape, string.format("%.1f", level(powers, part * size + 1, (part + 1) * size) / mean))
+		table.insert(
+			shape,
+			string.format("%.1f", level(powers, math.floor(part * size) + 1, math.floor((part + 1) * size)) / mean)
+		)
 	end
 	local bpm, sure = tempo(powers)
 	return string.format(
