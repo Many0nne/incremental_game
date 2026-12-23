@@ -19,8 +19,8 @@ local settings = Balance.health
 -- Pieds à moins de tant de studs du sol : il y est posé
 local STANDING = 2
 -- Le serveur ramène le joueur chez lui, et l'y voit donc aussitôt ; mais les places que son client a envoyées avant d'y être arrivent encore. Mesuré dans
--- Studio, une fois sur deux avec de la latence : 0,55 s après le réveil à 300 ms, 0,83 s à 600 ms, pendant cinq images, et Roblox passe par des places
--- intermédiaires. L'arrivée se confirme donc quand on l'a suivi `CONFIRM` secondes sans saut. Vu chez lui : à moins de `DOORSTEP` studs de l'endroit où il
+-- Studio, 3 fois sur 13 avec de la latence : 0,55 s après le réveil à 300 ms, 0,83 à 0,88 s à 600 ms, pendant 4 à 9 images, et Roblox passe par des
+-- places intermédiaires. L'arrivée se confirme donc quand on l'a suivi `CONFIRM` secondes sans saut. Vu chez lui : à moins de `DOORSTEP` studs de l'endroit où il
 -- se relève, ou de `NEARBY` s'il est à plus de `APART` de là où il est tombé
 local CONFIRM = 2
 local DOORSTEP, NEARBY, APART = 12, 30, 10
