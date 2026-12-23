@@ -228,26 +228,6 @@ local function raise(spot): any
 	return kit
 end
 
--- Cette méthode permet de réunir ce que `step` attend de tout élément du décor, debout ou à plat : une seule liste, pour que rien n'y manque.
-local function itemOf(index: number, base: CFrame, sheet: BasePart, fills, tag)
-	local spot = Layout.SCENERY[index]
-	return {
-		index = index,
-		spot = spot,
-		style = STYLES[spot.kind],
-		cost = Balance.scenery[spot.id],
-		base = base,
-		sheet = sheet,
-		fills = fills,
-		tag = tag,
-		near = NearTag.new(tag.gui, spot.radius + TAG_NEAR, spot.radius + TAG_FAR),
-		strokeAt = -math.huge,
-		level = 0,
-		shown = 0,
-		age = -1,
-	}
-end
-
 -- Cette méthode permet de dresser une silhouette de papier à sa place lorsque le client démarre.
 local function newItem(index: number)
 	local spot = Layout.SCENERY[index]
@@ -255,7 +235,22 @@ local function newItem(index: number)
 	if spot.flat then
 		local flat = newFlat(spot)
 		flat.Parent = folder
-		return itemOf(index, CFrame.identity, flat, {}, buildTag(flat, false))
+		local tag = buildTag(flat, false)
+		return {
+			index = index,
+			spot = spot,
+			style = style,
+			cost = Balance.scenery[spot.id],
+			base = CFrame.identity,
+			sheet = flat,
+			fills = {},
+			tag = tag,
+			near = NearTag.new(tag.gui, spot.radius + TAG_NEAR, spot.radius + TAG_FAR),
+			strokeAt = -math.huge,
+			level = 0,
+			shown = 0,
+			age = -1,
+		}
 	end
 	local pixels = Art.size(style.line)
 	local width = style.width * spot.scale
@@ -287,7 +282,21 @@ local function newItem(index: number)
 	local tag = buildTag(part, cost.pages ~= nil)
 	-- Ni encre ni pages : elle porte le nom de celui qui la donnera
 	tag.sign.Visible = cost.quest == nil
-	return itemOf(index, base, part, fills, tag)
+	return {
+		index = index,
+		spot = spot,
+		style = style,
+		cost = cost,
+		base = base,
+		sheet = part,
+		fills = fills,
+		tag = tag,
+		near = NearTag.new(tag.gui, spot.radius + TAG_NEAR, spot.radius + TAG_FAR),
+		strokeAt = -math.huge,
+		level = 0,
+		shown = 0,
+		age = -1,
+	}
 end
 
 -- Cette méthode permet de préparer toutes les silhouettes lorsque le client démarre.
