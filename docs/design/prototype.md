@@ -106,7 +106,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   plus gros ; près du bord de l'écran, la perspective l'étire encore. Mesurer toute la silhouette, pas la face avant.
 - **Tranches empilées, toujours de face.** Roblox trie deux toiles transparentes par la profondeur du centre de leur pièce, le long du
   regard. Une pile de découpes vue de biais, ou au bord d'un écran large, passe ses tranches sombres devant la couleur : elle
-  devient noire. Les petits décors pivotent donc selon la **direction du regard**, pas vers la place de la caméra (`PropView`) ; les
+  devient noire. Et la face qu'on voit, elle, dépend de la place de la caméra : les deux se contredisent au bord d'un écran large, ou
+  quand la découpe est en retard sur un demi-tour. Les petits décors visent donc le milieu des deux directions, à 35° de
+  retard au plus (`Framing.swivel`) ; les
   grands, fixes, ont une façade en image sur de vrais volumes, sans tranches (`PlaceModel`).
 - **Un cylindre ne s'aplatit pas** : `Part` de forme Cylinder reste rond. Pour une cuve ovale, la forme `drum` de `ModelKit`.
 - **`CFrame.lookAt(a, b, nil)` lève une erreur** en jeu, alors que Lune l'accepte : toujours donner un axe. Une erreur dans
