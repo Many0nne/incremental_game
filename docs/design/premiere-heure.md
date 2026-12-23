@@ -102,7 +102,8 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 5. Radin : x2,5, ou x4, au lieu de x
   (2 400 pièces), on y met qui on veut. Échanger est gratuit, à l'atelier.
 - **Boulette** : un gribouillis au hasard pour le carnet. 500 pièces, puis x1,5 à chaque achat.
 - **Ouvrir** : on la frappe 3 fois ; au 2e coup, le bord prend la couleur de la rareté (le suspense), puis elle se déplie, le
-  gribouillis saute dehors et fait son tic. Moins de 3 s ; un appui passe.
+  gribouillis saute dehors et fait son tic. Un appui donne le coup suivant ; sans appui, ils
+  partent seuls. 3 s sans rien toucher, 4 si le résultat compte (nouveau, étoile, aquarelle, néon) ; un appui ferme.
 - **Chances**, écrites sur le distributeur : crayon 60 %, feutre 30 %, aquarelle 9 %, néon 1 %. Rien ne se vend en Robux.
 - **Compteur garanti** : 12 pastilles ; la 12e boulette de suite sans aquarelle ni néon devient une aquarelle.
 - **Boulettes offertes** (quêtes 3, 6, 8 et première Grosse Gomme) : scotchées, elles donnent toujours un **nouveau**.

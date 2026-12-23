@@ -513,7 +513,7 @@ CollectionInput.start({
 	toggle = toggleNotebook,
 	gift = openGift,
 	close = NotebookView.close,
-	skip = OpeningView.press,
+	strike = OpeningView.press,
 })
 -- À part : il attend le décor de l'atelier
 task.spawn(DispenserView.start, function()

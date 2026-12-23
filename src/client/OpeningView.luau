@@ -1,5 +1,5 @@
--- Ouverture d'une boulette, au milieu de l'écran : le pinceau du joueur la frappe trois fois, le bord trahit la rareté, elle se
--- déplie, le gribouillis saute dehors et fait son tic. Moins de 3 s, un appui passe (voir OpeningTimes). Puis une étiquette
+-- Ouverture d'une boulette, au milieu de l'écran : le joueur la frappe trois fois de son pinceau, le bord trahit la rareté, elle
+-- se déplie, le gribouillis saute dehors et fait son tic. Un appui donne le coup suivant (voir OpeningTimes). Puis une étiquette
 -- rappelle quelques secondes ce qu'on a gagné, sans gêner le jeu. Tout est déjà enregistré par le serveur.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -133,7 +133,8 @@ function OpeningView.start(reveal: (event: any) -> ())
 		Selectable = false,
 		Visible = false,
 	}, root)
-	veil.Activated:Connect(OpeningView.press)
+	-- Dès que le doigt ou le bouton s'enfonce : attendre qu'il se relève donnerait un coup en retard
+	veil.MouseButton1Down:Connect(OpeningView.press)
 	stage = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2 }, veil)
 	local middle = UDim2.fromScale(0.5, 0.5)
 
@@ -327,8 +328,9 @@ end
 -- Cette méthode permet de préparer l'écran pour une boulette lorsque son tour vient.
 local function begin(event)
 	current = event
-	event.t, event.pressedAt, event.hits = 0, 0, 0
+	event.t, event.hits = 0, 0
 	local rarity = Rarity.BY_ID[event.rarity]
+	event.close = OpeningTimes.close(OpeningTimes.matters(event.isNew, event.hasStar, rarity.rank))
 	event.shape = if event.isGift then "scotchee" else "froissee"
 	buildBrush(event.brush or 1)
 	if brushPaint and event.paint then
@@ -363,13 +365,10 @@ function OpeningView.play(event, brush: number, paint: Color3?, hasSlot: boolean
 	table.insert(queue, event)
 end
 
--- Cette méthode permet de passer l'ouverture lorsque le joueur appuie : d'abord le résultat, puis le jeu.
+-- Cette méthode permet de donner le coup suivant à l'instant où le joueur appuie ; puis de voir le résultat, puis de fermer.
 function OpeningView.press()
 	if current then
-		local t = OpeningTimes.press(current.t, current.t - current.pressedAt)
-		if t ~= current.t then
-			current.t, current.pressedAt = t, t
-		end
+		current.t = OpeningTimes.press(current.t, current.close)
 	end
 end
 
@@ -468,7 +467,7 @@ local function poseSticker(event, t: number)
 	local style = Characters.BY_ID[event.id]
 	local since = t - OpeningTimes.LAND
 	local landing = math.exp(-since * 9)
-	local part = math.clamp((since - 0.14) / math.min(style.lasts, 0.9), 0, 1)
+	local part = math.clamp((since - 0.14) / math.min(style.lasts, event.close - OpeningTimes.LAND - 0.2), 0, 1)
 	local move: any = if part > 0 and part < 1 then Ui.tic(event.id, part) else {}
 	-- L'écran est plus bas que le ciel
 	move.hop = (move.hop or 0) * 0.35
@@ -545,7 +544,6 @@ function OpeningView.step(dt: number)
 	local rarity = Rarity.BY_ID[event.rarity]
 	local hits = OpeningTimes.hits(t)
 	if hits > event.hits then
-		-- Passée par un appui : seul le dernier coup s'entend
 		event.hits = hits
 		strike(event, hits)
 	end
@@ -553,14 +551,19 @@ function OpeningView.step(dt: number)
 		reveal(event)
 	end
 
-	local entry, exit = math.clamp(t / 0.15, 0, 1), math.clamp((OpeningTimes.CLOSE - t) / 0.12, 0, 1)
+	local entry, exit = math.clamp(t / 0.15, 0, 1), math.clamp((event.close - t) / 0.12, 0, 1)
 	veil.BackgroundTransparency = 1 - 0.72 * entry * exit
 	poseBall(event, t)
 	poseSticker(event, t)
 	showResult(event, t)
 	stepConfetti(dt)
 
-	local angle = math.rad(follow(SWING, t))
+	-- L'invite : entre deux coups, le pinceau tressaille d'impatience, surtout avant le premier
+	local last = if event.hits > 0 then OpeningTimes.HITS[event.hits] + 0.22 else 0.06
+	local eager = if event.hits < 3 and t > last then (if event.hits == 0 then 1 else 0.55) else 0
+	local angle = math.rad(follow(SWING, t) + 7 * eager * math.sin(t * 60))
+	local side = VIEW * (1 + 0.07 * eager * math.abs(math.sin(t * 22)))
+	brushView.Size = UDim2.fromOffset(side, side)
 	brushView.Visible = t < OpeningTimes.HITS[3] + 0.24
 	brushView.Rotation = math.deg(angle)
 	brushView.Position = UDim2.new(0.5, PIVOT_X + ARM * math.sin(angle), 0.5, PIVOT_Y - ARM * math.cos(angle))
@@ -578,7 +581,7 @@ function OpeningView.step(dt: number)
 	flash.BackgroundColor3 = if rarity.rank >= 4 then rarity.color:Lerp(WHITE, 0.5) else WHITE
 	flash.BackgroundTransparency = 1 - math.clamp(spark, 0, 0.85)
 
-	if t >= OpeningTimes.CLOSE then
+	if t >= event.close then
 		current = nil
 		veil.Visible = false
 		for _, piece in confetti do

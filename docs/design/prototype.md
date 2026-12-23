@@ -92,7 +92,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   et rien d'autre que du décor ne se trouve derrière.
 - **Crans** : quatre accélérations entre deux pinceaux, au présentoir du chronomètre.
 - **Ouverture d'une boulette à l'écran, pas dans le monde** : le joueur en ouvre une n'importe où, la caméra ne se tourne pas à sa
-  place, et l'écran survit à la mort du personnage. Le résultat est enregistré avant l'animation : la passer ou partir ne perd rien.
+  place, et l'écran survit à la mort du personnage. Le résultat est enregistré avant l'animation : l'accélérer ou partir ne perd rien.
+  Le joueur frappe lui-même : un appui avance le temps jusqu'au coup suivant (`OpeningTimes.press`), donc l'effet est immédiat et
+  l'ouverture finit même si personne n'appuie. Le résultat se voit au moins 0,45 s, pour qui appuie sans s'arrêter.
   Rien ne trahit la surprise pendant ce temps : troupe, carnet et compteur restent figés jusqu'à ce que le gribouillis saute dehors.
 - **Regarder n'échange pas** : dans le carnet, seule une case touchée attend un autocollant. Toucher deux autocollants de suite, comme
   un enfant qui feuillette, ne fait que montrer leur fiche.

@@ -1,4 +1,4 @@
--- Commandes de la collection (Input Action System) : ouvrir le carnet et une boulette offerte pendant le jeu ; fermer, passer.
+-- Commandes de la collection (Input Action System) : ouvrir le carnet et une boulette offerte pendant le jeu ; fermer, frapper.
 -- Tant qu'un écran est ouvert, son contexte passe devant et garde pour lui les boutons du pinceau et du saut.
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,7 +35,8 @@ local function build(parent: Instance, name: string, priority: number, isScreen:
 	contexts[name] = context
 end
 
--- Cette méthode permet de déclarer les commandes ; `run` : toggle (carnet), gift (boulette offerte), close (carnet), skip.
+-- Cette méthode permet de déclarer les commandes ; `run` : toggle (carnet), gift (boulette offerte), close (carnet), strike
+-- (frapper la boulette).
 function CollectionInput.start(run: { [string]: () -> () })
 	local folder = Instance.new("Folder")
 	folder.Name = "CollectionInputs"
@@ -48,9 +49,13 @@ function CollectionInput.start(run: { [string]: () -> () })
 		Hold = { keys = { Key.MouseLeftButton, Key.F, Key.ButtonR2, Key.Space } },
 	})
 	build(folder, "Opening", 4000, true, {
-		Skip = { keys = { Key.E, Key.Space, Key.ButtonA, Key.ButtonB, Key.ButtonX }, run = run.skip },
+		-- Les touches du pinceau frappent aussi : c'est le même geste
+		Strike = {
+			keys = { Key.E, Key.F, Key.Space, Key.ButtonA, Key.ButtonB, Key.ButtonX, Key.ButtonR2 },
+			run = run.strike,
+		},
 		-- L'appui de la souris passe par l'écran lui-même (OpeningView)
-		Hold = { keys = { Key.MouseLeftButton, Key.F, Key.ButtonR2 } },
+		Hold = { keys = { Key.MouseLeftButton } },
 	})
 	folder.Parent = ReplicatedStorage
 end

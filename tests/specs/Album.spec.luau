@@ -230,24 +230,85 @@ return function(T, Loader)
 	end)
 
 	T.describe("Ouverture et tics", function()
-		T.it("trois coups puis le gribouillis, en moins de 3 s", function()
-			T.expectEqual(#OpeningTimes.HITS, 3)
-			T.expect(OpeningTimes.CLOSE < 3)
-			T.expect(OpeningTimes.HITS[3] < OpeningTimes.LEAP and OpeningTimes.LEAP < OpeningTimes.LAND)
-			T.expectEqual(OpeningTimes.hits(0), 0)
-			T.expectEqual(OpeningTimes.hits(1), 2)
-			T.expectEqual(OpeningTimes.hits(2), 3)
-		end)
-
 		T.it(
-			"un appui montre le résultat, le suivant ferme ; l'appui de l'achat et un double appui n'en font pas partie",
+			"sans appui : trois coups à leur heure ; 3 s pour un doublon ordinaire, 4 s pour ce qui compte",
 			function()
-				T.expectEqual(OpeningTimes.press(0.1, 0.1), 0.1)
-				T.expectEqual(OpeningTimes.press(0.6, 0.6), OpeningTimes.LAND)
-				T.expectEqual(OpeningTimes.press(OpeningTimes.LAND + 0.1, 0.1), OpeningTimes.LAND + 0.1)
-				T.expectEqual(OpeningTimes.press(OpeningTimes.LAND + 0.5, 0.5), OpeningTimes.CLOSE)
+				T.expectEqual(#OpeningTimes.HITS, 3)
+				T.expect(OpeningTimes.HITS[3] < OpeningTimes.LEAP and OpeningTimes.LEAP < OpeningTimes.LAND)
+				T.expectEqual(OpeningTimes.hits(0), 0)
+				T.expectEqual(OpeningTimes.hits(1), 2)
+				T.expectEqual(OpeningTimes.hits(2), 3)
+				T.expectNear(OpeningTimes.close(false), 2.95)
+				T.expectNear(OpeningTimes.close(true), 3.9)
+				local matters = OpeningTimes.matters
+				T.expect(
+					matters(true, false, 1)
+						and matters(false, true, 1)
+						and matters(false, false, 3)
+						and matters(false, false, 4)
+				)
+				T.expect(not matters(false, false, 1) and not matters(false, false, 2))
 			end
 		)
+
+		-- Cette méthode permet de jouer une ouverture image par image avec des appuis aux instants donnés (secondes réelles) ;
+		-- renvoie l'instant de chaque coup, du résultat et de la fermeture.
+		local function open(presses: { number }, isBig: boolean)
+			local close = OpeningTimes.close(isBig)
+			local t, clock, hits, seen, next = 0, 0, {}, nil, 1
+			while t < close do
+				clock += 1 / 60
+				t += 1 / 60
+				while presses[next] and clock >= presses[next] do
+					next += 1
+					t = OpeningTimes.press(t, close)
+				end
+				if OpeningTimes.hits(t) > #hits then
+					T.expectEqual(OpeningTimes.hits(t), #hits + 1, "un coup à la fois")
+					table.insert(hits, clock)
+				end
+				seen = seen or if t >= OpeningTimes.LAND then clock else nil
+			end
+			T.expectEqual(#hits, 3, "toujours trois coups")
+			return hits, seen :: number, clock
+		end
+
+		T.it(
+			"un, deux ou trois appuis : la boulette encaisse à l'instant de l'appui, le reste suit son cours",
+			function()
+				local free, _, freeEnd = open({}, false)
+				T.expectNear(freeEnd, 2.95, 0.03)
+				local one = open({ 0.3 }, false)
+				T.expectNear(one[1], 0.3, 0.02)
+				T.expectNear(one[2] - one[1], free[2] - free[1], 0.03, "sans autre appui, le coup suivant vient seul")
+				local two = open({ 0.3, 0.5 }, false)
+				T.expectNear(two[2], 0.5, 0.02)
+				local three, seen, last = open({ 0.3, 0.45, 0.6 }, false)
+				T.expectNear(three[3], 0.6, 0.02)
+				T.expect(seen < 1.2 and last < freeEnd - 0.6, `{seen}, {last}`)
+			end
+		)
+
+		T.it("l'appui de l'achat n'est pas un coup ; le quatrième montre le résultat, le cinquième ferme", function()
+			T.expectEqual(OpeningTimes.press(0.05, 2.95), 0.05)
+			local hits, seen, last = open({ 0.3, 0.5, 0.7, 0.8, 1.5 }, true)
+			T.expectNear(hits[3], 0.7, 0.02)
+			T.expectNear(seen, 0.8, 0.02)
+			T.expectNear(last, 1.5, 0.02)
+		end)
+
+		T.it("rafale : jamais deux coups d'un même appui, et le résultat reste visible", function()
+			for _, gap in { 1 / 60, 0.05, 0.1, 0.13, 0.2 } do
+				local presses = {}
+				for index = 1, 200 do
+					presses[index] = index * gap
+				end
+				local hits, seen, last = open(presses, true)
+				T.expect(hits[1] >= OpeningTimes.FALL, "la boulette est tombée")
+				T.expect(hits[2] - hits[1] >= 0.07 and hits[3] - hits[2] >= 0.07, `{gap} : coups trop serrés`)
+				T.expect(last - seen >= OpeningTimes.SEEN - 0.02, `{gap} : vu {last - seen} s`)
+			end
+		end)
 
 		T.it(
 			"les quatorze ont un tic, une phrase et toutes leurs images ; un tic part du repos et y revient",
