@@ -727,6 +727,50 @@
 		"id": "107899603342273",
 		"empreinte": "8f4ed384f7d6"
 	},
+	"interface/jauge_papier": {
+		"id": "117281066905551",
+		"empreinte": "ce87d9f29052"
+	},
+	"interface/jauge_crayon": {
+		"id": "75977114860904",
+		"empreinte": "d7b02f3b0d79"
+	},
+	"interface/jauge_peinture": {
+		"id": "130454534326402",
+		"empreinte": "1c1847a7df58"
+	},
+	"interface/jauge_reflets": {
+		"id": "87270461362061",
+		"empreinte": "8952aaef3cc1"
+	},
+	"interface/jauge_bout": {
+		"id": "129892187435832",
+		"empreinte": "dff344fd3f1e"
+	},
+	"interface/jauge_coulures": {
+		"id": "120639362261267",
+		"empreinte": "485cbdbfa56c"
+	},
+	"interface/eclat": {
+		"id": "90078263890435",
+		"empreinte": "62c2a07304d0"
+	},
+	"interface/piece": {
+		"id": "116847402196849",
+		"empreinte": "80c92036eeb4"
+	},
+	"interface/quetes": {
+		"id": "122093546013827",
+		"empreinte": "a6abe0524fd6"
+	},
+	"interface/scotch": {
+		"id": "75896625681258",
+		"empreinte": "bb9b40dca71d"
+	},
+	"interface/entoure": {
+		"id": "82509592271355",
+		"empreinte": "800f6a37ccaf"
+	},
 	"atelier/facade_teinte": {
 		"id": "122696243890786",
 		"empreinte": "3adb23a4e5b3"

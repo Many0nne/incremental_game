@@ -1,6 +1,5 @@
 return function(T, Loader)
 	local HudLayout = Loader.new():require("src/shared/HudLayout")
-	local ORDER = { "page", "ink", "coins", "next" }
 
 	-- Cette méthode permet de calculer l'échelle de l'interface comme le fait Hud.
 	local function scaleOf(width: number, height: number): number
@@ -17,30 +16,44 @@ return function(T, Loader)
 		{ name = "fenêtre très large", 1530, 548, 208, 1322 },
 	}
 
-	-- Cette méthode permet de vérifier que les jauges se suivent sans se toucher, dans `room` pixels.
-	local function expectLine(band, room: number, name: string)
-		local edge = HudLayout.EDGE * band.scale
-		local last = 0
-		for _, gauge in ORDER do
-			local spot = band[gauge]
-			T.expect(spot.x - edge >= last - 0.01, `{name} : {gauge} touche la précédente`)
-			last = spot.x + spot.width + edge
-		end
-		T.expect(last <= room + 0.01, `{name} : dépasse à droite ({last} sur {room})`)
-	end
-
-	T.describe("Jauges dans le bandeau de Roblox", function()
+	T.describe("Encre et pièces dans le bandeau de Roblox", function()
 		T.it("tiennent sur une ligne, sans se toucher ni sortir de la place libre", function()
 			for _, screen in SCREENS do
 				local free = { x = screen[3], width = screen[4], height = 58 }
 				local band = HudLayout.band(free, screen[1], scaleOf(screen[1], screen[2]))
 				T.expect(not band.isBelow, screen.name)
-				expectLine(band, free.width, screen.name)
-				local tall = (HudLayout.HEIGHT + HudLayout.EDGE * 2) * band.scale
-				T.expect(tall <= free.height, `{screen.name} : {tall} px de haut`)
-				-- Le plus petit texte de la ligne fait 19 unités
-				T.expect(19 * band.scale >= 11, `{screen.name} : texte de {19 * band.scale} px`)
+				T.expect(band.ink.x >= -0.01, `{screen.name} : l'encre sort à gauche`)
+				T.expect(band.coins.x >= band.ink.x + band.ink.width, `{screen.name} : les pièces touchent l'encre`)
+				local last = band.coins.x + band.coins.width
+				T.expect(last <= free.width + 0.01, `{screen.name} : dépasse à droite ({last} sur {free.width})`)
+				-- Le compte d'encre fait 34 unités dans une image de 440 de large
+				local text = 34 * band.ink.width / HudLayout.INK_WIDE
+				T.expect(text >= 15, `{screen.name} : compte d'encre de {text} px`)
 			end
+		end)
+
+		T.it("la traînée garde ses proportions et ne sort pas par le haut de l'écran", function()
+			for _, screen in SCREENS do
+				local band = HudLayout.band(
+					{ x = screen[3], width = screen[4], height = 58 },
+					screen[1],
+					scaleOf(screen[1], screen[2])
+				)
+				T.expectNear(band.tall / band.ink.width, HudLayout.INK_TALL / HudLayout.INK_WIDE, 0.001)
+				-- Sa marge vide peut dépasser en haut, pas la traînée
+				local body = band.top + band.tall * HudLayout.INK_TOP / HudLayout.INK_TALL
+				T.expect(body >= 1.9, `{screen.name} : traînée à {body} px du haut`)
+				-- Elle déborde sous le bandeau de moins d'un tiers de sa hauteur : l'horizon reste libre
+				local bottom = body + band.tall * HudLayout.INK_BODY / HudLayout.INK_TALL
+				T.expect(bottom <= 58 + 24, `{screen.name} : traînée jusqu'à {bottom} px`)
+			end
+		end)
+
+		T.it("sur un Galaxy A06, la traînée tient tout entière dans le bandeau", function()
+			local band = HudLayout.band({ x = 208, width = 497, height = 58 }, 705, scaleOf(705, 338))
+			local body = band.top + band.tall * HudLayout.INK_TOP / HudLayout.INK_TALL
+			T.expect(body + band.tall * HudLayout.INK_BODY / HudLayout.INK_TALL <= 58, "elle dépasse du bandeau")
+			T.expect(band.ink.width >= 250, `{band.ink.width} px de large`)
 		end)
 
 		T.it("l'encre et les pièces sont au milieu de l'écran quand il est large", function()
@@ -54,8 +67,23 @@ return function(T, Loader)
 				local band = HudLayout.band(free, 360, 0.58)
 				T.expect(band.isBelow)
 				T.expect(band.scale > 0.4, `{band.scale}`)
-				expectLine(band, 360, "debout")
+				T.expect(
+					band.ink.x >= 0 and band.coins.x + band.coins.width <= 360.01,
+					"debout : la ligne sort de l'écran"
+				)
 			end
 		end)
+
+		T.it(
+			"un bouton de gauche fait au moins 44 px sur tous les écrans, et ne grossit pas sur les grands",
+			function()
+				for _, screen in SCREENS do
+					local scale = scaleOf(screen[1], screen[2])
+					local side = HudLayout.thumb(76, scale) * scale
+					T.expect(side >= 44, `{screen.name} : bouton de {side} px`)
+				end
+				T.expectNear(HudLayout.thumb(76, 1.25), 76, 0.001)
+			end
+		)
 	end)
 end

@@ -1,5 +1,5 @@
 -- Quêtes du monde à colorier, dans l'ordre où on les vit, et rien que des données : le serveur les fait avancer
--- (server/Quests), le client les raconte (Dialogue) et les suit (QuestCard). Ajouter une quête, c'est ajouter une entrée ici et sa
+-- (server/Quests), le client les raconte (Dialogue) et les liste (QuestLog, QuestPanel). Ajouter une quête, c'est ajouter une entrée ici et sa
 -- récompense dans Balance.
 --
 -- `id` : nom enregistré dans la sauvegarde, à ne jamais changer ni réutiliser.

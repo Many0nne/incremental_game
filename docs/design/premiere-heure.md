@@ -26,7 +26,7 @@ ou colorie le monde, et **tout ce qui est colorié se met à servir**.
 | 19 | Le vieux bus est colorié | il devient une 2e cuve, près de la page | trajets plus courts |
 | 25 | **Couleurs.** Mamie Bombe veut du rouge fini par des rouges | on dirige la troupe | premier vrai plan |
 | 29 | Mamie Bombe couvre le silo d'une fresque géante, sous ses yeux | un nouveau gribouillis | la rue change de tête |
-| 33 | **L'équipe.** Plus de gribouillis que de cases : il échange deux autocollants dans le carnet | sa première équipe à lui | essayer une autre équipe |
+| 33 | **L'équipe.** Plus de gribouillis que de cases : il échange deux autocollants au présentoir des gribouillis | sa première équipe à lui | essayer une autre équipe |
 | 36 | **Grosse Gomme.** Elle vise, une bande rouge s'affiche au sol, elle charge | boulette la première fois | il faut esquiver |
 | 36 | La méga rampe est coloriée : elle le lance par-dessus la rivière, jusque sur le quai ; la rampe du quai le ramène | raccourci spectaculaire | jouer avec le monde |
 | 42 | Rouleau | une bande entière d'un coup | tout s'accélère |
