@@ -19,6 +19,9 @@ l'implémentation pour que je puisse tester et te dire si jamais ça correspond 
 Conséquences : le merge suit de nouveau `CLAUDE.md`, donc rendu et gameplay attendent son avis. Regrouper les tests pour lui en demander le moins
 possible, avec un scénario clair. Un retour ambigu devient une question fermée, sans bloquer le reste.
 
+**Décisions**, dans ses mots : « S'il y a des décisions à prendre, prends-les pour moi, moi je teste simplement et je te fais des retours. » Trancher design, rendu et
+gameplay sans attendre, le lui dire dans le bilan. Suppression de données, dépense et publication se confirment toujours avec lui.
+
 ## Limites
 
 - Pas de dépense (Robux, crédits, services payants), pas de publication ni d'ouverture du jeu au public, pas de
@@ -40,31 +43,23 @@ possible, avec un scénario clair. Un retour ambigu devient une question fermée
 - Rejetés : chaussettes, récolte en fermant des boucles, changement d'outil selon le champ.
 - Conception en vigueur : `docs/design/monde.md` (prime), puis `gribouillis.md`, `equilibrage.md`.
 
-## État (23 décembre 2026, 11 h 30)
+## État (23 décembre 2026, fin de journée) : il teste, on attend
 
-**Dans `main`, jouable** : la première heure jusqu'à la quête 9 (Sket, Pigeon, Mamie Bombe), 14 gribouillis, la gomme, trois grands dessins, sauvegarde.
+**Version à tester prête : `feature/73-version-test` (361febe)**, un worktree et Studio réservés pour elle. Elle réunit toutes les corrections de ses deux séries
+de retours. Le second est dans le fil du pilote `mcp:launch:93c77383492ba7e4107ecf129231c740fa850a50c76c5a835847854cf02c147e`. **Ne rien lancer avant son avis.**
 
-**Première vague des retours**, briefs dans `worktrees/.briefs/retours-1/` (`commun.md` vaut pour tous) :
-
-| Sujet | Issues | Branche | Studio |
-|---|---|---|---|
-| Pinceau en outil, sons, moins d'assistance | #67 #68 #69 | `feature/68-pinceau-sons-guide` | oui |
-| Parler aux personnages, dialogues, quêtes acceptées | #70 | `feature/70-personnages` | oui |
-| Moteur à plusieurs pages, étape 1 sur 2 | #74 | `feature/74-plusieurs-pages` | non |
-| Maquettes de l'interface peinte et du bestiaire, étape 1 sur 2 | #71 #72 | `feature/71-interface-peinte` | non |
-
-**Chantier de fond : le monde ouvert** (#73, puis #75 et #76). Proposition dans `docs/design/carte.md`, à faire valider avant de construire.
-
-**« Le pont bleu qu'il redessine »** dans ses retours est le **crayon** bleu géant (`PencilView`), mal transcrit.
+- Contient les PR #80, #82, #83, #86 à #96 : monde à quatre zones et neuf pages, un atelier par joueur, quatre boutiques, portes à 3, 5 et 8 gribouillis, monstres,
+  dialogues, onglet des quêtes (J), album (N), équipe à l'atelier (C), interface peinte, pinceau maintenu, sons.
+- Dans `main` : seulement le moteur multi-pages (#81) et la doc. **Rendu et gameplay n'y vont qu'après son accord.**
+- Vérifié en jeu par le pilote sur une partie neuve, de l'arrivée à la quête de Sket rendue, puis les trois zones avec le banc d'essai.
+- Décrit dans `docs/design/carte.md`, `monstres.md` et `sons.md` **de cette branche**.
 
 ## Prochaines étapes
 
-1. Relire les quatre livraisons. Montrer au bêta-testeur les maquettes (une lettre par sujet) ; obtenir sa réponse sur le plan de carte.
-2. Réunir les branches relues dans **une branche de version à tester**, créée depuis `main`, sans merger dans `main` ce qui touche au rendu ou au gameplay. Le moteur
-   multi-pages (#74, étape 1), sans effet visible, peut aller dans `main`.
-3. Deuxième vague, à partir de cette branche : affichage de plusieurs pages (#74, étape 2), interface et bestiaire choisis (#71, #72).
-4. La carte validée, par lots, dans l'ordre de `carte.md` (#73, #75, #76), avec la fluidité mesurée à chaque lot (#7).
-5. Vérifier l'ensemble en jeu, réserver Studio sur cette branche, donner la liste retour par retour et le scénario. **Puis s'arrêter et attendre son avis.**
+1. Lire son retour, le traduire en lots, corriger **sur la version à tester**.
+2. Sur son accord : une PR de `feature/73-version-test` vers `main`, puis fermer #80, absorbée, et les issues #67 à #76, #84 et #85.
+3. Connus, non traités : fluidité à l'arrivée (#7), console bruyante (#97), test de rythme de la porte 8 (#98), angle du Prize Booth (#99).
+4. Avant une sortie : six joueurs au plus par serveur (six ateliers), un réglage du jeu qui lui revient.
 
 À ne pas commencer : objets cachés (#77), Les Abysses, la Grosse Gomme, tout nouveau contenu.
 
@@ -109,6 +104,9 @@ possible, avec un scénario clair. Un retour ambigu devient une question fermée
 - Une branche créée avec `-Base origin/…` suit cette branche distante : `git branch --unset-upstream` avant de déléguer, sinon
   un `git push` peut viser la mauvaise branche.
 - Une PR mergée fait supprimer son worktree, même si un délégué y travaille : ne pas merger une étape intermédiaire.
+- Changer de branche dans un worktree arrête son Rojo : le verrou Studio passe alors à la tâche suivante.
+- **Des tests verts ne prouvent pas que le jeu marche** : 486 tests passaient alors que l'affichage s'arrêtait à la première image. Toujours lancer Play, attendre 10 s, lire la
+  console, puis jouer aux vraies touches. L'écran noir à l'atelier et le distributeur muet ne se voyaient ni dans les tests, ni dans les captures.
 - Deux tâches qui envoient des images modifient toutes deux `ids.json` et `ArtIds.luau` : garder les deux côtés du premier, puis relancer
   `import.mjs build`. Merger l'une, puis faire intégrer `main` à l'autre avant sa vérification en jeu.
 - La session du pilote ne peut pas écrire dans `%TEMP%` avec l'outil Write : utiliser `worktrees/.briefs/`. Python n'est pas installé,
