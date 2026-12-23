@@ -12,6 +12,7 @@ local Story = require(Shared:WaitForChild("Story"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
+local WOOD = Color3.fromRGB(235, 178, 112)
 local SPOT = Layout.SILO
 local BASE = CFrame.new(SPOT.x, Layout.GROUND_Y, SPOT.z) * CFrame.Angles(0, math.rad(SPOT.turn), 0)
 -- Quêtes rendues à Mamie qu'il faut pour que l'esquisse soit là
@@ -32,8 +33,66 @@ local function show(amount: number)
 	Paper.wipe(sketch, if amount <= 0 then 0 elseif amount >= 1 then 1 else from + (to - from) * amount)
 end
 
+-- Cette méthode permet de poser le coin de Mamie : la caisse où elle se perche, et ses bombes vides autour.
+local function buildCorner()
+	local home = Layout.CHARACTERS.mamie
+	local base = CFrame.new(home.x, Layout.GROUND_Y, home.z) * CFrame.Angles(0, math.rad(8), 0)
+	local kit = ModelKit.new("MamieCorner")
+	-- Un peu en arrière : elle se tient au bord, et ses chaussures passent devant
+	kit:add({
+		shape = "box",
+		size = Vector3.new(7.4, 2.3, 4.4),
+		at = base * CFrame.new(0, 1.15, -1.4),
+		color = WOOD,
+		outline = 0.24,
+		name = "Crate",
+	})
+	for _, y in { 0.62, 1.68 } do
+		kit:add({
+			shape = "box",
+			size = Vector3.new(7.5, 0.16, 4.5),
+			at = base * CFrame.new(0, y, -1.4),
+			color = ModelKit.INK,
+			name = "Slat",
+		})
+	end
+	-- Debout, debout, et une qui a roulé
+	for index, can in
+		{
+			{ at = CFrame.new(5, 1.1, 0.4) * ModelKit.UPRIGHT },
+			{ at = CFrame.new(6.6, 1.1, -0.8) * ModelKit.UPRIGHT },
+			{ at = CFrame.new(-5.4, 0.7, 1) * CFrame.Angles(0, 0.5, 0) },
+		}
+	do
+		kit:add({
+			shape = "tube",
+			size = Vector3.new(2.2, 1.4, 1.4),
+			at = base * can.at,
+			color = ModelKit.PAINTS[index],
+			outline = 0.18,
+			name = "Can",
+		})
+		kit:add({
+			shape = "tube",
+			size = Vector3.new(0.7, 0.8, 0.8),
+			at = base * can.at * CFrame.new(1.4, 0, 0),
+			color = Color3.new(1, 1, 1),
+			outline = 0.14,
+			name = "Nozzle",
+		})
+	end
+	kit.model.Parent = workspace
+end
+
+-- Cette méthode permet de connaître la place et la taille de la fresque lorsque rien ne doit la couvrir à l'écran.
+function SiloView.box(): (CFrame, Vector3)
+	local low, high = pixelAt(LEFT, BOTTOM), pixelAt(RIGHT, TOP)
+	return BASE * CFrame.new(low:Lerp(high, 0.5)), Vector3.new(high.X - low.X, high.Y - low.Y, 0.1)
+end
+
 -- Cette méthode permet de dresser le silo lorsque le client démarre.
 function SiloView.start()
+	buildCorner()
 	local kit
 	kit, sketch, pixelAt = SiloModel.build(SPOT.width)
 	for _, piece in kit.pieces do
@@ -91,7 +150,6 @@ function SiloView.step(dt: number, from: () -> Vector3)
 	if t >= 1 then
 		age = nil
 		Audio.play("cheer")
-		Effects.label(BASE * pixelAt(512, 700) + Vector3.new(0, 0, 3), "TO BE PAINTED...", ModelKit.PAINTS[1], true)
 	end
 end
 

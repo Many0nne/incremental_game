@@ -678,5 +678,29 @@
 	"decor/vanne_rempli": {
 		"id": "136452252169828",
 		"empreinte": "93411d967dbf"
+	},
+	"personnages/mamie_un_bras": {
+		"id": "74545236555732",
+		"empreinte": "50b80a6db044"
+	},
+	"personnages/mamie_deux_bras": {
+		"id": "110956944744773",
+		"empreinte": "26d2d142ba25"
+	},
+	"decor/silo_trait": {
+		"id": "83505763269566",
+		"empreinte": "b81aa9ea76a3"
+	},
+	"decor/silo_rempli": {
+		"id": "100591799862119",
+		"empreinte": "0faeea21c217"
+	},
+	"decor/fresque_trait": {
+		"id": "78684113405937",
+		"empreinte": "84670d41ff4b"
+	},
+	"decor/fresque_rempli": {
+		"id": "119527228539430",
+		"empreinte": "f5ec29640f93"
 	}
 }

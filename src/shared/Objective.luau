@@ -42,6 +42,13 @@ function Objective.pick(state): (string, string?)
 	if state.questColor then
 		return if state.nearAsker then "" else state.wish or "", state.questColor
 	end
+	-- Dit au moment où il se demande pourquoi rien ne se coche, puis là où il peut y remédier
+	if state.crew and (state.missed or state.inWorkshop) and state.ink < state.capacity then
+		if state.crew.isOwned then
+			return `Only reds count: put {state.crew.name} in your crew!`, if state.inWorkshop then nil else "pour"
+		end
+		return `Only reds count: get {state.crew.name}!`, "scribble"
+	end
 	-- Le pont vient de s'ouvrir : le chemin continue de l'autre côté, sans un mot
 	if state.newQuay then
 		return "", "quay"
@@ -50,13 +57,6 @@ function Objective.pick(state): (string, string?)
 		-- De quoi acheter : autant verser là où l'on achète
 		local canBuy = state.nextPrice and (state.worth or 0) >= state.nextPrice
 		return "Pour your ink!", if canBuy then "pour" else state.vat or "pour"
-	end
-	-- Dit au moment où il se demande pourquoi rien ne se coche, puis là où il peut y remédier
-	if state.crew and (state.missed or state.inWorkshop) then
-		if state.crew.isOwned then
-			return `Only reds count: put {state.crew.name} in your crew!`, if state.inWorkshop then nil else "pour"
-		end
-		return `Only reds count: get {state.crew.name}!`, "scribble"
 	end
 	if (state.gifts or 0) > 0 then
 		return "Open your paper ball!", nil

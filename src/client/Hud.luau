@@ -420,7 +420,7 @@ function Hud.boxes()
 	for _, frame in { ui.quest, ui.notebook.button, ui.gift.button, ui.paint, ui.back } do
 		if frame.Visible then
 			local at, size = frame.AbsolutePosition + inset, frame.AbsoluteSize
-			table.insert(list, { left = at.X, top = at.Y, right = at.X + size.X, bottom = at.Y + size.Y, weight = 2 })
+			table.insert(list, { left = at.X, top = at.Y, right = at.X + size.X, bottom = at.Y + size.Y, weight = 5 })
 		end
 	end
 	return list

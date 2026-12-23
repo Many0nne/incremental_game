@@ -64,15 +64,16 @@ local SPECS = {
 	},
 	{
 		npc = "mamie",
-		-- Petite et teigneuse : une tête de moins que Sket, assez grande pour se voir de la page
-		width = 7.2,
-		height = 9,
-		pedestal = 0,
+		-- Petite et teigneuse : à 9 studs de haut, on ne la voyait pas de la page. La caisse où elle se perche (SiloView) fait le reste
+		width = 9.2,
+		height = 11.5,
+		pedestal = 2.4,
 		images = { bossy = "personnages/mamie_un_bras", armed = "personnages/mamie_deux_bras" },
 		first = "bossy",
 		heads = { bossy = 0.86, armed = 0.86 },
-		shadow = 4.4,
-		front = 3,
+		shadow = 5,
+		-- La spirale du carnet, à deux pas d'elle : sa bulle passe devant
+		front = 13,
 		-- Nerveuse : elle tape du pied
 		beat = 4.4,
 		sway = 0.03,

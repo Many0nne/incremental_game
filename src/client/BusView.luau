@@ -56,7 +56,8 @@ local function buildZone(folder: Instance)
 	local sign = zone:add({
 		shape = "box",
 		size = Vector3.new(3, 0.06, 9),
-		at = CFrame.new(pour.x, 0.38, pour.z) * CFrame.Angles(0, math.pi / 2, 0),
+		-- Il se lit en arrivant de la page, vers le nord ; celui de l'atelier, vers le sud
+		at = CFrame.new(pour.x, 0.38, pour.z) * CFrame.Angles(0, -math.pi / 2, 0),
 		color = PALE,
 		transparency = 1,
 		name = "Text",
@@ -135,7 +136,8 @@ function BusView.burp()
 	SceneryView.bounce("bus", 0.09)
 	Audio.play("bass", 1.3)
 	Effects.burst(BusView.top(), { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], Color3.new(1, 1, 1) }, 22, 9)
-	Effects.word(BusView.top() + Vector3.new(0, 1, 0), "BURP!", ModelKit.GOLD)
+	-- Devant ses vitres : au-dessus du toit, les jauges le cacheraient
+	Effects.word(BASE * Vector3.new(0, 5, 7), "BURP!", Color3.new(1, 1, 1))
 end
 
 -- Cette méthode permet de poser les pièces à la taille du moment : le bus grandit en apparaissant, puis sursaute.

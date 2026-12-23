@@ -61,6 +61,10 @@ return function(T, Loader)
 				expectPick(state, "", nil)
 				state.missed = true
 				expectPick(state, "Only reds count: put Krok", "pour")
+				state.newQuay = true
+				expectPick(state, "Only reds count: put Krok", "pour")
+				state.newQuay, state.ink = nil, 180
+				expectPick(state, "Pour your ink", "pour")
 				state.missed, state.inWorkshop, state.onPage, state.ink = false, true, false, 0
 				expectPick(state, "Only reds count: put Krok", nil)
 				state.crew = { name = "Grumpf", isOwned = false }

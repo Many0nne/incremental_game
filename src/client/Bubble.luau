@@ -11,6 +11,7 @@ local Paper = require(Shared:WaitForChild("Paper"))
 
 local QuestCard = require(script.Parent:WaitForChild("QuestCard"))
 local SceneryView = require(script.Parent:WaitForChild("SceneryView"))
+local SiloView = require(script.Parent:WaitForChild("SiloView"))
 local WallView = require(script.Parent:WaitForChild("WallView"))
 
 -- Place que prend le joueur, son pinceau et ses bocaux, que la bulle ne couvre pas
@@ -77,7 +78,7 @@ local function rectOfBody(body)
 	return rectOf(CFrame.new(body.x, body.size.Y / 2, body.z), body.size)
 end
 
--- Cette méthode permet de lister ce que la bulle ne doit pas couvrir : ce qui est demandé, les autres personnages (`others`), le
+-- Cette méthode permet de lister ce que la bulle ne doit pas couvrir : ce qui est demandé, la fresque du silo, le bus-cuve, les autres personnages (`others`), le
 -- joueur, puis les boutons.
 local function kept(quest, from: Vector3?, boxes, others)
 	local list = table.clone(boxes)
@@ -97,6 +98,17 @@ local function kept(quest, from: Vector3?, boxes, others)
 	if wanted then
 		wanted.weight = 3
 		table.insert(list, wanted)
+	end
+	-- La fresque de Mamie, qui se regarde de la page
+	local mural = rectOf(SiloView.box())
+	if mural then
+		table.insert(list, mural)
+	end
+	-- Les vitres du bus, où l'on voit monter l'encre qu'on verse
+	local bus = SceneryView.level("bus") >= 1 and rectOf(SceneryView.box("bus"))
+	if bus then
+		bus.weight = 2
+		table.insert(list, bus)
 	end
 	local player = from and rectOf(CFrame.new(from), PLAYER_SIZE)
 	if player then

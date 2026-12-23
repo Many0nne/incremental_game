@@ -20,7 +20,7 @@ local variants = {
 	{ "sans gribouillis", { "Scribbles" } },
 	{ "sans décor à colorier", { "Scenery" } },
 	{ "sans Sket, son coin ni le mur", { "Sket", "SketCorner", "Wall" } },
-	{ "sans Mamie Bombe, son silo ni la cuve du bus", { "Mamie Bombe", "Silo", "BusVat" } },
+	{ "sans Mamie Bombe, son silo ni la cuve du bus", { "Mamie Bombe", "MamieCorner", "Silo", "BusVat" } },
 	{ "sans le quai, la vanne ni l'entrée de Pigeon", { "Quay", "Sluice", "Pigeon", "PigeonCorner" } },
 	{
 		"avec ombres",

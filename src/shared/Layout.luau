@@ -49,8 +49,8 @@ local Layout = {
 		-- Entre son bus et son silo, à la hauteur de leurs façades
 		mamie = {
 			name = "Mamie Bombe",
-			x = -72,
-			z = -63,
+			x = -70.5,
+			z = -63.5,
 			radius = 8.5,
 			-- Jusque devant le bus : qui le colorie, ou y verse son encre, est déjà chez elle
 			desk = { x = -62.5, z = -67.7, radius = 13.5 },
