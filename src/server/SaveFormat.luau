@@ -303,6 +303,7 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.ink = readCount(data, "ink", 0, 0, Balance.pots[progress.potTier].capacity, repairs)
 	progress.coins = readCount(data, "coins", 0, 0, MAX_COUNT, repairs)
 	progress.pagesTurned = readCount(data, "pagesTurned", 0, 0, MAX_COUNT, repairs)
+	progress.slices = readCount(data, "slices", 0, 0, Balance.perks.truck.most, repairs)
 	readTable(data, "scenery", repairs)
 	for _, spot in Layout.SCENERY do
 		local entry = data.scenery[spot.id]
@@ -330,6 +331,7 @@ function SaveFormat.restore(sim, state, progress)
 		wallet[Upgrades.FIELDS[tier.kind]] = progress[name]
 	end
 	state.collection = progress.collection
+	state.slices = progress.slices
 	for _, item in state.scenery do
 		local saved = progress.scenery[item.id]
 		if saved then
@@ -361,6 +363,7 @@ function SaveFormat.write(data, state)
 	local wallet = state.wallet
 	result.version = SaveFormat.VERSION
 	result.ink, result.coins, result.pagesTurned = wallet.Ink, wallet.Coins, state.pagesTurned
+	result.slices = state.slices
 	for name, tier in TIERS do
 		local owned = wallet[Upgrades.FIELDS[tier.kind]]
 		local isBeyond = isFinite(result[name]) and result[name] > tier.last

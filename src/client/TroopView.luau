@@ -12,6 +12,7 @@ local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local StickerModel = require(Shared:WaitForChild("Models"):WaitForChild("StickerModel"))
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local PerkView = require(script.Parent:WaitForChild("PerkView"))
 local Tics = require(script.Parent:WaitForChild("Tics"))
 
 -- `troops[joueur][id]` : gribouillis affichés ; `teams[joueur]` : l'équipe (attribut `Team`) qu'ils représentent ; `hidden` :
@@ -140,8 +141,9 @@ local function ticProgress(scribble): number?
 	return phase / style.lasts
 end
 
--- Cette méthode permet de poser l'autocollant d'un gribouillis selon son allure ; `right` : la droite de la caméra.
-local function pose(scribble, moving: boolean, painting: boolean, facingCamera: CFrame, right: Vector3)
+-- Cette méthode permet de poser l'autocollant d'un gribouillis selon son allure ; `right` : la droite de la caméra ; `isLoud` : il
+-- peint au son du mur d'enceintes.
+local function pose(scribble, moving: boolean, painting: boolean, facingCamera: CFrame, right: Vector3, isLoud: boolean)
 	local joyful = clock < scribble.joyUntil
 	local ground = Layout.groundAt(scribble.x, scribble.z)
 	local slide, hop, roll, squash, poke = 0, 0, 0, 0, 0
@@ -168,6 +170,11 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 		roll = math.sin(clock * 17 + scribble.index) * 0.13
 		slide = math.sin(clock * 17 + scribble.index) * 0.25
 		squash = 0.05 * math.sin(clock * 21)
+		if isLoud then
+			-- Il danse en peignant
+			hop = math.abs(math.sin(clock * 11 + scribble.index)) * 1.3
+			roll *= 2.2
+		end
 	else
 		squash = 0.03 * math.sin(clock * 3.2 + scribble.index)
 		local t = ticProgress(scribble)
@@ -278,7 +285,8 @@ function TroopView.step(dt: number)
 					scribble.idleSince = clock
 				end
 				scribble.moving = moving
-				pose(scribble, moving, painting, facingCamera, right)
+				local isLoud = painting and player == Players.LocalPlayer and PerkView.isLoud(scribble.x, scribble.z)
+				pose(scribble, moving, painting, facingCamera, right, isLoud)
 			end
 		end
 	end

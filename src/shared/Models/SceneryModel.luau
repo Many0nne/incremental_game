@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local PlaceModel = require(Shared:WaitForChild("Models"):WaitForChild("PlaceModel"))
 
 local SceneryModel = {}
 
@@ -379,6 +380,9 @@ local BUILDERS = { ramp = ramp, bus = bus, bridge = bridge }
 
 -- Cette méthode permet de construire un élément du décor en volume lorsque le joueur a fini de le colorier.
 function SceneryModel.build(kind: string)
+	if PlaceModel.ART[kind] then
+		return PlaceModel.build(kind)
+	end
 	local kit = ModelKit.new(kind)
 	BUILDERS[kind](kit)
 	return kit

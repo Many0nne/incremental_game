@@ -3,8 +3,8 @@
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
-Les images présentes dans `ids.json` sont dans le jeu. Pigeon, Mamie Bombe, la gomme, les lieux des lots 4 et 5 et les petits
-décors ne sont pas envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone
+Les images présentes dans `ids.json` sont dans le jeu. Pigeon, Mamie Bombe, la gomme, la vanne, le silo et sa fresque ne sont pas
+envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone
 et leur poids mémoire sont **non mesurés en jeu**.
 
 ## Fabriquer les images
@@ -263,7 +263,8 @@ Le distributeur ne porte ni mot ni chiffre : le jeu les écrit. `reperes` (manif
 `panneau` blanc des chances (`[165, 476, 189, 121]`) et le centre des 12 `pastilles` du compteur garanti (y = 413, de
 x = 160 à x = 480, rayon 10).
 
-**Lieux des lots 4 et 5** (`src/lieux.mjs`, tailles en studs **non mesurées en jeu**). Leur `_rempli` porte sous la couleur
+**Lieux des lots 4 et 5** (`src/lieux.mjs`). Le panier, le camion, les enceintes et le château d'eau sont en jeu (#46) ; tailles en
+studs **non mesurées en jeu** pour la vanne, le silo et la fresque. Leur `_rempli` porte sous la couleur
 la même ombre de papier que le `_trait` (option `ombre` de `dessin`) : empilé, il recouvre tout le trait, ombre comprise.
 
 - **`vanne`** : porte d'écluse bleue entre deux piliers, gros volant rouge, une fuite d'encre que deux pansements ne
@@ -273,9 +274,10 @@ la même ombre de papier que le `_trait` (option `ombre` de `dessin`) : empilé,
 - **`fresque_trait`, `fresque_rempli`** : au cadrage exact du silo, fond transparent, à poser par-dessus `silo_rempli`
   (`pour` dans le manifeste). Un pavillon de pirate à sa façon : sa propre tête couronnée, langue tirée, sur deux bombes
   de peinture croisées, dans un panneau bleu à rayons qui coule par le bas. Le trait est son esquisse au crayon rouge.
-- **Quatre grands décors**, un gag chacun, et une idée d'usage une fois colorié (`idee` dans le manifeste, à trancher) :
+- **Quatre grands décors**, un gag chacun, et une idée d'usage une fois colorié (`idee` dans le manifeste). L'usage retenu est dans
+  [monde.md](../../docs/design/monde.md) :
 
-| Nom | Le gag | À quoi il pourrait servir |
+| Nom | Le gag | Idée d'origine |
 |---|---|---|
 | `panier` | le panneau est une tête à cornes, le cercle sa lèvre : il a gobé le ballon, coincé entre ses dents | cible : y envoyer une boulette ou y sauter donne un bonus d'encre |
 | `camion` | une part géante plantée dans le toit, dont le fromage dégouline sur le guichet | comptoir : échanger des pièces contre une part qui accélère la troupe un moment |

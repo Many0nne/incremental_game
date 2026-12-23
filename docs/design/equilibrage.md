@@ -54,6 +54,25 @@ offertes : celle de la quête 3, et trois aux minutes du document. À 60 min : 6
 qui manque encore au jeu : sans coups, ni gommes, ni quêtes 4 à 10, ce simulateur donne lui aussi 6 cases, et 9 boulettes dont 1
 offerte (7 achetées dans le jeu). Les prix n'ont pas à bouger.
 
+## Les quatre grands décors (#46, dans le jeu simulé)
+
+`lune run tools/pace.luau decor <plan> 9 <première graine>`, un plan par processus. Joueur moyen, 60 min, 18 parties ; il colorie un
+décor au plus entre deux achats, dès que ses pots le paient. Erreur type : 10 à 30.
+
+| Décor | Prix en encre | Fini à (médiane) | Encre par minute s'il est seul, offert au départ |
+|---|---:|---:|---:|
+| Aucun | | | 1 295 |
+| Camion à pizzas | 1 800 | 20 min | 1 324 (+ 2 %) |
+| Panier de basket | 2 200 | 23 min | 1 295 (0 : il déplace, il ne paie pas) |
+| Mur d'enceintes | 2 600 | 36 min | 1 294 (0) ; 1 347 contre 1 239 (+ 9 %) pour qui peint à côté |
+| Château d'eau | 3 500 | 42 min | 1 373 (+ 6 %) |
+
+- **Les quêtes de Sket tombent aux mêmes minutes** (4,6, 6,4 et 8,5), et rien ne bouge avant le pinceau large (17 min).
+- **Tout colorier dès que possible retarde la suite** : Rouleau à 47 min au lieu de 38, 1 143 d'encre par minute sur l'heure au lieu de
+  1 250 avec les seuls anciens décors. C'est le choix du joueur : l'encre versée dans un décor n'achète pas de pinceau.
+- **Mur d'enceintes à 2,5** : à 1,5, peindre à côté rapportait moins que peindre partout ; à 3, plus de 10 %. La troupe attend surtout
+  son joueur, donc sa cadence pèse peu si l'on ne choisit pas sa place.
+
 ## De 1 h à 25 h (joueur moyen)
 
 | Heure | Pièces par heure | Cases | Gribouillis | Zone | Attente la plus longue |

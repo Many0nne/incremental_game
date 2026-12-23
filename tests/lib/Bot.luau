@@ -18,7 +18,10 @@ local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
 -- place seulement), `finisher` (finit tout lui-même, sans jamais compter sur sa troupe), `walkSpeed`, `lost` (part du temps
 -- de peinture perdue : marche ratée, coup dans le vide), `onStep` (appelée après chaque pas : partie, joueur, activité, durée), `noQuests`, `troop` (cases dès le départ),
 -- `noColors` (la couleur des dessins n'appelle personne), `collect` (achète aussi cases au-delà de la 4e et boulettes), `gifts`
--- (minutes où il reçoit une boulette offerte de plus, pour les quêtes qui n'existent pas encore), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
+-- (minutes où il reçoit une boulette offerte de plus, pour les quêtes qui n'existent pas encore), `decor` (noms des décors qu'il colorie, dans
+-- l'ordre : une fois les quêtes rendues, un au plus entre deux achats, quand il allait rentrer et que son encre paie le suivant),
+-- `loud` (peint du côté du mur d'enceintes tant qu'il y a de quoi), `given` (décors déjà coloriés, sans
+-- rien payer : mesure ce que rend chacun), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
@@ -30,6 +33,8 @@ function Bot.play(loader, minutes: number, options)
 	local Collection = loader:require("src/server/Collection")
 	local Wallet = loader:require("src/server/Wallet")
 	local Sim = loader:require("src/server/Sim")
+
+	local SPEAKERS = Layout.SCENERY[Layout.SCENERY_INDEX.speakers]
 
 	-- Générateur congruentiel : même graine, même partie
 	local seed = options.seed or 1
@@ -65,6 +70,9 @@ function Bot.play(loader, minutes: number, options)
 		wallet.PotTier, wallet.BrushTier, wallet.Slots = #Balance.pots, #Balance.brushes, #Upgrades.LISTS.scribble
 		sim:syncTroop(player)
 	end
+	for _, id in options.given or {} do
+		player.scenery[Layout.SCENERY_INDEX[id]].fill = 1
+	end
 	if options.troop then
 		wallet.Slots = options.troop
 		sim:syncTroop(player)
@@ -75,7 +83,9 @@ function Bot.play(loader, minutes: number, options)
 	local function tierOf(name: string): number
 		return wallet[Upgrades.FIELDS[name]]
 	end
-	local log = { purchases = {}, returns = 0, waits = 0, boulettes = {} }
+	local log = { purchases = {}, returns = 0, waits = 0, boulettes = {}, colored = {} }
+	-- Décor qu'il va colorier, et rang du prochain qu'il veut
+	local coloring: string?, nextDecor, boughtBefore = nil, 1, 0
 	-- Pièces mises de côté pour les boulettes, et boulettes de `gifts` déjà reçues
 	local purse, coinsBefore, gifted = 0, 0, 0
 
@@ -150,6 +160,12 @@ function Bot.play(loader, minutes: number, options)
 				if Page.isFresh(item, sim.now) then
 					score += 40
 				end
+				if
+					options.loud
+					and (item.x - SPEAKERS.x) ^ 2 + (item.z - SPEAKERS.z) ^ 2 > Balance.perks.speakers.radius ^ 2
+				then
+					score += 60
+				end
 				if wantsBig and not item.zone then
 					score += 1000
 				elseif hasQuests and player.page.wantedKinds and table.find(player.page.wantedKinds, item.kind) then
@@ -176,6 +192,14 @@ function Bot.play(loader, minutes: number, options)
 		return if id and wallet.Ink >= Balance.scenery[id].ink then "color" else nil
 	end
 
+	-- Cette méthode permet de savoir si le joueur a dans ses pots de quoi finir le prochain décor qu'il veut ; renvoie son nom.
+	local function affordable(): string?
+		local id = options.decor and options.decor[nextDecor]
+		local state = id and player.scenery[Layout.SCENERY_INDEX[id]]
+		local isFree = not (hasQuests and player.quests.quest) and #log.purchases > boughtBefore
+		return if state and isFree and wallet.Ink >= Balance.scenery[id].ink - state.spent then id else nil
+	end
+
 	for _ = 1, minutes * 60 / dt do
 		if options.idle then
 			player.x, player.z = 0, 6
@@ -192,6 +216,7 @@ function Bot.play(loader, minutes: number, options)
 			local leaving = errand()
 			if leaving then
 				mode, target = leaving, nil
+				coloring = if leaving == "color" then player.quests.quest.goal.scenery else nil
 			elseif not target and sim.now >= waitUntil then
 				startedAt = sim.now
 				target = choose()
@@ -213,21 +238,25 @@ function Bot.play(loader, minutes: number, options)
 			local worth = wallet.Coins - purse + wallet.Ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 			local enough = (wanted and worth >= wanted.price or canTreat()) and sim.now - paintingSince > 90
 			if mode == "paint" and (wallet.Ink >= Wallet.capacity(wallet) or enough) then
-				mode = "return"
+				coloring = affordable()
+				mode = if coloring then "color" else "return"
 				target = nil
 				waitUntil = sim.now + (options.hesitation or 0)
 			end
 		elseif mode == "color" then
-			local spot
-			for _, place in Layout.SCENERY do
-				spot = if place.id == player.quests.quest.goal.scenery then place else spot
-			end
+			local index = Layout.SCENERY_INDEX[coloring :: string]
+			local spot = Layout.SCENERY[index]
 			if walk(spot.x, spot.z + spot.radius + Balance.stroke.offset) and sim.now >= nextStroke then
 				nextStroke = sim.now + Upgrades.strokeInterval(wallet.BrushNotch)
 				sim:stroke(1, player.x, player.z, 0, -1)
 			end
 			if player.quests.isReady then
 				mode = "visit"
+			elseif player.scenery[index].fill >= 1 and options.decor and coloring == options.decor[nextDecor] then
+				table.insert(log.colored, { id = coloring, at = sim.now })
+				nextDecor, boughtBefore = nextDecor + 1, #log.purchases
+				mode = "paint"
+				waitUntil = sim.now + (options.hesitation or 0)
 			end
 		elseif mode == "visit" then
 			local quest = player.quests.quest
@@ -264,6 +293,16 @@ function Bot.play(loader, minutes: number, options)
 				end
 			elseif canTreat() then
 				open(false)
+			elseif player.slices > 0 then
+				-- Une pizza l'attend : il rentre à pied, en passant par le camion
+				local truck = Layout.SCENERY[Layout.SCENERY_INDEX.truck]
+				walk(truck.x, truck.z)
+				if player.slices > 0 then
+					paintingSince = sim.now
+				end
+			elseif not Layout.inside(Layout.WORKSHOP, player.x, player.z) then
+				mode = "paint"
+				paintingSince = sim.now
 			elseif walk(Layout.BOOKMARK.x, Layout.BOOKMARK.z) then
 				player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
 				mode = "paint"

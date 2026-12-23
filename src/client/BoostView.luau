@@ -1,4 +1,5 @@
--- L'élan : franchir une rampe coloriée fait décoller le joueur, qui tourne sur lui-même et retombe dans une gerbe de peinture.
+-- L'élan : franchir une rampe coloriée, ou entrer dans la gueule du panier, fait décoller le joueur, qui tourne sur lui-même et
+-- retombe dans une gerbe de peinture.
 -- Le client de son joueur le lance tout de suite (Boost) ; le serveur fait le même calcul pour accepter ses coups de pinceau.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +25,8 @@ local TRICKS = {
 	{ x = -2, y = 0, z = 0, cry = "DOUBLE FLIP!" },
 	{ x = 0, y = 0, z = 1, cry = "BARREL ROLL!" },
 }
+-- Le panier, lui, recrache toujours pareil
+local SPIT = { x = -3, y = 0, z = 0, cry = "PTOOEY!" }
 -- Deux sauts à moins de tant de secondes s'enchaînent
 local CHAIN_SECONDS = 9
 local FOV_KICK = 13
@@ -67,7 +70,7 @@ RunService.PreSimulation:Connect(function()
 	end
 end)
 
--- Cette méthode permet de faire décoller le personnage lorsqu'il franchit une rampe dans le sens `side`.
+-- Cette méthode permet de faire décoller le personnage lorsqu'il franchit un décor dans le sens `side`.
 local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 	local jump = Boost.launch(spot, side)
 	jumps = if os.clock() - landedAt < CHAIN_SECONDS then jumps + 1 else 1
@@ -87,7 +90,12 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 	root.AssemblyLinearVelocity = Vector3.new(jump.x, jump.y, jump.z)
 
-	local trick = TRICKS[(jumps - 1) % #TRICKS + 1]
+	local isHoop = spot.kind == "hoop"
+	local trick = if isHoop then SPIT else TRICKS[(jumps - 1) % #TRICKS + 1]
+	if isHoop then
+		SceneryView.bounce(spot.id, 0.16)
+		Audio.play("bass", 1.8)
+	end
 	flight = {
 		root = root,
 		humanoid = humanoid,
@@ -157,7 +165,7 @@ local function fly(dt: number)
 	end
 end
 
--- Cette méthode permet de guetter les rampes coloriées et d'animer le saut à chaque image ; `root` : corps du joueur.
+-- Cette méthode permet de guetter les décors à élan et d'animer le saut à chaque image ; `root` : corps du joueur.
 function BoostView.step(dt: number, root: BasePart?)
 	local camera = workspace.CurrentCamera
 	baseFov = baseFov or camera.FieldOfView
@@ -176,9 +184,7 @@ function BoostView.step(dt: number, root: BasePart?)
 	local at = root.Position
 	if last and not flight and humanoid.Health > 0 then
 		for index, spot in Layout.SCENERY do
-			local side = if spot.kind == "ramp" and SceneryView.isColored(index)
-				then Boost.crosses(spot, last.X, last.Z, at.X, at.Z)
-				else nil
+			local side = if SceneryView.isColored(index) then Boost.enters(spot, last.X, last.Z, at.X, at.Z) else nil
 			if side then
 				launch(root, humanoid, spot, side)
 				break

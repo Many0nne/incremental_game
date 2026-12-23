@@ -598,5 +598,69 @@
 	"interface/carnet": {
 		"id": "72692494306659",
 		"empreinte": "2734fa150a37"
+	},
+	"decor/panier_trait": {
+		"id": "118322205261386",
+		"empreinte": "762efa8f9df9"
+	},
+	"decor/panier_rempli": {
+		"id": "126760449405670",
+		"empreinte": "5c2f80dc65a6"
+	},
+	"decor/camion_trait": {
+		"id": "88113232935863",
+		"empreinte": "39d18cc3ae89"
+	},
+	"decor/camion_rempli": {
+		"id": "84837777043838",
+		"empreinte": "53d847a7d859"
+	},
+	"decor/enceintes_trait": {
+		"id": "137856789284393",
+		"empreinte": "7c531d969020"
+	},
+	"decor/enceintes_rempli": {
+		"id": "96244843298205",
+		"empreinte": "b611bcfface3"
+	},
+	"decor/chateau_trait": {
+		"id": "74596621311190",
+		"empreinte": "2cb42f9023e5"
+	},
+	"decor/chateau_rempli": {
+		"id": "76235015239710",
+		"empreinte": "5718d92cdfb4"
+	},
+	"ambiance/poubelle": {
+		"id": "132244064108518",
+		"empreinte": "b2fbe03d6002"
+	},
+	"ambiance/pneus": {
+		"id": "132526245854476",
+		"empreinte": "f4d967a03ba8"
+	},
+	"ambiance/cone": {
+		"id": "90635934797863",
+		"empreinte": "1af353fce8cc"
+	},
+	"ambiance/lampadaire": {
+		"id": "73201920695897",
+		"empreinte": "e592e71367cc"
+	},
+	"ambiance/botte": {
+		"id": "139330431366848",
+		"empreinte": "fe9d025ea8b8"
+	},
+	"ambiance/canape": {
+		"id": "107977346998251",
+		"empreinte": "d9511095f876"
+	},
+	"ambiance/borne": {
+		"id": "87213576724118",
+		"empreinte": "8b5a543a2242"
+	},
+	"ambiance/caddie": {
+		"id": "99625202052975",
+		"empreinte": "ac21addd8651"
 	}
 }

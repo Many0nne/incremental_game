@@ -221,6 +221,96 @@ if process.args[1] == "seed" then
 	process.exit(0)
 end
 
+-- Décors que le joueur moyen colorie, du moins cher au plus cher : ceux d'avant les grands décors (#46), puis tous
+local OLD_DECOR = { "ramp2", "ramp3", "bus" }
+local ALL_DECOR = { "ramp2", "ramp3", "bus", "truck", "hoop", "speakers", "tower" }
+local DECOR_PLANS = {
+	none = {},
+	old = { decor = OLD_DECOR },
+	all = { decor = ALL_DECOR },
+	truck = { given = { "truck" } },
+	hoop = { given = { "hoop" } },
+	speakers = { given = { "speakers" } },
+	tower = { given = { "tower" } },
+	-- Le joueur qui choisit de peindre du côté du son, sans puis avec le mur d'enceintes
+	east = { loud = true },
+	loud = { loud = true, given = { "speakers" } },
+}
+
+-- Cette méthode permet de mesurer ce que changent les décors à la première heure d'un joueur moyen, sur `games` parties : `none` (il
+-- n'en colorie aucun), `old`, `all`, ou un seul, offert dès le départ. À lancer un plan par processus, en parallèle. `first` : première
+-- graine, pour répartir un même plan entre deux processus.
+local function measureDecor(plan: string, games: number, first: number)
+	local inks, moments = {}, {}
+	-- Cette méthode permet de noter la minute d'un moment de la partie.
+	local function note(name: string, at: number)
+		moments[name] = moments[name] or {}
+		table.insert(moments[name], at / 60)
+	end
+	for seed = first, first + games - 1 do
+		local options = table.clone(AVERAGE) :: any
+		options.seed = seed * 97
+		for name, value in DECOR_PLANS[plan] do
+			options[name] = value
+		end
+		local log = Bot.play(Loader.new(), 60, options)
+		table.insert(inks, log.total / 60)
+		for _, quest in log.stats.quests do
+			note("1 quête " .. quest.id, quest.at)
+		end
+		for _, item in log.colored do
+			note("2 décor " .. item.id, item.at)
+		end
+		local seen = {}
+		for _, purchase in log.purchases do
+			if
+				purchase.name ~= "Brush Speed +1"
+				and not seen[purchase.name]
+				and not string.find(purchase.name, "Speed")
+			then
+				seen[purchase.name] = true
+				note("3 achat " .. purchase.name, purchase.at)
+			end
+		end
+	end
+	local sum, squares = 0, 0
+	for _, ink in inks do
+		sum += ink
+	end
+	for _, ink in inks do
+		squares += (ink - sum / #inks) ^ 2
+	end
+	local lines = {
+		string.format(
+			"%s : %.0f ± %.0f d'encre par minute (%d parties)",
+			plan,
+			sum / #inks,
+			math.sqrt(squares / math.max(#inks - 1, 1) / #inks),
+			#inks
+		),
+	}
+	local names = {}
+	for name in moments do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	for _, name in names do
+		local list = moments[name]
+		table.sort(list)
+		local middle = list[math.ceil(#list / 2)]
+		table.insert(
+			lines,
+			string.format("  %-26s %5.1f min (de %.1f à %.1f, %d)", name, middle, list[1], list[#list], #list)
+		)
+	end
+	print(table.concat(lines, "\n"))
+end
+
+if process.args[1] == "decor" then
+	measureDecor(process.args[2], tonumber(process.args[3]) or 9, tonumber(process.args[4]) or 1)
+	process.exit(0)
+end
+
 if process.args[1] == "colors" then
 	compareColors(tonumber(process.args[2]) or 24)
 	process.exit(0)
@@ -245,7 +335,7 @@ end
 local scenario = SCENARIOS[process.args[1]]
 if not scenario then
 	print(
-		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties], ou colors [parties], ou collection <gifts|bought> [parties], ou seed <graine> [minutes]"
+		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties], ou colors [parties], ou collection <gifts|bought> [parties], ou decor <none|old|all|truck|hoop|speakers|tower|east|loud> [parties] [première graine], ou seed <graine> [minutes]"
 	)
 	process.exit(1)
 end

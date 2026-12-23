@@ -14,6 +14,7 @@ local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Page = require(Server:WaitForChild("Page"))
+local Perks = require(Server:WaitForChild("Perks"))
 local Quests = require(Server:WaitForChild("Quests"))
 local Scenery = require(Server:WaitForChild("Scenery"))
 local Troop = require(Server:WaitForChild("Troop"))
@@ -75,6 +76,8 @@ function Sim:addPlayer(id: number)
 		rains = {},
 		beatStacks = 0,
 		beatUntil = 0,
+		-- Parts de pizza qui attendent au comptoir du camion
+		slices = 0,
 		nextStrokeAt = 0,
 		nextAskAt = 0,
 		toldFastAt = -1,
@@ -82,7 +85,7 @@ function Sim:addPlayer(id: number)
 		-- Mesures de rythme : premier coup, premier retour, premier achat, encre par origine, temps sans rien à peindre
 		stats = {
 			ink = { brush = 0, scribble = 0, rain = 0 },
-			effects = { beat = 0, rain = 0 },
+			effects = { beat = 0, rain = 0, pizza = 0, shower = 0 },
 			lost = 0,
 			doubles = 0,
 			pops = 0,
@@ -142,6 +145,24 @@ function Sim:troopPace(player): number
 	return 1 + player.beatStacks * Balance.beat.speedPerStack
 end
 
+-- Cette méthode permet d'accélérer la troupe de `stacks` crans lorsqu'une boombox est finie ou que des parts de pizza sont prises
+-- (`source` "truck") ; le délai repart de zéro.
+function Sim:addBeat(player, x: number, z: number, stacks: number, source: string?)
+	player.beatStacks = math.min(player.beatStacks + stacks, Balance.beat.maxStacks)
+	player.beatUntil = self.now + Balance.beat.seconds
+	self:emit({ type = "beat", playerId = player.id, x = x, z = z, stacks = player.beatStacks, source = source })
+end
+
+-- Cette méthode permet de faire pleuvoir de la peinture autour d'un point, dans `delay` secondes ; `source` "tower" : la goutte
+-- vient du château d'eau.
+function Sim:addRain(player, x: number, z: number, delay: number, source: string?)
+	local seconds = Balance.rain.seconds
+	local startAt = self.now + delay
+	local untilAt = startAt + seconds - Balance.rain.lead
+	table.insert(player.rains, { x = x, z = z, untilAt = untilAt, nextAt = startAt })
+	self:emit({ type = "rain", playerId = player.id, x = x, z = z, seconds = seconds, delay = delay, source = source })
+end
+
 -- Cette méthode permet de déclencher l'effet d'un dessin lorsqu'il vient d'être fini : boombox ou pluie de peinture.
 function Sim:trigger(player, item)
 	local effect = Drawings.KINDS[item.kind].effect
@@ -149,16 +170,9 @@ function Sim:trigger(player, item)
 		player.stats.effects[effect] += 1
 	end
 	if effect == "beat" then
-		player.beatStacks = math.min(player.beatStacks + 1, Balance.beat.maxStacks)
-		player.beatUntil = self.now + Balance.beat.seconds
-		self:emit({ type = "beat", playerId = player.id, x = item.x, z = item.z, stacks = player.beatStacks })
+		self:addBeat(player, item.x, item.z, 1)
 	elseif effect == "rain" then
-		local rain = Balance.rain
-		table.insert(
-			player.rains,
-			{ x = item.x, z = item.z, untilAt = self.now + rain.seconds, nextAt = self.now + 0.6 }
-		)
-		self:emit({ type = "rain", playerId = player.id, x = item.x, z = item.z, seconds = rain.seconds })
+		self:addRain(player, item.x, item.z, Balance.rain.lead)
 	end
 end
 
@@ -175,6 +189,7 @@ function Sim:turnPage(player)
 	player.stats.ink.brush += refund
 	table.clear(player.rains)
 	player.pagesTurned += 1
+	Perks.onTurn(player)
 	-- `workOf` vaut encore pour la page finie : son numéro ne change qu'à l'arrivée de la suivante
 	local ink = Balance.page.turnCoins * player.page:workOf("small") * Balance.page.inkPerWork
 	local coins = ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
@@ -242,6 +257,9 @@ function Sim:strokeScenery(player, tipX: number, tipZ: number)
 	local result = Scenery.paint(player.scenery, index, player.wallet, player.pagesTurned)
 	if result ~= "done" then
 		self:emit({ type = "scenery", playerId = player.id, index = index, result = result })
+	end
+	if result == "finish" then
+		Perks.onFinish(player, Layout.SCENERY[index].id)
 	end
 end
 
@@ -477,7 +495,7 @@ function Sim:stepWelcome(player)
 	end
 end
 
--- Cette méthode permet de lancer le joueur lorsqu'il franchit une rampe qu'il a coloriée.
+-- Cette méthode permet de lancer le joueur lorsqu'il franchit une rampe, ou entre dans le panier, qu'il a colorié.
 function Sim:stepBoost(player)
 	local fromX, fromZ = player.lastX, player.lastZ
 	player.lastX, player.lastZ = player.x, player.z
@@ -485,8 +503,8 @@ function Sim:stepBoost(player)
 		return
 	end
 	for index, spot in Layout.SCENERY do
-		local side = if spot.kind == "ramp" and player.scenery[index].fill >= 1
-			then Boost.crosses(spot, fromX, fromZ, player.x, player.z)
+		local side = if player.scenery[index].fill >= 1
+			then Boost.enters(spot, fromX, fromZ, player.x, player.z)
 			else nil
 		if side then
 			local launch = Boost.launch(spot, side)
@@ -543,6 +561,7 @@ function Sim:step(dt: number)
 		player.page:want(kinds, count, self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then
 			self:emit({ type = "page", playerId = player.id, number = player.page.number })
+			Perks.onPage(self, player)
 		end
 		if player.beatStacks > 0 and self.now >= player.beatUntil then
 			player.beatStacks = 0
@@ -555,6 +574,7 @@ function Sim:step(dt: number)
 		self:stepPour(player, dt)
 		self:stepWelcome(player)
 		self:stepBoost(player)
+		Perks.step(self, player)
 		self:stepQuest(player)
 		self:measureBlank(player, dt)
 	end
