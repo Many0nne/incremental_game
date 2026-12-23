@@ -311,6 +311,294 @@
 		"id": "123715335601167",
 		"empreinte": "17af2331b646"
 	},
+	"gribouillis/krok_repos": {
+		"id": "117749230682706",
+		"empreinte": "17753041f386"
+	},
+	"gribouillis/krok_peinture": {
+		"id": "114678425838418",
+		"empreinte": "01e55bb1e64a"
+	},
+	"gribouillis/tako_repos": {
+		"id": "138840013976908",
+		"empreinte": "73eba1d77c3c"
+	},
+	"gribouillis/tako_peinture": {
+		"id": "128785288018093",
+		"empreinte": "796133b1a370"
+	},
+	"gribouillis/megalo_repos": {
+		"id": "137467229555116",
+		"empreinte": "c287cc614810"
+	},
+	"gribouillis/megalo_peinture": {
+		"id": "96264792898744",
+		"empreinte": "d294112e7b2c"
+	},
+	"gribouillis/mine_repos": {
+		"id": "129658357713227",
+		"empreinte": "20f2aa24c70a"
+	},
+	"gribouillis/mine_peinture": {
+		"id": "93966087715103",
+		"empreinte": "32892d89e5fc"
+	},
+	"gribouillis/skwiz_repos": {
+		"id": "115551593803521",
+		"empreinte": "074ac254c8fb"
+	},
+	"gribouillis/skwiz_peinture": {
+		"id": "106693829274585",
+		"empreinte": "ea7f9b461739"
+	},
+	"gribouillis/radin_repos": {
+		"id": "133681366160228",
+		"empreinte": "3b8196033c70"
+	},
+	"gribouillis/radin_peinture": {
+		"id": "74071723688285",
+		"empreinte": "ce4d2c32a70a"
+	},
+	"gribouillis/boucan_repos": {
+		"id": "73498063692043",
+		"empreinte": "28a75dd0e725"
+	},
+	"gribouillis/boucan_peinture": {
+		"id": "98053410031812",
+		"empreinte": "38e311295e8c"
+	},
+	"gribouillis/buvard_repos": {
+		"id": "124928183313336",
+		"empreinte": "3bc41247f80d"
+	},
+	"gribouillis/buvard_peinture": {
+		"id": "75597714773011",
+		"empreinte": "019aebf82e58"
+	},
+	"gribouillis/piko_repos": {
+		"id": "110066423846674",
+		"empreinte": "2d551470ae73"
+	},
+	"gribouillis/piko_peinture": {
+		"id": "87697506887146",
+		"empreinte": "3948904d3e3c"
+	},
+	"gribouillis/volt_repos": {
+		"id": "96281146873067",
+		"empreinte": "5cb2b933d86e"
+	},
+	"gribouillis/volt_peinture": {
+		"id": "128103566838784",
+		"empreinte": "c2a1cf2f43af"
+	},
+	"boulettes/boulette_froissee": {
+		"id": "90202028091910",
+		"empreinte": "b8b905cad74f"
+	},
+	"boulettes/boulette_ouverte": {
+		"id": "134347759653751",
+		"empreinte": "89c935d4a822"
+	},
+	"boulettes/boulette_scotchee": {
+		"id": "108467157332677",
+		"empreinte": "c2ea0491b6a5"
+	},
+	"decor/distributeur_trait": {
+		"id": "88617455064395",
+		"empreinte": "80a675228699"
+	},
+	"decor/distributeur_rempli": {
+		"id": "80125566270397",
+		"empreinte": "8e3bee6c05a2"
+	},
+	"bords/blot_repos_bord": {
+		"id": "129439254105828",
+		"empreinte": "6b944dd83a68"
+	},
+	"bords/blot_peinture_bord": {
+		"id": "71069724273939",
+		"empreinte": "3afe113186b8"
+	},
+	"bords/zippy_repos_bord": {
+		"id": "93351211112776",
+		"empreinte": "3fabcd6abc2d"
+	},
+	"bords/zippy_peinture_bord": {
+		"id": "90382647158618",
+		"empreinte": "e764fdcec3fc"
+	},
+	"bords/grumpf_repos_bord": {
+		"id": "119296446733176",
+		"empreinte": "e1259d390866"
+	},
+	"bords/grumpf_peinture_bord": {
+		"id": "84487502882060",
+		"empreinte": "6d9575b01c20"
+	},
+	"bords/plume_repos_bord": {
+		"id": "119117241461157",
+		"empreinte": "30aebbffeed0"
+	},
+	"bords/plume_peinture_bord": {
+		"id": "70494605099025",
+		"empreinte": "4099eb255eb7"
+	},
+	"bords/krok_repos_bord": {
+		"id": "139610129029693",
+		"empreinte": "96dad8afba17"
+	},
+	"bords/krok_peinture_bord": {
+		"id": "120929235960165",
+		"empreinte": "a16a255e2a61"
+	},
+	"bords/tako_repos_bord": {
+		"id": "99527624266638",
+		"empreinte": "657a7c493c09"
+	},
+	"bords/tako_peinture_bord": {
+		"id": "120720863810073",
+		"empreinte": "75395c901289"
+	},
+	"bords/megalo_repos_bord": {
+		"id": "93470110582025",
+		"empreinte": "ad11050f5981"
+	},
+	"bords/megalo_peinture_bord": {
+		"id": "124213969655974",
+		"empreinte": "30a7e672bdda"
+	},
+	"bords/mine_repos_bord": {
+		"id": "101315422484683",
+		"empreinte": "cadc626bbeda"
+	},
+	"bords/mine_peinture_bord": {
+		"id": "136505966552855",
+		"empreinte": "fa925b799e53"
+	},
+	"bords/skwiz_repos_bord": {
+		"id": "81658022279461",
+		"empreinte": "22a976569310"
+	},
+	"bords/skwiz_peinture_bord": {
+		"id": "129121482053298",
+		"empreinte": "e3bc4a7a88fc"
+	},
+	"bords/radin_repos_bord": {
+		"id": "91086068738876",
+		"empreinte": "1203843bcc89"
+	},
+	"bords/radin_peinture_bord": {
+		"id": "118268641754202",
+		"empreinte": "dfda074ee60c"
+	},
+	"bords/boucan_repos_bord": {
+		"id": "103079830731271",
+		"empreinte": "d0f2ae6f2ff1"
+	},
+	"bords/boucan_peinture_bord": {
+		"id": "72714987937950",
+		"empreinte": "c97db230e600"
+	},
+	"bords/buvard_repos_bord": {
+		"id": "89042867080282",
+		"empreinte": "bfa44679ae74"
+	},
+	"bords/buvard_peinture_bord": {
+		"id": "85101538362875",
+		"empreinte": "12ddfcad5abe"
+	},
+	"bords/piko_repos_bord": {
+		"id": "78782686114534",
+		"empreinte": "1585672d30e3"
+	},
+	"bords/piko_peinture_bord": {
+		"id": "112021034848854",
+		"empreinte": "722ee10231d7"
+	},
+	"bords/volt_repos_bord": {
+		"id": "78603234557309",
+		"empreinte": "7c4a8108c1c5"
+	},
+	"bords/volt_peinture_bord": {
+		"id": "115677552691067",
+		"empreinte": "f108916e801e"
+	},
+	"bords/boulette_froissee_bord_crayon": {
+		"id": "139149085213545",
+		"empreinte": "62211dc943ff"
+	},
+	"bords/boulette_froissee_bord_feutre": {
+		"id": "134736131295398",
+		"empreinte": "c00122bcf5c3"
+	},
+	"bords/boulette_froissee_bord_aquarelle": {
+		"id": "80733369449743",
+		"empreinte": "167f02f92e4a"
+	},
+	"bords/boulette_froissee_bord_neon": {
+		"id": "74228832581359",
+		"empreinte": "2b1a9bbfae56"
+	},
+	"bords/boulette_ouverte_bord_crayon": {
+		"id": "111997179465910",
+		"empreinte": "73084ef37e07"
+	},
+	"bords/boulette_ouverte_bord_feutre": {
+		"id": "95065175999080",
+		"empreinte": "29c1baf62160"
+	},
+	"bords/boulette_ouverte_bord_aquarelle": {
+		"id": "70884147529875",
+		"empreinte": "22fc124645fd"
+	},
+	"bords/boulette_ouverte_bord_neon": {
+		"id": "119322465856509",
+		"empreinte": "639f8700b847"
+	},
+	"bords/boulette_scotchee_bord_crayon": {
+		"id": "113250563460677",
+		"empreinte": "c01a86042e80"
+	},
+	"bords/boulette_scotchee_bord_feutre": {
+		"id": "130979082099791",
+		"empreinte": "268d8421e2f3"
+	},
+	"bords/boulette_scotchee_bord_aquarelle": {
+		"id": "98948310672007",
+		"empreinte": "5da6582ce616"
+	},
+	"bords/boulette_scotchee_bord_neon": {
+		"id": "134756361101318",
+		"empreinte": "b7f2d770cf3a"
+	},
+	"interface/signe_rouge": {
+		"id": "132391005995082",
+		"empreinte": "e9b9fe2d8e25"
+	},
+	"interface/signe_bleu": {
+		"id": "78978130436404",
+		"empreinte": "382ebaa5f691"
+	},
+	"interface/signe_jaune": {
+		"id": "134138829535088",
+		"empreinte": "2a555adfeb80"
+	},
+	"interface/signe_tous": {
+		"id": "116097912776543",
+		"empreinte": "64e95712225f"
+	},
+	"interface/etoile": {
+		"id": "110000813169331",
+		"empreinte": "bfead1472b5c"
+	},
+	"interface/etoile_vide": {
+		"id": "121336628280771",
+		"empreinte": "c70311e3c078"
+	},
+	"interface/carnet": {
+		"id": "72692494306659",
+		"empreinte": "2734fa150a37"
+	},
 	"decor/panier_trait": {
 		"id": "118322205261386",
 		"empreinte": "762efa8f9df9"

@@ -5,24 +5,31 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Boost = require(Shared:WaitForChild("Boost"))
+local Characters = require(Shared:WaitForChild("Characters"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Objective = require(Shared:WaitForChild("Objective"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
+local CollectionInput = require(script:WaitForChild("CollectionInput"))
+local DispenserView = require(script:WaitForChild("DispenserView"))
 local DrawingView = require(script:WaitForChild("DrawingView"))
 local Effects = require(script:WaitForChild("Effects"))
 local GearView = require(script:WaitForChild("GearView"))
 local Hud = require(script:WaitForChild("Hud"))
+local NotebookView = require(script:WaitForChild("NotebookView"))
+local OpeningView = require(script:WaitForChild("OpeningView"))
 local PageView = require(script:WaitForChild("PageView"))
 local PaintInput = require(script:WaitForChild("PaintInput"))
 local PencilView = require(script:WaitForChild("PencilView"))
@@ -35,6 +42,7 @@ local SketView = require(script:WaitForChild("SketView"))
 local ShopView = require(script:WaitForChild("ShopView"))
 local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
+local WaitingView = require(script:WaitForChild("WaitingView"))
 local WallView = require(script:WaitForChild("WallView"))
 
 local player = Players.LocalPlayer
@@ -44,6 +52,8 @@ local WARNING = Color3.fromRGB(255, 120, 90)
 local VAT_TOP = Vector3.new(Layout.VAT.x, 8.2, Layout.VAT.z)
 -- Temps qu'un dessin fini passe debout avant d'éclater, et altitude où flottent la boombox et la bombe
 local STAND_SECONDS, SKY = 0.95, 17
+-- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
+local ASK_SECONDS = 1.5
 
 -- Ce que le joueur a déjà fait, pour ne lui montrer que la consigne suivante
 local progress = { strokes = 0, pops = 0, doubles = 0, hasBought = false, colored = 0 }
@@ -51,6 +61,13 @@ local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
 -- Aides déjà données à un nouveau joueur (voir Balance.welcome), et prochain rappel du premier dessin
 local help, helpIndex, nextHelp = 0, nil, 0
 local startedAt = os.clock()
+-- Carnet affiché (Album) : figé pendant une ouverture, pour ne rien trahir ; `askedUntil` : une demande est en route
+local album = Album.read(function()
+	return nil
+end)
+local askedUntil = 0
+local ALBUM_FIELDS = { "Slots", "Team", "Carnet", "Pity", "BoulettesBought", "BoulettesGifted" }
+local albumKey, knownAlbum = "", album
 
 -- Cette méthode permet de connaître la quête en cours ("" : plus aucune, ou sauvegarde pas encore là).
 local function questId(): string
@@ -169,8 +186,94 @@ local function onTurn(event)
 	TroopView.cheer(player.UserId, settings.riseSeconds + settings.turnSeconds)
 end
 
+-- Cette méthode permet de lire un attribut de notre joueur.
+local function read(name: string): any
+	return player:GetAttribute(name)
+end
+
+-- Cette méthode permet d'envoyer une demande sur la collection ; faux si la précédente attend encore sa réponse (double appui) ou
+-- si une boulette s'ouvre.
+local function ask(action: string, a: any, b: any): boolean
+	if os.clock() < askedUntil or OpeningView.isBusy() then
+		return false
+	end
+	askedUntil = os.clock() + ASK_SECONDS
+	Remotes.Collection:FireServer(action, a, b)
+	return true
+end
+
+-- Cette méthode permet de suivre l'écran ouvert : les commandes changent avec lui.
+local function showScreen()
+	CollectionInput.show(if OpeningView.isBusy() then "Opening" elseif NotebookView.isOpen then "Notebook" else nil)
+end
+
+-- Cette méthode permet d'expliquer un refus au bon endroit : dans le carnet s'il est ouvert, sinon au-dessus du lieu concerné.
+local function refuse(reason: string?, at: Vector3?)
+	local words = Album.why(reason)
+	if NotebookView.isOpen then
+		NotebookView.refuse(words)
+		return
+	end
+	Audio.play("deny")
+	Effects.label((at or rootPosition() or Vector3.zero) + Vector3.new(0, 3, 0), words, WARNING)
+end
+
+-- Cette méthode permet d'ouvrir à l'écran la boulette que le serveur vient d'ouvrir, ou de montrer pourquoi il a refusé.
+local function onBoulette(event)
+	askedUntil = 0
+	if not event.ok then
+		DispenserView.shake()
+		refuse(event.reason, if event.reason == "poor" then DispenserView.position() else nil)
+		return
+	end
+	if not event.isGift then
+		DispenserView.shake()
+		Audio.play("coin", 0.6)
+	end
+	NotebookView.close()
+	local gear = GearView.gears[player]
+	local hasSlot = Album.read(read).slotOf[event.id] ~= nil
+	OpeningView.play(event, tierOf("brush"), gear and gear.color, hasSlot)
+	TroopView.hidden = OpeningView.hidden()
+end
+
+-- Cette méthode permet de fêter dans le monde ce qui sort d'une boulette : plus c'est rare, plus la troupe et le sol s'en mêlent.
+local function onReveal(event)
+	TroopView.hidden = OpeningView.hidden()
+	local at = rootPosition()
+	if not at then
+		return
+	end
+	local rarity = Rarity.BY_ID[event.rarity]
+	TroopView.cheer(player.UserId, 1 + rarity.rank)
+	if rarity.rank >= 3 then
+		local ground = Vector3.new(at.X, Layout.groundAt(at.X, at.Z), at.Z)
+		Effects.ring(ground, rarity.color, 10 * rarity.rank)
+		Effects.rain(ground, 16, 5 * rarity.rank, { rarity.color, ModelKit.GOLD, WHITE }, 0, rarity.rank)
+	end
+end
+
+-- Cette méthode permet de fêter une case achetée ou un échange dans l'équipe.
+local function onCrew(event)
+	askedUntil = 0
+	if not event.ok then
+		refuse(event.reason)
+		return
+	end
+	album = Album.read(read)
+	NotebookView.confirm(event)
+	TroopView.cheer(player.UserId, 1.6)
+	if event.type == "slot" then
+		progress.hasBought = true
+		Effects.burst(ShopView.position("scribble"), { ModelKit.GOLD, WHITE }, 24, 8)
+	end
+end
+
 -- Cette méthode permet de fêter un achat, ou d'expliquer un refus, lorsque le serveur a répondu.
 local function onBuy(event)
+	if not event.kind then
+		return
+	end
 	local at = ShopView.position(event.kind)
 	if event.ok then
 		progress.hasBought = true
@@ -180,7 +283,7 @@ local function onBuy(event)
 		TroopView.cheer(player.UserId, 1.8)
 	else
 		Audio.play("deny")
-		Effects.label(at + Vector3.new(0, 3, 0), "Not enough coins", WARNING)
+		Effects.label(at + Vector3.new(0, 3, 0), Album.why(event.reason), WARNING)
 	end
 end
 
@@ -189,6 +292,9 @@ local HANDLERS = {
 	turn = onTurn,
 	scribble = TroopView.onEvent,
 	buy = onBuy,
+	boulette = onBoulette,
+	slot = onCrew,
+	equip = onCrew,
 	beat = function(event)
 		local at = Vector3.new(event.x, Layout.PAGE_Y, event.z)
 		local isPizza = event.source == "truck"
@@ -227,6 +333,15 @@ local HANDLERS = {
 		Audio.play("buy")
 		Audio.play("cheer")
 		Effects.burst(at, { ModelKit.GOLD, WHITE }, 24, 9)
+		if event.isGift then
+			-- Une grosse boule de papier vole jusqu'au joueur : elle l'attend dans l'interface
+			Effects.label(at + Vector3.new(0, 5, 0), "A PAPER BALL!", ModelKit.GOLD, true)
+			Effects.drop(at, function()
+				return rootPosition() or at
+			end, ModelKit.PAPER, 0.9, 9, 2.4)
+			TroopView.cheer(player.UserId, 1.8)
+			return
+		end
 		Effects.label(at + Vector3.new(0, 5, 0), `+{event.coins} coins`, ModelKit.GOLD, true)
 		for _ = 1, 16 do
 			local spread = Vector3.new(math.random() * 5 - 2.5, math.random() * 4, 0)
@@ -274,6 +389,18 @@ local function pourDrops(root: BasePart)
 	Audio.play("coin", 0.9 + math.random() * 0.3)
 end
 
+-- Cette méthode permet de relire le carnet, seulement si un de ses attributs a changé : c'est demandé à chaque image.
+local function readAlbum()
+	local key = ""
+	for _, name in ALBUM_FIELDS do
+		key ..= `{player:GetAttribute(name)};`
+	end
+	if key ~= albumKey then
+		albumKey, knownAlbum = key, Album.read(read)
+	end
+	return knownAlbum
+end
+
 -- Cette méthode permet de résumer l'état du joueur lorsque la consigne et l'interface se rafraîchissent.
 local function describe(root: BasePart?)
 	local x, z = 0, 0
@@ -310,6 +437,10 @@ local function describe(root: BasePart?)
 		colored = progress.colored,
 		canColor = colorable and Layout.SCENERY[colorable].id,
 		bridgeReady = SceneryView.isReady("bridge", pages),
+		gifts = album.gifts,
+		-- Quelqu'un attend, et une case est vide
+		recruit = album.empty and album.waiting[1] and Characters.BY_ID[album.waiting[1]].name,
+		canTryBall = read("BoulettesBought") == 0 and (read("Coins") or 0) >= album.price,
 	}
 end
 
@@ -361,9 +492,43 @@ if player.Character then
 end
 
 Audio.start()
-PaintInput.start(Hud.start(function()
-	Remotes.Bookmark:FireServer()
-end))
+
+-- Cette méthode permet d'ouvrir une boulette offerte, où que soit le joueur.
+local function openGift()
+	if album.gifts > 0 then
+		ask("gift")
+	end
+end
+
+-- Cette méthode permet d'ouvrir ou de fermer le carnet ; jamais par-dessus une boulette qui s'ouvre.
+local function toggleNotebook()
+	if NotebookView.isOpen then
+		NotebookView.close()
+	elseif not OpeningView.isBusy() then
+		NotebookView.open()
+	end
+end
+
+PaintInput.start(Hud.start({
+	bookmark = function()
+		Remotes.Bookmark:FireServer()
+	end,
+	notebook = toggleNotebook,
+	gift = openGift,
+}))
+OpeningView.start(onReveal)
+NotebookView.start(ask)
+CollectionInput.start({
+	toggle = toggleNotebook,
+	gift = openGift,
+	close = NotebookView.close,
+	strike = OpeningView.press,
+})
+-- À part : il attend le décor de l'atelier
+task.spawn(DispenserView.start, function()
+	ask("boulette")
+end)
+WaitingView.start()
 PencilView.start()
 SceneryView.start()
 PerkView.start()
@@ -372,10 +537,11 @@ SketCorner.start()
 SketView.start()
 WallView.start()
 -- En parallèle : la page n'attend ni l'atelier, ni les images
-task.spawn(ShopView.start)
+task.spawn(ShopView.start, NotebookView.open)
 task.spawn(function()
 	-- Par des ImageLabel, pas par adresse : une adresse nue demande une version « texture » que Roblox ne prépare pas tout
 	-- de suite, et l'appel échoue sans rien charger
+	ContentProvider:PreloadAsync(OpeningView.images())
 	local labels = {}
 	for _, id in Art.all() do
 		local label = Instance.new("ImageLabel")
@@ -425,6 +591,11 @@ local onBookmark = false
 RunService.RenderStepped:Connect(function(dt)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	OpeningView.step(dt)
+	showScreen()
+	if not OpeningView.isBusy() then
+		album = readAlbum()
+	end
 	local state = describe(root)
 	local objective, goal = Objective.pick(state)
 	if root then
@@ -454,6 +625,9 @@ RunService.RenderStepped:Connect(function(dt)
 	TroopView.step(dt)
 	GearView.step(dt)
 	ShopView.step(dt)
+	WaitingView.step(dt, album)
+	DispenserView.step(dt, album, state.coins, os.clock() < askedUntil or OpeningView.isBusy(), root and root.Position)
+	NotebookView.step(dt, album, { isHere = state.inWorkshop, coins = state.coins })
 	Effects.step(dt)
 	Trail.step(dt, root and root.Position, goal, questId())
 	remind()
@@ -474,5 +648,7 @@ RunService.RenderStepped:Connect(function(dt)
 		-- Pinceau allumé d'office : la commande ne s'explique qu'à qui l'a éteint
 		showHint = progress.strokes < 40 and not PaintInput.active,
 		painting = PaintInput.active,
+		album = album,
+		isOpening = OpeningView.isBusy(),
 	})
 end)

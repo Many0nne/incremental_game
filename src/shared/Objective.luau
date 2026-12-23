@@ -3,7 +3,7 @@ local Objective = {}
 
 -- Cette méthode permet de choisir la consigne et la destination du chemin de points lorsque l'état du joueur change.
 -- Destination : "pour" (cuve), "pot" / "brush" / "scribble" (présentoir), "big" (grand dessin), "skull" (premier dessin),
--- "sket", un élément du décor, ou nil.
+-- "sket", "dispenser" (distributeur), un élément du décor, ou nil.
 function Objective.pick(state): (string, string?)
 	-- Accueil sans texte : une flèche d'abord, une phrase seulement si le joueur ne peint toujours pas
 	if state.isNew then
@@ -32,9 +32,19 @@ function Objective.pick(state): (string, string?)
 	if state.ink >= state.capacity then
 		return "Jars full! Follow the dots", "pour"
 	end
+	if (state.gifts or 0) > 0 then
+		return "You got a paper ball: open it!", nil
+	end
 	if state.inWorkshop then
+		if state.recruit then
+			return `Your notebook: give {state.recruit} a slot!`, nil
+		end
 		if state.ink > 0 then
 			return "Stand by the vat to pour your ink", "pour"
+		end
+		-- Une seule fois : ensuite, il sait ce que fait la machine
+		if state.canTryBall then
+			return "Try a paper ball!", "dispenser"
 		end
 		return "Hop on the bookmark to fly back", nil
 	end

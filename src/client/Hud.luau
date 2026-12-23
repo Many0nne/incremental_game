@@ -13,9 +13,13 @@ local Drawings = require(Shared:WaitForChild("Drawings"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Format = require(script.Parent:WaitForChild("Format"))
+local Paper = require(Shared:WaitForChild("Paper"))
 local QuestCard = require(script.Parent:WaitForChild("QuestCard"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
 
-local PAPER, INK, GOLD = ModelKit.PAPER, ModelKit.INK, ModelKit.GOLD
+local new, felt, text = Ui.new, Ui.felt, Ui.text
+
+local PAPER, GOLD = ModelKit.PAPER, ModelKit.GOLD
 local FULL = Color3.fromRGB(255, 84, 60)
 
 local player = Players.LocalPlayer
@@ -25,39 +29,6 @@ local INK_VALUE = Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 local Hud = {}
 local ui = {}
 local shown = { ink = 0, coins = 0, bump = 0, zones = -1, pageBump = 0, color = ModelKit.PAINTS[1], fullShake = 0 }
-
--- Cette méthode permet de créer un élément d'interface avec ses propriétés lorsqu'on assemble l'écran.
-local function new(class: string, props, parent: Instance?): any
-	local object = Instance.new(class)
-	for name, value in props do
-		(object :: any)[name] = value
-	end
-	object.Parent = parent
-	return object
-end
-
--- Cette méthode permet de donner à un cadre des coins ronds et un contour au feutre.
-local function felt(frame: GuiObject, radius: number, thickness: number)
-	new("UICorner", { CornerRadius = UDim.new(0, radius) }, frame)
-	new("UIStroke", { Thickness = thickness, Color = INK, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, frame)
-end
-
--- Cette méthode permet d'ajouter un texte rond et cerné lorsqu'il doit se lire sur n'importe quel fond.
-local function text(props, parent: Instance, outlined: boolean?): TextLabel
-	local label = new(
-		"TextLabel",
-		{ BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextColor3 = INK, TextSize = 26 },
-		parent
-	)
-	for name, value in props do
-		(label :: any)[name] = value
-	end
-	if outlined then
-		label.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
-		new("UIStroke", { Thickness = 3, Color = INK }, label)
-	end
-	return label
-end
 
 -- Cette méthode permet de construire la jauge d'encre et le compteur de pièces.
 local function buildTop(root: Instance)
@@ -172,6 +143,68 @@ local function buildQuest(root: Instance)
 	ui.quest = frame
 	ui.questCard = QuestCard.new(frame)
 	ui.questScale = new("UIScale", {}, frame)
+end
+
+-- Cette méthode permet de construire un gros bouton carré de la collection : une image, et la touche qui fait pareil.
+local function bigButton(root: Instance, name: string, x: number, image: string, onPress: () -> ())
+	local button = new("TextButton", {
+		Name = name,
+		-- Sous la quête, avec la place de la tête qui dépasse du carnet
+		Position = UDim2.fromOffset(x, 240),
+		Size = UDim2.fromOffset(88, 88),
+		BackgroundColor3 = PAPER,
+		AutoButtonColor = false,
+		Text = "",
+		Selectable = false,
+	}, root)
+	felt(button, 20, 4)
+	local picture = Paper.image(button, image, 2)
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.Position = UDim2.fromScale(0.5, 0.5)
+	picture.Size = UDim2.fromScale(0.84, 0.84)
+	local key = text({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, 2),
+		Size = UDim2.fromOffset(34, 26),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = PAPER,
+		TextSize = 20,
+		ZIndex = 5,
+	}, button)
+	felt(key, 8, 2)
+	button.Activated:Connect(onPress)
+	return { button = button, picture = picture, key = key, scale = new("UIScale", {}, button) }
+end
+
+-- Cette méthode permet de construire le bouton du carnet, avec la tête de qui attend une case, et celui des boulettes offertes.
+local function buildCollection(root: Instance, onNotebook: () -> (), onGift: () -> ())
+	ui.notebook = bigButton(root, "NotebookButton", 12, "interface/carnet", onNotebook)
+	ui.waiting = Ui.sticker(ui.notebook.button, true, 4)
+	ui.waiting.frame.Size = UDim2.fromOffset(56, 56)
+	ui.alert = text({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -2, 0, 4),
+		Size = UDim2.fromOffset(36, 36),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = ModelKit.PAINTS[1],
+		TextSize = 28,
+		ZIndex = 6,
+	}, ui.notebook.button, true)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ui.alert)
+	ui.gift = bigButton(root, "GiftButton", 120, "boulettes/boulette_scotchee", onGift)
+	-- La boulette n'occupe que le bas de son image
+	ui.gift.picture.Size, ui.gift.picture.Position = UDim2.fromScale(1.6, 1.6), UDim2.fromScale(0.5, 0.14)
+	ui.gift.button.BackgroundColor3 = GOLD
+	ui.giftCount = text({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -2, 0, 4),
+		Size = UDim2.fromOffset(36, 36),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = ModelKit.PAINTS[1],
+		TextSize = 24,
+		ZIndex = 6,
+	}, ui.gift.button, true)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, ui.giftCount)
 end
 
 -- Cette méthode permet de construire le message d'attente de la sauvegarde.
@@ -291,10 +324,14 @@ local function layout(scale: UIScale)
 		then "R2: hold to paint, tap to keep painting"
 		else "Click or F: hold to paint, tap to keep painting"
 	ui.touch = touch
+	local isPad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	ui.notebook.key.Visible, ui.gift.key.Visible = not touch, not touch
+	ui.notebook.key.Text, ui.gift.key.Text = if isPad then "Y" else "N", if isPad then "↑" else "G"
 end
 
--- Cette méthode permet d'afficher l'interface lorsque le client démarre ; renvoie le bouton tactile du pinceau.
-function Hud.start(onBookmark: () -> ()): GuiButton
+-- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : bookmark, notebook, gift, les fonctions de ses
+-- boutons. Renvoie le bouton tactile du pinceau.
+function Hud.start(on: { [string]: () -> () }): GuiButton
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
@@ -311,7 +348,8 @@ function Hud.start(onBookmark: () -> ()): GuiButton
 	buildQuest(scaled)
 	buildLoading(scaled)
 	buildNext(scaled)
-	buildBottom(scaled, onBookmark)
+	buildBottom(scaled, on.bookmark)
+	buildCollection(scaled, on.notebook, on.gift)
 
 	-- Cette méthode permet de garder le cadre à la taille de l'écran malgré son échelle.
 	local function relayout()
@@ -374,8 +412,33 @@ local function stepQuest(quest, count: number, isReady: boolean)
 	end
 end
 
+-- Cette méthode permet de montrer, sans ouvrir le carnet, qu'un gribouillis attend, qu'une case est vide, ou qu'une boulette
+-- offerte est à ouvrir.
+local function stepCollection(album)
+	local clock = os.clock()
+	local id = album.waiting[1]
+	Ui.showSticker(ui.waiting, id)
+	-- Il passe la tête au-dessus du carnet, et saute quand une case l'attend
+	local isUrgent = id ~= nil and album.empty ~= nil
+	local hop = if isUrgent then math.abs(math.sin(clock * 7)) * 12 else math.max(math.sin(clock * 2.4), 0) * 4
+	ui.waiting.frame.Position = UDim2.fromOffset(22, -8 - hop)
+	ui.alert.Visible = album.empty ~= nil or id ~= nil
+	ui.alert.Text = if isUrgent then "!" elseif id then tostring(#album.waiting) else "+"
+	ui.alert.BackgroundColor3 = if isUrgent then ModelKit.PAINTS[1] elseif id then ModelKit.PAINTS[2] else GOLD
+	ui.notebook.scale.Scale = if isUrgent then 1 + 0.06 * math.sin(clock * 9) else 1
+
+	ui.gift.button.Visible = album.gifts > 0
+	if album.gifts > 0 then
+		ui.giftCount.Visible = album.gifts > 1
+		ui.giftCount.Text = tostring(album.gifts)
+		ui.gift.picture.Rotation = math.sin(clock * 11) * 9 * math.max(math.sin(clock * 2.2), 0)
+		ui.gift.scale.Scale = 1.04 + 0.06 * math.sin(clock * 6)
+	end
+end
+
 -- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, inWorkshop, showHint, painting,
--- loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady.
+-- loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, album, isOpening
+-- (une boulette s'ouvre : le bas de l'écran lui laisse la place).
 function Hud.step(dt: number, view)
 	-- Un chargement court ne montre rien : le message clignoterait
 	ui.loading.Visible = view.loading ~= nil and view.loading > 1
@@ -383,6 +446,7 @@ function Hud.step(dt: number, view)
 		ui.loadingText.Text = "Loading your save" .. string.rep(".", math.floor(view.loading * 2) % 4)
 	end
 	stepQuest(view.quest, view.questCount, view.questReady)
+	stepCollection(view.album)
 	local ink, capacity = player:GetAttribute("Ink") or 0, player:GetAttribute("Capacity") or 1
 	local coins = player:GetAttribute("Coins") or 0
 	shown.ink = chase(shown.ink, ink, dt)
@@ -423,10 +487,10 @@ function Hud.step(dt: number, view)
 			else PAPER
 	end
 
-	ui.objective.Visible = view.objective ~= ""
+	ui.objective.Visible = view.objective ~= "" and not view.isOpening
 	ui.objectiveText.Text = view.objective
-	ui.back.Visible = view.inWorkshop
-	ui.hint.Visible = view.showHint and not ui.touch and not view.inWorkshop
+	ui.back.Visible = view.inWorkshop and not view.isOpening
+	ui.hint.Visible = view.showHint and not ui.touch and not view.inWorkshop and not view.isOpening
 	ui.paint.BackgroundColor3 = if view.painting then GOLD else PAPER
 	ui.paintText.Text = if view.painting then "PAINTING" else "PAINT"
 	ui.paintDot.BackgroundColor3 = shown.color

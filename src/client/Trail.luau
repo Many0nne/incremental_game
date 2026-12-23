@@ -50,6 +50,8 @@ local function goalOf(name: string, questId: string)
 		return Layout.BIG
 	elseif name == "skull" then
 		return Layout.WELCOME
+	elseif name == "dispenser" then
+		return Layout.DISPENSER
 	elseif Layout.CHARACTERS[name] then
 		return Story.place(name, questId)
 	elseif Layout.STANDS[name] then

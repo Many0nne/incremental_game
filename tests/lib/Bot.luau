@@ -1,7 +1,7 @@
 -- Joueur simulé : va de dessin en dessin, en commence un, le laisse à sa troupe dès qu'elle peut le finir, puis passe au
 -- suivant ; un tiers du temps il avance le grand dessin. Il rentre pots pleins, ou après 1 min 30 de peinture dès que son
 -- encre suffit au prochain achat (l'encart de l'interface le lui dit), et achète le moins cher. Après sa première page, il
--- fait les quêtes dès qu'il le peut.
+-- fait les quêtes dès qu'il le peut, et ouvre aussitôt les boulettes qu'elles offrent.
 -- Sert aux tests de rythme et à `lune run tools/pace.luau`. Il joue sans temps mort : un débutant est plus lent.
 local Bot = {}
 
@@ -18,7 +18,7 @@ local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
 -- place seulement), `finisher` (finit tout lui-même, sans jamais compter sur sa troupe), `walkSpeed`, `lost` (part du temps
 -- de peinture perdue : marche ratée, coup dans le vide), `onStep` (appelée après chaque pas : partie, joueur, activité, durée), `noQuests`, `troop` (cases dès le départ),
 -- `noColors` (la couleur des dessins n'appelle personne), `collect` (achète aussi cases au-delà de la 4e et boulettes), `gifts`
--- (minutes où il reçoit une boulette offerte, que les quêtes ne donnent pas encore), `decor` (noms des décors qu'il colorie, dans
+-- (minutes où il reçoit une boulette offerte de plus, pour les quêtes qui n'existent pas encore), `decor` (noms des décors qu'il colorie, dans
 -- l'ordre : une fois les quêtes rendues, un au plus entre deux achats, quand il allait rentrer et que son encre paie le suivant),
 -- `loud` (peint du côté du mur d'enceintes tant qu'il y a de quoi), `given` (décors déjà coloriés, sans
 -- rien payer : mesure ce que rend chacun), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
@@ -86,7 +86,7 @@ function Bot.play(loader, minutes: number, options)
 	local log = { purchases = {}, returns = 0, waits = 0, boulettes = {}, colored = {} }
 	-- Décor qu'il va colorier, et rang du prochain qu'il veut
 	local coloring: string?, nextDecor, boughtBefore = nil, 1, 0
-	-- Pièces mises de côté pour les boulettes, et boulettes offertes déjà reçues
+	-- Pièces mises de côté pour les boulettes, et boulettes de `gifts` déjà reçues
 	local purse, coinsBefore, gifted = 0, 0, 0
 
 	-- Cette méthode permet de compter les gribouillis trouvés, et de trouver le premier qui attend une case.
@@ -320,7 +320,9 @@ function Bot.play(loader, minutes: number, options)
 		local giftAt = options.gifts and options.gifts[gifted + 1]
 		if giftAt and sim.now >= giftAt * 60 and mode == "paint" then
 			gifted += 1
-			Collection.give(player.collection, if gifted == 1 then "feutre" else nil)
+			Collection.give(player.collection)
+		end
+		if #player.collection.gifts > 0 and mode == "paint" then
 			open(true)
 		end
 		sim:drainEvents()

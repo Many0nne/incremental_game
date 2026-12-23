@@ -33,11 +33,12 @@ function Art.box(name: string): { x: number, y: number, width: number, height: n
 	}
 end
 
--- Cette méthode permet de lister toutes les images envoyées lorsque le client les charge d'avance.
+-- Cette méthode permet de lister les images envoyées que le client charge d'avance. Les bords des poses de peinture n'en sont
+-- pas : rien ne les affiche encore (14 images de 640 px).
 function Art.all(): { string }
 	local list = {}
 	for name, image in ArtIds do
-		if image.id ~= "" then
+		if image.id ~= "" and not string.find(name, "_peinture_bord", 1, true) then
 			table.insert(list, Art.id(name))
 		end
 	end

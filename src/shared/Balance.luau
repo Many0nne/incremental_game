@@ -194,7 +194,9 @@ local Balance = {
 
 	quests = {
 		-- Récompenses en pièces normales (multipliées comme les autres), par `id` de QuestList
-		coins = { sketRamp = 100, sketSkates = 250, sketPages = 400 },
+		coins = { sketRamp = 100, sketSkates = 250 },
+		-- Boulettes offertes, par `id` de QuestList : la rareté promise, ou "any"
+		boulettes = { sketPages = "feutre" },
 		-- Entre deux quêtes rendues d'affilée : le temps de voir la récompense, puis la demande suivante
 		pauseSeconds = 2.5,
 	},

@@ -160,7 +160,7 @@ local function compareColors(games: number)
 end
 
 -- Cette méthode permet de comparer au document la première heure d'un joueur moyen qui achète cases et boulettes ; `gifts` :
--- minutes des boulettes offertes, que les quêtes ne donnent pas encore. Médianes et étendue.
+-- minutes des boulettes offertes par des quêtes qui n'existent pas encore, en plus de celle de la quête 3. Médianes et étendue.
 local function measureCollection(games: number, gifts: { number }?)
 	local columns = { cases = {}, boulettes = {}, gribouillis = {}, ["pages tournées"] = {}, ["5e case (min)"] = {} }
 	for seed = 1, games do
@@ -177,7 +177,7 @@ local function measureCollection(games: number, gifts: { number }?)
 			end
 		end
 	end
-	print(`à 60 min, {if gifts then "avec" else "sans"} boulettes offertes ({games} parties)`)
+	print(`à 60 min, {if gifts then "avec" else "sans"} les boulettes offertes à venir ({games} parties)`)
 	for name, list in columns do
 		table.sort(list)
 		if #list > 0 then
@@ -186,6 +186,39 @@ local function measureCollection(games: number, gifts: { number }?)
 			)
 		end
 	end
+end
+
+-- Cette méthode permet de mesurer une partie du joueur moyen, une ligne par graine (un processus chacune, en parallèle) : encre
+-- par minute, minute de chaque quête, puis du premier achat et de la page qui suivent la troisième.
+local function measureSeed(seed: number, minutes: number)
+	local options = table.clone(AVERAGE) :: any
+	options.seed = seed * 97
+	local log = Bot.play(Loader.new(), minutes, options)
+	local quests, last = {}, 0
+	for _, quest in log.stats.quests do
+		last = quest.at
+		table.insert(quests, string.format("%.2f", quest.at / 60))
+	end
+	local nextBuy
+	for _, purchase in log.purchases do
+		nextBuy = nextBuy or if purchase.at > last then purchase else nil
+	end
+	print(
+		string.format(
+			"graine %d ; %.1f d'encre par min ; quêtes %s ; achat suivant %.2f (%s) ; %d pages",
+			seed,
+			log.total / minutes,
+			table.concat(quests, " "),
+			nextBuy.at / 60,
+			nextBuy.name,
+			#log.stats.pageTurns
+		)
+	)
+end
+
+if process.args[1] == "seed" then
+	measureSeed(tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 60)
+	process.exit(0)
 end
 
 -- Décors que le joueur moyen colorie, du moins cher au plus cher : ceux d'avant les grands décors (#46), puis tous
@@ -284,8 +317,8 @@ if process.args[1] == "colors" then
 end
 
 if process.args[1] == "collection" then
-	-- Quêtes 3, 6 et 8, puis première Grosse Gomme : minutes de premiere-heure.md
-	measureCollection(tonumber(process.args[3]) or 9, if process.args[2] == "gifts" then { 8, 18, 28, 36 } else nil)
+	-- Quêtes 6 et 8, puis première Grosse Gomme : minutes de premiere-heure.md (la quête 3 donne déjà la sienne)
+	measureCollection(tonumber(process.args[3]) or 9, if process.args[2] == "gifts" then { 18, 28, 36 } else nil)
 	process.exit(0)
 end
 
@@ -302,7 +335,7 @@ end
 local scenario = SCENARIOS[process.args[1]]
 if not scenario then
 	print(
-		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties], ou colors [parties], ou collection <gifts|bought> [parties], ou decor <none|old|all|truck|hoop|speakers|tower|east|loud> [parties] [première graine]"
+		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties], ou colors [parties], ou collection <gifts|bought> [parties], ou decor <none|old|all|truck|hoop|speakers|tower|east|loud> [parties] [première graine], ou seed <graine> [minutes]"
 	)
 	process.exit(1)
 end

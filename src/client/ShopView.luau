@@ -20,6 +20,8 @@ local player = Players.LocalPlayer
 local tierOf = Upgrades.reader(player)
 local stands = {}
 local clock = 0
+-- Invite du présentoir des cases, quand il n'a plus rien à vendre lui-même
+local notebookPrompt: ProximityPrompt
 
 -- Cette méthode permet de construire l'article exposé lorsqu'un nouveau palier est à vendre ; renvoie le kit et sa hauteur.
 local function buildItem(kind: string, tier: number, item)
@@ -140,15 +142,37 @@ local function refresh(kind: string)
 		stand.tag.price.BackgroundColor3 = ModelKit.GOLD
 	end
 	stand.prompt.Enabled = item ~= nil
+	if kind == "scribble" then
+		-- Après la dernière case du présentoir, les suivantes s'achètent dans le carnet
+		local price = if item then nil else Upgrades.slotPrice(tier + 1)
+		notebookPrompt.Enabled = price ~= nil
+		if price then
+			stand.tag.name.Text = `Crew slot {tier + 1}`
+			stand.tag.perk.Text = "In your notebook"
+			stand.tag.price.Text = `{Format.number(price)} coins`
+			stand.tag.price.BackgroundColor3 = if coins >= price then GREEN else GREY
+		end
+	end
 end
 
--- Cette méthode permet de relier les présentoirs du décor à l'état du joueur lorsque le client démarre.
-function ShopView.start()
+-- Cette méthode permet de relier les présentoirs du décor à l'état du joueur lorsque le client démarre ; `openNotebook` ouvre le
+-- carnet.
+function ShopView.start(openNotebook: () -> ())
 	local folder = workspace:WaitForChild("World"):WaitForChild("Stands")
 	for _, kind in Upgrades.KINDS do
 		local part = folder:WaitForChild(kind) :: BasePart
 		stands[kind] = { part = part, prompt = part:WaitForChild("Buy") :: ProximityPrompt, tag = buildTag(part) }
 	end
+	notebookPrompt = Instance.new("ProximityPrompt")
+	notebookPrompt.ObjectText = "Crew slots"
+	notebookPrompt.ActionText = "Open your notebook"
+	notebookPrompt.MaxActivationDistance = 11
+	notebookPrompt.RequiresLineOfSight = false
+	notebookPrompt.KeyboardKeyCode = Enum.KeyCode.E
+	notebookPrompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+	notebookPrompt.Enabled = false
+	notebookPrompt.Parent = stands.scribble.part
+	notebookPrompt.Triggered:Connect(openNotebook)
 
 	-- Cette méthode permet de tout rafraîchir lorsqu'un attribut utile change.
 	local function refreshAll()
