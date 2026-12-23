@@ -121,7 +121,7 @@ return function(T, Loader)
 		)
 
 		T.it(
-			"elles se suivent, une à la fois, et donnent 100 pièces, 250 pièces, une boulette, puis 500 pièces",
+			"elles se suivent, une à la fois, et donnent 100 pièces, 250 pièces, une boulette, puis 500 et 600 pièces",
 			function()
 				local sim, player = setup()
 				local quests = player.quests
@@ -178,10 +178,20 @@ return function(T, Loader)
 				earned()
 				visit(sim, player)
 				T.expectEqual(earned(), 500)
-				T.expectEqual(quests.quest, nil)
+				T.expectEqual(quests.quest.id, "pigeonGum")
+				turnPage(sim, player)
+				earned()
+				visit(sim, player)
+				T.expectEqual(earned(), 0, "il lui faut sa tête")
+				sim:emit({ type = "pop", playerId = 1, kind = "gum" })
+				T.expect(quests.isReady)
+				visit(sim, player)
+				T.expectEqual(earned(), 600)
+				T.expect(quests.done.pigeonGum)
+				T.expectEqual(#player.stats.quests, 5)
 				turnPage(sim, player)
 				visit(sim, player)
-				T.expectEqual(#player.stats.quests, 4, "plus rien à rendre, et rien ne plante")
+				T.expectEqual(#player.stats.quests, 5, "plus rien à rendre, et rien ne plante")
 			end
 		)
 
@@ -412,9 +422,9 @@ return function(T, Loader)
 	T.describe("Rythme des quêtes (robot, 4 s d'hésitation)", function()
 		T.it("rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen", function()
 			-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds
-			local limits = { sketRamp = 5, sketSkates = 6, sketPages = 8, pigeonBridge = 13 }
+			local limits = { sketRamp = 5, sketSkates = 6, sketPages = 8, pigeonBridge = 13, pigeonGum = 15 }
 			for seed = 1, 3 do
-				local quests = Bot.play(Loader.new(), 13, { seed = seed, hesitation = 4 }).stats.quests
+				local quests = Bot.play(Loader.new(), 15, { seed = seed, hesitation = 4 }).stats.quests
 				T.expectEqual(#quests, #QuestList, `graine {seed}`)
 				for index, quest in quests do
 					T.expectEqual(quest.id, QuestList[index].id)

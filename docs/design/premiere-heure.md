@@ -61,7 +61,7 @@ page contient toujours assez de dessins demandés. Pour rendre une quête, il su
 
 - **Le mur** : chaque nouveau grand dessin fini s'y affiche. **Ton** : Sket se vante, Pigeon refuse l'entrée à tous, Mamie
   insulte les gommes. Une phrase courte, facultative.
-- **Écarts avec le prototype** : quête 4 rendue à 12,4 min en médiane dans le jeu simulé (11,8 à 13,0), pour 13 visées ; méga rampe coloriée par la quête 9 (300 encre
+- **Écarts avec le prototype** : quête 4 rendue à 12,4 min en médiane dans le jeu simulé (11,8 à 13,0), pour 13 visées ; quête 5 à 13,6 min, pour 15 ; méga rampe coloriée par la quête 9 (300 encre
   aujourd'hui). La 2e petite rampe reste libre, à 140 encre, avec le même élan. Une quête déjà remplie se valide aussitôt.
 
 ## 3. Collection : 14 gribouillis
@@ -130,10 +130,14 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x
 
 - **Entrée** : page 5, une gomme rose à dents et petites pattes saute sur la page avec un « pop » et avance vers un dessin
   **commencé**. Une seule à la fois, toutes les 3 min environ, seulement si le joueur est sur la page.
-- **Règle** : elle avale la peinture des dessins commencés et **grossit**. Touche-la : elle se colorie comme un dessin et la
-  troupe accourt. Coloriée, elle éclate et rend **le triple** de ce qu'elle a mangé.
+- **Règle** : elle avale la peinture des dessins commencés et **grossit**. Attaque-la : elle se colorie comme un dessin et la
+  troupe accourt (frôlée, elle ne fait que bondir). Coloriée, elle éclate et rend **le triple** de ce qu'elle a mangé, au prix de la
+  peinture fraîche.
 - **La décision** : plus elle est grosse, plus elle rapporte et plus elle demande de coups ; au bout de 40 s, elle s'en va
   en rotant. Tout se lit sur sa taille et sur son trait, qui clignote les 10 dernières secondes.
+- **Personne ne l'attaque à la place du joueur** : troupe et coups l'épargnent, sauf quand elle clignote. Sans joueur, pas de gomme :
+  s'il n'a rien peint depuis 20 s, elle ne vient pas et ne mange plus.
+- **Un vrai combat** : elle encaisse à son rythme, 4 s le ventre plein quelle que soit la troupe. On la voit se remplir et paniquer.
 - **Le farm n'en dépend pas** : elle ne touche ni dessins neufs, ni zones finies, ni décor, et mange au plus 3 petits dessins.
   L'ignorer coûte quelques secondes de travail ; la battre est un bonus, jamais une condition pour peindre.
 - **Elle ne blesse pas.** Seule la **Grosse Gomme** (page 10, puis une page sur quatre) attaque : bande rouge au sol pendant

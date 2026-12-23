@@ -22,6 +22,10 @@ function Objective.pick(state): (string, string?)
 	if state.turning or (state.inPour and hasInk) then
 		return "", nil
 	end
+	-- Une gomme mange sous ses yeux, et il n'a encore jamais essayé de la peindre
+	if state.gumIgnored and state.onPage then
+		return "Paint the eraser!", nil
+	end
 	-- À l'atelier, on verse d'abord, puis on achète : une seule fois chacun. Mêmes mots que depuis la page
 	if state.inWorkshop and hasInk then
 		return "Pour your ink!", "pour"

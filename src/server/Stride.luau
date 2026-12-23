@@ -2,6 +2,9 @@
 -- ordinaires (Troop) et par leurs coups (Moves). Règles pures, sans service Roblox.
 local Stride = {}
 
+-- Un but qui s'est déplacé d'autant (la gomme) est annoncé de nouveau aux clients
+local DRIFT = 2.5
+
 -- Cette méthode permet d'avancer vers un point sans le dépasser ; renvoie la distance restante.
 function Stride.moveTo(scribble, x: number, z: number, distance: number): number
 	local dx, dz = x - scribble.x, z - scribble.z
@@ -38,12 +41,16 @@ end
 -- Cette méthode permet de changer l'activité d'un gribouillis et de prévenir les clients lorsqu'elle change vraiment ;
 -- `x`, `z` : là où il va, car chaque joueur a ses propres dessins ; `pace` : son allure (1 = normale).
 function Stride.setMode(sim, player, scribble, mode: string, pace: number, x: number?, z: number?)
-	if scribble.mode == mode and scribble.sent == scribble.target and scribble.sentPace == pace then
+	local isStill = not x
+		or not scribble.sentX
+		or (x - scribble.sentX) ^ 2 + ((z :: number) - scribble.sentZ) ^ 2 < DRIFT * DRIFT
+	if scribble.mode == mode and scribble.sent == scribble.target and scribble.sentPace == pace and isStill then
 		return
 	end
 	scribble.mode = mode
 	scribble.sent = scribble.target
 	scribble.sentPace = pace
+	scribble.sentX, scribble.sentZ = x, z
 	sim:emit({
 		type = "scribble",
 		playerId = player.id,

@@ -678,5 +678,25 @@
 	"decor/vanne_rempli": {
 		"id": "136452252169828",
 		"empreinte": "93411d967dbf"
+	},
+	"gommes/gomme_maigre_trait": {
+		"id": "123296347701257",
+		"empreinte": "7ba371e38672"
+	},
+	"gommes/gomme_maigre_rempli": {
+		"id": "85955749061884",
+		"empreinte": "3d61664c98d0"
+	},
+	"gommes/gomme_gonflee_trait": {
+		"id": "80011335362180",
+		"empreinte": "e56db110a0b3"
+	},
+	"gommes/gomme_gonflee_rempli": {
+		"id": "78327398104277",
+		"empreinte": "7f40853500cf"
+	},
+	"personnages/pigeon_tete_seule": {
+		"id": "70552145169901",
+		"empreinte": "498c00ef9c64"
 	}
 }

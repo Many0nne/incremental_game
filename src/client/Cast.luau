@@ -7,6 +7,7 @@ local Story = require(Shared:WaitForChild("Story"))
 
 local Bubble = require(script.Parent:WaitForChild("Bubble"))
 local CharacterView = require(script.Parent:WaitForChild("CharacterView"))
+local PigeonHead = require(script.Parent:WaitForChild("PigeonHead"))
 local SceneryView = require(script.Parent:WaitForChild("SceneryView"))
 local SketRide = require(script.Parent:WaitForChild("SketRide"))
 
@@ -14,7 +15,8 @@ local SketRide = require(script.Parent:WaitForChild("SketRide"))
 -- `pose`), `first` : celle d'avant toute quête ; `heads` : haut de la tête dans l'image, en part de sa hauteur (la bulle s'y pose) ;
 -- `front` : de combien le décor avance devant lui ; `beat`, `sway` : rythme et ampleur de son balancement au repos.
 -- Facultatifs : `ride`, `ridePose` : l'allure où il ne tient plus en place, et son trajet ; `refuses` : il fait « non » de tout le corps
--- à qui s'approche, tant qu'on ne lui a rien rendu ; `speaksUp` : il parle dès que son tour vient, même si le joueur était déjà là
+-- à qui s'approche, tant qu'on ne lui a rien rendu ; `speaksUp` : il parle dès que son tour vient, même si le joueur était déjà là ;
+-- `greets`, `greeting` : l'allure où il salue qui passe, et ce qu'il dit
 local SPECS = {
 	{
 		npc = "sket",
@@ -48,7 +50,7 @@ local SPECS = {
 			guard = "personnages/pigeon_sans_tete",
 			-- Une fois le pont colorié, il s'écarte. Toujours pas de tête
 			aside = "personnages/pigeon_sans_tete",
-			-- Prête pour la quête 5 (premiere-heure.md) : aucune quête ne la donne encore
+			-- Dès que la gomme lui a rendu sa tête (PigeonHead)
 			head = "personnages/pigeon_tete",
 		},
 		first = "guard",
@@ -60,14 +62,21 @@ local SPECS = {
 		beat = 1.6,
 		sway = 0.025,
 		refuses = true,
+		greets = "head",
+		greeting = "Hmpf.",
 		speaksUp = true,
 	},
 }
 
 local Cast = {}
 local views = {}
--- Personnage de la quête en cours
-local asker: any = nil
+-- Personnage de la quête en cours, et cette quête
+local asker: any, asked: any = nil, nil
+-- Il a déjà rempli sa demande en arrivant : rien à fêter
+local isFirstLook = false
+-- Merci de celui à qui on vient de rendre une quête (QuestList, `thanks`) : { view, quest, untilAt }
+local thanks: any = nil
+local THANKS_SECONDS = 6
 
 -- Cette méthode permet d'installer tous les personnages lorsque le client démarre.
 function Cast.start()
@@ -81,8 +90,11 @@ end
 -- celui à qui on vient de rendre la sienne saute de joie.
 function Cast.setQuest(id: string, silent: boolean)
 	local before = asker
+	if not silent and before and asked and asked.thanks then
+		thanks = { view = before, quest = { line = asked.thanks, goal = {} }, untilAt = before.clock + THANKS_SECONDS }
+	end
 	local quest = Story.find(id)
-	asker = quest and views[quest.npc]
+	asker, asked, isFirstLook = quest and views[quest.npc], quest, silent
 	for _, view in views do
 		view:setQuest(id, silent, view == before)
 	end
@@ -91,6 +103,35 @@ end
 -- Cette méthode permet de connaître la poitrine d'un personnage lorsque des pièces en jaillissent.
 function Cast.position(npc: string): Vector3
 	return views[npc].part.Position
+end
+
+-- Cette méthode permet de situer la tête d'un personnage lorsque quelque chose vole jusqu'à elle.
+function Cast.crown(npc: string): Vector3
+	return views[npc]:crown()
+end
+
+-- Cette méthode permet de savoir si celui qui demande attend encore ce qui lui manque, rendu dès que sa demande est remplie.
+function Cast.isWaiting(id: string): boolean
+	return asked ~= nil and asked.id == id and asked.early == true and asker.pose ~= asked.pose
+end
+
+-- Cette méthode permet de lui donner sa nouvelle allure dès que la demande est remplie, une fois arrivé ce qui vole vers lui.
+local function dress(quest, isReady: boolean)
+	if isReady and quest.early and not PigeonHead.isFlying() then
+		asker:wear(quest.pose, isFirstLook)
+	end
+	isFirstLook = false
+end
+
+-- Cette méthode permet de montrer la bulle de `speaker` en évitant les autres personnages.
+local function speak(speaker, quest, count: number, isReady: boolean, isTalking: boolean, from: Vector3?, view)
+	local others = {}
+	for _, character in views do
+		if character ~= speaker and character.shownPose then
+			table.insert(others, character:body())
+		end
+	end
+	Bubble.step(speaker.clock, quest, count, isReady, isTalking, speaker:body(), others, from, view)
 end
 
 -- Cette méthode permet de savoir si le joueur est devant celui qui demande : il voit sa bulle, l'interface n'a pas à la répéter.
@@ -102,6 +143,9 @@ end
 -- `isReady` : à rendre ; `from` : position du joueur ; `view` : roof (bas de l'interface du haut, en pixels) et boxes (rectangles de ses
 -- boutons à l'écran) ; `pages` : pages tournées.
 function Cast.step(dt: number, quest, count: number, isReady: boolean, from: Vector3?, view, pages: number)
+	if quest and quest == asked and asker.shownPose then
+		dress(quest, isReady)
+	end
 	for _, character in views do
 		local isHis = character == asker
 		character:step(dt, if isHis then quest else nil, isHis and isReady, from)
@@ -109,14 +153,18 @@ function Cast.step(dt: number, quest, count: number, isReady: boolean, from: Vec
 	-- Son décor est mérité et l'appelle de loin (étiquette, tapis, points au sol) : sa bulle ne parle plus que de près
 	local wanted = quest and quest.goal.scenery
 	local isCalled = wanted and SceneryView.isReady(wanted, pages) and not Cast.isNear()
-	if quest and asker and asker.shownPose and not asker:isJoyful() and not isCalled then
-		local others = {}
-		for _, character in views do
-			if character ~= asker and character.shownPose then
-				table.insert(others, character:body())
-			end
+	if thanks and thanks.view.clock >= thanks.untilAt then
+		thanks = nil
+	end
+	if thanks then
+		-- Son merci passe avant la demande suivante, une fois la joie retombée
+		if thanks.view:isJoyful() then
+			Bubble.hide()
+		else
+			speak(thanks.view, thanks.quest, 0, false, true, from, view)
 		end
-		Bubble.step(asker.clock, quest, count, isReady, asker:isTalking(), asker:body(), others, from, view)
+	elseif quest and asker and asker.shownPose and not asker:isJoyful() and not isCalled then
+		speak(asker, quest, count, isReady, asker:isTalking(), from, view)
 	else
 		Bubble.hide()
 	end

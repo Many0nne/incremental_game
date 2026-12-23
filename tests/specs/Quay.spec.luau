@@ -72,7 +72,7 @@ return function(T, Loader)
 				T.expectEqual(player.wallet.Ink, 90, "rien à payer")
 				-- Il est à deux pas : pas besoin d'aller le chercher
 				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
-				T.expectEqual(player.quests.quest, nil)
+				T.expect(player.quests.done.pigeonBridge)
 				run(sim, 5)
 				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
 			end
@@ -90,7 +90,7 @@ return function(T, Loader)
 				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
 				-- Et elle le reste
 				local _, again = load(SaveFormat.write({ scenery = {} }, player))
-				T.expectEqual(again.quests.quest, nil)
+				T.expectEqual(again.quests.quest.id, "pigeonGum")
 				T.expectEqual(again.quests.done.pigeonBridge, true)
 			end
 		)
@@ -105,13 +105,17 @@ return function(T, Loader)
 			T.expectEqual(player.quests.quest.id, "sketRamp")
 		end)
 
-		T.it("Pigeon n'a ni tête ni promesse : son allure avec tête n'est donnée par aucune quête", function()
+		T.it("Pigeon n'a sa tête qu'une fois la gomme battue, et ne se remet jamais en travers", function()
 			for _, quest in QuestList do
-				T.expect(quest.pose ~= "head", quest.id)
+				T.expectEqual(quest.pose == "head", quest.id == "pigeonGum", quest.id)
+				local _, pose = Story.progress("pigeon", quest.id)
+				T.expect(pose ~= "head" or Story.find("pigeonGum") ~= quest)
 			end
+			T.expectEqual(Story.place("pigeon", "pigeonGum"), PIGEON.places.aside)
 			T.expectEqual(Story.place("pigeon", "sketRamp"), PIGEON, "là dès le début")
 			T.expectEqual(Story.place("pigeon", "pigeonBridge"), PIGEON)
-			T.expectEqual(Story.place("pigeon", ""), PIGEON.places.aside, "il s'écarte, pour toujours")
+			T.expectEqual(Story.place("pigeon", ""), PIGEON.places.head)
+			T.expect(PIGEON.places.head.x == PIGEON.places.aside.x and PIGEON.places.head.z == PIGEON.places.aside.z)
 		end)
 
 		T.it(

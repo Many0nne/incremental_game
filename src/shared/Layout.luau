@@ -42,7 +42,11 @@ local Layout = {
 			radius = 14,
 			-- Tout le tapis, jusqu'au bout du pont : qui peint en marchant ne revient pas sur ses pas
 			desk = { x = 8, z = -79, radius = 17 },
-			places = { aside = { x = -1.9, z = -63.6, radius = 9 } },
+			places = {
+				aside = { x = -1.9, z = -63.6, radius = 9 },
+				-- Sa tête retrouvée, il ne se remet pas en travers
+				head = { x = -1.9, z = -63.6, radius = 9 },
+			},
 		},
 	},
 	-- Le mur des grands dessins, entre la page et la rivière, à gauche du chemin du pont
