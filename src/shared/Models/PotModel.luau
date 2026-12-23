@@ -18,6 +18,14 @@ local TIERS = {
 	{ radius = 0.84, height = 2.8, spots = { -1.8, 0, 1.8 }, lid = Color3.fromRGB(255, 190, 30) },
 }
 
+-- Cette méthode permet de situer le dos des bocaux d'un palier, là où s'écrit le compteur d'encre : distance au centre du dos (vers
+-- l'extérieur), largeur de tout le rang et hauteur d'un bocal, en studs.
+function PotModel.back(tier: number): (number, number, number)
+	local spec = TIERS[math.min(tier, #TIERS)]
+	local reach = spec.radius * 2 + 0.35
+	return reach, (spec.spots[#spec.spots] - spec.spots[1]) + spec.radius * 2, spec.height
+end
+
 -- Cette méthode permet de construire les bocaux d'un palier lorsqu'ils sont portés ou exposés. Renvoie le kit et la
 -- liste `liquids` des colonnes d'encre, à passer à `PotModel.setLevel`. Au-delà du dernier modèle, on le réutilise.
 function PotModel.build(tier: number, anchored: boolean?)

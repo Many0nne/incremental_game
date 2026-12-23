@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local NearTag = require(script.Parent:WaitForChild("NearTag"))
 local Models = Shared:WaitForChild("Models")
@@ -24,7 +25,7 @@ local tierOf = Upgrades.reader(player)
 local stands = {}
 local clock = 0
 -- Invite du présentoir des cases, quand il n'a plus rien à vendre lui-même
-local notebookPrompt: ProximityPrompt
+local crewPrompt: ProximityPrompt
 
 -- Cette méthode permet de construire l'article exposé lorsqu'un nouveau palier est à vendre ; renvoie le kit et sa hauteur.
 local function buildItem(kind: string, tier: number, item)
@@ -35,6 +36,20 @@ local function buildItem(kind: string, tier: number, item)
 		local kit, liquids = PotModel.build(tier)
 		PotModel.setLevel(liquids, 0.65)
 		return kit, CFrame.new(0, 2.3, -1.2)
+	elseif kind == "shoes" then
+		-- En attendant leur dessin : une paire de semelles
+		local kit = ModelKit.new("Shoes")
+		for _, side in { -1, 1 } do
+			kit:add({
+				shape = "box",
+				size = Vector3.new(1.2, 1, 3),
+				at = CFrame.new(side * 0.9, 0, 0),
+				color = ModelKit.PAINTS[tier],
+				outline = 0.18,
+				name = "Shoe",
+			})
+		end
+		return kit, CFrame.new(0, 1.4, 0)
 	elseif kind == "notch" then
 		return WatchModel.build(), CFrame.new(0, 2.2, 0)
 	end
@@ -120,13 +135,17 @@ local function buildTag(part: BasePart)
 end
 
 -- Cette méthode permet de mettre un présentoir à jour lorsque les pièces ou les paliers du joueur changent.
-local function refresh(kind: string)
-	local stand = stands[kind]
+local function refresh(stand)
+	local kind = stand.kind
 	local tier = tierOf(kind)
 	local coins = player:GetAttribute("Coins") or 0
-	local item = Upgrades.next(kind, tierOf)
-	if stand.tier ~= tier then
-		stand.tier = tier
+	local following = Upgrades.next(kind, tierOf)
+	-- La suite se vend dans une autre zone : ce présentoir-ci est vide
+	local item = if following and following.shop == stand.shop then following else nil
+	-- Un cran change de boutique avec le pinceau, sans changer de palier
+	local shown = if item then `{tier}` else ""
+	if stand.shown ~= shown then
+		stand.shown = shown
 		if stand.kit then
 			stand.kit.model:Destroy()
 			stand.kit = nil
@@ -146,59 +165,102 @@ local function refresh(kind: string)
 		stand.prompt.ActionText = if affordable then "Buy!" else `Need {Format.number(item.price - coins)} more`
 	else
 		stand.tag.name.Text = if kind == "notch" then "Full speed!" else "All yours!"
-		stand.tag.perk.Text = "More coming soon"
-		stand.tag.price.Text = "MAX"
+		stand.tag.perk.Text = if following then "More, further up!" else "That's all of them"
+		stand.tag.price.Text = if following then Zones.SHOPS[following.shop] else "MAX"
 		stand.tag.price.BackgroundColor3 = ModelKit.GOLD
 	end
 	stand.prompt.Enabled = item ~= nil
 	if kind == "scribble" then
-		-- Après la dernière case du présentoir, les suivantes s'achètent dans le carnet
+		-- Après la dernière case du présentoir, les suivantes s'achètent dans l'écran de l'équipe, qui s'ouvre ici
 		local price = if item then nil else Upgrades.slotPrice(tier + 1)
-		notebookPrompt.Enabled = price ~= nil
 		if price then
 			stand.tag.name.Text = `Crew slot {tier + 1}`
-			stand.tag.perk.Text = "In your notebook"
+			stand.tag.perk.Text = "In your crew screen"
 			stand.tag.price.Text = `{Format.number(price)} coins`
 			stand.tag.price.BackgroundColor3 = if coins >= price then GREEN else GREY
 		end
 	end
 end
 
--- Cette méthode permet de relier les présentoirs du décor à l'état du joueur lorsque le client démarre ; `openNotebook` ouvre le
--- carnet.
-function ShopView.start(openNotebook: () -> ())
-	local folder = workspace:WaitForChild("World"):WaitForChild("Stands")
-	for _, kind in Upgrades.KINDS do
-		local part = folder:WaitForChild(kind) :: BasePart
-		stands[kind] = { part = part, prompt = part:WaitForChild("Buy") :: ProximityPrompt, tag = buildTag(part) }
+-- Cette méthode permet de poser l'invite de son atelier, où l'on change son équipe : elle suit le numéro que donne le serveur.
+local function addHomePrompt(openCrew: () -> ())
+	local spot = Instance.new("Part")
+	spot.Name = "HomeCrew"
+	spot.Size = Vector3.one
+	spot.Transparency = 1
+	spot.Anchored = true
+	spot.CanCollide, spot.CanTouch, spot.CanQuery = false, false, false
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = "Your crew"
+	prompt.ActionText = "Change it"
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.KeyboardKeyCode = Enum.KeyCode.C
+	prompt.GamepadKeyCode = Enum.KeyCode.DPadRight
+	prompt.Triggered:Connect(openCrew)
+	prompt.Parent = spot
+	-- Cette méthode permet de la mettre devant la cuve de l'atelier du moment.
+	local function place()
+		local shop = Layout.workshop(player:GetAttribute("Workshop"))
+		spot.Position = Vector3.new(shop.x, 4, shop.door - 6)
 	end
-	notebookPrompt = Instance.new("ProximityPrompt")
-	notebookPrompt.ObjectText = "Crew slots"
-	notebookPrompt.ActionText = "Open your notebook"
-	notebookPrompt.MaxActivationDistance = 11
-	notebookPrompt.RequiresLineOfSight = false
-	notebookPrompt.KeyboardKeyCode = Enum.KeyCode.E
-	notebookPrompt.GamepadKeyCode = Enum.KeyCode.ButtonX
-	notebookPrompt.Enabled = false
-	notebookPrompt.Parent = stands.scribble.part
-	notebookPrompt.Triggered:Connect(openNotebook)
+	place()
+	player:GetAttributeChangedSignal("Workshop"):Connect(place)
+	spot.Parent = workspace
+end
+
+-- Cette méthode permet de relier les présentoirs du décor à l'état du joueur lorsque le client démarre ; `openCrew` ouvre l'écran de
+-- l'équipe, qui n'existe que sur place.
+function ShopView.start(openCrew: () -> ())
+	local folder = workspace:WaitForChild("World"):WaitForChild("Stands")
+	for shop in Layout.SHOPS do
+		for _, kind in Upgrades.KINDS do
+			local isSold = if kind == "scribble" or shop == "kiosk"
+				then kind == "scribble" and shop == "kiosk"
+				else Layout.standOf(shop, kind) ~= nil
+			if isSold then
+				local part = folder:WaitForChild(`{shop}_{kind}`) :: BasePart
+				local prompt = part:WaitForChild("Buy") :: ProximityPrompt
+				table.insert(stands, { shop = shop, kind = kind, part = part, prompt = prompt, tag = buildTag(part) })
+			end
+		end
+	end
+	-- Une autre touche que celle de l'achat, qui partage le même présentoir
+	crewPrompt = Instance.new("ProximityPrompt")
+	crewPrompt.ObjectText = "Your crew"
+	crewPrompt.ActionText = "See the slots"
+	crewPrompt.MaxActivationDistance = 11
+	crewPrompt.RequiresLineOfSight = false
+	crewPrompt.KeyboardKeyCode = Enum.KeyCode.C
+	crewPrompt.GamepadKeyCode = Enum.KeyCode.DPadRight
+	crewPrompt.UIOffset = Vector2.new(0, 86)
+	crewPrompt.Parent = folder:WaitForChild("kiosk_scribble")
+	crewPrompt.Triggered:Connect(openCrew)
+	addHomePrompt(openCrew)
 
 	-- Cette méthode permet de tout rafraîchir lorsqu'un attribut utile change.
 	local function refreshAll()
-		for _, kind in Upgrades.KINDS do
-			refresh(kind)
+		for _, stand in stands do
+			refresh(stand)
 		end
 	end
-	for _, name in { "Coins", "PotTier", "BrushTier", "BrushNotch", "Slots" } do
+	for _, name in { "Coins", "PotTier", "BrushTier", "BrushNotch", "Slots", "ShoeTier" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshAll)
 	end
 	refreshAll()
 end
 
--- Cette méthode permet de connaître la place d'un présentoir lorsqu'un achat doit être fêté.
+-- Cette méthode permet de connaître la place du présentoir le plus proche de cette famille lorsqu'un achat doit être fêté.
 function ShopView.position(kind: string): Vector3
-	local spot = Layout.STANDS[kind]
-	return Vector3.new(spot.x, 3, spot.z)
+	local camera = workspace.CurrentCamera.CFrame.Position
+	local best, bestDistance = Layout.STANDS[kind], math.huge
+	for _, stand in stands do
+		local distance = (stand.part.Position - camera).Magnitude
+		if stand.kind == kind and distance < bestDistance then
+			best, bestDistance = { x = stand.part.Position.X, z = stand.part.Position.Z }, distance
+		end
+	end
+	return Vector3.new(best.x, Layout.floorAt(best.x, best.z) + 3, best.z)
 end
 
 -- Cette méthode permet de faire tourner les articles exposés et de montrer les prix de tout près ; `from` : position du joueur.

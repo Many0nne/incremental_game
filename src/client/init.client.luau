@@ -9,18 +9,19 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
-local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Objective = require(Shared:WaitForChild("Objective"))
+local QuestBook = require(Shared:WaitForChild("QuestBook"))
 local PaintHold = require(Shared:WaitForChild("PaintHold"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
@@ -29,6 +30,7 @@ local MotionView = require(script:WaitForChild("MotionView"))
 local BusView = require(script:WaitForChild("BusView"))
 local Cast = require(script:WaitForChild("Cast"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
+local CrewView = require(script:WaitForChild("CrewView"))
 local DialogueView = require(script:WaitForChild("DialogueView"))
 local DispenserView = require(script:WaitForChild("DispenserView"))
 local DrawingView = require(script:WaitForChild("DrawingView"))
@@ -49,7 +51,7 @@ local PigeonHead = require(script:WaitForChild("PigeonHead"))
 local PropView = require(script:WaitForChild("PropView"))
 local PuffView = require(script:WaitForChild("PuffView"))
 local QuayView = require(script:WaitForChild("QuayView"))
-local QuestCard = require(script:WaitForChild("QuestCard"))
+local QuestPanel = require(script:WaitForChild("QuestPanel"))
 local QuestMarks = require(script:WaitForChild("QuestMarks"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
 local SkyView = require(script:WaitForChild("SkyView"))
@@ -97,26 +99,26 @@ local askedUntil = 0
 local ALBUM_FIELDS = { "Slots", "Team", "Carnet", "Pity", "BoulettesBought", "BoulettesGifted" }
 local albumKey, knownAlbum = "", album
 
--- Cette méthode permet de connaître la quête en cours ("" : plus aucune, ou sauvegarde pas encore là).
-local function questId(): string
-	return player:GetAttribute("Quest") or ""
-end
+-- Carnet de quêtes du joueur (QuestBook), et celles qu'il mène (QuestBook.accepted) ; vides tant que la sauvegarde n'est pas là
+local book: any, accepted: any = {}, {}
+-- Celles que montre le panneau : les mêmes, ou l'essai demandé dans Studio
+local listed: any, previewed: any = {}, nil
 
--- Cette méthode permet de connaître la quête que le joueur a acceptée ; nil tant qu'il n'a pas dit oui.
-local function acceptedQuest()
-	return if player:GetAttribute("QuestAccepted") == true then Story.find(questId()) else nil
-end
-
--- Cette méthode permet de résumer l'avancée du joueur pour les personnages et leurs dialogues (voir Dialogue).
-local function readQuest()
-	return {
-		id = questId(),
-		-- La quête s'est ouverte avec la page : il appelle une fois la nouvelle feuille posée
-		isOpen = player:GetAttribute("QuestOpen") == true and not (Cast.isPending() and os.clock() < turningUntil),
-		isAccepted = player:GetAttribute("QuestAccepted") == true,
-		isReady = player:GetAttribute("QuestReady") == true,
-		pages = player:GetAttribute("PagesTurned") or 0,
-	}
+-- Cette méthode permet de lister les quêtes acceptées pour le panneau et le bouton des quêtes (QuestLog). Dans Studio, l'attribut
+-- `QuestPreview` de workspace en montre autant qu'on veut, pour essayer la liste.
+local function listedQuests()
+	local preview = if RunService:IsStudio() then workspace:GetAttribute("QuestPreview") else nil
+	if type(preview) ~= "number" then
+		listed, previewed = accepted, nil
+	elseif preview ~= previewed then
+		listed, previewed = {}, preview
+		for index = 1, preview do
+			local sample = Story.list()[(index - 1) % #Story.list() + 1]
+			local count = index % ((sample.goal.count or 1) + 1)
+			table.insert(listed, { quest = sample, count = count, isReady = index % 3 == 2 })
+		end
+	end
+	return listed
 end
 
 -- Cette méthode permet de connaître la position du joueur lorsqu'un effet part de lui ou va vers lui.
@@ -170,10 +172,6 @@ local function onPop(event)
 	end
 	local at, color = DrawingView.position(event.index), DrawingView.color(event.index)
 	progress.pops += 1
-	local quest = acceptedQuest()
-	if quest and quest.crew and event.color == quest.crew and event.by ~= quest.crew then
-		QuestCard.miss()
-	end
 	progress.doubles += if event.double then 1 else 0
 	GearView.tint(player, color)
 	Hud.tint(color)
@@ -280,23 +278,39 @@ local function ask(action: string, a: any, b: any): boolean
 	return true
 end
 
--- Cette méthode permet de suivre l'écran ouvert : les commandes changent avec lui.
-local function showScreen()
-	CollectionInput.show(if OpeningView.isBusy()
-		then "Opening"
-		elseif
-			NotebookView.isOpen
-		then "Notebook" -- Ses touches sont dans DialogueView ; une invite voisine ne répond pas au même appui que lui
-
-		elseif DialogueView.isOpen() then "Dialogue"
-		else nil)
+-- Cette méthode permet de nommer le panneau ouvert : "Notebook" (le carnet), "Quests", "Crew" (l'équipe), ou nil. Il n'y en a jamais deux.
+local function openPanel(): string?
+	return if NotebookView.isOpen
+		then "Notebook"
+		elseif QuestPanel.isOpen then "Quests"
+		elseif CrewView.isOpen then "Crew"
+		else nil
 end
 
--- Cette méthode permet d'expliquer un refus au bon endroit : dans le carnet s'il est ouvert, sinon au-dessus du lieu concerné.
+-- Cette méthode permet de fermer le panneau ouvert, quel qu'il soit.
+local function closePanels()
+	NotebookView.close()
+	QuestPanel.close()
+	CrewView.close()
+end
+
+-- Cette méthode permet de suivre l'écran ouvert : les commandes changent avec lui. Les touches du dialogue sont dans DialogueView ; une invite
+-- voisine ne répond pas au même appui que lui.
+local function showScreen()
+	CollectionInput.show(
+		if OpeningView.isBusy()
+			then "Opening"
+			elseif openPanel() then openPanel()
+			elseif DialogueView.isOpen() then "Dialogue"
+			else nil
+	)
+end
+
+-- Cette méthode permet d'expliquer un refus au bon endroit : dans l'écran de l'équipe s'il est ouvert, sinon au-dessus du lieu concerné.
 local function refuse(reason: string?, at: Vector3?)
 	local words = Album.why(reason)
-	if NotebookView.isOpen then
-		NotebookView.refuse(words)
+	if CrewView.isOpen then
+		CrewView.refuse(words)
 		return
 	end
 	Audio.play("deny")
@@ -315,7 +329,7 @@ local function onBoulette(event)
 		DispenserView.shake()
 		Audio.play("coin", 0.6)
 	end
-	NotebookView.close()
+	closePanels()
 	local gear = GearView.gears[player]
 	local hasSlot = Album.read(read).slotOf[event.id] ~= nil
 	OpeningView.play(event, tierOf("brush"), gear and gear.color, hasSlot)
@@ -342,11 +356,12 @@ end
 local function onCrew(event)
 	askedUntil = 0
 	if not event.ok then
-		refuse(event.reason)
+		-- L'équipe ne se change que chez soi ; au kiosque, on ne fait qu'acheter des cases
+		refuse(if event.type == "equip" and event.reason == "far" then "home" else event.reason)
 		return
 	end
 	album = Album.read(read)
-	NotebookView.confirm(event)
+	CrewView.confirm(event)
 	TroopView.cheer(player.UserId, 1.6)
 	if event.type == "slot" then
 		Effects.burst(ShopView.position("scribble"), { ModelKit.GOLD, WHITE }, 24, 8)
@@ -420,11 +435,16 @@ local HANDLERS = {
 			PerkView.spit(at + Vector3.new(0, SKY + 1, 0), event.delay)
 		end
 	end,
+	-- Le serveur accepte, ou dit pourquoi pas ; le vol des autres emporte leur troupe
 	sling = function(event)
-		askedUntil = 0
-		if event.ok ~= false then
+		if event.playerId == player.UserId then
+			askedUntil = 0
+		end
+		if event.ok then
 			local character = player.Character
 			SlingView.onEvent(event, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
+		elseif event.playerId == player.UserId then
+			refuse(event.reason)
 		end
 	end,
 	scenery = function(event)
@@ -432,6 +452,16 @@ local HANDLERS = {
 	end,
 	help = function(event)
 		help, helpIndex, nextHelp = event.step, event.index, 0
+	end,
+	-- Une porte vient de s'ouvrir : sa vitre attend qu'on la traverse (ZoneView)
+	zone = function(event)
+		Audio.play("cheer")
+		Effects.label(
+			(rootPosition() or Vector3.zero) + Vector3.new(0, 6, 0),
+			`{Zones.BY_ID[event.id].name} is open!`,
+			ModelKit.GOLD,
+			true
+		)
 	end,
 	-- Le client de celui qui saute l'a déjà fait décoller : ceci ne sert qu'aux autres
 	boost = function(event)
@@ -497,7 +527,7 @@ local DONE = { buy = true, slot = true, equip = true, boulette = true, quest = t
 -- oublié (PaintHold), il faudra appuyer de nouveau.
 local function canPaint(): boolean
 	return PaintHold.isUp(player.Character)
-		and not NotebookView.isOpen
+		and not openPanel()
 		and not OpeningView.isBusy()
 		and not DialogueView.isOpen()
 end
@@ -573,7 +603,6 @@ local function describe(root: BasePart?)
 		help = help,
 		device = deviceName(),
 		lesson = player:GetAttribute("Lesson") or "",
-		questReady = player:GetAttribute("QuestReady") == true,
 		onPage = isOnPage,
 		ink = player:GetAttribute("Ink") or 0,
 		capacity = player:GetAttribute("Capacity") or 1,
@@ -601,9 +630,11 @@ end
 
 -- Cette méthode permet de réagir à l'arrivée de la sauvegarde, puis à chaque quête rendue : le monde se complète.
 local function onQuest(isFirst: boolean)
-	Cast.setQuest(questId(), isFirst)
-	SketCorner.setQuest(questId(), isFirst)
-	SiloView.setQuest(questId(), isFirst)
+	book = QuestBook.read(player:GetAttribute("Quests"))
+	accepted = QuestBook.accepted(book)
+	Cast.setBook(book, isFirst)
+	SketCorner.setQuest(book, isFirst)
+	SiloView.setQuest(book, isFirst)
 end
 
 -- Cette méthode permet de rappeler le premier dessin à un nouveau joueur qui ne peint pas : le crayon repasse dessus.
@@ -647,22 +678,43 @@ local function openGift()
 	end
 end
 
--- Cette méthode permet d'ouvrir ou de fermer le carnet ; jamais par-dessus une boulette qui s'ouvre.
-local function toggleNotebook()
-	if NotebookView.isOpen then
-		NotebookView.close()
-	elseif not OpeningView.isBusy() then
-		NotebookView.open()
+-- Cette méthode permet d'ouvrir un panneau, ou de le fermer s'il l'est déjà ; jamais par-dessus une boulette qui s'ouvre ni un personnage
+-- qui parle, et un seul à la fois.
+local function toggle(view)
+	local wasOpen = view.isOpen
+	closePanels()
+	if not wasOpen and not OpeningView.isBusy() and not DialogueView.isOpen() then
+		view.open()
 	end
 end
 
-PaintInput.start(Hud.start({ notebook = toggleNotebook, gift = openGift }), canPaint)
+-- Cette méthode permet d'ouvrir ou de fermer le carnet.
+local function toggleNotebook()
+	toggle(NotebookView)
+end
+
+-- Cette méthode permet d'ouvrir ou de fermer le panneau des quêtes.
+local function toggleQuests()
+	toggle(QuestPanel)
+end
+
+-- Cette méthode permet d'ouvrir l'écran de l'équipe, depuis l'endroit où elle se change.
+local function openCrew()
+	if not CrewView.isOpen then
+		toggle(CrewView)
+	end
+end
+
+PaintInput.start(Hud.start({ notebook = toggleNotebook, quests = toggleQuests, gift = openGift }), canPaint)
 OpeningView.start(onReveal)
-NotebookView.start(ask)
+NotebookView.start()
+CrewView.start(ask)
+QuestPanel.start(Cast.face)
 CollectionInput.start({
 	toggle = toggleNotebook,
+	quests = toggleQuests,
 	gift = openGift,
-	close = NotebookView.close,
+	close = closePanels,
 	strike = OpeningView.press,
 })
 -- À part : il attend le décor de l'atelier
@@ -689,9 +741,9 @@ end)
 -- Combien de fois on a parlé à chacun : il ne se répète pas
 local visits: { [string]: number } = {}
 Cast.start(function(npc: string)
-	if DialogueView.isFree() and not OpeningView.isBusy() and not NotebookView.isOpen then
+	if DialogueView.isFree() and not OpeningView.isBusy() and not openPanel() then
 		visits[npc] = (visits[npc] or 0) + 1
-		DialogueView.open(npc, readQuest(), visits[npc])
+		DialogueView.open(npc, book, visits[npc])
 	end
 end)
 WallView.start()
@@ -700,7 +752,7 @@ SlingView.start(function(id: string)
 	ask("sling", id)
 end)
 -- En parallèle : la page n'attend ni l'atelier, ni les images
-task.spawn(ShopView.start, NotebookView.open)
+task.spawn(ShopView.start, openCrew)
 task.spawn(function()
 	-- Par des ImageLabel, pas par adresse : une adresse nue demande une version « texture » que Roblox ne prépare pas tout
 	-- de suite, et l'appel échoue sans rien charger
@@ -716,13 +768,13 @@ end)
 
 -- Les attributs arrivent avec la sauvegarde : avant, rien n'est montré comme gagné à l'instant
 task.spawn(function()
-	while player:GetAttribute("Quest") == nil or player:GetAttribute("Posters") == nil do
+	while player:GetAttribute("Quests") == nil or player:GetAttribute("Posters") == nil do
 		task.wait()
 	end
 	skipLessons()
 	onQuest(true)
 	WallView.refresh()
-	player:GetAttributeChangedSignal("Quest"):Connect(function()
+	player:GetAttributeChangedSignal("Quests"):Connect(function()
 		onQuest(false)
 	end)
 	player:GetAttributeChangedSignal("Posters"):Connect(WallView.refresh)
@@ -771,20 +823,31 @@ local function actMamie(name: string)
 	Cast.act("mamie", name)
 end
 
+-- Cette méthode permet de réunir les genres de dessins que demandent les quêtes en cours, pour les entourer ; nil : aucun.
+local function neededKinds(): { string }?
+	local kinds = {}
+	for _, entry in accepted do
+		for _, kind in if entry.isReady then {} else entry.quest.needs or {} do
+			table.insert(kinds, kind)
+		end
+	end
+	return if #kinds > 0 then kinds else nil
+end
+
 -- Cette méthode permet de faire vivre la conversation en cours : elle se ferme si le joueur s'éloigne, meurt ou ouvre un autre écran.
-local function stepDialogue(dt: number, view, root: BasePart?)
-	local npc, firstId = DialogueView.speaker()
+local function stepDialogue(dt: number, root: BasePart?)
+	local npc, firstBook = DialogueView.speaker()
 	local isNear, face, rect = false, nil, nil
-	if npc and firstId and root and not OpeningView.isBusy() and not NotebookView.isOpen then
+	if npc and root and not OpeningView.isBusy() and not openPanel() then
 		local x, z = root.Position.X, root.Position.Z
 		local humanoid = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
 		-- Une quête rendue peut l'emmener plus loin : on lui parle encore de là où l'on était
-		isNear = (Story.canTalk(npc, view.id, x, z, Story.LEAVE) or Story.canTalk(npc, firstId, x, z, Story.LEAVE))
+		isNear = (Story.canTalk(npc, book, x, z, Story.LEAVE) or Story.canTalk(npc, firstBook, x, z, Story.LEAVE))
 			and humanoid ~= nil
 			and humanoid.Health > 0
 		face, rect = Cast.face(npc), Cast.rect(npc)
 	end
-	DialogueView.step(dt, view, isNear, face, rect, Hud.top())
+	DialogueView.step(dt, book, isNear, face, rect, Hud.top())
 end
 
 RunService.RenderStepped:Connect(function(dt)
@@ -831,7 +894,9 @@ RunService.RenderStepped:Connect(function(dt)
 	ShopView.step(dt, root and root.Position)
 	WaitingView.step(dt, album, Album.call(album, state.coins) ~= nil, root and root.Position)
 	DispenserView.step(dt, album, state.coins, os.clock() < askedUntil or OpeningView.isBusy(), root and root.Position)
-	NotebookView.step(dt, album, { isHere = state.inWorkshop, coins = state.coins, earned = read("Earned") })
+	NotebookView.step(dt, album, read("Earned"))
+	-- L'équipe se change sur place : aujourd'hui à l'atelier
+	CrewView.step(dt, album, state.coins, state.inWorkshop)
 	Effects.step(dt)
 	Trail.step(dt, root and root.Position, goal)
 	remind()
@@ -851,29 +916,19 @@ RunService.RenderStepped:Connect(function(dt)
 	PigeonHead.step(dt)
 	QuayView.step(dt, root and root.Position)
 	SluiceView.step(dt, root and root.Position)
-	local advance, quest = readQuest(), acceptedQuest()
-	QuestMarks.step(dt, if quest and not advance.isReady then quest.needs else nil)
-	stepDialogue(dt, advance, root)
-	Cast.step(dt, advance, root and root.Position, DialogueView.speaker(), DialogueView.isFree(), Hud.top())
-	-- La carte se tait pendant que Mamie peint. La promesse de la suite attend que les personnages deviennent le sujet : une page tournée,
-	-- ou une quête déjà rendue
-	local coming = Story.find(questId())
-	local isTold = not SiloView.isBusy()
-	local waits = coming ~= nil and Cast.isPending() and (state.pages >= 1 or Story.progress("sket", questId()) > 0)
-	local face = if isTold and waits then Cast.face(coming.npc) else nil
+	QuestMarks.step(dt, neededKinds())
+	stepDialogue(dt, root)
+	Cast.step(dt, root and root.Position, DialogueView.speaker(), DialogueView.isFree(), Hud.top())
+	local quests = listedQuests()
+	QuestPanel.step(quests)
 	Hud.step(dt, {
-		field = DrawingView.here.field.id,
-		hasBig = not state.bigless,
 		loading = if player:GetAttribute("Coins") == nil then os.clock() - startedAt else nil,
-		quest = if isTold then quest else nil,
-		promise = if face then { face = face, words = Dialogue.left(coming, state.pages) } else nil,
-		questCount = player:GetAttribute("QuestCount") or 0,
-		questReady = state.questReady,
+		quests = quests,
 		-- La boîte de dialogue prend la place des consignes
 		objective = if DialogueView.isOpen() then "" else objective,
 		painting = PaintInput.isActive(),
 		album = album,
 		isOpening = OpeningView.isBusy(),
-		isReading = NotebookView.isOpen,
+		isReading = openPanel() ~= nil,
 	})
 end)

@@ -29,7 +29,7 @@ ou colorie le monde, et **tout ce qui est colorié se met à servir**.
 | 19 | Le vieux bus est colorié | il devient une 2e cuve, près de la page | trajets plus courts |
 | 25 | **Couleurs.** Mamie Bombe veut du rouge fini par des rouges | on dirige la troupe | premier vrai plan |
 | 29 | Mamie Bombe couvre le silo d'une fresque géante, sous ses yeux | un nouveau gribouillis | la rue change de tête |
-| 33 | **L'équipe.** Plus de gribouillis que de cases : il échange deux autocollants dans le carnet | sa première équipe à lui | essayer une autre équipe |
+| 33 | **L'équipe.** Plus de gribouillis que de cases : il échange deux autocollants au présentoir des gribouillis | sa première équipe à lui | essayer une autre équipe |
 | 36 | **Grosse Gomme.** Elle vise, une bande rouge s'affiche au sol, elle charge | boulette la première fois | il faut esquiver |
 | 36 | La méga rampe est coloriée : elle le lance par-dessus la rivière, jusque sur le quai ; la rampe du quai le ramène | raccourci spectaculaire | jouer avec le monde |
 | 42 | Rouleau | une bande entière d'un coup | tout s'accélère |
@@ -58,7 +58,7 @@ Rien ne se compte avant. Pour rendre une quête, on revient lui parler, et il en
 - La page contient toujours assez de dessins demandés ; ils y sont **entourés au feutre vert**, sans flèche ni chemin.
 - Un personnage sans quête répond quand même, dans son ton ; si la sienne attend des pages, il dit combien de grands dessins finir.
 
-**Une quête s'ouvre en tournant des pages** (`opensAt` dans `QuestList`), à partir de la 6e : sans cela, les quêtes 6 à 9 tombaient toutes entre
+**Dépassé (carte.md) : chaque personnage a sa suite, sans pages à tourner.** Avant : une quête s'ouvre en tournant des pages (`opensAt` dans `QuestList`), à partir de la 6e : sans cela, les quêtes 6 à 9 tombaient toutes entre
 13 et 21 min. En attendant, rien ne se compte et personne ne propose ; la carte de quête montre la tête de celui qui appellera et ce qu'il
 reste à finir (« Finish 2 more giant drawings »), jamais un numéro de page. Mamie secoue sa bombe, Sket roule ; quand la page tourne, son « ! » apparaît, sans bond ni bruit.
 

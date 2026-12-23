@@ -26,6 +26,20 @@ return function(T, Loader)
 		end
 	end
 
+	-- Cette méthode permet de lire où en est la quête du personnage que visite le test (Sket au départ).
+	local function of(player)
+		return Talk.of(player)
+	end
+
+	-- La même chose, toujours à jour, pour un test qui la relit après chaque geste.
+	local function live(player): any
+		return setmetatable({}, {
+			__index = function(_, name)
+				return Talk.of(player)[name]
+			end,
+		})
+	end
+
 	-- Cette méthode permet de faire avancer la partie par petits pas.
 	local function run(sim, seconds: number)
 		for _ = 1, math.round(seconds * 30) do
@@ -37,7 +51,7 @@ return function(T, Loader)
 	local function setup(seed: number?, list)
 		local sim = Sim.new(dice(seed or 7))
 		local player = sim:addPlayer(1)
-		player.welcome, player.scribbles = nil, {}
+		player.welcome, player.scribbles, player.asker = nil, {}, "sket"
 		if list then
 			player.quests = Quests.new(list)
 		end
@@ -123,7 +137,7 @@ return function(T, Loader)
 			"elles se suivent, une à la fois, et donnent 100 pièces, 250 pièces, une boulette, puis 500 et 600 pièces",
 			function()
 				local sim, player = setup()
-				local quests = player.quests
+				local quests = live(player)
 				local function earned(): number
 					local coins = player.wallet.Coins / Balance.testCoinMultiplier
 					player.wallet.Coins = 0
@@ -178,7 +192,10 @@ return function(T, Loader)
 					end
 				end
 				T.expectEqual(#player.collection.gifts, 0)
+				-- Pigeon, lui, attendait depuis le début
+				player.asker = "pigeon"
 				T.expectEqual(quests.quest.id, "pigeonThree")
+				T.expect(Talk.say(sim, player, Story, "accept"))
 				player.collection.copies.zippy, player.collection.copies.plume = 1, 1
 				earned()
 				visit(sim, player)
@@ -194,12 +211,12 @@ return function(T, Loader)
 				T.expect(quests.isReady)
 				visit(sim, player)
 				T.expectEqual(earned(), 600)
-				T.expect(quests.done.pigeonGum)
+				T.expect(player.quests.done.pigeonGum)
 				T.expectEqual(#player.stats.quests, 5)
 				turnPage(sim, player)
 				visit(sim, player)
 				T.expectEqual(#player.stats.quests, 5, "rien de plus à rendre")
-				T.expectEqual(quests.quest.id, "mamieBus", "la suite : Mamie.spec")
+				T.expectEqual(quests.quest, nil, "Pigeon n'a plus rien à demander ; la suite : Mamie.spec")
 			end
 		)
 
@@ -208,10 +225,10 @@ return function(T, Loader)
 			pop(sim, player, "skate")
 			color(player, "ramp1")
 			visit(sim, player)
-			T.expectEqual(player.quests.count, 0)
+			T.expectEqual(of(player).count, 0)
 			pop(sim, player, "skull")
 			pop(sim, player, "rat")
-			T.expectEqual(player.quests.count, 0)
+			T.expectEqual(of(player).count, 0)
 		end)
 
 		T.it("rien ne se compte avant l'accord : ni dessin, ni page garantie, ni récompense", function()
@@ -219,18 +236,18 @@ return function(T, Loader)
 			color(player, "ramp1")
 			run(sim, 0.1)
 			T.expect(Talk.say(sim, player, Story, "finish"))
-			T.expectEqual(player.quests.quest.id, "sketSkates")
-			T.expect(player.quests.isOpen and not player.quests.isAccepted)
-			T.expectEqual(Quests.wanted(player.quests), nil)
+			T.expectEqual(of(player).id, "sketSkates")
+			T.expect(not of(player).isAccepted)
+			T.expectEqual(#Quests.wanted(player.quests), 0)
 			pop(sim, player, "skate")
-			T.expectEqual(player.quests.count, 0)
+			T.expectEqual(of(player).count, 0)
 			T.expect(not Talk.say(sim, player, Story, "finish"), "rien à rendre")
 			T.expect(Talk.say(sim, player, Story, "accept"))
-			T.expectEqual(player.quests.count, 0, "ceux d'avant ne comptent pas")
-			T.expectEqual(select(2, Quests.wanted(player.quests)), 3)
+			T.expectEqual(of(player).count, 0, "ceux d'avant ne comptent pas")
+			T.expectEqual(Quests.wanted(player.quests)[1].count, 3)
 			T.expect(not Talk.say(sim, player, Story, "accept"), "une seule fois")
 			pop(sim, player, "skate")
-			T.expectEqual(player.quests.count, 1)
+			T.expectEqual(of(player).count, 1)
 		end)
 
 		T.it("une demande déjà remplie est prête dès l'accord", function()
@@ -240,11 +257,11 @@ return function(T, Loader)
 			player.quests.done.sketSkates = true
 			run(sim, 0.1)
 			T.expect(Talk.say(sim, player, Story, "finish"))
-			T.expectEqual(player.quests.quest.id, "sketPages")
+			T.expectEqual(of(player).id, "sketPages")
 			run(sim, 1)
-			T.expect(not player.quests.isReady, "pas avant d'avoir dit oui")
+			T.expect(not of(player).isReady, "pas avant d'avoir dit oui")
 			T.expect(Talk.say(sim, player, Story, "accept"))
-			T.expect(player.quests.isReady, "déjà deux pages : validée sans rien refaire, sans attendre un pas")
+			T.expect(of(player).isReady, "déjà deux pages : validée sans rien refaire, sans attendre un pas")
 			T.expect(Talk.say(sim, player, Story, "finish"))
 			T.expectEqual(#player.stats.quests, 2)
 		end)
@@ -264,12 +281,18 @@ return function(T, Loader)
 		end)
 
 		T.it("une fois sur son skate, on lui parle sur sa rampe, plus à son ancienne place", function()
-			T.expectEqual(Story.place("sket", "sketRamp"), SKET)
-			T.expectEqual(Story.place("sket", "sketSkates"), SKET)
-			local ramp = Story.place("sket", "sketPages")
+			local DONE = { state = "done", count = 0 }
+			local riding = { sketRamp = DONE, sketSkates = DONE }
+			T.expectEqual(Story.place("sket", {}), SKET)
+			T.expectEqual(Story.place("sket", { sketRamp = DONE }), SKET)
+			local ramp = Story.place("sket", riding)
 			T.expect(ramp ~= SKET)
-			T.expectEqual(Story.place("sket", ""), ramp, "pour toujours")
-			local done, pose = Story.progress("sket", "sketPages")
+			T.expectEqual(
+				Story.place("sket", { sketRamp = DONE, sketSkates = DONE, sketPages = DONE, sketBoombox = DONE }),
+				ramp,
+				"pour toujours"
+			)
+			local done, pose = Story.progress("sket", riding)
 			T.expectEqual(done, 2)
 			T.expectEqual(pose, "skating")
 			-- Aucune des deux places ne se touche depuis la page : l'invite n'y gêne pas qui peint
@@ -278,20 +301,21 @@ return function(T, Loader)
 					T.expect(Fields.distance(field, spot.x, spot.z) > spot.radius, `depuis {field.id}`)
 				end
 			end
-			T.expect(not Story.canTalk("sket", "sketPages", SKET.x - 5, SKET.z))
-			T.expect(Story.canTalk("sket", "sketPages", ramp.x, ramp.z))
-			T.expect(Story.canTalk("pigeon", "pigeonThree", Layout.CHARACTERS.pigeon.desk.x, -90), "du bout du pont")
+			T.expect(not Story.canTalk("sket", riding, SKET.x - 5, SKET.z))
+			T.expect(Story.canTalk("sket", riding, ramp.x, ramp.z))
+			T.expect(Story.canTalk("pigeon", {}, Layout.CHARACTERS.pigeon.desk.x, -90), "du bout du pont")
 		end)
 
 		T.it("chaque joueur a les siennes", function()
 			local sim, player = setup()
 			local friend = sim:addPlayer(2)
+			friend.asker = "sket"
 			color(player, "ramp1")
 			visit(sim, player)
-			T.expectEqual(player.quests.quest.id, "sketSkates")
-			T.expectEqual(friend.quests.quest.id, "sketRamp")
+			T.expectEqual(of(player).id, "sketSkates")
+			T.expectEqual(of(friend).id, "sketRamp")
 			pop(sim, player, "skate")
-			T.expectEqual(friend.quests.count, 0)
+			T.expectEqual(of(friend).count, 0)
 		end)
 	end)
 
@@ -311,12 +335,12 @@ return function(T, Loader)
 				color(player, "ramp1")
 				run(sim, 0.1)
 				visit(sim, player)
-				T.expectEqual(player.quests.quest.id, "sketSkates")
+				T.expectEqual(of(player).id, "sketSkates")
 				player.x, player.z = 0, 20
 				local turned = false
 				for _ = 1, 700 do
 					sim:step(1 / 30)
-					local quests = player.quests
+					local quests = of(player)
 					if quests.isReady then
 						break
 					end
@@ -338,7 +362,7 @@ return function(T, Loader)
 						end
 					end
 				end
-				T.expect(player.quests.isReady, `graine {seed} : quête finie, {player.quests.count} sur 3`)
+				T.expect(of(player).isReady, `graine {seed} : quête finie, {of(player).count} sur 3`)
 			end
 		end)
 
@@ -360,7 +384,7 @@ return function(T, Loader)
 						end
 						before[index] = { kind = item.kind, painted = item.painted }
 					end
-					player.page:want({ "skate" }, 3, sim.now, player.x, player.z)
+					player.page:want({ { kinds = { "skate" }, count = 3 } }, sim.now, player.x, player.z)
 					for index = 1, Page.SLOTS do
 						local item, old = player.page.items[index], before[index]
 						if item.kind ~= old.kind then
@@ -388,7 +412,7 @@ return function(T, Loader)
 		-- Cette méthode permet de jouer une seule quête, celle dont on donne le but.
 		local function play(goal, needs)
 			local sim, player = setup(7, { { id = "test", npc = "sket", goal = goal, needs = needs } })
-			return sim, player, player.quests
+			return sim, player, live(player)
 		end
 
 		T.it("4, 6 et 10 : le panier, le bus, douze pages", function()
@@ -455,35 +479,27 @@ return function(T, Loader)
 	end)
 
 	T.describe("Rythme des quêtes (robot, 4 s d'hésitation)", function()
-		-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds. Elles datent d'avant les dialogues et de la carte à
-		-- une page : aller accepter, lire et rendre à la main, puis traverser le monde, prend 1,1 min de plus par quête
-		local TALK = 1.1
+		-- Le robot va voir qui il croise : l'ordre n'est fixe que pour un même personnage. Une heure de jeu en laisse toujours une au moins à faire
 		T.itSplit(
-			"rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen",
+			"celles d'un même personnage se suivent, et personne n'en reste sans : 9 au moins en 38 min, dont 2 en un quart d'heure",
 			{ 1, 2, 3 },
 			function(seed)
 				return Bot.play(Loader.new(), 38, { seed = seed, hesitation = 4 }).stats.quests
 			end,
 			function(games)
-				local limits = {
-					sketRamp = 5,
-					sketSkates = 6,
-					sketPages = 8,
-					pigeonThree = 13,
-					pigeonGum = 15,
-					mamieBus = 19,
-					mamieReds = 25,
-					mamieDoubles = 29,
-					sketBoombox = 36,
-				}
 				for seed, quests in games do
-					T.expectEqual(#quests, #QuestList, `graine {seed}`)
+					local early, places = 0, {}
 					for index, quest in quests do
-						T.expectEqual(quest.id, QuestList[index].id)
-						T.expect(
-							quest.at < (limits[quest.id] + TALK * index) * 60,
-							`graine {seed}, {quest.id} : {quest.at} s`
-						)
+						places[quest.id] = index
+						early += if quest.at < 15 * 60 then 1 else 0
+					end
+					T.expect(#quests >= 9, `graine {seed} : {#quests} quêtes`)
+					T.expect(early >= 2, `graine {seed} : {early} en un quart d'heure`)
+					local last = {}
+					for _, quest in QuestList do
+						local place = places[quest.id] or math.huge
+						T.expect(place >= (last[quest.npc] or 0), `graine {seed} : {quest.id} avant la précédente`)
+						last[quest.npc] = place
 					end
 				end
 			end

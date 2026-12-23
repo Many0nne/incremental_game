@@ -159,9 +159,8 @@ function Page.open(random: () -> number, field: Fields.Field)
 		-- Grand dessin de cette page, et celui de la suivante, choisi dès que la page se tourne
 		big = Drawings.FIRST_BIG,
 		nextBig = nil,
-		-- Genres demandés par la quête en cours, et combien la page doit en contenir (voir Page:want)
-		wantedKinds = nil,
-		wantedCount = 0,
+		-- Ce que demandent les quêtes acceptées : liste de { kinds, count }, combien de dessins de ces genres elle doit contenir (Page:want)
+		demands = {},
 	}, Page)
 end
 
@@ -229,25 +228,39 @@ function Page:countKinds(): { [string]: number }
 	return count
 end
 
--- Cette méthode permet de savoir quel dessin demandé par la quête manque à la page dans cette taille ; nil si elle en a
--- assez.
+-- Cette méthode permet de savoir quel dessin demandé par une quête manque à la page dans cette taille ; nil si elle en a assez pour toutes.
 function Page:missingKind(class: string, count: { [string]: number }): string?
-	local present, best = 0, nil
-	for _, kind in self.wantedKinds or {} do
-		present += count[kind] or 0
-		if table.find(self.kinds[class], kind) and (not best or (count[kind] or 0) < (count[best] or 0)) then
-			best = kind
+	for _, demand in self.demands do
+		local present, best = 0, nil
+		for _, kind in demand.kinds do
+			present += count[kind] or 0
+			if table.find(self.kinds[class], kind) and (not best or (count[kind] or 0) < (count[best] or 0)) then
+				best = kind
+			end
+		end
+		if best and present < demand.count then
+			return best
 		end
 	end
-	return if present < self.wantedCount then best else nil
+	return nil
 end
 
--- Cette méthode permet de garantir `count` dessins des genres `kinds` lorsqu'une quête en demande : s'il en manque, le
+-- Cette méthode permet de savoir si une quête acceptée demande ce genre de dessin.
+function Page:isWanted(kind: string): boolean
+	for _, demand in self.demands do
+		if table.find(demand.kinds, kind) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Cette méthode permet de garantir les dessins que demandent les quêtes (`demands`, voir Quests.wanted) : s'il en manque, le
 -- crayon remplace tout de suite des dessins que personne n'a touchés, les plus proches du joueur en (x, z) sans être sous
 -- ses pieds.
-function Page:want(kinds: { string }?, count: number, now: number, x: number, z: number)
-	self.wantedKinds, self.wantedCount = kinds, count
-	if not kinds or self.turnAt then
+function Page:want(demands, now: number, x: number, z: number)
+	self.demands = demands
+	if #demands == 0 or self.turnAt then
 		return
 	end
 	while true do
@@ -257,7 +270,7 @@ function Page:want(kinds: { string }?, count: number, now: number, x: number, z:
 			local item = self.items[index]
 			local kind = self:missingKind(item.class, present)
 			local isFree = item.state == "alive" and item.painted == 0 and item.claims == 0
-			if kind and isFree and not table.find(kinds, item.kind) and not Drawings.KINDS[item.kind].effect then
+			if kind and isFree and not self:isWanted(item.kind) and not Drawings.KINDS[item.kind].effect then
 				local distance = math.sqrt((item.x - x) ^ 2 + (item.z - z) ^ 2) - item.radius
 				if distance > settings.handyDistance and distance < bestDistance then
 					best, bestKind, bestDistance = item, kind, distance
@@ -301,7 +314,7 @@ end
 function Page:pickDoodle(previous: string?): string
 	local best, bestScore = self.kinds.small[1], math.huge
 	for _, kind in self.kinds.small do
-		local isWanted = self.wantedKinds and table.find(self.wantedKinds, kind)
+		local isWanted = self:isWanted(kind)
 		if kind ~= previous and not isWanted and not Drawings.KINDS[kind].effect then
 			local score = self.random() * 0.9
 			for index = self.firstDoodle, #self.items do

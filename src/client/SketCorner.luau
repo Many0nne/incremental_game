@@ -207,9 +207,9 @@ local function paint(t: number, piece, tag)
 	end
 end
 
--- Cette méthode permet de colorier ce que la quête en cours prouve comme gagné. `silent` : déjà gagné au chargement.
-function SketCorner.setQuest(id: string, silent: boolean)
-	local done = Story.progress("sket", id)
+-- Cette méthode permet de colorier ce que les quêtes rendues à Sket prouvent comme gagné. `silent` : déjà gagné au chargement.
+function SketCorner.setQuest(book, silent: boolean)
+	local done = Story.progress("sket", book)
 	if done == stage then
 		return
 	end

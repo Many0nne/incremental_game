@@ -29,8 +29,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   étoiles dans `Upgrades`. Un gribouillis est désigné partout par son `id` ; sa case ne sert qu'à le placer autour du joueur.
   Tout ce qu'un client demande passe par `Sim:request`, qui répond toujours par un événement, même pour refuser (`far`, `fast`).
 - **Collection à l'écran** : `Album` (lecture des attributs, effet d'un appui sur une case ou un autocollant : calculs purs, testés),
-  `NotebookView` (carnet), `OpeningView` et `OpeningTimes` (ouverture d'une boulette), `DispenserView` (distributeur), `WaitingView`
-  (qui attend une case), `CollectionInput` (touches). Nom, couleur et chance écrite d'une rareté : `Rarity`. En haut de la fiche,
+  `NotebookView` (le carnet : un album à regarder, mis en page par `AlbumLayout`), `CrewView` (l'équipe et ses cases, ouvert sur place), `OpeningView` et `OpeningTimes` (ouverture d'une boulette), `DispenserView` (distributeur), `WaitingView`
+  (qui attend une case), `CollectionInput` (touches). Nom, couleur et chance écrite d'une rareté : `Rarity`. Sur la fiche,
   `MoveDemo` joue le coup en boucle, à plat, avec le geste du monde ; sa phrase est dans `Characters` (`move`, six mots au plus). Les tics sont dans `Tics`, joués dans le monde comme à l'écran.
 - **Coups** (#43) : `server/Moves`, une entrée par gribouillis, réglages dans `Balance.moves`. Le coup part dans `Sim:paint` quand un
   gribouillis finit un dessin que le joueur a touché ; il peint avec la source `move`, qui n'en lance jamais un autre. `Stride` : les gestes
@@ -56,8 +56,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Essayer un état précis dans Studio** (pièces, équipe, prochain tirage) : `tools/studio/bench.luau`, à copier le temps de l'essai.
 - **Quêtes** : `QuestList` (les données et les répliques : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
   n'en connaît aucune : proposée, acceptée, remplie, rendue). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
-- **Quête ouverte par pages tournées** : `opensAt` (`QuestList`), tenu par `Quests` (`isOpen`, attribut `QuestOpen`). Une quête acceptée dans une
-  sauvegarde reste ouverte. Essayer d'autres pages : `lune run tools/pace.luau hour <graine> 48 opens=6,7,8,10`.
+- **Quêtes** : une suite par personnage, menées de front, sans condition de pages (`opensAt` n'existe plus) : voir [carte.md](carte.md).
 - **Personnages de quête** : `Cast` (les données : en ajouter un, c'est une entrée là, sa place dans `Layout.CHARACTERS`, ses quêtes et ses
   bavardages dans `Chatter`), `CharacterView` (allures, marche, saut de joie, pareils pour tous), `TalkView` (signe et invite « Talk »). Ce que Sket
   est seul à faire est dans `SketRide` et `SketCorner` ; le cordon et le tapis de Pigeon, dans `PigeonCorner`.
@@ -86,13 +85,17 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Ce qui se voit à l'écran** : `Coverage` (part d'un dessin en couleur selon son avancement) et `Framing` (dessins levés,
   crayon et étiquettes, placés selon la caméra du joueur), calculs purs. Après un changement d'image à peindre : `lune run
   tools/art/masks.luau`, puis `lune run tools/art/coverage.luau` pour relire le tableau de couverture.
-- **Interface** : `HudLayout` range les jauges dans la place libre du bandeau de Roblox (calcul pur, testé aux tailles relevées sur
-  appareil) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter.
+- **Interface** : `HudLayout` range l'encre et les pièces dans la place libre du bandeau de Roblox (calcul pur, testé aux tailles relevées sur
+  appareil), `InkGauge` dessine la jauge peinte ; l'onglet des quêtes est `QuestPanel`, ce qu'il écrit et sa place sont dans `QuestLog` (purs, testés à 1, 3 et 8 quêtes) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter.
   Un essai se relit avec `tools/studio/journal.luau` : consignes et flèches affichées, leur durée, chaque signe vu dans le monde et de quelle distance, et part de l'écran couverte ; les sons, avec
   `tools/studio/audio.luau`.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
   envoi des adresses listées par l'outil `upload_image` du MCP Studio, `record`, `build`. `Drawings.luau` relie chaque
-  dessin à ses images.
+  dessin à ses images. Le port de `serve` (34990) est le même pour tous les worktrees : s'il est déjà pris par un autre, `upload_image` répond
+  « Unable to read file » pour chaque image nouvelle (#71). Servir alors `assets/art/png` sur un autre port, et remettre 34990 dans les adresses
+  données à `record`.
+- **Essais d'interface par le MCP** : sous le simulateur d'appareil, un clic donné par `instance_path` tombe à côté (une case trop à gauche,
+  relevé sur Galaxy A06, #71). Y tester au clavier, et les clics sur PC. Une touche pressée fait aussi quitter le mode tactile (`PreferredInput`).
 - **Grands dessins** : `Page.pickBig` choisit (page 1 le dragon, puis un jamais fini, puis au hasard sans répéter). Leurs zones,
   images et couleurs viennent du manifeste par `ArtBigs`, généré. En ajouter un : dix zones en 2:1 dans le manifeste, puis
   `import.mjs build` et `masks.luau`. Facultatif : son nom dans `Drawings` (consigne) et son moment dans `BigMoves`.
@@ -172,7 +175,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   Le joueur frappe lui-même : un appui avance le temps jusqu'au coup suivant (`OpeningTimes.press`), donc l'effet est immédiat et
   l'ouverture finit même si personne n'appuie. Le résultat se voit au moins 0,45 s, pour qui appuie sans s'arrêter.
   Rien ne trahit la surprise pendant ce temps : troupe, carnet et compteur restent figés jusqu'à ce que le gribouillis saute dehors.
-- **Regarder n'échange pas** : dans le carnet, seule une case touchée attend un autocollant. Toucher deux autocollants de suite, comme
+- **Regarder n'échange pas** : dans l'écran de l'équipe, seule une case touchée attend un autocollant. Toucher deux autocollants de suite, comme
   un enfant qui feuillette, ne fait que montrer leur fiche.
 - **Quête 3** : une boulette au lieu de 400 pièces. Joueur moyen simulé, 12 parties de 60 min : quêtes aux mêmes instants (4,7, 6,2 et
   8,7 min), encre par minute - 2,2 %, achat suivant 4 s plus tard. S'il colorie aussi tous les grands décors : encre - 4,1 % (1 152 à
@@ -180,8 +183,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Trois consignes dans la vie du joueur, puis plus rien** (#52, #69) : peindre, verser, acheter. Elles se taisent quand autre chose le dit déjà : un
   dialogue, la page qui tourne, l'encre qui coule. Rejeté par le bêta-testeur : rappeler le quotidien (pots pleins, quête à rendre), « trop
   assisté » ; donner un but ou un conseil (« Finish the big dragon », « Keep moving », « Paint the eraser », « The bridge is ready ») : « si ce n'est pas
-  une quête, ça ne sert à rien, et même si c'était une quête, elle ne devrait pas s'afficher là ». Une quête s'explique dans son dialogue. Le carnet ne réclame
-  une case que si elle est vide ou que le joueur peut la payer (`Album.call`) : avant, sa pastille restait allumée des dizaines de minutes.
+  une quête, ça ne sert à rien, et même si c'était une quête, elle ne devrait pas s'afficher là ». Une quête s'explique dans son dialogue, et se relit dans
+  l'onglet des quêtes. L'interface ne réclame plus de case pour un gribouillis qui attend.
 - **Une boîte de dialogue, plus de bulle** (#70). Rejetée par le bêta-testeur : la bulle collée au personnage revenait au bord de l'écran quand on se
   tournait, et on croyait devoir y retourner ; il ne comprenait ni que c'était un dialogue, ni où trouver les skates. La boîte passe en haut
   de l'écran si celui qui parle est derrière elle ; elle laisse les pouces libres, on marche en lisant.
@@ -198,8 +201,21 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   dix studs, à 20 de large : ses cases feraient 3 pixels.
 - **Un personnage se tient à la hauteur de ce qui l'entoure, jamais derrière** (#55) : posé au pied du pont, Pigeon était mangé par le mur des
   affiches, qui a aussi reculé de 7 studs vers l'ouest.
-- **La carte de quête sous les boutons** (#62). En haut à gauche, elle cachait la moitié du silo sur un Galaxy A06,
-  et y serait restée des minutes avec la promesse de la quête suivante.
+- **Plus de carte de quête : un onglet** (#71). Rejetée par le bêta-testeur, comme la promesse de la quête suivante et le bouton qui battait une fois la quête
+  finie : « ça prend trop d'aggro sur la vue du joueur, il pourrait avoir envie de jouer sans faire les quêtes ». Un bouton à côté du carnet ouvre un panneau à gauche :
+  une ligne par quête acceptée (qui, la phrase d'action et l'avancée écrites dans une barre, la récompense), celles à rendre en haut. Fermé, il ne reste qu'une
+  pastille fixe quand une quête est à rendre ; une avancée s'écrit une seconde sous le bouton. Le moteur ne donne qu'une quête à la fois : la liste s'essaie
+  dans Studio avec l'attribut `QuestPreview` de workspace (nombre de quêtes).
+- **En haut, l'encre et les pièces, peintes** (#71). Retirés : le numéro de page et ses dix cases (le monde a plusieurs pages), le prochain achat (« ils vont
+  juste dans le shop et ils voient »). La jauge est un décor à colorier : une traînée de pinceau en papier hachuré au crayon de la couleur de l'encre, que la
+  peinture recouvre ; pleine, elle coule et un éclat s'y colle, une fois. Pistes jetées : une bande de cahier coloriée au feutre (une barre beige de plus), une
+  tache qui grossit (illisible), dix gouttes à cocher, un pot vivant dans le coin. Le compte s'écrit aussi au dos des bocaux (`GearView`), coupé à 34 studs pour
+  les autres joueurs.
+- **Rien ne bat** (#71) : ni bouton, ni case, ni autocollant qui sautille pour réclamer. « Le jeu cherche trop à prendre l'attention du joueur. » Ce qui arrive
+  se montre une fois (l'éclat « FULL! », l'encre qui entre dans la jauge), puis ne bouge plus.
+- **Le carnet ne vend ni n'échange rien** (#72). Un prix affiché là où l'on ne peut pas payer « fait bizarre » : N n'est qu'un bestiaire. L'équipe et les cases
+  sont dans un écran à part, ouvert seulement sur place (touche C au présentoir des gribouillis, en attendant la station du joueur) : `CrewView` ne sait pas où il
+  est, c'est celui qui l'ouvre qui le lui dit, et le serveur refuse de loin (`far`).
 - **La méga rampe est à côté de celle de Sket** (#62), et non plus à l'ouest de la carte : de là-bas, le quai était à 130 studs, et on ne la voyait pas se
   colorier de chez lui. La rampe du quai a glissé de 22 studs vers l'ouest : le saut retombe à côté d'elle, et elle ramène à deux pas de la méga.
 - La caméra n'est jamais tournée à la place du joueur : refusé à la relecture.

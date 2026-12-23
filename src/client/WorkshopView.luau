@@ -1,6 +1,6 @@
 -- Les six ateliers, en rang au sud du parc : façade à la couleur du rang, nom, panneau où sont collés les gribouillis de l'équipe (une case par
 -- place) et cuve à visage. Tout se déduit des attributs de chaque joueur (Workshop, Team, Slots, Ink) : chacun voit ceux de tous, en direct.
--- Libre : une façade pâle, un panneau blanc. Le disque et ce qui arrête le joueur sont dans le décor commun (server/World/Downtown).
+-- Libre : une façade pâle, un panneau blanc, pas de cuve. Le disque et ce qui arrête le joueur sont dans le décor commun (server/World/Downtown).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -304,7 +304,12 @@ function WorkshopView.step(dt: number)
 		if shop.isBehind ~= isBehind then
 			shop.isBehind = isBehind
 			shop.body.Parent = if isBehind then nil else folder
-			shop.vat.part.Parent = if isBehind then nil else folder
+		end
+		-- La cuve arrive avec son peintre
+		local hasVat = owner ~= nil and not isBehind
+		if shop.hasVat ~= hasVat then
+			shop.hasVat = hasVat
+			shop.vat.part.Parent = if hasVat then folder else nil
 		end
 	end
 	local isShared = owners[0] ~= nil

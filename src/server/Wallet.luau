@@ -15,6 +15,8 @@ function Wallet.new()
 		PotTier = 1,
 		BrushTier = 1,
 		BrushNotch = 0,
+		-- Chaussures : 0, pieds nus
+		ShoeTier = 0,
 		-- Cases : combien de gribouillis sur le terrain (lesquels : voir Collection)
 		Slots = 1,
 		pourRate = nil,

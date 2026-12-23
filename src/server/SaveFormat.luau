@@ -20,7 +20,7 @@ local Quests = require(Server:WaitForChild("Quests"))
 
 local SaveFormat = {}
 
-SaveFormat.VERSION = 2
+SaveFormat.VERSION = 3
 -- [n] fait passer une sauvegarde de la version n à la version n + 1, en la modifiant sur place
 SaveFormat.MIGRATIONS = {
 	-- Il n'y avait qu'une page : ses pages tournées (`pagesTurned` reste le total du joueur) et son grand dessin vont à la première
@@ -28,10 +28,22 @@ SaveFormat.MIGRATIONS = {
 		data.pages = { [Fields.LIST[1].id] = { turned = data.pagesTurned, big = data.big } }
 		data.big = nil
 	end,
+	-- Monde ouvert : le pont est là d'office. Qui l'avait colorié passait déjà sur l'autre rive, il garde les quais ; et « colorier le pont »
+	-- est devenue « trouver 3 gribouillis », que personne ne refait
+	function(data)
+		local scenery = if type(data.scenery) == "table" then data.scenery else {}
+		local quests = if type(data.quests) == "table" then data.quests else {}
+		local bridge, old = scenery.bridge, quests.pigeonBridge
+		if type(bridge) == "table" and type(bridge.fill) == "number" and bridge.fill >= 1 then
+			data.zones = if type(data.zones) == "table" then data.zones else {}
+			data.zones.docks = true
+		end
+		if type(old) == "table" and quests.pigeonThree == nil then
+			quests.pigeonThree = { done = old.done, accepted = old.accepted }
+		end
+	end,
 }
 
--- Quêtes remplacées : [ancien id] = la nouvelle. Qui avait rendu l'une n'a pas à refaire l'autre
-local REPLACED = { pigeonBridge = "pigeonThree" }
 -- Au-delà, un nombre à virgule flottante ne compte plus les unités
 local MAX_COUNT = 2 ^ 53
 -- Boulettes offertes en attente : bien plus que le jeu n'en donne
@@ -41,6 +53,7 @@ local TIERS = {
 	potTier = { kind = "pot", last = #Balance.pots },
 	brushTier = { kind = "brush", last = #Balance.brushes },
 	brushNotch = { kind = "notch", last = Balance.notches.count },
+	shoeTier = { kind = "shoes", last = #Balance.shoes },
 	-- Le nombre de cases : une par gribouillis, du temps où ils s'achetaient dans l'ordre
 	scribbles = { kind = "scribble", last = Upgrades.MAX_SLOTS },
 }
@@ -124,11 +137,6 @@ end
 -- pas : seule une quête commencée était notée, elle compte donc comme acceptée.
 local function readQuests(data, repairs: { string })
 	local result, saved = {}, readTable(data, "quests", repairs)
-	for old, new in REPLACED do
-		if type(saved[old]) == "table" and saved[new] == nil then
-			saved[new] = copy(saved[old])
-		end
-	end
 	for _, quest in QuestList do
 		local entry = saved[quest.id]
 		if type(entry) == "table" then
@@ -411,11 +419,11 @@ function SaveFormat.restore(sim, state, progress)
 		state.welcome = nil
 	end
 	state.hasPoured = progress.poured
-	Quests.restore(state.quests, progress.quests, progress.pagesTurned)
+	Quests.restore(state.quests, progress.quests)
 	state.pagesTurned = progress.pagesTurned
 	state.savedPages = progress.pages
 	local home = state.home
-	home.wantedKinds, home.wantedCount = Quests.wanted(state.quests)
+	home.demands = Quests.wanted(state.quests)
 	local saved = progress.pages[home.field.id]
 	if saved and saved.turned > 0 then
 		home.number = saved.turned + 1
@@ -468,17 +476,15 @@ function SaveFormat.write(data, state)
 		result.posters[id] = true
 	end
 	result.quests = result.quests or {}
-	local quests = state.quests
-	for id in quests.done do
+	for id in state.quests.done do
 		local entry = result.quests[id] or {}
 		entry.done, entry.count, entry.accepted = true, nil, nil
 		result.quests[id] = entry
 	end
-	local current = quests.quest
-	if current and (quests.isAccepted or result.quests[current.id]) then
-		local entry = result.quests[current.id] or {}
-		entry.count, entry.accepted = quests.count, quests.isAccepted
-		result.quests[current.id] = entry
+	for id, active in state.quests.active do
+		local entry = result.quests[id] or {}
+		entry.count, entry.accepted = active.count, true
+		result.quests[id] = entry
 	end
 	return result
 end

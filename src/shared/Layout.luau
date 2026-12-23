@@ -68,6 +68,21 @@ local Layout = {
 		brush = { x = 106, z = 96 },
 		notch = { x = 100, z = 109 },
 		scribble = { x = -104, z = 86 },
+		shoes = { x = 111, z = 111 },
+	},
+	-- Les mêmes, dans les boutiques des zones hautes (Layout.standOf)
+	STANDS_AWAY = {
+		prize = {
+			pot = { x = 280, z = 125 },
+			brush = { x = 290, z = 122 },
+			notch = { x = 300, z = 127 },
+			shoes = { x = 283, z = 136 },
+		},
+		fossil = {
+			pot = { x = 390, z = -157 },
+			notch = { x = 382, z = -147 },
+			shoes = { x = 390, z = -137 },
+		},
 	},
 	-- Distributeur de boulettes, au kiosque ; `z` : sa façade, tournée vers la page
 	DISPENSER = { x = -104, z = 106 },
@@ -359,6 +374,15 @@ function Layout.shopAt(x: number, z: number): string?
 		end
 	end
 	return nil
+end
+
+-- Cette méthode permet de situer le présentoir d'une famille d'achats dans une boutique ; nil si elle n'y est pas vendue.
+function Layout.standOf(shop: string, kind: string): { x: number, z: number }?
+	local away = Layout.STANDS_AWAY[shop]
+	if away then
+		return away[kind]
+	end
+	return Layout.STANDS[kind]
 end
 
 -- Cette méthode permet de savoir dans quelle zone est un point ; nil entre deux zones (pont, rampes).

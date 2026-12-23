@@ -27,6 +27,9 @@ Zones.LIST = {
 	{ id = "hill", name = "Dino Hill", need = 8, shop = "fossil" },
 } :: { Zone }
 
+-- Nom des boutiques à l'écran (Layout.SHOPS)
+Zones.SHOPS = { art = "Art Shop", kiosk = "Kiosk", prize = "Prize Booth", fossil = "Fossil Shop" }
+
 Zones.BY_ID = {} :: { [string]: Zone }
 for _, zone in Zones.LIST do
 	Zones.BY_ID[zone.id] = zone
@@ -55,6 +58,12 @@ end
 function Zones.allows(open: { [string]: boolean }, x: number, z: number): boolean
 	local id = Layout.zoneAt(x, z)
 	return id == nil or open[id] == true
+end
+
+-- Cette méthode permet de savoir si une boutique (Layout.SHOPS) est dans une zone ouverte.
+function Zones.canShop(open: { [string]: boolean }, shop: string): boolean
+	local place = Layout.SHOPS[shop]
+	return place ~= nil and Zones.allows(open, place.x, place.z)
 end
 
 -- Cette méthode permet de résumer les zones ouvertes en attribut du joueur : « downtown,docks ».

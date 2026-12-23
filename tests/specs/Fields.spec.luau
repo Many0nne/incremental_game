@@ -462,14 +462,14 @@ return function(T, Loader)
 			"quête « sur une même page » : changer de page remet le compte à zéro, sauf si elle est gagnée",
 			function()
 				local sim, player = setup(14)
-				local quests = player.quests
-				quests.quest = { id = "test", npc = "sket", goal = { on = "pop", count = 15, samePage = true } }
-				quests.isOpen, quests.isAccepted, quests.count, quests.isReady = true, true, 7, false
+				local quest = { id = "test", npc = "sket", goal = { on = "pop", count = 15, samePage = true } }
+				local entry = { quest = quest, count = 7, isReady = false }
+				player.quests.active = { test = entry }
 				visit(sim, player, SMALL)
-				T.expectEqual(quests.count, 0)
-				quests.count, quests.isReady = 15, true
+				T.expectEqual(entry.count, 0)
+				entry.count, entry.isReady = 15, true
 				visit(sim, player, FIRST)
-				T.expectEqual(quests.count, 15)
+				T.expectEqual(entry.count, 15)
 			end
 		)
 
@@ -599,7 +599,7 @@ return function(T, Loader)
 			T.expectEqual(player.page.number, 10)
 			T.expectEqual(player.page.big, "gorille")
 			local saved = SaveFormat.write(data, player)
-			T.expectEqual(saved.version, 2)
+			T.expectEqual(saved.version, SaveFormat.VERSION)
 			T.expectEqual(saved.big, nil, "déplacé")
 			T.expectEqual(saved.pagesTurned, 9)
 			T.expectEqual(saved.pages.first.turned, 9)
