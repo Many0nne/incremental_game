@@ -249,7 +249,7 @@ function bandes([bleu, jaune]) {
 
 // Cette methode permet d'obtenir les outils de dessin d'une version de la gomme : rose (« trait ») ou barbouillee (« rempli »). Les
 // formes et l'encre sont les memes, donc les deux images s'empilent.
-function outils(version, hauts) {
+export function outils(version, hauts) {
 	const R = version === 'rempli';
 	const ligne = (d, w = 7.5, extra = '') => `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w}"${extra}/>`;
 	const forme = (d, fill, w = 7.5) => `<path d="${d}" fill="${fill}"/>` + ligne(d, w);
@@ -264,7 +264,7 @@ const PIED = 'M 0 0 C -2 -15, 15 -17, 21 -9 C 33 -9, 42 -3, 42 6 C 42 10, 38 12,
 
 // Cette methode permet de composer la gomme : corps « maigre » (affamee, gueule ouverte) ou « gonflee » (pleine de peinture
 // volee, pres d'eclater), dans la version « trait » ou « rempli ».
-function gomme(corps, version) {
+export function gomme(corps, version) {
 	const o = outils(version, corps === 'maigre' ? [372, 282] : [366, 262]);
 	const C = [];
 	const pied = (x, mx, rot = 0) => ({ tr: tr(x, 476, rot, 1, mx), plein: [PIED], art: o.forme(PIED, o.PIED, 6) });
