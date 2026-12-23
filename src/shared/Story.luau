@@ -6,6 +6,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
 
+-- On parle d'un peu plus loin que le rond d'un personnage : à l'écran, on est déjà devant lui
+local REACH = 3
+
 local Story = {
 	-- En parlant, on peut s'éloigner de tant de studs de plus avant que la conversation ne se ferme ; le serveur en tolère davantage, il
 	-- voit le joueur en retard
@@ -48,7 +51,7 @@ end
 -- (`desk`) ; `margin` : tolérance en plus.
 function Story.canTalk(npc: string, id: string, x: number, z: number, margin: number?): boolean
 	for _, spot in { Story.place(npc, id), Layout.CHARACTERS[npc].desk } do
-		if Layout.inside({ x = spot.x, z = spot.z, radius = spot.radius + (margin or 0) }, x, z) then
+		if Layout.inside({ x = spot.x, z = spot.z, radius = spot.radius + REACH + (margin or 0) }, x, z) then
 			return true
 		end
 	end

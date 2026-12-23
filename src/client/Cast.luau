@@ -190,7 +190,7 @@ function Cast.step(dt: number, view, from: Vector3?, speaker: string?, isFree: b
 			local canTalk = isFree and from ~= nil and Story.canTalk(npc, view.id, from.X, from.Z)
 			-- Rien au-dessus de celui qui parle : sa boîte le dit déjà
 			local sign = if npc == speaker then nil else Dialogue.sign(npc, view)
-			TalkView.step(signs[npc], sign, canTalk, top, foot, character.spec.width, roof)
+			TalkView.step(signs[npc], sign, canTalk, top, foot, character.spec.width, from, roof)
 		end
 	end
 end

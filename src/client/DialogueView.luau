@@ -111,9 +111,9 @@ function DialogueView.start(onOrder: (order: string, questId: string) -> ())
 	felt(box, 22, 5)
 	box.Activated:Connect(press)
 
-	local side, over = DialogueLayout.PORTRAIT, DialogueLayout.OVER
+	local side = DialogueLayout.PORTRAIT
 	local frame = new("Frame", {
-		Position = UDim2.fromOffset(14, 14 - over),
+		Position = UDim2.fromOffset(14, -16),
 		Size = UDim2.fromOffset(side, side),
 		BackgroundColor3 = ModelKit.PAGE,
 		Rotation = -2,
@@ -155,7 +155,7 @@ function DialogueView.start(onOrder: (order: string, questId: string) -> ())
 		BackgroundTransparency = 0,
 		BackgroundColor3 = ModelKit.PAPER,
 		TextSize = 21,
-		ZIndex = 5,
+		ZIndex = 8,
 	}, box)
 	felt(nextKey, 9, 3)
 
@@ -163,7 +163,7 @@ function DialogueView.start(onOrder: (order: string, questId: string) -> ())
 	accept = new("TextButton", {
 		Name = "Accept",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -18, 0, 0),
+		Position = UDim2.new(1, -18, 0, -14),
 		BackgroundColor3 = GREEN,
 		AutoButtonColor = false,
 		Selectable = false,
@@ -274,7 +274,10 @@ function DialogueView.step(dt: number, view, isNear: boolean, face, body, roof: 
 		acceptScale.Scale = if talk.waiting then 0.94 else 1 + 0.035 * math.sin(clock * 7)
 	end
 	nextKey.Visible = isWritten and not talk.waiting
-	nextKey.Position = UDim2.new(1, -30, 1, -4 + 3 * math.sin(clock * 7))
+	-- La touche se pose sur ce qu'elle fait : la suite, ou l'accord
+	nextKey.Position = if canAccept
+		then UDim2.new(1, -24, 0, 12)
+		else UDim2.new(1, -30, 1, -4 + 3 * math.sin(clock * 7))
 end
 
 return DialogueView

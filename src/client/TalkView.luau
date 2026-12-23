@@ -55,7 +55,7 @@ end
 local function newPill(prompt: ProximityPrompt)
 	local pill = Ui.new("TextButton", {
 		Name = "Talk",
-		AnchorPoint = Vector2.new(0.5, 0),
+		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundColor3 = ModelKit.PAPER,
 		AutoButtonColor = false,
 		Selectable = false,
@@ -87,7 +87,8 @@ function TalkView.new(onTalk: () -> ())
 		Enabled = false,
 	}, handle)
 	handle.Parent = workspace
-	local view = { handle = handle, prompt = prompt, mark = newMark(), pill = newPill(prompt), isShown = false }
+	local view =
+		{ handle = handle, prompt = prompt, mark = newMark(), pill = newPill(prompt), isShown = false, side = -1 }
 	prompt.PromptShown:Connect(function(input: Enum.ProximityPromptInputType)
 		view.isShown = true
 		view.pill.key.Text = if input == Enum.ProximityPromptInputType.Touch
@@ -142,11 +143,11 @@ local function placeMark(view, sign: string?, top: Vector3, width: number, roof:
 	end
 end
 
--- Cette méthode permet de poser l'invite à ses pieds, toujours dans l'écran.
-local function placePill(view, foot: Vector3)
+-- Cette méthode permet de poser l'invite à côté de lui, à l'opposé du joueur (`from`) pour ne pas le couvrir, toujours dans l'écran.
+local function placePill(view, top: Vector3, foot: Vector3, width: number, from: Vector3?)
 	local pill = view.pill
 	local camera = workspace.CurrentCamera
-	local seen = camera:WorldToViewportPoint(foot)
+	local seen = camera:WorldToViewportPoint(foot:Lerp(top, 0.4))
 	local isVisible = view.isShown and seen.Z > 0
 	pill.button.Visible = isVisible
 	if not isVisible then
@@ -155,10 +156,17 @@ local function placePill(view, foot: Vector3)
 	local screen = camera.ViewportSize
 	local tall = math.clamp(math.round(screen.Y * PILL), PILL_LEAST, PILL_MOST)
 	local wide, chip = tall * 2.5, tall * 0.64
+	local half = screen.Y / (4 * math.tan(math.rad(camera.FieldOfView) / 2) * seen.Z) * width
+	-- Elle ne change de côté que si le joueur passe nettement de l'autre
+	local gap = if from then camera:WorldToViewportPoint(from).X - seen.X else 0
+	if math.abs(gap) > half * 0.5 then
+		view.side = if gap > 0 then -1 else 1
+	end
+	local x = seen.X + view.side * (half + wide / 2 + 4)
 	pill.button.Size = UDim2.fromOffset(wide, tall)
 	pill.button.Position = UDim2.fromOffset(
-		math.clamp(seen.X, wide / 2 + 8, math.max(screen.X - wide / 2 - 8, wide / 2 + 8)),
-		math.clamp(seen.Y + 6, 8, screen.Y - tall - 10)
+		math.clamp(x, wide / 2 + 8, math.max(screen.X - wide / 2 - 8, wide / 2 + 8)),
+		math.clamp(seen.Y, tall, screen.Y - tall)
 	)
 	pill.key.Position, pill.key.Size = UDim2.fromOffset(tall * 0.18, tall * 0.18), UDim2.fromOffset(chip, chip)
 	pill.key.TextSize = math.round(tall * 0.46)
@@ -173,14 +181,24 @@ function TalkView.tick(dt: number)
 end
 
 -- Cette méthode permet de suivre un personnage à chaque image : `sign` (Dialogue.sign), `canTalk` : à portée et libre de parler, `top` et
--- `foot` : haut de sa tête et ses pieds, `width` : sa largeur en studs, `roof` : bas des jauges, depuis le haut de l'écran.
-function TalkView.step(view, sign: string?, canTalk: boolean, top: Vector3, foot: Vector3, width: number, roof: number)
+-- `foot` : haut de sa tête et ses pieds, `width` : sa largeur en studs, `from` : position du joueur, `roof` : bas des jauges, depuis le
+-- haut de l'écran.
+function TalkView.step(
+	view,
+	sign: string?,
+	canTalk: boolean,
+	top: Vector3,
+	foot: Vector3,
+	width: number,
+	from: Vector3?,
+	roof: number
+)
 	view.handle.Position = foot + Vector3.new(0, 3, 0)
 	if view.prompt.Enabled ~= canTalk then
 		view.prompt.Enabled = canTalk
 	end
 	placeMark(view, sign, top, width, roof)
-	placePill(view, foot)
+	placePill(view, top, foot, width, from)
 end
 
 return TalkView

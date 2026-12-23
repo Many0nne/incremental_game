@@ -2,10 +2,10 @@
 -- Calcul pur, testé hors Roblox. Pixels, sauf mention contraire.
 local DialogueLayout = {
 	-- Boîte et portrait, en unités de l'interface
-	TALL = 156,
+	TALL = 150,
 	PORTRAIT = 128,
 	-- Ce qui dépasse au-dessus de la boîte : le portrait, le nom et le bouton
-	OVER = 30,
+	OVER = 44,
 }
 
 local WIDE = 740
