@@ -2,7 +2,7 @@
 //   node tools/art/import.mjs serve    sert assets/art/png sur http://127.0.0.1:34990, le temps d'un envoi par le MCP Studio
 //   node tools/art/import.mjs todo     liste les images nouvelles ou modifiées, à envoyer
 //   node tools/art/import.mjs record <reponse.json>   note les identifiants rendus par `upload_image` dans assets/art/ids.json
-//   node tools/art/import.mjs build    écrit src/shared/ArtIds.luau (identifiants, tailles, boîtes)
+//   node tools/art/import.mjs build    écrit src/shared/ArtIds.luau (identifiants, tailles, boîtes) ; puis check.sh --fix
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -44,7 +44,7 @@ if (commande === 'serve') {
 		return `\t["${nom}"] = { id = "${id}", width = ${image.px[0]}, height = ${image.px[1]}, box = { ${image.boite.join(', ')} } },\n`;
 	});
 	writeFileSync('src/shared/ArtIds.luau', `${tete}-- Images du jeu : identifiant Roblox et taille en pixels.\nreturn {\n${lignes.join('')}}\n`);
-	console.log(`${lignes.length} images`);
+	console.log(`${lignes.length} images ; mettre en forme avec : bash tools/check.sh --fix`);
 } else {
 	console.log('Commandes : serve, todo, record <reponse.json>, build');
 	process.exit(1);

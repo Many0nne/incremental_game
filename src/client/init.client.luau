@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
+local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Objective = require(Shared:WaitForChild("Objective"))
@@ -275,7 +276,15 @@ SceneryView.start()
 -- En parallèle : la page n'attend ni l'atelier, ni les images
 task.spawn(ShopView.start)
 task.spawn(function()
-	ContentProvider:PreloadAsync(Art.all())
+	-- Par des ImageLabel, pas par adresse : une adresse nue demande une version « texture » que Roblox ne prépare pas tout
+	-- de suite, et l'appel échoue sans rien charger
+	local labels = {}
+	for _, id in Art.all() do
+		local label = Instance.new("ImageLabel")
+		label.Image = id
+		table.insert(labels, label)
+	end
+	ContentProvider:PreloadAsync(labels)
 end)
 
 local sceneryKnown = false
@@ -318,11 +327,14 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		onBookmark = standing
 	end
+	local camera = workspace.CurrentCamera
+	local screen = camera.ViewportSize
+	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
 	DrawingView.step(dt)
-	PencilView.step(dt)
-	PuffView.step(dt)
+	PencilView.step(dt, view)
+	PuffView.step(dt, view)
 	PageView.step(dt)
-	SceneryView.step(dt)
+	SceneryView.step(dt, root and root.Position, Hud.bottom())
 	TroopView.step(dt)
 	GearView.step(dt)
 	ShopView.step(dt)

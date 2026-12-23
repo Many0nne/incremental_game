@@ -29,7 +29,7 @@ local Drawings = {
 	},
 
 	-- Le grand dessin, un dragon endormi : encombrement et images. ZONES : centre et rayon de chaque zone par rapport au
-	-- sien, déduits de la boîte de son image
+	-- sien, déduits de la boîte de son image, et la taille de cette boîte
 	BIG_SIZE = { x = 62, z = 31 },
 	BIG_LINE = "dragon/dragon_trait",
 	BIG_FILL = "dragon/dragon_rempli",
@@ -45,8 +45,8 @@ for zone = 1, 10 do
 		z = (box.y + box.height / 2 - 0.5) * Drawings.BIG_SIZE.z,
 		-- Une petite zone (la base de la queue) reste facile à toucher
 		radius = math.max((width + depth) * 0.2, 4),
-		-- Distance du centre au coin le plus lointain : la peinture doit s'étaler jusque-là
-		spread = math.sqrt(width ^ 2 + depth ^ 2) / 2,
+		width = width,
+		depth = depth,
 		image = name,
 	}
 end

@@ -295,6 +295,18 @@ function Hud.start(onBookmark: () -> ()): GuiButton
 	return ui.paint
 end
 
+-- Cette méthode permet de connaître le bas des encarts du haut de l'écran, en pixels, lorsqu'une étiquette du monde ne
+-- doit pas se cacher derrière eux.
+function Hud.bottom(): number
+	local lowest = 0
+	for _, frame in { ui.pageCard, ui.objective, ui.cheer } do
+		if frame.Visible then
+			lowest = math.max(lowest, frame.AbsolutePosition.Y + frame.AbsoluteSize.Y)
+		end
+	end
+	return lowest
+end
+
 -- Cette méthode permet de donner à la jauge la couleur du dernier dessin fini.
 function Hud.tint(color: Color3)
 	shown.color = color

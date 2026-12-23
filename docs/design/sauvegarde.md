@@ -1,0 +1,37 @@
+# Sauvegarde du joueur
+
+Un joueur qui revient retrouve encre, pièces, pots, pinceau et crans, gribouillis, pages tournées et décor (fini ou en
+cours). La page en cours repart à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
+toutes deux des pages tournées, une page 1 payée comme une page 8 se rejouerait en boucle.
+
+## Où est quoi
+
+- `src/server/SaveFormat.luau` : le contenu. Lecture bornée, migrations, écriture. Règles pures.
+- `src/server/PlayerSaves.luau` : qui, quand. Charge avant d'accueillir le joueur dans `Sim`, enregistre, libère.
+- `vendor/ProfileStore` : verrou de session, reprises, file de requêtes. Code tiers, jamais modifié ici.
+- `tests/lib/Cloud.luau` : faux DataStore, messagerie et horloge partagés par plusieurs serveurs. Les tests font tourner le
+  vrai ProfileStore dessus.
+
+DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
+
+## Changer le format
+
+- **Ajouter un champ** : le lire avec une valeur par défaut dans `read`, l'écrire dans `write`. Pas de nouvelle version.
+- **Renommer, déplacer ou changer le sens d'un champ** : augmenter `VERSION` et ajouter l'étape à `MIGRATIONS`. Un ancien
+  serveur encore ouvert refuse alors les sauvegardes déjà migrées et invite le joueur à se reconnecter.
+- **Ajouter un palier ou un décor** : rien à faire. Un décor se retrouve par son `id` : ne jamais en réutiliser un.
+- Ce qu'un serveur ne connaît pas (champ, décor, palier plus haut) est conservé tel quel.
+
+## Choix
+
+- **ProfileStore 1.0.3 plutôt qu'un verrou maison** : licence Apache 2.0, éprouvé, et il prévient l'autre serveur par
+  message, ce qu'un simple verrou `UpdateAsync` ne fait pas. Deux de ses comportements sont corrigés dans `PlayerSaves` :
+  - il remplace par du vide une clé au contenu inconnu : elle est alors marquée `unreadable` et le joueur renvoyé, pour
+    qu'aucune partie neuve ne s'y installe (ancien contenu dans les versions du DataStore) ;
+  - un joueur qui revient sur le même serveur pendant que son dernier enregistrement échoue relirait l'ancienne
+    sauvegarde : on attend la confirmation, 30 s au plus.
+- **Chargement impossible** : renvoi avec un message après 75 s d'essais, plus la dernière pause de ProfileStore
+  (94 s mesurées sur le faux DataStore). Le délai dépasse les 47 s que met ProfileStore à reprendre le verrou d'un serveur
+  planté ; le raccourcir empêcherait ces joueurs de revenir.
+- **Enregistrement toutes les 2 min**, au départ et à la fermeture. Un plantage perd le temps joué depuis le dernier.
+- **Studio sans accès aux API** : tout reste en mémoire, ProfileStore l'écrit dans la console.

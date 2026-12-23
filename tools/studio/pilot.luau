@@ -65,6 +65,14 @@ local function openZone(): number?
 	return nil
 end
 
+-- Cette méthode permet de rester sur un dessin tant qu'il reste à peindre, au plus `limit` secondes.
+local function linger(isOpen: () -> boolean, limit: number)
+	local start = os.clock()
+	while os.clock() - start < limit and isOpen() do
+		task.wait(0.05)
+	end
+end
+
 -- Cette méthode permet de verser l'encre puis d'acheter tout ce qui est à portée de bourse, avant de revenir à la page.
 local function shop()
 	walk(Layout.POUR.x, Layout.POUR.z, 20)
@@ -130,7 +138,13 @@ task.spawn(function()
 					else nearestDrawing()
 				if goal then
 					walk(goal.X, goal.Z + Balance.stroke.offset, 8)
-					task.wait(if spot then 3.5 else 1.4)
+					linger(function()
+						if spot then
+							return openZone() == zone
+						end
+						local near = nearestDrawing()
+						return near ~= nil and (near - goal).Magnitude < 1
+					end, if spot then 5 else 1.8)
 				else
 					task.wait(0.2)
 				end
