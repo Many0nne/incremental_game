@@ -104,7 +104,7 @@ local MODELS = {
 				}
 			do
 				local wing = Instance.new("WedgePart")
-				wing.Size = Vector3.new(layer.thick, 1.7 + layer.grow, 4.6 + layer.grow * 2.6)
+				wing.Size = Vector3.new(layer.thick, 2.3 + layer.grow, 6 + layer.grow * 2.6)
 				wing.Color = layer.color
 				wing.Material = Enum.Material.SmoothPlastic
 				wing.Anchored = true
@@ -117,7 +117,7 @@ local MODELS = {
 		end
 		kit:add({
 			shape = "box",
-			size = Vector3.new(0.3, 0.7, 4),
+			size = Vector3.new(0.4, 0.8, 5.2),
 			at = CFrame.new(0, -0.35, 0.2),
 			color = color,
 		})
@@ -158,7 +158,11 @@ local function stepFlight(flight, dt: number): boolean
 	local at = options.from:Lerp(options.to(), t) + Vector3.new((options.bend or 0) * arc, options.height * arc, 0)
 	local way = at - flight.last
 	if way.Magnitude > 0.05 then
-		flight.frame = CFrame.lookAt(Vector3.zero, way)
+		-- L'avion s'incline vers la caméra : à plat, on ne verrait que sa tranche
+		local up = if options.model == "plane"
+			then (workspace.CurrentCamera.CFrame.Position - at).Unit + Vector3.new(0, 0.5, 0)
+			else Vector3.yAxis
+		flight.frame = CFrame.lookAt(Vector3.zero, way, up)
 	end
 	flight.last = at
 	local frame = flight.frame or CFrame.new()
@@ -227,7 +231,7 @@ local SHOWS: { [string]: any } = {
 			for wave = 1, 2 do
 				after(0.05 + wave * 0.13, function()
 					local x, z = show.at.X, show.at.Z
-					Effects.ring(Vector3.new(x, Layout.groundAt(x, z), z), show.color, 4 + wave * 3, 0.6)
+					Effects.ring(Vector3.new(x, Layout.groundAt(x, z), z), show.color, 4 + wave * 4, 0.55)
 				end)
 			end
 		end,
@@ -288,7 +292,7 @@ local SHOWS: { [string]: any } = {
 				seconds = 1.7,
 				height = 5,
 				-- Par le côté du joueur où il est lancé, au large : la caméra est sur la ligne droite
-				bend = if show.at.X >= workspace.CurrentCamera.CFrame.Position.X then 30 else -30,
+				bend = if show.at.X >= workspace.CurrentCamera.CFrame.Position.X then 18 else -18,
 				onLand = function()
 					Audio.play("coin", 0.8)
 				end,
@@ -344,7 +348,9 @@ local function playBig(event, at: Vector3, view)
 	local hits = hitsOf(event)
 	local toward = hits[1] and targetOf(hits[1])
 	-- Devant le joueur, il grossit moins : on doit toujours voir où l'on marche
-	local isInTheWay = Framing.blocks(view, at, at + Vector3.new(0, character.height * 1.5, 0)) > 0
+	-- Derrière lui, il ne cache rien
+	local isNearer = view.player ~= nil and (at - view.player):Dot(view.look) < STEP_OUT
+	local isInTheWay = isNearer and Framing.blocks(view, at, at + Vector3.new(0, character.height * 1.5, 0)) > 0
 	local grow = if isInTheWay then GROW_NEAR else GROW
 	TroopView.act(player.UserId, event.id, function(t: number)
 		local pose = show.gesture(t)

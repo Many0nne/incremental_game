@@ -5,6 +5,7 @@
 --   coins, ink, slots, pity, bought ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
 --   colored = true : tout le décor colorié ; slices : parts de pizza sur le comptoir du camion ;
 --   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
+--   moves = false : plus aucun coup, jusqu'à `moves = true` (pour comparer avec et sans) ;
 --   log = true : renvoie combien de coups chacun a faits ;
 --   quest = "sketPages" : quête en cours, les précédentes rendues ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
@@ -17,11 +18,13 @@ end
 
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
+local Moves = require(Server:WaitForChild("Moves")) :: any
 local Quests = require(Server:WaitForChild("Quests")) :: any
 local Sim = require(Server:WaitForChild("Sim")) :: any
 
 local sim: any = nil
 local rolls: { number } = {}
+local allMoves = table.clone(Moves.LIST)
 local step = Sim.step
 -- La partie se livre à son premier pas
 function Sim.step(self, dt: number)
@@ -82,6 +85,12 @@ bench.OnInvoke = function(order: any): string
 	player.slices = order.slices or player.slices
 	rolls = order.rolls or rolls
 	sim:syncTroop(player)
+	if order.moves ~= nil then
+		table.clear(Moves.LIST)
+		for id, move in if order.moves then allMoves else {} do
+			Moves.LIST[id] = move
+		end
+	end
 	if order.ready then
 		player.welcome = nil
 		local found = {}
