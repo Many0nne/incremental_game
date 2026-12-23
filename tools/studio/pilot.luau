@@ -1,5 +1,5 @@
--- Pilote de vérification dans une partie Studio, à exécuter côté Client (MCP `execute_luau`). Le pinceau est allumé dès
--- l'arrivée : ne pas appuyer sur F, cela l'éteindrait. Il joue comme un débutant appliqué : peint, avance le grand dessin, verse, achète, colorie le décor.
+-- Pilote de vérification dans une partie Studio, à exécuter côté Client (MCP `execute_luau`). Il ne tient pas le
+-- bouton : maintenir F par le MCP (`user_keyboard_input`, keyDown sans keyUp). Il joue comme un débutant appliqué : peint, avance le grand dessin, verse, achète, colorie le décor.
 -- Attribut `Pilot` de workspace : "play" (par défaut), "farm" (sans décor ni achats), "wander" (erre
 -- sur le grand dessin, 1,2 s à chaque arrêt : le cas le plus sévère pour « rien à peindre »), "stop", ou "x,z" pour aller quelque part.
 -- Il écrit dans l'attribut `PilotDoing` ce qu'il fait ("page" ou "trajet"), pour tools/studio/blank.luau.
@@ -122,20 +122,7 @@ local function shop()
 		prompt:InputHoldEnd()
 		task.wait(0.5)
 	end
-	-- Le marque-page le renvoie sur la page avant qu'il n'en touche le milieu : y remarcher le ferait tourner en rond
-	local start = os.clock()
-	while os.clock() - start < 12 and workspace:GetAttribute("Pilot") ~= "stop" do
-		local root = player.Character.PrimaryPart
-		if Layout.onPage(root.Position.X, root.Position.Z) then
-			break
-		end
-		player.Character
-			:FindFirstChildOfClass("Humanoid")
-			:MoveTo(Vector3.new(Layout.BOOKMARK.x, root.Position.Y, Layout.BOOKMARK.z))
-		task.wait(0.05)
-	end
-	local root = player.Character.PrimaryPart
-	player.Character:FindFirstChildOfClass("Humanoid"):MoveTo(root.Position)
+	walk(Layout.SPAWN.x, Layout.SPAWN.z, 12)
 end
 
 -- Cette méthode permet de colorier le premier élément du décor que l'on peut s'offrir ; renvoie faux s'il n'y en a pas.

@@ -1,7 +1,8 @@
 -- Une conversation avec un personnage : ce qu'il dit selon l'avancée du joueur, et comment elle s'enchaîne. Calcul pur : DialogueView
 -- l'affiche, et le serveur seul (Sim:talk) accepte ou rend une quête ; ici, on attend sa réponse avant de passer à la suite.
 --
--- `view`, l'avancée du joueur telle que publiée par le serveur : `id` de la quête en cours ("" : aucune), `isOpen`, `isAccepted`, `isReady`.
+-- `view`, l'avancée du joueur telle que publiée par le serveur : `id` de la quête en cours ("" : aucune), `isOpen`, `isAccepted`, `isReady`,
+-- `pages` tournées.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -18,17 +19,24 @@ local SETTLE, PATIENCE = 0.1, 2
 -- Ce qui s'enchaîne sans que le joueur ait à reparler ; le reste se dit une fois par visite
 local CHAINED = { offer = true, thanks = true }
 
+-- Cette méthode permet de dire ce qu'il reste à finir avant qu'une quête ne s'ouvre (`opensAt`), pour `pages` tournées : en grands dessins, que
+-- le joueur voit, et non en numéro de page.
+function Dialogue.left(quest, pages: number): string
+	local count = math.max((quest.opensAt or 0) - pages, 1)
+	return `{count} more giant drawing{if count > 1 then "s" else ""}`
+end
+
 -- Cette méthode permet de mettre dans une réplique les nombres du jeu à la place des accolades : `{count}` cases, `{coins}` pièces,
--- `{ink}` et `{pages}` ce que coûte le décor demandé, `{page}` celle où la quête s'ouvre, `{seconds}` la durée d'une boombox.
-function Dialogue.fill(quest, line: string): string
+-- `{ink}` et `{pages}` ce que coûte le décor demandé, `{left}` ce qu'il reste à finir avant qu'elle ne s'ouvre, `{seconds}` la durée d'une boombox ; `turned` :
+-- pages tournées par le joueur.
+function Dialogue.fill(quest, line: string, turned: number?): string
 	local cost = Balance.scenery[quest.goal.scenery or ""] or {}
 	local values = {
 		count = quest.goal.count or 1,
 		coins = (Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier,
 		ink = cost.ink,
 		pages = cost.pages,
-		-- Le numéro qu'aura la page, celui de la jauge du haut
-		page = (quest.opensAt or 0) + 1,
+		left = Dialogue.left(quest, turned or 0),
 		seconds = Balance.beat.seconds,
 	}
 	return (string.gsub(line, "{(%a+)}", function(name)
@@ -78,7 +86,7 @@ local function begin(talk, subject: string, view)
 	local said = (quest :: any)[subject]
 	talk.lines = {}
 	for index, line in if type(said) == "table" then said else { said } do
-		talk.lines[index] = Dialogue.fill(quest, line)
+		talk.lines[index] = Dialogue.fill(quest, line, view.pages)
 	end
 	if subject == "offer" then
 		talk.button = (quest :: any).deal

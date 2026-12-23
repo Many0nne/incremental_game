@@ -43,6 +43,109 @@ return function(T, Loader)
 		end
 	end
 
+	T.describe("Flèche au sol : deux leçons dans la vie d'un joueur", function()
+		local Guide = loader:require("src/server/Guide")
+
+		-- Cette méthode permet de quitter le jeu et de revenir : la leçon qui reste à donner.
+		local function comeBack(before): string
+			local progress = SaveFormat.read(SaveFormat.write({ scenery = {} }, before))
+			local sim, after = newPlayer()
+			SaveFormat.restore(sim, after, progress)
+			return Guide.lesson(after)
+		end
+
+		T.it("verser, puis acheter, puis plus rien ; chaque étape survit à une reconnexion", function()
+			local _, state = newPlayer()
+			T.expectEqual(Guide.lesson(state), "pour")
+			T.expectEqual(comeBack(state), "pour")
+			state.stats.firstReturnAt = 12
+			T.expectEqual(Guide.lesson(state), "buy")
+			T.expectEqual(comeBack(state), "buy")
+			state.wallet.PotTier = 2
+			T.expectEqual(Guide.lesson(state), "")
+			T.expectEqual(comeBack(state), "")
+		end)
+
+		T.it("tout achat compte : pots, pinceau, cran, case ou boulette", function()
+			for _, field in { "PotTier", "BrushTier", "BrushNotch", "Slots" } do
+				local _, state = newPlayer()
+				state.wallet[field] += 1
+				T.expectEqual(Guide.lesson(state), "", field)
+			end
+			local _, state = newPlayer()
+			state.collection.bought = 1
+			T.expectEqual(Guide.lesson(state), "")
+		end)
+
+		T.it("version 1 sans `poured` : la migration garde ses pages, et il sait déjà verser", function()
+			local raw = { version = 1, pagesTurned = 3, big = "roirat", ink = 20 }
+			local progress, data, repairs = SaveFormat.read(raw)
+			T.expectEqual(#repairs, 0)
+			T.expectEqual(data.version, SaveFormat.VERSION)
+			local id, page = next(progress.pages)
+			T.expectEqual(page.turned, 3)
+			T.expectEqual(page.big, "roirat")
+			T.expectEqual(progress.poured, true)
+			-- Relue après écriture : les deux y sont, au format d'aujourd'hui
+			local sim, state = newPlayer()
+			SaveFormat.restore(sim, state, progress)
+			local written = SaveFormat.write(data, state)
+			T.expectEqual(written.poured, true)
+			T.expectEqual(written.pages[id].turned, 3)
+			T.expectEqual(written.big, nil)
+			T.expectEqual(SaveFormat.read(written).pages[id].turned, 3)
+			T.expectEqual(comeBack(state), "buy")
+		end)
+
+		T.it(
+			"version 1 où tout est à déduire : encre versée, pages par nom et quête acceptée ensemble",
+			function()
+				local raw = {
+					version = 1,
+					pagesTurned = 1,
+					big = "roirat",
+					coins = 60,
+					quests = { sketRamp = { done = true }, sketSkates = { count = 2 } },
+				}
+				local progress, data, repairs = SaveFormat.read(raw)
+				T.expectEqual(#repairs, 0)
+				for turn = 1, 2 do
+					local sim, state = newPlayer()
+					SaveFormat.restore(sim, state, progress)
+					T.expectEqual(Guide.lesson(state), "buy", `passage {turn} : il sait verser`)
+					T.expectEqual(state.home.number, 2, `passage {turn} : sa page`)
+					T.expectEqual(state.home.big, "roirat")
+					T.expectEqual(state.quests.quest.id, "sketSkates")
+					T.expect(state.quests.isAccepted, `passage {turn} : sa quête`)
+					T.expectEqual(state.quests.count, 2)
+					T.expectEqual(state.home.wantedCount, 1)
+					-- Relue au format d'aujourd'hui : les trois sont écrits, plus rien à déduire
+					local written = SaveFormat.write(data, state)
+					T.expectEqual(written.poured, true)
+					T.expectEqual(written.pages[state.home.field.id].turned, 1)
+					T.expectEqual(written.quests.sketSkates.accepted, true)
+					progress, data, repairs = SaveFormat.read(written)
+					T.expectEqual(#repairs, 0)
+				end
+			end
+		)
+
+		T.it("sauvegarde d'avant : qui a déjà acheté ne revoit rien, qui a déjà gagné sait verser", function()
+			local cases = {
+				{ raw = { version = 1, potTier = 2 }, lesson = "" },
+				{ raw = { version = 1, scribbles = 3 }, lesson = "" },
+				{ raw = { version = 1, coins = 60 }, lesson = "buy" },
+				{ raw = { version = 1, ink = 40 }, lesson = "pour" },
+				{ raw = {}, lesson = "pour" },
+			}
+			for index, case in cases do
+				local sim, state = newPlayer()
+				SaveFormat.restore(sim, state, (SaveFormat.read(case.raw)))
+				T.expectEqual(Guide.lesson(state), case.lesson, `cas {index}`)
+			end
+		end)
+	end)
+
 	T.describe("Format de sauvegarde", function()
 		T.it("aller-retour : tout ce qui est acquis revient, la page repart à neuf au même niveau", function()
 			local _, before = newPlayer()

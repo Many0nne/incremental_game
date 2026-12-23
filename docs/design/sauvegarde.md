@@ -41,6 +41,8 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
   les clés du mauvais type avant de compléter une table abîmée.
 - **Sauvegardes d'avant les dialogues** (#70) : une quête en cours a maintenant `accepted`. Absent, il vaut vrai : seule une quête commencée était
   notée. Celle qui n'avait encore aucune case cochée est reproposée, sans rien perdre.
+- **Flèche au sol** : `poured` dit si le joueur a déjà versé son encre ; « a déjà acheté » se lit dans ce qu'il possède (`Guide`). Absent (avant
+  #69), `poured` se déduit de ses pièces et de ses pages : personne ne revoit une leçon apprise.
 - **Sauvegardes d'avant les quêtes** : l'affiche du dragon est donnée si une page est tournée, et le joueur compte comme
   accueilli dès qu'il possède quelque chose.
 

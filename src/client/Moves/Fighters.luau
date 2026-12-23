@@ -85,7 +85,6 @@ Fighters.krok = {
 				end,
 				onLand = function()
 					MarkView.put(index, "bite", ModelKit.PAGE, 0)
-					Audio.play("stroke", 0.8)
 					Audio.play("bass", 1.8 + order * 0.15)
 					Effects.burst(MoveKit.target(index), { DrawingView.color(index), WHITE }, 5, 5)
 				end,

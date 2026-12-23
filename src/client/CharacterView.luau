@@ -138,7 +138,7 @@ function CharacterView:rattle(): number
 	end
 	if self.isNear and self.clock - self.rattledAt > 0.11 then
 		self.rattledAt = self.clock
-		Audio.play("stroke", 1.7 + math.random() * 0.3)
+		Audio.play("spray", 1.2 + math.random() * 0.2)
 	end
 	return 0.075 * math.sin(self.clock * 46) * math.sin(t * math.pi)
 end

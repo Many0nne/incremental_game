@@ -56,6 +56,7 @@ return function(T, Loader)
 				for _, line in lines do
 					local text = Dialogue.fill(quest, line)
 					T.expect(#text <= 112, `{quest.id} : {#text} lettres, « {text} »`)
+					T.expect(not string.find(string.lower(text), "page %d"), `numéro de page : {text}`)
 					T.expect(not string.find(text, "[{}]") and not string.find(text, "nil"), text)
 				end
 				T.expect(#quest.deal <= 16, quest.deal)
@@ -67,7 +68,10 @@ return function(T, Loader)
 		T.it("les nombres viennent de Balance", function()
 			T.expectEqual(Dialogue.fill(Story.find("sketRamp"), "{ink} {coins}"), "50 100")
 			T.expectEqual(Dialogue.fill(Story.find("pigeonBridge"), "{pages}"), "4")
-			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{page} {count}"), "8 3")
+			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{left}, {count}", 5), "2 more giant drawings, 3")
+			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{left}", 6), "1 more giant drawing")
+			-- La page se tourne : sa quête va s'ouvrir, on ne dit jamais « 0 »
+			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{left}", 7), "1 more giant drawing")
 		end)
 
 		T.it("chacun a au moins deux répliques quand il n'a rien à demander, quelle que soit son allure", function()
@@ -155,9 +159,9 @@ return function(T, Loader)
 		end)
 
 		T.it("quête ouverte pendant qu'il fait attendre : il la propose", function()
-			local view = at("mamieBus", { isOpen = false })
+			local view = at("mamieBus", { isOpen = false, pages = 4 })
 			local talk = Dialogue.open("mamie", view, 1)
-			T.expect(string.find(talk.lines[1], "page 7", 1, true), talk.lines[1])
+			T.expect(string.find(talk.lines[1], "Finish 2 more giant drawings", 1, true), talk.lines[1])
 			view.isOpen = true
 			readAll(talk, view)
 			Dialogue.press(talk, view)

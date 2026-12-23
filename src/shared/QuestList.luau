@@ -9,7 +9,7 @@
 --   { stat = "pagesTurned" }          une valeur du joueur dans la simulation, déjà atteinte ou non ;
 --   { on = "pop", where = { ... } }   des événements de la partie (Sim:emit) dont tous les champs cités correspondent, comptés
 --                                     depuis que le joueur a accepté ; `samePage` : repart de zéro à chaque page.
--- `opensAt` : pages à avoir tournées pour qu'il la propose ; avant, il dit `wait`, et la carte montre sa tête et la page où il appellera.
+-- `opensAt` : pages à avoir tournées pour qu'il la propose ; avant, il dit `wait`, et la carte montre sa tête et ce qu'il reste à finir.
 -- `needs` : genres de dessins que la page doit toujours contenir tant qu'il en manque ; ils y sont entourés au feutre vert (QuestMarks).
 -- `crew` : couleur de gribouillis (numéro de ModelKit.PAINTS) sans laquelle rien ne se coche ; la carte montre son signe.
 -- `icon` : dessin montré sur la carte, au trait (comme sur la page) puis en couleur une fois la demande remplie.
@@ -116,7 +116,7 @@ local QuestList = {
 		opensAt = 6,
 		goal = { scenery = "bus" },
 		icon = "decor/bus",
-		wait = "Not now, kid! Finish giant drawings. On page {page}, I'll have a job for you.",
+		wait = "Not now, kid! Finish {left}, then come back! I'll have a job for you.",
 		offer = {
 			"I'm Mamie Bombe, queen of graffiti! Those pink erasers ate my arm!",
 			"So YOU will paint my old bus, right here. It drinks {ink} ink: fill your jars first!",
@@ -137,7 +137,7 @@ local QuestList = {
 		icon = "page/crane",
 		crew = 1,
 		pose = "armed",
-		wait = "Go flip the page, kid! On page {page}, I'll tell you how to get my arm back.",
+		wait = "Go paint, kid! Finish {left}, then come back! We'll get my arm.",
 		offer = {
 			"Now, my arm! I need red. Erasers HATE red.",
 			"Red drawings are skulls, rats and skateboards. I circled them in green on the page.",
@@ -156,7 +156,7 @@ local QuestList = {
 		goal = { on = "pop", where = { double = true }, count = 15, samePage = true },
 		icon = "page/oeil",
 		badge = "x2",
-		wait = "My paint is drying. Come back on page {page}: I'm planning something HUGE.",
+		wait = "My paint is drying. Finish {left}, then come back! I'm planning something HUGE.",
 		offer = {
 			"See my silo? I'll spray my face on it. HUGE. But first, impress me!",
 			"Start a drawing, then move on. If your crew finishes it while it glows, it pays x2.",
@@ -178,7 +178,7 @@ local QuestList = {
 		goal = { stat = "beatStacks", count = 3 },
 		needs = { "boombox" },
 		icon = "page/boombox",
-		wait = "I'm cooking up something insane. Come back on page {page}!",
+		wait = "I'm cooking up something insane. Finish {left}, then come back!",
 		offer = {
 			"I want a MEGA ramp! It'll jump the whole river. But I skate to music, and I've got no ears.",
 			"So make it LOUD! Paint the boomboxes on the page, circled in green. Each one plays for {seconds} seconds.",

@@ -240,7 +240,7 @@ local function spray(index: number, from: () -> Vector3)
 			return spot
 		end, ModelKit.PAINTS[math.random(1, 3)], 0.22, 2, 1 + math.random() * 1.1)
 	end
-	Audio.play("stroke", 0.75 + math.random() * 0.4)
+	Audio.play("spray", 0.85 + math.random() * 0.3)
 end
 
 -- Cette méthode permet de faire voler la bombe de Mamie jusqu'au milieu de la fresque, `t` de 0 à 1.
@@ -331,7 +331,7 @@ function SiloView.step(dt: number, from: () -> Vector3, act: (string) -> ())
 			return goal
 		end, ModelKit.PAINTS[1], 0.25, 2, 1.1)
 		if math.random() < 0.3 then
-			Audio.play("stroke", 0.8 + math.random() * 0.5)
+			Audio.play("spray", 0.85 + math.random() * 0.3)
 		end
 	end
 	if t >= 1 then

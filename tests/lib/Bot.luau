@@ -378,8 +378,7 @@ function Bot.play(loader, minutes: number, options)
 			elseif not Layout.inside(Layout.WORKSHOP, player.x, player.z) then
 				mode = "paint"
 				paintingSince = sim.now
-			elseif walk(Layout.BOOKMARK.x, Layout.BOOKMARK.z) then
-				player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
+			elseif walk(Layout.SPAWN.x, Layout.SPAWN.z) then
 				mode = "paint"
 				paintingSince = sim.now
 			end

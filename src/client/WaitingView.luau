@@ -13,7 +13,7 @@ local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local WaitingView = {}
 
--- Devant le présentoir, du côté de la cuve : ni sur l'article exposé, ni sur le marque-page
+-- Devant le présentoir, du côté de la cuve : pas sur l'article exposé
 local PLACE = Vector3.new(Layout.STANDS.scribble.x - 6.5, Layout.GROUND_Y + 0.14, Layout.STANDS.scribble.z - 3.5)
 
 local sticker, shadow, anchor, gui, text

@@ -35,8 +35,10 @@ ou colorie le monde, et **tout ce qui est colorié se met à servir**.
 | 56 | L'aquarelle garantie tombe au plus tard ici | premier gribouillis vraiment rare | le compteur repart |
 | 60 | Il allume le phare : au large, une grande roue éteinte | la zone 3 en vue | revenir demain |
 
-**Accueil sans texte.** Ni fenêtre ni tutoriel. Joueur inactif : à 5 s le crayon repasse sur le dessin, à 10 s Blot le
-montre du doigt, à 15 s vient une phrase courte (`Objective.luau`). Pots pleins : la troupe le pousse vers l'atelier.
+**Accueil.** Ni fenêtre ni tutoriel : une ligne dit le geste (« Hold click (or F) to paint! », selon l'appareil) jusqu'au premier dessin fini.
+Joueur inactif : à 5 s une flèche au sol et le crayon qui repasse sur le dessin, à 10 s Blot le montre du doigt.
+**La flèche ne revient que deux fois dans la vie du joueur** (#69) : au premier réservoir plein, vers la cuve ; au premier achat payable, vers son
+présentoir. Au quotidien, rien ne le guide : jauges, boutons et bulles suffisent.
 **Rythme** : pages tournées à 3, 6, 10, 13, 17, 20, 24, 29, 32, 36, 41 et 44 min, puis Les Abysses ; 7 cases à 60 min.
 Les trois grands dessins alternent d'une page à l'autre, sans rien demander.
 
@@ -51,11 +53,11 @@ Rien ne se compte avant. Pour rendre une quête, on revient lui parler, et il en
 - **Le suivi est dans l'interface**, dès l'accord : l'image, une phrase d'action, les cases (pour la quête 3, une petite affiche par grand
   dessin à finir), puis « Go back to Sket ».
 - La page contient toujours assez de dessins demandés ; ils y sont **entourés au feutre vert**, sans flèche ni chemin.
-- Un personnage sans quête répond quand même, dans son ton ; si la sienne attend des pages, il dit laquelle.
+- Un personnage sans quête répond quand même, dans son ton ; si la sienne attend des pages, il dit combien de grands dessins finir.
 
 **Une quête s'ouvre en tournant des pages** (`opensAt` dans `QuestList`), à partir de la 6e : sans cela, les quêtes 6 à 9 tombaient toutes entre
-13 et 21 min. En attendant, rien ne se compte et personne ne propose ; la carte de quête montre la tête de celui qui appellera et la page où
-il le fera (« Page 9 », le numéro de la jauge du haut). Mamie secoue sa bombe, Sket roule ; quand la page tourne, il bondit et son « ! » apparaît.
+13 et 21 min. En attendant, rien ne se compte et personne ne propose ; la carte de quête montre la tête de celui qui appellera et ce qu'il
+reste à finir (« Finish 2 more giant drawings »), jamais un numéro de page. Mamie secoue sa bombe, Sket roule ; quand la page tourne, il bondit et son « ! » apparaît.
 
 | # | Min | Personnage | Demande | Récompense | Reste pour toujours |
 |---:|---:|---|---|---|---|
@@ -174,7 +176,7 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x
   on choisit où allumer, on y commence un maximum de dessins, puis on déménage.
 - **Jamais bloqué** : la page garde toujours 2 poissons-lanternes à peindre, et le joueur peint partout, même dans le noir.
 - **Gain** : 2 pièces par encre au lieu d'1, dessins plus longs. La zone compte ses propres pages, à partir de 1.
-- **Sur place** : une cuve, un marque-page vers l'atelier, une épave, le **phare** (colorié, il éclaire en permanence un
+- **Sur place** : une cuve, une épave, le **phare** (colorié, il éclaire en permanence un
   quart de la page), et **Scaph**, scaphandre sans visage, qui ouvre la chaîne suivante.
 
 ## 7. Ordre de fabrication

@@ -1,5 +1,5 @@
 // Les petits signes de la collection : couleur d'un gribouillis (flamme, goutte, eclair, tache), etoile gagnee ou a gagner, et
-// le carnet du bouton. Images de 128 px, affichees tres petites : une forme simple, un gros contour, un seul reflet.
+// le carnet du bouton, et le pinceau de la barre d'inventaire. Images de 128 px, affichees tres petites : une forme simple, un gros contour, un seul reflet.
 import { document_, ENCRE, TEINTE, eclat } from './style.mjs';
 
 // Cette methode permet de dessiner un signe plein : contour d'encre, aplat, ombre en bas a droite, reflet blanc.
@@ -51,6 +51,24 @@ function carnet() {
 		`<path d="M 54 63 C 60 70, 72 70, 79 62" fill="none" stroke="${ENCRE}" stroke-width="6"/><path d="M 65 68 C 64 82, 78 82, 75 66 Z" fill="${TEINTE.rose.base}" stroke="${ENCRE}" stroke-width="4"/>${spirale}</g>`, { tremble: 5 });
 }
 
+// Cette methode permet de dessiner le pinceau de la barre d'inventaire de Roblox : celui du joueur (manche de bois, virole, poils charges de
+// rouge), tres epaissi. Le bord blanc d'autocollant le detache du fond sombre de la case.
+function pinceau() {
+	const bois = TEINTE.brun, rouge = TEINTE.rouge, acier = TEINTE.gris;
+	const manche = 'M 49 4 C 49 -14, 79 -14, 79 4 L 79 56 L 49 56 Z';
+	const virole = 'M 42 54 L 86 54 L 88 76 L 40 76 Z';
+	const poils = 'M 40 76 L 88 76 C 102 98, 90 122, 62 144 C 40 126, 26 98, 40 76 Z';
+	const peinture = 'M 28 94 C 42 86, 50 104, 61 95 C 72 86, 80 102, 100 91 C 100 112, 84 128, 62 144 C 44 130, 32 112, 28 94 Z';
+	const formes = [manche, virole, poils];
+	const plein = (d, teinte) => `<path d="${d}" fill="${teinte}" stroke="${ENCRE}" stroke-width="8"/>`;
+	return document_(128, 128, `<defs><clipPath id="s"><path d="${poils}"/></clipPath></defs><g filter="url(#wobDoux)" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(64 64) rotate(42) scale(.8) translate(-64 -66)">` +
+		formes.map((d) => `<path d="${d}" fill="#fff" stroke="#fff" stroke-width="21"/>`).join('') +
+		plein(manche, '#eaa75c') + `<path d="M 72 6 L 72 48" stroke="${bois.base}" stroke-width="8"/>` +
+		plein(poils, TEINTE.creme.base) + `<g clip-path="url(#s)"><path d="${peinture}" fill="${rouge.base}"/><path d="M 88 104 C 85 116, 76 126, 65 134" fill="none" stroke="${rouge.dark}" stroke-width="8"/></g>` +
+		`<path d="${poils}" fill="none" stroke="${ENCRE}" stroke-width="8"/>` +
+		plein(virole, acier.base) + `<path d="M 53 62 L 52 69" stroke="#fff" stroke-width="7"/></g></g>`, { tremble: 5 });
+}
+
 // Cette methode permet de lister les signes de la collection.
 export function images() {
 	const image = (nom, svg, usage) => ({ groupe: 'interface', nom, W: 128, H: 128, svg, meta: { usage } });
@@ -62,5 +80,6 @@ export function images() {
 		image('etoile', signe(etoile(), 'jaune', 'M 60 36 L 52 54'), 'etoile gagnee par des doublons'),
 		image('etoile_vide', etoileVide(), 'etoile a gagner, meme cadrage'),
 		image('carnet', carnet(), 'bouton qui ouvre le carnet'),
+		image('pinceau', pinceau(), 'case du pinceau dans la barre d\'inventaire de Roblox (fond sombre)'),
 	];
 }

@@ -5,12 +5,14 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Balance = require(Shared:WaitForChild("Balance"))
+local BrushTool = require(Shared:WaitForChild("BrushTool"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
-local Layout = require(Shared:WaitForChild("Layout"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
+local BrushGiver = require(script:WaitForChild("BrushGiver"))
 local Collection = require(script:WaitForChild("Collection"))
+local Guide = require(script:WaitForChild("Guide"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
@@ -65,7 +67,10 @@ local function publish(player: Player, state)
 		Posters = table.concat(posters, ","),
 		-- Faux tant qu'un nouveau joueur n'a rien peint
 		Welcomed = state.welcome == nil,
-		Painting = sim.now - state.lastStrokeAt < Balance.stroke.interval + 0.25,
+		-- Ce que la flèche au sol a encore à montrer : "pour", "buy", ou "" pour toujours
+		Lesson = Guide.lesson(state),
+		-- Vu des autres : un coup de plus que le retard d'un message, et le pinceau s'arrête
+		Painting = sim.now - state.lastStrokeAt < Upgrades.strokeInterval(wallet.BrushNotch) + 0.12,
 	}
 	if sim.now >= (state.earnedAt or 0) then
 		state.earnedAt = sim.now + EARNED_EVERY
@@ -118,6 +123,7 @@ local function onPlayerAdded(player: Player)
 	end
 end
 
+BrushGiver.start()
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
 	ready[player] = nil
@@ -150,16 +156,10 @@ Remotes.Ready.OnServerEvent:Connect(function(player)
 end)
 
 Remotes.Stroke.OnServerEvent:Connect(function(player, x, z, dirX, dirZ)
-	if type(x) == "number" and type(z) == "number" and type(dirX) == "number" and type(dirZ) == "number" then
+	local isValid = type(x) == "number" and type(z) == "number" and type(dirX) == "number" and type(dirZ) == "number"
+	-- Pinceau rangé, ou joueur à terre : le coup ne compte pas, quoi qu'en dise le client
+	if isValid and BrushTool.isHeld(player.Character) then
 		sim:stroke(player.UserId, x, z, dirX, dirZ)
-	end
-end)
-
-Remotes.Bookmark.OnServerEvent:Connect(function(player)
-	local state = sim.players[player.UserId]
-	local character = player.Character
-	if state and character and Layout.inside(Layout.WORKSHOP, state.x, state.z) then
-		character:PivotTo(CFrame.new(Layout.SPAWN.x, Layout.PAGE_Y + 3.5, Layout.SPAWN.z))
 	end
 end)
 

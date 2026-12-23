@@ -12,7 +12,8 @@
 | Sert à | gagner encre et pièces, sans fin | voir sa progression, ouvrir des passages, débloquer des personnages |
 | Coût | rien | de l'encre ou un nombre de pages tournées |
 
-- Le farm **ne dépend pas des gommes** : un grand crayon redessine tout seul, quelques secondes après.
+- Le farm **ne dépend pas des gommes** : un grand crayon redessine tout seul, quelques secondes après. Il arrive, trace et s'en va :
+  là en permanence, il passait pour une mission (#69).
 - Il reste toujours des dessins à peindre : la cadence du crayon suit la taille de la troupe.
 - Tout décor colorié **sert** ensuite : élan, deuxième cuve, passage, raccourci, et les quatre usages ci-dessous.
 - Un gribouillis qui finit un dessin commencé par le joueur fait son **coup**, un seul par personnage.

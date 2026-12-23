@@ -12,6 +12,8 @@ local WIDE = 740
 -- Texte lisible sur un téléphone : l'échelle ne descend pas plus bas (26 unités font alors 17 pixels)
 local LEAST, MOST = 0.66, 1.25
 local MARGIN = 12
+-- Plus petit bouton qu'un pouce d'enfant touche à coup sûr, en pixels
+local THUMB = 46
 -- Au doigt, part de l'écran qu'elle prend au plus en largeur : le manche est à gauche, le saut à droite
 local TOUCH_SHARE = 0.52
 -- Part de lui que la boîte peut mordre avant de changer de côté
@@ -29,6 +31,11 @@ function DialogueLayout.fit(screenX: number, screenY: number, isTouch: boolean)
 		tall = (DialogueLayout.TALL + DialogueLayout.OVER) * scale,
 		margin = MARGIN,
 	}
+end
+
+-- Cette méthode permet de donner à un bouton prévu à `units` au moins la taille d'un pouce, une fois à l'échelle de l'écran.
+function DialogueLayout.thumb(units: number, scale: number): number
+	return math.max(units, THUMB / scale)
 end
 
 -- Cette méthode permet de choisir le côté de la boîte : en bas, sauf si elle y couvre celui qui parle (`body` : left, right, top, bottom)

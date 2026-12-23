@@ -237,25 +237,21 @@ function QuestCard.hide(card)
 end
 
 -- Cette méthode permet d'afficher la promesse d'une quête pas encore ouverte : la tête de celui qui appellera (`face` : image et cadre, voir
--- Cast.face) et la page où il le fera. Renvoie la largeur prise.
-function QuestCard.wait(card, face, page: number, x: number, y: number, height: number): number
+-- Cast.face) et ce qu'il reste à finir d'ici là (`left`, Dialogue.left). Renvoie la taille que prend la carte.
+function QuestCard.wait(card, face, left: string): Vector2
 	QuestCard.hide(card)
 	card.quest = nil
 	if card.head.Name ~= face.image then
 		Paper.setImage(card.head, face.image)
 	end
-	local rect = face.rect
+	local rect, tall = face.rect, LINE * 2
 	card.head.ImageRectOffset, card.head.ImageRectSize = Vector2.new(rect[1], rect[2]), Vector2.new(rect[3], rect[4])
-	local width = height * rect[3] / rect[4]
+	local width = tall * rect[3] / rect[4]
 	card.head.Visible = true
-	card.head.Position, card.head.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(width, height)
-	local text = `Page {page}`
-	card.tally.Visible, card.tally.Text = true, text
-	card.tally.TextSize = math.round(height * 0.62)
-	card.tally.Position = UDim2.fromOffset(x + width + height * 0.16, y)
-	local wide = #text * height * 0.33
-	card.tally.Size = UDim2.fromOffset(wide, height)
-	return width + height * 0.16 + wide
+	card.head.Position, card.head.Size = UDim2.fromOffset(PAD, EDGE), UDim2.fromOffset(width, tall)
+	card.task.Visible, card.task.Text = true, `Finish {left}`
+	card.task.Position, card.task.Size = UDim2.fromOffset(PAD * 2 + width, EDGE), UDim2.fromOffset(WORDS, tall)
+	return Vector2.new(PAD * 3 + width + WORDS, tall + EDGE * 2)
 end
 
 -- Cette méthode permet d'afficher la quête acceptée ; renvoie la taille que prend la carte. Ce qui vient d'être gagné rebondit.

@@ -288,7 +288,7 @@ local function floorDisc(kit, x: number, z: number, radius: number, top: number,
 	})
 end
 
--- Cette méthode permet de construire l'atelier : la cuve souriante, son auvent, les trois présentoirs et le marque-page.
+-- Cette méthode permet de construire l'atelier : la cuve souriante, son auvent et les présentoirs.
 local function buildWorkshop(kit, stands: Model)
 	local shop, pour, vat = Layout.WORKSHOP, Layout.POUR, Layout.VAT
 	floorDisc(kit, shop.x, shop.z, shop.radius, 0.14, Color3.fromRGB(255, 244, 214), "ShopFloor")
@@ -417,28 +417,6 @@ local function buildWorkshop(kit, stands: Model)
 		prompt.Parent = top
 		top.Parent = stands
 	end
-
-	-- Le marque-page, un ruban géant planté dans le sol
-	local mark = Layout.BOOKMARK
-	floorDisc(kit, mark.x, mark.z, mark.radius, 0.24, Color3.fromRGB(255, 160, 170), "BookmarkZone")
-	local ribbon = kit:add({
-		shape = "box",
-		size = Vector3.new(4.2, 10, 0.4),
-		at = CFrame.new(mark.x + 3.6, 5, mark.z) * CFrame.Angles(0, math.pi / 2, 0),
-		color = ModelKit.PAINTS[1],
-		outline = LINE,
-		name = "Bookmark",
-		shadow = true,
-	})
-	write(ribbon, Enum.NormalId.Front, "BACK TO THE PAGE", Color3.new(1, 1, 1))
-	kit:add({
-		shape = "ball",
-		size = Vector3.new(1.6, 1.6, 0.8),
-		at = CFrame.new(mark.x + 3.6, 10.6, mark.z) * CFrame.Angles(0, math.pi / 2, 0),
-		color = ModelKit.GOLD,
-		outline = LINE,
-		name = "Knot",
-	})
 end
 
 -- Cette méthode permet de dresser la ville au-delà des bords : des immeubles de papier blanc, juste cernés de couleur, avec

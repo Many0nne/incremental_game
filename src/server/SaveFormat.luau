@@ -13,6 +13,7 @@ local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Collection = require(Server:WaitForChild("Collection"))
+local Guide = require(Server:WaitForChild("Guide"))
 local Page = require(Server:WaitForChild("Page"))
 local Quests = require(Server:WaitForChild("Quests"))
 
@@ -291,6 +292,15 @@ local function readWelcomed(data, progress): boolean
 	return false
 end
 
+-- Cette méthode permet de savoir si un joueur a déjà versé son encre : écrit dans la sauvegarde, ou déduit de ses pièces et de ses pages si
+-- elle date d'avant (un achat, lui, se lit dans ce qu'il possède : Guide).
+local function readPoured(data, progress): boolean
+	if type(data.poured) == "boolean" then
+		return data.poured
+	end
+	return progress.coins + progress.pagesTurned > 0
+end
+
 -- Cette méthode permet d'amener une sauvegarde à la version `target` lorsque le format a changé depuis son écriture.
 function SaveFormat.migrate(data, migrations, target: number)
 	for version = data.version, target - 1 do
@@ -351,6 +361,7 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
 	progress.pages = readPages(data, repairs)
 	progress.welcomed = readWelcomed(data, progress)
+	progress.poured = readPoured(data, progress)
 	return progress, data, repairs
 end
 
@@ -376,6 +387,7 @@ function SaveFormat.restore(sim, state, progress)
 	if progress.welcomed then
 		state.welcome = nil
 	end
+	state.hasPoured = progress.poured
 	Quests.restore(state.quests, progress.quests, progress.pagesTurned)
 	state.pagesTurned = progress.pagesTurned
 	state.savedPages = progress.pages
@@ -415,6 +427,7 @@ function SaveFormat.write(data, state)
 	end
 	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
+	result.poured = Guide.hasPoured(state)
 	result.pages = result.pages or {}
 	for id, page in state.pages do
 		local entry = result.pages[id] or {}

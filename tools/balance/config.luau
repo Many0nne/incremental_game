@@ -260,7 +260,7 @@ config.laterQuests = { first = 2, every = 5, away = 14, reward = 40, ink = 60 }
 -- Lieux, en studs (Layout.luau)
 config.places = { workshop = { x = 0, z = 95 }, bus = { x = -54, z = -62 }, spawn = { x = 0, z = 46 } }
 config.pourSeconds = 2.5
--- Marcher jusqu'au marque-page et revenir sur la page
-config.returnSeconds = 2.2
+-- Revenir à pied de la cuve à la page
+config.returnSeconds = 3.1
 
 return config

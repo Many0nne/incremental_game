@@ -8,7 +8,6 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local DialogueLayout = require(Shared:WaitForChild("DialogueLayout"))
-local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -67,23 +66,15 @@ local function press()
 	end
 end
 
--- Cette méthode permet de déclarer les touches de la conversation. Son contexte passe devant celui du jeu et garde pour lui celles du
--- pinceau : on ne peint pas en parlant.
+-- Cette méthode permet de déclarer les touches de la conversation. Celles du pinceau n'y sont pas : gardées ici, leur relâchement se
+-- perdrait et l'appui suivant serait avalé. C'est `canPaint` (init.client) qui arrête le pinceau.
 local function buildInputs()
 	context = new("InputContext", { Name = "Dialogue", Priority = 2500, Sink = true, Enabled = false })
-	local actions = {
-		Next = { Key.E, Key.ButtonX },
-		Hold = { Key.MouseLeftButton, Key.F, Key.ButtonR2 },
-	}
-	for actionName, keys in actions do
-		local action = new("InputAction", { Name = actionName, Type = Enum.InputActionType.Bool }, context)
-		for _, key in keys do
-			new("InputBinding", { Name = key.Name, KeyCode = key }, action)
-		end
-		if actionName == "Next" then
-			action.Pressed:Connect(press)
-		end
+	local action = new("InputAction", { Name = "Next", Type = Enum.InputActionType.Bool }, context)
+	for _, key in { Key.E, Key.ButtonX } do
+		new("InputBinding", { Name = key.Name, KeyCode = key }, action)
 	end
+	action.Pressed:Connect(press)
 	context.Parent = ReplicatedStorage
 end
 
@@ -223,7 +214,7 @@ local function place(dt: number, body, roof: number)
 	box.Position = if isTop
 		then UDim2.new(0.5, 0, 0, math.max(inset, 0) + fit.margin + DialogueLayout.OVER * fit.scale - away)
 		else UDim2.new(0.5, 0, 1, away - fit.margin)
-	accept.Size = UDim2.fromOffset(212, HudLayout.thumb(56, fit.scale))
+	accept.Size = UDim2.fromOffset(212, DialogueLayout.thumb(56, fit.scale))
 	nextKey.Text = if isTouch
 		then "TAP"
 		elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "X"

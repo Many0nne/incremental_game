@@ -1,6 +1,6 @@
 -- Journal des consignes d'une partie Studio, et part de l'écran que couvre l'interface. À copier le temps de l'essai en
 -- `src/client/Journal.client.luau`, puis à supprimer (jamais versionné là). Se lit depuis le MCP, côté Client :
--- `workspace.Journal.Value` : une ligne par consigne, « début, durée, lieu, texte » ; `workspace.JournalCover:Invoke()` : couverture de
+-- `workspace.Journal.Value` : une ligne par consigne, « début, durée, lieu, texte », et par passage de la flèche au sol, « FLÈCHE vers … » ; `workspace.JournalCover:Invoke()` : couverture de
 -- l'écran en %, en tout et sous le bandeau de Roblox, et boutons trop petits ou qui se chevauchent.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -54,6 +54,59 @@ RunService.RenderStepped:Connect(function()
 			journal.Value ..= string.format("%.1f\t%.1f\t%s\t%s\n", since - start, clock - since, where, text)
 		end
 		text, since, where = now, clock, place()
+	end
+end)
+
+-- Cette méthode permet de nommer ce que montre le chemin de points : le lieu connu le plus proche de son dernier point.
+local function pointed(): string
+	local root = player.Character and player.Character.PrimaryPart
+	local last, far = nil, 0
+	for _, item in workspace:GetChildren() do
+		if root and item.Name == "TrailDot" and (item.Position - root.Position).Magnitude > far then
+			last, far = item.Position, (item.Position - root.Position).Magnitude
+		end
+	end
+	if not last then
+		return "tout près"
+	end
+	local places =
+		{ cuve = Layout.POUR, crane = Layout.WELCOME, grand_dessin = Layout.BIG, distributeur = Layout.DISPENSER }
+	for _, list in { Layout.STANDS, Layout.CHARACTERS } do
+		for name, spot in list do
+			places[name] = spot
+		end
+	end
+	for _, spot in Layout.SCENERY do
+		places[spot.id] = spot
+	end
+	local best, gap = "?", math.huge
+	for name, spot in places do
+		local distance = math.sqrt((spot.x - last.X) ^ 2 + (spot.z - last.Z) ^ 2)
+		if distance < gap then
+			best, gap = name, distance
+		end
+	end
+	return best
+end
+
+local arrowSince: number?, arrowGoal, arrowPlace = nil, "", ""
+RunService.RenderStepped:Connect(function()
+	local isShown = workspace:FindFirstChild("TrailArrow") ~= nil
+	local goal = if isShown then pointed() else ""
+	-- « tout près » : les points s'effacent avant la flèche, c'est encore le même passage
+	local isSame = isShown and (goal == arrowGoal or goal == "tout près")
+	if arrowSince and not isSame then
+		journal.Value ..= string.format(
+			"%.1f\t%.1f\t%s\tFLÈCHE vers %s\n",
+			arrowSince - start,
+			os.clock() - arrowSince,
+			arrowPlace,
+			arrowGoal
+		)
+		arrowSince = nil
+	end
+	if isShown and not arrowSince then
+		arrowSince, arrowGoal, arrowPlace = os.clock(), goal, place()
 	end
 end)
 

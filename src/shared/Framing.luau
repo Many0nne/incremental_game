@@ -13,8 +13,6 @@ local WIDEST = 16 / 9
 local PLAYER_HALF = 2.6
 -- Inclinaison du crayon : assez couché pour rester à côté du joueur, assez droit pour se voir de loin
 local LEAN = math.rad(50)
--- Le crayon au repos garde cette distance avec la caméra et le joueur
-local REST_ROOM = 50
 -- Distance à la caméra sous laquelle le crayon rapetisse
 local CLOSE = 28
 -- Cette méthode permet de décrire la caméra lorsqu'une image commence ; `fov` vertical en degrés, `aspect` largeur sur
@@ -153,27 +151,6 @@ function Framing.shrink(view, tip: Vector3, to: Vector3): number
 	end
 	-- Plus près que `CLOSE`, il ne paraît jamais plus gros que là-bas : c'est surtout son bout, vers la caméra, qui bouchait la vue
 	return (1 - 0.72 * Framing.blocks(view, tip, to)) * math.min(near / CLOSE, 1) ^ 1.5
-end
-
--- Cette méthode permet de choisir où le crayon attend parmi `spots` : le premier assez loin de la caméra et du joueur, sinon le plus
--- loin. Il garde sa place `current` (numéro) tant qu'on n'en approche pas.
-function Framing.rest(view, spots: { Vector3 }, current: number?): number
-	local best, bestRoom = 1, -1
-	for index, spot in spots do
-		local room = (spot - view.at).Magnitude
-		if view.player then
-			room = math.min(room, (spot - view.player).Magnitude)
-		end
-		if index == current and room >= REST_ROOM then
-			return index
-		end
-		-- Au-delà d'un peu plus que la limite, toutes les places se valent : la première de la liste l'emporte
-		room = math.min(room, REST_ROOM + 8)
-		if room > bestRoom then
-			best, bestRoom = index, room
-		end
-	end
-	return best
 end
 
 -- Cette méthode permet de savoir à quelle distance de la caméra accrocher une étiquette pour que rien ne la couvre :
