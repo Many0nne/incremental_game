@@ -585,6 +585,16 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it("emportée par la page qui tourne, une autre revient sur la suivante", function()
+			local sim, player = hunt(5)
+			begin(sim, player, 6, 0.5)
+			T.expectEqual(#run(sim, settings.hunt + 1, "land"), 1)
+			sim:turnPage(player)
+			run(sim, Balance.page.riseSeconds + Balance.page.turnSeconds + 3)
+			begin(sim, player, 6, 0.5)
+			T.expectEqual(#run(sim, settings.hunt + 1, "land"), 1)
+		end)
+
 		T.it("elle attend que le joueur soit revenu sur la page, et qu'il peigne", function()
 			local sim, player = hunt(5)
 			begin(sim, player, 6, 0.5)
@@ -604,9 +614,10 @@ return function(T, Loader)
 			run(sim, settings.fall)
 			finish(sim, player, "brush")
 			T.expect(player.quests.isReady)
-			begin(sim, player, 6, 0.8)
-			player.gumAt = nil
-			T.expectEqual(#run(sim, settings.first - 1, "land"), 0)
+			for _ = 1, 10 do
+				begin(sim, player, 6, 0.8)
+				T.expectEqual(#run(sim, settings.every * (1 - settings.jitter) / 10 - 0.5, "land"), 0)
+			end
 		end)
 	end)
 

@@ -74,6 +74,11 @@ local function isHunted(player): boolean
 	return goal ~= nil and not quests.isReady and goal.on == "pop" and (goal.where or {}).kind == "gum"
 end
 
+-- Cette méthode permet de tirer le temps entre deux gommes, en secondes.
+local function pause(sim): number
+	return settings.every * (1 + (sim.random() * 2 - 1) * settings.jitter)
+end
+
 -- Cette méthode permet de savoir si un dessin peut être mangé : commencé, pas fini, zone du grand dessin comprise.
 local function isEdible(item): boolean
 	return item.index ~= Page.GUM and Page.isAlive(item) and item.painted > 0
@@ -131,10 +136,7 @@ local function arrive(sim, player, prey)
 	page:reset(item)
 	fill(page, item, 0)
 	page.items[Page.GUM] = item
-	player.gumAt = now + settings.every * (1 + (sim.random() * 2 - 1) * settings.jitter)
-	if isHunted(player) then
-		player.gumAt = item.leavesAt + settings.hunt
-	end
+	player.gumAt = now + pause(sim)
 	player.stats.gums.came += 1
 	tell(page, item, now)
 	announce(sim, player, item, "land")
@@ -235,8 +237,9 @@ function Gum.step(sim, player, dt: number)
 	local isHere = Layout.onPage(player.x, player.z, 6)
 	local item = page.items[Page.GUM]
 	local isWanted = isHunted(player)
-	if isWanted and not player.gumWanted then
-		player.gumAt = math.min(player.gumAt or math.huge, sim.now + settings.hunt)
+	if player.gumWanted and not isWanted then
+		-- Battue pour la quête : le rythme normal reprend
+		player.gumAt = sim.now + pause(sim)
 	end
 	player.gumWanted = isWanted
 	if item and item.state == "fall" then
@@ -248,6 +251,10 @@ function Gum.step(sim, player, dt: number)
 		live(sim, player, item, dt, isHere)
 	elseif (isWanted or page.number >= settings.fromPage) and not page.turnAt and not player.welcome then
 		player.gumAt = player.gumAt or sim.now + settings.first
+		if isWanted then
+			-- La quête commence, ou la précédente est repartie, ou la page l'a emportée : elle se presse
+			player.gumAt = math.min(player.gumAt, sim.now + settings.hunt)
+		end
 		-- Grand dessin presque fini : la page l'emporterait en plein repas. Elle attend la suivante, sauf si une quête la réclame
 		local isCalm = isWanted or Drawings.BIG_ZONES - page.zonesDone > settings.zonesLeft
 		local isTime = isHere and isCalm and sim.now >= player.gumAt and isPlaying(player, sim.now)

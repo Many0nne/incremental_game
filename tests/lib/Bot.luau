@@ -46,7 +46,8 @@ function Bot.play(loader, minutes: number, options)
 	end
 
 	if options.gum == "none" then
-		Balance.gum.fromPage = math.huge
+		-- Même la quête 5 l'attend en vain
+		Balance.gum.fromPage, Balance.gum.first, Balance.gum.hunt = math.huge, math.huge, math.huge
 	end
 	if options.noColors then
 		Balance.scribble.colorPenalty = 0

@@ -15,7 +15,8 @@ local SketRide = require(script.Parent:WaitForChild("SketRide"))
 -- `pose`), `first` : celle d'avant toute quête ; `heads` : haut de la tête dans l'image, en part de sa hauteur (la bulle s'y pose) ;
 -- `front` : de combien le décor avance devant lui ; `beat`, `sway` : rythme et ampleur de son balancement au repos.
 -- Facultatifs : `ride`, `ridePose` : l'allure où il ne tient plus en place, et son trajet ; `refuses` : il fait « non » de tout le corps
--- à qui s'approche, tant qu'on ne lui a rien rendu ; `greets`, `greeting` : l'allure où il salue qui passe, et ce qu'il dit ; `speaksUp` : il parle dès que son tour vient, même si le joueur était déjà là
+-- à qui s'approche, tant qu'on ne lui a rien rendu ; `speaksUp` : il parle dès que son tour vient, même si le joueur était déjà là ;
+-- `greets`, `greeting` : l'allure où il salue qui passe, et ce qu'il dit
 local SPECS = {
 	{
 		npc = "sket",

@@ -164,6 +164,8 @@ function GumView.onEvent(event, playerId: number)
 	elseif event.act == "bite" then
 		onBite(event.index)
 	elseif event.act == "poke" then
+		-- Son pinceau l'a frôlée : il a compris. La troupe, elle, peut s'y mettre sans lui
+		gum.isKnown = true
 		act("startle")
 		Audio.play("rise", 1.9)
 		Effects.burst(middle(), { SWEAT, WHITE }, 6, 5)
@@ -226,7 +228,6 @@ local function follow(drawing)
 	end
 	if drawing.level > gum.goalLevel and drawing.state == "alive" then
 		gum.hitAt = clock
-		gum.isKnown = true
 	end
 	gum.goalLevel = drawing.level
 end
