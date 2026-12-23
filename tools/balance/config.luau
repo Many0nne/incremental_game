@@ -5,12 +5,12 @@ local config = {}
 -- « En jeu » = partie Studio menée par tools/studio/pilot.luau (commit 509657e), pas un humain.
 -- Après avoir changé une valeur : `lune run tools/balance/run.luau calage`.
 config.mesures = {
-	-- Encre par minute et durée d'une page, petit pinceau et 4 gribouillis. MESURÉ en jeu : le joueur moyen est calé dessus
+	-- Encre par minute, trajets compris (pots de 1 000), et durée d'une page : petit pinceau, 4 gribouillis. MESURÉ en jeu : le joueur moyen est calé dessus
 	encreParMinute = 740,
 	dureePage = 120,
 	-- Part du temps de peinture perdue par chaque joueur (marche ratée, coup dans le vide, hésitation). Seule valeur à
-	-- retoucher pour retrouver les deux mesures ci-dessus : 0,79 pour le moyen. Débutant et adroit : HYPOTHÈSE
-	tempsPerdu = { robot = 0, debutant = 0.88, moyen = 0.79, adroit = 0.45, immobile = 0 },
+	-- retoucher pour retrouver les deux mesures ci-dessus : 0,70 pour le moyen. Débutant et adroit : HYPOTHÈSE
+	tempsPerdu = { robot = 0, debutant = 0.88, moyen = 0.7, adroit = 0.45, immobile = 0 },
 	-- Studs par seconde. Valeur par défaut de Roblox, que src/ ne change pas ; le robot de tests/lib/Bot.luau marche à 20
 	walkSpeed = 16,
 	-- Secondes devant un présentoir, par achat, et secondes ajoutées à chaque aller-retour (HYPOTHÈSES : non mesuré en jeu ;
@@ -39,7 +39,7 @@ config.page = {
 	small = 14,
 	medium = 8,
 	work = { small = 10, medium = 18, zone = 42 },
-	growth = { drawing = 0.1, zone = 0.62, max = 8 },
+	growth = { drawing = 0.1, zone = 0.75, max = 8 },
 	freshSeconds = 6,
 	freshMultiplier = 2,
 	restSeconds = 1,
@@ -108,8 +108,9 @@ config.stroke = { interval = 0.45 }
 config.brushes = {
 	{ name = "Petit pinceau", cost = 0, shape = "nearest", count = 1, reach = 2.5, work = 2 },
 	{ name = "Pinceau large", cost = 1500, shape = "nearest", count = 2, reach = 5, work = 3 },
-	{ name = "Rouleau", cost = 6500, shape = "band", width = 26, depth = 9, work = 5 },
-	{ name = "Tampon", cost = 250000, shape = "round", reach = 11, work = 10 },
+	{ name = "Rouleau", cost = 7500, shape = "band", width = 26, depth = 9, work = 5 },
+	{ name = "Aérographe", cost = 60000, shape = "band", width = 14, depth = 34, work = 7 },
+	{ name = "Tampon", cost = 350000, shape = "round", reach = 11, work = 10 },
 	{ name = "Bombe de peinture", cost = 4000000, shape = "round", reach = 15, work = 20 },
 	{ name = "Seau magique", cost = 35000000, shape = "round", reach = 20, work = 40 },
 }
@@ -137,7 +138,7 @@ config.cases = {
 	first = 400,
 	ratios = {
 		{ upTo = 4, ratio = 1.55 },
-		{ upTo = 7, ratio = 2.35 },
+		{ upTo = 7, ratio = 2.5 },
 		{ upTo = 8, ratio = 3 },
 		{ upTo = 28, ratio = 1.5 },
 	},
@@ -160,8 +161,8 @@ config.scribble = {
 config.coups = {
 	blot = { kind = "splash", count = 2, work = 1.4 },
 	zippy = { kind = "haste", seconds = 5, pace = 0.7 },
-	grumpf = { kind = "zone", work = 1.7 },
-	plume = { kind = "send", gain = 0.18 },
+	grumpf = { kind = "zone", work = 2.6 },
+	plume = { kind = "send", gain = 0 },
 	mine = { kind = "twins", work = 1.8, double = true },
 	krok = { kind = "finish", count = 4 },
 	skwiz = { kind = "trail", work = 1.4, width = 3 },

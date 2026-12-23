@@ -19,27 +19,26 @@ ou colorie le monde, et **tout ce qui est colorié se met à servir**.
 | 5 | **Colorier le monde.** Sket, un squelette sans jambes, montre sa rampe en papier | rampe coloriée : la traverser donne de l'élan | ça reste |
 | 6 | Sket veut des skates | Sket roule sur sa rampe, pour toujours | la rue s'anime |
 | 8 | **Boulette.** Il la frappe du pinceau, elle se déplie | un gribouillis de plus ; sans case libre, il attend assis sur la case à vendre | acheter la case |
-| 11 | Troisième page, troisième grand dessin : un gorille DJ | une affiche de plus sur le mur | lequel sera le suivant ? |
-| 14 | Quatre pages tournées : le pont se peint. De l'autre côté, un quai et une vanne géante à 12 cases, 4 déjà pleines | nouveau lieu, but visible | « il y a quoi derrière ? » |
-| 16 | Pinceau large | il peint deux dessins à la fois | geste plus ample |
-| 17 | **Gomme.** Une gomme à dents entre et avale les dessins commencés | elle rend tout, en triple | premier adversaire |
-| 20 | Le vieux bus est colorié | il devient une 2e cuve, près de la page | trajets plus courts |
+| 10 | Troisième page, troisième grand dessin : un gorille DJ | une affiche de plus sur le mur | lequel sera le suivant ? |
+| 13 | Quatre pages tournées : le pont se peint. De l'autre côté, un quai et une vanne géante à 12 cases, 4 déjà pleines | nouveau lieu, but visible | « il y a quoi derrière ? » |
+| 14 | Pinceau large | il peint deux dessins à la fois | geste plus ample |
+| 15 | **Gomme.** Une gomme à dents entre et avale les dessins commencés | elle rend tout, en triple | premier adversaire |
+| 18 | Le vieux bus est colorié | il devient une 2e cuve, près de la page | trajets plus courts |
 | 24 | **Couleurs.** Mamie Bombe veut du rouge fini par des rouges | on dirige la troupe | premier vrai plan |
-| 29 | Mamie Bombe couvre le silo d'une fresque géante | un nouveau gribouillis | la rue change de tête |
+| 28 | Mamie Bombe couvre le silo d'une fresque géante | un nouveau gribouillis | la rue change de tête |
 | 32 | **L'équipe.** Plus de gribouillis que de cases : il échange deux autocollants dans le carnet | sa première équipe à lui | essayer une autre équipe |
 | 36 | **Grosse Gomme.** Elle vise, une bande rouge s'affiche au sol, elle charge | boulette la première fois | il faut esquiver |
-| 40 | **Deux coins cornés.** La page finie, deux coins se soulèvent : il marche sur celui qu'il veut | il choisit le grand dessin et la couleur de la page | il prépare la suivante |
-| 41 | La méga rampe est coloriée : elle le lance par-dessus la rivière | raccourci spectaculaire | jouer avec le monde |
-| 43 | Rouleau | une bande entière d'un coup | tout s'accélère |
-| 47 | **Le noir.** 12 pages : la vanne s'ouvre, l'encre se vide, on descend dans Les Abysses | 2e zone, qui paie double | les règles bougent |
+| 40 | La méga rampe est coloriée : elle le lance par-dessus la rivière | raccourci spectaculaire | jouer avec le monde |
+| 42 | Rouleau | une bande entière d'un coup | tout s'accélère |
+| 45 | **Le noir.** 12 pages : la vanne s'ouvre, l'encre se vide, on descend dans Les Abysses | 2e zone, qui paie double | les règles bougent |
 | 52 | Le scaphandre vide, là-bas, demande un visage | premier morceau du personnage | une nouvelle chaîne |
 | 56 | L'aquarelle garantie tombe au plus tard ici | premier gribouillis vraiment rare | le compteur repart |
 | 60 | Il allume le phare : au large, une grande roue éteinte | la zone 3 en vue | revenir demain |
 
 **Accueil sans texte.** Ni fenêtre ni tutoriel. Joueur inactif : à 5 s le crayon repasse sur le dessin, à 10 s Blot le
 montre du doigt, à 15 s vient une phrase courte (`Objective.luau`). Pots pleins : la troupe le pousse vers l'atelier.
-**Rythme** : pages tournées à 4, 8, 11, 14, 18, 22, 26, 30, 34, 38, 43 et 46 min, puis Les Abysses ; 7 cases à 60 min.
-Avant 40 min, les pages alternent seules leurs trois grands dessins et leur couleur dominante, sans rien demander.
+**Rythme** : pages tournées à 3, 6, 10, 13, 17, 20, 24, 29, 32, 36, 41 et 44 min, puis Les Abysses ; 7 cases à 60 min.
+Les trois grands dessins alternent d'une page à l'autre, sans rien demander.
 
 ## 2. Quêtes du monde à colorier
 
@@ -51,13 +50,13 @@ page contient toujours assez de dessins demandés. Pour rendre une quête, il su
 | 1 | 5 | **Sket**, squelette skateur sans jambes | colorier sa rampe (50 encre) | 100 pièces | la rampe, qui donne de l'élan ; ses jambes |
 | 2 | 6 | Sket | 3 skates | 250 pièces | Sket roule sur la rampe |
 | 3 | 8 | Sket | 2 pages tournées en tout | **boulette** (feutre, nouveau) | son affiche du dragon sur le mur |
-| 4 | 14 | **Pigeon**, videur sans tête | colorier le pont (4 pages tournées) | 500 pièces | le pont et la rue du quai |
-| 5 | 17 | Pigeon | battre la gomme qui a mangé sa tête | 600 pièces | sa tête ; il salue à chaque passage |
-| 6 | 20 | **Mamie Bombe**, graffeuse à un seul bras | colorier son bus (600 encre) | **boulette** (nouveau) | le bus, 2e cuve |
-| 7 | 27 | Mamie Bombe | 3 dessins rouges finis par des rouges | 1 000 pièces | son bras, avec la bombe |
-| 8 | 29 | Mamie Bombe | 10 dessins payés double **sur une même page** | **boulette** (nouveau) | une fresque géante sur le silo |
-| 9 | 41 | Sket | 3 boombox en même temps | 1 500 pièces | la méga rampe, qui lance par-dessus la rivière |
-| 10 | 47 | Pigeon | remplir la vanne (12 pages tournées) | l'accès aux Abysses | la vanne ouverte, une cascade d'encre |
+| 4 | 13 | **Pigeon**, videur sans tête | colorier le pont (4 pages tournées) | 500 pièces | le pont et la rue du quai |
+| 5 | 15 | Pigeon | battre la gomme qui a mangé sa tête | 600 pièces | sa tête ; il salue à chaque passage |
+| 6 | 18 | **Mamie Bombe**, graffeuse à un seul bras | colorier son bus (600 encre) | **boulette** (nouveau) | le bus, 2e cuve |
+| 7 | 25 | Mamie Bombe | 3 dessins rouges finis par des rouges | 1 000 pièces | son bras, avec la bombe |
+| 8 | 28 | Mamie Bombe | 10 dessins payés double **sur une même page** | **boulette** (nouveau) | une fresque géante sur le silo |
+| 9 | 40 | Sket | 3 boombox en même temps | 1 500 pièces | la méga rampe, qui lance par-dessus la rivière |
+| 10 | 45 | Pigeon | remplir la vanne (12 pages tournées) | l'accès aux Abysses | la vanne ouverte, une cascade d'encre |
 
 - **Le mur** : chaque nouveau grand dessin fini s'y affiche. **Ton** : Sket se vante, Pigeon refuse l'entrée à tous, Mamie
   insulte les gommes. Une phrase courte, facultative.
@@ -76,7 +75,7 @@ chaque couleur a aussi un signe : flamme, goutte, éclair.
 | **Blot** ✔ | crayon | bleu | Peintre | goutte à grande langue | gourmand ; lèche la peinture | éclabousse les 2 dessins les plus proches |
 | **Zippy** ✔ | crayon | jaune | Supporter | soleil à longues jambes | ne tient pas en place ; court en rond | toute la troupe accélère 5 s |
 | **Grumpf** ✔ | crayon | rouge | Bagarreur | gros bloc à cornes | grognon au grand cœur ; boxe le vide | cogne la zone la plus proche du grand dessin |
-| **Plume** ✔ | crayon | violet | Porteur | oiseau à long cou, deux seaux | tête en l'air ; trébuche | l'encre de ce dessin part en avion à l'atelier, un peu mieux payée |
+| **Plume** ✔ | crayon | violet | Porteur | oiseau à long cou, deux seaux | tête en l'air ; trébuche | l'encre de ce dessin part en avion à l'atelier |
 | **Mine** | crayon | jaune | Peintre | crayon de bois sur pattes | maniaque ; se retaille la tête | finit d'un trait les dessins identiques de la page, payés double |
 | **Krok** | feutre | rouge | Bagarreur | agrafeuse à gueule de crocodile | affamé ; claque des dents | croque (finit) les 4 petits dessins les plus proches |
 | **Skwiz** | feutre | bleu | Peintre | tube de peinture chenille | gaffeur ; hoquette une goutte | sa prochaine course peint tout ce qu'elle traverse |
@@ -100,7 +99,7 @@ leur couleur, sans perdre leur gain. Seuls Volt et Mégalo prennent de la place.
 de Blot. Volt : 3 dessins, ou 8, au lieu de 5. Radin : x2,5, ou x4, au lieu de x3.
 
 - **Case** : un gribouillis de plus sur le terrain. Les cases 2 à 4 amènent toujours Zippy, Grumpf puis Plume ; dès la 5e
-  (2 300 pièces), on y met qui on veut. Échanger est gratuit, à l'atelier.
+  (2 400 pièces), on y met qui on veut. Échanger est gratuit, à l'atelier.
 - **Boulette** : un gribouillis au hasard pour le carnet. 500 pièces, puis x1,5 à chaque achat.
 - **Ouvrir** : on la frappe 3 fois ; au 2e coup, le bord prend la couleur de la rareté (le suspense), puis elle se déplie, le
   gribouillis saute dehors et fait son tic. Moins de 3 s ; un appui passe.
@@ -122,7 +121,6 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 5. Radin : x2,5, ou x4, au lieu de x
 | Encre | la verser en pièces, ou colorier un décor qui servira | un achat retardé |
 | Boutique | plus fort (pinceau, cran), plus longtemps (pots), plus nombreux (case), surprise (boulette) | du temps |
 | Équipe | qui met-on dans les cases : une couleur, ou un mélange | gratuit à changer |
-| Coin corné | le grand dessin qui manque au mur, ou la couleur de la quête | rien : simulé, le revenu ne change pas |
 | Gomme | la taper tout de suite, ou la laisser s'engraisser | elle repart le ventre plein |
 | Zone | ma page facile, ou la zone riche et sombre | un revenu plus faible |
 
@@ -143,7 +141,7 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 5. Radin : x2,5, ou x4, au lieu de x
 ## 6. Deuxième zone : Les Abysses
 
 - **Ouverture** : la vanne du quai montre 12 cases. Chaque page tournée en remplit une, depuis la première. Visible dès le
-  pont (14 min), ouverte vers 47 min. On descend à pied dans le port vidé : pas de téléportation, la zone 1 reste ouverte.
+  pont (13 min), ouverte vers 45 min. On descend à pied dans le port vidé : pas de téléportation, la zone 1 reste ouverte.
 - **La page est noire et les gribouillis ont peur du noir** : ils ne peignent que **dans la lumière**. Le joueur porte une
   lueur de 18 studs, donc la troupe reste près de lui (48 studs au Terrain vague). Ailleurs, on ne voit que les contours.
 - **Ce que ça change** : un **poisson-lanterne** terminé éclaire 40 studs pendant 20 s. On ne peint plus au plus proche :
@@ -158,15 +156,15 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 5. Radin : x2,5, ou x4, au lieu de x
 | Lot | Contenu | Dépend de | Dessins à produire | À sauvegarder |
 |---|---|---|---|---|
 | **1. Accueil et Sket** | minutes 0 à 8, quêtes 1 à 3 (la 3 paie 400 pièces d'ici au lot 2), décor utile, mur | #3, #13 | Sket : sans jambes, avec jambes, sur son skate ; bulle de quête | numéro de quête et avancée, affiches du mur |
-| **3a. Trois grands dessins** | ils alternent d'une page à l'autre, avec leur affiche | 1 | Roi Rat sur son trône de pneus et Gorille DJ (trait, rempli, 10 zones chacun) | grands dessins déjà finis |
-| **2. Collection** | coups, couleurs, cases, boulettes, carnet, étoiles | 1 | 10 gribouillis x 2 poses ; boulette froissée, à moitié ouverte, scotchée ; distributeur ; 4 bords de rareté | exemplaires de chacun, équipe, cases, compteur garanti, boulettes offertes non ouvertes |
+| **3. Trois grands dessins** | ils alternent d'une page à l'autre, avec leur affiche | 1 | Roi Rat sur son trône de pneus et Gorille DJ (trait, rempli, 10 zones chacun) | grands dessins déjà finis |
+| **2. Collection** | coups, couleurs, cases, boulettes, carnet, étoiles | 1 | 10 gribouillis x 2 poses ; boulette froissée, à moitié ouverte, scotchée ; distributeur ; 4 bords de rareté ; banane punk (petit, jaune) et chat de gouttière (moyen, jaune), car il manque du jaune | exemplaires de chacun, équipe, cases, compteur garanti, boulettes offertes non ouvertes |
 | **4. Pont et gomme** | quêtes 4 et 5, quai, vanne qui se remplit | 1 | Pigeon sans et avec tête ; gomme maigre, gonflée, coloriée ; vanne (trait, rempli) | première gomme battue |
 | **5. Mamie Bombe** | quêtes 6 à 9, bus-cuve, méga rampe | 2, 4 | Mamie à un bras, à deux bras ; fresque du silo (trait, rempli) | rien de plus que le lot 1 |
-| **3b. Coins cornés** | couleur dominante des pages, puis choix de la suivante | 2, 3a | banane punk (petit, jaune), chat de gouttière (moyen, jaune), coin corné | page suivante choisie |
-| **6. Les Abysses** | quête 10, lumière, phare | 3a, 5 | page noire ; 4 moyens (poisson-lanterne jaune, méduse bleue qui pleut comme la bombe, piranha à dentier rouge, crabe à chaîne en or rouge) et 4 petits (ancre tatouée bleue, casque bleu, bouteille jaune, oursin rouge) ; léviathan en 10 zones ; Scaph x 2 ; phare et épave (trait, rempli) | pages par zone |
+| **6. Les Abysses** | quête 10, lumière, phare | 3, 5 | page noire ; 4 moyens (poisson-lanterne jaune, méduse bleue qui pleut comme la bombe, piranha à dentier rouge, crabe à chaîne en or rouge) et 4 petits (ancre tatouée bleue, casque bleu, bouteille jaune, oursin rouge) ; léviathan en 10 zones ; Scaph x 2 ; phare et épave (trait, rempli) | pages par zone |
 | **7. Grosse Gomme** | charge, esquive, flaque | 4 | Grosse Gomme : vise, charge, sonnée | première victoire |
+| **8. Aérographe** | pinceau intermédiaire, vers 1 h 40 : un jet long et étroit devant soi | 6 | aérographe tenu en main, son jet, son présentoir | rien de plus : c'est un palier de pinceau |
 
-- **Pourquoi cet ordre** : le lot 1 touche tous les joueurs ; le 3a corrige un défaut déjà visible (le même dragon à chaque
+- **Pourquoi cet ordre** : le lot 1 touche tous les joueurs ; le 3 corrige un défaut déjà visible (le même dragon à chaque
   page) ; le 2 donne une raison de rester. Tant que le lot 7 manque, sa boulette est donnée par la quête 9.
 - **Images** : décor et personnages ont un trait et un rempli, comme l'existant. Un gribouillis inconnu s'affiche en ombre.
 - **Sauvegarde de base** (encre, pièces, équipement, pages, décor) : issue #13. Réglages dans `Balance.luau`.
@@ -178,3 +176,4 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 5. Radin : x2,5, ou x4, au lieu de x
 | Paillettes pour nourrir les gribouillis | une monnaie et un menu de plus ; les doublons font le même travail |
 | Plusieurs fois le même gribouillis dans la troupe | rend la composition illisible ; avec 5 nouveaux par zone, on arrive à 39 gribouillis pour 28 cases au plus |
 | Couleur qui paie plus, ou qui double le coup | un pourcentage invisible, incompris chez Bee Swarm ; le coup doublé, simulé, ne rend pas la page de sa couleur meilleure |
+| Coins cornés : choisir la page suivante | simulé, choisir la couleur ne rapporte rien (1 % d'écart au plus). À reprendre seulement avec un enjeu : une page plus dure et mieux payée |

@@ -17,7 +17,7 @@ dans tes pots, puis elle se redessine toute seule. Pots pleins, tu rentres à l'
 
 **La règle qui les relie, la peinture fraîche :** une fleur que tu touches brille quelques secondes. Tes gribouillis y
 courent, et si l'un d'eux la finit, elle donne **le double**. Toucher plus de fleurs qu'ils ne peuvent en finir ne sert
-à rien : elles sèchent. Au début tu peins presque tout seul ; à 40 gribouillis, tu les diriges, sans aucun menu.
+à rien : elles sèchent. Au début tu peins presque tout seul ; à 28 gribouillis, tu les diriges, sans aucun menu.
 
 ## Le pinceau
 
@@ -56,7 +56,7 @@ Ils te suivent tous et agissent seuls. **Tous peignent et te défendent.** Chaqu
 - **Obtention** : on déplie une **boulette de papier**, achetée en pièces. Un compteur affiché garantit un rare.
 - **Niveau** : on les nourrit de **paillettes**. Si tu en remplaces un, le nouveau garde le niveau et l'ancien dort dans
   le carnet. On ne perd jamais rien, donc on peut essayer.
-- La troupe va de 1 à 40, une **case** du carnet chacun. Le nombre de gribouillis ouvre les pages du monde.
+- La troupe va de 1 à 28, une **case** du carnet chacun. Les zones s'ouvrent par pages tournées.
 
 ## L'atelier
 
@@ -115,4 +115,4 @@ première gomme (10 min), familles (20 min), couleurs (à la page 3), brillants 
 ## Règles ajoutées par l'équilibrage
 
 En cas de désaccord, [equilibrage.md](equilibrage.md) prime : fleurs de 2 couches au moins et propres à chaque joueur,
-tailles de pots, quatre crans entre deux pinceaux, boulettes vendues à part des cases du carnet, une ouverture à 40.
+tailles de pots, quatre crans entre deux pinceaux, boulettes vendues à part des cases du carnet.

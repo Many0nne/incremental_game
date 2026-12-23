@@ -135,11 +135,14 @@ local function reportCalage()
 		string.format("%.0f %%", mean(troop))
 	)
 
-	print("\n== Équipement fixe, sans trajets, 4 min : encre par minute et durée d'une page")
+	print(
+		"\n== Équipement fixe, 4 min, trajets compris pour la dernière ligne : encre par minute et durée d'une page"
+	)
 	local four = { "blot", "zippy", "grumpf", "plume" }
 	local settings = prototype()
 	local huge = #settings.pots
 	settings.pots[huge].cap = math.huge
+	settings.profiles.moyen.hesitation = 0
 	for _, row in
 		{
 			{ "robot, seul", "robot", 1, {}, "Bot.luau 240" },
@@ -161,9 +164,11 @@ local function reportCalage()
 		-- L'immobile a été mesuré sur 12 min
 		local minutes = if row[2] == "immobile" then 12 else 4
 		for seed = 1, 12 do
-			local gear = { brush = row[3], pot = huge, page = 1, team = row[4] }
+			-- La mesure en jeu comprend les trajets d'un pilote qui n'hésite pas, avec des pots de 1 000
+			local measured = row[2] == "moyen"
+			local gear = { brush = row[3], pot = if measured then 3 else huge, page = 1, team = row[4] }
 			local _, g = career.rate(field, settings, row[2], gear, minutes, seed)
-			table.insert(inks, (g.stats.ink + g.stats.sent) / minutes)
+			table.insert(inks, (g.stats.ink + g.stats.sent) / (g.now / 60))
 			table.insert(lengths, 60 * minutes / math.max(g.stats.pages, 1))
 		end
 		print(row[1], string.format("%.0f", mean(inks)), string.format("%.0f s", mean(lengths)), row[5])
@@ -445,8 +450,8 @@ local GEARS = {
 	{
 		name = "3 h",
 		gear = {
-			brush = 3,
-			notch = 3,
+			brush = 4,
+			notch = 2,
 			pot = 7,
 			page = 25,
 			zone = 2,
@@ -492,7 +497,7 @@ local function reportCoups()
 	for number, stage in
 		{
 			{ name = "40 min", brush = 2, notch = 4, pot = 5, page = 10, zone = 1, size = 7 },
-			{ name = "3 h", brush = 3, notch = 3, pot = 7, page = 25, zone = 2, size = 11 },
+			{ name = "3 h", brush = 4, notch = 2, pot = 7, page = 25, zone = 2, size = 11 },
 		}
 	do
 		if only and only ~= number then
