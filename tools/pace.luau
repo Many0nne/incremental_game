@@ -34,7 +34,7 @@ local QUEST_TARGETS = {
 	mamieBus = 19,
 	mamieReds = 24,
 	mamieDoubles = 31,
-	sketBoombox = 37,
+	sketBoombox = 38,
 }
 
 -- Cette méthode permet de comparer aux cibles du document le moment où chaque quête est rendue : médiane et étendue de 9

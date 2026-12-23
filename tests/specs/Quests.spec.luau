@@ -423,7 +423,7 @@ return function(T, Loader)
 					mamieBus = 19,
 					mamieReds = 25,
 					mamieDoubles = 31,
-					sketBoombox = 37,
+					sketBoombox = 38,
 				}
 				for seed, quests in games do
 					T.expectEqual(#quests, #QuestList, `graine {seed}`)

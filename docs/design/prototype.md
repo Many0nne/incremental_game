@@ -249,5 +249,7 @@ Sonde : `tools/studio/perf.luau`. Portable à puce Intel, sur batterie, Studio e
 - **Coups** (#43) : pilote en `farm`, sept gribouillis dont Volt, Tako et Buvard, coups coupés puis remis toutes les 5 s dans la même
   partie, 70 s : médiane 60 images/s sans et 50 avec, moyenne 51 et 46. Dans les deux cas, le poste alterne entre 60 et 30 : l'écart
   est du même ordre que ce bruit. Non mesuré sur un vrai téléphone (le simulateur n'imite que l'écran).
+- **Mamie, le silo peint et la méga rampe** (#62), vus de la page, poste en régime bridé : 61 % du vide, 65 % sans Mamie, son silo ni la cuve du
+  bus ; 2 189 pièces. Avant la fresque, en régime plein : 60 images/s avec et sans.
 - 2 200 pièces et 160 000 triangles affichés passent sur ce poste. Non mesuré sur téléphone.
 - **Mesurer** : retirer puis remettre des milliers de pièces ralentit les images suivantes. Comparer en tournant la caméra.

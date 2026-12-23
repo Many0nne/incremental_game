@@ -28,7 +28,7 @@ ou colorie le monde, et **tout ce qui est colorié se met à servir**.
 | 31 | Mamie Bombe couvre le silo d'une fresque géante, sous ses yeux | un nouveau gribouillis | la rue change de tête |
 | 33 | **L'équipe.** Plus de gribouillis que de cases : il échange deux autocollants dans le carnet | sa première équipe à lui | essayer une autre équipe |
 | 36 | **Grosse Gomme.** Elle vise, une bande rouge s'affiche au sol, elle charge | boulette la première fois | il faut esquiver |
-| 37 | La méga rampe est coloriée : elle le lance par-dessus la rivière, jusque sur le quai ; la rampe du quai le ramène | raccourci spectaculaire | jouer avec le monde |
+| 38 | La méga rampe est coloriée : elle le lance par-dessus la rivière, jusque sur le quai ; la rampe du quai le ramène | raccourci spectaculaire | jouer avec le monde |
 | 42 | Rouleau | une bande entière d'un coup | tout s'accélère |
 | 45 | **Le noir.** 12 pages : la vanne s'ouvre, l'encre se vide, on descend dans Les Abysses | 2e zone, qui paie double | les règles bougent |
 | 52 | Le scaphandre vide, là-bas, demande un visage | premier morceau du personnage | une nouvelle chaîne |
@@ -60,13 +60,13 @@ il le fera (« Page 9 », le numéro de la jauge du haut). Mamie secoue sa bombe
 | 6 | 19 | **Mamie Bombe**, graffeuse à un seul bras | colorier son bus (600 encre), dès 6 pages tournées | **boulette** (nouveau) | le bus, 2e cuve |
 | 7 | 24 | Mamie Bombe | 3 dessins rouges finis par des rouges, dès 7 pages | 1 000 pièces | son bras, avec la bombe |
 | 8 | 31 | Mamie Bombe | 15 dessins payés double **sur une même page**, dès 8 pages | **boulette** (nouveau) | une fresque géante sur le silo |
-| 9 | 37 | Sket | 3 boombox en même temps, dès 10 pages | 1 500 pièces | la méga rampe, qui lance par-dessus la rivière |
+| 9 | 38 | Sket | 3 boombox en même temps, dès 10 pages | 1 500 pièces | la méga rampe, qui lance par-dessus la rivière |
 | 10 | 45 | Pigeon | remplir la vanne (12 pages tournées) | l'accès aux Abysses | la vanne ouverte, une cascade d'encre |
 
 - **Le mur** : chaque nouveau grand dessin fini s'y affiche. **Ton** : Sket se vante, Pigeon refuse l'entrée à tous, Mamie
   insulte les gommes. Une phrase courte, facultative.
-- **Écarts avec le prototype** : quête 4 rendue à 12,4 min en médiane dans le jeu simulé (11,8 à 13,0), pour 13 visées ; quêtes 6 à 9 à 19,0, 24,4, 30,8 et 36,8 min
-  en médiane (17,8 à 20,5, 21,7 à 34,2, 27,2 à 37,6 et 33,6 à 43,4 ; 9 parties, encre par minute inchangée). 10 doubles tombaient seuls dès la
+- **Écarts avec le prototype** : quête 4 rendue à 12,4 min en médiane dans le jeu simulé (11,8 à 13,0), pour 13 visées ; quêtes 6 à 9 à 19,0, 24,4, 30,5 et 38,5 min
+  en médiane (17,8 à 20,5, 21,7 à 34,2, 27,2 à 38,8 et 33,3 à 44,9 ; 9 parties, encre par minute inchangée). 10 doubles tombaient seuls dès la
   première page ; 15 en demandent deux. La 2e petite rampe reste libre, à 140 encre, avec le même élan. Une quête déjà remplie se valide aussitôt.
 
 ## 3. Collection : 14 gribouillis
