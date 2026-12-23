@@ -18,6 +18,7 @@ local MEADOW, DARK = Color3.fromRGB(82, 162, 64), Color3.fromRGB(66, 138, 58)
 local BODY = Color3.fromRGB(150, 92, 46)
 local ROCKS = { Color3.fromRGB(184, 115, 58), Color3.fromRGB(166, 101, 50), Color3.fromRGB(200, 134, 76) }
 local RAMP, EDGE = Color3.fromRGB(226, 166, 88), Color3.fromRGB(75, 224, 75)
+local PATH = Color3.fromRGB(204, 148, 84)
 local SMOKE, BONE = Color3.fromRGB(200, 205, 220), Color3.fromRGB(248, 242, 226)
 
 -- Plantes et pierres : { image, x, z, largeur, rayon qui arrête, y? }. Hautes, elles restent au nord et à l'est des pages : au sud, elles
@@ -46,6 +47,17 @@ local PLANTS = {
 	-- Le nid, et ce qui l'entoure
 	{ "nid", 189, -153, 19, 6.4 },
 	{ "fougere", 181, -161, 9 },
+	{ "fougere", 213, -150, 6 },
+	{ "fougere", 228, -161, 5 },
+	{ "rocher", 206, -160, 5, 1.8 },
+	-- Des touffes et des cailloux le long du chemin, bas : la caméra passe au-dessus
+	{ "fougere", 299, -158, 5 },
+	{ "fougere", 306, -160, 4 },
+	{ "rocher", 338, -159, 5, 1.8 },
+	{ "fougere", 344, -160, 5 },
+	{ "fougere", 367, -158, 6 },
+	{ "rocher", 279, -138, 7, 2.4 },
+	{ "fougere", 285, -137, 5 },
 	-- Le ravin, sous la grande rampe : des cimes à hauteur des yeux
 	{ "palmier", 289, -92, 30, nil, 0 },
 	{ "palmier", 357, -84, 27, nil, 0 },
@@ -150,8 +162,9 @@ function Hill.build(stage, terraces)
 	Build.gate(stage)
 
 	-- Les chemins de terre : de la porte à la boutique, et au nid
-	Build.slab(kit, 268, 390, -162, -140, Build.LAYER.walk, MEADOW)
-	Build.slab(kit, 309, 331, -140, -131, Build.LAYER.walk, MEADOW)
+	Build.slab(kit, 266, 394, -152.5, -143.5, Build.LAYER.walk, PATH, true)
+	Build.slab(kit, 314, 326, -143.5, -131, Build.LAYER.walk, PATH)
+	Build.slab(kit, 316, 324, -164, -152.5, Build.LAYER.walk, PATH)
 	-- Le ravin, entre la fête et la colline
 	for _, side in { { 256, 307 }, { 333, 440 } } do
 		Build.slab(kit, side[1], side[2], -129.8, -60.2, Build.LAYER.walk, DARK)

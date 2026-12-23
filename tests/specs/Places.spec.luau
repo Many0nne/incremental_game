@@ -145,23 +145,32 @@ return function(T, _Loader)
 				SkyView.start()
 				-- Cette méthode permet de laisser passer six secondes quelque part.
 				local function stay(at: any, open)
-					local most = 0
+					local turns = 0
 					for _ = 1, 360 do
-						local was = lighting.ClockTime
+						local was, light = SkyView.state(), lighting.Ambient
 						SkyView.step(1 / 60, at, open)
-						most = math.max(most, if was then math.abs(lighting.ClockTime - was) else 0)
+						local is = SkyView.state()
+						if is.isNight ~= was.isNight then
+							turns += 1
+							T.expect(is.veil == 1, "le ciel change derrière le voile, jamais à découvert")
+						end
+						T.expect(math.abs(is.veil - was.veil) < 0.04, "le voile monte et descend en douceur")
+						T.expect(not light or math.abs(lighting.Ambient.R - light.R) < 0.02, "pas de flash")
 					end
-					return most
+					T.expectEqual(SkyView.state().veil, 0, "le voile est retombé")
+					return turns
 				end
-				stay(V(0, 3, 0), { downtown = true })
-				T.expectNear(lighting.ClockTime, 13.2, 0.01)
-				stay(V(320, 19, 0), { downtown = true })
-				T.expectNear(lighting.ClockTime, 13.2, 0.01, "fermée")
-				local jump = stay(V(320, 19, 0), { downtown = true, fair = true })
-				T.expectNear(lighting.ClockTime, 23.9, 0.05)
-				T.expect(jump < 0.5, `saut de {jump} h en une image`)
-				stay(V(220, 8, 60), { downtown = true, fair = true })
-				T.expectNear(lighting.ClockTime, 13.2, 0.05, "la rampe est déjà en ville")
+				T.expectEqual(stay(V(0, 3, 0), { downtown = true }), 0)
+				T.expectEqual(stay(V(320, 19, 0), { downtown = true }), 0, "fermée")
+				T.expect(not SkyView.state().isNight)
+				T.expectEqual(stay(V(320, 19, 0), { downtown = true, fair = true }), 1)
+				T.expect(SkyView.state().isNight, "la nuit")
+				T.expect(
+					lighting.Ambient.R > 0.8 and lighting.ClockTime < 14,
+					"la page reste claire, la nuit est dans le ciel"
+				)
+				T.expectEqual(stay(V(220, 8, 60), { downtown = true, fair = true }), 1)
+				T.expect(not SkyView.state().isNight, "la rampe est déjà en ville")
 			end
 		)
 	end)
