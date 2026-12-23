@@ -115,10 +115,14 @@ local function touchOf(zone)
 		local best, bestGain = nil, 0
 		for _, center in cells do
 			local disk = { x = center.x, z = center.z, radius = TOUCH_RADIUS }
-			local gain = reached(cells, disk)
+			-- Son milieu doit lui appartenir : viser cette zone en peindrait une autre
+			local gain = if center.weight >= SOLID then reached(cells, disk) else 0
 			if gain > bestGain then
 				best, bestGain = disk, gain
 			end
+		end
+		if not best then
+			break
 		end
 		table.insert(touch, best)
 		covered += reached(cells, best, true)
