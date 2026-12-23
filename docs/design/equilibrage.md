@@ -112,6 +112,8 @@ Troisième retour du bêta-testeur : boombox à x3 « à l'infini quasiment », 
 4. L'encre ne devient des pièces qu'à la cuve (`Wallet.pour`). Un coup peut remplir les pots, les agrandir, jamais les contourner.
 5. Face à un monstre, un coup part aussi sans le joueur, mais alors il le blesse et ne peint rien (`Moves.fight`, `isBlunt`).
 6. Ce qui attend (une course, une averse) se perd ou attend le joueur ; cela ne part pas sans lui.
+7. Il peut toucher toute la page, pas la recouvrir : six à huit cibles au plus ont un trait, un bras ou une tache, les autres sursautent, et les dessins finis se lèvent en vague
+   (`Wave`), sous un seul nombre. Pour Volt et ses 17 dessins : 9 debout à la fois au lieu de 17.
 
 **La commande à lancer**, une minute environ chacune, à 3 h puis à `40min`, sur une page de chaque zone (`first`, `quay`, `ghosts`, `hill`) :
 

@@ -17,8 +17,9 @@ local Target = require(script.Parent:WaitForChild("Target"))
 local LANDS = Balance.moves.lands
 -- Copeaux de Mine
 local WOOD = Color3.fromRGB(255, 214, 150)
--- Bras de Tako : segments de chacun, longueur (studs) et couleur du pinceau qui le termine
-local ARM, TIP = 6, 2.4
+-- Bras de Tako : segments de chacun, longueur (studs) et couleur du pinceau qui le termine. Huit, comme une pieuvre : au-delà, les dessins
+-- sursautent sans bras, qui barraient la page
+local ARM, TIP, ARMS = 6, 2.4, 8
 local TIPS = { ModelKit.PAINTS[1], ModelKit.PAINTS[3], Color3.fromRGB(86, 214, 110), Color3.fromRGB(255, 120, 200) }
 -- Traînée de Skwiz : une tache tous les `STEP` studs, son temps au sol, et attente au plus de sa course
 local STEP, TRAIL_SECONDS, PATIENCE = 1.5, 2.2, 7
@@ -126,14 +127,19 @@ Painters.skwiz = {
 	end,
 }
 
--- Tako allonge un bras jusqu'à chaque dessin, y donne un coup de pinceau, et le ramène
+-- Tako allonge un bras jusqu'aux dessins les plus proches, y donne un coup de pinceau, et le ramène
 Painters.tako = {
 	play = function(show)
-		local count = #show.hits
+		local count = math.min(#show.hits, ARMS)
 		if count == 0 then
 			return
 		end
 		Audio.play("rise", 0.8)
+		for order = count + 1, #show.hits do
+			MoveKit.after(LANDS, function()
+				Target.jolt(show.hits[order])
+			end)
+		end
 		local line = MoveKit.takeLine(count * ARM)
 		local wet = {}
 		MoveKit.run(function(age): boolean
@@ -141,7 +147,8 @@ Painters.tako = {
 				MoveKit.give(line)
 				return false
 			end
-			for arm, index in show.hits do
+			for arm = 1, count do
+				local index = show.hits[arm]
 				-- Ils partent en éventail, l'un après l'autre
 				local own = age - 0.02 * arm
 				local reach = math.clamp(own / 0.3, 0, 1)

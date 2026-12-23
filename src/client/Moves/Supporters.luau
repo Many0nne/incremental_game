@@ -20,6 +20,8 @@ local ARC_PIXELS, ARC_FROM, ARC_TO, ARC_REACH = 220, 3.5, 11, 13
 -- Fin, bref et mat : il traverse l'écran, il ne doit que dire quels dessins il touche
 local BOLT, BOLT_LINKED, BOLT_SECONDS, BOLT_JITTER, BOLT_THICK = 6, 0.28, 0.41, 0.07, 0.42
 local LIGHTNING = Color3.fromRGB(255, 232, 110)
+-- Dessins qu'il relie et tache, les plus proches ; les autres sursautent : à 17, toute la page devenait jaune
+local BOLT_MOST = 6
 local WHITE = Color3.new(1, 1, 1)
 
 -- Seul le bord droit d'un cercle reste : c'est un arc
@@ -147,13 +149,13 @@ local function chain(from: Vector3, hits: { number }): { Vector3 }
 	return points
 end
 
--- Volt : un éclair part de lui et relie ses dessins, l'un après l'autre
+-- Volt : un éclair part de lui et relie les dessins les plus proches, l'un après l'autre
 Supporters.volt = {
 	play = function(show)
 		if #show.hits == 0 then
 			return
 		end
-		local points = chain(show.at, show.hits)
+		local points = chain(show.at, table.move(show.hits, 1, math.min(#show.hits, BOLT_MOST), 1, {}))
 		local links = #points - 1
 		local line = MoveKit.takeLine(links * BOLT)
 		local bends, nextBend, lit = {}, 0, 0
@@ -201,7 +203,9 @@ Supporters.volt = {
 		for order, index in show.hits do
 			MoveKit.after(0.1 + (LANDS - 0.1) * order / #show.hits, function()
 				Target.jolt(index)
-				Target.splash(index, show.color)
+				if order <= BOLT_MOST then
+					Target.splash(index, show.color)
+				end
 			end)
 		end
 	end,

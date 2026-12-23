@@ -72,6 +72,7 @@ local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
 local WaitingView = require(script:WaitForChild("WaitingView"))
 local WallView = require(script:WaitForChild("WallView"))
+local Wave = require(script:WaitForChild("Wave"))
 local WorkshopView = require(script:WaitForChild("WorkshopView"))
 local ZoneView = require(script:WaitForChild("ZoneView"))
 
@@ -96,6 +97,8 @@ local ASK_SECONDS = 1.5
 local progress = { pops = 0, doubles = 0 }
 local said, isOnPage = Objective.memory(), false
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
+-- Dessins que le dernier coup vient de finir
+local wave = Wave.new()
 -- Page qui se tourne jusqu'à `turningUntil`
 local turningField: string? = nil
 -- Aides déjà données à un nouveau joueur (voir Balance.welcome), et prochain rappel du premier dessin
@@ -144,8 +147,8 @@ local function vatTop(): Vector3
 end
 
 -- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate ; près d'un monstre qui annonce son coup,
--- rien que deux gouttes.
-local function sendInk(at: Vector3, event, color: Color3, count: number)
+-- rien que deux gouttes. `isJoined` : la suite d'un même coup, son encre s'ajoute au nombre déjà affiché.
+local function sendInk(at: Vector3, event, color: Color3, count: number, isJoined: boolean?)
 	local isTense = MonsterView.isTense(at)
 	if event.full then
 		-- La jauge le dit déjà : rien de plus dans le monde
@@ -173,12 +176,13 @@ local function sendInk(at: Vector3, event, color: Color3, count: number)
 			at,
 			event.ink,
 			if event.move == "radin" and event.color then RICH else 2,
-			not isLight and progress.doubles <= LESSON
+			not isLight and progress.doubles <= LESSON,
+			isJoined
 		)
 	else
 		Audio.play("pop", 1 + combo * 0.04)
 		Effects.burst(at, { color, WHITE }, 4, 3.5, SPARK)
-		Effects.gain(at, event.ink, 1)
+		Effects.gain(at, event.ink, 1, false, isJoined)
 	end
 end
 
@@ -213,8 +217,8 @@ local function onPop(event)
 		sendInk(at + Vector3.new(0, 1, 0), event, color, 4)
 		return
 	end
-	Audio.play("rise", 1.1 + math.random() * 0.15)
 	if event.effect then
+		Audio.play("rise", 1.1 + math.random() * 0.15)
 		sendInk(at + Vector3.new(0, 2, 0), event, color, 4)
 		PuffView.rise(kind.fill, {
 			at = at,
@@ -228,15 +232,33 @@ local function onPop(event)
 		})
 		return
 	end
-	PuffView.rise(kind.fill, {
-		at = at,
-		width = size,
-		height = size,
-		hold = if isByFoe then FOE_SECONDS elseif isStruck then PuffView.STRUCK_STAND else PuffView.STAND,
-		onBurst = function(where)
-			sendInk(where, event, color, if event.double and not event.move then 6 else 4)
-		end,
-	})
+	-- Un coup qui en finit beaucoup les lève en vague : la page reste lisible
+	local rank = if isStruck then Wave.join(wave, os.clock()) else 1
+	local stand = if isStruck then PuffView.STRUCK_STAND else PuffView.STAND
+	local place = Wave.place(rank, if isByFoe then FOE_SECONDS else stand)
+	local here = DrawingView.here
+	local function rise()
+		-- La page a tourné, ou il est parti sur une autre : trop tard
+		if rank > 1 and (DrawingView.here ~= here or os.clock() < turningUntil) then
+			return
+		end
+		Audio.play("rise", 1.1 + math.random() * 0.15)
+		PuffView.rise(kind.fill, {
+			at = at,
+			width = size * place.size,
+			height = size * place.size,
+			hold = place.hold,
+			onBurst = function(where)
+				local drops = if rank > Wave.NEAR then 2 elseif event.double and not event.move then 6 else 4
+				sendInk(where, event, color, drops, rank > 1)
+			end,
+		})
+	end
+	if place.delay > 0 then
+		task.delay(place.delay, rise)
+	else
+		rise()
+	end
 end
 
 -- Cette méthode permet de fêter un monstre battu : la gomme de la quête 5 recrache la tête de Pigeon.
