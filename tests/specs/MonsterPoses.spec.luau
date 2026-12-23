@@ -75,6 +75,38 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it(
+			"les combattants se tiennent à ses côtés ou derrière lui, jamais devant ni l'un sur l'autre",
+			function()
+				for _, front in { 0, 1, -2.5, 3 } do
+					local spots = {}
+					for rank = 1, Balance.monsters.crowd do
+						local x, z = MonsterPoses.spot(rank, front, 6)
+						-- Ce qui dépasse vers la caméra
+						local ahead = x * math.sin(front) + z * math.cos(front)
+						T.expect(ahead < 0.1, `rang {rank}, {ahead} studs devant lui`)
+						for _, other in spots do
+							T.expect((other.x - x) ^ 2 + (other.z - z) ^ 2 > 3 ^ 2, `rang {rank} sur un autre`)
+						end
+						table.insert(spots, { x = x, z = z })
+					end
+				end
+			end
+		)
+
+		T.it("la troupe ne court pas quand la caméra bouge un peu, et suit quand elle tourne vraiment", function()
+			T.expectEqual(MonsterPoses.front(1, 1.3, 1 / 60), 1)
+			local front = MonsterPoses.front(nil, 3, 1 / 60)
+			T.expectEqual(front, 3)
+			-- Par-dessus le demi-tour, au plus court
+			for _ = 1, 120 do
+				front = MonsterPoses.front(front, -2.4, 1 / 60)
+			end
+			local gap = (-2.4 - front + math.pi) % (math.pi * 2) - math.pi
+			T.expect(math.abs(gap) < 0.45, `{gap}`)
+			T.expect(front > 3, "il devait passer par pi")
+		end)
+
 		T.it("entre deux nouvelles du serveur, il glisse sans s'arrêter ni sauter", function()
 			for _, species in Species.LIST do
 				for _, fps in { 30, 60 } do

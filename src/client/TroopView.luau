@@ -461,19 +461,23 @@ local function pose(
 	)
 end
 
--- Cette méthode permet de situer la place d'un combattant contre le monstre tel qu'on le voit ; chez les autres joueurs, là où le serveur l'envoie.
+-- Cette méthode permet de situer la place d'un combattant contre le monstre tel qu'on le voit : à ses côtés, puis derrière lui, par ordre de case.
+-- Chez les autres joueurs, là où le serveur l'envoie.
 local function fightSpot(scribble, isOurs: boolean): (number, number)
-	local foe, reach = nil, 0
 	if isOurs and scribble.foe then
-		foe, reach = MonsterView.place(scribble.foe)
+		local rank = 1
+		for _, other in TroopView.troops[Players.LocalPlayer.UserId] or {} do
+			if other.mode == "fight" and other.foe == scribble.foe and other.index < scribble.index then
+				rank += 1
+			end
+		end
+		local spot, foe = MonsterView.spot(scribble.foe, rank)
+		if spot and foe then
+			scribble.faceX = foe.X
+			return spot.X, spot.Z
+		end
 	end
-	if not foe then
-		return scribble.goalX, scribble.goalZ
-	end
-	-- Du même côté qu'au serveur (Troop), un peu plus loin : le monstre reste visible
-	local dx, dz = Layout.workOffset(scribble.index, reach / 0.75)
-	scribble.faceX = foe.X
-	return foe.X + dx, foe.Z + dz
+	return scribble.goalX, scribble.goalZ
 end
 
 -- Cette méthode permet de mener un gribouillis vers son but, à sa place derrière le joueur ou au dessin que le serveur lui donne ; renvoie

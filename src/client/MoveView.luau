@@ -14,6 +14,7 @@ local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local MonsterView = require(script.Parent:WaitForChild("MonsterView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
 local Moves = script.Parent:WaitForChild("Moves")
 local Gestures = require(Moves:WaitForChild("Gestures"))
@@ -120,7 +121,8 @@ local function playBig(event, at: Vector3, view)
 	})
 end
 
--- Cette méthode permet de montrer un coup annoncé par le serveur : en grand, en goutte, plus tard, ou pas du tout.
+-- Cette méthode permet de montrer un coup annoncé par le serveur : en grand, en goutte, plus tard, ou pas du tout. Près d'un monstre qui annonce
+-- le sien, seul un premier coup, ou un coup qui dure, attend son tour ; les autres ne se montrent pas.
 function MoveView.onEvent(event)
 	if event.id == "zippy" then
 		-- Toute la troupe file, que l'on ait vu Zippy crier ou non
@@ -133,8 +135,11 @@ function MoveView.onEvent(event)
 	local show = SHOWS[event.id]
 	local isBusy = clock < stageUntil
 	local rank = Rarity.BY_ID[Characters.BY_ID[event.id].rarity].rank
-	if show and isBusy and (show.waits or not known[event.id]) then
+	local isTense = MonsterView.isTense(at)
+	if show and (isBusy or isTense) and (show.waits or not known[event.id]) then
 		waiting[event.id] = { event = event, at = clock }
+	elseif isTense then
+		return
 	elseif not show or isBusy and rank <= stageRank then
 		playSmall(event, at)
 	else
@@ -168,8 +173,11 @@ local function playNext(view)
 		return
 	end
 	local event = waiting[id].event
-	waiting[id] = nil
 	local at = TroopView.place(event.playerId, id)
+	if at and MonsterView.isTense(at) then
+		return
+	end
+	waiting[id] = nil
 	-- Parti hors de l'écran : son prochain coup sera le premier
 	if at and isOnScreen(at) then
 		playBig(event, at, view)

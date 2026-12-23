@@ -54,6 +54,9 @@ Le combat attire l'œil parce qu'il est là, jamais parce que l'interface insist
 | `scribble`, mode `fight` | `monster`, `x`, `z`, `pace` | il court au monstre affiché et se bat : saut sur la tête, coup de boule ou claques, selon sa case | `TroopView`, `MonsterPoses.brawl` |
 | `move` | `monsters` | le coup du gribouillis vise et éclabousse le monstre comme un dessin | `Moves/Target` |
 
+- **Le monstre se voit toujours en pleine mêlée** : à moins de 15 studs de lui, un dessin fini se lève bien plus petit et éclate vite ; un dessin levé ou le crayon ne passe jamais entre la
+  caméra et lui ; les combattants se tiennent à ses côtés, puis derrière, jamais devant.
+- **Pendant une annonce, rien d'autre ne commence** à moins de 18 studs : ni chiffre, ni éclat, ni grand mot, ni coup spécial. Seuls un premier coup et un coup qui dure attendent leur tour.
 - **Nom, niveau et vie** : seulement pendant le combat (5 s après le dernier coup) et à moins de 34 studs. Même traînée de peinture que la jauge d'encre.
 - **Chaque espèce** a sa marche et sa mort : la gomme bondit et s'use jusqu'au bout ; le crabe va de travers et finit sur le dos ; le ballon flotte et se dégonfle en zigzag ; le
   dinosaure pèse et se taille lui-même.

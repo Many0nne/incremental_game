@@ -260,6 +260,31 @@ function MonsterPoses.brawl(clock: number, index: number)
 	return BRAWLS[(index - 1) % #BRAWLS + 1](own % 1)
 end
 
+-- Places des combattants autour d'un monstre, dans l'ordre où on les prend : angle depuis la caméra (0 : entre elle et lui). À ses côtés, puis
+-- derrière : jamais devant, son visage et l'annonce de son coup restent visibles
+MonsterPoses.SPOTS = { math.rad(92), math.rad(-92), math.rad(128), math.rad(-128), math.rad(160), math.rad(-160) }
+
+-- Cette méthode permet de situer le `rank`-ième combattant : son écart au monstre, à `reach` studs, la caméra étant vers `front`.
+function MonsterPoses.spot(rank: number, front: number, reach: number): (number, number)
+	local angle = front + MonsterPoses.SPOTS[(rank - 1) % #MonsterPoses.SPOTS + 1]
+	return math.sin(angle) * reach, math.cos(angle) * reach
+end
+
+-- La troupe garde ses places tant que la caméra tourne de moins de `HOLD` ; au-delà, elle suit à `FOLLOW` par seconde
+local HOLD, FOLLOW = math.rad(22), 5
+
+-- Cette méthode permet de suivre la direction de la caméra sans faire courir la troupe au moindre mouvement ; `front` : la dernière suivie.
+function MonsterPoses.front(front: number?, toward: number, dt: number): number
+	if not front then
+		return toward
+	end
+	local gap = (toward - front + math.pi) % (math.pi * 2) - math.pi
+	if math.abs(gap) <= HOLD then
+		return front
+	end
+	return front + (gap - math.sign(gap) * HOLD) * (1 - math.exp(-dt * FOLLOW))
+end
+
 -- Le serveur donne la place d'un monstre quatre fois par seconde au plus : il glisse vers elle à vitesse égale pendant un peu plus que cela, sans
 -- s'arrêter entre deux nouvelles
 MonsterPoses.NEWS = 0.34

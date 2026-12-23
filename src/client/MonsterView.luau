@@ -30,6 +30,8 @@ local FIGHTING = 5
 -- Zone de danger : pixels de sa toile, hauteur au-dessus du sol, temps pour s'ouvrir et se refermer
 local ZONE_PIXELS, ZONE_LIFT, ZONE_FADE = 512, 0.34, 0.12
 local DANGER = ModelKit.PAINTS[1]
+-- Pendant une annonce, rien d'autre ne commence à moins de tant de studs du monstre : c'est le seul moment à lire
+local QUIET = 18
 -- Débris d'un coup reçu, au plus un petit tas toutes les tant de secondes
 local CHIP_EVERY = 0.35
 
@@ -175,6 +177,8 @@ local function appear(event)
 		foughtAt = -math.huge,
 		armedUntil = -math.huge,
 		act = nil :: any,
+		-- Direction de la caméra, telle que la suit la troupe
+		front = nil :: number?,
 	}
 	monsters[event.id] = monster
 	act(monster, "appear", event.seconds)
@@ -189,9 +193,14 @@ local function dismiss(monster, name: string)
 	table.insert(leaving, monster)
 end
 
--- Cette méthode permet de montrer un coup qu'il vient de prendre : il se tasse, perd quelques miettes, et un chiffre s'envole.
+-- Cette méthode permet de montrer un coup qu'il vient de prendre : il se tasse, perd quelques miettes, et un chiffre s'envole. Pendant qu'il
+-- annonce le sien, seule sa barre baisse.
 local function hurt(monster, amount: number)
-	monster.flinchAt, monster.foughtAt = clock, clock
+	monster.foughtAt = clock
+	if isArming(monster) then
+		return
+	end
+	monster.flinchAt = clock
 	if clock - monster.dazedAt > MonsterPoses.DAZED_EVERY then
 		monster.dazedAt = clock
 	end
@@ -298,12 +307,51 @@ end
 -- Cette méthode permet de secouer un monstre lorsqu'un coup de gribouillis le touche ; `color` : la peinture qui gicle sur lui.
 function MonsterView.jolt(id: number, color: Color3?)
 	local monster = monsters[id]
-	if monster then
+	if monster and not isArming(monster) then
 		monster.flinchAt, monster.dazedAt = clock, clock
 		if color then
 			Effects.burst(middle(monster), { color, WHITE }, 5, 5)
 		end
 	end
+end
+
+-- Cette méthode permet de situer la place du `rank`-ième combattant autour d'un monstre, à ses côtés ou derrière lui ; nil s'il n'est pas debout.
+function MonsterView.spot(id: number, rank: number): (Vector3?, Vector3?)
+	local at, reach = MonsterView.place(id)
+	if not at then
+		return nil, nil
+	end
+	local x, z = MonsterPoses.spot(rank, monsters[id].front or 0, reach)
+	return at + Vector3.new(x, 0, z), at
+end
+
+-- Cette méthode permet de lister le milieu de chaque monstre debout, pour ne pas le cacher.
+function MonsterView.hearts(): { Vector3 }
+	local list = {}
+	for _, monster in monsters do
+		table.insert(list, middle(monster))
+	end
+	return list
+end
+
+-- Cette méthode permet de savoir si un monstre annonce son coup tout près d'un point : rien ne doit y commencer.
+function MonsterView.isTense(at: Vector3, reach: number?): boolean
+	for _, id in MonsterView.around(at, reach or QUIET) do
+		if isArming(monsters[id]) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Cette méthode permet de savoir si un objet debout en `foot` cacherait un monstre à la caméra (voir Framing.hides).
+function MonsterView.isHiddenBy(view, foot: Vector3, halfWidth: number, height: number): boolean
+	for _, monster in monsters do
+		if Framing.hides(view, foot, halfWidth, height, feet(monster)) then
+			return true
+		end
+	end
+	return false
 end
 
 -- Cette méthode permet de lister les monstres debout à moins de `reach` studs d'un point, bord compris.
@@ -465,6 +513,8 @@ function MonsterView.step(dt: number, view)
 			Effects.burst(feet(monster), { ModelKit.PAGE }, 3, 4)
 		end
 		face(monster, right, dt)
+		local eye = view.at
+		monster.front = MonsterPoses.front(monster.front, math.atan2(eye.X - monster.x, eye.Z - monster.z), dt)
 		pose(monster, view, dt, facingCamera, right)
 		stepZone(monster, dt)
 		MonsterTag.step(
