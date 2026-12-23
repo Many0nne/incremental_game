@@ -27,7 +27,12 @@ Il faut Node 22 ou plus et Chrome ou Edge (chemin forcé par la variable `CHROME
   `svg/` est écrasée au rendu suivant.
 - `png/` : les images du jeu, fond transparent, 1024 px au plus. `manifest.json` les décrit (voir plus bas).
 - `planche.html` et `planche.png` : planche contact générée à partir des PNG.
+- `planche_vivants.html` et `planche_vivants.png` : seconde planche, pour le monde ouvert (monstres, Zaza et Rocky, dessins des
+  nouvelles pages, tyrannosaure, butin). Chaque famille y est à taille réelle, puis à 60 px et en ombre, puis à côté de l'existant
+  (`src/planche_vivants.mjs`, dont `reperes` donne la place de chaque famille pour la découper).
 - `ids.json` n'appartient pas à ce dossier de dessins : il est tenu par le prototype.
+- Un filtre porte sur le nom de l'image ou sur son groupe, jamais sur les deux (`page/ancre` ne trouve rien), et sur un morceau
+  de nom : `os_` refait aussi tous les `…_repos_bord`.
 
 Un rendu complet redonne les PNG existants à l'octet près (vérifié le 23 décembre 2026) : un nouveau module s'ajoute **en
 fin** de la liste `modules` de `build.mjs`, sinon les identifiants internes des SVG déjà livrés changent.
@@ -178,6 +183,48 @@ l'affichage des monstres (`docs/design/monstres.md`).
 Dans le manifeste : `famille` `gomme`, `pose` (`maigre`, `gonflee`), `version` (`trait`, `rempli`). Les deux ont la
 même hauteur dans l'image (boîtes de 349 et 348 px) : la maigre est un bloc étroit, la gonflée un ballon qui remplit la largeur.
 
+## Monstres (`png/monstres/`, 512 × 512, `src/monstres.mjs`)
+
+Un par zone, en autocollant, de face, sol au bas de l'image, centré. Trois poses au même cadrage : `<espèce>_repos`,
+`<espèce>_attaque`, `<espèce>_touche`. Taille conseillée : **8 studs** de côté pour l'image (non mesurée en jeu). Dans le manifeste :
+`famille` (l'espèce), `pose`, `anglais` (le nom à l'écran), `lieu`.
+
+| Espèce | À l'écran | Zone | Silhouette | Repos | Attaque | Touché |
+|---|---|---|---|---|---|---|
+| `gomme` | Eraser | Downtown | bloc rose étroit | gueule ouverte, mains en avant (la gomme maigre) | dressée, griffes au-dessus de la tête, gueule béante | tassée de travers, la langue qui pend |
+| `crabe` | Stapler Crab | The Docks | galette orange, une agrafeuse bleue dressée | l'agrafeuse entrouverte, il vous toise | dressé sur ses pattes, l'agrafeuse grande ouverte, les agrafes volent | aplati, l'agrafeuse pend, fermée |
+| `clown` | Balloon Clown | Haunted Fair | boule bleu pâle, touffes orange, ficelle qui traîne | sourire trop large, dents serrées, il tient sa propre ficelle | gueule jusqu'aux oreilles, deux rangées de dents, gants en l'air | il se dégonfle, la rustine se décolle |
+| `crayosaure` | Sharpenosaur | Dino Hill | tête carrée verte sur un petit corps à queue | il mâchonne un crayon, un copeau entre les dents | la gueule (le trou du taille-crayon) s'élargit, les copeaux volent | tête de travers, la lame a sauté, la vis s'envole |
+
+- Un monstre **touché** porte toujours la même grammaire : un œil en croix, l'autre en spirale, des étoiles, et une éclaboussure
+  de peinture (c'est le pinceau du joueur). Chaque espèce a la sienne : bleu, bleu, jaune, rouge.
+- `gomme_repos` est le même dessin que `gommes/gomme_maigre_trait` (appel de `gomme('maigre', 'trait')`). Dans son image, la gomme
+  au repos est plus petite qu'à l'attaque : elle se dresse.
+- Les quatre couleurs (rose, orange, bleu pâle, vert) évitent celles des gribouillis voisins et se distinguent en ombre.
+
+## Zaza et Rocky, personnages des zones hautes (`png/personnages/`, 512 × 640, `src/personnages2.mjs`)
+
+Même méthode que Sket : sol au bas de l'image, personnage centré. Une image chacun. `tete` (manifeste) est le cadre de leur tête,
+`[gauche, haut, largeur, hauteur]` en pixels, pour le portrait du dialogue (`faces` de `Cast.luau`).
+
+| Nom | Zone | Studs conseillés | `tete` | Ce qu'on voit |
+|---|---|---|---|---|
+| `zaza` | Haunted Fair | 6,4 × 8 | `[106, 88, 300, 300]` | fantôme vert d'eau qui flotte, turban violet à rubis et plume, créoles, trois colliers, bracelets jusqu'au coude, une bague par doigt ; sa boule de cristal est fêlée et rafistolée au ruban adhésif |
+| `rocky` | Dino Hill | 4 × 5 | `[102, 30, 324, 324]` | dinosaure olive voûté sur une canne en os plus grande que lui, gilet de laine, charentaises, lunettes en hublots (un œil énorme, l'autre minuscule), dentier trop grand et de travers, crête de plaques dont une ébréchée |
+
+Rocky est **dessiné en grand** dans son image : c'est sa taille en studs qui le rend minuscule, et son portrait reste net.
+Zaza flotte : son ourlet ne touche pas le sol. Tailles en studs non mesurées en jeu.
+
+## Butin (`png/butin/`, 128 × 128, `src/butin.mjs`)
+
+Ce que lâche un monstre vaincu. Même recette que les signes : une forme, un gros contour, un bord blanc, lisible à 24 px.
+
+| Nom | Ce qu'on voit |
+|---|---|
+| `jeton_piece` | jeton d'or, une étoile frappée au milieu |
+| `goutte_encre` | goutte aux trois peintures du jeu (rouge, jaune, bleu) : ne se confond pas avec `signe_bleu`, la goutte bleue |
+| `mini_boulette` | boule de papier à facettes, deux yeux au fond d'un pli |
+
 ## Bulle de quête (`png/interface/`)
 
 | Nom | Image | Usage |
@@ -242,6 +289,28 @@ Chaque dessin existe en `_trait` et `_rempli`. La couleur est celle du crayon du
 
 Toutes ces images sont à 64 pixels par stud : le trait de crayon a donc la même épaisseur d'un dessin à l'autre.
 
+**Dessins des nouvelles zones** (`src/dessins3.mjs`, `lieu` dans le manifeste) : 4 rouges, 5 bleus, 4 jaunes. Petits : 384 × 384,
+6 × 6 studs ; moyens : 512 × 512, 8 × 8 studs. Aucun n'est encore tracé par le jeu : il faut les inscrire dans `Drawings.KINDS`
+(leurs masques sont déjà dans `ArtMasks`).
+
+| Zone | Nom | Taille | Couleur | Ce qu'on voit |
+|---|---|---|---|---|
+| The Docks | `ancre` | petit | rouge | ancre à œil unique, un cœur tatoué ; ses deux bras font un sourire plein de dents |
+| The Docks | `bouteille` | petit | bleu | bouteille à la mer penchée sur sa vague ; la lettre roulée dedans s'ennuie ferme |
+| The Docks | `mouette` | petit | jaune | mouette en ciré jaune et loup de bandit, une frite au bec, le cornet sous l'aile |
+| The Docks | `poulpe` | moyen | rouge | poulpe à bonnet de marin qui gonfle le biceps, une ancre tatouée dessus |
+| Haunted Fair | `fantome` | petit | bleu | drap bleu pâle aux deux trous de travers, une pièce cousue, des baskets qui dépassent |
+| Haunted Fair | `popcorn` | petit | rouge | cornet rayé qui hurle, les yeux exorbités, le pop-corn qui gicle |
+| Haunted Fair | `ticket` | petit | jaune | ticket à pattes, de travers, la gueule pleine de dents |
+| Haunted Fair | `train` | moyen | bleu | wagon à dents sur son rail, un fantôme passager les bras en l'air |
+| Dino Hill | `oeuf` | petit | jaune | œuf tacheté fêlé : deux yeux dans la fente, deux pattes et une queue ont déjà percé |
+| Dino Hill | `os` | petit | rouge | os à moelle, un reste de viande grognon, un pansement, une dent plantée dedans |
+| Dino Hill | `silex` | petit | bleu | hache de pierre taillée ficelée à son manche, de mauvaise humeur, deux étincelles |
+| Dino Hill | `ptero` | moyen | jaune | ptérodactyle au bec plus long que lui, crête, écharpe rouge au vent |
+| Dino Hill | `mammouth` | moyen | bleu | mammouth à crête rose, anneau dans la trompe, bracelet clouté, le poil qui pend |
+
+`controle_recouvre.mjs` : **0 px** à découvert pour les treize (règles de construction en tête de `dessins3.mjs`).
+
 ## Grands dessins (1024 × 512, 36 × 18 studs conseillés)
 
 Chacun : `<nom>_trait`, `<nom>_rempli` et `<nom>_zone_01` à `_10`, dans `png/<nom>/`.
@@ -276,7 +345,23 @@ Chacun : `<nom>_trait`, `<nom>_rempli` et `<nom>_zone_01` à `_10`, dans `png/<n
 | 04 | bras levé | rouge | 7,5 × 8,4 | | 09 | enceinte gauche | bleu | 7,5 × 16,0 |
 | 05 | bras au disque | rouge | 6,3 × 7,5 | | 10 | enceinte droite | bleu | 7,5 × 16,2 |
 
-Règles du Roi Rat et du Gorille DJ :
+**Le tyrannosaure en skate** (`tyranno`, `src/grands2.mjs`), pour la Grande Prairie de Dino Hill : cabré sur les roues arrière,
+gueule grande ouverte, la langue au vent, ses petits bras ne servent à rien.
+
+| Zone | Partie | Couleur | Studs | | Zone | Partie | Couleur | Studs |
+|---|---|---|---|---|---|---|---|---|
+| 01 | tête | rouge | 10,8 × 5,6 | | 06 | petits bras | rouge | 4,2 × 4,5 |
+| 02 | mâchoire | jaune | 9,4 × 5,2 | | 07 | jambe avant | rouge | 10,2 × 6,4 |
+| 03 | casque | bleu | 6,2 × 5,2 | | 08 | jambe arrière | bleu | 5,3 × 6,0 |
+| 04 | cou | bleu | 5,6 × 5,6 | | 09 | queue | rouge | 9,1 × 9,5 |
+| 05 | corps | jaune | 11,4 × 9,6 | | 10 | skate | jaune | 22,6 × 5,7 |
+
+Il suit les règles ci-dessous (`controle.mjs tyranno` : 0 trou, 0 chevauchement, 13 paires voisines, aucune de même couleur ;
+`controle_recouvre.mjs tyranno` : 0 px). **Le jeu ne le propose pas encore** : il est dans `EN_ATTENTE` de `tools/art/import.mjs`,
+donc absent d'`ArtBigs`, tant que sa page n'existe pas. Ses identifiants et ses masques sont prêts. Mesuré une fois activé : le
+test `Coverage` passe pour ses 10 zones ; restent à écrire son moment (`BigMoves`) et, au besoin, son nom et son visage (`Drawings`).
+
+Règles du Roi Rat, du Gorille DJ et du tyrannosaure :
 
 - **Aucune zone sous 4 × 4 studs** (tailles ci-dessus : boîte des pixels de la zone, mesurée par `controle.mjs`).
 - **Deux zones qui se touchent n'ont jamais la même couleur** (vérifié par `controle.mjs` : contours à moins de 3 px).
@@ -519,4 +604,14 @@ aussi `bord`.
   recouvrent doit porter `sous: <pièce>`, sinon il ressort sur ce qui la cache.
 - **`placer` ne comprend que les commandes absolues** : un tracé écrit en relatif (`l`, `c`) se convertit d'abord avec
   `absolu`, sinon le miroir ou la rotation l'envoient n'importe où.
+- **Pour qu'un rempli recouvre tout son trait (0 px)** : aucune pièce `fin` sur le bord de la silhouette, aucun trait `fin` qui
+  touche le vide ou le bord de sa pièce, et des yeux entièrement posés sur une pièce. Un dôme est plus étroit en haut qu'il n'y
+  paraît : les yeux du fantôme du train dépassaient de son drap (43 px à découvert).
+- **Une zone de grand dessin étirée par un détail isolé se colorie trop vite** : deux traits de vitesse derrière le skate
+  allongeaient sa boîte de 110 px, et sa couleur prenait 5 points d'avance à 95 % (test `Coverage`). Une zone reste ramassée.
+- **Une tête de face ne dit pas l'animal** : sans crête ni queue à plaques, Rocky se lisait comme une tortue en gilet. Des
+  sourcils en étoile (`eclat`) se lisaient comme des paillettes : un sourcil est une bande.
+- **Un trou rond cerclé se lit comme un objectif** : la gueule du taille-crayosaure n'a pas de bague intérieure, seulement des dents.
+- **Les modules ajoutés par deux tâches en même temps** se suivent en fin de liste : après la fusion, relancer un rendu complet
+  remet d'accord les identifiants internes des SVG (les PNG, eux, ne changent pas).
 - Les PNG sont suivis par Git LFS (règle `*.png` de `.gitattributes`).
