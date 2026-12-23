@@ -722,5 +722,9 @@
 	"personnages/pigeon_tete_seule": {
 		"id": "70552145169901",
 		"empreinte": "498c00ef9c64"
+	},
+	"interface/pinceau": {
+		"id": "107899603342273",
+		"empreinte": "8f4ed384f7d6"
 	}
 }
