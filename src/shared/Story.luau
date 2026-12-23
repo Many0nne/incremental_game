@@ -6,7 +6,15 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
 
-local Story = {}
+-- On parle d'un peu plus loin que le rond d'un personnage : à l'écran, on est déjà devant lui
+local REACH = 3
+
+local Story = {
+	-- En parlant, on peut s'éloigner de tant de studs de plus avant que la conversation ne se ferme ; le serveur en tolère davantage, il
+	-- voit le joueur en retard
+	LEAVE = 8,
+	LAG = 20,
+}
 
 -- Cette méthode permet de trouver une quête par son nom ; nil si elle n'existe pas.
 function Story.find(id: string)
@@ -37,6 +45,17 @@ function Story.place(npc: string, id: string): { x: number, z: number, radius: n
 	local home = Layout.CHARACTERS[npc]
 	local _, pose = Story.progress(npc, id)
 	return pose and home.places and home.places[pose] or home
+end
+
+-- Cette méthode permet de savoir si un joueur en (x, z) est assez près d'un personnage pour lui parler : devant lui, ou à son comptoir
+-- (`desk`) ; `margin` : tolérance en plus.
+function Story.canTalk(npc: string, id: string, x: number, z: number, margin: number?): boolean
+	for _, spot in { Story.place(npc, id), Layout.CHARACTERS[npc].desk } do
+		if Layout.inside({ x = spot.x, z = spot.z, radius = spot.radius + REACH + (margin or 0) }, x, z) then
+			return true
+		end
+	end
+	return false
 end
 
 return table.freeze(Story)

@@ -58,9 +58,10 @@ local function publish(player: Player, state)
 		-- Parts de pizza au comptoir du camion
 		Slices = state.slices,
 		ZonesDone = state.page.zonesDone,
-		-- Quête en cours ("" : plus aucune), demandée ou pas encore (`opensAt`), cases cochées, prête à rendre ; affiches du mur, séparées par des virgules
+		-- Quête en cours ("" : plus aucune), proposée ou pas encore (`opensAt`), acceptée, cases cochées, prête à rendre ; affiches du mur, séparées par des virgules
 		Quest = if quests.quest then quests.quest.id else "",
 		QuestOpen = quests.isOpen,
+		QuestAccepted = quests.isAccepted,
 		QuestCount = quests.count,
 		QuestReady = quests.isReady,
 		Posters = table.concat(posters, ","),
@@ -164,6 +165,10 @@ end)
 
 Remotes.Collection.OnServerEvent:Connect(function(player, action, a, b)
 	sim:request(player.UserId, action, a, b)
+end)
+
+Remotes.Talk.OnServerEvent:Connect(function(player, action, questId)
+	sim:talk(player.UserId, action, questId)
 end)
 
 for _, stand in stands:GetChildren() do

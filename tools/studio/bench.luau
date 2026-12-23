@@ -13,7 +13,7 @@
 --   gum = true : la gomme arrive tout de suite, près de dessins commencés pour elle devant le joueur ; false : plus aucune ;
 --   belly = 1 : elle a déjà le ventre plein ; gumLeft = 12 : secondes qui lui restent ; gumPaint = 0.9 : part déjà coloriée par le joueur ;
 --   log = true : renvoie combien de coups chacun a faits ;
---   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées ; posters = { "dragon" } : affiches du mur ;
+--   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées, `accepted = false` : pas encore acceptée ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -93,7 +93,7 @@ bench.OnInvoke = function(order: any): string
 			end
 			done[quest.id] = true
 		end
-		Quests.restore(player.quests, { [order.quest] = { count = order.count or 0 } }, player.pagesTurned)
+		Quests.restore(player.quests, { [order.quest] = { count = order.count or 0, accepted = order.accepted } }, player.pagesTurned)
 	end
 	for _, big in order.posters or {} do
 		player.posters[big] = true

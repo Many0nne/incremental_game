@@ -1,3 +1,5 @@
+local Talk = require("../lib/Talk")
+
 -- Les neuf quêtes dans l'ordre, sur une seule partie et par de vrais gestes (pinceau, troupe, marche), puis la reprise d'une sauvegarde.
 return function(T, Loader)
 	local loader = Loader.new()
@@ -57,18 +59,14 @@ return function(T, Loader)
 		end
 	end
 
-	-- Cette méthode permet de rendre la quête en cours si elle ne l'a pas été sur place, puis de revenir sur la page.
+	-- Cette méthode permet de rendre la quête en cours, d'accepter la suivante si elle est ouverte, puis de revenir sur la page.
 	local function visit(sim, player, id: string)
-		local quest = Story.find(id)
-		if not player.quests.done[id] then
-			T.expect(player.quests.isReady, `{id} n'est pas prête`)
-			local spot = Story.place(quest.npc, id)
-			player.x, player.z = spot.x, spot.z
-			run(sim, 0.1)
-		end
+		run(sim, 0.1)
+		T.expect(player.quests.isReady, `{id} n'est pas prête`)
+		Talk.visit(sim, player, Story)
 		T.expect(player.quests.done[id], `{id} n'est pas rendue`)
 		player.x, player.z = 0, 20
-		run(sim, Balance.quests.pauseSeconds + 0.1)
+		run(sim, 0.1)
 	end
 
 	-- Cette méthode permet de finir `count` dessins des genres voulus, dès que la page en montre ; `wet` : commencés au pinceau, donc
@@ -126,7 +124,13 @@ return function(T, Loader)
 					T.expectEqual(quests.quest.id, id, `graine {seed}`)
 					T.expectEqual(quests.isOpen, isOpen, `graine {seed}, {id} ouverte`)
 				end
-				expectQuest("sketRamp", true)
+				-- Cette méthode permet d'accepter une quête qui vient de s'ouvrir, sans rien avoir à rendre.
+				local function accept(id: string)
+					expectQuest(id, true)
+					T.expect(not quests.isAccepted, `graine {seed}, {id} acceptée d'office`)
+					T.expect(Talk.say(sim, player, Story, "accept"), id)
+				end
+				accept("sketRamp")
 				color(sim, player, "ramp1", 50)
 				visit(sim, player, "sketRamp")
 				expectQuest("sketSkates", true)
@@ -145,19 +149,22 @@ return function(T, Loader)
 				T.expectEqual(pose, "head", "Pigeon a sa tête")
 				expectQuest("mamieBus", false)
 				turnTo(sim, player, 6)
-				expectQuest("mamieBus", true)
+				accept("mamieBus")
 				color(sim, player, "bus", 600)
 				visit(sim, player, "mamieBus")
 				expectQuest("mamieReds", false)
 				turnTo(sim, player, 7)
+				accept("mamieReds")
 				finish(sim, player, { skull = true, skate = true, rat = true }, 3, GRUMPF)
 				visit(sim, player, "mamieReds")
 				expectQuest("mamieDoubles", false)
 				turnTo(sim, player, 8)
+				accept("mamieDoubles")
 				finish(sim, player, nil, 15, BLOT, true)
 				visit(sim, player, "mamieDoubles")
 				expectQuest("sketBoombox", false)
 				turnTo(sim, player, 10)
+				accept("sketBoombox")
 				finish(sim, player, { boombox = true }, 3)
 				run(sim, 0.1)
 				visit(sim, player, "sketBoombox")
@@ -191,7 +198,7 @@ return function(T, Loader)
 				player.quests.done[quest.id] = true
 			end
 			player.pagesTurned, player.page.number = 9, 10
-			loader:require("src/server/Quests").restore(player.quests, {}, 9)
+			loader:require("src/server/Quests").restore(player.quests, { [id] = { count = 0 } }, 9)
 			player.gumAt = sim.now
 			return sim, player
 		end
@@ -311,6 +318,7 @@ return function(T, Loader)
 		T.it("arrêté à la quête 5 avec onze pages : la gomme d'abord, puis Mamie sans attendre", function()
 			local sim, player = load(4, 11)
 			T.expectEqual(player.quests.quest.id, "pigeonGum")
+			T.expect(Talk.say(sim, player, Story, "accept"))
 			beatGum(sim, player)
 			visit(sim, player, "pigeonGum")
 			T.expectEqual(player.quests.quest.id, "mamieBus")

@@ -49,13 +49,19 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   cinq minutes.
 - **Récompense d'une quête** : pièces dans `Balance.quests.coins`, boulette offerte dans `Balance.quests.boulettes`.
 - **Essayer un état précis dans Studio** (pièces, équipe, prochain tirage) : `tools/studio/bench.luau`, à copier le temps de l'essai.
-- **Quêtes** : `QuestList` (les données : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
-  n'en connaît aucune). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
-- **Quête ouverte par pages tournées** : `opensAt` (`QuestList`), tenu par `Quests` (`isOpen`, attribut `QuestOpen`). Une quête commencée dans une
+- **Quêtes** : `QuestList` (les données et les répliques : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
+  n'en connaît aucune : proposée, acceptée, remplie, rendue). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
+- **Quête ouverte par pages tournées** : `opensAt` (`QuestList`), tenu par `Quests` (`isOpen`, attribut `QuestOpen`). Une quête acceptée dans une
   sauvegarde reste ouverte. Essayer d'autres pages : `lune run tools/pace.luau hour <graine> 48 opens=6,7,8,10`.
-- **Personnages de quête** : `Cast` (les données : en ajouter un, c'est une entrée là, sa place dans `Layout.CHARACTERS` et ses quêtes),
-  `CharacterView` (allures, marche, saut de joie, pareils pour tous), `Bubble` (une seule bulle : un seul demande à la fois). Ce que Sket
+- **Personnages de quête** : `Cast` (les données : en ajouter un, c'est une entrée là, sa place dans `Layout.CHARACTERS`, ses quêtes et ses
+  bavardages dans `Chatter`), `CharacterView` (allures, marche, saut de joie, pareils pour tous), `TalkView` (signe et invite « Talk »). Ce que Sket
   est seul à faire est dans `SketRide` et `SketCorner` ; le cordon et le tapis de Pigeon, dans `PigeonCorner`.
+- **Dialogues** (#70) : `Dialogue` (ce qui se dit et comment ça s'enchaîne, calcul pur, testé), `DialogueView` (la boîte), `DialogueLayout` (sa
+  taille et son côté). Le client ne décide de rien : `Remotes.Talk` porte « accept » ou « finish », `Sim:talk` vérifie la distance
+  (`Story.canTalk`) et le moment, et la boîte attend les attributs avant d'enchaîner. Un merci rend la quête dès sa première réplique : partir
+  au milieu ne perd rien. Pendant un dialogue, `canPaint` refuse et oublie l'appui en cours ; les touches du pinceau ne sont
+  pas gardées par le dialogue, sinon leur relâchement se perdrait et l'appui suivant serait avalé. La barre d'inventaire se cache, et toutes les invites s'éteignent (`CollectionInput.show`) : E ne passe pas à la suite et n'achète pas en même temps.
+- **Dessins demandés** (#70) : `QuestMarks` entoure ceux dont le genre est dans `needs`, tels que `DrawingView` les affiche.
 - **Quai** (#55) : `QuayView` (planches, bassin, barrage), `SluiceView` (la vanne) et ses calculs dans `Sluice` ; plan dans `Layout`
   (`QUAY`, `JETTY`, `SLUICE`), murs invisibles dans `World`.
 - **Élan** : `Boost`, mêmes calculs pour le client, qui fait sauter le personnage, et le serveur, qui vérifie la traversée. Un `leap` (Layout)
@@ -76,7 +82,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   crayon et étiquettes, placés selon la caméra du joueur), calculs purs. Après un changement d'image à peindre : `lune run
   tools/art/masks.luau`, puis `lune run tools/art/coverage.luau` pour relire le tableau de couverture.
 - **Interface** : `HudLayout` range les jauges dans la place libre du bandeau de Roblox (calcul pur, testé aux tailles relevées sur
-  appareil) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter ; `Framing.bubble` place la bulle de celui qui demande.
+  appareil) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter.
   Un essai se relit avec `tools/studio/journal.luau` : consignes et flèches affichées, leur durée, et part de l'écran couverte ; les sons, avec
   `tools/studio/audio.luau`.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
@@ -179,24 +185,25 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   8,7 min), encre par minute - 2,2 %, achat suivant 4 s plus tard. S'il colorie aussi tous les grands décors : encre - 4,1 % (1 152 à
   1 105), pinceau large à 17,9 min au lieu de 16,8.
 - **Une consigne, la bonne** (#52, #69). Elle apprend un geste la première fois ou répond à un blocage (pinceau rangé, dessin rouge qui ne
-  compte pas), et se tait quand autre chose le dit déjà : la bulle de Sket quand on est devant lui, la page qui tourne, l'encre qui coule. Rejeté :
+  compte pas), et se tait quand autre chose le dit déjà : un dialogue, la page qui tourne, l'encre qui coule. Rejeté :
   rappeler le quotidien (pots pleins, quête à rendre, boulette offerte), « trop assisté ». Une consigne de la page ne s'affiche que sur la page. Le carnet ne réclame
   une case que si elle est vide ou que le joueur peut la payer (`Album.call`) : avant, sa pastille restait allumée des dizaines de minutes.
-- **Bulle de Sket** : sa réplique seule 6 s, puis sa demande en images, petite. Elle se met au-dessus de lui, à gauche ou à droite, là où
-  elle ne couvre ni ce qu'il demande, ni le joueur, ni un bouton. Rejeté : toujours à droite, elle cachait la rampe à peindre.
+- **Une boîte de dialogue, plus de bulle** (#70). Rejetée par le bêta-testeur : la bulle collée au personnage revenait au bord de l'écran quand on se
+  tournait, et on croyait devoir y retourner ; il ne comprenait ni que c'était un dialogue, ni où trouver les skates. La boîte passe en haut
+  de l'écran si celui qui parle est derrière elle ; elle laisse les pouces libres, on marche en lisant.
+- **Signe et invite dessinés à l'écran**, pas dans le monde : sous les jauges ou derrière un décor, un « ! » de quelques pixels ne se voyait pas. Sans
+  place au-dessus de la tête, le signe se met à côté.
 - **Le pont mérité se comprend de la page** (#55) : tapis rouge qui se déroule jusqu'à elle, silhouette qui sautille, « PAINT! » (avant tout
-  décor payé en encre), une ligne en bas de l'écran. Pigeon se tait alors jusqu'à ce qu'on soit devant lui : sa bulle couvrait l'étiquette. Relevé en
+  décor payé en encre), une ligne en bas de l'écran. Relevé en
   jeu, de la quatrième page tournée au bout de la jetée : 21 s, dont 10 pour rejoindre le pont et 3 pour le peindre.
 - **La vanne change de taille selon le joueur** (#55) : 50 studs de large vue de la page, 27,5 du quai. La borne du haut est le bas des jauges
   vu du quai (19 studs de haut sur Galaxy A06), celle du bas le mur des affiches vu de l'arrivée (9 studs). Une taille fixe tiendrait dans ces
   dix studs, à 20 de large : ses cases feraient 3 pixels.
-- **La bulle évite aussi les autres personnages** (#55) : celle de Sket couvrait Pigeon, vue de l'arrivée. Quand aucun côté n'est libre, elle
-  se met dessous.
 - **Un personnage se tient à la hauteur de ce qui l'entoure, jamais derrière** (#55) : posé au pied du pont, Pigeon était mangé par le mur des
   affiches, qui a aussi reculé de 7 studs vers l'ouest. Une étiquette vue de loin se pose au pied du tapis : à 34 pixels de haut, elle couvre
   vingt studs de décor sur un téléphone.
-- **La carte de quête sous les boutons, et muette quand la bulle se lit** (#62). En haut à gauche, elle cachait la moitié du silo sur un Galaxy A06,
-  et y serait restée des minutes avec la promesse de la quête suivante. `Bubble.isSeen` garde une marge entre « lue » et « perdue ».
+- **La carte de quête sous les boutons** (#62). En haut à gauche, elle cachait la moitié du silo sur un Galaxy A06,
+  et y serait restée des minutes avec la promesse de la quête suivante.
 - **La méga rampe est à côté de celle de Sket** (#62), et non plus à l'ouest de la carte : de là-bas, le quai était à 130 studs, et on ne la voyait pas se
   colorier de chez lui. La rampe du quai a glissé de 22 studs vers l'ouest : le saut retombe à côté d'elle, et elle ramène à deux pas de la méga.
 - La caméra n'est jamais tournée à la place du joueur : refusé à la relecture.

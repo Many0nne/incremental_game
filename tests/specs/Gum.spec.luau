@@ -569,7 +569,7 @@ return function(T, Loader)
 			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonBridge" } do
 				player.quests.done[id] = true
 			end
-			Quests.restore(player.quests, {})
+			Quests.restore(player.quests, { pigeonGum = { count = 0 } })
 			T.expectEqual(player.quests.quest.id, "pigeonGum")
 			return sim, player
 		end

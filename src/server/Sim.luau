@@ -9,6 +9,7 @@ local Boost = require(Shared:WaitForChild("Boost"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Server = ServerScriptService:WaitForChild("Server")
@@ -657,9 +658,24 @@ function Sim:stepBoost(player)
 	end
 end
 
--- Cette méthode permet de payer la quête en cours lorsque le joueur la rend à son personnage.
+-- Cette méthode permet de relever où en est la quête en cours à chaque pas.
 function Sim:stepQuest(player)
-	local quest = Quests.step(player.quests, player, self.now)
+	Quests.step(player.quests, player)
+end
+
+-- Cette méthode permet de répondre à un joueur qui parle au personnage de sa quête en cours, `questId` : "accept" la commence, "finish" la
+-- rend et la paie. Renvoie faux s'il est trop loin, ou si ce n'est pas le moment : rien ne change.
+function Sim:talk(id: number, action: any, questId: any): boolean
+	local player = self.players[id]
+	local current = player and player.quests.quest
+	if not current or current.id ~= questId then
+		return false
+	elseif not Story.canTalk(current.npc, current.id, player.x, player.z, Story.LAG) then
+		return false
+	elseif action == "accept" then
+		return Quests.accept(player.quests, player)
+	end
+	local quest = if action == "finish" then Quests.finish(player.quests, player) else nil
 	if quest then
 		local coins = (Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier
 		player.wallet.Coins += coins
@@ -672,6 +688,7 @@ function Sim:stepQuest(player)
 		table.insert(player.stats.quests, { id = quest.id, at = self.now })
 		self:emit({ type = "quest", playerId = player.id, id = quest.id, coins = coins, isGift = gift ~= nil })
 	end
+	return quest ~= nil
 end
 
 -- Cette méthode permet de mesurer le temps passé sur la page sans rien à peindre à portée : la crainte du testeur.

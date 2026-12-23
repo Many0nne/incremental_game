@@ -122,12 +122,6 @@ function WallView.start()
 	folder.Parent = workspace
 end
 
--- Cette méthode permet de connaître la place et la taille du mur lorsque rien ne doit le couvrir à l'écran.
-function WallView.box(): (CFrame, Vector3)
-	local wall = Layout.WALL
-	return CFrame.new(wall.x, BASE + HEIGHT / 2 + 0.4, wall.z), Vector3.new(wall.slots * (WIDTH + GAP), HEIGHT, 1)
-end
-
 -- Cette méthode permet de poser les affiches que le serveur annonce (attribut Posters) : tout de suite au chargement, en vol
 -- pour une nouvelle. Une affiche dont le mur n'a pas la place est ignorée.
 function WallView.refresh()

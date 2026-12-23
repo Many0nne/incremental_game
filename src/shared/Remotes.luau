@@ -8,6 +8,8 @@ local NAMES = {
 	"Ready",
 	"Stroke",
 	"Collection",
+	-- Réponse à un personnage : "accept" ou "finish", puis la quête (voir Sim:talk)
+	"Talk",
 	-- Serveur -> client : dessins modifiés (puis `id` de leur page, voir Fields ; tous ses dessins quand le joueur en change), décor modifié, puis événements de la partie (voir Sim:emit)
 	"Drawings",
 	"Scenery",

@@ -1,3 +1,5 @@
+local Talk = require("../lib/Talk")
+
 return function(T, Loader)
 	local loader = Loader.new()
 	local Album = loader:require("src/shared/Album")
@@ -28,7 +30,7 @@ return function(T, Loader)
 		return player.scenery[Layout.SCENERY_INDEX[id]]
 	end
 
-	-- Cette méthode permet de préparer un joueur sans troupe, page dessinée, dont la quête en cours est `id` ; `pages` : celles qu'il a
+	-- Cette méthode permet de préparer un joueur sans troupe, page dessinée, dont la quête en cours est `id`, acceptée si elle est ouverte ; `pages` : celles qu'il a
 	-- tournées, juste assez pour l'ouvrir sinon.
 	local function setup(id: string, seed: number?, pages: number?)
 		local value = seed or 7
@@ -47,6 +49,7 @@ return function(T, Loader)
 		end
 		player.pagesTurned = pages or Story.find(id).opensAt or 0
 		Quests.restore(player.quests, {}, player.pagesTurned)
+		Talk.say(sim, player, Story, "accept")
 		run(sim, 3)
 		sim:drainEvents()
 		return sim, player
@@ -75,14 +78,11 @@ return function(T, Loader)
 		run(sim, 5)
 	end
 
-	-- Cette méthode permet de passer voir celui qui a demandé, puis de repartir.
+	-- Cette méthode permet de parler à celui qui a demandé : lui rendre sa quête, et accepter la suivante.
 	local function visit(sim, player)
-		local quest = player.quests.quest
-		local spot = Story.place(quest.npc, quest.id)
-		player.x, player.z = spot.x, spot.z
 		run(sim, 0.1)
-		player.x, player.z = 0, 20
-		run(sim, Balance.quests.pauseSeconds + 0.1)
+		Talk.visit(sim, player, Story)
+		run(sim, 0.1)
 	end
 
 	T.describe("Quêtes ouvertes par pages tournées", function()
@@ -107,6 +107,8 @@ return function(T, Loader)
 			turnPage(sim, player)
 			T.expectEqual(player.pagesTurned, 7)
 			T.expect(player.quests.isOpen, "la page qui tourne l'ouvre")
+			T.expect(not player.quests.isAccepted)
+			visit(sim, player)
 			sim:paint(player, find(player, "skull"), 1e6, "scribble", GRUMPF)
 			T.expectEqual(player.quests.count, 1)
 		end)
@@ -118,7 +120,8 @@ return function(T, Loader)
 			T.expect(not player.quests.isReady)
 			T.expectEqual(#player.collection.gifts, 0)
 			turnPage(sim, player)
-			T.expect(player.quests.isReady)
+			visit(sim, player)
+			T.expect(player.quests.isReady, "dès l'accord")
 			visit(sim, player)
 			T.expectEqual(#player.collection.gifts, 1)
 		end)
@@ -149,7 +152,7 @@ return function(T, Loader)
 	end)
 
 	T.describe("Quête 6 : le bus de Mamie Bombe", function()
-		T.it("600 encre, une boulette, rendue sans bouger de devant le bus", function()
+		T.it("600 encre, une boulette ; on lui parle sans bouger de devant le bus", function()
 			local sim, player = setup("mamieBus")
 			player.wallet.Ink = 700
 			player.x, player.z = BUS.x, BUS.z + BUS.radius + Balance.stroke.offset
@@ -160,11 +163,14 @@ return function(T, Loader)
 			end
 			T.expectEqual(decor(player, "bus").fill, 1)
 			T.expectEqual(decor(player, "bus").spent, 600)
+			run(sim, 0.1)
+			T.expect(Story.canTalk("mamie", "mamieBus", player.x, player.z), "sans la marge du serveur")
+			T.expect(sim:talk(1, "finish", "mamieBus"))
 			T.expectEqual(table.concat(player.collection.gifts, ","), "any")
 			T.expectEqual(player.quests.quest.id, "mamieReds")
 		end)
 
-		T.it("un bus déjà colorié la valide, en passant devant elle", function()
+		T.it("un bus déjà colorié la valide, en lui parlant", function()
 			local sim, player = setup("mamieBus")
 			decor(player, "bus").fill = 1
 			run(sim, 0.1)
@@ -472,7 +478,8 @@ return function(T, Loader)
 
 		T.it("bus et méga rampe déjà payés : ils restent, et le bus sert de cuve tout de suite", function()
 			local player, saved = load({ bus = { spent = 600, fill = 1 }, ramp3 = { spent = 300, fill = 1 } })
-			T.expect(player.quests.isReady)
+			T.expect(player.quests.isOpen and not player.quests.isAccepted, "elle la propose, prête dès l'accord")
+			T.expect(Quests.accept(player.quests, player) and player.quests.isReady)
 			T.expectEqual(decor(player, "ramp3").fill, 1)
 			T.expectEqual(saved.scenery.ramp3.fill, 1)
 			T.expectEqual(saved.scenery.ramp3.spent, 300)
@@ -498,7 +505,7 @@ return function(T, Loader)
 			return low, high
 		end
 
-		T.it("on lui rend ses quêtes d'où l'on peint le bus et d'où l'on y verse, jamais depuis la page", function()
+		T.it("on lui parle d'où l'on peint le bus et d'où l'on y verse, jamais depuis la page", function()
 			for _, zone in { MAMIE, MAMIE.desk } do
 				T.expect(zone.z + zone.radius < -Layout.PAGE.halfZ, `{zone.z + zone.radius}`)
 			end

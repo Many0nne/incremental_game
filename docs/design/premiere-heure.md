@@ -44,13 +44,20 @@ Les trois grands dessins alternent d'une page à l'autre, sans rien demander.
 
 ## 2. Quêtes du monde à colorier
 
-Une seule quête à la fois, dans cet ordre. La demande est une bulle en images : le dessin voulu et des cases à cocher (pour la
-quête 3, une petite affiche par grand dessin à finir, « ? » tant qu'il ne l'est pas, car ils changent d'une page à l'autre). La
-page contient toujours assez de dessins demandés. Pour rendre une quête, il suffit de passer près du personnage.
+Une seule quête à la fois, dans cet ordre. **On parle aux personnages** (#70, retour du bêta-testeur) : à portée, une invite « Talk », puis une
+boîte de dialogue en bas de l'écran. Il dit qui il est, ce qu'il veut, où et comment faire, ce qu'on y gagne ; un seul bouton pour accepter.
+Rien ne se compte avant. Pour rendre une quête, on revient lui parler, et il enchaîne sur la suite s'il en a une.
+
+- **Dans le monde, un seul signe** : « ! » au-dessus de qui a une quête à donner, « ? » quand elle est à rendre. Quête acceptée et en
+  cours : strictement rien au-dessus de lui. Une bulle qui le suivait jusqu'au bord de l'écran faisait croire qu'il fallait y retourner.
+- **Le suivi est dans l'interface**, dès l'accord : l'image, une phrase d'action, les cases (pour la quête 3, une petite affiche par grand
+  dessin à finir), puis « Go back to Sket ».
+- La page contient toujours assez de dessins demandés ; ils y sont **entourés au feutre vert**, sans flèche ni chemin.
+- Un personnage sans quête répond quand même, dans son ton ; si la sienne attend des pages, il dit combien de grands dessins finir.
 
 **Une quête s'ouvre en tournant des pages** (`opensAt` dans `QuestList`), à partir de la 6e : sans cela, les quêtes 6 à 9 tombaient toutes entre
-13 et 21 min. En attendant, rien ne se compte et personne ne demande ; la carte de quête montre la tête de celui qui appellera et la page où
-il le fera (« Page 9 », le numéro de la jauge du haut). Mamie secoue sa bombe, Sket roule ; quand la page tourne, il bondit et appelle.
+13 et 21 min. En attendant, rien ne se compte et personne ne propose ; la carte de quête montre la tête de celui qui appellera et ce qu'il
+reste à finir (« Finish 2 more giant drawings »), jamais un numéro de page. Mamie secoue sa bombe, Sket roule ; quand la page tourne, il bondit et son « ! » apparaît.
 
 | # | Min | Personnage | Demande | Récompense | Reste pour toujours |
 |---:|---:|---|---|---|---|
@@ -66,10 +73,18 @@ il le fera (« Page 9 », le numéro de la jauge du haut). Mamie secoue sa bombe
 | 10 | 45 | Pigeon | remplir la vanne (12 pages tournées) | l'accès aux Abysses | la vanne ouverte, une cascade d'encre |
 
 - **Le mur** : chaque nouveau grand dessin fini s'y affiche. **Ton** : Sket se vante, Pigeon refuse l'entrée à tous, Mamie
-  insulte les gommes. Une phrase courte, facultative.
-- **Écarts avec le prototype** : quête 4 rendue à 12,4 min en médiane dans le jeu simulé (11,8 à 13,0), pour 13 visées ; quête 5 à 13,6 min, pour 15 ; quêtes 6 à 9 à 19,3, 25,2, 29,1 et 35,9 min
-  en médiane (17,6 à 20,8, 23,2 à 27,0, 28,1 à 31,1 et 34,3 à 41,5 ; 9 parties ; à 5 pages, la quête 6 tomberait à 16,3 min). 10 doubles tombaient seuls dès la
-  première page ; 15 en demandent deux. La 2e petite rampe reste libre, à 140 encre, avec le même élan. Une quête déjà remplie se valide aussitôt.
+  insulte les gommes. Deux à quatre répliques courtes, comprises à 9 ans par qui découvre le jeu ; les nombres viennent de `Balance`.
+- **Écarts avec le prototype**, médianes de 9 parties simulées. Accepter et rendre à la main prend 3,2 min en 48 (4 s par réplique, trajets
+  compris) ; les achats en sont retardés, et l'encre par minute baisse de 11 %. Pages d'ouverture non recalées : la carte va changer.
+
+  | Quête | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+  |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+  | Visée (min) | 5 | 6 | 8 | 13 | 15 | 19 | 25 | 29 | 36 |
+  | Rendue en passant (avant #70) | 3,6 | 4,9 | 6,9 | 12,3 | 13,3 | 19,3 | 25,2 | 29,1 | 35,9 |
+  | Acceptée et rendue à la main | 4,1 | 5,3 | 7,6 | 13,9 | 15,0 | 21,2 | 28,8 | 32,6 | 39,6 |
+
+- À 5 pages, la quête 6 tomberait 3 min plus tôt. 10 doubles tombaient seuls dès la
+  première page ; 15 en demandent deux. La 2e petite rampe reste libre, à 140 encre, avec le même élan. Une quête déjà remplie se valide dès l'accord.
 
 ## 3. Collection : 14 gribouillis
 
@@ -168,7 +183,7 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x
 
 | Lot | Contenu | Dépend de | Dessins à produire | À sauvegarder |
 |---|---|---|---|---|
-| **1. Accueil et Sket** | minutes 0 à 8, quêtes 1 à 3, décor utile, mur | #3, #13 | Sket : sans jambes, avec jambes, sur son skate ; bulle de quête | numéro de quête et avancée, affiches du mur |
+| **1. Accueil et Sket** | minutes 0 à 8, quêtes 1 à 3, décor utile, mur | #3, #13 | Sket : sans jambes, avec jambes, sur son skate ; dialogues et carte de quête | numéro de quête et avancée, affiches du mur |
 | **3. Trois grands dessins** | ils alternent d'une page à l'autre, avec leur affiche | 1 | Roi Rat sur son trône de pneus et Gorille DJ (trait, rempli, 10 zones chacun) | grands dessins déjà finis |
 | **2. Collection** | coups, couleurs, cases, boulettes, carnet, étoiles | 1 | 10 gribouillis x 2 poses ; boulette froissée, à moitié ouverte, scotchée ; distributeur ; 4 bords de rareté ; banane punk (petit, jaune) et chat de gouttière (moyen, jaune), car il manque du jaune | exemplaires de chacun, équipe, cases, compteur garanti, boulettes offertes non ouvertes |
 | **4. Pont et gomme** | quêtes 4 et 5, quai, vanne qui se remplit | 1 | Pigeon sans et avec tête ; gomme maigre, gonflée, coloriée ; vanne (trait, rempli) | première gomme battue |

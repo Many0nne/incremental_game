@@ -11,6 +11,7 @@ local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local BrushTool = require(Shared:WaitForChild("BrushTool"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
@@ -26,6 +27,7 @@ local BoostView = require(script:WaitForChild("BoostView"))
 local BusView = require(script:WaitForChild("BusView"))
 local Cast = require(script:WaitForChild("Cast"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
+local DialogueView = require(script:WaitForChild("DialogueView"))
 local DispenserView = require(script:WaitForChild("DispenserView"))
 local DrawingView = require(script:WaitForChild("DrawingView"))
 local Effects = require(script:WaitForChild("Effects"))
@@ -46,6 +48,7 @@ local PropView = require(script:WaitForChild("PropView"))
 local PuffView = require(script:WaitForChild("PuffView"))
 local QuayView = require(script:WaitForChild("QuayView"))
 local QuestCard = require(script:WaitForChild("QuestCard"))
+local QuestMarks = require(script:WaitForChild("QuestMarks"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
 local ShopView = require(script:WaitForChild("ShopView"))
@@ -97,9 +100,21 @@ local function questId(): string
 	return player:GetAttribute("Quest") or ""
 end
 
--- Cette méthode permet de connaître la quête que quelqu'un demande vraiment ; nil tant que la suivante attend ses pages (`opensAt`).
-local function openQuest()
-	return if player:GetAttribute("QuestOpen") == true then Story.find(questId()) else nil
+-- Cette méthode permet de connaître la quête que le joueur a acceptée ; nil tant qu'il n'a pas dit oui.
+local function acceptedQuest()
+	return if player:GetAttribute("QuestAccepted") == true then Story.find(questId()) else nil
+end
+
+-- Cette méthode permet de résumer l'avancée du joueur pour les personnages et leurs dialogues (voir Dialogue).
+local function readQuest()
+	return {
+		id = questId(),
+		-- La quête s'est ouverte avec la page : il appelle une fois la nouvelle feuille posée
+		isOpen = player:GetAttribute("QuestOpen") == true and not (Cast.isPending() and os.clock() < turningUntil),
+		isAccepted = player:GetAttribute("QuestAccepted") == true,
+		isReady = player:GetAttribute("QuestReady") == true,
+		pages = player:GetAttribute("PagesTurned") or 0,
+	}
 end
 
 -- Cette méthode permet de connaître la position du joueur lorsqu'un effet part de lui ou va vers lui.
@@ -148,7 +163,7 @@ local function onPop(event)
 	end
 	local at, color = DrawingView.position(event.index), DrawingView.color(event.index)
 	progress.pops += 1
-	local quest = openQuest()
+	local quest = acceptedQuest()
 	if quest and quest.crew and event.color == quest.crew and event.by ~= quest.crew then
 		missedUntil = os.clock() + MISSED_SECONDS
 		QuestCard.miss()
@@ -272,7 +287,14 @@ end
 
 -- Cette méthode permet de suivre l'écran ouvert : les commandes changent avec lui.
 local function showScreen()
-	CollectionInput.show(if OpeningView.isBusy() then "Opening" elseif NotebookView.isOpen then "Notebook" else nil)
+	CollectionInput.show(if OpeningView.isBusy()
+		then "Opening"
+		elseif
+			NotebookView.isOpen
+		then "Notebook" -- Ses touches sont dans DialogueView ; une invite voisine ne répond pas au même appui que lui
+
+		elseif DialogueView.isOpen() then "Dialogue"
+		else nil)
 end
 
 -- Cette méthode permet d'expliquer un refus au bon endroit : dans le carnet s'il est ouvert, sinon au-dessus du lieu concerné.
@@ -435,9 +457,13 @@ local HANDLERS = {
 -- Ce qui répond à une consigne : elle n'a plus à rester
 local DONE = { buy = true, slot = true, equip = true, boulette = true, quest = true, poured = true, turn = true }
 
--- Cette méthode permet de savoir si le joueur a son pinceau en main et rien d'ouvert devant lui.
+-- Cette méthode permet de savoir si le joueur a son pinceau en main et rien d'ouvert devant lui, pas même un dialogue : l'appui en cours est
+-- alors oublié (PaintHold), il faudra appuyer de nouveau.
 local function canPaint(): boolean
-	return BrushTool.isHeld(player.Character) and not NotebookView.isOpen and not OpeningView.isBusy()
+	return BrushTool.isHeld(player.Character)
+		and not NotebookView.isOpen
+		and not OpeningView.isBusy()
+		and not DialogueView.isOpen()
 end
 
 -- Cette méthode permet de donner un coup de pinceau lorsque le bouton est maintenu et que la cadence le permet.
@@ -500,7 +526,7 @@ local function describe(root: BasePart?)
 	end
 	local kind, item = Upgrades.cheapest(tierOf)
 	local ink, pages = player:GetAttribute("Ink") or 0, player:GetAttribute("PagesTurned") or 0
-	local quest = openQuest()
+	local quest = acceptedQuest()
 	local vatIn = Layout.vatAt(x, z, SceneryView.level("bus") >= 1)
 	local hasBrush = BrushTool.isHeld(player.Character)
 	local crew = nil
@@ -610,7 +636,8 @@ local function toggleNotebook()
 end
 
 PaintInput.start(Hud.start({ notebook = toggleNotebook, gift = openGift }), function(): boolean
-	return BrushTool.isHeld(player.Character)
+	-- Toucher la boîte de dialogue, pinceau rangé, n'est pas essayer de peindre : pas de « grab your brush » (canPaint refuse le coup)
+	return DialogueView.isOpen() or BrushTool.isHeld(player.Character)
 end)
 OpeningView.start(onReveal)
 NotebookView.start(ask)
@@ -634,7 +661,17 @@ SluiceView.start()
 PigeonCorner.start()
 SiloView.start()
 SketCorner.start()
-Cast.start()
+DialogueView.start(function(order: string, id: string)
+	Remotes.Talk:FireServer(order, id)
+end)
+-- Combien de fois on a parlé à chacun : il ne se répète pas
+local visits: { [string]: number } = {}
+Cast.start(function(npc: string)
+	if DialogueView.isFree() and not OpeningView.isBusy() and not NotebookView.isOpen then
+		visits[npc] = (visits[npc] or 0) + 1
+		DialogueView.open(npc, readQuest(), visits[npc])
+	end
+end)
 WallView.start()
 -- En parallèle : la page n'attend ni l'atelier, ni les images
 task.spawn(ShopView.start, NotebookView.open)
@@ -708,6 +745,22 @@ local function actMamie(name: string)
 	Cast.act("mamie", name)
 end
 
+-- Cette méthode permet de faire vivre la conversation en cours : elle se ferme si le joueur s'éloigne, meurt ou ouvre un autre écran.
+local function stepDialogue(dt: number, view, root: BasePart?)
+	local npc, firstId = DialogueView.speaker()
+	local isNear, face, rect = false, nil, nil
+	if npc and firstId and root and not OpeningView.isBusy() and not NotebookView.isOpen then
+		local x, z = root.Position.X, root.Position.Z
+		local humanoid = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
+		-- Une quête rendue peut l'emmener plus loin : on lui parle encore de là où l'on était
+		isNear = (Story.canTalk(npc, view.id, x, z, Story.LEAVE) or Story.canTalk(npc, firstId, x, z, Story.LEAVE))
+			and humanoid ~= nil
+			and humanoid.Health > 0
+		face, rect = Cast.face(npc), Cast.rect(npc)
+	end
+	DialogueView.step(dt, view, isNear, face, rect, Hud.top())
+end
+
 RunService.RenderStepped:Connect(function(dt)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -760,33 +813,29 @@ RunService.RenderStepped:Connect(function(dt)
 	PigeonHead.step(dt)
 	QuayView.step(dt, root and root.Position)
 	SluiceView.step(dt, root and root.Position)
-	local quest, coming = openQuest(), Story.find(questId())
-	-- La quête s'est ouverte avec la page : il appelle une fois la nouvelle feuille posée
-	if quest and Cast.isPending() and state.turning then
-		quest = nil
-	end
-	local waits = coming ~= nil and quest == nil
-	local count = player:GetAttribute("QuestCount") or 0
-	local place = { roof = Hud.top(), boxes = GumView.avoid(Hud.boxes()) }
-	Cast.step(dt, quest, count, state.questReady, root and root.Position, place, state.pages, waits)
-	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée. Il se tait quand la bulle de celui qui
-	-- demande se lit, et pendant que Mamie peint
-	local isTold = (state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0)
-		and not Cast.isShown()
-		and not SiloView.isBusy()
+	local advance, quest = readQuest(), acceptedQuest()
+	QuestMarks.step(dt, if quest and not advance.isReady then quest.needs else nil)
+	stepDialogue(dt, advance, root)
+	Cast.step(dt, advance, root and root.Position, DialogueView.speaker(), DialogueView.isFree(), Hud.top())
+	-- La carte se tait pendant que Mamie peint. La promesse de la suite attend que les personnages deviennent le sujet : une page tournée,
+	-- ou une quête déjà rendue
+	local coming = Story.find(questId())
+	local isTold = not SiloView.isBusy()
+	local waits = coming ~= nil and Cast.isPending() and (state.pages >= 1 or Story.progress("sket", questId()) > 0)
 	local face = if isTold and waits then Cast.face(coming.npc) else nil
 	Hud.step(dt, {
 		loading = if player:GetAttribute("Coins") == nil then os.clock() - startedAt else nil,
 		quest = if isTold then quest else nil,
-		-- Le numéro qu'aura la page, celui de la jauge du haut
-		promise = if face then { face = face, page = coming.opensAt + 1 } else nil,
-		questCount = count,
+		promise = if face then { face = face, words = Dialogue.left(coming, state.pages) } else nil,
+		questCount = player:GetAttribute("QuestCount") or 0,
 		questReady = state.questReady,
-		objective = objective,
+		-- La boîte de dialogue prend la place des consignes
+		objective = if DialogueView.isOpen() then "" else objective,
 		painting = PaintInput.isActive(),
 		hasBrush = state.hasBrush,
 		album = album,
 		isOpening = OpeningView.isBusy(),
 		isReading = NotebookView.isOpen,
+		isTalking = DialogueView.isOpen(),
 	})
 end)

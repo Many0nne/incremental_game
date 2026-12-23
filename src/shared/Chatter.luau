@@ -1,0 +1,35 @@
+-- Ce qu'un personnage répond quand il n'a rien à demander, selon l'allure qu'il a gagnée (QuestList, `pose` ; `start` avant toute
+-- quête). Une réplique par visite, dans l'ordre, puis on recommence. Une allure absente parle comme `start`.
+return table.freeze({
+	sket = {
+		start = {
+			"I can't stop. No, really. I don't know how to brake.",
+			"I fell once. Lost a rib. Kept skating.",
+			"Wanna race? Three, two... I won.",
+		},
+	},
+	pigeon = {
+		start = {
+			"You're not on the list. I can't read the list. No eyes.",
+			"No.",
+			"Go bother the skeleton first. He's easier.",
+		},
+		head = {
+			"I see you. Still no.",
+			"I missed my face. It's a very good face.",
+			"The bridge is open. Don't thank me. Seriously, don't.",
+		},
+	},
+	mamie = {
+		start = {
+			"What? WHAT? Speak up, kid!",
+			"I was painting trains before your grandpa could walk!",
+			"Shoo! Pigeon needs you more than I do. Poor thing lost his head.",
+		},
+		armed = {
+			"Two arms, one spray can. Run, little erasers!",
+			"See my silo? That's MY face. Gorgeous.",
+			"You paint all right. For a baby.",
+		},
+	},
+})
