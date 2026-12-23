@@ -3693,41 +3693,41 @@
 		"decor/panier_trait": {
 			"fichier": "png/decor/panier_trait.png",
 			"px": [
-				1024,
+				800,
 				640
 			],
 			"studs": [
-				26,
+				20,
 				16
 			],
 			"idee": "cible : y envoyer une boulette ou y sauter donne un bonus d'encre",
 			"famille": "panier",
 			"version": "trait",
 			"boite": [
-				44,
-				33,
-				922,
-				582
+				66,
+				32,
+				684,
+				583
 			]
 		},
 		"decor/panier_rempli": {
 			"fichier": "png/decor/panier_rempli.png",
 			"px": [
-				1024,
+				800,
 				640
 			],
 			"studs": [
-				26,
+				20,
 				16
 			],
 			"idee": "cible : y envoyer une boulette ou y sauter donne un bonus d'encre",
 			"famille": "panier",
 			"version": "rempli",
 			"boite": [
-				44,
-				32,
-				922,
-				583
+				64,
+				31,
+				686,
+				584
 			]
 		},
 		"decor/camion_trait": {

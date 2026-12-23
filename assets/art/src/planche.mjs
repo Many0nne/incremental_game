@@ -146,7 +146,8 @@ export function planche(manifeste) {
 		// rangee 2 : les quatre grands decors, trait et rempli, et les trois anciens pour comparer
 		let x = 20;
 		for (const n of ['panier', 'camion', 'enceintes']) {
-			s += pose(`decor/${n}_trait`, x, 440, 250) + pose(`decor/${n}_rempli`, x + 256, 440, 250) + etiquette(x, 604, `${n} · trait et rempli · 1024 × 640<br><span style="font-weight:400">${a(`decor/${n}_rempli`).idee || ''}</span>`, 506);
+			const px = a(`decor/${n}_rempli`).px, w = Math.round((250 * px[0]) / 1024);
+			s += pose(`decor/${n}_trait`, x + 250 - w, 440, w) + pose(`decor/${n}_rempli`, x + 256, 440, w) + etiquette(x, 604, `${n} · trait et rempli · ${px[0]} × ${px[1]}<br><span style="font-weight:400">${a(`decor/${n}_rempli`).idee || ''}</span>`, 506);
 			x += 524;
 		}
 		s += pose('decor/chateau_trait', x, 420, 150) + pose('decor/chateau_rempli', x + 156, 420, 150) + etiquette(x - 6, 654, `chateau · 672 × 1024<br><span style="font-weight:400">${a('decor/chateau_rempli').idee || ''}</span>`, 318);

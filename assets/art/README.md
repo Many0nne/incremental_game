@@ -243,7 +243,7 @@ Le pied du décor est au bas de l'image.
 | `vanne` (vanne géante du quai) | 1024 × 720 | 32 × 22,5 |
 | `silo` | 1024 × 1024 | 40 × 40 |
 | `fresque` (la fresque de Mamie Bombe, à poser sur le silo) | 1024 × 1024 | 40 × 40 |
-| `panier` (panier de basket monstrueux) | 1024 × 640 | 26 × 16 |
+| `panier` (panier de basket monstrueux) | 800 × 640 | 20 × 16 |
 | `camion` (camion à pizzas) | 1024 × 640 | 28 × 17,5 |
 | `enceintes` (mur d'enceintes de fête sauvage) | 1024 × 640 | 28 × 17,5 |
 | `chateau` (château d'eau à tête) | 672 × 1024 | 21 × 32 |
@@ -266,7 +266,7 @@ la même ombre de papier que le `_trait` (option `ombre` de `dessin`) : empilé,
 
 | Nom | Le gag | À quoi il pourrait servir |
 |---|---|---|
-| `panier` | le panneau est une tête à cornes, le cercle sa mâchoire : il va gober le ballon | cible : y envoyer une boulette ou y sauter donne un bonus d'encre |
+| `panier` | le panneau est une tête à cornes, le cercle sa lèvre : il a gobé le ballon, coincé entre ses dents | cible : y envoyer une boulette ou y sauter donne un bonus d'encre |
 | `camion` | une part géante plantée dans le toit, dont le fromage dégouline sur le guichet | comptoir : échanger des pièces contre une part qui accélère la troupe un moment |
 | `enceintes` | l'enceinte du milieu hurle, tweeters plissés, langue dehors | zone de fête : la troupe peint plus vite tant que le joueur reste à portée du son |
 | `chateau` | quelqu'un lui a dessiné une tête de travers, qui tire la langue | réserve : remplit d'un coup les pots du joueur, une fois par page |
@@ -318,6 +318,8 @@ aussi `bord`.
 - **Pas d'onomatopée ni de lettre**, même en zigzag : un « Z » à côté de la gomme se lisait comme un mot.
 - **Dans un décor, un trait `fin` posé dans le vide dépasse du rempli** (la mine fait 0,62 de l'épaisseur, l'encre 0,58) :
   hors des pièces, pas de trait `fin` ; un croisillon ou un barreau se dessine comme une pièce (château d'eau, échelle du silo).
+- **Pas de pièce détachée dans un décor** (un ballon en l'air à côté du panier) : en volume, elle ferait un défaut. Tout
+  tient d'un seul bloc ; le ballon est dans la gueule.
 - **Les vides d'un volant sont clairs** : quatre secteurs noirs dans un rond rouge se lisaient comme un pictogramme de danger.
 - **Une étoile fine devient une tache d'encre** à petite taille : les fleurs ont des pétales larges et un contour `fin`.
 - **Un bras se fond en une seule forme** (`unis`, `personnages.mjs`) : biceps, coude et avant-bras sous un seul contour.

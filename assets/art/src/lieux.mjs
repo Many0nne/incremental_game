@@ -130,35 +130,43 @@ const FRESQUE = {
 	joues: [[150, 302, 11], [252, 300, 11]],
 };
 
-// --- le panier de basket monstrueux : le panneau est sa tete, le cercle sa machoire, il va gober le ballon ------------
-const PANIER = {
-	w: 520, h: 320, pen: 'rouge', ancreBas: true,
-	pieces: [
-		{ d: rond(58, 132, 36), c: 'orange', pen: 'rouge' },
-		{ d: 'M 376 316 L 376 290 C 376 280, 384 274, 394 274 L 486 274 C 496 274, 504 280, 504 290 L 504 316 Z', c: 'acier', pen: 'bleu' },
-		{ d: 'M 426 278 L 426 152 C 426 108, 400 84, 356 84 L 336 84 L 336 110 L 356 110 C 384 110, 400 126, 400 152 L 400 278 Z', c: 'bleu', pen: 'bleu' },
-		{ d: 'M 156 34 L 142 4 L 186 28 Z', c: 'creme', pen: 'jaune' }, { d: 'M 334 34 L 348 4 L 304 28 Z', c: 'creme', pen: 'jaune' },
-		{ d: rect(140, 24, 210, 150, 16), c: 'violet', pen: 'bleu' },
-		{ d: 'M 170 240 L 320 240 L 298 302 L 192 302 Z', c: 'blanc', pen: 'bleu' },
-		{ d: 'M 162 166 L 328 166 L 322 226 L 168 226 Z', c: 'encre', plat: true },
-		{ d: dents(170, 320, 170, 26, 5), c: 'blanc', plat: true, fin: true },
-		{ d: rond(245, 230, 86, 21), c: 'rouge', pen: 'rouge' },
-		{ d: rond(245, 229, 66, 10), c: 'encre', pen: 'rouge', plat: true, fin: true },
-		{ d: 'M 196 216 C 176 210, 148 224, 140 254 C 134 280, 156 292, 170 276 C 184 256, 212 248, 238 244 L 240 218 Z', c: 'rose', pen: 'rouge' },
-	],
+// --- le panier de basket monstrueux : le panneau est sa tete, le cercle sa levre, il a gobe le ballon -------------------
+// Cette methode permet de decaler tout un dessin en largeur (pieces, traits, yeux, reflets), pour le recadrer sans vide.
+function decale(def, dx) {
+	const d = (s) => placer(absolu(s), { dx });
+	const pt = (e) => (Array.isArray(e) ? [e[0] + dx, ...e.slice(1)] : { ...e, x: e.x + dx });
+	return { ...def, pieces: def.pieces.map((p) => ({ ...p, d: d(p.d) })), lignes: (def.lignes || []).map((l) => ({ ...l, d: d(l.d) })),
+		yeux: (def.yeux || []).map(pt), pupilles: (def.pupilles || []).map(pt), reflets: (def.reflets || []).map(pt) };
+}
+const PIECES_PANIER = [
+	{ d: 'M 376 316 L 376 290 C 376 280, 384 274, 394 274 L 486 274 C 496 274, 504 280, 504 290 L 504 316 Z', c: 'acier', pen: 'bleu' },
+	{ d: 'M 426 278 L 426 152 C 426 108, 400 84, 356 84 L 336 84 L 336 110 L 356 110 C 384 110, 400 126, 400 152 L 400 278 Z', c: 'bleu', pen: 'bleu' },
+	{ d: 'M 156 34 L 142 4 L 186 28 Z', c: 'creme', pen: 'jaune' }, { d: 'M 334 34 L 348 4 L 304 28 Z', c: 'creme', pen: 'jaune' },
+	{ d: rect(140, 24, 210, 150, 16), c: 'violet', pen: 'bleu' },
+	{ d: 'M 174 276 L 316 276 L 298 312 L 192 312 Z', c: 'blanc', pen: 'bleu' },
+	{ d: 'M 162 166 L 328 166 L 322 266 L 168 266 Z', c: 'encre', plat: true },
+	// le ballon, coince dans la gueule : les dents du haut mordent dedans, la levre du bas le retient
+	{ d: rond(245, 220, 61), c: 'orange', pen: 'rouge', ballon: true },
+	{ d: dents(170, 320, 170, 21, 5), c: 'blanc', plat: true, fin: true },
+	{ d: rond(245, 269, 88, 14), c: 'rouge', pen: 'rouge' },
+	{ d: 'M 192 258 C 170 250, 146 262, 138 286 C 132 308, 154 314, 168 300 C 180 286, 204 280, 226 276 L 226 260 Z', c: 'rose', pen: 'rouge' },
+];
+const BALLON = PIECES_PANIER.findIndex((p) => p.ballon);
+const PANIER = decale({
+	w: 404, h: 320, pen: 'rouge', ancreBas: true,
+	pieces: PIECES_PANIER,
 	lignes: [
-		{ d: 'M 22 132 C 46 124, 70 124, 94 132', pen: 'rouge', fin: true }, { d: 'M 58 96 C 44 114, 44 150, 58 168', pen: 'rouge', fin: true },
-		{ d: 'M 8 96 l 16 8 M 4 150 l 18 -2', pen: 'rouge' },
+		{ d: 'M 186 224 C 216 212, 274 212, 304 224', pen: 'rouge', fin: true, sous: BALLON }, { d: 'M 245 186 C 231 206, 231 240, 245 258', pen: 'rouge', fin: true, sous: BALLON },
 		{ d: 'M 172 50 L 236 70 M 318 52 L 262 70', pen: 'bleu' },
-		{ d: 'M 190 252 L 212 300 M 226 252 L 240 300 M 262 252 L 258 300 M 300 252 L 282 300 M 196 276 L 296 276', pen: 'bleu', fin: true },
-		{ d: 'M 170 262 C 166 250, 170 240, 180 236', pen: 'rouge', fin: true },
+		{ d: 'M 192 284 L 208 310 M 228 284 L 238 310 M 262 284 L 258 310 M 298 284 L 284 310 M 192 298 L 298 298', pen: 'bleu', fin: true },
+		{ d: 'M 152 276 C 150 288, 154 296, 162 298', pen: 'rouge', fin: true },
 		{ d: 'M 320 120 l 12 10 l -10 8 l 10 10', pen: 'bleu', fin: true }, { d: 'M 412 150 L 412 262', pen: 'bleu', clair: true, fin: true },
 		{ d: 'M 392 296 l 96 0', pen: 'bleu', fin: true },
 	],
-	yeux: [{ x: 206, y: 96, r: 25, pen: 'bleu' }, { x: 284, y: 96, r: 20, pen: 'bleu' }],
-	pupilles: [{ x: 196, y: 102, r: 10, pen: 'bleu' }, { x: 276, y: 102, r: 8, pen: 'bleu' }],
-	reflets: [[168, 44, 3, 12, 0]],
-};
+	yeux: [{ x: 206, y: 98, r: 25, pen: 'bleu' }, { x: 284, y: 98, r: 20, pen: 'bleu' }],
+	pupilles: [{ x: 212, y: 110, r: 10, pen: 'bleu' }, { x: 280, y: 108, r: 8, pen: 'bleu' }],
+	reflets: [[168, 44, 3, 12, 0], [216, 206, 12, 4.5, -30]],
+}, -116);
 
 // --- le camion a pizzas : une part geante plantee dans le toit, dont le fromage degouline sur le guichet -----------------
 const rayures = [92, 164, 236].map((x) => `<path d="M ${x} 100 L ${x + 36} 100 L ${x + 36} 190 L ${x} 190 Z" fill="#4be04b"/>`).join('');
@@ -255,7 +263,7 @@ export const LIEUX = [
 	{ nom: 'vanne', def: VANNE, W: 1024, H: 720, studs: [32, 22.5] },
 	{ nom: 'silo', def: SILO, W: 1024, H: 1024, studs: [40, 40] },
 	{ nom: 'fresque', def: FRESQUE, W: 1024, H: 1024, studs: [40, 40], nu: true, meta: { pour: 'decor/silo_rempli', usage: 'a poser sur le silo colorie, meme taille, meme position' } },
-	{ nom: 'panier', def: PANIER, W: 1024, H: 640, studs: [26, 16], meta: { idee: 'cible : y envoyer une boulette ou y sauter donne un bonus d\'encre' } },
+	{ nom: 'panier', def: PANIER, W: 800, H: 640, studs: [20, 16], meta: { idee: 'cible : y envoyer une boulette ou y sauter donne un bonus d\'encre' } },
 	{ nom: 'camion', def: CAMION, W: 1024, H: 640, studs: [28, 17.5], meta: { idee: 'comptoir : echanger des pieces contre une part qui accelere la troupe un moment' } },
 	{ nom: 'enceintes', def: ENCEINTES, W: 1024, H: 640, studs: [28, 17.5], meta: { idee: 'zone de fete : la troupe peint plus vite tant que le joueur reste a portee du son' } },
 	{ nom: 'chateau', def: CHATEAU, W: 672, H: 1024, studs: [21, 32], meta: { idee: 'reserve : remplit d\'un coup les pots du joueur, une fois par page' } },
