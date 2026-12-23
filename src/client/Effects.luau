@@ -28,7 +28,9 @@ local gains = nil :: any
 local tallies: { [string]: any } = {}
 -- Durée d'un grand mot, et d'un petit ; taille du texte dans son cadre : grand mot, cri d'un effet (« PAINT RAIN! »), petit mot, compte
 local LONG, SHORT = 1.05, 0.75
-local BIG, CRY, SMALL, TINY = 0.78, 0.55, 0.5, 0.36
+local BIG, CRY, SMALL, TINY = 0.78, 0.55, 0.5, 0.26
+-- L'encre gagnée : en grand le temps d'apprendre le « x2 », puis en petit. La jauge la dit déjà
+local GAIN_BIG, GAIN = 0.55, 0.35
 -- Une goutte de pluie qui manque la page tombe jusqu'au sol, s'il est au moins à tant de studs plus bas ou plus haut
 local DROP_OFF = 1
 -- Plus près de la caméra que tant de studs, une goutte rapetisse : elle boucherait la vue
@@ -128,6 +130,7 @@ local function float(at: Vector3, message: string, color: Color3, big: boolean?)
 	label.gui.Size = UDim2.fromOffset(height * 3.4, height)
 	label.life, label.age, label.big = if big then LONG else SHORT, 0, big == true
 	label.size = if big then BIG else SMALL
+	label.isNumber, label.owner = false, nil
 	label.from = at + Vector3.new(random:NextNumber(-0.7, 0.7), 2, random:NextNumber(-0.7, 0.7))
 	label.text.Text = message
 	label.text.TextColor3 = color
@@ -157,21 +160,38 @@ local function isSeen(at: Vector3): boolean
 	return isOnScreen
 end
 
+-- Cette méthode permet de compter les nombres à l'écran.
+local function countNumbers(): number
+	local count = 0
+	for _, label in labels do
+		count += if label.life > 0 and label.isNumber then 1 else 0
+	end
+	return count
+end
+
+-- Cette méthode permet de savoir si une étiquette montre encore ce qu'on y a écrit : elle a pu s'effacer, ou servir à autre chose.
+local function isShowing(entry): boolean
+	return entry ~= nil and entry.label.life > 0 and entry.label.owner == entry
+end
+
 -- Cette méthode permet d'afficher l'encre gagnée ; les gains d'un même instant font un seul chiffre, là où est tombé le premier que
 -- le joueur voit. `times` : 1, 2 ou 3 ; `big` : en grand, pour apprendre le « x2 », s'il reste de la place pour un grand mot.
 function Effects.gain(at: Vector3, ink: number, times: number, big: boolean?)
-	local group, isNew = Words.gain(gains and gains.group, ink, times, clock)
+	local isFull = isShowing(gains) and countNumbers() >= Words.NUMBERS
+	local group, isNew = Words.gain(gains and gains.group, ink, times, clock, isFull)
 	local color = if group.most > 1 then ModelKit.GOLD else Color3.new(1, 1, 1)
 	local isBig = big == true and Words.allow(memory, "x2", clock, LONG)
 	if isNew then
 		gains = { group = group, label = float(at, Words.write(group), color, isBig) }
+		gains.label.owner, gains.label.isNumber = gains, true
+		gains.label.size = if isBig then GAIN_BIG else GAIN
 		return
 	end
 	local label = gains.label
 	label.text.Text, label.text.TextColor3 = Words.write(group), color
 	-- Le chiffre regonfle à chaque gain
 	label.big = label.big or isBig
-	label.size = if label.big then BIG else SMALL
+	label.size = if label.big then GAIN_BIG else GAIN
 	label.life, label.age = if label.big then LONG else SHORT, 0
 	if not isSeen(label.from) and isSeen(at) then
 		label.from = at + Vector3.new(0, 2, 0)
@@ -186,12 +206,21 @@ function Effects.tally(key: string, at: Vector3, amount: number, sign: string, c
 	-- Les coups comptent des fractions : au moins 1
 	local text = sign .. math.max(math.round(group.ink), 1)
 	if not isNew then
-		tally.label.text.Text = text
+		if isShowing(tally) then
+			tally.label.text.Text = text
+		end
+		return
+	elseif countNumbers() >= Words.NUMBERS - 1 and not isShowing(tally) then
+		-- La dernière place reste à l'encre gagnée
 		return
 	end
-	local label = float(at, text, color)
-	label.size = TINY
+	local label = if isShowing(tally) and countNumbers() >= Words.NUMBERS - 1
+		then tally.label
+		else float(at, text, color)
+	label.text.Text, label.life, label.age = text, SHORT, 0
+	label.size, label.isNumber = TINY, true
 	tallies[key] = { group = group, label = label }
+	label.owner = tallies[key]
 end
 
 -- Cette méthode permet de faire grandir un anneau de couleur au sol lorsqu'un effet se déclenche ; `veil` : sa transparence au

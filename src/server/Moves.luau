@@ -185,17 +185,17 @@ LIST.krok = {
 	end,
 }
 
--- Skwiz fuit : sa prochaine course peint tout ce qu'elle traverse
+-- Skwiz fuit : sa prochaine course, si elle part bientôt, peint tout ce qu'elle traverse
 LIST.skwiz = {
 	start = function(turn)
-		turn.scribble.act = { done = {} }
+		turn.scribble.act = { done = {}, untilAt = turn.sim.now + settings.seconds + turn.set.waits }
 		return nil
 	end,
 	step = function(turn, act)
 		if turn.scribble.mode == "run" then
 			act.hasRun = true
 			sweep(turn, act, turn.set.width)
-		elseif act.hasRun then
+		elseif act.hasRun or turn.sim.now >= act.untilAt then
 			turn.scribble.act = nil
 		end
 		return false
@@ -310,9 +310,9 @@ local function turnOf(sim, player, scribble, item)
 	return move, { sim = sim, player = player, scribble = scribble, item = item, set = settings[scribble.id] }
 end
 
--- Cette méthode permet de savoir si un dessin fini donne droit à un coup : un gribouillis le finit, et son joueur l'a touché.
-function Moves.isEarned(item, source: string, scribble): boolean
-	return source == "scribble" and scribble ~= nil and LIST[scribble.id] ~= nil and item.by.brush > 0
+-- Cette méthode permet de savoir si un dessin fini donne droit à un coup : un gribouillis le finit, et son joueur vient de le toucher.
+function Moves.isEarned(item, source: string, scribble, now: number): boolean
+	return source == "scribble" and scribble ~= nil and LIST[scribble.id] ~= nil and Page.isInHand(item, now)
 end
 
 -- Cette méthode permet de changer ce que rapporte le dessin qui donne un coup ; renvoie son encre.
@@ -335,7 +335,10 @@ function Moves.start(sim, player, scribble, item)
 	local hits = if move.start then move.start(turn) or {} else {}
 	scribble.busyUntil = sim.now + settings.seconds
 	if #hits > 0 then
-		table.insert(player.strikes, { at = sim.now + settings.lands, hits = hits, scribble = scribble })
+		table.insert(
+			player.strikes,
+			{ at = sim.now + (turn.set.lands or settings.lands), hits = hits, scribble = scribble }
+		)
 	end
 	local targets = {}
 	local struck = {}

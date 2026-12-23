@@ -194,19 +194,19 @@ return function(T, Loader)
 		end)
 
 		T.it(
-			"après un doublon, la suivante est nouvelle, sans jamais promettre un néon ; tout trouvé, plus de promesse",
+			"après deux doublons, la suivante est nouvelle, sans jamais promettre un néon ; tout trouvé, plus de promesse",
 			function()
 				for seed = 1, 200 do
 					local collection, random = newCollection(1), dice(seed)
-					local wasDouble, opened = false, 0
+					local doubles, opened = 0, 0
 					while Upgrades.promisesNew(collection.copies) do
 						local result = Collection.open(collection, random)
 						opened += 1
-						local isPromised = wasDouble and not result.isSure
+						local isPromised = doubles >= Balance.boulettes.newAfter and not result.isSure
 						T.expect(result.isNew or not isPromised, `graine {seed}, boulette {opened}`)
-						wasDouble = not result.isNew
+						doubles = if result.isNew then 0 else doubles + 1
 					end
-					T.expect(opened <= 24, `graine {seed} : {opened} boulettes pour les douze premiers`)
+					T.expect(opened <= 36, `graine {seed} : {opened} boulettes pour les douze premiers`)
 				end
 				-- Il ne manque que les néons : un tirage à zéro reste un crayon
 				local collection = newCollection(1)

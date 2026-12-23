@@ -19,12 +19,12 @@ export type Zone = {
 
 local Zones = {}
 
--- De la plus basse à la plus haute. Quatre : les cases du kiosque y suffisent. Joueur moyen simulé (tools/portes.luau), au milieu : 11, 26 et 52 min
+-- De la plus basse à la plus haute. Quatre : les cases du kiosque y suffisent. Joueur moyen simulé (tools/portes.luau), au milieu : 11, 19 et 45 min
 Zones.LIST = {
 	{ id = "downtown", name = "Downtown", need = 0, shop = "art" },
 	{ id = "docks", name = "The Docks", need = 4 },
-	{ id = "fair", name = "Haunted Fair", need = 9, shop = "prize" },
-	{ id = "hill", name = "Dino Hill", need = 12, shop = "fossil" },
+	{ id = "fair", name = "Haunted Fair", need = 8, shop = "prize" },
+	{ id = "hill", name = "Dino Hill", need = 11, shop = "fossil" },
 } :: { Zone }
 
 -- Nom des boutiques à l'écran (Layout.SHOPS)

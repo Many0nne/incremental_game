@@ -1,5 +1,4 @@
 -- Les coups des Supporters : Zippy, Boucan, Volt. Même forme que Painters.
-local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -17,9 +16,10 @@ local Target = require(script.Parent:WaitForChild("Target"))
 local LANDS = Balance.moves.lands
 -- Arcs de son de Zippy : pixels de toile, taille au départ et à l'arrivée, distance parcourue (studs)
 local ARC_PIXELS, ARC_FROM, ARC_TO, ARC_REACH = 220, 3.5, 11, 13
--- Éclair de Volt : segments entre deux dessins, durée, temps entre deux tressaillements, et sa couleur : le jaune des dessins, allumé
-local BOLT, BOLT_SECONDS, BOLT_JITTER = 6, 0.72, 0.07
-local LIGHTNING = Color3.fromRGB(255, 224, 40)
+-- Éclair de Volt : segments entre deux dessins, instant où tous sont reliés, durée, temps entre deux tressaillements, épaisseur, et sa couleur.
+-- Fin, bref et mat : il traverse l'écran, il ne doit que dire quels dessins il touche
+local BOLT, BOLT_LINKED, BOLT_SECONDS, BOLT_JITTER, BOLT_THICK = 6, 0.28, 0.41, 0.07, 0.42
+local LIGHTNING = Color3.fromRGB(255, 232, 110)
 local WHITE = Color3.new(1, 1, 1)
 
 -- Seul le bord droit d'un cercle reste : c'est un arc
@@ -32,7 +32,6 @@ local SLICE = NumberSequence.new({
 
 local random = Random.new()
 local arcs = {}
-local dimmer = nil :: ColorCorrectionEffect?
 
 local Supporters = {}
 
@@ -132,20 +131,6 @@ Supporters.boucan = {
 	end,
 }
 
--- Cette méthode permet de baisser la lumière un instant, une seule fois et en douceur : jamais de clignotement.
-local function dim()
-	local light = dimmer or Instance.new("ColorCorrectionEffect")
-	dimmer = light
-	light.Name = "VoltDim"
-	light.Parent = Lighting
-	MoveKit.run(function(age): boolean
-		local t = math.min(age / 0.6, 1)
-		light.Brightness = -0.1 * math.sin(t * math.pi)
-		light.Enabled = t < 1
-		return t < 1
-	end)
-end
-
 -- Cette méthode permet de ranger les dessins touchés de proche en proche : l'éclair ne revient pas sur ses pas.
 local function chain(from: Vector3, hits: { number }): { Vector3 }
 	local left, points = table.clone(hits), { from }
@@ -174,7 +159,6 @@ Supporters.volt = {
 		local bends, nextBend, lit = {}, 0, 0
 		MoveKit.after(0.1, function()
 			Audio.play("bass", 2.4)
-			dim()
 		end)
 		MoveKit.run(function(age): boolean
 			if age > BOLT_SECONDS then
@@ -184,12 +168,12 @@ Supporters.volt = {
 			if age >= nextBend then
 				nextBend = age + BOLT_JITTER
 				for at = 1, links * BOLT do
-					bends[at] = random:NextNumber(1.3, 2.4) * (if at % 2 == 0 then 1 else -1)
+					bends[at] = random:NextNumber(0.8, 1.6) * (if at % 2 == 0 then 1 else -1)
 				end
 			end
-			-- Tous les dessins sont reliés quand leur peinture arrive
-			local head = math.clamp((age - 0.1) / (LANDS - 0.1), 0, 1) * links
-			local thick = 0.85 * math.clamp((BOLT_SECONDS - age) / 0.2, 0.15, 1)
+			-- Tous les dessins sont reliés juste avant que leur peinture arrive
+			local head = math.clamp((age - 0.1) / (BOLT_LINKED - 0.1), 0, 1) * links
+			local thick = BOLT_THICK * math.clamp((BOLT_SECONDS - age) / 0.13, 0.15, 1)
 			for link = 1, links do
 				local from, to = points[link], points[link + 1]
 				local way = to - from
@@ -203,7 +187,7 @@ Supporters.volt = {
 					local bend = if part < BOLT then bends[at] else 0
 					local spot = from:Lerp(to, u) + across * bend + Vector3.new(0, 1.4 + 6 * u * (1 - u), 0)
 					local isLit = link - 1 + u <= head
-					MoveKit.segment(line, at, if isLit then last else nil, spot, thick, LIGHTNING, true)
+					MoveKit.segment(line, at, if isLit then last else nil, spot, thick, LIGHTNING)
 					last = spot
 				end
 			end

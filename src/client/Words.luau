@@ -5,6 +5,8 @@ local Words = {
 	AGAIN = 3,
 	-- Durée d'un « même instant », depuis le premier gain du groupe
 	TOGETHER = 0.4,
+	-- Nombres à la fois, gains et petits comptes ensemble ; au-delà, un gain s'ajoute à celui qui est déjà là
+	NUMBERS = 3,
 }
 
 -- Cette méthode permet de commencer une mémoire vide lorsque le client démarre.
@@ -33,9 +35,9 @@ function Words.allow(memory, text: string, now: number, seconds: number, isForce
 end
 
 -- Cette méthode permet d'ajouter un gain au groupe en cours, ou d'en ouvrir un autre s'il est passé ; `times` : 1, 2 (peinture
--- fraîche) ou 3 (Radin). Renvoie le groupe et s'il est nouveau.
-function Words.gain(group, ink: number, times: number, now: number): (any, boolean)
-	if not group or now - group.from >= Words.TOGETHER then
+-- fraîche) ou 3 (Radin) ; `isFull` : trop de nombres à l'écran, il s'ajoute à ce groupe même passé. Renvoie le groupe et s'il est nouveau.
+function Words.gain(group, ink: number, times: number, now: number, isFull: boolean?): (any, boolean)
+	if not group or now - group.from >= Words.TOGETHER and not isFull then
 		return { from = now, ink = ink, times = times, most = times }, true
 	end
 	group.ink += ink

@@ -175,7 +175,7 @@ return function(T, Loader)
 
 		T.it("Zaza et Rocky : leurs monstres, leur page, et le chiffre de la dernière porte", function()
 			local sim, player = start(5)
-			for index = 1, 9 do
+			for index = 1, 8 do
 				player.collection.copies[Characters.LIST[index].id] = 1
 			end
 			run(sim, 0.1)
@@ -198,7 +198,7 @@ return function(T, Loader)
 			visit(sim, player, "zazaGhosts")
 			T.expect(not Talk.of(player, "zaza").isReady)
 			T.expect(not Talk.say(sim, player, Story, "accept", "rocky"), "la colline est fermée")
-			for index = 10, 12 do
+			for index = 9, 11 do
 				player.collection.copies[Characters.LIST[index].id] = 1
 			end
 			visit(sim, player, "zazaFriends")

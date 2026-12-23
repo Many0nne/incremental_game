@@ -162,7 +162,7 @@ return function(T, Loader)
 					sim:paint(player, find(player, kind), 1e6, "scribble", GRUMPF)
 				end
 				turnPage(sim, player)
-				for index = 1, 9 do
+				for index = 1, 8 do
 					player.collection.copies[Characters.LIST[index].id] = 1
 				end
 				run(sim, 0.1)

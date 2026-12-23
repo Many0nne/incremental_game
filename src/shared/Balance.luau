@@ -26,6 +26,9 @@ local Balance = {
 		-- Peinture fraîche : durée de brillance, et gain si un gribouillis finit le dessin pendant ce temps
 		freshSeconds = 6,
 		freshMultiplier = 2,
+		-- La main du joueur : un coup, une boombox ou une bombe ne partent que si son pinceau a touché ce dessin depuis moins de tant de secondes.
+		-- Sans cela, la troupe au repos en déclenchait encore une minute après son dernier geste
+		handSeconds = 12,
 
 		-- Grand crayon : pause après l'éclatement, puis durée du tracé. Il trace plus vite quand la troupe grandit et
 		-- quand plusieurs dessins l'attendent
@@ -53,7 +56,7 @@ local Balance = {
 	-- Effets déclenchés par un dessin terminé
 	-- La boombox accélère la troupe : la première lance une fête de `seconds`, les suivantes ajoutent un cran sans la rallonger ; puis
 	-- un calme sans boombox sur les pages : `rest` secondes, selon les crans atteints (le plus court tant qu'une quête en demande). La bombe de peinture arrose les dessins autour d'elle
-	beat = { seconds = 15, rest = { 25, 40, 60 }, speedPerStack = 0.6, maxStacks = 3 },
+	beat = { seconds = 15, rest = { 20, 30, 45 }, speedPerStack = 0.6, maxStacks = 3 },
 	-- `rain.work` : encre d'une goutte, en S, pour peser autant à la page 40 qu'à la première
 	-- `lead` : le temps que la bombe se lève ; `bigless` : part des gouttes sur une page sans grand dessin
 	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6, bigless = 0.4 },
@@ -151,7 +154,7 @@ local Balance = {
 		sureAfter = 12,
 		-- Contre la malchance : après tant de doublons de suite, la boulette suivante donne un nouveau, tant qu'il en manque un jusqu'à la
 		-- rareté `sure`. Jamais un néon promis : son 1 % resterait écrit, et serait faux
-		newAfter = 1,
+		newAfter = 2,
 	},
 	-- Doublons qu'il faut pour chaque étoile, et vitesse de peinture gagnée par étoile
 	stars = { at = { 1, 3, 7, 15 }, gain = 0.1 },
@@ -181,10 +184,12 @@ local Balance = {
 		zippy = { seconds = 5, pace = 0.85 },
 		grumpf = { work = 3 },
 		-- Un seul avion ne valait rien à 40 min de jeu : la troupe finissait le dessin sans lui
-		plume = { count = 2 },
+		-- `lands` : ses avions volent plus loin que les autres effets, il faut le temps de les voir arriver
+		plume = { count = 2, lands = 1.1 },
 		mine = { work = 1.8 },
 		krok = { count = 4 },
-		skwiz = { work = 2, width = 4 },
+		-- `waits` : sa course part dans les secondes qui suivent, sinon elle est perdue ; sans cela, elle peignait bien après le joueur
+		skwiz = { work = 2, width = 4, waits = 6 },
 		-- `extra` : 1 = x3 au lieu de x2
 		radin = { extra = 1 },
 		boucan = { count = 5, work = 0.7 },

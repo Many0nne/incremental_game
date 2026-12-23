@@ -482,7 +482,7 @@ return function(T, Loader)
 				T.expectEqual(
 					Zones.describe(player.zones),
 					"downtown,docks",
-					"six gribouillis : la fête en demande neuf"
+					"six gribouillis : la fête en demande huit"
 				)
 				for _, id in { "ramp1", "ramp3", "ramp4", "bus" } do
 					T.expectEqual(find(player, id).fill, 1, id)

@@ -83,16 +83,28 @@ function Perks.onTurn(player)
 	end
 end
 
--- Cette méthode permet d'arroser la nouvelle page lorsqu'elle arrive, si le château d'eau est colorié.
-function Perks.onPage(sim, player)
-	if Perks.has(player, "tower") then
+-- Cette méthode permet de promettre une averse à la nouvelle page lorsqu'elle arrive, si le château d'eau est colorié ; `stepShower` la donne.
+function Perks.onPage(player)
+	player.showerOn = if Perks.has(player, "tower") then player.page else nil
+end
+
+-- Cette méthode permet de lâcher l'averse promise dès que le joueur peint : tout de suite s'il vient de finir la page d'avant ; sinon, elle
+-- l'attend. Une page tournée par la troupe seule ne se peint donc pas toute seule.
+local function stepShower(sim, player)
+	if player.showerOn ~= player.page then
+		return
+	end
+	local turning = Balance.page.riseSeconds + Balance.page.turnSeconds
+	if sim.now - player.lastPaintAt <= turning + Balance.page.handSeconds then
+		player.showerOn = nil
 		shower(sim, player, settings.tower.delay)
 	end
 end
 
--- Cette méthode permet de donner à la troupe les parts qui attendent lorsque le joueur passe au camion. Troupe déjà au plus vite, ou au
+-- Cette méthode permet de donner ce qui attend le joueur : l'averse, et à la troupe les parts qui attendent lorsque le joueur passe au camion. Troupe déjà au plus vite, ou au
 -- calme après une fête : elles restent au comptoir.
 function Perks.step(sim, player)
+	stepShower(sim, player)
 	local count = player.slices
 	local isReady = count > 0 and sim.now >= (player.sliceAt or 0)
 	local isWaiting = isReady and player.beatStacks < Balance.beat.maxStacks and Perks.has(player, "truck")

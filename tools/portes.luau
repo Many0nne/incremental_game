@@ -1,8 +1,8 @@
 -- Quand s'ouvrent les portes, joueur moyen simulé (tests/lib/Bot) : au milieu, au plus tôt et au plus tard. Depuis la racine :
---   lune run tools/portes.luau [parties] [minutes] [portes=3,6,10] [doublons=4] [offertes=30,45]
+--   lune run tools/portes.luau [parties] [minutes] [portes=3,6,10] [doublons=4] [offertes=30,45] [main=10]
 -- `portes` : gribouillis demandés par les quais, la fête et la colline ; `doublons` : la boulette qui suit tant de doublons donne un nouveau
--- (0 : pas de garantie) ; `offertes` : minutes de boulettes offertes en plus de celles du jeu. Sans réglage : ceux du jeu. Au plus 6
--- processus (JOBS).
+-- (0 : pas de garantie) ; `offertes` : minutes de boulettes offertes en plus de celles du jeu ; `main` : Balance.page.handSeconds. Sans
+-- réglage : ceux du jeu. Au plus 6 processus (JOBS).
 local process = require("@lune/process")
 
 local Bot = require("../tests/lib/Bot")
@@ -40,6 +40,9 @@ Jobs.reply(function(job)
 				if quest.goal.stat == "found" then
 					quest.goal.count = job.doors[if quest.npc == "pigeon" then 1 else 3]
 				end
+			end
+			if job.hand then
+				loader:require("src/shared/Balance").page.handSeconds = job.hand
 			end
 			if job.doubles then
 				loader:require("src/shared/Balance").boulettes.newAfter = if job.doubles == 0 then 1e9 else job.doubles
@@ -97,6 +100,7 @@ for seed = 1, games do
 		doors = sets.portes,
 		doubles = if sets.doublons then sets.doublons[1] else nil,
 		gifts = sets.offertes,
+		hand = if sets.main then sets.main[1] else nil,
 	})
 end
 local rows = Jobs.playAll("tools/portes.luau", jobs)
@@ -155,10 +159,8 @@ print("  boulettes achetées " .. spread(function(row)
 end) .. ", offertes " .. spread(function(row)
 	return row.given
 end))
-print("  encre par minute " .. string.format("%.0f", (Jobs.mean((function()
-	local list = {}
-	for _, row in rows do
-		table.insert(list, row.ink)
-	end
-	return list
-end)()))))
+local inks = {}
+for _, row in rows do
+	table.insert(inks, row.ink)
+end
+print(string.format("  encre par minute %.0f ± %.0f", Jobs.mean(inks)))

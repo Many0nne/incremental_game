@@ -216,7 +216,7 @@ local QuestList = {
 		id = "zazaFriends",
 		npc = "zaza",
 		-- Le chiffre de la porte de la colline (Zones)
-		goal = { stat = "found", count = 12 },
+		goal = { stat = "found", count = 11 },
 		icon = { "boulettes/boulette_froissee", "boulettes/boulette_ouverte" },
 		offer = {
 			"My cards are clear: you will never, ever have {count} different scribbles.",

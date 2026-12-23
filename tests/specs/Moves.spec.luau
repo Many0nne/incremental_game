@@ -143,6 +143,23 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it("la main du joueur doit être récente : touché il y a trop longtemps, ni coup, ni effet", function()
+			for _, isLate in { true, false } do
+				local sim, player, scribble, item = setup("krok")
+				local boombox = nil
+				for index = 1, Page.SLOTS do
+					local other = player.page.items[index]
+					boombox = if other.kind == "boombox" then other else boombox
+				end
+				sim:paint(player, item.index, 1, "brush")
+				sim:paint(player, boombox.index, 1, "brush")
+				run(sim, Balance.page.handSeconds + (if isLate then 0.2 else -0.5))
+				T.expectEqual(finish(sim, player, scribble, item, false) == nil, isLate)
+				sim:paint(player, boombox.index, 1e6, "scribble", scribble)
+				T.expectEqual(player.beatStacks, if isLate then 0 else 1)
+			end
+		end)
+
 		T.it("fini par le joueur ou par la pluie : pas de coup non plus", function()
 			for _, source in { "brush", "rain" } do
 				local sim, player, scribble, item = setup("krok")
@@ -277,7 +294,7 @@ return function(T, Loader)
 			local far = player.page.items[1]
 			sim:paint(player, far.index, 2, "brush")
 			finish(sim, player, scribble, item, true)
-			run(sim, settings.lands + 0.05)
+			run(sim, settings.plume.lands + 0.05)
 			T.expectNear(earned(player, "plume"), item.work * DOUBLE - 1 + far.work * DOUBLE - 2)
 			sim, player, scribble, item = setup("buvard")
 			finish(sim, player, scribble, item, true)
@@ -374,6 +391,8 @@ return function(T, Loader)
 			T.expectEqual(#event.targets, settings.plume.count)
 			local ink = player.wallet.Ink
 			run(sim, settings.lands + 0.05)
+			T.expectEqual(player.wallet.Ink, ink, "les avions sont encore en vol")
+			run(sim, settings.plume.lands - settings.lands)
 			local worth = 0
 			for at, other in started do
 				T.expectEqual(other.state, if at <= settings.plume.count then "rest" else "alive", `le {at}e plus loin`)
@@ -391,7 +410,7 @@ return function(T, Loader)
 				local zone = player.page.items[Page.SLOTS + 3]
 				sim:paint(player, zone.index, 1, "brush")
 				finish(sim, player, scribble, item, true)
-				run(sim, settings.lands + 0.05)
+				run(sim, settings.plume.lands + 0.05)
 				T.expectEqual(zone.painted, 1 + player.page:workOf("medium"))
 			end
 		)
@@ -442,6 +461,22 @@ return function(T, Loader)
 			-- Elle peut avoir fini ce dessin touché, et gagné une nouvelle course : la première, elle, est terminée
 			T.expect(scribble.act ~= act, "la course ne s'arrête pas")
 		end)
+
+		T.it(
+			"Skwiz qui n'a nulle part où courir perd sa course : elle ne peint pas longtemps après le joueur",
+			function()
+				local sim, player, scribble, item = setup("skwiz", true)
+				for _, other in player.page.items do
+					if other ~= item then
+						other.state = "gone"
+					end
+				end
+				finish(sim, player, scribble, item, true)
+				T.expect(scribble.act ~= nil)
+				run(sim, settings.seconds + settings.skwiz.waits + 0.2)
+				T.expectEqual(scribble.act, nil)
+			end
+		)
 
 		T.it("Radin fait payer trois fois au lieu de deux", function()
 			local sim, player, scribble, item = setup("radin")

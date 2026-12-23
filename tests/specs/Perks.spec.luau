@@ -263,6 +263,18 @@ return function(T, Loader)
 			T.expectEqual(#player.rains, 0)
 		end)
 
+		T.it("page tournée par la troupe seule : l'averse attend que le joueur peigne, une fois", function()
+			local sim, player = setup({ "tower" })
+			for index = Page.SLOTS + 1, Page.FIRST_DOODLE - 1 do
+				sim:paint(player, index, 1e6, "scribble")
+			end
+			T.expectEqual(#run(sim, 30, "rain"), 0, "il n'a rien peint")
+			sim:paint(player, 1, 1, "brush")
+			T.expectEqual(#run(sim, 1, "rain"), 1)
+			sim:paint(player, 2, 1, "brush")
+			T.expectEqual(#run(sim, 1, "rain"), 0, "une seule par page")
+		end)
+
 		T.it("rien tant qu'il est au trait", function()
 			local sim, player = setup()
 			finishBig(sim, player)

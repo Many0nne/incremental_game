@@ -141,6 +141,8 @@ function Sim:addPlayer(id: number)
 		hasteUntil = 0,
 		hastePace = 0,
 		hasteBy = nil,
+		-- Nouvelle page à qui le château d'eau doit son averse (voir Perks.onPage)
+		showerOn = nil,
 		-- Parts de pizza qui attendent au comptoir du camion
 		slices = 0,
 		-- Jetons et flaques à ramasser (voir Drops), et combien il y en a eu ; un monstre ne peut plus le toucher jusqu'à `safeUntil`
@@ -502,12 +504,12 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	if not ink then
 		return false
 	end
-	local hasMove = Moves.isEarned(item, source, scribble)
+	local hasMove = Moves.isEarned(item, source, scribble, self.now)
 	-- `due` : ce que vaut le dessin, coup compris ; `gained` : ce qui n'a pas débordé
 	local due = if hasMove then Moves.pay(self, player, scribble, item, ink) else ink
 	local gained = Wallet.addInk(player.wallet, due)
 	-- La main du joueur d'abord : sans lui, une boombox ou une bombe éclate et paie, rien de plus
-	local effect = if not item.zone and item.by.brush > 0 then Drawings.KINDS[item.kind].effect else nil
+	local effect = if not item.zone and Page.isInHand(item, self.now) then Drawings.KINDS[item.kind].effect else nil
 	local stats = player.stats
 	-- Répartition mesurée par couches peintes ; le bonus de peinture fraîche revient à qui finit le dessin
 	local kept = gained / due
@@ -991,7 +993,7 @@ function Sim:step(dt: number)
 		player.page:want(Quests.wanted(player.quests), self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then
 			self:emit({ type = "page", playerId = player.id, number = player.page.number })
-			Perks.onPage(self, player)
+			Perks.onPage(player)
 		end
 		self:stepBeat(player)
 		Troop.rally(self, player)

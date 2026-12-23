@@ -250,7 +250,7 @@ return function(T, Loader)
 	end)
 
 	T.describe("Portes", function()
-		T.it("quatre, neuf et douze gribouillis différents, annoncés une seule fois", function()
+		T.it("quatre, huit et onze gribouillis différents, annoncés une seule fois", function()
 			local sim, player = setup(1)
 			T.expectEqual(Zones.describe(player.zones), "downtown")
 			local Characters = loader:require("src/shared/Characters")
@@ -265,7 +265,7 @@ return function(T, Loader)
 					end
 				end
 			end
-			T.expectEqual(table.concat(opened, ", "), "docks à 4, fair à 9, hill à 12")
+			T.expectEqual(table.concat(opened, ", "), "docks à 4, fair à 8, hill à 11")
 			T.expectEqual(player.found, 13)
 		end)
 
@@ -474,7 +474,7 @@ return function(T, Loader)
 		end)
 
 		T.it("le serveur vérifie la place et la porte, puis l'annonce ; pas deux vols à la fois", function()
-			local sim, player = setup(9)
+			local sim, player = setup(8)
 			local sling = Sling.find("toFair")
 			T.expectEqual(select(2, sim:request(1, "sling", "toFair")), "far")
 			player.x, player.z = sling.x + 4, sling.z
@@ -492,7 +492,7 @@ return function(T, Loader)
 			run(sim, 4)
 			player.x, player.z = hill.x, hill.z
 			run(sim, 0.3)
-			T.expectEqual(select(2, sim:request(1, "sling", "toHill")), "closed", "neuf gribouillis : pas la colline")
+			T.expectEqual(select(2, sim:request(1, "sling", "toHill")), "closed", "huit gribouillis : pas la colline")
 			for _, id in { "moon", 3, {}, true } :: { any } do
 				run(sim, 0.3)
 				T.expectEqual(select(2, sim:request(1, "sling", id)), "unknown")
@@ -501,7 +501,7 @@ return function(T, Loader)
 	end)
 
 	T.describe("Rythme du monde (joueur moyen simulé)", function()
-		-- Relevé sur 18 parties (tools/portes.luau) : portes à 11, 26 et 52 min au milieu ; la colline de 37 à 89 min, au hasard des boulettes.
+		-- Relevé sur 18 parties (tools/portes.luau) : portes à 11, 19 et 45 min au milieu ; la colline au hasard des boulettes.
 		-- C'est donc la médiane de neuf parties qui juge, jamais une seule (#98)
 		T.itSplit("chaque porte s'ouvre à son heure, et l'on peint plus qu'on ne marche", {
 			1,
@@ -536,7 +536,7 @@ return function(T, Loader)
 				shops = shops,
 			}
 		end, function(games)
-			local limits = { docks = { 8, 14 }, fair = { 18, 32 }, hill = { 42, 66 } }
+			local limits = { docks = { 8, 14 }, fair = { 15, 27 }, hill = { 35, 66 } }
 			for id, limit in limits do
 				local minutes = {}
 				for _, game in games do
@@ -547,7 +547,7 @@ return function(T, Loader)
 				T.expect(middle > limit[1] and middle < limit[2], `{id} : {middle} min au milieu`)
 			end
 			for seed, game in games do
-				T.expect(game.hill > 33 * 60, `graine {seed} : la colline dès {game.hill / 60} min`)
+				T.expect(game.hill > 25 * 60, `graine {seed} : la colline dès {game.hill / 60} min`)
 				T.expect(game.walked < 1 / 3, `graine {seed} : {game.walked * 100} % du temps à marcher`)
 				T.expectEqual(game.shops, 0, `graine {seed} : deux boutiques pour un seul retour`)
 			end

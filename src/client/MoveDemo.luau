@@ -179,26 +179,31 @@ local PLAYS: { [string]: (number) -> any } = {
 		return nil
 	end,
 	plume = function(g)
-		scene.paint(1, if g < 0.3 then 1 else 0)
-		local late = g - 1.5
-		scene.gauge("coins", 24, 1, if late > 0 and late < 0.4 then math.sin(late / 0.4 * math.pi) else 0)
-		local t = (g - 0.5) / 1
-		if t > 0 and t < 1 then
-			local x, y, angle
-			if t < 0.45 then
-				-- Une boucle
-				local turn = t / 0.45 * math.pi * 2
-				x, y = 128 + math.sin(turn) * 24, 66 + math.cos(turn) * 24
-				angle = -turn
+		scene.finish(1, g, -0.1)
+		for index = 2, 3 do
+			-- Commencés, puis laissés là : un avion pour chacun
+			local from, to = 0.42 + 0.08 * (index - 2), 1.05 + 0.08 * (index - 2)
+			if g < to then
+				scene.paint(index, 0.35)
 			else
-				local own = (t - 0.45) / 0.55
-				x, y = 128 + 100 * own, 90 - 66 * own
-				angle = -0.58
+				scene.finish(index, g, to - 0.08)
 			end
-			local cx, cy = math.cos(angle), math.sin(angle)
-			local color = ModelKit.PAINTS[Drawings.KINDS[scene.drawings[1].kind].ink]
-			scene.bar(x - cx * 14 - cy * 9, y - cy * 14 + cx * 9, x + cx * 14, y + cy * 14, 9, color)
-			scene.bar(x - cx * 14 + cy * 9, y - cy * 14 - cx * 9, x + cx * 14, y + cy * 14, 9, color:Lerp(WHITE, 0.45))
+			local x, y = fly(g, from, to, MOUTH, SPOTS[index], 34)
+			local nextX, nextY = fly(g + 0.02, from, to + 0.02, MOUTH, SPOTS[index], 34)
+			if x and y and nextX and nextY then
+				local angle = math.atan2(nextY - y, nextX - x)
+				local cx, cy = math.cos(angle), math.sin(angle)
+				local color = ModelKit.PAINTS[Drawings.KINDS[scene.drawings[index].kind].ink]
+				scene.bar(x - cx * 14 - cy * 9, y - cy * 14 + cx * 9, x + cx * 14, y + cy * 14, 9, color)
+				scene.bar(
+					x - cx * 14 + cy * 9,
+					y - cy * 14 - cx * 9,
+					x + cx * 14,
+					y + cy * 14,
+					9,
+					color:Lerp(WHITE, 0.45)
+				)
+			end
 		end
 		return nil
 	end,
@@ -294,18 +299,15 @@ local PLAYS: { [string]: (number) -> any } = {
 		return nil
 	end,
 	buvard = function(g)
-		local drunk = math.clamp(g / 0.75, 0, 1)
-		scene.gauge("ink", 28, 0.9 - 0.45 * drunk, if g > 0 and g < 0.75 then math.abs(math.sin(g * 16)) * 0.5 else 0)
-		for gulp = 0, 3 do
-			local x, y = fly(g, 0.02 + gulp * 0.14, 0.32 + gulp * 0.14, { 170, 34 }, MOUTH, 0)
-			scene.ball(x, y, 20, BLUE)
+		-- Pleine ; une feuille s'y pose, et la même encre laisse de la place ; puis elle se remplit encore
+		local late = g - 0.85
+		local share = if late < 0 then 1 else math.min(0.72 + math.max(late - 0.35, 0) * 0.35, 1)
+		scene.gauge("ink", 28, share, if late > 0 and late < 0.35 then math.sin(late / 0.35 * math.pi) else 0)
+		local x, y = fly(g, 0.35, 0.85, MOUTH, { 222, 34 }, 30)
+		if x and y then
+			scene.bar(x, y - 15, x, y + 15, 26, WHITE)
+			scene.ball(x, y - 2, 13, BLUE)
 		end
-		for coin = 0, 2 do
-			local x, y = fly(g, 0.9 + coin * 0.13, 1.4 + coin * 0.13, MOUTH, { 222, 122 }, 22)
-			scene.ball(x, y, 24, GOLD)
-		end
-		local late = g - 1.4
-		scene.gauge("coins", 122, 1, if late > 0 and late < 0.5 then math.sin(late / 0.5 * math.pi) else 0)
 		return nil
 	end,
 	piko = function(g)
@@ -435,7 +437,6 @@ end
 local KINDS = {
 	mine = { "eye", "eye", "eye" },
 	zippy = {},
-	plume = { "skate" },
 	buvard = {},
 	radin = { "skull" },
 	grumpf = { "shark" },
