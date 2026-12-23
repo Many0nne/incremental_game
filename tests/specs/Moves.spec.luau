@@ -158,6 +158,22 @@ return function(T, Loader)
 			T.expect(player.stats.pops > 10, "la troupe n'a rien peint : le test ne prouve rien")
 		end)
 
+		T.it("le dessin fini annonce qui fait son coup, et l'encre partie à l'atelier ; sans coup, rien", function()
+			for _, isTouched in { true, false } do
+				local sim, player, scribble, item = setup("plume")
+				if isTouched then
+					sim:paint(player, item.index, 1, "brush")
+				end
+				sim:paint(player, item.index, 1e6, "scribble", scribble)
+				local pop = nil
+				for _, event in sim:drainEvents() do
+					pop = if event.type == "pop" then event else pop
+				end
+				T.expectEqual(pop.move, if isTouched then "plume" else nil)
+				T.expectEqual(pop.sent, if isTouched then player.wallet.Coins else nil)
+			end
+		end)
+
 		T.it("la page qui se tourne emporte les coups en route", function()
 			local sim, player, scribble, item = setup("krok")
 			finish(sim, player, scribble, item, true)
@@ -312,7 +328,10 @@ return function(T, Loader)
 			finish(sim, player, scribble, item, true)
 			local ink = 1000 + item.work * DOUBLE
 			T.expectEqual(player.wallet.Ink, ink - math.floor(ink * settings.buvard.share))
-			T.expectEqual(player.wallet.Coins, math.floor(ink * settings.buvard.share))
+			T.expectEqual(
+				player.wallet.Coins,
+				math.round(math.floor(ink * settings.buvard.share) * settings.buvard.gain)
+			)
 		end)
 
 		T.it("Piko touche tous les dessins autour, et aucun plus loin", function()

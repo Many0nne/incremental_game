@@ -256,6 +256,9 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 		double = double,
 		source = source,
 		full = gained < due,
+		-- Qui fait son coup sur ce dessin, et l'encre qu'il envoie tout droit à l'atelier (voir Moves)
+		move = if hasMove then scribble.id else nil,
+		sent = if sent > 0 then sent else nil,
 	})
 	if item.zone then
 		if player.page:isComplete() then

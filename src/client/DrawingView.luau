@@ -24,6 +24,8 @@ local FIRST_DOODLE = SLOTS + Drawings.BIG_ZONES + 1
 local BIG_DENSITY = 12
 -- Secondes que met une vignette à se poser, puis à s'envoler quand le grand dessin se lève
 local DOODLE_LAND, DOODLE_LEAVE = 0.22, 0.2
+-- Durée d'une éclaboussure, quand un coup touche un dessin
+local SPLASH_SECONDS = 0.55
 local clock = 0
 -- Dessins dont l'image change en ce moment : les seuls recalculés à chaque image
 local active = {}
@@ -50,6 +52,16 @@ end
 function DrawingView.position(index: number): Vector3
 	local drawing = DrawingView.drawings[index]
 	return Vector3.new(drawing.x, Layout.PAGE_Y, drawing.z)
+end
+
+-- Cette méthode permet de connaître le point d'un dessin, ou d'une zone, où sa peinture se voit : là où un coup arrive.
+function DrawingView.heart(index: number): Vector3
+	local drawing = DrawingView.drawings[index]
+	if drawing.zone then
+		local touch = Drawings.BIG_ART[drawing.kind].zones[drawing.zone].touch[1]
+		return Vector3.new(Layout.BIG.x + touch.x, Layout.PAGE_Y, Layout.BIG.z + touch.z)
+	end
+	return DrawingView.position(index)
 end
 
 -- Cette méthode permet de fabriquer la feuille d'un petit dessin lorsque sa place apparaît : tache, halo, trait, peinture.
@@ -146,6 +158,31 @@ local function newDoodle(index: number)
 	return sheet
 end
 
+-- Cette méthode permet de fabriquer une éclaboussure : une tache franche et ses gouttes, sous le trait, dans la feuille du dessin
+-- qui la reçoit ; elle ne peut donc ni en dépasser, ni le cacher.
+local function newSplash(parent: Instance)
+	local splash = Instance.new("Frame")
+	splash.Name = "Splash"
+	splash.AnchorPoint = Vector2.new(0.5, 0.5)
+	splash.Position = UDim2.fromScale(0.5, 0.5)
+	splash.BackgroundTransparency = 1
+	splash.ZIndex = 1
+	local rounds = { addRound(splash, "Heart", ModelKit.GOLD, 1) }
+	rounds[1].AnchorPoint = Vector2.new(0.5, 0.5)
+	rounds[1].Position = UDim2.fromScale(0.5, 0.5)
+	rounds[1].Size = UDim2.fromScale(0.74, 0.74)
+	for at = 1, 7 do
+		local angle, size = at * math.pi * 2 / 7 + 0.3, if at % 2 == 0 then 0.24 else 0.15
+		local round = addRound(splash, "Drop", ModelKit.GOLD, 1)
+		round.AnchorPoint = Vector2.new(0.5, 0.5)
+		round.Position = UDim2.fromScale(0.5 + 0.41 * math.cos(angle), 0.5 + 0.41 * math.sin(angle))
+		round.Size = UDim2.fromScale(size, size)
+		table.insert(rounds, round)
+	end
+	splash.Parent = parent
+	return { frame = splash, rounds = rounds }
+end
+
 -- Cette méthode permet de poser la feuille d'un petit dessin, ou la vignette d'un griffonnage, à sa place ; `scale` : 1 à sa
 -- taille normale.
 local function place(drawing, scale: number)
@@ -173,6 +210,10 @@ local function dressBig(id: string)
 		sheet.glow.Position = UDim2.fromScale(0.5 + spot.x / size.x, 0.5 + spot.z / size.z)
 		sheet.glow.Size = UDim2.fromOffset(spot.radius * 2.9 * BIG_DENSITY, spot.radius * 2.9 * BIG_DENSITY)
 		Paper.setImage(sheet.fill, spot.image)
+		-- L'image occupe toute la feuille : ancrée au milieu de sa zone, elle grossit sur place quand on la cogne
+		local touch = spot.touch[1]
+		sheet.fill.AnchorPoint = Vector2.new(0.5 + touch.x / size.x, 0.5 + touch.z / size.z)
+		sheet.fill.Position = UDim2.fromScale(0.5 + touch.x / size.x, 0.5 + touch.z / size.z)
 	end
 end
 
@@ -310,6 +351,51 @@ function DrawingView.apply(list, from: Vector3?)
 	end
 end
 
+-- Cette méthode permet d'éclabousser un dessin, ou une zone, lorsqu'un coup le touche ; la zone sursaute aussi.
+function DrawingView.splash(index: number, color: Color3)
+	local drawing = DrawingView.drawings[index]
+	if not drawing or drawing.state == "gone" then
+		return
+	end
+	local host = if drawing.zone then big.zones[drawing.zone] else drawing.sheet
+	if not host.splash then
+		host.splash = newSplash(if drawing.zone then big.canvas elseif host.frame then host.frame else host.line.Parent)
+	end
+	if drawing.zone then
+		local touch, size = Drawings.BIG_ART[drawing.kind].zones[drawing.zone].touch[1], Drawings.BIG_SIZE
+		host.splash.frame.Position = UDim2.fromScale(0.5 + touch.x / size.x, 0.5 + touch.z / size.z)
+		drawing.splashSide = touch.radius * 3 * BIG_DENSITY
+	end
+	for _, round in host.splash.rounds do
+		round.BackgroundColor3 = color
+	end
+	drawing.splashAt = clock
+	active[index] = true
+end
+
+-- Cette méthode permet d'animer une éclaboussure : elle claque d'un coup, puis s'efface. Renvoie vrai tant qu'elle se voit.
+local function stepSplash(drawing, splash): boolean
+	if not splash or not drawing.splashAt then
+		return false
+	end
+	local t = (clock - drawing.splashAt) / SPLASH_SECONDS
+	splash.frame.Visible = t < 1
+	if t >= 1 then
+		drawing.splashAt = nil
+		return false
+	end
+	local open = math.min(t / 0.22, 1)
+	local scale = open * (1 + 0.25 * math.sin(open * math.pi))
+	splash.frame.Size = if drawing.splashSide
+		then UDim2.fromOffset(drawing.splashSide * scale, drawing.splashSide * scale)
+		else UDim2.fromScale(scale, scale)
+	local fade = math.clamp((t - 0.35) / 0.65, 0, 1)
+	for _, round in splash.rounds do
+		round.BackgroundTransparency = fade
+	end
+	return true
+end
+
 -- Cette méthode permet d'animer une zone du grand dessin ; renvoie vrai tant qu'elle bouge.
 local function stepZone(drawing, dt: number): boolean
 	local zone = big.zones[drawing.zone]
@@ -323,7 +409,11 @@ local function stepZone(drawing, dt: number): boolean
 	if drawing.fresh then
 		zone.glow.BackgroundTransparency = 0.25 + 0.25 * math.sin(clock * 8 + drawing.index)
 	end
-	return drawing.fresh or drawing.shown ~= goal
+	local isHit = stepSplash(drawing, zone.splash)
+	local jolt = if isHit then math.max(1 - (clock - drawing.splashAt) / 0.3, 0) else 0
+	local scale = 1 + 0.16 * jolt * math.cos((1 - jolt) * 9)
+	zone.fill.Size = UDim2.fromScale(scale, scale)
+	return isHit or drawing.fresh or drawing.shown ~= goal
 end
 
 -- Cette méthode permet de montrer la tache que laisse un dessin fini ; un griffonnage n'en laisse pas : il change de place.
@@ -406,7 +496,7 @@ local function stepDrawing(drawing, dt: number): boolean
 		sheet.glow.BackgroundTransparency = 0.2 + 0.25 * math.sin(clock * 8 + drawing.index)
 		busy = true
 	end
-	return busy
+	return stepSplash(drawing, sheet.splash) or busy
 end
 
 -- Cette méthode permet d'animer les dessins qui bougent à chaque image.
@@ -428,6 +518,9 @@ function DrawingView.hideBig()
 		for _, zone in big.zones do
 			zone.fill.Visible = false
 			zone.glow.Visible = false
+			if zone.splash then
+				zone.splash.frame.Visible = false
+			end
 		end
 		for index, drawing in DrawingView.drawings do
 			if drawing.zone then

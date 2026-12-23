@@ -28,6 +28,7 @@ local DrawingView = require(script:WaitForChild("DrawingView"))
 local Effects = require(script:WaitForChild("Effects"))
 local GearView = require(script:WaitForChild("GearView"))
 local Hud = require(script:WaitForChild("Hud"))
+local MoveView = require(script:WaitForChild("MoveView"))
 local NotebookView = require(script:WaitForChild("NotebookView"))
 local OpeningView = require(script:WaitForChild("OpeningView"))
 local PageView = require(script:WaitForChild("PageView"))
@@ -52,6 +53,8 @@ local WARNING = Color3.fromRGB(255, 120, 90)
 local VAT_TOP = Vector3.new(Layout.VAT.x, 8.2, Layout.VAT.z)
 -- Temps qu'un dessin fini passe debout avant d'éclater, et altitude où flottent la boombox et la bombe
 local STAND_SECONDS, SKY = 0.95, 17
+-- Le même temps quand son encre part à l'atelier : elle doit rejoindre Plume avant qu'elle ne lance son avion
+local SENT_SECONDS = 0.2
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
 
@@ -91,7 +94,8 @@ local function sendInk(at: Vector3, event, color: Color3, count: number)
 	for _ = 1, count do
 		local spread = Vector3.new(math.random() * 4 - 2, math.random() * 3, math.random() * 4 - 2)
 		Effects.drop(at + spread, function()
-			return GearView.potTop(player)
+			-- Plume emporte l'encre : elle vole vers elle, pas vers les pots
+			return event.sent and TroopView.place(player.UserId, event.move) or GearView.potTop(player)
 		end, if event.double then ModelKit.GOLD else color, 0.45 + math.random() * 0.3, 3 + math.random() * 3, 0.75)
 	end
 	-- Les dessins enchaînés montent la gamme
@@ -99,8 +103,10 @@ local function sendInk(at: Vector3, event, color: Color3, count: number)
 	comboAt = os.clock()
 	if event.double then
 		Audio.play("double", 1 + combo * 0.04)
-		Effects.burst(at, { ModelKit.GOLD, color, WHITE }, 10, 6)
-		Effects.label(at, `x2  +{event.ink}`, ModelKit.GOLD, true)
+		-- Un coup part, ou arrive : le gain s'allège pour le laisser voir
+		local isLight = event.move ~= nil or event.source == "move"
+		Effects.burst(at, { ModelKit.GOLD, color, WHITE }, if isLight then 4 else 10, 6)
+		Effects.label(at, if isLight then `+{event.ink}` else `x2  +{event.ink}`, ModelKit.GOLD, not isLight)
 	else
 		Audio.play("pop", 1 + combo * 0.04)
 		Effects.burst(at, { color, WHITE }, 6, 5)
@@ -125,7 +131,8 @@ local function onPop(event)
 		return
 	end
 	local kind = Drawings.KINDS[drawing.kind]
-	local size = DrawingView.sizeOf(drawing) * 0.85
+	-- Celui dont le gribouillis fait un coup lui laisse la place
+	local size = DrawingView.sizeOf(drawing) * (if event.move then 0.6 else 0.85)
 	Audio.play("rise", 1.1 + math.random() * 0.15)
 	if kind.effect then
 		sendInk(at + Vector3.new(0, 2, 0), event, color, 6)
@@ -145,9 +152,9 @@ local function onPop(event)
 		at = at,
 		width = size,
 		height = size,
-		hold = STAND_SECONDS,
+		hold = if event.sent then SENT_SECONDS else STAND_SECONDS,
 		onBurst = function(where)
-			sendInk(where, event, color, if event.double then 9 else 6)
+			sendInk(where, event, color, if event.double and not event.move then 9 else 6)
 		end,
 	})
 end
@@ -291,6 +298,7 @@ local HANDLERS = {
 	pop = onPop,
 	turn = onTurn,
 	scribble = TroopView.onEvent,
+	move = MoveView.onEvent,
 	buy = onBuy,
 	boulette = onBoulette,
 	slot = onCrew,
@@ -623,6 +631,7 @@ RunService.RenderStepped:Connect(function(dt)
 	PerkView.step(dt, root and root.Position)
 	PropView.step(dt)
 	TroopView.step(dt)
+	MoveView.step(dt, view)
 	GearView.step(dt)
 	ShopView.step(dt)
 	WaitingView.step(dt, album)

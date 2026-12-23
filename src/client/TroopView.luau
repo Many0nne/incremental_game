@@ -117,6 +117,29 @@ function TroopView.leap(playerId: number, seconds: number)
 	end
 end
 
+-- Cette méthode permet de connaître la place affichée d'un gribouillis, à ses pieds, lorsqu'un effet part de lui ; nil s'il n'est pas là.
+function TroopView.place(playerId: number, id: string): Vector3?
+	local scribble = (TroopView.troops[playerId] or {})[id]
+	return scribble and Vector3.new(scribble.x, Layout.groundAt(scribble.x, scribble.z), scribble.z)
+end
+
+-- Cette méthode permet de faire jouer un geste à un gribouillis, sur place : `gesture(t)` renvoie sa déformation (voir Tics) et son
+-- échelle ; `toward` : ce vers quoi il se tourne.
+function TroopView.act(playerId: number, id: string, gesture: (number) -> any, seconds: number, toward: Vector3?)
+	local scribble = (TroopView.troops[playerId] or {})[id]
+	if scribble then
+		scribble.act = { gesture = gesture, from = clock, seconds = seconds, toward = toward }
+	end
+end
+
+-- Cette méthode permet de presser toute une troupe pendant `seconds` secondes : un sursaut, puis elle court penchée en avant.
+function TroopView.hurry(playerId: number, seconds: number)
+	for _, scribble in TroopView.troops[playerId] or {} do
+		scribble.joyUntil = math.max(scribble.joyUntil, clock + 0.35)
+		scribble.hurryUntil = clock + seconds
+	end
+end
+
 -- Cette méthode permet de savoir où en est le vol d'un gribouillis : 0 à 1, ou nil s'il est au sol ou occupé à peindre.
 local function leapOf(scribble): number?
 	local t = scribble.leapAt and (clock - scribble.leapAt) / scribble.leapSeconds
@@ -148,9 +171,21 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 	local ground = Layout.groundAt(scribble.x, scribble.z)
 	local slide, hop, roll, squash, poke = 0, 0, 0, 0, 0
 	local offsetX, offsetZ = 0, 0
+	local scale = 1
 
+	local act = scribble.act
+	if act and clock >= act.from + act.seconds then
+		scribble.act, act = nil, nil
+	end
 	local leap = leapOf(scribble)
-	if leap then
+	if act then
+		local move = act.gesture((clock - act.from) / act.seconds)
+		slide, hop, roll, squash, poke =
+			move.slide or 0, move.hop or 0, move.roll or 0, move.squash or 0, move.poke or 0
+		scale = move.scale or 1
+		-- De face dès la première image : se retourner le montrerait par la tranche en plein geste
+		scribble.turn = scribble.facing
+	elseif leap then
 		hop = Balance.boost.height * 0.8 * 4 * leap * (1 - leap)
 		roll = leap * leap * (3 - 2 * leap) * math.pi * 2
 	elseif scribble.mode == "point" and not moving then
@@ -166,6 +201,20 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 		hop = math.abs(math.sin(scribble.stride)) * 0.75
 		roll = math.sin(scribble.stride) * 0.13 - 0.1
 		squash = 0.1 - hop * 0.2
+		if clock < (scribble.hurryUntil or 0) then
+			roll -= 0.28
+			-- Un peu de poussière jaune derrière lui
+			if clock >= (scribble.dustAt or 0) then
+				scribble.dustAt = clock + 0.16
+				Effects.drop(Vector3.new(scribble.x, ground + 0.3, scribble.z), function()
+					return Vector3.new(
+						scribble.x - scribble.headX * 0.1,
+						ground + 0.2,
+						scribble.z - scribble.headZ * 0.1
+					)
+				end, ModelKit.PAINTS[3], 0.28, 0.8, 0.55)
+			end
+		end
 	elseif painting then
 		roll = math.sin(clock * 17 + scribble.index) * 0.13
 		slide = math.sin(clock * 17 + scribble.index) * 0.25
@@ -201,11 +250,11 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 	local side = if scribble.turn >= 0 then 1 else -1
 	local flatness = math.max(math.abs(scribble.turn), 0.12)
 	local sticker = scribble.sticker
-	StickerModel.show(sticker, painting, side < 0)
+	StickerModel.show(sticker, painting or act ~= nil, side < 0)
 
 	local size = sticker.size
-	local wide = size.X * (1 + squash * 0.6) * flatness
-	local tall = size.Y * (1 - squash)
+	local wide = size.X * (1 + squash * 0.6) * flatness * scale
+	local tall = size.Y * (1 - squash) * scale
 	if math.abs(wide - sticker.part.Size.X) > 0.03 or math.abs(tall - sticker.part.Size.Y) > 0.03 then
 		sticker.part.Size = Vector3.new(wide, tall, 0.05)
 	end
@@ -227,6 +276,10 @@ end
 
 -- Cette méthode permet de déplacer un gribouillis vers son but à la vitesse du serveur ; renvoie vrai s'il se déplace.
 local function advance(scribble, root: BasePart, dt: number): boolean
+	-- Il fait son coup sur place
+	if scribble.act then
+		return false
+	end
 	local goalX, goalZ = scribble.goalX, scribble.goalZ
 	if scribble.mode == "follow" or not goalX then
 		local dx, dz = Layout.followOffset(scribble.index)
@@ -271,7 +324,10 @@ function TroopView.step(dt: number)
 			for _, scribble in sync(player, root.Position) do
 				local moving = advance(scribble, root, dt)
 				local painting = not moving and scribble.mode == "paint"
-				if moving then
+				local toward = scribble.act and scribble.act.toward
+				if toward then
+					scribble.facing = if (toward.X - scribble.x) * right.X >= 0 then 1 else -1
+				elseif moving then
 					local across = scribble.headX * right.X + scribble.headZ * right.Z
 					if math.abs(across) > 0.4 then
 						scribble.facing = if across > 0 then 1 else -1

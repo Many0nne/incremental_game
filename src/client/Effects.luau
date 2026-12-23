@@ -118,14 +118,15 @@ function Effects.label(at: Vector3, message: string, color: Color3, big: boolean
 	label.gui.Enabled = true
 end
 
--- Cette méthode permet de faire grandir un anneau de couleur au sol lorsqu'un effet se déclenche.
-function Effects.ring(center: Vector3, color: Color3, radius: number)
+-- Cette méthode permet de faire grandir un anneau de couleur au sol lorsqu'un effet se déclenche ; `veil` : sa transparence au
+-- départ, pour laisser voir les dessins dessous.
+function Effects.ring(center: Vector3, color: Color3, radius: number, veil: number?)
 	local part = effectPart(Enum.PartType.Cylinder)
 	part.Name = "Ring"
 	part.Color = color
 	part.Material = Enum.Material.Neon
 	part.Parent = folder
-	table.insert(rings, { part = part, center = center, radius = radius, age = 0 })
+	table.insert(rings, { part = part, center = center, radius = radius, veil = veil or 0.25, age = 0 })
 end
 
 -- Cette méthode permet de faire pleuvoir de la peinture sous une bombe : `center` au sol, `height` d'où tombent les gouttes.
@@ -212,7 +213,7 @@ function Effects.step(dt: number)
 			local diameter = ring.radius * 2 * (1 - (1 - t) ^ 3)
 			ring.part.Size = Vector3.new(0.1, diameter, diameter)
 			ring.part.CFrame = CFrame.new(ring.center + Vector3.new(0, 0.5, 0)) * ModelKit.UPRIGHT
-			ring.part.Transparency = 0.25 + 0.75 * t
+			ring.part.Transparency = ring.veil + (1 - ring.veil) * t
 		end
 	end
 end

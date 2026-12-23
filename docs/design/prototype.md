@@ -18,6 +18,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   `NotebookView` (carnet), `OpeningView` et `OpeningTimes` (ouverture d'une boulette), `DispenserView` (distributeur), `WaitingView`
   (qui attend une case), `CollectionInput` (touches). Nom, couleur et chance écrite d'une rareté : `Rarity`. Le bas de la fiche du
   carnet (`Move`) est vide : c'est la place du coup (#43). Les tics sont dans `Tics`, joués dans le monde comme à l'écran.
+- **Coups** (#43) : `server/Moves`, une entrée par gribouillis, réglages dans `Balance.moves`. Le coup part dans `Sim:paint` quand un
+  gribouillis finit un dessin que le joueur a touché ; il peint avec la source `move`, qui n'en lance jamais un autre. `Stride` : les gestes
+  communs à `Troop` et aux coups. À l'écran, `MoveView` (une entrée de `SHOWS` par effet ; sans entrée, une goutte).
 - **Récompense d'une quête** : pièces dans `Balance.quests.coins`, boulette offerte dans `Balance.quests.boulettes`.
 - **Essayer un état précis dans Studio** (pièces, équipe, prochain tirage) : `tools/studio/bench.luau`, à copier le temps de l'essai.
 - **Quêtes** : `QuestList` (les données : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
@@ -29,6 +32,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   couleur des dessins, `collection` les cases et boulettes d'une heure de jeu, `seed <n>` une partie en une ligne (une
   par processus, pour comparer deux versions en parallèle), `decor` ce que change chaque grand décor. `tests/specs/Pace.spec.luau` échoue si le premier retour
   dépasse 1 min, le premier achat 2 min, ou si le joueur manque de dessins à peindre.
+- **Force des coups** : `lune run tools/moves.luau force heure` (ou `3h`), `partie` (première heure sans puis avec), `immobile`. Un réglage
+  s'essaie en ligne : `plume.gain=2`. Les mesures lisent `src/` au fil de l'eau : ne pas le modifier pendant qu'elles tournent.
 - **Client** : ne décide de rien. Un module par sujet affiché (`DrawingView`, `PuffView`, `PageView`, `PencilView`,
   `SceneryView`, `TroopView`…).
 - **Ce qui se voit à l'écran** : `Coverage` (part d'un dessin en couleur selon son avancement) et `Framing` (dessins levés,
@@ -73,6 +78,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
     la règle ; encre par minute - 2,6 %, temps par page - 0,4 %.
   - Rejeté : le détour seul, comme dans `tools/balance/` (36 % : toute la troupe libre court au même dessin, la règle ne se
     voit pas) ; la même exclusivité sur les zones (56 %, mais - 4,3 % d'encre et + 2,9 % de temps par page).
+- **Un coup touche ses dessins 0,4 s après être parti** (`Balance.moves.lands`), sur le serveur aussi : la goutte qui vole et la peinture qui
+  s'étale arrivent ensemble. Le gribouillis reste sur place 0,6 s, le temps de son geste.
+- **« Touché » veut dire touché**, même séché depuis : la règle se dit en une phrase. Immobile, la troupe n'a plus de dessin touché à finir.
 - **Accueil.** Tant qu'un nouveau joueur n'a rien touché, Blot ne peint pas : il finirait le crâne à sa place. Et comme le
   pinceau est allumé dès l'arrivée, aucun dessin n'est posé à portée du point d'apparition : sinon il se peindrait tout seul.
 - **Élan : le serveur accepte les coups de pinceau de plus loin** pendant un saut. À 54 studs/s et 0,5 s de retard, il voit le
