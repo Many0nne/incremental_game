@@ -156,12 +156,14 @@ const TOIT_B = { // chateau d'eau de toit sur ses pattes, et une verriere
 	pieces: [
 		{ d: rect(52, 70, 8, 30), c: 'acier', fin: true }, { d: rect(100, 70, 8, 30), c: 'acier', fin: true },
 		{ d: rect(40, 26, 80, 48, 6), c: 'brun' }, { d: poly([34, 28], [80, 4], [126, 28]), c: 'rouge' },
-		{ d: poly([156, 100], [166, 62], [224, 62], [234, 100]), c: 'bleuClair' },
+		{ d: poly([150, 100], [162, 54], [228, 54], [240, 100]), c: 'acier' }, { d: poly([163, 94], [171, 64], [219, 64], [227, 94]), c: 'bleuClair', fin: true },
+		{ d: 'M 186 54 C 186 42, 196 36, 204 40 L 214 36 L 208 46 C 210 50, 208 54, 204 54 Z', c: 'gris', fin: true },
 	],
 	lignes: [
 		{ d: 'M 60 30 L 60 72 M 80 30 L 80 72 M 100 30 L 100 72', fin: true }, { d: 'M 42 50 L 118 50', fin: true },
-		{ d: 'M 186 64 L 182 98 M 206 64 L 210 98', fin: true }, { d: 'M 170 72 L 176 90', clair: true, fin: true },
+		{ d: 'M 187 66 L 185 92 M 203 66 L 205 92', fin: true }, { d: 'M 172 72 L 176 86', clair: true, fin: true },
 	],
+	pupilles: [{ x: 198, y: 45, r: 2.4 }],
 };
 
 // --- le mobilier de rue : silhouettes dressees, pied en bas -----------------------------------------------------------------
