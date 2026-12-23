@@ -403,8 +403,8 @@ return function(T, _Loader)
 				end
 			end
 			for index, shop in Layout.WORKSHOPS do
-				-- La caméra de l'arrivée (init.client, frameCamera) : 38 studs derrière lui, tournée de 30 degrés
-				local eye = V(shop.x - 18, 14.4, shop.spawn + 32)
+				-- La caméra de l'arrivée (init.client, frameCamera) : 32 studs derrière lui, tournée de 14 degrés, visée relevée de 7
+				local eye = V(shop.x - 7.6, 17.8, shop.spawn + 30.4)
 				for _, goal in goals do
 					local to = goal[2]
 					local length = (to - eye).Magnitude

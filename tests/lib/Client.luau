@@ -64,7 +64,11 @@ function Client.world(players)
 	if not hasEvents then
 		-- Les événements n'existent pas sous Lune : ceux dont ces modules ont besoin. Jamais pendant un require : Lune s'y fige
 		hasEvents = true
-		(roblox :: any).implementProperty("ProximityPrompt", "Triggered", signal)
+		(roblox :: any).implementProperty("ProximityPrompt", "Triggered", signal);
+		-- Plus récent que Lune
+		(roblox :: any).implementProperty("Atmosphere", "StartDistance", function()
+			return 0
+		end, function() end)
 	end
 	local workspace = roblox.Instance.new("Workspace") :: any
 	local camera = roblox.Instance.new("Camera")
@@ -99,14 +103,8 @@ function Client.world(players)
 	for _, name in { "UDim2", "UDim", "Vector2", "NumberSequence", "NumberSequenceKeypoint" } do
 		globals[name] = (roblox :: any)[name]
 	end
-	local lighting: any = {
-		FindFirstChildOfClass = function()
-			return {}
-		end,
-		GetChildren = function()
-			return {}
-		end,
-	}
+	local lighting = roblox.Instance.new("Lighting") :: any
+	lighting.ClockTime = 12
 	local loader = Loader.new({
 		Players = {
 			LocalPlayer = players[1],

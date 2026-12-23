@@ -17,7 +17,7 @@ local Downtown = {}
 local SOIL = Color3.fromRGB(241, 233, 214)
 -- Trois matières franches, cernées d'un trait ; la page reste ce qu'il y a de plus clair
 local ROAD, WALK = Color3.fromRGB(128, 136, 158), Color3.fromRGB(188, 178, 166)
-local TILE, TILE_ALT = Color3.fromRGB(244, 204, 158), Color3.fromRGB(233, 184, 132)
+local TILE, TILE_ALT = Color3.fromRGB(247, 188, 122), Color3.fromRGB(232, 160, 92)
 local LAWN = Color3.fromRGB(132, 206, 104)
 local CONCRETE, COURT = Color3.fromRGB(170, 178, 198), Color3.fromRGB(255, 170, 104)
 local LINE = Build.LINE
@@ -60,6 +60,7 @@ local CROSSINGS = {
 }
 
 -- Un seul regard à la fois dans le cadre : le balcon (étage c), le garage (rez-de-chaussée b) et le chat du toit (a) ont des yeux, d'où leur rareté.
+-- Un seul motif d'étage par immeuble, sauf derrière les ateliers : chaque motif de plus est un appel de rendu de plus, vu de l'arrivée.
 -- Rangées d'immeubles : `x`, `z` le milieu de la rangée, façade tournée vers `turn`. Chaque immeuble : { couleur, rez-de-chaussée (une lettre par
 -- colonne), étages « lettre + nombre », toit, sa colonne }. Vers le nord-est, rien de haut : la vue va de la place à la fête et au volcan
 local ROWS = {
@@ -96,9 +97,9 @@ local ROWS = {
 		list = {
 			{ "orange", "dc", "a3", "a", 1 },
 			{ "blue", "c", "b4", nil, 1 },
-			{ "pink", "ad", "d3a1", "b", 2 },
+			{ "pink", "ad", "d4", "b", 2 },
 			{ "yellow", "d", "a2", "b", 1 },
-			{ "purple", "ad", "b2d1", nil, 1 },
+			{ "purple", "ad", "b3", nil, 1 },
 			{ "green", "c", "b3", "b", 1 },
 			{ "orange", "da", "d3", "b", 2 },
 			{ "blue", "d", "a3", nil, 1 },
@@ -135,7 +136,7 @@ local ROWS = {
 		z = 86,
 		turn = 180,
 		list = {
-			{ "pink", "dc", "b1a1", "b", 1 },
+			{ "pink", "dc", "b2", "b", 1 },
 			{ "purple", "c", "d1", "b", 1 },
 			{ "orange", "d", "a2", nil, 1 },
 		},
@@ -148,19 +149,19 @@ local ROWS = {
 
 -- Mobilier : une raison chacun. L'ombre d'un arbre au bord de la pelouse, une lampe à chaque coin de rue, un banc face à la page
 local FURNITURE = {
-	{ image = "ville/arbre", x = -80, z = -52, width = 12, solid = 1 },
-	{ image = "ville/arbre", x = -79, z = -26, width = 11, solid = 1 },
-	{ image = "ville/arbre", x = -80, z = 24, width = 12, solid = 1 },
-	{ image = "ville/arbre", x = -79, z = 61, width = 13, solid = 1 },
-	{ image = "ville/arbre", x = -60, z = -63, width = 11, solid = 1 },
-	{ image = "ville/arbre", x = 80, z = 58, width = 13, solid = 1 },
-	{ image = "ville/arbre", x = 60, z = -64, width = 10, solid = 1 },
-	{ image = "ville/arbre", x = 170, z = 44, width = 12, solid = 1 },
-	{ image = "ville/arbre", x = 140, z = 48, width = 11, solid = 1 },
-	{ image = "ville/arbre", x = 206, z = 32, width = 12, solid = 1 },
-	{ image = "ville/arbre", x = 226, z = 20, width = 11, solid = 1 },
-	{ image = "ville/arbre", x = 204, z = -24, width = 11, solid = 1 },
-	{ image = "ville/arbre", x = 132, z = 90, width = 11, solid = 1 },
+	{ image = "ville/arbre", x = -80, z = -52, width = 9.6, solid = 1 },
+	{ image = "ville/arbre", x = -79, z = -26, width = 8.8, solid = 1 },
+	{ image = "ville/arbre", x = -80, z = 24, width = 9.6, solid = 1 },
+	{ image = "ville/arbre", x = -79, z = 61, width = 10.4, solid = 1 },
+	{ image = "ville/arbre", x = -60, z = -63, width = 8.8, solid = 1 },
+	{ image = "ville/arbre", x = 80, z = 58, width = 10.4, solid = 1 },
+	{ image = "ville/arbre", x = 60, z = -64, width = 8, solid = 1 },
+	{ image = "ville/arbre", x = 170, z = 44, width = 9.6, solid = 1 },
+	{ image = "ville/arbre", x = 140, z = 48, width = 8.8, solid = 1 },
+	{ image = "ville/arbre", x = 206, z = 32, width = 9.6, solid = 1 },
+	{ image = "ville/arbre", x = 226, z = 20, width = 8.8, solid = 1 },
+	{ image = "ville/arbre", x = 204, z = -24, width = 8.8, solid = 1 },
+	{ image = "ville/arbre", x = 132, z = 90, width = 8.8, solid = 1 },
 	{ image = "ville/banc", x = -76.5, z = -6, turn = 90, width = 7, solid = 1.6 },
 	{ image = "ville/banc", x = -76.5, z = 42, turn = 90, width = 7, solid = 1.6 },
 	{ image = "ville/banc", x = 77, z = 32, turn = -90, width = 7, solid = 1.6 },

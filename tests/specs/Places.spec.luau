@@ -165,6 +165,8 @@ return function(T, _Loader)
 				local loader, _, lighting = world({ newPlayer(1, "Lina", {}) })
 				local SkyView = loader:require("src/client/SkyView")
 				SkyView.start()
+				-- Au chargement, la place a encore sa lumière d'origine : le fondu se juge ensuite
+				SkyView.step(1 / 60, V(0, 3, 0), { downtown = true })
 				-- Cette méthode permet de laisser passer six secondes quelque part.
 				local function stay(at: any, open)
 					local turns = 0

@@ -38,10 +38,11 @@ local STACKS = {
 	-- Entre la grue et le coin de Mamie
 	{ -107, -164.5, 20, { "yellow", "red" }, "BRL" },
 	-- Le fond du port, à l'est : deux gradins autour de la page haute
-	{ 160, -119, 24, { "blue", "yellow" }, "FL", 90 },
-	{ 160, -143.5, 24, { "red", "blue" }, "F", 90 },
-	{ 160, -168, 24, { "yellow", "red" }, "F", 90 },
-	{ 170, -112, 24, { "yellow", "red", "blue" }, "FL", 90, true },
+	{ 160, -119, 24, { "blue", "yellow" }, "BFL", 90 },
+	{ 160, -143.5, 24, { "red", "blue" }, "BF", 90 },
+	{ 160, -168, 24, { "yellow", "red" }, "BFR", 90 },
+	-- Celle-ci se voit aussi du nid, de dos et d'en haut
+	{ 170, -112, 24, { "yellow", "red", "blue" }, "BFRL", 90 },
 	{ 137, -182, 24, { "blue", "yellow" }, "BL" },
 	-- Le fond du port, à l'ouest, derrière le silo
 	{ -186, -118, 27, { "red", "yellow", "blue" }, "BL", 90, true },

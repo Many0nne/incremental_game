@@ -23,13 +23,15 @@ local PANEL = { x = 181, y = 562, cell = 95, columns = 7 }
 local PLATE = { x = 273, y = 389, width = 478, height = 82 }
 -- La cuve : largeur, et place devant la façade (à gauche quand on la regarde)
 local VAT, VAT_WIDTH, VAT_X, VAT_AHEAD = "atelier/cuve", 6.5, -10.2, 2.4
+-- Les cases à débloquer sont dessinées au crayon pâle : un peu de gris, pour qu'on les compte du parc
+local LOCKED = Color3.fromRGB(196, 200, 214)
 -- Un gribouillis déborde un peu de sa case
 local STICKER = 1.12
 -- Libre, tout est gris : la façade, le toit, les murs
 local FREE, DULL = Color3.fromRGB(150, 152, 162), Color3.fromRGB(172, 174, 184)
 local WALL, ROOF = Color3.fromRGB(255, 232, 186), Color3.fromRGB(195, 201, 216)
 -- Le drapeau et le nom de l'occupant, au-dessus du toit : on reconnaît le sien de l'autre bout du parc
-local FLAG, POLE, NAME = Vector3.new(9, 5.4, 0.3), 32, Vector3.new(17, 4, 0.5)
+local FLAG, POLE, NAME = Vector3.new(9, 5.4, 0.3), 36, Vector3.new(17, 4, 0.5)
 -- Celui qui verse : une goutte toutes les tant de secondes chez les autres, jusqu'à tant de studs de la caméra
 local DROP_EVERY, SEEN = 0.13, 170
 -- La cuve gonfle quand elle est pleine de nouvelle encre, pendant ce temps
@@ -128,7 +130,7 @@ local function newShop(index: number)
 	local banner = crown:add({
 		shape = "box",
 		size = NAME,
-		at = at * CFrame.new(2.4, 22.6, -1.4),
+		at = at * CFrame.new(2.4, 26, -1.4),
 		color = ModelKit.PAPER,
 		outline = 0.25,
 		lineColor = ModelKit.INK,
@@ -259,6 +261,7 @@ local function dress(shop, owner: Player?)
 		if owner then
 			local back = if id then "prise" elseif index <= slots then "vide" else "verrou"
 			Paper.setImage(cell.back, "atelier/case_" .. back)
+			cell.back.ImageColor3 = if back == "verrou" then LOCKED else Color3.new(1, 1, 1)
 		end
 		if cell.id ~= id then
 			-- Un nouveau venu se colle d'un coup sec ; au chargement, ils sont tous déjà là
