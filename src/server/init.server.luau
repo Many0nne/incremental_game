@@ -11,6 +11,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
+local Clips = require(script:WaitForChild("Clips"))
 local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
@@ -83,8 +84,8 @@ local function publish(player: Player, state)
 		state.earnedAt = sim.now + EARNED_EVERY
 		values.Earned = Collection.describeEarned(state.collection)
 	end
-	-- Équipe et carnet : voir Collection.describe
-	for _, list in { values, Collection.describe(state.collection) } do
+	-- Équipe et carnet : voir Collection.describe ; trombones, calque et commande de Smudge : Clips.describe
+	for _, list in { values, Collection.describe(state.collection), Clips.describe(state) } do
 		for name, value in list do
 			if player:GetAttribute(name) ~= value then
 				player:SetAttribute(name, value)

@@ -16,6 +16,7 @@ local Zones = require(Shared:WaitForChild("Zones"))
 
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
+local Clips = require(Server:WaitForChild("Clips"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Drops = require(Server:WaitForChild("Drops"))
 local Monsters = require(Server:WaitForChild("Monsters"))
@@ -74,6 +75,7 @@ function Sim:emit(event)
 	if player then
 		event.field = player.page.field.id
 		Quests.notify(player.quests, event)
+		Clips.notify(self, player, event)
 	end
 end
 
@@ -181,6 +183,7 @@ function Sim:addPlayer(id: number)
 			turning = 0,
 		},
 	}
+	Clips.join(player)
 	self.players[id] = player
 	self:syncTroop(player)
 	return player
@@ -760,6 +763,7 @@ local REQUESTS = {
 	gift = Sim.openGift,
 	equip = Sim.equip,
 	sling = Sim.sling,
+	clips = Clips.request,
 }
 
 -- Cette méthode permet de traiter une demande d'un client (`action` de REQUESTS) au rythme où un joueur peut cliquer ; rien de
@@ -873,6 +877,9 @@ end
 -- paie. Les quêtes des autres personnages continuent. Renvoie faux s'il est trop loin, ou si ce n'est pas le moment : rien ne change.
 function Sim:talk(id: number, action: any, questId: any): boolean
 	local player = self.players[id]
+	if questId == "order" then
+		return Clips.talk(self, player, action)
+	end
 	local asked = if type(questId) == "string" then Quests.find(player and player.quests, questId) else nil
 	if not asked or Quests.current(player.quests, asked.npc) ~= asked then
 		return false
@@ -944,6 +951,7 @@ function Sim:step(dt: number)
 		Moves.land(self, player)
 		Monsters.step(self, player, dt)
 		Drops.step(self, player)
+		Clips.step(self, player, dt)
 		self:stepRains(player)
 		self:stepPour(player, dt)
 		self:stepWelcome(player)

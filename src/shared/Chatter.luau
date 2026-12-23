@@ -39,6 +39,13 @@ return table.freeze({
 			"I knew you would come! No, wait. I was expecting a horse.",
 		},
 	},
+	smudge = {
+		start = {
+			"I'm not here. Keep walking.",
+			"Did you see a stain? Me neither.",
+			"That bin? Never met him. He owes me money.",
+		},
+	},
 	rocky = {
 		start = {
 			"65 million years ago, THIS was a nice neighborhood.",

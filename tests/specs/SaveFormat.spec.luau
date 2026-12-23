@@ -467,7 +467,7 @@ return function(T, Loader)
 					T.expectEqual(find(player, id).fill, 1, id)
 				end
 				T.expectEqual(find(player, "hoop").spent, 700)
-				T.expectEqual(Talk.of(player, "pigeon").quest, nil, "« trouver 3 » ne lui est pas demandée")
+				T.expectEqual(Talk.of(player, "pigeon").id, "pigeonCrabs", "« trouver 3 » ne lui est pas demandée")
 				T.expectEqual(Talk.of(player, "sket").id, "sketBoombox")
 				T.expect(Talk.of(player, "mamie").isAccepted, "la sienne continue")
 				sim:step(1 / 30)
@@ -603,7 +603,7 @@ return function(T, Loader)
 			end
 			Quests.restore(before.quests, {})
 			local after = rejoin(before)
-			for _, npc in { "sket", "pigeon", "mamie", "zaza", "rocky" } do
+			for _, npc in { "sket", "pigeon", "mamie", "zaza", "rocky", "smudge" } do
 				T.expectEqual(Quests.current(after.quests, npc), nil)
 			end
 		end)

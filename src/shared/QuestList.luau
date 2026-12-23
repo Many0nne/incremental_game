@@ -17,11 +17,15 @@
 -- `pose` : allure du personnage une fois la quête rendue, pour toujours ; `early` : il la prend dès que la demande est remplie, sans
 -- attendre qu'on la lui rende.
 --
+-- `clips`, `sheets` : trombones et papiers calques reçus en plus (#77, ExploreQuests : la suite de chacun et les quêtes de Smudge, ajoutées ici à la fin).
+--
 -- Ses mots, pour quelqu'un qui découvre le jeu à 9 ans (les nombres entre accolades viennent de Balance : Dialogue.fill) :
 -- `offer` : 2 à 4 répliques, qui il est et ce qu'il veut, où et comment faire, ce qu'on y gagne ; `deal` : le bouton pour accepter ;
 -- `task` : la phrase d'action de la carte ; `remind` : ce qu'il répète tant que ce n'est pas fait ; `thanks` : quand on la lui rend,
 -- la dernière réplique dit où aller ensuite s'il n'a plus rien à demander.
-local QuestList = {
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local QuestList: { any } = {
 	{
 		id = "sketRamp",
 		npc = "sket",
@@ -275,5 +279,9 @@ local QuestList = {
 		thanks = { "You did it! I'm not crying, it's the volcano. Here: my best paper ball." },
 	},
 }
+
+for _, quest in require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ExploreQuests")) do
+	table.insert(QuestList, quest)
+end
 
 return table.freeze(QuestList)

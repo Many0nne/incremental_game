@@ -113,7 +113,8 @@ return function(T, Loader)
 					seen[quest.id] = true
 					T.expect(Layout.CHARACTERS[quest.npc] ~= nil, `{quest.id} : personnage sans place`)
 					local gift = Balance.quests.boulettes[quest.id]
-					T.expect(Balance.quests.coins[quest.id] or gift, `{quest.id} : sans récompense`)
+					local hasReward = Balance.quests.coins[quest.id] or gift or quest.clips or quest.sheets
+					T.expect(hasReward, `{quest.id} : sans récompense`)
 					T.expect(not gift or gift == "any" or Rarity.BY_ID[gift], `{quest.id} : rareté inconnue`)
 					-- Une image à montrer dans l'onglet, à faire comme faite
 					local icons = { QuestLog.icon(quest, false), QuestLog.icon(quest, true) }
@@ -226,7 +227,7 @@ return function(T, Loader)
 				turnPage(sim, player)
 				visit(sim, player)
 				T.expectEqual(#player.stats.quests, 5, "rien de plus à rendre")
-				T.expectEqual(quests.quest, nil, "Pigeon n'a plus rien à demander ; la suite : Mamie.spec")
+				T.expectEqual(quests.id, "pigeonCrabs", "Pigeon l'envoie sur les quais (ExploreQuests)")
 			end
 		)
 

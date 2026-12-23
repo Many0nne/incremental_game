@@ -128,6 +128,11 @@ local REFUSALS = {
 	max = "No more for now",
 	order = "Not this one yet",
 	none = "No paper ball left",
+	-- Papier calque (server/Clips)
+	clips = "Not enough clips",
+	sheet = "No tracing paper",
+	tracing = "One at a time!",
+	stars = "Already has all stars",
 }
 
 -- Cette méthode permet d'expliquer un refus au joueur en quelques mots.
