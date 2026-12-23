@@ -376,7 +376,9 @@ function Hud.step(dt: number, view)
 	end
 	stepQuests(view.quests)
 	local gifts = view.album.gifts
-	ui.gift.button.Visible = gifts > 0
+	-- Un panneau ouvert prend leur place : les boutons de gauche lui laissent l'écran
+	ui.notebook.button.Visible, ui.quests.button.Visible = not view.isReading, not view.isReading
+	ui.gift.button.Visible = gifts > 0 and not view.isReading
 	ui.giftCount.Visible = gifts > 1
 	ui.giftCount.Text = tostring(gifts)
 

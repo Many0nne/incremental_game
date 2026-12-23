@@ -17,7 +17,7 @@ local Ui = require(script.Parent:WaitForChild("Ui"))
 local CARRY = CFrame.new(1.35, -0.1, -0.7) * CFrame.Angles(math.rad(62), 0, math.rad(-14))
 -- Le compte d'encre écrit au dos des bocaux : hauteur du texte en studs et distance où il disparaît, pour son porteur puis pour les autres
 -- joueurs, qui n'ont pas à le lire ; pixels de toile par stud
-local COUNT = { mine = { tall = 0.95, far = 90, fade = 0 }, theirs = { tall = 0.6, far = 34, fade = 0.3 } }
+local COUNT = { mine = { tall = 1.2, far = 90, fade = 0 }, theirs = { tall = 0.7, far = 34, fade = 0.3 } }
 local COUNT_DENSITY = 64
 
 -- `isPainting` : notre joueur peint en ce moment (les autres : attribut `Painting`)

@@ -79,7 +79,8 @@ function InkGauge.new(parent: Instance)
 	}, frame, true)
 	local burst = Paper.image(frame, "interface/eclat", 7)
 	burst.AnchorPoint = Vector2.new(0.5, 0.5)
-	burst.Position = UDim2.fromOffset(MARGIN + 398, MARGIN + 12)
+	-- Sur le bout de la traînée, assez bas pour ne pas sortir par le haut de l'écran
+	burst.Position = UDim2.fromOffset(MARGIN + 384, MARGIN + 36)
 	burst.Rotation = 10
 	burst.Visible = false
 	local shout = Ui.text({

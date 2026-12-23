@@ -92,7 +92,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   `tools/studio/audio.luau`.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
   envoi des adresses listées par l'outil `upload_image` du MCP Studio, `record`, `build`. `Drawings.luau` relie chaque
-  dessin à ses images.
+  dessin à ses images. Le port de `serve` (34990) est le même pour tous les worktrees : s'il est déjà pris par un autre, `upload_image` répond
+  « Unable to read file » pour chaque image nouvelle (#71). Servir alors `assets/art/png` sur un autre port, et remettre 34990 dans les adresses
+  données à `record`.
+- **Essais d'interface par le MCP** : sous le simulateur d'appareil, un clic donné par `instance_path` tombe à côté (une case trop à gauche,
+  relevé sur Galaxy A06, #71). Y tester au clavier, et les clics sur PC. Une touche pressée fait aussi quitter le mode tactile (`PreferredInput`).
 - **Grands dessins** : `Page.pickBig` choisit (page 1 le dragon, puis un jamais fini, puis au hasard sans répéter). Leurs zones,
   images et couleurs viennent du manifeste par `ArtBigs`, généré. En ajouter un : dix zones en 2:1 dans le manifeste, puis
   `import.mjs build` et `masks.luau`. Facultatif : son nom dans `Drawings` (consigne) et son moment dans `BigMoves`.
