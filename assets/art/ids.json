@@ -662,5 +662,21 @@
 	"ambiance/caddie": {
 		"id": "99625202052975",
 		"empreinte": "ac21addd8651"
+	},
+	"gommes/gomme_maigre_trait": {
+		"id": "111336710155602",
+		"empreinte": "7ad34c200370"
+	},
+	"gommes/gomme_maigre_rempli": {
+		"id": "123296347701257",
+		"empreinte": "7ba371e38672"
+	},
+	"gommes/gomme_gonflee_trait": {
+		"id": "108804130911909",
+		"empreinte": "e1b03f75a1cd"
+	},
+	"gommes/gomme_gonflee_rempli": {
+		"id": "80011335362180",
+		"empreinte": "e56db110a0b3"
 	}
 }

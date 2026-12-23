@@ -27,6 +27,7 @@ local DispenserView = require(script:WaitForChild("DispenserView"))
 local DrawingView = require(script:WaitForChild("DrawingView"))
 local Effects = require(script:WaitForChild("Effects"))
 local GearView = require(script:WaitForChild("GearView"))
+local GumView = require(script:WaitForChild("GumView"))
 local Hud = require(script:WaitForChild("Hud"))
 local MarkView = require(script:WaitForChild("MarkView"))
 local MoveView = require(script:WaitForChild("MoveView"))
@@ -132,6 +133,20 @@ local function onPop(event)
 	progress.doubles += if event.double then 1 else 0
 	GearView.tint(player, color)
 	Hud.tint(color)
+	if event.index == Drawings.GUM then
+		GumView.burst(function(where)
+			for index = 1, 18 do
+				local spread = Vector3.new(math.random() * 8 - 4, math.random() * 6 - 2, math.random() * 4 - 2)
+				Effects.drop(where + spread, function()
+					return GearView.potTop(player)
+				end, ModelKit.PAINTS[index % 3 + 1], 0.6 + math.random() * 0.5, 5 + math.random() * 5, 0.9)
+			end
+			Audio.play("double", 0.8)
+			Effects.label(where + Vector3.new(0, 3, 0), `+{event.ink}`, ModelKit.GOLD, true)
+			TroopView.cheer(player.UserId, 1.8)
+		end)
+		return
+	end
 	if drawing.zone then
 		sendInk(at + Vector3.new(0, 1, 0), event, color, 6)
 		return
@@ -312,6 +327,9 @@ local HANDLERS = {
 	turn = onTurn,
 	scribble = TroopView.onEvent,
 	move = MoveView.onEvent,
+	gum = function(event)
+		GumView.onEvent(event, player.UserId)
+	end,
 	buy = onBuy,
 	boulette = onBoulette,
 	slot = onCrew,
@@ -653,6 +671,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local screen = camera.ViewportSize
 	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
 	DrawingView.step(dt)
+	GumView.step(dt, view)
 	PencilView.step(dt, view)
 	PuffView.step(dt, view)
 	PageView.step(dt)

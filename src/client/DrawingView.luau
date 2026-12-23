@@ -20,6 +20,8 @@ local random = Random.new()
 local SLOTS = Balance.page.small + Balance.page.medium
 -- Puis viennent les griffonnages, sur les zones déjà peintes
 local FIRST_DOODLE = SLOTS + Drawings.BIG_ZONES + 1
+-- La gomme : son état arrive avec les dessins, mais GumView l'affiche
+local GUM = Drawings.GUM
 -- Pixels par stud de la toile du grand dessin
 local BIG_DENSITY = 12
 -- Secondes que met une vignette à se poser, puis à s'envoler quand le grand dessin se lève
@@ -58,7 +60,9 @@ end
 -- Cette méthode permet de connaître le point d'un dessin, ou d'une zone, où sa peinture se voit : là où un coup arrive.
 function DrawingView.heart(index: number): Vector3
 	local drawing = DrawingView.drawings[index]
-	if drawing.zone then
+	if index == GUM then
+		return DrawingView.position(index) + Vector3.new(0, (drawing.tall or 0) * 0.4, 0)
+	elseif drawing.zone then
 		local touch = Drawings.BIG_ART[drawing.kind].zones[drawing.zone].touch[1]
 		return Vector3.new(Layout.BIG.x + touch.x, Layout.PAGE_Y, Layout.BIG.z + touch.z)
 	end
@@ -291,11 +295,24 @@ local function dress(drawing)
 	end
 end
 
+-- Cette méthode permet de noter l'état de la gomme pour GumView ; `told` change à chaque nouvelle, même identique.
+local function noteGum(data)
+	local gum = DrawingView.drawings[GUM] or { index = GUM, told = 0 }
+	gum.state, gum.kind, gum.x, gum.z = data[2], data[3], data[4], data[5]
+	gum.level, gum.fresh, gum.seconds, gum.belly = data[8] / data[7], data[9], data[10], data[11]
+	gum.told += 1
+	DrawingView.drawings[GUM] = gum
+end
+
 -- Cette méthode permet d'appliquer les dessins reçus du serveur (voir Page:describe) ; `from` : position du joueur.
 function DrawingView.apply(list, from: Vector3?)
 	big = big or newBig()
 	for _, data in list do
 		local index = data[1]
+		if index == GUM then
+			noteGum(data)
+			continue
+		end
 		local drawing = DrawingView.drawings[index]
 		if not drawing then
 			drawing = { index = index, shown = 0, level = 0, drawnAt = -10, bumpAt = -10 }
@@ -318,7 +335,8 @@ function DrawingView.apply(list, from: Vector3?)
 			if big.id ~= drawing.kind then
 				dressBig(drawing.kind)
 			end
-			if drawing.level < oldLevel or oldKind ~= drawing.kind then
+			-- Page neuve, ou zone entièrement effacée par la gomme ; à moitié effacée, sa peinture recule sans repartir de zéro
+			if drawing.level == 0 and oldLevel > 0 or oldKind ~= drawing.kind then
 				drawing.shown = 0
 				drawing.plan = nil
 			end
@@ -356,7 +374,7 @@ end
 -- sur la toile du grand dessin, en pixels. Rien s'il a quitté la page.
 function DrawingView.host(index: number): (Instance?, UDim2, number?, number?)
 	local drawing, middle = DrawingView.drawings[index], UDim2.fromScale(0.5, 0.5)
-	if not drawing or drawing.state == "gone" then
+	if not drawing or drawing.state == "gone" or index == GUM then
 		return nil, middle, nil, nil
 	elseif drawing.zone then
 		local touch, size = Drawings.BIG_ART[drawing.kind].zones[drawing.zone].touch[1], Drawings.BIG_SIZE
@@ -378,7 +396,8 @@ end
 -- Cette méthode permet d'éclabousser un dessin, ou une zone, lorsqu'un coup le touche ; la zone sursaute aussi.
 function DrawingView.splash(index: number, color: Color3)
 	local drawing = DrawingView.drawings[index]
-	if not drawing or drawing.state == "gone" then
+	-- La gomme encaisse à sa façon (GumView)
+	if not drawing or drawing.state == "gone" or index == GUM then
 		return
 	end
 	local host = if drawing.zone then big.zones[drawing.zone] else drawing.sheet

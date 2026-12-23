@@ -17,6 +17,10 @@ local WELCOME_SLOT = settings.medium + 1
 local FIRST_DOODLE = SLOTS + Drawings.BIG_ZONES + 1
 -- Attente avant de rechercher une place quand il n'y en a pas
 local DOODLE_RETRY = 0.25
+-- La gomme : un dessin de plus, hors de la suite des emplacements, que pinceau, troupe, pluie et coups trouvent donc comme les autres
+local GUM = Drawings.GUM
+-- Un coup qui tombe à moins de ces studs d'elle est pour elle, pas pour le dessin sous ses pieds
+local GUM_GRIP = 1.5
 
 local Page = {}
 Page.__index = Page
@@ -24,6 +28,7 @@ Page.__index = Page
 Page.SLOTS = SLOTS
 Page.WELCOME_SLOT = WELCOME_SLOT
 Page.FIRST_DOODLE = FIRST_DOODLE
+Page.GUM = GUM
 
 -- Cette méthode permet de disposer les emplacements en vrac, sans chevauchement, lorsqu'une page commence : des points
 -- tirés au hasard se repoussent jusqu'à laisser la place à chacun et au grand dessin.
@@ -238,6 +243,7 @@ end
 -- (`x`, `z`) ; le grand est déjà là. `isWelcome` : pour un nouveau joueur, le crayon trace d'abord un crâne juste devant lui.
 function Page:layout(now: number, x: number, z: number, isWelcome: boolean?)
 	self.items = {}
+	table.clear(self.changed)
 	self.zonesDone = 0
 	self.pencil = nil
 	self.turnAt = nil
@@ -324,6 +330,12 @@ function Page.isFresh(item, now: number): boolean
 	return item.state == "alive" and now < item.freshUntil
 end
 
+-- Cette méthode permet de savoir si un gribouillis est un Bagarreur face à la gomme que son joueur vient d'attaquer : elle passe avant
+-- tout autre dessin. Tant que le joueur n'y touche pas, elle est un dessin comme un autre : c'est lui qui choisit le moment.
+function Page.isRival(scribble, item, now: number): boolean
+	return scribble.isFighter == true and item.index == GUM and Page.isFresh(item, now)
+end
+
 -- Cette méthode permet de garder un dessin frais lorsqu'un gribouillis est déjà en train de le peindre :
 -- arrivé à temps, il ne perd jamais le double parce que la peinture sèche sous son pinceau.
 function Page.keepFresh(item, seconds: number, now: number)
@@ -376,8 +388,38 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 		item.state = "rest"
 		item.readyAt = now + settings.restSeconds
 	end
-	local ink = item.work * settings.inkPerWork
-	return if double then ink * settings.freshMultiplier else ink, double
+	-- Le double porte sur le travail, comme partout ; ce que rend la gomme, lui, ne dépend pas de qui la finit
+	local ink = Page.worth(item)
+	local extra = if double then item.work * settings.inkPerWork * (settings.freshMultiplier - 1) else 0
+	return ink + extra, double
+end
+
+-- Cette méthode permet de connaître l'encre que rapporte un dessin fini, sans le double : son travail, et pour la gomme ce qu'elle
+-- rend (`bonus`, en couches).
+function Page.worth(item): number
+	return (item.work + (item.bonus or 0)) * settings.inkPerWork
+end
+
+-- Cette méthode permet à la gomme d'avaler jusqu'à `work` couches d'un dessin commencé ; renvoie ce qu'elle a pris. Chacun de ceux
+-- qui l'ont peint en perd sa part ; entièrement effacé, le dessin redevient neuf.
+function Page:erase(index: number, work: number): number
+	local item = self.items[index]
+	if not Page.isAlive(item) or item.painted <= 0 then
+		return 0
+	end
+	local taken = math.min(work, item.painted)
+	local kept = (item.painted - taken) / item.painted
+	item.painted -= taken
+	for _, shares in { item.by, item.crew } do
+		for name, painted in shares do
+			shares[name] = painted * kept
+		end
+	end
+	if item.painted <= 0 then
+		item.freshUntil, item.wetBy = 0, nil
+	end
+	self.changed[index] = true
+	return taken
 end
 
 -- Cette méthode permet de savoir si le grand dessin est fini lorsqu'une zone vient de l'être.
@@ -393,7 +435,8 @@ function Page:startTurn(now: number, finished: { [string]: boolean }): number
 	local refund = 0
 	for index, item in self.items do
 		if item.state == "alive" then
-			refund += item.painted * settings.inkPerWork
+			-- La gomme recrache aussi ce qu'elle avait dans le ventre
+			refund += (item.painted + (item.eaten or 0)) * settings.inkPerWork
 		end
 		item.state = "gone"
 		item.wasFresh = false
@@ -561,12 +604,13 @@ end
 -- plus lointain, lorsqu'un pinceau ou la pluie cherche ses cibles.
 function Page:near(x: number, z: number, reach: number): { { index: number, distance: number } }
 	local found = {}
-	-- On peint ce qu'on voit : la zone dessinée sous ce point, ou le griffonnage, passe devant ses voisines
+	-- On peint ce qu'on voit : la zone dessinée sous ce point, le griffonnage, ou la gomme debout devant, passe devant ses voisines
 	local seen = Drawings.zoneAt(self.big, x - Layout.BIG.x, z - Layout.BIG.z)
 	for index, item in self.items do
 		if Page.isAlive(item) then
 			local distance = Page.distance(item, x, z)
-			if item.zone and item.zone == seen or item.class == "doodle" and distance <= 0 then
+			local isOnTop = item.class == "doodle" and distance <= 0 or index == GUM and distance <= GUM_GRIP
+			if item.zone and item.zone == seen or isOnTop then
 				distance = -math.huge
 			end
 			if distance <= reach then
@@ -584,7 +628,7 @@ function Page:near(x: number, z: number, reach: number): { { index: number, dist
 end
 
 -- Cette méthode permet de résumer un dessin pour le client lorsqu'il change : { numéro, état, genre (ou grand dessin), x, z, angle,
--- couches à passer, couches passées, peinture fraîche, durée du tracé }.
+-- couches à passer, couches passées, peinture fraîche, durée du tracé (pour la gomme : temps qu'elle reste), ventre de la gomme (0 à 1) }.
 function Page:describe(index: number)
 	local item = self.items[index]
 	return {
@@ -598,6 +642,7 @@ function Page:describe(index: number)
 		item.painted,
 		item.wasFresh == true,
 		item.seconds or 0,
+		item.belly,
 	}
 end
 

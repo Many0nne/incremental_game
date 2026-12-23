@@ -15,8 +15,9 @@ local BIG_FACES = { dragon = 1, roirat = 2, gorille = 1 }
 
 local Drawings = {
 	-- Côté du carré de papier qu'occupe un dessin, en studs
-	-- `doodle` : un petit dessin griffonné sur une vignette, par-dessus le grand dessin déjà peint
-	CLASS_SIZE = { small = 14, medium = 20, doodle = 9 },
+	-- `doodle` : un petit dessin griffonné sur une vignette, par-dessus le grand dessin déjà peint ; `gum` : la gomme, debout, dont
+	-- la vraie taille suit le ventre (Balance.gum)
+	CLASS_SIZE = { small = 14, medium = 20, doodle = 9, gum = 9 },
 	-- Rayon où le pinceau touche un dessin, en part de ce côté : un dessin ne remplit pas tout son carré
 	TOUCH_RATIO = 0.4,
 
@@ -38,6 +39,8 @@ local Drawings = {
 		eye = { class = "small", ink = 2, line = "page/oeil_trait", fill = "page/oeil_rempli" },
 		skate = { class = "small", ink = 1, line = "page/skate_trait", fill = "page/skate_rempli" },
 		banana = { class = "small", ink = 3, line = "page/banane_trait", fill = "page/banane_rempli" },
+		-- La gomme se peint comme un dessin (server/Gum) ; le crayon ne la trace jamais : aucun emplacement n'a sa classe
+		gum = { class = "gum", ink = 1, line = "gommes/gomme_gonflee_trait", fill = "gommes/gomme_gonflee_rempli" },
 	},
 
 	-- Grands dessins : leurs noms dans la sauvegarde (affiches du mur), dans l'ordre du mur, et le premier qu'on rencontre
@@ -46,6 +49,8 @@ local Drawings = {
 	-- Encombrement et nombre de zones, les mêmes pour tous : même travail, même récompense
 	BIG_SIZE = { x = 62, z = 31 },
 	BIG_ZONES = 10,
+	-- Numéro de la gomme parmi les dessins d'une page, hors de la suite des emplacements
+	GUM = 0,
 	-- [nom] = { name, face, line, fill, zones } : nom dans les consignes, zone du visage, images, et pour chaque zone son centre par rapport à celui du
 	-- dessin, son rayon, sa taille, son encre, son image et les disques où elle se touche (`touch`). Tout vient du manifeste (ArtBigs) : rien à écrire pour un de plus
 	BIG_ART = {},

@@ -13,6 +13,7 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
 local Collection = require(Server:WaitForChild("Collection"))
+local Gum = require(Server:WaitForChild("Gum"))
 local Moves = require(Server:WaitForChild("Moves"))
 local Page = require(Server:WaitForChild("Page"))
 local Perks = require(Server:WaitForChild("Perks"))
@@ -85,6 +86,8 @@ function Sim:addPlayer(id: number)
 		hasteBy = nil,
 		-- Parts de pizza qui attendent au comptoir du camion
 		slices = 0,
+		-- Prochaine gomme ; nil tant que sa page n'est pas atteinte (voir Gum)
+		gumAt = nil,
 		nextStrokeAt = 0,
 		nextAskAt = 0,
 		toldFastAt = -1,
@@ -99,6 +102,8 @@ function Sim:addPlayer(id: number)
 			doubles = 0,
 			pops = 0,
 			pageTurns = {},
+			-- Gommes venues, battues, reparties ; couches avalées, et encre rendue
+			gums = { came = 0, beaten = 0, left = 0, eaten = 0, paid = 0 },
 			quests = {},
 			onPage = 0,
 			blank = 0,
@@ -264,18 +269,25 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	if hasMove then
 		toPots, sent = Moves.pay(self, player, scribble, item, ink)
 	end
+	if item.bonus then
+		-- Ce qu'une gomme rend ne déborde jamais : le surplus file à l'atelier. Un combat gagné n'est pas perdu
+		local spilled = math.max(toPots - (Wallet.capacity(player.wallet) - player.wallet.Ink), 0)
+		toPots, sent = toPots - spilled, sent + spilled
+	end
 	Wallet.deliver(player.wallet, sent)
 	local due, gained = toPots + sent, Wallet.addInk(player.wallet, toPots) + sent
 	local stats = player.stats
 	-- Répartition mesurée par couches peintes ; le bonus de peinture fraîche revient à qui finit le dessin
 	local kept = gained / due
-	local bonus = if double then ink * (1 - 1 / Balance.page.freshMultiplier) else 0
+	local bonus = ink - Page.worth(item)
+	-- Une couche de gomme vaut plus qu'une autre : ce qu'elle rend se partage entre ceux qui l'ont coloriée
+	local rate = kept * Page.worth(item) / (item.work * Balance.page.inkPerWork)
 	for author, painted in item.by do
-		stats.ink[author] += painted * Balance.page.inkPerWork * kept
+		stats.ink[author] += painted * Balance.page.inkPerWork * rate
 	end
 	stats.ink[source] += bonus * kept
 	stats.ink.move += (due - ink) * kept
-	self:payCrew(player, item.crew, kept)
+	self:payCrew(player, item.crew, rate)
 	-- Le double revient à celui dont le coup a mouillé ce dessin, sinon à qui le finit
 	local doubler = item.wetBy or scribble and scribble.id
 	if double and doubler then
@@ -286,6 +298,10 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	end
 	stats.lost += due - gained
 	stats.pops += 1
+	if index == Page.GUM then
+		stats.gums.beaten += 1
+		stats.gums.paid += gained
+	end
 	stats.firstPopAt = stats.firstPopAt or self.now
 	if double then
 		stats.doubles += 1
@@ -639,6 +655,7 @@ function Sim:step(dt: number)
 			Troop.step(self, player, scribble, dt)
 		end
 		Moves.land(self, player)
+		Gum.step(self, player, dt)
 		self:stepRains(player)
 		self:stepPour(player, dt)
 		self:stepWelcome(player)

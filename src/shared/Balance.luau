@@ -177,6 +177,46 @@ local Balance = {
 		megalo = { seconds = 5, radius = 6, speed = 30, work = 0.8 },
 	},
 
+	-- GOMME (server/Gum ; premiere-heure.md, section 5). Les travaux sont en S, comme les coups
+	gum = {
+		-- Première page où elle vient, secondes avant la première, puis entre deux arrivées (à `jitter` près)
+		fromPage = 5,
+		first = 20,
+		every = 180,
+		jitter = 0.1,
+		-- Elle ne vient pas s'il reste ce nombre de zones ou moins à peindre au grand dessin
+		zonesLeft = 2,
+		-- Elle reste `stay` secondes et clignote les `warn` dernières ; joueur hors de la page, elle l'attend
+		stay = 40,
+		warn = 10,
+		fall = 0.9,
+		-- Elle vient pour un dessin commencé à moins de `sight` studs du joueur, et tombe à `landing` studs de lui
+		sight = 45,
+		landing = 11,
+		speed = 14,
+		-- Une bouchée de `bite` toutes les `biteEvery` secondes, jusqu'à `appetite` : trois petits dessins
+		bite = 0.14,
+		biteEvery = 0.6,
+		appetite = 3,
+		-- Travail pour la colorier : `work` à jeun, plus `workPerEaten` par S avalé
+		work = 1,
+		workPerEaten = 0.35,
+		-- Coloriée, elle paie son travail comme tout dessin, et rend `payback` fois ce qu'elle a mangé, au prix de la peinture fraîche
+		payback = 3,
+		-- Rayon où le pinceau la touche, à jeun et le ventre plein : plus petit que son image, et elle mange à `elbow` studs du bord du
+		-- dessin. Sinon le pinceau large l'attaque sans que le joueur l'ait voulu, et il ne choisit plus son moment
+		thin = 1.2,
+		fat = 3.5,
+		elbow = 3,
+		-- Au premier coup, elle reste bouche bée `startle` secondes, puis détale : un bond de `dash` studs toutes les `dashEvery`
+		-- secondes, réduit de la part `weight` le ventre plein : maigre, elle est vive ; repue, elle peut à peine courir
+		startle = 0.7,
+		dash = 9,
+		weight = 0.85,
+		dashEvery = 3,
+		dashSpeed = 20,
+	},
+
 	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées
 	scenery = {
 		ramp1 = { name = "Half-pipe", ink = 50 },

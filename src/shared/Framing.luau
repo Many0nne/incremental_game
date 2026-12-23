@@ -232,6 +232,17 @@ function Framing.reach(
 	return math.max(reach, 1)
 end
 
+-- Cette méthode permet d'orienter un autocollant debout pour qu'on le voie toujours en entier : face à la caméra, un peu renversé vers
+-- elle quand elle plonge. Renvoie son orientation et la droite de la caméra, à plat.
+function Framing.standing(camera: CFrame): (CFrame, Vector3)
+	local look = camera.LookVector
+	local back = Vector3.new(look.X, 0, look.Z)
+	local facing = CFrame.lookAt(Vector3.zero, if back.Magnitude > 0.01 then back else Vector3.zAxis)
+		* CFrame.Angles(0, math.pi, 0)
+		* CFrame.Angles(math.clamp(-look.Y, 0, 0.9) * 0.55, 0, 0)
+	return facing, Vector3.new(camera.RightVector.X, 0, camera.RightVector.Z).Unit
+end
+
 -- Cette méthode permet de ramener un angle entre -180° et 180°, pour tourner par le plus court chemin.
 local function wrap(angle: number): number
 	return (angle + math.pi) % (math.pi * 2) - math.pi

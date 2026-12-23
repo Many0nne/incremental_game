@@ -31,14 +31,16 @@ local function layers(turn, work: number): number
 	return if work > 0 then math.max(1, math.round(work * turn.player.page:workOf("small"))) else 0
 end
 
--- Cette méthode permet de trouver les `count` dessins à peindre les plus proches du dessin fini, parmi ceux que `accepts` retient.
-local function nearest(turn, count: number, accepts: ((any, number) -> boolean)?)
+-- Cette méthode permet de trouver les `count` dessins à peindre les plus proches du dessin fini, parmi ceux que
+-- `accepts(dessin, distance, isRival)` retient ; un Bagarreur frappe d'abord la gomme attaquée par son joueur (`isRival`).
+local function nearest(turn, count: number, accepts: ((any, number, boolean) -> boolean)?)
 	local found = {}
 	for index, item in turn.player.page.items do
 		if Page.isAlive(item) then
 			local distance = Page.distance(item, turn.item.x, turn.item.z)
-			if not accepts or accepts(item, distance) then
-				table.insert(found, { item = item, distance = distance, index = index })
+			local isRival = Page.isRival(turn.scribble, item, turn.sim.now)
+			if not accepts or accepts(item, distance, isRival) then
+				table.insert(found, { item = item, distance = if isRival then -math.huge else distance, index = index })
 			end
 		end
 	end
@@ -52,11 +54,17 @@ local function nearest(turn, count: number, accepts: ((any, number) -> boolean)?
 	return list
 end
 
--- Cette méthode permet de préparer le même coup sur plusieurs dessins ; `work` en S, absent : il les finit.
+-- Cette méthode permet de connaître le travail d'un coup qui finit un dessin.
+local function most(turn, item): number
+	return math.min(item.work, turn.player.page:workOf("medium"))
+end
+
+-- Cette méthode permet de préparer le même coup sur plusieurs dessins ; `work` en S, absent : il les finit, à la mesure d'un dessin
+-- moyen au plus (une grosse gomme lui résiste).
 local function hitAll(turn, items, work: number?, wet: number?)
 	local hits = {}
 	for _, item in items do
-		table.insert(hits, { item = item, work = if work then layers(turn, work) else item.work, wet = wet })
+		table.insert(hits, { item = item, work = if work then layers(turn, work) else most(turn, item), wet = wet })
 	end
 	return hits
 end
@@ -94,13 +102,13 @@ LIST.zippy = {
 	end,
 }
 
--- Grumpf cogne la zone la plus proche du grand dessin
+-- Grumpf cogne la zone la plus proche du grand dessin, ou la gomme
 LIST.grumpf = {
 	start = function(turn)
 		return hitAll(
 			turn,
-			nearest(turn, 1, function(item)
-				return item.zone ~= nil
+			nearest(turn, 1, function(item, _, isRival)
+				return item.zone ~= nil or isRival
 			end),
 			turn.set.work
 		)
@@ -128,7 +136,12 @@ LIST.mine = {
 -- Krok croque les petits dessins les plus proches
 LIST.krok = {
 	start = function(turn)
-		return hitAll(turn, nearest(turn, turn.set.count, isSmall))
+		return hitAll(
+			turn,
+			nearest(turn, turn.set.count, function(item, _, isRival)
+				return isSmall(item) or isRival
+			end)
+		)
 	end,
 }
 
@@ -235,7 +248,7 @@ LIST.megalo = {
 		local goal = scribble.target
 		if not goal or act.done[goal] or not Page.isAlive(goal) then
 			-- Le plus proche de lui, pas du dessin qu'il a fini
-			goal = nearest({ player = player, item = scribble }, 1, function(item)
+			goal = nearest({ sim = sim, player = player, item = scribble, scribble = scribble }, 1, function(item)
 				return not act.done[item] and Page.distance(item, player.x, player.z) <= Balance.scribble.leash
 			end)[1]
 			if not goal then

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -27,7 +28,6 @@ folder.Parent = workspace
 local random = Random.new()
 local clock = 0
 local parts, frames = {}, {}
-local BACKWARDS = CFrame.Angles(0, math.pi, 0)
 -- Le cri de Zippy : sursaut (secondes, studs), vitesse à laquelle il atteint la troupe, et traits de vitesse { hauteur, longueur, recul }
 local STARTLE, STARTLE_HOP, SHOUT_SPEED = 0.4, 2.8, 45
 local DASHES = { { 0.2, 0.62, 0.12 }, { 0.5, 0.9, 0 }, { 0.8, 0.5, 0.2 } }
@@ -173,6 +173,14 @@ function TroopView.hurry(playerId: number, id: string, seconds: number)
 		local away = if from then math.sqrt((scribble.x - from.x) ^ 2 + (scribble.z - from.z) ^ 2) else 0
 		scribble.startleAt = if scribble ~= from then clock + 0.1 + away / SHOUT_SPEED else nil
 		scribble.hurryUntil = clock + seconds
+	end
+end
+
+-- Cette méthode permet de faire sursauter toute une troupe lorsque quelque chose tombe en `from` : chacun quand le choc l'atteint.
+function TroopView.startle(playerId: number, from: Vector3)
+	for _, scribble in TroopView.troops[playerId] or {} do
+		local away = math.sqrt((scribble.x - from.X) ^ 2 + (scribble.z - from.Z) ^ 2)
+		scribble.startleAt = clock + away / SHOUT_SPEED
 	end
 end
 
@@ -441,13 +449,7 @@ function TroopView.step(dt: number)
 	table.clear(parts)
 	table.clear(frames)
 	local camera = workspace.CurrentCamera.CFrame
-	local right = Vector3.new(camera.RightVector.X, 0, camera.RightVector.Z).Unit
-	-- Debout, un peu renversé vers la caméra quand elle plonge : l'autocollant se voit toujours en entier
-	local pitch = math.clamp(-camera.LookVector.Y, 0, 0.9) * 0.55
-	local back = Vector3.new(camera.LookVector.X, 0, camera.LookVector.Z)
-	local facingCamera = CFrame.lookAt(Vector3.zero, if back.Magnitude > 0.01 then back else Vector3.zAxis)
-		* BACKWARDS
-		* CFrame.Angles(pitch, 0, 0)
+	local facingCamera, right = Framing.standing(camera)
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
