@@ -80,7 +80,7 @@ local function logPace(player: Player, state, label: string)
 	end
 	local stats = state.stats
 	local ink = stats.ink
-	local total = math.max(ink.brush + ink.scribble + ink.rain, 1)
+	local total = math.max(ink.brush + ink.scribble + ink.rain + ink.move, 1)
 	print(
 		string.format(
 			"[Pace] %s, %s at %.0f s after first stroke | ink %d, troop %.0f %% | %d drawings, %d doubled, %d pages | nothing to paint nearby %.1f %% of %.0f s on page, longest %.1f s",
@@ -88,7 +88,7 @@ local function logPace(player: Player, state, label: string)
 			label,
 			sim.now - (stats.startedAt or sim.now),
 			total,
-			(ink.scribble + ink.rain) / total * 100,
+			(total - ink.brush) / total * 100,
 			stats.pops,
 			stats.doubles,
 			state.pagesTurned,

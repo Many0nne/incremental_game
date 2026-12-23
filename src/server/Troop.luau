@@ -7,8 +7,10 @@ local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Server = ServerScriptService:WaitForChild("Server")
+local Moves = require(Server:WaitForChild("Moves"))
 local Page = require(Server:WaitForChild("Page"))
 local Perks = require(Server:WaitForChild("Perks"))
+local Stride = require(Server:WaitForChild("Stride"))
 
 local settings = Balance.scribble
 local ARRIVE_DISTANCE = 1.6
@@ -29,49 +31,10 @@ function Troop.new(id: string, index: number, x: number, z: number)
 		mode = "follow",
 		wait = 0,
 		work = 0,
+		-- Coup en cours (voir Moves) : fin de son geste, et suite d'un coup qui dure
+		busyUntil = 0,
+		act = nil,
 	}
-end
-
--- Cette méthode permet de changer l'activité d'un gribouillis et de prévenir les clients lorsqu'elle change vraiment ;
--- `x`, `z` : là où il va, car chaque joueur a ses propres dessins.
-local function setMode(sim, player, scribble, mode: string, x: number?, z: number?)
-	local pace = sim:troopPace(player)
-	if scribble.mode == mode and scribble.sent == scribble.target and scribble.sentPace == pace then
-		return
-	end
-	scribble.mode = mode
-	scribble.sent = scribble.target
-	scribble.sentPace = pace
-	sim:emit({
-		type = "scribble",
-		playerId = player.id,
-		id = scribble.id,
-		mode = mode,
-		x = x,
-		z = z,
-		faceX = scribble.target and scribble.target.x,
-		pace = pace,
-	})
-end
-
--- Cette méthode permet de libérer le dessin visé lorsqu'il est fini, trop loin, ou remplacé par un meilleur.
-function Troop.release(scribble)
-	if scribble.target then
-		scribble.target.claims -= 1
-		scribble.target = nil
-	end
-end
-
--- Cette méthode permet de réserver un dessin lorsqu'un gribouillis le choisit : la troupe se répartit d'elle-même.
-local function claim(scribble, item, fresh: boolean)
-	Troop.release(scribble)
-	item.claims += 1
-	scribble.target = item
-	scribble.targetFresh = fresh
-	scribble.work = 0
-	if scribble.mode == "paint" then
-		scribble.mode = "done"
-	end
 end
 
 -- Cette méthode permet de connaître le score d'un dessin pour un gribouillis, le plus petit étant le meilleur : proche, et
@@ -151,7 +114,7 @@ function Troop.callColors(sim, player)
 	for _, scribble in player.scribbles do
 		local target = scribble.target
 		local isBusy = target and Page.isAlive(target) and (scribble.targetFresh or Page.isFresh(target, sim.now))
-		if scribble.ink and not isBusy then
+		if scribble.ink and not isBusy and not scribble.act and sim.now >= scribble.busyUntil then
 			table.insert(free, scribble)
 		end
 	end
@@ -175,21 +138,8 @@ function Troop.callColors(sim, player)
 		if not bestAt then
 			return
 		end
-		claim(table.remove(free, bestAt), best, true)
+		Stride.claim(table.remove(free, bestAt), best, true)
 	end
-end
-
--- Cette méthode permet d'avancer vers un point sans le dépasser ; renvoie la distance restante.
-local function moveTo(scribble, x: number, z: number, distance: number): number
-	local dx, dz = x - scribble.x, z - scribble.z
-	local length = math.sqrt(dx * dx + dz * dz)
-	if length <= distance then
-		scribble.x, scribble.z = x, z
-		return 0
-	end
-	scribble.x += dx / length * distance
-	scribble.z += dz / length * distance
-	return length - distance
 end
 
 -- Cette méthode permet de choisir ce que fait un gribouillis : garder son dessin, courir à la peinture fraîche, s'occuper.
@@ -199,7 +149,7 @@ local function choose(sim, player, scribble, dt: number)
 	if target then
 		local far = (target.x - player.x) ^ 2 + (target.z - player.z) ^ 2 > (settings.leash + target.radius) ^ 2
 		if not Page.isAlive(target) or far or not onPage then
-			Troop.release(scribble)
+			Stride.release(scribble)
 			scribble.mode = "done"
 		end
 	end
@@ -212,7 +162,7 @@ local function choose(sim, player, scribble, dt: number)
 	elseif not (scribble.target and scribble.targetFresh) then
 		local fresh = search(sim, player, scribble, true)
 		if fresh and fresh ~= scribble.target then
-			claim(scribble, fresh, true)
+			Stride.claim(scribble, fresh, true)
 		end
 	end
 	if not scribble.target then
@@ -220,7 +170,7 @@ local function choose(sim, player, scribble, dt: number)
 		if scribble.wait <= 0 then
 			local idle = search(sim, player, scribble, false)
 			if idle then
-				claim(scribble, idle, false)
+				Stride.claim(scribble, idle, false)
 			else
 				scribble.wait = 0.3
 			end
@@ -238,8 +188,8 @@ local function follow(sim, player, scribble, dt: number)
 	end
 	-- Un saut de rampe emporte aussi la troupe
 	local leap = if sim.now < player.boostUntil then Balance.boost.troopPace else 1
-	moveTo(scribble, goalX, goalZ, settings.speed * sim:troopPace(player) * leap * dt)
-	setMode(sim, player, scribble, "follow")
+	Stride.moveTo(scribble, goalX, goalZ, settings.speed * sim:troopPace(player) * leap * dt)
+	Stride.setMode(sim, player, scribble, "follow", sim:troopPace(player))
 end
 
 -- Cette méthode permet d'occuper la troupe tant qu'un nouveau joueur n'a rien peint : elle ne peint pas à sa place, et va
@@ -251,14 +201,17 @@ local function guide(sim, player, scribble, dt: number)
 		return
 	end
 	local dx, dz = Layout.workOffset(scribble.index, item.radius)
-	moveTo(scribble, item.x + dx, item.z + dz, settings.speed * dt)
-	setMode(sim, player, scribble, "point", item.x + dx, item.z + dz)
+	Stride.moveTo(scribble, item.x + dx, item.z + dz, settings.speed * dt)
+	Stride.setMode(sim, player, scribble, "point", sim:troopPace(player), item.x + dx, item.z + dz)
 end
 
 -- Cette méthode permet de faire vivre un gribouillis pendant `dt` secondes : choisir, courir, peindre.
 function Troop.step(sim, player, scribble, dt: number)
 	if player.welcome then
 		guide(sim, player, scribble, dt)
+		return
+	end
+	if Moves.step(sim, player, scribble, dt) then
 		return
 	end
 	local pace = sim:troopPace(player)
@@ -273,11 +226,11 @@ function Troop.step(sim, player, scribble, dt: number)
 	local dx, dz = Layout.workOffset(scribble.index, item.radius)
 	local goalX, goalZ = item.x + dx, item.z + dz
 	if scribble.mode ~= "paint" then
-		if moveTo(scribble, goalX, goalZ, settings.speed * pace * dt) > ARRIVE_DISTANCE then
-			setMode(sim, player, scribble, "run", goalX, goalZ)
+		if Stride.moveTo(scribble, goalX, goalZ, settings.speed * pace * dt) > ARRIVE_DISTANCE then
+			Stride.setMode(sim, player, scribble, "run", sim:troopPace(player), goalX, goalZ)
 			return
 		end
-		setMode(sim, player, scribble, "paint", goalX, goalZ)
+		Stride.setMode(sim, player, scribble, "paint", sim:troopPace(player), goalX, goalZ)
 	end
 
 	local loud = Perks.paintPace(player, scribble.x, scribble.z)
@@ -285,9 +238,9 @@ function Troop.step(sim, player, scribble, dt: number)
 	Page.keepFresh(item, settings.paintSeconds, sim.now)
 	while scribble.target == item and scribble.work >= settings.paintSeconds do
 		scribble.work -= settings.paintSeconds
-		if sim:paint(player, item.index, 1, "scribble") then
+		if sim:paint(player, item.index, 1, "scribble", scribble) then
 			scribble.wait = settings.idleDelay
-			Troop.release(scribble)
+			Stride.release(scribble)
 			scribble.mode = "done"
 		elseif not Page.isAlive(item) then
 			break

@@ -13,10 +13,12 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
 local Collection = require(Server:WaitForChild("Collection"))
+local Moves = require(Server:WaitForChild("Moves"))
 local Page = require(Server:WaitForChild("Page"))
 local Perks = require(Server:WaitForChild("Perks"))
 local Quests = require(Server:WaitForChild("Quests"))
 local Scenery = require(Server:WaitForChild("Scenery"))
+local Stride = require(Server:WaitForChild("Stride"))
 local Troop = require(Server:WaitForChild("Troop"))
 local Wallet = require(Server:WaitForChild("Wallet"))
 
@@ -76,6 +78,10 @@ function Sim:addPlayer(id: number)
 		rains = {},
 		beatStacks = 0,
 		beatUntil = 0,
+		-- Coups partis qui n'ont pas encore touché leurs dessins, et cri de Zippy (voir Moves)
+		strikes = {},
+		hasteUntil = 0,
+		hastePace = 0,
 		-- Parts de pizza qui attendent au comptoir du camion
 		slices = 0,
 		nextStrokeAt = 0,
@@ -84,7 +90,9 @@ function Sim:addPlayer(id: number)
 		lastStrokeAt = -math.huge,
 		-- Mesures de rythme : premier coup, premier retour, premier achat, encre par origine, temps sans rien à peindre
 		stats = {
-			ink = { brush = 0, scribble = 0, rain = 0 },
+			ink = { brush = 0, scribble = 0, rain = 0, move = 0 },
+			-- [gribouillis] = nombre de coups faits
+			moves = {},
 			effects = { beat = 0, rain = 0, pizza = 0, shower = 0 },
 			lost = 0,
 			doubles = 0,
@@ -135,14 +143,15 @@ function Sim:syncTroop(player)
 		end
 	end
 	for _, scribble in old do
-		Troop.release(scribble)
+		Stride.release(scribble)
 	end
 	player.scribbles = troop
 end
 
--- Cette méthode permet de connaître la vitesse de la troupe (1 = normale) lorsque des boombox sont actives.
+-- Cette méthode permet de connaître la vitesse de la troupe (1 = normale) lorsque des boombox sont actives ou que Zippy a hurlé.
 function Sim:troopPace(player): number
-	return 1 + player.beatStacks * Balance.beat.speedPerStack
+	local haste = if self.now < player.hasteUntil then player.hastePace else 0
+	return 1 + player.beatStacks * Balance.beat.speedPerStack + haste
 end
 
 -- Cette méthode permet d'accélérer la troupe de `stacks` crans lorsqu'une boombox est finie ou que des parts de pizza sont prises
@@ -180,7 +189,7 @@ end
 -- cours est rendue, et la page paie sa récompense en pièces, à la mesure de ses petits dessins.
 function Sim:turnPage(player)
 	for _, scribble in player.scribbles do
-		Troop.release(scribble)
+		Stride.release(scribble)
 	end
 	local big = player.page.big
 	local isNew = not player.posters[big]
@@ -188,6 +197,7 @@ function Sim:turnPage(player)
 	local refund = Wallet.addInk(player.wallet, player.page:startTurn(self.now, player.posters))
 	player.stats.ink.brush += refund
 	table.clear(player.rains)
+	table.clear(player.strikes)
 	player.pagesTurned += 1
 	Perks.onTurn(player)
 	-- `workOf` vaut encore pour la page finie : son numéro ne change qu'à l'arrivée de la suivante
@@ -202,8 +212,9 @@ function Sim:turnPage(player)
 end
 
 -- Cette méthode permet de peindre un dessin d'un joueur et de le payer lorsqu'il est fini ; `source` vaut "brush",
--- "scribble" ou "rain". Renvoie vrai si le dessin vient d'être fini.
-function Sim:paint(player, index: number, work: number, source: string): boolean
+-- "scribble", "rain" ou "move" ; `scribble` : le gribouillis qui peint, dont le coup part s'il finit un dessin que le joueur a
+-- touché. Renvoie vrai si le dessin vient d'être fini.
+function Sim:paint(player, index: number, work: number, source: string, scribble: any?): boolean
 	local item = player.page.items[index]
 	local ink, double = player.page:paint(index, work, source, self.now)
 	if source == "brush" then
@@ -213,16 +224,24 @@ function Sim:paint(player, index: number, work: number, source: string): boolean
 	if not ink then
 		return false
 	end
-	local stored = Wallet.addInk(player.wallet, ink)
+	local hasMove = Moves.isEarned(item, source, scribble)
+	-- `due` : ce que vaut le dessin, coup compris ; `gained` : ce qui n'a pas débordé
+	local toPots, sent = ink, 0
+	if hasMove then
+		toPots, sent = Moves.pay(self, player, scribble, item, ink)
+	end
+	Wallet.deliver(player.wallet, sent)
+	local due, gained = toPots + sent, Wallet.addInk(player.wallet, toPots) + sent
 	local stats = player.stats
 	-- Répartition mesurée par couches peintes ; le bonus de peinture fraîche revient à qui finit le dessin
-	local kept = stored / ink
+	local kept = gained / due
 	local bonus = if double then ink * (1 - 1 / Balance.page.freshMultiplier) else 0
 	for author, painted in item.by do
 		stats.ink[author] += painted * Balance.page.inkPerWork * kept
 	end
 	stats.ink[source] += bonus * kept
-	stats.lost += ink - stored
+	stats.ink.move += (due - ink) * kept
+	stats.lost += due - gained
 	stats.pops += 1
 	stats.firstPopAt = stats.firstPopAt or self.now
 	if double then
@@ -233,10 +252,10 @@ function Sim:paint(player, index: number, work: number, source: string): boolean
 		playerId = player.id,
 		index = index,
 		kind = item.kind,
-		ink = stored,
+		ink = gained,
 		double = double,
 		source = source,
-		full = stored < ink,
+		full = gained < due,
 	})
 	if item.zone then
 		if player.page:isComplete() then
@@ -244,6 +263,9 @@ function Sim:paint(player, index: number, work: number, source: string): boolean
 		end
 	else
 		self:trigger(player, item)
+	end
+	if hasMove then
+		Moves.start(self, player, scribble, item, sent)
 	end
 	return true
 end
@@ -553,7 +575,7 @@ function Sim:measureBlank(player, dt: number)
 	end
 end
 
--- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, boombox, gribouillis, pluies, versement.
+-- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, boombox, gribouillis, coups, pluies, versement.
 function Sim:step(dt: number)
 	self.now += dt
 	for _, player in self.players do
@@ -570,6 +592,7 @@ function Sim:step(dt: number)
 		for _, scribble in player.scribbles do
 			Troop.step(self, player, scribble, dt)
 		end
+		Moves.land(self, player)
 		self:stepRains(player)
 		self:stepPour(player, dt)
 		self:stepWelcome(player)

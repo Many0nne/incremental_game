@@ -575,7 +575,9 @@ return function(T, Loader)
 						local isBusy = target
 							and Page.isAlive(target)
 							and (scribble.targetFresh or Page.isFresh(target, sim.now))
-						isFree = isFree or not isBusy
+						-- En plein coup (Moves), il ne court nulle part
+						local isMoving = scribble.act ~= nil or sim.now < scribble.busyUntil
+						isFree = isFree or not (isBusy or isMoving)
 					end
 					for _, item in player.page.items do
 						if Page.isFresh(item, sim.now) and item.claims == 0 then

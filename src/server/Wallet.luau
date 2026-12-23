@@ -34,6 +34,11 @@ function Wallet.addInk(wallet, amount: number): number
 	return stored
 end
 
+-- Cette méthode permet de payer de l'encre livrée tout droit à l'atelier, sans passer par les pots.
+function Wallet.deliver(wallet, ink: number)
+	wallet.Coins += ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+end
+
 -- Cette méthode permet de changer l'encre en pièces petit à petit lorsque le joueur se tient devant la cuve ;
 -- le débit est fixé au début du versement pour durer au plus `pourSeconds`. Renvoie les pièces gagnées.
 function Wallet.pour(wallet, dt: number): number

@@ -4,6 +4,8 @@
 -- Puis, côté Server : `game:GetService("ServerStorage").Bench:Invoke({ coins = 5000 })`. Champs, tous facultatifs :
 --   coins, ink, slots, pity, bought ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
 --   colored = true : tout le décor colorié ; slices : parts de pizza sur le comptoir du camion ;
+--   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
+--   log = true : renvoie combien de coups chacun a faits ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -64,6 +66,31 @@ bench.OnInvoke = function(order: any): string
 	player.slices = order.slices or player.slices
 	rolls = order.rolls or rolls
 	sim:syncTroop(player)
+	if order.ready then
+		player.welcome = nil
+		local found = {}
+		for _, item in player.page.items do
+			local distance = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2)
+			-- Assez loin pour que son propre pinceau ne les finisse pas
+			if item.state == "alive" and item.painted == 0 and item.z < player.z - 4 and distance > item.radius + 9 then
+				table.insert(found, { item = item, distance = distance })
+			end
+		end
+		table.sort(found, function(a, b)
+			return a.distance < b.distance
+		end)
+		for index = 1, math.min(order.ready, #found) do
+			local item = found[index].item
+			sim:paint(player, item.index, item.work - 2, "brush")
+		end
+	end
+	if order.log then
+		local lines = {}
+		for id, count in player.stats.moves do
+			table.insert(lines, `{id} {count}`)
+		end
+		return table.concat(lines, ", ")
+	end
 	return `{wallet.Coins} pièces, {wallet.Slots} cases, équipe {table.concat(collection.team, ",")}`
 end
 bench.Parent = ServerStorage
