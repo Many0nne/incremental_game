@@ -15,6 +15,7 @@ local BrushModel = require(Models:WaitForChild("BrushModel"))
 local PotModel = require(Models:WaitForChild("PotModel"))
 local StickerModel = require(Models:WaitForChild("StickerModel"))
 local WatchModel = require(Models:WaitForChild("WatchModel"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local ShelfView = {}
 
@@ -64,8 +65,14 @@ local function build(article): ({ model: Model, pieces: { any } }, CFrame)
 			end
 		end
 		kit.pieces = kept
+		local scale = Shelves.POT_SCALE
+		for _, piece in kept do
+			piece.offset = piece.offset.Rotation + piece.offset.Position * scale
+			-- L'encre a déjà sa hauteur, plus petite que celle du bocal plein
+			ModelKit.resize(piece, (if piece.hull then piece.size else piece.part.Size) * scale)
+		end
 		local _, _, tall = PotModel.back(tier)
-		return kit, CFrame.new(0, tall / 2 + 0.19, 0)
+		return kit, CFrame.new(0, (tall / 2 + 0.19) * scale, 0)
 	elseif kind == "brush" then
 		-- Debout, poils en l'air, le manche dans un pied
 		local kit = BrushModel.build(tier)
@@ -98,7 +105,12 @@ local function build(article): ({ model: Model, pieces: { any } }, CFrame)
 		part.Size = Vector3.new(sticker.size.X * small, 3.6, 0.05)
 	else
 		part = Paper.part("Slot", Vector3.new(3, 3, 0.05))
-		Paper.image(Paper.canvas(part, Enum.NormalId.Front, 3, 3), "atelier/case_vide", 1)
+		local canvas = Paper.canvas(part, Enum.NormalId.Front, 3, 3)
+		Paper.image(canvas, "atelier/case_vide", 1)
+		Ui.text(
+			{ Size = UDim2.fromScale(1, 0.94), Text = "+", TextSize = 60, TextColor3 = WOODS.kiosk, ZIndex = 2 },
+			canvas
+		)
 	end
 	part.Parent = model
 	return { model = model, pieces = { { part = part, offset = CFrame.new() } } },
@@ -138,11 +150,9 @@ end
 local function furnish(shop: string)
 	local kit = ModelKit.new(`{shop}_boards`)
 	local frame, color = Shelves.frame(shop), WOODS[shop]
-	local boards = if shop == Upgrades.KIOSK
-		then { { x = Shelves.STALL.x, z = Shelves.STALL.z, wide = Shelves.STALL.wide, deep = Shelves.STALL.deep } }
-		else Shelves.BOARDS
-	local top = if shop == Upgrades.KIOSK then Shelves.STALL.top else Shelves.TOP
+	local boards = if shop == Upgrades.KIOSK then { Shelves.STALL } else Shelves.BOARDS
 	for _, board in boards do
+		local top = board.top
 		local at = frame * CFrame.new(board.x, 0, board.z)
 		kit:add({
 			shape = "box",

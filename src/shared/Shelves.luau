@@ -22,29 +22,33 @@ export type Place = {
 local Shelves = {
 	-- Intérieur d'une boutique où l'on entre : demi-largeur, demi-profondeur, hauteur sous plafond
 	ROOM = { halfX = 12, halfZ = 10, tall = 11 },
-	-- Dessus des planches : au-dessus du comptoir de l'Art Shop (3,4), à hauteur d'yeux
+	-- Dessus de la planche du fond, qui passe au-dessus du comptoir de l'Art Shop (3,4), et des planches des côtés, plus basses : l'auvent ne coupe
+	-- pas ce qu'on y pose
 	TOP = 4.1,
+	SIDE_TOP = 3,
 	THICK = 0.4,
 	-- L'étal du kiosque, dehors
 	STALL = { x = 5.7, z = 7.2, wide = 15.4, deep = 2.6, top = 2.7 },
 	-- On regarde encore l'étagère jusqu'à tant de studs du bord de `counter` : le serveur, lui, accepte jusqu'au bord
 	LEAVE = 1.5,
-	-- Planches des salles : milieu, largeur (X), profondeur (Z)
+	-- Les bocaux exposés sont plus gros que ceux qu'on porte : on les reconnaît de la rue
+	POT_SCALE = 1.25,
+	-- Planches des salles : milieu, dessus, largeur (X), profondeur (Z)
 	BOARDS = {
-		{ x = 0, z = -8.8, wide = 16.4, deep = 2.4 },
-		{ x = -10.3, z = -2.4, wide = 3.4, deep = 10 },
-		{ x = 10.3, z = -2.2, wide = 3.4, deep = 6 },
+		{ x = 0, z = -8.5, top = 4.1, wide = 16.4, deep = 3 },
+		{ x = -10.3, z = -2, top = 3, wide = 3.4, deep = 9.6 },
+		{ x = 10.3, z = -2.2, top = 3, wide = 3.4, deep = 6 },
 	},
 }
 
 -- Milieu de chaque bocal sur la planche du fond, par palier : deux ou trois par boutique
-local POT_X = { [2] = -5.6, [3] = -1.5, [4] = 4, [5] = -3.7, [6] = 3.7, [7] = -3.8, [8] = 3.8 }
+local POT_X = { [2] = -6.2, [3] = -1.9, [4] = 4.4, [5] = -4, [6] = 4, [7] = -4.05, [8] = 4.05 }
 -- Un pinceau debout, manche dans son pied : le dernier est un rouleau, bien plus large
-local BRUSHES = { [2] = { wide = 2.6, tall = 6.2 }, [3] = { wide = 5.8, tall = 6.3 } }
+local BRUSHES = { [2] = { wide = 2.6, tall = 6.6 }, [3] = { wide = 5.8, tall = 6.6 } }
 -- Part de la hauteur, puis de la largeur de l'écran que prend l'article regardé : ses voisins dépassent, la fiche tient à droite
 local SHARE = { tall = 0.44, wide = 0.38 }
 -- Distances de la caméra : jamais dans l'article, jamais dans le mur d'en face
-local NEAR, FAR = 5, 8.5
+local NEAR, FAR = 5, 10.5
 -- Le distributeur, grand et dehors, se regarde de plus loin
 local BALL = { tall = 0.62, far = 24 }
 
@@ -66,14 +70,30 @@ function Shelves.place(shop: string, kind: string, tier: number): Place
 		return { x = rank * 3.8, y = Shelves.STALL.top, z = Shelves.STALL.z, turn = 0, wide = 3.4, tall = 3.4 }
 	elseif kind == "pot" then
 		local _, wide, tall = PotModel.back(tier)
-		return { x = POT_X[tier], y = Shelves.TOP, z = -9.85, turn = 0, wide = wide + 0.2, tall = tall + 0.8 }
+		local scale = Shelves.POT_SCALE
+		return {
+			x = POT_X[tier],
+			y = Shelves.TOP,
+			z = -9.9,
+			turn = 0,
+			wide = (wide + 0.2) * scale,
+			tall = (tall + 0.8) * scale,
+		}
 	elseif kind == "brush" then
 		local size = BRUSHES[tier]
-		return { x = -9.3, y = Shelves.TOP, z = -4.3, turn = 50, wide = size.wide, tall = size.tall }
+		return { x = -9.3, y = Shelves.SIDE_TOP, z = -4, turn = 50, wide = size.wide, tall = size.tall }
 	elseif kind == "notch" then
-		return { x = -9.9, y = Shelves.TOP, z = 0.7, turn = 50, wide = 3.2, tall = 3.9 }
+		-- Le Fossil Shop ne vend pas de pinceau : le chronomètre est seul sur sa planche
+		return {
+			x = -9.9,
+			y = Shelves.SIDE_TOP,
+			z = if shop == "fossil" then -2 else 0.9,
+			turn = 50,
+			wide = 3.2,
+			tall = 3.9,
+		}
 	end
-	return { x = 10, y = Shelves.TOP, z = -2.2, turn = -50, wide = 3.5, tall = 2.9 }
+	return { x = 10, y = Shelves.SIDE_TOP, z = -2.2, turn = -50, wide = 3.5, tall = 2.9 }
 end
 
 -- Cette méthode permet de situer le pied d'un article dans le monde, tourné vers qui le regarde (+Z).

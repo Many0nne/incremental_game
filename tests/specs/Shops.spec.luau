@@ -162,6 +162,7 @@ return function(T, Loader)
 						isHeld = isHeld
 							or math.abs(place.x - board.x) <= board.wide / 2
 								and math.abs(place.z - board.z) <= board.deep / 2
+								and place.y == board.top
 					end
 					T.expect(isHeld, `{shop}, {article.name}`)
 				end
