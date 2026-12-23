@@ -16,11 +16,21 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   Tout ce qu'un client demande passe par `Sim:request`, qui répond toujours par un événement, même pour refuser (`far`, `fast`).
 - **Collection à l'écran** : `Album` (lecture des attributs, effet d'un appui sur une case ou un autocollant : calculs purs, testés),
   `NotebookView` (carnet), `OpeningView` et `OpeningTimes` (ouverture d'une boulette), `DispenserView` (distributeur), `WaitingView`
-  (qui attend une case), `CollectionInput` (touches). Nom, couleur et chance écrite d'une rareté : `Rarity`. Le bas de la fiche du
-  carnet (`Move`) est vide : c'est la place du coup (#43). Les tics sont dans `Tics`, joués dans le monde comme à l'écran.
+  (qui attend une case), `CollectionInput` (touches). Nom, couleur et chance écrite d'une rareté : `Rarity`. En haut de la fiche,
+  `MoveDemo` joue le coup en boucle, à plat, avec le geste du monde ; sa phrase est dans `Characters` (`move`, six mots au plus). Les tics sont dans `Tics`, joués dans le monde comme à l'écran.
 - **Coups** (#43) : `server/Moves`, une entrée par gribouillis, réglages dans `Balance.moves`. Le coup part dans `Sim:paint` quand un
   gribouillis finit un dessin que le joueur a touché ; il peint avec la source `move`, qui n'en lance jamais un autre. `Stride` : les gestes
-  communs à `Troop` et aux coups. À l'écran, `MoveView` (une entrée de `SHOWS` par effet ; sans entrée, une goutte).
+  communs à `Troop` et aux coups. À l'écran, `MoveView` choisit qui se montre (un seul grand effet, le plus rare ; premier coup : il
+  attend son tour) ; les effets sont dans `client/Moves/`, un fichier par famille (`Painters`, `Supporters`, `Fighters`, `Carriers`), les
+  gestes dans `Gestures`, les objets lancés dans `MoveModels`, et de quoi les faire voler dans `MoveKit`. `MarkView` : ce qu'un coup laisse
+  sur un dessin (hachures, morsure). Ajouter un effet : une entrée dans sa famille et une dans `Gestures` ; sans elles, une goutte.
+- **Encre de chaque gribouillis** (`Collection.earned`, attribut `Earned`) : ses propres couches, le double de ce qu'il finit, et ce que
+  peint ou ajoute son coup. Zippy compte ce que la troupe peint de plus pendant son cri ; Tako, Boucan et Mine, le double des dessins qu'ils
+  ont mouillés ; Buvard, seulement son supplément, car l'encre qu'il livre est déjà au nom de qui l'a peinte. L'encre perdue, pots
+  pleins, ne compte pour personne.
+- **Textes flottants** (`Words`, calcul pur) : deux grands mots à la fois au plus, pas deux fois le même en 3 s, et les gains d'un même
+  instant (0,4 s) en un seul chiffre. Le « x2 » reste en grand pour les 40 premiers doubles : le joueur moyen simulé en voit 25 à 36 en
+  cinq minutes.
 - **Récompense d'une quête** : pièces dans `Balance.quests.coins`, boulette offerte dans `Balance.quests.boulettes`.
 - **Essayer un état précis dans Studio** (pièces, équipe, prochain tirage) : `tools/studio/bench.luau`, à copier le temps de l'essai.
 - **Quêtes** : `QuestList` (les données : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
@@ -179,6 +189,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Image demandée au moment de la montrer** : elle arrive une fraction de seconde trop tard, même préchargée ailleurs. Pour une
   animation courte, créer toutes les images d'avance et ne changer que `Visible` (`OpeningView`).
 - **Ombre d'un autocollant** : `ImageColor3` multiplie. Seul le noir pur donne une silhouette ; avec l'encre du jeu, on reconnaît tout.
+- **Élément d'interface rendu visible** : la première image le montre avec sa place et sa taille d'avant (`Visible`). Pour des pièces
+  reprises à chaque image, les ranger loin de l'écran (`MoveDemo`, `AWAY`).
+- **Près de la caméra**, ce qui vole barre l'écran d'un téléphone : objets, traits et gribouillis grossis n'y paraissent jamais plus gros
+  qu'à 42 studs (`MoveKit.slim`).
+- **Tache au sol** : entre le dessus du papier et la feuille du grand dessin, 0,03 stud à peine. Sa face du haut tient à 0,045.
 - **Clic sur un bouton** : le contexte de l'écran ouvert doit garder le clic (`Sink`), sinon il éteint aussi le pinceau.
 
 ## Fluidité : ce qui a été mesuré
@@ -198,5 +213,8 @@ Sonde : `tools/studio/perf.luau`. Portable à puce Intel, sur batterie, Studio e
 - **Collection** (#42), mesures alternées toutes les 0,4 s : trois gribouillis de plus et le distributeur coûtent 5,6 % de temps par
   image. Avec les grands décors, tout colorié, sept gribouillis, de l'atelier vers le nord : 1 873 pièces, 143 000 triangles, 60 images/s,
   carnet ouvert compris (régime plein).
+- **Coups** (#43) : pilote en `farm`, sept gribouillis dont Volt, Tako et Buvard, coups coupés puis remis toutes les 5 s dans la même
+  partie, 70 s : médiane 60 images/s sans et 50 avec, moyenne 51 et 46. Dans les deux cas, le poste alterne entre 60 et 30 : l'écart
+  est du même ordre que ce bruit. Non mesuré sur un vrai téléphone (le simulateur n'imite que l'écran).
 - Rester sous 2 000 pièces et 300 000 triangles affichés suffit sur ce poste. Non mesuré sur téléphone.
 - **Mesurer** : retirer puis remettre des milliers de pièces ralentit les images suivantes. Comparer en tournant la caméra.

@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
+local Words = require(script.Parent:WaitForChild("Words"))
+
 local DROPS, LABELS = 140, 22
 
 local Effects = {}
@@ -17,6 +19,12 @@ local screen = Players.LocalPlayer:WaitForChild("PlayerGui")
 local random = Random.new()
 local drops, labels, rings, rains = {}, {}, {}, {}
 local dropCursor, labelCursor = 0, 0
+local clock = 0
+-- Grands mots déjà dits (voir Words), et gains de l'instant : { group, label }
+local memory = Words.new()
+local gains = nil :: any
+-- Durée d'un grand mot, et d'un petit
+local LONG, SHORT = 1.05, 0.75
 
 -- Cette méthode permet de créer une pièce d'effet inerte lorsqu'une réserve se remplit.
 local function effectPart(shape: Enum.PartType): Part
@@ -104,18 +112,60 @@ function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radiu
 	end
 end
 
--- Cette méthode permet d'afficher un nombre ou un mot qui monte et disparaît ; `big` pour les gains doublés.
-function Effects.label(at: Vector3, message: string, color: Color3, big: boolean?)
+-- Cette méthode permet de faire monter un nombre ou un mot, puis de l'effacer ; renvoie son étiquette.
+local function float(at: Vector3, message: string, color: Color3, big: boolean?)
 	labelCursor = labelCursor % LABELS + 1
 	local label = labels[labelCursor]
 	local height = math.max(workspace.CurrentCamera.ViewportSize.Y * 0.15, 64)
 	label.gui.Size = UDim2.fromOffset(height * 3.4, height)
-	label.life, label.age, label.big = if big then 1.05 else 0.75, 0, big == true
+	label.life, label.age, label.big = if big then LONG else SHORT, 0, big == true
 	label.from = at + Vector3.new(random:NextNumber(-0.7, 0.7), 2, random:NextNumber(-0.7, 0.7))
 	label.text.Text = message
 	label.text.TextColor3 = color
 	label.anchor.CFrame = CFrame.new(label.from)
 	label.gui.Enabled = true
+	return label
+end
+
+-- Cette méthode permet d'afficher un nombre ou un mot ; `big` : en grand, il passe toujours mais compte parmi les grands mots.
+function Effects.label(at: Vector3, message: string, color: Color3, big: boolean?)
+	if big then
+		Words.allow(memory, message, clock, LONG, true)
+	end
+	float(at, message, color, big)
+end
+
+-- Cette méthode permet de dire un grand mot (« BOOMBOX! »), sauf s'il y en a déjà deux ou s'il vient d'être dit.
+function Effects.word(at: Vector3, message: string, color: Color3)
+	if Words.allow(memory, message, clock, LONG) then
+		float(at, message, color, true)
+	end
+end
+
+-- Cette méthode permet de savoir si un point est dans l'écran.
+local function isSeen(at: Vector3): boolean
+	local _, isOnScreen = workspace.CurrentCamera:WorldToViewportPoint(at)
+	return isOnScreen
+end
+
+-- Cette méthode permet d'afficher l'encre gagnée ; les gains d'un même instant font un seul chiffre, là où est tombé le premier que
+-- le joueur voit. `times` : 1, 2 ou 3 ; `big` : en grand, pour apprendre le « x2 », s'il reste de la place pour un grand mot.
+function Effects.gain(at: Vector3, ink: number, times: number, big: boolean?)
+	local group, isNew = Words.gain(gains and gains.group, ink, times, clock)
+	local color = if group.most > 1 then ModelKit.GOLD else Color3.new(1, 1, 1)
+	local isBig = big == true and Words.allow(memory, "x2", clock, LONG)
+	if isNew then
+		gains = { group = group, label = float(at, Words.write(group), color, isBig) }
+		return
+	end
+	local label = gains.label
+	label.text.Text, label.text.TextColor3 = Words.write(group), color
+	-- Le chiffre regonfle à chaque gain
+	label.big = label.big or isBig
+	label.life, label.age = if label.big then LONG else SHORT, 0
+	if not isSeen(label.from) and isSeen(at) then
+		label.from = at + Vector3.new(0, 2, 0)
+	end
 end
 
 -- Cette méthode permet de faire grandir un anneau de couleur au sol lorsqu'un effet se déclenche ; `veil` : sa transparence au
@@ -168,6 +218,7 @@ end
 
 -- Cette méthode permet d'avancer tous les effets à chaque image.
 function Effects.step(dt: number)
+	clock += dt
 	for index = #rains, 1, -1 do
 		if not stepRain(rains[index], dt) then
 			table.remove(rains, index)

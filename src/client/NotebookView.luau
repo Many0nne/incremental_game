@@ -16,6 +16,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Format = require(script.Parent:WaitForChild("Format"))
+local MoveDemo = require(script.Parent:WaitForChild("MoveDemo"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local NotebookView = { isOpen = false }
@@ -41,7 +42,7 @@ local sheet = {}
 local slots, cells = {}, {}
 local choice: any = {}
 local album: any = nil
-local context = { isHere = false, coins = 0 }
+local context = { isHere = false, coins = 0, earned = nil :: string? }
 local clock, shakeUntil, joyAt, joyId = 0, 0, -10, nil :: string?
 local message, messageUntil = "", 0
 local width = MIN
@@ -263,11 +264,11 @@ local function buildSheet()
 	sheet.sticker = Ui.sticker(frame, true, 2)
 	sheet.sticker.frame.Size = UDim2.fromOffset(178, 178)
 	sheet.mark = Ui.text({ Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 180), TextSize = 130 }, frame)
-	sheet.name = Ui.text({ Position = UDim2.fromOffset(8, 196), Size = UDim2.new(1, -16, 0, 44), TextSize = 42 }, frame)
+	sheet.name = Ui.text({ Position = UDim2.fromOffset(8, 182), Size = UDim2.new(1, -16, 0, 40), TextSize = 38 }, frame)
 	sheet.pill = Ui.text({
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 246),
-		Size = UDim2.fromOffset(170, 34),
+		Position = UDim2.new(0.5, 0, 0, 224),
+		Size = UDim2.fromOffset(170, 32),
 		BackgroundTransparency = 0,
 		TextColor3 = Color3.new(1, 1, 1),
 		TextSize = 24,
@@ -280,29 +281,58 @@ local function buildSheet()
 		TextWrapped = true,
 		TextColor3 = SOFT,
 	}, frame)
+	-- Son coup, joué en boucle en haut de la fiche, et ce qu'il fait en six mots au plus
+	sheet.move = Ui.new("Frame", {
+		Name = "Move",
+		Position = UDim2.fromOffset(12, 12),
+		Size = UDim2.new(1, -24, 0, 168),
+		BackgroundColor3 = ModelKit.PAGE,
+		Visible = false,
+	}, frame)
+	Ui.felt(sheet.move, 16, 3)
+	MoveDemo.start(sheet.move)
+	sheet.does = Ui.text({
+		Position = UDim2.fromOffset(12, 262),
+		Size = UDim2.new(1, -24, 0, 58),
+		TextSize = 26,
+		TextWrapped = true,
+	}, frame)
 	sheet.sign = Paper.image(frame, "", 2)
-	sheet.sign.Size, sheet.sign.Position = UDim2.fromOffset(40, 40), UDim2.fromOffset(16, 350)
+	sheet.sign.Size, sheet.sign.Position = UDim2.fromOffset(36, 36), UDim2.fromOffset(20, 350)
 	sheet.taste = Ui.text({
-		Position = UDim2.fromOffset(62, 350),
-		Size = UDim2.new(1, -70, 0, 40),
+		Position = UDim2.fromOffset(64, 350),
+		Size = UDim2.new(1, -72, 0, 36),
 		TextSize = 23,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, frame)
 	sheet.stars = {}
 	for star = 1, #Balance.stars.at do
 		sheet.stars[star] = Paper.image(frame, "interface/etoile_vide", 2)
-		sheet.stars[star].Size = UDim2.fromOffset(44, 44)
-		sheet.stars[star].Position = UDim2.new(0.5, (star - 1 - #Balance.stars.at / 2) * 48, 0, 398)
+		sheet.stars[star].Size = UDim2.fromOffset(40, 40)
+		sheet.stars[star].Position = UDim2.new(0.5, (star - 1 - #Balance.stars.at / 2) * 44, 0, 390)
 	end
-	sheet.goal = Ui.text({ Position = UDim2.fromOffset(8, 444), Size = UDim2.new(1, -16, 0, 28), TextSize = 22 }, frame)
-	-- Le bas de la fiche est la place du coup d'un gribouillis (#43) ; d'ici là, elle ne sert qu'au bouton d'achat d'une case
-	sheet.move = Ui.new("Frame", {
-		Name = "Move",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 12, 1, -10),
-		Size = UDim2.new(1, -24, 0, 70),
-		BackgroundTransparency = 1,
+	sheet.goal = Ui.text({ Position = UDim2.fromOffset(8, 432), Size = UDim2.new(1, -16, 0, 26), TextSize = 21 }, frame)
+	-- En bas, l'encre qu'il a rapportée depuis toujours : de quoi comparer
+	sheet.earned = Ui.new("Frame", {
+		Name = "Earned",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.new(1, -28, 0, 66),
+		BackgroundColor3 = Color3.fromRGB(214, 234, 255),
 	}, frame)
+	Ui.felt(sheet.earned, 16, 3)
+	sheet.ink = Ui.text({
+		Position = UDim2.fromOffset(6, 3),
+		Size = UDim2.new(1, -12, 0, 36),
+		TextSize = 34,
+	}, sheet.earned)
+	Ui.text({
+		Position = UDim2.fromOffset(6, 38),
+		Size = UDim2.new(1, -12, 0, 22),
+		TextSize = 19,
+		Text = "ink brought back",
+		TextColor3 = SOFT,
+	}, sheet.earned)
 	sheet.buy = Ui.new("TextButton", {
 		Name = "Buy",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -501,7 +531,12 @@ local function drawSheet()
 	local id = choice.id
 	local copies = id and album.copies[id]
 	local isSale = id == nil and choice.slot == album.slots + 1 and album.slotPrice ~= nil
-	Ui.showSticker(sheet.sticker, id, copies == nil)
+	-- Un inconnu ne montre que son ombre : ni son coup, ni ce qu'il fait
+	Ui.showSticker(sheet.sticker, if copies then nil else id, true)
+	sheet.move.Visible, sheet.does.Visible, sheet.earned.Visible = copies ~= nil, copies ~= nil, copies ~= nil
+	sheet.perk.Position = UDim2.fromOffset(14, if copies then 320 else 288)
+	sheet.perk.Size = UDim2.new(1, -28, 0, if copies then 28 else 56)
+	sheet.perk.TextSize = if copies then 21 else 25
 	sheet.mark.Visible = id == nil
 	sheet.mark.Text = if isSale then "+" else "?"
 	sheet.mark.TextColor3 = GREY
@@ -534,6 +569,9 @@ local function drawSheet()
 	end
 	sheet.name.Text = character.name
 	sheet.perk.Text = character.perk
+	sheet.does.Text = character.move
+	sheet.ink.Text = Format.number(Album.earned(context.earned, id))
+	MoveDemo.show(id)
 	Paper.setImage(sheet.sign, signOf(id))
 	sheet.taste.Text = TASTES[character.ink or 0] or "Runs to any color"
 	local stars, have, need = Album.progress(copies)
@@ -569,13 +607,18 @@ local function drawNotice()
 	count.Text = `{album.found} / {#Characters.LIST}`
 end
 
--- Cette méthode permet d'animer et de rafraîchir le carnet ; `state` : isHere (à l'atelier), coins. Les textes et les images ne
+-- Cette méthode permet d'animer et de rafraîchir le carnet ; `state` : isHere (à l'atelier), coins, earned (attribut `Earned`). Les textes et les images ne
 -- changent que si quelque chose a changé.
 function NotebookView.step(dt: number, now, state)
 	clock += dt
-	if album ~= now or context.isHere ~= state.isHere or context.coins ~= state.coins then
+	if
+		album ~= now
+		or context.isHere ~= state.isHere
+		or context.coins ~= state.coins
+		or context.earned ~= state.earned
+	then
 		album, isDirty = now, true
-		context.isHere, context.coins = state.isHere, state.coins
+		context.isHere, context.coins, context.earned = state.isHere, state.coins, state.earned
 	end
 	if not NotebookView.isOpen or not album then
 		return
@@ -611,12 +654,10 @@ function NotebookView.step(dt: number, now, state)
 		Ui.poseSticker(cell.sticker, cell.x, cell.y, cell.side, move)
 	end
 	local shown = choice.id
-	if shown then
-		local style = Characters.BY_ID[shown]
-		local part = (clock % (style.lasts + 1.1)) / style.lasts
-		local move = if album.copies[shown] and part < 1 then Ui.tic(shown, part) else {}
-		local center = -(HEIGHT - 126) / 2
-		Ui.poseSticker(sheet.sticker, 0, center + 194, 176, move)
+	if shown and album.copies[shown] then
+		MoveDemo.step(dt)
+	elseif shown then
+		Ui.poseSticker(sheet.sticker, 0, 180 - (HEIGHT - 126) / 2, 160, {})
 	end
 end
 

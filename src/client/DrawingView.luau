@@ -24,8 +24,9 @@ local FIRST_DOODLE = SLOTS + Drawings.BIG_ZONES + 1
 local BIG_DENSITY = 12
 -- Secondes que met une vignette à se poser, puis à s'envoler quand le grand dessin se lève
 local DOODLE_LAND, DOODLE_LEAVE = 0.22, 0.2
--- Durée d'une éclaboussure, quand un coup touche un dessin
+-- Durée d'une éclaboussure, quand un coup touche un dessin ; d'un sursaut, et son angle au plus (degrés)
 local SPLASH_SECONDS = 0.55
+local JOLT_SECONDS, JOLT_DEGREES = 0.5, 13
 local clock = 0
 -- Dessins dont l'image change en ce moment : les seuls recalculés à chaque image
 local active = {}
@@ -193,10 +194,10 @@ local function place(drawing, scale: number)
 		sheet.frame.Size = UDim2.fromOffset(size * BIG_DENSITY, size * BIG_DENSITY)
 		sheet.frame.Position =
 			UDim2.fromScale(0.5 + (drawing.x - Layout.BIG.x) / bigSize.x, 0.5 + (drawing.z - Layout.BIG.z) / bigSize.z)
-		sheet.frame.Rotation = -drawing.angle
+		sheet.frame.Rotation = -drawing.angle - (drawing.tilt or 0)
 	else
 		sheet.part.Size = Vector3.new(size, 0.05, size)
-		sheet.part.CFrame = Paper.flat(drawing.x, sheet.y, drawing.z, drawing.angle)
+		sheet.part.CFrame = Paper.flat(drawing.x, sheet.y, drawing.z, drawing.angle + (drawing.tilt or 0))
 	end
 end
 
@@ -351,6 +352,29 @@ function DrawingView.apply(list, from: Vector3?)
 	end
 end
 
+-- Cette méthode permet de savoir où dessiner une marque sur un dessin, ou une zone : sa toile, son milieu dessus, son côté en studs et,
+-- sur la toile du grand dessin, en pixels. Rien s'il a quitté la page.
+function DrawingView.host(index: number): (Instance?, UDim2, number?, number?)
+	local drawing, middle = DrawingView.drawings[index], UDim2.fromScale(0.5, 0.5)
+	if not drawing or drawing.state == "gone" then
+		return nil, middle, nil, nil
+	elseif drawing.zone then
+		local touch, size = Drawings.BIG_ART[drawing.kind].zones[drawing.zone].touch[1], Drawings.BIG_SIZE
+		local side = touch.radius * 2.4
+		return big.canvas, UDim2.fromScale(0.5 + touch.x / size.x, 0.5 + touch.z / size.z), side, side * BIG_DENSITY
+	end
+	return drawing.sheet.frame or drawing.sheet.line.Parent, middle, DrawingView.sizeOf(drawing), nil
+end
+
+-- Cette méthode permet de faire sursauter un petit dessin sur sa feuille lorsqu'un coup le secoue.
+function DrawingView.jolt(index: number)
+	local drawing = DrawingView.drawings[index]
+	if drawing and drawing.sheet and drawing.state == "alive" then
+		drawing.joltAt = clock
+		active[index] = true
+	end
+end
+
 -- Cette méthode permet d'éclabousser un dessin, ou une zone, lorsqu'un coup le touche ; la zone sursaute aussi.
 function DrawingView.splash(index: number, color: Color3)
 	local drawing = DrawingView.drawings[index]
@@ -475,6 +499,16 @@ local function stepDrawing(drawing, dt: number): boolean
 			drawing.shown = goal
 		end
 		spread(drawing, drawing.shown)
+		busy = true
+	end
+	-- Secoué par un coup : il se trémousse de moins en moins
+	if drawing.joltAt then
+		local t = (clock - drawing.joltAt) / JOLT_SECONDS
+		drawing.tilt = if t < 1 then JOLT_DEGREES * (1 - t) * math.sin(t * 26) else nil
+		drawing.joltAt = if t < 1 then drawing.joltAt else nil
+		if drawing.state == "alive" then
+			place(drawing, 1 + 0.1 * math.max(1 - t, 0))
+		end
 		busy = true
 	end
 	-- Coup reçu : le papier sursaute

@@ -9,6 +9,7 @@ local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Paper = require(Shared:WaitForChild("Paper"))
 local StickerModel = require(Shared:WaitForChild("Models"):WaitForChild("StickerModel"))
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -27,12 +28,18 @@ local random = Random.new()
 local clock = 0
 local parts, frames = {}, {}
 local BACKWARDS = CFrame.Angles(0, math.pi, 0)
+-- Le cri de Zippy : sursaut (secondes, studs), vitesse à laquelle il atteint la troupe, et traits de vitesse { hauteur, longueur, recul }
+local STARTLE, STARTLE_HOP, SHOUT_SPEED = 0.4, 2.8, 45
+local DASHES = { { 0.2, 0.62, 0.12 }, { 0.5, 0.9, 0 }, { 0.8, 0.5, 0.2 } }
+local DASH_WIDE, DASH_TALL = 4.6, 3.6
+-- Diamètre de l'ombre
+local SHADOW = 2.7
 
 -- Cette méthode permet de faire naître un gribouillis près de son joueur lorsqu'il rejoint la troupe, dans la case `index`.
 local function spawnScribble(id: string, index: number, at: Vector3)
 	local sticker = StickerModel.build(id, false)
 	sticker.part.Parent = folder
-	local shadow = ModelKit.blob(2.7)
+	local shadow = ModelKit.blob(SHADOW)
 	shadow.Parent = folder
 	local dx, dz = Layout.followOffset(index)
 	return {
@@ -49,13 +56,38 @@ local function spawnScribble(id: string, index: number, at: Vector3)
 		idleSince = clock,
 		facing = 1,
 		turn = 1,
+		-- Sa taille, 1 d'ordinaire (Mégalo géant), et ce qu'on appelle à chacun de ses pas
+		size = 1,
+		onStep = nil,
+		dashes = nil :: any,
 	}
+end
+
+-- Cette méthode permet de tracer au feutre les traits de vitesse d'un gribouillis, la première fois qu'il file.
+local function newDashes()
+	local part = Paper.part("Dashes", Vector3.new(DASH_WIDE, DASH_TALL, 0.05))
+	local canvas = Paper.canvas(part, Enum.NormalId.Front, DASH_WIDE, DASH_TALL)
+	local marks = {}
+	for index = 1, #DASHES do
+		local mark = Instance.new("Frame")
+		mark.BackgroundColor3 = ModelKit.INK
+		mark.BorderSizePixel = 0
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = mark
+		mark.Parent = canvas
+		marks[index] = mark
+	end
+	return { part = part, marks = marks }
 end
 
 -- Cette méthode permet de retirer un gribouillis de l'écran lorsqu'il quitte la troupe.
 local function despawn(scribble)
 	scribble.sticker.part:Destroy()
 	scribble.shadow:Destroy()
+	if scribble.dashes then
+		scribble.dashes.part:Destroy()
+	end
 end
 
 -- Cette méthode permet d'ajuster les gribouillis affichés lorsque l'équipe du joueur change : ceux qui restent gardent
@@ -132,11 +164,49 @@ function TroopView.act(playerId: number, id: string, gesture: (number) -> any, s
 	end
 end
 
--- Cette méthode permet de presser toute une troupe pendant `seconds` secondes : un sursaut, puis elle court penchée en avant.
-function TroopView.hurry(playerId: number, seconds: number)
-	for _, scribble in TroopView.troops[playerId] or {} do
-		scribble.joyUntil = math.max(scribble.joyUntil, clock + 0.35)
+-- Cette méthode permet de presser toute une troupe pendant `seconds` secondes au cri de `id` : chacun sursaute quand il l'entend, puis
+-- file, penché en avant, avec des traits de vitesse.
+function TroopView.hurry(playerId: number, id: string, seconds: number)
+	local troop = TroopView.troops[playerId] or {}
+	local from = troop[id]
+	for _, scribble in troop do
+		local away = if from then math.sqrt((scribble.x - from.x) ^ 2 + (scribble.z - from.z) ^ 2) else 0
+		scribble.startleAt = if scribble ~= from then clock + 0.1 + away / SHOUT_SPEED else nil
 		scribble.hurryUntil = clock + seconds
+	end
+end
+
+-- Cette méthode permet de connaître le milieu d'une troupe, sans compter `id` ; nil s'il est seul.
+function TroopView.center(playerId: number, id: string): Vector3?
+	local sum, count = Vector3.zero, 0
+	for other, scribble in TroopView.troops[playerId] or {} do
+		if other ~= id then
+			sum += Vector3.new(scribble.x, 0, scribble.z)
+			count += 1
+		end
+	end
+	return if count > 0 then sum / count else nil
+end
+
+-- Cette méthode permet de savoir ce que fait un gribouillis d'après le serveur ("run", "paint", "follow"…).
+function TroopView.modeOf(playerId: number, id: string): string?
+	local scribble = (TroopView.troops[playerId] or {})[id]
+	return scribble and scribble.mode
+end
+
+-- Cette méthode permet de changer la taille d'un gribouillis lorsque son coup le rend géant.
+function TroopView.setSize(playerId: number, id: string, size: number)
+	local scribble = (TroopView.troops[playerId] or {})[id]
+	if scribble then
+		scribble.size = size
+	end
+end
+
+-- Cette méthode permet de suivre chaque pas d'un gribouillis : `onStep(at, heading)` à chaque fois qu'il retombe ; nil pour cesser.
+function TroopView.onStep(playerId: number, id: string, onStep: ((Vector3, Vector3) -> ())?)
+	local scribble = (TroopView.troops[playerId] or {})[id]
+	if scribble then
+		scribble.onStep = onStep
 	end
 end
 
@@ -164,6 +234,35 @@ local function ticProgress(scribble): number?
 	return phase / style.lasts
 end
 
+-- Cette méthode permet de poser les traits de vitesse derrière un gribouillis qui file ; sinon ils disparaissent.
+local function poseDashes(scribble, isRushing: boolean, feet: Vector3, facingCamera: CFrame, right: Vector3)
+	if not isRushing then
+		if scribble.dashes then
+			scribble.dashes.part.Parent = nil
+		end
+		return
+	end
+	local dashes = scribble.dashes or newDashes()
+	scribble.dashes = dashes
+	dashes.part.Parent = folder
+	for index, mark in dashes.marks do
+		-- Ils s'allongent et raccourcissent, chacun à son tour
+		local beat = 0.65 + 0.35 * math.sin(clock * 22 + index * 2 + scribble.index)
+		mark.Size = UDim2.new(DASHES[index][2] * beat, 0, 0, 13)
+		-- Leur bout net est du côté de celui qui court
+		if dashes.side ~= scribble.facing then
+			local isRight, back = scribble.facing > 0, DASHES[index][3]
+			mark.AnchorPoint = Vector2.new(if isRight then 1 else 0, 0.5)
+			mark.Position = UDim2.fromScale(if isRight then 1 - back else back, DASHES[index][1])
+		end
+	end
+	local side = scribble.facing
+	dashes.side = side
+	local at = feet - right * (side * (scribble.sticker.size.X * 0.5 + DASH_WIDE * 0.42)) + Vector3.new(0, 2.3, 0)
+	table.insert(parts, dashes.part)
+	table.insert(frames, CFrame.new(at) * facingCamera)
+end
+
 -- Cette méthode permet de poser l'autocollant d'un gribouillis selon son allure ; `right` : la droite de la caméra ; `isLoud` : il
 -- peint au son du mur d'enceintes.
 local function pose(scribble, moving: boolean, painting: boolean, facingCamera: CFrame, right: Vector3, isLoud: boolean)
@@ -172,6 +271,9 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 	local slide, hop, roll, squash, poke = 0, 0, 0, 0, 0
 	local offsetX, offsetZ = 0, 0
 	local scale = 1
+	local shift = Vector3.zero
+	local isHurried = clock < (scribble.hurryUntil or 0)
+	local startle = scribble.startleAt and (clock - scribble.startleAt) / STARTLE
 
 	local act = scribble.act
 	if act and clock >= act.from + act.seconds then
@@ -183,6 +285,8 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 		slide, hop, roll, squash, poke =
 			move.slide or 0, move.hop or 0, move.roll or 0, move.squash or 0, move.poke or 0
 		scale = move.scale or 1
+		-- Il s'écarte du joueur, le temps de son geste
+		shift = move.shift or shift
 		-- De face dès la première image : se retourner le montrerait par la tranche en plein geste
 		scribble.turn = scribble.facing
 	elseif leap then
@@ -193,6 +297,12 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 		hop = math.abs(math.sin(clock * 6)) * 1.8
 		roll = 0.35 + 0.15 * math.sin(clock * 12)
 		squash = 0.1 - hop * 0.1
+	elseif startle and startle >= 0 and startle < 1 then
+		-- Le cri l'atteint : il décolle, tout étiré
+		local jump = math.sin(startle * math.pi)
+		hop = STARTLE_HOP * jump
+		squash = -0.34 * jump
+		roll = 0.12 * math.sin(clock * 60)
 	elseif joyful then
 		hop = math.abs(math.sin(clock * 9 + scribble.index)) * 1.4
 		roll = math.sin(clock * 9 + scribble.index) * 0.22
@@ -201,8 +311,8 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 		hop = math.abs(math.sin(scribble.stride)) * 0.75
 		roll = math.sin(scribble.stride) * 0.13 - 0.1
 		squash = 0.1 - hop * 0.2
-		if clock < (scribble.hurryUntil or 0) then
-			roll -= 0.28
+		if isHurried then
+			roll -= 0.34
 			-- Un peu de poussière jaune derrière lui
 			if clock >= (scribble.dustAt or 0) then
 				scribble.dustAt = clock + 0.16
@@ -216,14 +326,19 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 			end
 		end
 	elseif painting then
-		roll = math.sin(clock * 17 + scribble.index) * 0.13
-		slide = math.sin(clock * 17 + scribble.index) * 0.25
+		local rate = if isHurried then 2 else 1
+		roll = math.sin(clock * 17 * rate + scribble.index) * 0.13 * rate
+		slide = math.sin(clock * 17 * rate + scribble.index) * 0.25 * rate
 		squash = 0.05 * math.sin(clock * 21)
 		if isLoud then
 			-- Il danse en peignant
 			hop = math.abs(math.sin(clock * 11 + scribble.index)) * 1.3
 			roll *= 2.2
 		end
+	elseif isHurried then
+		-- Rien à faire ? Il trépigne sur place
+		hop = math.abs(math.sin(clock * 17 + scribble.index)) * 0.8
+		roll = math.sin(clock * 17 + scribble.index) * 0.16
 	else
 		squash = 0.03 * math.sin(clock * 3.2 + scribble.index)
 		local t = ticProgress(scribble)
@@ -252,6 +367,8 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 	local sticker = scribble.sticker
 	StickerModel.show(sticker, painting or act ~= nil, side < 0)
 
+	scale *= scribble.size
+	hop *= scribble.size
 	local size = sticker.size
 	local wide = size.X * (1 + squash * 0.6) * flatness * scale
 	local tall = size.Y * (1 - squash) * scale
@@ -260,6 +377,7 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 	end
 	local feet = Vector3.new(scribble.x + offsetX, ground + hop, scribble.z + offsetZ)
 		+ right * (slide * scribble.facing)
+		+ shift
 	-- Penche autour de ses pieds ; de face, l'axe Z de la pièce s'éloigne de la caméra
 	table.insert(parts, sticker.part)
 	table.insert(
@@ -272,6 +390,11 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 	)
 	table.insert(parts, scribble.shadow)
 	table.insert(frames, CFrame.new(feet.X, ground + 0.12, feet.Z) * ModelKit.UPRIGHT)
+	local round = SHADOW * scribble.size
+	if math.abs(scribble.shadow.Size.Y - round) > 0.05 then
+		scribble.shadow.Size = Vector3.new(0.05, round, round)
+	end
+	poseDashes(scribble, isHurried and moving and not act and not leap, feet, facingCamera, right)
 end
 
 -- Cette méthode permet de déplacer un gribouillis vers son but à la vitesse du serveur ; renvoie vrai s'il se déplace.
@@ -299,8 +422,16 @@ local function advance(scribble, root: BasePart, dt: number): boolean
 	local stride = math.min(distance, Balance.scribble.speed * scribble.pace * leap * 1.12 * dt)
 	scribble.x += dx / distance * stride
 	scribble.z += dz / distance * stride
-	scribble.stride += stride * 0.62
 	scribble.headX, scribble.headZ = dx, dz
+	-- Géant, il fait de plus grands pas
+	local before = scribble.stride
+	scribble.stride += stride * 0.62 / scribble.size ^ 0.8
+	if scribble.onStep and scribble.stride // math.pi > before // math.pi then
+		scribble.onStep(
+			Vector3.new(scribble.x, Layout.groundAt(scribble.x, scribble.z), scribble.z),
+			Vector3.new(dx, 0, dz)
+		)
+	end
 	return true
 end
 

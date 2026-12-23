@@ -68,6 +68,19 @@ return function(T, Loader)
 	end
 
 	T.describe("Gribouillis en données", function()
+		T.it("le coup de chacun se dit en six mots au plus, avec les nombres du jeu", function()
+			for _, character in Characters.LIST do
+				local _, words = string.gsub(character.move, "%S+", "")
+				T.expect(words >= 3 and words <= 6, `{character.id} : {words} mots`)
+				T.expect(
+					not string.find(character.move, "[{}]") and not string.find(character.move, "nil"),
+					character.move
+				)
+				local count = (Balance.moves :: any)[character.id].count
+				T.expect(not count or string.find(character.move, tostring(count)), character.move)
+			end
+		end)
+
 		T.it("quatorze, chacun avec un nom, une rareté, une famille ; ceux du présentoir ont leurs images", function()
 			T.expectEqual(#Characters.LIST, 14)
 			local count, seen = {}, {}
