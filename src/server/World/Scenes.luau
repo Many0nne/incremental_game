@@ -14,6 +14,8 @@ local Scenes = {}
 -- Boutique : largeur de sa devanture, intérieur, hauteurs du mur de façade et des trois autres
 local FRONT, WIDE, DEEP, FRONT_TALL, WALL_TALL = 27.6, 24, 20, 13.4, 11
 local THICK = 0.6
+-- L'enseigne se lit jusqu'à tant de studs
+local READ = 260
 
 -- Cette méthode permet de retrouver un grand repère de Layout.LANDMARKS par son nom.
 function Scenes.mark(id: string)
@@ -145,7 +147,8 @@ function Scenes.shop(stage, id: string, look)
 		transparency = 1,
 		name = "Sign",
 	})
-	Build.write(sign, Enum.NormalId.Back, look.name, look.ink)
+	local gui = Build.write(sign, Enum.NormalId.Back, look.name, look.ink).Parent :: SurfaceGui
+	gui.MaxDistance = READ
 	kit:add({
 		shape = "box",
 		size = Vector3.new(WIDE, 0.1, DEEP),

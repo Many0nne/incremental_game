@@ -1,7 +1,8 @@
 -- Aperçu du décor hors Studio, première moitié : écrit en JSON tout ce qui se voit du monde bâti (décor commun, ateliers, vitres, lance-pierres).
--- `lune run tools/view.luau <sortie.json>`, puis tools/view.py le dessine dans Blender. Une aide pour juger les masses, les couleurs et ce qui cache
+-- `lune run tools/view.luau <sortie.json> [x,y,z de la caméra]`, puis tools/view.py le dessine dans Blender. Une aide pour juger les masses, les couleurs et ce qui cache
 -- quoi : la vraie lumière, les dessins des pages et les personnages n'y sont pas. Le rendu se juge toujours dans Studio.
 local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 
@@ -107,6 +108,11 @@ local other = Client.newPlayer(
 	{ Workshop = 4, Team = "blot,zippy,volt,megalo,tako,radin,boucan,piko", Slots = 9, Ink = 0 }
 )
 local loader, workspace = Client.world({ me, other })
+-- `x,y,z` de la caméra, en second argument : un atelier s'efface quand elle passe derrière lui
+local x, y, z = string.match(process.args[2] or "", "([^,]+),([^,]+),([^,]+)")
+if x then
+	(workspace :: any).CurrentCamera.CFrame = (roblox :: any).CFrame.new(tonumber(x), tonumber(y), tonumber(z))
+end
 local WorkshopView = loader:require("src/client/WorkshopView")
 WorkshopView.start()
 WorkshopView.step(1)

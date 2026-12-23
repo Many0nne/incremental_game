@@ -24,28 +24,31 @@ local DEEP = { Color3.fromRGB(58, 74, 140), Color3.fromRGB(46, 58, 116) }
 -- L'image d'un conteneur est 2,5 fois plus longue que haute
 local RATIO = 1024 / 410
 
--- Piles de conteneurs : { x, z, longueur, étages de bas en haut, turn? : 90 si la longueur suit z, y? }. Jamais plus hautes que le regard de la
--- caméra par-dessus la page voisine, sinon elle bondirait vers le joueur
+-- Piles de conteneurs : { x, z, longueur, étages de bas en haut, faces imprimées, turn? : 90 si la longueur suit z, isFar? }. Jamais plus hautes que le
+-- regard de la caméra par-dessus la page voisine, sinon elle bondirait vers le joueur. Faces : seulement celles qu'on peut voir, chacune coûte ;
+-- B et F : les flancs (sud et nord, ou est et ouest tournée), R et L : les bouts (est et ouest, ou nord et sud tournée). `isFar` : on ne
+-- s'en approche jamais, ni coins ni étiquette
 local STACKS = {
 	-- L'allée d'entrée, entre la rivière et la page : on longe des conteneurs dès la porte
-	{ -10.5, -107.1, 13, { "red" } },
-	{ -24, -107.1, 13, { "blue" } },
-	{ -50, -107.1, 13, { "yellow" } },
-	{ -63.5, -107.1, 13, { "red" } },
-	{ -90, -107.1, 13, { "blue" } },
+	{ -10.5, -107.1, 13, { "red" }, "BFR" },
+	{ -24, -107.1, 13, { "blue" }, "BFL" },
+	{ -50, -107.1, 13, { "yellow" }, "BFR" },
+	{ -63.5, -107.1, 13, { "red" }, "BFL" },
+	{ -90, -107.1, 13, { "blue" }, "BFRL" },
 	-- Entre la grue et le coin de Mamie
-	{ -107, -164.5, 20, { "yellow", "red" } },
+	{ -107, -164.5, 20, { "yellow", "red" }, "BRL" },
 	-- Le fond du port, à l'est : deux gradins autour de la page haute
-	{ 160, -119, 24, { "blue", "yellow" }, 90 },
-	{ 160, -143.5, 24, { "red", "blue" }, 90 },
-	{ 160, -168, 24, { "yellow", "red" }, 90 },
-	{ 170, -112, 24, { "yellow", "red", "blue" }, 90 },
-	{ 137, -182, 24, { "blue", "yellow" } },
+	{ 160, -119, 24, { "blue", "yellow" }, "FL", 90 },
+	{ 160, -143.5, 24, { "red", "blue" }, "F", 90 },
+	{ 160, -168, 24, { "yellow", "red" }, "F", 90 },
+	{ 170, -112, 24, { "yellow", "red", "blue" }, "FL", 90, true },
+	{ 137, -182, 24, { "blue", "yellow" }, "BL" },
 	-- Le fond du port, à l'ouest, derrière le silo
-	{ -186, -118, 27, { "red", "yellow", "blue" }, 90 },
-	{ -186, -145.5, 27, { "blue", "red", "yellow" }, 90 },
-	{ -186, -173, 27, { "yellow", "blue" }, 90 },
+	{ -186, -118, 27, { "red", "yellow", "blue" }, "BL", 90, true },
+	{ -186, -145.5, 27, { "blue", "red", "yellow" }, "B", 90, true },
+	{ -186, -173, 27, { "yellow", "blue" }, "B", 90, true },
 }
+local FACES = { B = Enum.NormalId.Back, F = Enum.NormalId.Front, R = Enum.NormalId.Right, L = Enum.NormalId.Left }
 
 -- Caisses de bois : { x, z, côté, y? } ; sans `y`, posée au sol
 local CRATES = {
@@ -71,8 +74,9 @@ local function addDeck(kit, x1: number, x2: number, z1: number, z2: number)
 	})
 end
 
--- Cette méthode permet de poser un conteneur : une boîte de couleur, imprimée sur les faces de `faces` (toutes les quatre sinon).
-local function addContainer(kit, at: CFrame, size: Vector3, color: Color3, faces: { Enum.NormalId }?)
+-- Cette méthode permet de poser un conteneur : une boîte de couleur, imprimée sur les faces de `faces` ; `isFar` : la couleur
+-- seule, sans coins ni étiquette.
+local function addContainer(kit, at: CFrame, size: Vector3, color: Color3, faces: { Enum.NormalId }, isFar: boolean?)
 	local part = kit:add({
 		shape = "box",
 		size = size,
@@ -81,13 +85,13 @@ local function addContainer(kit, at: CFrame, size: Vector3, color: Color3, faces
 		name = "Container",
 		collide = true,
 	})
-	local printed: { Enum.NormalId } = faces
-		or { Enum.NormalId.Back, Enum.NormalId.Front, Enum.NormalId.Left, Enum.NormalId.Right }
-	for _, face in printed do
+	for _, face in faces do
 		local isSide = face == Enum.NormalId.Back or face == Enum.NormalId.Front
 		local image = if isSide then "docks/conteneur" else "docks/conteneur_bout"
 		CardModel.print(part, face, image .. "_teinte", color, 1)
-		CardModel.print(part, face, image .. "_fixe", nil, 2)
+		if not isFar then
+			CardModel.print(part, face, image .. "_fixe", nil, 2)
+		end
 	end
 end
 
@@ -129,14 +133,18 @@ local function buildStack(stage, row)
 	local kit = Build.object(stage, "Containers")
 	local long, tall = row[3], row[3] / RATIO
 	local floor = Layout.floorAt(row[1], row[2])
+	local faces = {}
+	for letter in string.gmatch(row[5], ".") do
+		table.insert(faces, FACES[letter])
+	end
 	for level, name in row[4] do
 		local shift = if level % 2 == 0 then long * 0.05 else 0
-		local at = Build.place(row[1], row[2], row[5], floor + (level - 1) * tall) * CFrame.new(shift, 0, 0)
-		addContainer(kit, at, Vector3.new(long, tall, tall), PAINTS[name])
+		local at = Build.place(row[1], row[2], row[6], floor + (level - 1) * tall) * CFrame.new(shift, 0, 0)
+		addContainer(kit, at, Vector3.new(long, tall, tall), PAINTS[name], faces, row[7])
 	end
 end
 
--- Cette méthode permet de poser une caisse : la même face de planches sur ses cinq côtés visibles.
+-- Cette méthode permet de poser une caisse : la même face de planches sur ses côtés visibles.
 local function buildCrate(stage, row)
 	local kit = Build.object(stage, "Crate")
 	local side = row[3]
@@ -149,9 +157,7 @@ local function buildCrate(stage, row)
 		name = "Crate",
 		collide = true,
 	})
-	for _, face in
-		{ Enum.NormalId.Back, Enum.NormalId.Front, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top }
-	do
+	for _, face in { Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top } do
 		CardModel.print(part, face, "docks/caisse")
 	end
 end

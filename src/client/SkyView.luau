@@ -73,7 +73,8 @@ end
 
 -- Cette méthode permet d'habiller le ciel de ses images, de jour ou de nuit.
 local function dress()
-	for name, image in if isNight then night else day do
+	local faces: { [string]: string } = if isNight then night else day
+	for name, image in faces do
 		sky[name] = image
 	end
 end

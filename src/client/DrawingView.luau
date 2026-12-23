@@ -28,6 +28,8 @@ local random = Random.new()
 local KEYS = 1000
 -- Distance au bord d'une page (studs) où ses dessins prennent chacun leur feuille, puis où ils la rendent ; et combien en changent par image
 local NEAR, LEAVE, MOVED = 40, 60, 4
+-- Plus loin que ça de son bord, une page n'est plus qu'une feuille : ses dessins, à peine visibles, coûteraient chacun un appel de rendu
+local FAINT = 130
 -- Pixels par stud de la toile d'une page lointaine
 local FAR_DENSITY = 8
 -- Chaque feuille est un rien plus haute que la précédente, sinon deux images au même niveau scintilleraient : ce pas, et la hauteur de toutes
@@ -692,6 +694,11 @@ local function watch(from: Vector3)
 	for _, page in DrawingView.pages do
 		local gap = Fields.distance(page.field, from.X, from.Z)
 		local isNear = page.isTurning or gap <= (if page.isNear then LEAVE else NEAR)
+		for _, canvas in { page.far, page.big and page.big.canvas } do
+			if canvas.Enabled ~= (gap <= FAINT) then
+				canvas.Enabled = gap <= FAINT
+			end
+		end
 		if isNear ~= page.isNear then
 			page.isNear = isNear
 			for _, drawing in DrawingView.drawings do

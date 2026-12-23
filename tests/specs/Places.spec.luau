@@ -136,6 +136,28 @@ return function(T, _Loader)
 		end)
 	end)
 
+	T.describe("Quai vu par son joueur", function()
+		T.it(
+			"il se bâtit, se colorie et s'anime ; chaque bitte est une carte, avec ce qui arrête le joueur",
+			function()
+				local loader, workspace = world({ newPlayer(1, "Lina", {}) })
+				local QuayView = loader:require("src/client/QuayView")
+				QuayView.start()
+				QuayView.color(false)
+				for _ = 1, 400 do
+					QuayView.step(1 / 60, V(0, 3, -130))
+				end
+				local cards, stops = 0, 0
+				for _, part in workspace:FindFirstChild("Quay"):GetChildren() do
+					cards += if part.Name == "Card" then 1 else 0
+					stops += if part.Name == "Collider" and part.CanCollide and part.Transparency == 1 then 1 else 0
+				end
+				T.expect(cards >= 12, `{cards} bittes`)
+				T.expectEqual(cards, stops)
+			end
+		)
+	end)
+
 	T.describe("Ciel des zones", function()
 		T.it(
 			"la nuit tombe à la fête et le jour revient en ville ; derrière une porte fermée, rien ne change",

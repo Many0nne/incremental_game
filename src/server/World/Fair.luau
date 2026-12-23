@@ -53,6 +53,9 @@ local WHEEL = { width = 72, base = 7, turn = -78, gondola = 7.8 }
 -- plus basses, elles lui passent devant
 local POLES = { north = 72.4, south = 119, tall = 25, first = 284, step = 24 }
 
+-- Au-delà de tant de studs, une guirlande n'est plus qu'un fil : elle ne se dessine pas
+local GLOW = 190
+
 -- Stands : { image, x, z, turn, couleur du comptoir }. Au nord de l'allée, un sur deux regarde le chapiteau
 local STANDS = {
 	{ "stand_boites", 296, 71, 180, ORANGE },
@@ -138,9 +141,10 @@ local function buildTent(stage)
 		local lamps = math.max(math.round(length / 11), 1)
 		for lamp = 1, lamps do
 			kit:add({
-				shape = "tube",
-				size = Vector3.new(1.5, 1.8, 1.8),
-				at = at * CFrame.new(((lamp - 0.5) / lamps - 0.5) * length, -0.6, 0) * ModelKit.FORWARD,
+				-- Un losange : un cylindre cerné pèse quatorze fois plus, et il y en a des dizaines
+				shape = "box",
+				size = Vector3.new(1.4, 1.4, 1.5),
+				at = at * CFrame.new(((lamp - 0.5) / lamps - 0.5) * length, -0.6, 0) * CFrame.Angles(0, 0, math.pi / 4),
 				color = GOLD,
 				outline = Build.THIN,
 				name = "Lamp",
@@ -161,9 +165,9 @@ local function buildTent(stage)
 		end
 		-- Le mât, au coin
 		kit:add({
-			shape = "tube",
-			size = Vector3.new(from[3], 1.5, 1.5),
-			at = CFrame.new(point(from[1], from[2], 1, from[3] / 2)) * ModelKit.UPRIGHT,
+			shape = "box",
+			size = Vector3.new(1.4, from[3], 1.4),
+			at = CFrame.new(point(from[1], from[2], 1, from[3] / 2)),
 			color = GREY,
 			outline = Build.THIN,
 			name = "Mast",
@@ -271,6 +275,7 @@ local function addGarland(kit, from: Vector3, to: Vector3)
 	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
 		local canvas = Paper.canvas(part, face, length, tall)
 		canvas.Brightness = 1.5
+		canvas.MaxDistance = GLOW
 		Paper.image(canvas, "fete/guirlande", 1)
 	end
 	part.Parent = kit.model
@@ -288,9 +293,9 @@ local function buildLights(stage)
 			local kit = Build.object(stage, "Lights")
 			local at = hook(index, rank[1])
 			kit:add({
-				shape = "tube",
-				size = Vector3.new(POLES.tall + 0.6, 0.7, 0.7),
-				at = CFrame.new(at.X, FLOOR + (POLES.tall + 0.6) / 2, at.Z) * ModelKit.UPRIGHT,
+				shape = "box",
+				size = Vector3.new(0.7, POLES.tall + 0.6, 0.7),
+				at = CFrame.new(at.X, FLOOR + (POLES.tall + 0.6) / 2, at.Z),
 				color = GREY,
 				outline = Build.THIN,
 				name = "Pole",
@@ -324,9 +329,9 @@ local function buildStand(stage, row)
 	})
 	for _, side in { -1, 1 } do
 		kit:add({
-			shape = "tube",
-			size = Vector3.new(9.4, 0.6, 0.6),
-			at = at * CFrame.new(side * 4.6, 4.7, -1.2) * ModelKit.UPRIGHT,
+			shape = "box",
+			size = Vector3.new(0.6, 9.4, 0.6),
+			at = at * CFrame.new(side * 4.6, 4.7, -1.2),
 			color = GREY,
 			outline = 0.12,
 			name = "Post",

@@ -124,16 +124,27 @@ function Build.cards(stage, rows)
 	end
 end
 
--- Cette méthode permet de poser un disque au sol, cerclé de couleur : le signe de tout ce qui s'utilise.
-function Build.disc(kit, x: number, z: number, radius: number, color: Color3, name: string)
+-- Cette méthode permet de poser un disque au sol, cerclé de couleur : le signe de tout ce qui s'utilise. `ring` : largeur du cercle ; `heart` : couleur
+-- de son milieu, blanc sinon.
+function Build.disc(
+	kit,
+	x: number,
+	z: number,
+	radius: number,
+	color: Color3,
+	name: string,
+	ring: number?,
+	heart: Color3?
+)
 	local floor = Layout.floorAt(x, z)
-	for index, ring in { { 0, ModelKit.INK }, { 0.3, color }, { radius * 0.24, ModelKit.PAPER } } do
-		local wide = (radius - (ring[1] :: number)) * 2
+	local layers = { { 0, ModelKit.INK }, { 0.3, color }, { 0.3 + (ring or radius * 0.18), heart or ModelKit.PAPER } }
+	for index, layer in layers do
+		local wide = (radius - (layer[1] :: number)) * 2
 		kit:add({
 			shape = "tube",
 			size = Vector3.new(0.1, wide, wide),
 			at = CFrame.new(x, floor + Build.LAYER.disc - 0.05 + index * 0.03, z) * ModelKit.UPRIGHT,
-			color = ring[2],
+			color = layer[2],
 			name = name,
 		})
 	end
@@ -476,7 +487,7 @@ function Build.gate(stage)
 	-- La clef de voûte est pleine : le visage dessiné dessus en ajoutait trois au même cadre (un seul regard à la fois)
 	kit:add({
 		shape = "box",
-		size = Vector3.new(262 * stud, 206 * stud, deep + 0.5),
+		size = Vector3.new(268 * stud, 212 * stud, deep + 1.4),
 		at = gate.at * CFrame.new(0, (992 - 231) * stud, 0),
 		color = Color3.fromRGB(255, 233, 184),
 		outline = LINE,
@@ -504,10 +515,12 @@ end
 function Build.signpost(stage, x: number, z: number, signs)
 	local kit = Build.object(stage, "Signpost")
 	local floor = Layout.floorAt(x, z)
-	local tall = 5.6 + #signs * 2.4
+	-- Moitié moins grand qu'un lieu : il renseigne, il n'appelle pas
+	local small = 0.55
+	local tall = 4.2 + #signs * 2.4 * small
 	kit:add({
 		shape = "tube",
-		size = Vector3.new(tall, 0.6, 0.6),
+		size = Vector3.new(tall, 0.4, 0.4),
 		at = CFrame.new(x, floor + tall / 2, z) * ModelKit.UPRIGHT,
 		color = STONE,
 		outline = THIN,
@@ -516,22 +529,22 @@ function Build.signpost(stage, x: number, z: number, signs)
 	for index, sign in signs do
 		-- L'axe X de la pancarte va vers son but ; on la lit des deux côtés
 		local toward = math.atan2(-(sign.z - z), sign.x - x)
-		local at = CFrame.new(x, floor + tall - 1.4 - (index - 1) * 2.4, z) * CFrame.Angles(0, toward, 0)
+		local at = CFrame.new(x, floor + tall - (1.4 + (index - 1) * 2.4) * small, z) * CFrame.Angles(0, toward, 0)
 		local board = kit:add({
 			shape = "box",
-			size = Vector3.new(7.4, 2, 0.4),
-			at = at * CFrame.new(2.6, 0, 0),
+			size = Vector3.new(7.4, 2, 0.6) * small,
+			at = at * CFrame.new(2.6 * small, 0, 0),
 			color = sign.color or STONE,
-			outline = 0.16,
+			outline = 0.1,
 			name = "Board",
 		})
 		-- La pointe : un losange au bout
 		kit:add({
 			shape = "box",
-			size = Vector3.new(1.42, 1.42, 0.38),
-			at = at * CFrame.new(6.3, 0, 0) * CFrame.Angles(0, 0, math.pi / 4),
+			size = Vector3.new(1.42, 1.42, 0.56) * small,
+			at = at * CFrame.new(6.3 * small, 0, 0) * CFrame.Angles(0, 0, math.pi / 4),
 			color = sign.color or STONE,
-			outline = 0.16,
+			outline = 0.1,
 			name = "Point",
 		})
 		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
