@@ -1,4 +1,4 @@
--- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces, rien d'autre (HudLayout) ; à gauche, trois petits boutons dessinés
+-- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces (HudLayout), et la vie dessous quand il en manque ; à gauche, trois petits boutons dessinés
 -- (carnet, quêtes, boulette offerte s'il y en a une) ; la consigne en bas, et le bouton de peinture au pouce.
 -- Rien ne bat ni ne réclame : le joueur doit pouvoir jouer sans qu'on lui demande rien.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
@@ -9,12 +9,14 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local QuestLog = require(Shared:WaitForChild("QuestLog"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local InkGauge = require(script.Parent:WaitForChild("InkGauge"))
+local LifeGauge = require(script.Parent:WaitForChild("LifeGauge"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local new, felt, text = Ui.new, Ui.felt, Ui.text
@@ -24,6 +26,8 @@ local PAPER, GOLD = ModelKit.PAPER, ModelKit.GOLD
 local BUTTON, BUTTON_GAP, BUTTONS_TOP = 76, 10, 118
 -- Une avancée de quête s'annonce pendant tant de secondes, puis plus rien
 local TOAST = 1.1
+-- Haut de l'annonce de la boombox, et de combien elle descend quand la jauge de vie est là
+local CHEER_TOP, CHEER_DROP = 30, 48
 
 local player = Players.LocalPlayer
 local Hud = {}
@@ -45,6 +49,7 @@ local function buildInk(row: Instance)
 	ui.gauge = InkGauge.new(row)
 	ui.bar = ui.gauge.frame
 	ui.barScale = new("UIScale", {}, ui.bar)
+	ui.life = LifeGauge.new(row)
 
 	local coins = new("Frame", { Name = "Coins", Size = UDim2.fromOffset(170, 48), BackgroundTransparency = 1 }, row)
 	local coin = Paper.image(coins, "interface/piece", 1)
@@ -77,7 +82,7 @@ local function buildWords(root: Instance)
 
 	ui.cheer = text({
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 30),
+		Position = UDim2.new(0.5, 0, 0, CHEER_TOP),
 		Size = UDim2.fromOffset(360, 34),
 		TextColor3 = GOLD,
 		TextSize = 26,
@@ -197,6 +202,7 @@ local function layoutBand(scale: number)
 	ui.bandScale.Scale = size
 	ui.band.Position = UDim2.fromOffset(0, band.top)
 	ui.bar.Position = UDim2.fromOffset(band.ink.x / size, 0)
+	LifeGauge.place(ui.life, band.ink.x / size)
 	ui.coinsFrame.Position = UDim2.fromOffset(band.coins.x / size, HudLayout.INK_TOP + HudLayout.INK_BODY / 2 - 24)
 	ui.coinsFrame.Size = UDim2.fromOffset(band.coins.width / size, 48)
 	-- Sous une ligne descendue, le reste descend aussi
@@ -275,9 +281,9 @@ function Hud.start(on: { [string]: () -> () }): GuiButton
 	return ui.paint
 end
 
--- Cette méthode permet de connaître le bas de la traînée d'encre à l'écran, sans la marge vide de son image.
+-- Cette méthode permet de connaître le bas de la traînée d'encre à l'écran, ou de celle de la vie si on la voit, sans la marge vide de son image.
 local function inkBottom(): number
-	local frame = ui.bar
+	local frame = if ui.life.frame.Visible then ui.life.frame else ui.bar
 	local body = (HudLayout.INK_TOP + HudLayout.INK_BODY) / HudLayout.INK_TALL
 	return frame.AbsolutePosition.Y + frame.AbsoluteSize.Y * body
 end
@@ -417,6 +423,10 @@ function Hud.step(dt: number, view)
 	ui.paint.BackgroundColor3 = if view.painting then GOLD else PAPER
 	ui.paintText.Text = if view.painting then "PAINTING" else "PAINT"
 	ui.paintDot.BackgroundColor3 = shown.color
+
+	LifeGauge.set(ui.life, player:GetAttribute("Health") or Balance.health.most, Balance.health.most, dt)
+	-- L'annonce de la boombox laisse sa place à la vie
+	ui.cheer.Position = UDim2.new(0.5, 0, 0, if ui.life.frame.Visible then CHEER_TOP + CHEER_DROP else CHEER_TOP)
 
 	local stacks, left = player:GetAttribute("BeatStacks") or 0, player:GetAttribute("BeatLeft") or 0
 	ui.cheer.Visible = stacks > 0

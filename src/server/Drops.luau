@@ -1,9 +1,10 @@
--- Ce qui est posé au sol et se ramasse en passant dessus : les jetons d'un monstre battu, et l'encre qu'un coup fait lâcher. Chacun est à
--- un joueur (`player.drops`), et disparaît au bout de son temps. Règles pures, sans service Roblox ; réglages dans Balance.monsters.
+-- Ce qui est posé au sol et se ramasse en passant dessus : les jetons d'un monstre battu, et l'encre d'un joueur KO. Chacun est à un
+-- joueur (`player.drops`), et disparaît au bout de son temps. Règles pures, sans service Roblox ; réglages dans Balance.monsters et
+-- Balance.health.
 --
 -- Événements : "drop", `list` de { id, kind, amount, x, z } posés d'un coup en (`x`, `z`), pour `seconds` secondes ;
 -- "take", `id`, `kind`, `amount` ramassé, et `left` ce qui reste au sol (pots pleins). Passé son temps, un jeton s'en va sans événement.
--- `kind` : "coins", "ink", "boulette", ou "spill", l'encre lâchée par le joueur.
+-- `kind` : "coins", "ink", "boulette", ou "spill", l'encre laissée par le joueur KO.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -68,29 +69,15 @@ function Drops.loot(sim, player, monster)
 	put(sim, player, list, monster.x, monster.z, settings.lootSeconds)
 end
 
--- Cette méthode permet de faire lâcher au joueur touché par un monstre une part de son encre, en flaque à quelques pas ; renvoie combien.
-function Drops.spill(sim, player, monster): number
-	local ink = math.ceil(player.wallet.Ink * monster.species.spill)
+-- Cette méthode permet de laisser en flaque, en (x, z), une part de l'encre du joueur qui vient de tomber KO ; renvoie combien.
+function Drops.spill(sim, player, x: number, z: number): number
+	local ink = math.floor(player.wallet.Ink * Balance.health.spill)
 	if ink <= 0 then
 		return 0
 	end
 	player.wallet.Ink -= ink
 	player.stats.monsters.spilled += ink
-	-- À l'opposé du monstre, donc hors de sa portée ; contre un bord de la page, elle glisse le long : jamais sous les pieds du joueur
-	local field, away = player.page.field, math.atan2(player.z - monster.z, player.x - monster.x)
-	local x, z, best = player.x, player.z, -1
-	for _, turn in { 0, 0.8, -0.8, 1.6, -1.6 } do
-		local tryX, tryZ = clampToPage(
-			field,
-			player.x + math.cos(away + turn) * settings.splash,
-			player.z + math.sin(away + turn) * settings.splash
-		)
-		local gap = math.sqrt((tryX - player.x) ^ 2 + (tryZ - player.z) ^ 2)
-		if gap > best + 0.5 then
-			x, z, best = tryX, tryZ, gap
-		end
-	end
-	put(sim, player, { { kind = "spill", amount = ink, x = x, z = z } }, player.x, player.z, settings.spillSeconds)
+	put(sim, player, { { kind = "spill", amount = ink, x = x, z = z } }, x, z, Balance.health.spillSeconds)
 	return ink
 end
 

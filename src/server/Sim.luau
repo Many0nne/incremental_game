@@ -18,6 +18,7 @@ local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Drops = require(Server:WaitForChild("Drops"))
+local Health = require(Server:WaitForChild("Health"))
 local Monsters = require(Server:WaitForChild("Monsters"))
 local Moves = require(Server:WaitForChild("Moves"))
 local Page = require(Server:WaitForChild("Page"))
@@ -158,14 +159,15 @@ function Sim:addPlayer(id: number)
 			doubles = 0,
 			pops = 0,
 			pageTurns = {},
-			-- Monstres venus, battus, repartis, secondes de l'apparition à la mort, coups reçus, encre lâchée puis reprise, butin ramassé,
-			-- et vie enlevée par origine
+			-- Monstres venus, battus, repartis, secondes de l'apparition à la mort, coups reçus, KO (de toute cause), encre laissée en flaque
+			-- puis reprise, butin ramassé, et vie enlevée par origine
 			monsters = {
 				came = 0,
 				beaten = 0,
 				left = 0,
 				fought = 0,
 				hits = 0,
+				kos = 0,
 				spilled = 0,
 				recovered = 0,
 				coins = 0,
@@ -181,6 +183,7 @@ function Sim:addPlayer(id: number)
 			turning = 0,
 		},
 	}
+	Health.setup(player, player.x, player.z)
 	self.players[id] = player
 	self:syncTroop(player)
 	return player
@@ -544,7 +547,7 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	local player = self.players[id]
 	local length = math.sqrt(dirX * dirX + dirZ * dirZ)
 	-- `not (a <= b)` écarte aussi les NaN envoyés par un client malveillant
-	if not player or not (length > 0.01 and length < 10) then
+	if not player or not (length > 0.01 and length < 10) or Health.isDown(player) then
 		return false
 	end
 	-- Mieux chaussé, il prend plus d'avance sur ce que voit le serveur
@@ -720,7 +723,7 @@ end
 -- "sling", vu de tous : `x`, `y`, `z` d'où il part, `toX`, `toY`, `toZ` où il arrive, pieds au sol.
 function Sim:sling(id: number, slingId: any): (boolean, string?)
 	local player, sling = self.players[id], Sling.find(slingId)
-	if not player or not sling or self.now < player.flyingUntil then
+	if not player or not sling or self.now < player.flyingUntil or Health.isDown(player) then
 		return false, "unknown"
 	end
 	local reach = { x = sling.x, z = sling.z, radius = sling.radius + Sling.LAG }
@@ -731,7 +734,7 @@ function Sim:sling(id: number, slingId: any): (boolean, string?)
 		return false, "closed"
 	end
 	local from = Vector3.new(player.x, Sim.feet(player), player.z)
-	local to = Sling.landing(sling, player.workshop)
+	local to = Sling.landing(sling)
 	local seconds = Sling.PULL + Sling.FLIGHT
 	player.flyingUntil = self.now + seconds + Balance.boost.graceSeconds
 	-- Ses coups de pinceau restent acceptés malgré la vitesse, et aucune rampe ne le relance en route
@@ -819,7 +822,7 @@ end
 -- Cette méthode permet de verser l'encre lorsque le joueur se tient devant une cuve : celle de son atelier, ou son bus colorié.
 function Sim:stepPour(player, dt: number)
 	local vat = Layout.vatAt(player.x, player.z, Perks.has(player, "bus"), player.workshop)
-	if not vat or not Zones.allows(player.zones, player.x, player.z) then
+	if not vat or Health.isDown(player) or not Zones.allows(player.zones, player.x, player.z) then
 		Wallet.stopPour(player.wallet)
 		return
 	end
@@ -847,7 +850,7 @@ end
 function Sim:stepBoost(player)
 	local fromX, fromZ = player.lastX, player.lastZ
 	player.lastX, player.lastZ = player.x, player.z
-	if self.now < player.boostUntil then
+	if self.now < player.boostUntil or Health.isDown(player) then
 		return
 	end
 	for index, spot in Layout.SCENERY do
@@ -920,13 +923,39 @@ function Sim:measureBlank(player, dt: number)
 	end
 end
 
--- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, boombox, gribouillis, coups, monstres, pluies, versement.
+-- Cette méthode permet de noter la mort du personnage d'un joueur (chute hors du monde, réinitialisation) : c'est un KO comme un autre, dont il ne se
+-- relève qu'en réapparaissant (`respawn`).
+function Sim:die(id: number)
+	local player = self.players[id]
+	if player then
+		Health.knockOut(self, player, true)
+	end
+end
+
+-- Cette méthode permet de relever un joueur dont le personnage vient de réapparaître, même si sa mort nous a échappé.
+function Sim:respawn(id: number)
+	local player = self.players[id]
+	if player then
+		Health.knockOut(self, player, true)
+		Health.wake(self, player)
+	end
+end
+
+-- Cette méthode permet de relever la place d'un joueur et la hauteur de ses pieds, telles que le serveur les voit.
+function Sim:locate(player, x: number, y: number, z: number)
+	if Health.trusts(player, self.now, x, z) then
+		player.x, player.y, player.z = x, y, z
+	end
+end
+
+-- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, vie, boombox, gribouillis, coups, monstres, pluies, versement.
 function Sim:step(dt: number)
 	self.now += dt
 	self:stepOpening()
 	for _, player in self.players do
 		self:stepZones(player)
 		self:stepField(player)
+		Health.step(self, player, dt, Sim.feet(player))
 		self:driftPages(player)
 		player.page:want(Quests.wanted(player.quests), self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then
@@ -936,14 +965,18 @@ function Sim:step(dt: number)
 		if player.beatStacks > 0 and self.now >= player.beatUntil then
 			player.beatStacks = 0
 		end
-		Troop.rally(self, player)
-		Troop.callColors(self, player)
+		if Health.isCrewUp(player, self.now) then
+			Troop.rally(self, player)
+			Troop.callColors(self, player)
+		end
 		for _, scribble in player.scribbles do
 			Troop.step(self, player, scribble, dt)
 		end
 		Moves.land(self, player)
 		Monsters.step(self, player, dt)
-		Drops.step(self, player)
+		if not Health.isDown(player) then
+			Drops.step(self, player)
+		end
 		self:stepRains(player)
 		self:stepPour(player, dt)
 		self:stepWelcome(player)

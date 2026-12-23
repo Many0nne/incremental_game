@@ -7,7 +7,7 @@
 --   appear  `species`, `level`, `health`, `x`, `z`, `seconds`   il surgit, et bougera dans `seconds`
 --   state   `x`, `z`, `health`, `hurt` (perdu depuis le dernier)   au plus toutes les Balance.monsters.tellEvery secondes, s'il a changé
 --   windup  `x`, `z`, `seconds`   son coup part dans `seconds` ; le client le fait frapper à cet instant, sans attendre la suite
---   strike  `x`, `z`, `isHit`, `ink` (encre lâchée)   il a frappé, ou manqué ; touché, on le sait `grace` secondes plus tard
+--   strike  `x`, `z`, `isHit`, `damage` (vie enlevée)   il a frappé, ou manqué ; touché, on le sait `grace` secondes plus tard
 --   left    `x`, `z`   il a perdu le joueur et s'en va
 --   dead    `x`, `z`, `seconds` (avant son retour)
 -- Une mort émet aussi "pop" avec `monster` = son espèce et `level` : c'est ce que comptent les quêtes.
@@ -21,6 +21,7 @@ local Species = require(Shared:WaitForChild("Species"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Drops = require(Server:WaitForChild("Drops"))
+local Health = require(Server:WaitForChild("Health"))
 local Stride = require(Server:WaitForChild("Stride"))
 
 local settings = Balance.monsters
@@ -230,19 +231,18 @@ local function isInReach(player, monster): boolean
 	return Monsters.distance(monster, player.x, player.z) <= settings.reach + settings.slack
 end
 
--- Cette méthode permet de faire tomber le coup annoncé : s'il touche, le joueur lâche une part de son encre, en flaque.
+-- Cette méthode permet de faire tomber le coup annoncé : s'il touche, le joueur perd de la vie, et peut en tomber KO.
 local function strike(sim, player, monster)
 	local isClose = isInReach(player, monster)
 	-- Un joueur en plein saut de rampe passe au-dessus
 	local isHit = isClose and sim.now >= player.safeUntil and sim.now >= player.boostUntil
 	monster.state, monster.strikeAt = "chase", sim.now + monster.species.every
-	local ink = 0
+	announce(sim, player, monster, "strike", { isHit = isHit, damage = if isHit then monster.species.hit else 0 })
 	if isHit then
 		player.safeUntil = sim.now + settings.safe
 		player.stats.monsters.hits += 1
-		ink = Drops.spill(sim, player, monster)
+		Health.hurt(sim, player, monster.species.hit)
 	end
-	announce(sim, player, monster, "strike", { isHit = isHit, ink = ink })
 end
 
 -- Cette méthode permet d'écarter un monstre d'un autre qui poursuit le même joueur : ils ne se marchent pas dessus.
@@ -325,7 +325,11 @@ function Monsters.step(sim, player, dt: number)
 	-- Ni à travers la vitre d'une zone fermée, ni depuis le pied d'une page perchée
 	local isAllowed = Zones.allows(player.zones, player.x, player.z)
 		and Fields.isInReach(player.page.field, sim.feet(player))
-	local isHere = isAllowed and isPlaying(sim, player) and player.page:covers(player.x, player.z, settings.margin)
+	-- Un joueur KO ne l'intéresse plus : il rentre chez lui
+	local isHere = isAllowed
+		and not Health.isDown(player)
+		and isPlaying(sim, player)
+		and player.page:covers(player.x, player.z, settings.margin)
 	for _, monster in list do
 		if monster.state == "absent" then
 			local isNear = isHere and distance(monster.homeX, monster.homeZ, player.x, player.z) <= settings.sight

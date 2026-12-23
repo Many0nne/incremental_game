@@ -1,9 +1,11 @@
 -- Mesures des monstres, joueur moyen de docs/design/equilibrage.md, sur les pages prévues du monde ouvert (tests/lib/TrialWorld) :
 --   lune run tools/monsters.luau zones [parties] [page,…] [réglage=valeur …]   20 min par page et par équipe : durée des combats, coups reçus,
 --                              encre perdue par minute, revenu sans et avec les monstres, part du butin
+--   lune run tools/monsters.luau ko [parties] [page,…] [réglage=valeur …]      20 min par page et par équipe, joueur qui esquive un coup sur deux :
+--                              KO pour 10 min, coups avant de tomber pour qui ne bouge pas, encre laissée puis reprise, revenu
 --   lune run tools/monsters.luau heure [parties] [réglage=valeur …]   première heure entière, sans puis avec
 --   lune run tools/monsters.luau cout                     durée d'un pas de serveur à 6 joueurs, sans puis avec
--- Un réglage s'essaie sans toucher au jeu : `crab.health=60` change une espèce, `share=0.4` une règle de Balance.monsters. Une partie par
+-- Un réglage s'essaie sans toucher au jeu : `crab.health=60` change une espèce, `share=0.4` une règle de Balance.monsters, `dodge=0` la part des coups esquivés (la moitié). Une partie par
 -- processus, MONSTERS_JOBS à la fois (3 par défaut).
 local process = require("@lune/process")
 local serde = require("@lune/serde")
@@ -49,6 +51,9 @@ local GEARS: { [string]: any } = {
 local function tune(sets: { string })
 	return function(loader)
 		for _, text in sets do
+			if string.find(text, "^dodge=") then
+				continue
+			end
 			local id, name, value = string.match(text, "^(%w*)%.?(%w+)=([%d%.]+)$")
 			local Species = loader:require("src/shared/Species")
 			local target = if id ~= "" and Species.BY_ID[id] then Species.BY_ID[id] else nil
@@ -68,6 +73,9 @@ local function play(job)
 	local loader = Loader.new()
 	local options = table.clone(AVERAGE) :: any
 	options.seed, options.monsters, options.tune = job.seed * 97, job.plan, tune(job.sets)
+	for _, text in job.sets do
+		options.dodge = tonumber(string.match(text, "^dodge=([%d%.]+)$")) or options.dodge
+	end
 	local minutes = 60
 	if job.kind == "zone" then
 		minutes = 20
@@ -154,6 +162,7 @@ local function play(job)
 		came = own.came,
 		beaten = own.beaten,
 		hits = own.hits,
+		kos = own.kos / minutes * 10,
 		spilled = own.spilled / minutes,
 		lost = (own.spilled - own.recovered) / minutes,
 		fights = fights,
@@ -314,6 +323,79 @@ local function reportZones()
 	end
 end
 
+-- Cette méthode permet de compter les coups qu'encaisse un joueur immobile avant de tomber, face au premier monstre d'une page.
+local function hitsToFall(id: string, sets: { string }): number
+	local loader = Loader.new()
+	tune(sets)(loader)
+	local Sim = loader:require("src/server/Sim")
+	local field
+	for _, other in TrialWorld.planned(loader) do
+		field = if other.id == id then other else field
+	end
+	local sim = Sim.new(function()
+		return 0.5
+	end, { field })
+	local player = sim:addPlayer(1)
+	player.welcome, player.wallet.PotTier, player.scribbles = nil, 2, {}
+	for _, zone in { "docks", "fair", "hill" } do
+		player.zones[zone] = true
+	end
+	local lair = loader:require("src/server/Monsters").of(player.page)[1]
+	player.x, player.z = lair.homeX - 18, lair.homeZ
+	for _ = 1, 30 * 60 do
+		player.lastPaintAt = sim.now
+		sim:step(1 / 30)
+		if player.stats.monsters.kos > 0 then
+			return player.stats.monsters.hits
+		end
+	end
+	return math.huge
+end
+
+-- Cette méthode permet de mesurer les KO de chaque page, avec les deux équipes qu'on y croise.
+local function reportFalls()
+	local words, sets = split()
+	local games = tonumber(words[1]) or 3
+	local wanted = words[2] and string.split(words[2], ",")
+	local jobs, cells = {}, {}
+	for _, field in TrialWorld.planned(Loader.new()) do
+		for gear, own in if not wanted or table.find(wanted, field.id) then GEARS[field.id] else {} do
+			table.insert(cells, { field = field.id, name = own.name, from = #jobs + 1 })
+			for seed = 1, games do
+				table.insert(
+					jobs,
+					{ kind = "zone", field = field.id, gear = gear, seed = seed, plan = "fight", sets = sets }
+				)
+			end
+		end
+	end
+	local rows = playAll(jobs)
+	for _, cell in cells do
+		local own = table.move(rows, cell.from, cell.from + games - 1, 1, {})
+		local least, most = math.huge, 0
+		for _, row in own do
+			least, most = math.min(least, row.kos), math.max(most, row.kos)
+		end
+		print(
+			string.format(
+				"%-10s %-13s %.2f KO pour 10 min (%.1f à %.1f) | %.1f coups pour 10 min | immobile, KO en %d coups | encre laissée %.1f %%, perdue %.1f %% | peinture %.0f, butin %.0f, revenu %.0f par min",
+				cell.field,
+				cell.name,
+				mean(own, "kos"),
+				least,
+				most,
+				mean(own, "hits") / 2,
+				hitsToFall(cell.field, sets),
+				mean(own, "spilled") / mean(own, "paint") * 100,
+				mean(own, "lost") / mean(own, "paint") * 100,
+				mean(own, "paint"),
+				mean(own, "loot"),
+				mean(own, "paint") + mean(own, "loot") - mean(own, "lost")
+			)
+		)
+	end
+end
+
 -- Cette méthode permet de comparer la première heure sans puis avec les monstres.
 local function reportHour()
 	local words, sets = split()
@@ -436,6 +518,8 @@ end
 local wanted = process.args[1]
 if wanted == "zones" then
 	reportZones()
+elseif wanted == "ko" then
+	reportFalls()
 elseif wanted == "heure" then
 	reportHour()
 elseif wanted == "cout" then
@@ -443,6 +527,6 @@ elseif wanted == "cout" then
 	measureCost("avec", "normal")
 	measureCost("toujours en combat", "constant")
 else
-	print("Mesures : zones [parties] [page,…], heure [parties], cout ; puis réglage=valeur")
+	print("Mesures : zones [parties] [page,…], ko [parties] [page,…], heure [parties], cout ; puis réglage=valeur")
 	process.exit(1)
 end

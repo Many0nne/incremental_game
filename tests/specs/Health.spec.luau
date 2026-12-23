@@ -1,0 +1,313 @@
+-- La vie du joueur, le KO et le réveil (#103, docs/design/monstres.md) : une règle, un test. La scène à l'écran est jouée dans un monde simulé.
+return function(T, Loader)
+	local roblox = require("@lune/roblox")
+	local Client = require("../lib/Client")
+	local loader = Loader.new()
+	local Balance = loader:require("src/shared/Balance")
+	local Fields = loader:require("src/shared/Fields")
+	local Layout = loader:require("src/shared/Layout")
+	local Monsters = loader:require("src/server/Monsters")
+	local Sim = loader:require("src/server/Sim")
+	local V = roblox.Vector3.new
+
+	local settings = Balance.health
+	local STEP = 1 / 30
+
+	-- Cette méthode permet de préparer un joueur au milieu d'une page, toutes portes ouvertes, avec une troupe et de l'encre.
+	local function setup(field: string?)
+		local seed = 11
+		local sim = Sim.new(function(): number
+			seed = (seed * 1103515245 + 12345) % 2147483648
+			return seed / 2147483648
+		end)
+		local player = sim:addPlayer(1)
+		player.welcome, player.wallet.PotTier, player.wallet.Ink = nil, #Balance.pots, 1001
+		player.zones.docks, player.zones.fair, player.zones.hill = true, true, true
+		player.wallet.Slots, player.collection.team = 3, { "blot", "zippy", "grumpf" }
+		for _, id in player.collection.team do
+			player.collection.copies[id] = 1
+		end
+		sim:syncTroop(player)
+		local spot = Fields.find(field or "first")
+		player.x, player.z = spot.x, spot.z
+		return sim, player
+	end
+
+	-- Cette méthode permet de faire avancer la partie ; renvoie ses événements du type voulu, dans l'ordre.
+	local function run(sim, seconds: number, wanted: string?)
+		local list = {}
+		for _ = 1, math.max(math.round(seconds / STEP), 1) do
+			sim:step(STEP)
+			for _, event in sim:drainEvents() do
+				if event.type == wanted then
+					table.insert(list, event)
+				end
+			end
+		end
+		return list
+	end
+
+	-- Cette méthode permet de laisser le premier monstre de la page mettre KO un joueur qui ne bouge plus.
+	local function fallTo(sim, player)
+		local monster = Monsters.of(player.page)[1]
+		player.x, player.z = monster.homeX - 20, monster.homeZ
+		local ko
+		for _ = 1, 60 / STEP do
+			-- Sa troupe le battrait avant
+			player.lastPaintAt, monster.health = sim.now, 1e6
+			ko = run(sim, STEP, "ko")[1]
+			if ko then
+				return ko, monster
+			end
+		end
+		error("jamais KO")
+	end
+
+	T.describe("Vie : elle baisse et remonte", function()
+		T.it("un coup en enlève ; elle attend 5 s de calme, puis remonte jusqu'au plein, pas plus", function()
+			local sim, player = setup()
+			run(sim, 0.1)
+			local Health = loader:require("src/server/Health")
+			Health.hurt(sim, player, 40)
+			T.expectEqual(player.health, settings.most - 40)
+			run(sim, settings.calm - 0.1)
+			T.expectEqual(player.health, settings.most - 40)
+			run(sim, 1.1)
+			T.expectNear(player.health, settings.most - 40 + settings.perSecond, 2.5)
+			-- Un autre coup remet l'attente à zéro
+			Health.hurt(sim, player, 10)
+			local left = player.health
+			run(sim, settings.calm - 0.1)
+			T.expectEqual(player.health, left)
+			run(sim, 6)
+			T.expectEqual(player.health, settings.most)
+		end)
+	end)
+
+	T.describe("KO", function()
+		T.it(
+			"sur chaque page à monstre : flaque sur place, réveil chez soi, monstre rentré, page gardée",
+			function()
+				for _, id in { "first", "skatepark", "quay", "deck", "bigtop", "ghosts", "nest", "hill" } do
+					local sim, player = setup(id)
+					run(sim, 0.1)
+					T.expectEqual(player.page.field.id, id)
+					player.beatStacks, player.beatUntil = 2, math.huge
+					local ko, monster = fallTo(sim, player)
+					local fellX, fellZ, kept = player.x, player.z, player.wallet.Ink
+					local turned, coins = player.pagesTurned, player.wallet.Coins
+					T.expect(ko.ink > 0 and math.abs(ko.ink - kept) <= 1, `{id} : {ko.ink} au sol, {kept} gardée`)
+					local puddle = player.drops[#player.drops]
+					T.expectEqual(puddle.kind, "spill")
+					T.expect(math.abs(puddle.x - fellX) < 0.01 and math.abs(puddle.z - fellZ) < 0.01, id)
+					-- À terre : il ne reprend pas sa flaque, ne peint pas
+					local during = run(sim, settings.fall - 0.1, "take")
+					T.expectEqual(#during, 0, id)
+					T.expect(not sim:stroke(1, player.x, player.z, 0, -1))
+					local wake = run(sim, 0.2, "wake")[1]
+					local shop = Layout.workshop(player.workshop)
+					T.expect(wake and player.x == shop.x and player.z == shop.spawn, id)
+					T.expectEqual(player.health, settings.most)
+					T.expect(not Monsters.isAwake(monster), `{id} : le monstre le cherche encore`)
+					run(sim, Balance.monsters.forget)
+					T.expectEqual(monster.state, "absent", id)
+					-- Ce qu'il avait en cours est là
+					T.expectEqual(player.page.field.id, id)
+					T.expect(
+						player.pagesTurned == turned and player.wallet.Coins == coins and player.beatStacks >= 2,
+						id
+					)
+					-- Il retourne chercher sa flaque
+					player.x, player.z = fellX, fellZ
+					local taken = run(sim, STEP, "take")[1]
+					T.expect(taken and taken.kind == "spill" and taken.amount == ko.ink, id)
+				end
+			end
+		)
+
+		T.it("la flaque attend 60 s, pas plus ; pots vides, aucune", function()
+			local sim, player = setup()
+			run(sim, 0.1)
+			sim:die(1)
+			sim:respawn(1)
+			run(sim, settings.spillSeconds - 0.3)
+			T.expectEqual(#player.drops, 1)
+			run(sim, 0.4)
+			T.expectEqual(#player.drops, 0)
+			player.wallet.Ink = 0
+			sim:die(1)
+			T.expectEqual(#player.drops, 0)
+		end)
+
+		T.it("la troupe dort 8 s près de lui, sans peindre ni se battre, puis repart", function()
+			local sim, player = setup()
+			run(sim, 1)
+			fallTo(sim, player)
+			for _, scribble in player.scribbles do
+				T.expect(scribble.target == nil, `{scribble.id} tient encore quelque chose`)
+			end
+			run(sim, settings.fall + 0.1)
+			-- Revenu sur sa page tout de suite, avec de la peinture fraîche : rien n'y fait
+			player.x, player.z = 0, 20
+			local painted = player.stats.ink.scribble
+			for _, item in player.page.items do
+				item.freshUntil = sim.now + 20
+			end
+			local shop = Layout.workshop(player.workshop)
+			run(sim, settings.rest - 0.4)
+			T.expectEqual(player.stats.ink.scribble, painted)
+			for _, scribble in player.scribbles do
+				T.expectEqual(scribble.mode, "rest")
+				local gap = math.sqrt((scribble.x - shop.x) ^ 2 + (scribble.z - shop.spawn) ^ 2)
+				T.expect(gap < 12, `{scribble.id} dort à {gap} studs`)
+			end
+			run(sim, 1)
+			for _, scribble in player.scribbles do
+				T.expect(scribble.mode ~= "rest", scribble.id)
+			end
+			run(sim, 12)
+			T.expect(player.stats.ink.scribble > painted, "elle ne peint plus jamais")
+		end)
+
+		T.it("en plein vol, ou hors du monde : l'encre tombe au dernier endroit où il avait pied", function()
+			local sim, player = setup()
+			player.x, player.z = 8, -80
+			run(sim, 0.1)
+			player.x, player.y, player.z = 60, 30, -96
+			player.boostUntil, player.flyingUntil = sim.now + 5, sim.now + 5
+			run(sim, 0.1)
+			player.y = -300
+			run(sim, 0.1)
+			sim:die(1)
+			local puddle = player.drops[1]
+			T.expect(puddle.x == 8 and puddle.z == -80, `{puddle.x}, {puddle.z}`)
+			T.expect(player.boostUntil == 0 and player.flyingUntil == 0, "son vol continue")
+			-- Mort pour de bon : seule sa réapparition le relève
+			run(sim, 10)
+			T.expect(player.downUntil ~= nil)
+			sim:respawn(1)
+			T.expect(player.downUntil == nil)
+			T.expectEqual(player.stats.monsters.kos, 1)
+		end)
+
+		T.it(
+			"mort pendant qu'il est à terre, ou mort jamais annoncée : une seule moitié perdue à chaque fois",
+			function()
+				local sim, player = setup()
+				run(sim, 0.1)
+				fallTo(sim, player)
+				local kept = player.wallet.Ink
+				sim:die(1)
+				run(sim, settings.fall + 1)
+				T.expect(player.downUntil ~= nil, "relevé alors que son personnage est mort")
+				sim:respawn(1)
+				T.expectEqual(player.wallet.Ink, kept)
+				-- Tombé dans le vide sans que Roblox ne le dise : la réapparition suffit
+				sim:respawn(1)
+				T.expectEqual(player.wallet.Ink, math.ceil(kept / 2))
+				T.expect(player.downUntil == nil)
+				-- Un joueur inconnu ne casse rien
+				sim:die(99)
+				sim:respawn(99)
+			end
+		)
+
+		T.it("deux KO de suite, et pendant une page qui tourne : tout repart", function()
+			local sim, player = setup()
+			run(sim, 0.5)
+			sim:turnPage(player)
+			fallTo(sim, player)
+			run(sim, settings.fall + 0.1)
+			player.x, player.z = 0, 0
+			run(sim, 2)
+			fallTo(sim, player)
+			T.expectEqual(player.stats.monsters.kos, 2)
+			run(sim, settings.fall + settings.rest + 5)
+			T.expect(player.page.turnAt == nil and player.health == settings.most)
+			player.page:describeAll()
+		end)
+
+		T.it("réveillé, son ancienne place encore en route ne le renvoie pas là-bas", function()
+			local sim, player = setup()
+			run(sim, 0.1)
+			local ko = fallTo(sim, player)
+			run(sim, settings.fall + 0.1)
+			sim:locate(player, ko.x, 0.5, ko.z)
+			T.expect(player.x ~= ko.x, "il reprendrait sa flaque sans y retourner")
+			local shop = Layout.workshop(player.workshop)
+			sim:locate(player, shop.x + 1, 0.2, shop.spawn)
+			T.expectEqual(player.x, shop.x + 1)
+			-- Arrivé : il va où il veut
+			sim:locate(player, 0, 0.5, 20)
+			T.expectEqual(player.z, 20)
+		end)
+
+		T.it(
+			"un nouveau joueur qui se réinitialise garde sa troupe éveillée : elle lui montre le premier dessin",
+			function()
+				local sim = Sim.new(function()
+					return 0.5
+				end)
+				local player = sim:addPlayer(1)
+				sim:arrive(1)
+				run(sim, 0.1)
+				sim:die(1)
+				sim:respawn(1)
+				T.expectEqual(player.restUntil, 0)
+				run(sim, 12)
+				T.expectEqual(player.scribbles[1].mode, "point")
+			end
+		)
+	end)
+
+	T.describe("KO à l'écran", function()
+		-- Cette méthode permet de préparer notre joueur dans le monde simulé, à (0 ; 20) ; `step` avance la physique puis l'affichage.
+		local function stage()
+			local me = Client.newPlayer(1, "Lina", { Workshop = 2 })
+			local own, _, _, calls, before = Client.world({ me })
+			own.cache["src/client/GearView.luau"].spin = function() end
+			me.CharacterRemoving = { Connect = function() end }
+			me.root.Position, me.root.CFrame = V(0, 3.4, 20), roblox.CFrame.new(0, 3.4, 20)
+			me.root.Size, me.humanoid.MoveDirection = V(2, 2, 1), V(0, 0, 0)
+			local KoView = own:require("src/client/KoView")
+			return KoView,
+				me,
+				function(seconds: number)
+					for _ = 1, math.ceil(seconds * 60) do
+						before.fire(1 / 60)
+						KoView.step(1 / 60)
+					end
+				end,
+				calls
+		end
+
+		T.it("il s'étale en moins de deux secondes sur place, puis se relève devant chez lui, libre", function()
+			T.expect(settings.fall < 2)
+			local KoView, me, step = stage()
+			local humanoid = me.humanoid
+			KoView.onKo({ seconds = settings.fall }, me.root)
+			T.expect(KoView.isDown() and humanoid.PlatformStand)
+			step(settings.fall)
+			local lying = me.root.CFrame
+			T.expect(math.abs(lying.X) < 0.01 and math.abs(lying.Z - 20) < 0.01, "il a glissé")
+			T.expect(lying.LookVector.Y < -0.99, `à plat ventre : {lying.LookVector.Y}`)
+			KoView.onWake({ x = -15, y = 0.1, z = 92 }, me.root)
+			T.expect(not KoView.isDown() and not humanoid.PlatformStand)
+			T.expect(math.abs(me.root.CFrame.X + 15) < 0.01 and me.root.CFrame.LookVector.Z < -0.99, "face au parc")
+			step(1)
+		end)
+
+		T.it("sans nouvelles du serveur, ou s'il meurt vraiment, il n'est jamais bloqué", function()
+			local KoView, me, step = stage()
+			local humanoid = me.humanoid
+			KoView.onKo({ seconds = settings.fall }, me.root)
+			step(settings.fall + 2.2)
+			T.expect(not KoView.isDown() and not humanoid.PlatformStand)
+			KoView.onKo({ seconds = settings.fall, isDead = true }, me.root)
+			T.expect(not KoView.isDown(), "Roblox s'en charge")
+			KoView.onKo({ seconds = settings.fall }, nil)
+			KoView.onWake({ x = 0, y = 0, z = 0 }, nil)
+			step(0.5)
+		end)
+	end)
+end

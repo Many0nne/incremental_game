@@ -4,7 +4,7 @@
 -- `id` : nom envoyé au client et cité par les quêtes (`where = { monster = "eraser" }`) ; à ne jamais changer ni réutiliser.
 -- `level` : le plus bas auquel on le rencontre ; `health`, `coins` et `ink` valent à ce niveau, et montent avec lui (Balance.monsters.perLevel).
 -- `health` : un coup de gribouillis en enlève 1. `speed` : studs par seconde (un joueur marche à 16). `radius` : son encombrement au sol.
--- `windup` : secondes où il s'arrête et annonce son coup ; `every` : secondes entre deux coups. `spill` : part de l'encre qu'un coup fait lâcher.
+-- `windup` : secondes où il s'arrête et annonce son coup ; `every` : secondes entre deux coups. `hit` : points de vie qu'un coup enlève (Balance.health).
 -- `back` : secondes avant qu'il revienne, une fois battu.
 -- `coins`, `ink` : ce que valent ses jetons, en tout ; `boulette` : chance qu'il en laisse une.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +20,7 @@ export type Species = {
 	radius: number,
 	windup: number,
 	every: number,
-	spill: number,
+	hit: number,
 	back: number,
 	coins: number,
 	ink: number,
@@ -41,7 +41,7 @@ local LIST: { Species } = {
 		radius = 2.5,
 		windup = 0.9,
 		every = 2.6,
-		spill = 0.05,
+		hit = 15,
 		back = 100,
 		coins = 45,
 		ink = 20,
@@ -57,7 +57,7 @@ local LIST: { Species } = {
 		radius = 2.5,
 		windup = 0.8,
 		every = 2.3,
-		spill = 0.06,
+		hit = 20,
 		back = 130,
 		coins = 100,
 		ink = 50,
@@ -73,7 +73,7 @@ local LIST: { Species } = {
 		radius = 2.5,
 		windup = 0.75,
 		every = 2.4,
-		spill = 0.075,
+		hit = 25,
 		back = 170,
 		coins = 270,
 		ink = 135,
@@ -89,7 +89,7 @@ local LIST: { Species } = {
 		radius = 4,
 		windup = 0.9,
 		every = 2.6,
-		spill = 0.1,
+		hit = 33,
 		back = 240,
 		coins = 1200,
 		ink = 600,

@@ -26,17 +26,10 @@ function Sling.find(id: any)
 	return nil
 end
 
--- Cette méthode permet de situer, au sol, le point d'arrivée d'un lance-pierres : le sien, ou devant l'atelier `workshop` du joueur.
-function Sling.landing(sling, workshop: number?): Vector3
-	local land = (sling :: any).land
-	local x, z
-	if land then
-		x, z = land.x, land.z
-	else
-		local shop = Layout.workshop(workshop)
-		x, z = shop.x, shop.spawn
-	end
-	return Vector3.new(x, Layout.groundAt(x, z), z)
+-- Cette méthode permet de situer, au sol, le point d'arrivée d'un lance-pierres.
+function Sling.landing(sling): Vector3
+	local land = sling.land
+	return Vector3.new(land.x, Layout.groundAt(land.x, land.z), land.z)
 end
 
 -- Cette méthode permet de situer un vol à l'instant `t`, de 0 (départ) à 1 (arrivée exacte) : une cloche raide aux deux bouts.
