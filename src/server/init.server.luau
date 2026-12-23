@@ -149,7 +149,7 @@ Remotes.Ready.OnServerEvent:Connect(function(player)
 	sim:arrive(player.UserId)
 	local state = sim.players[player.UserId]
 	if state then
-		Remotes.Drawings:FireClient(player, state.page:describeAll())
+		Remotes.Drawings:FireClient(player, state.page:describeAll(), state.page.field.id)
 		Remotes.Scenery:FireClient(player, Scenery.drain(state.scenery, true))
 	end
 end)
@@ -195,7 +195,7 @@ local function flush()
 			if ready[player] then
 				local drawings = state.page:drainChanges()
 				if #drawings > 0 then
-					Remotes.Drawings:FireClient(player, drawings)
+					Remotes.Drawings:FireClient(player, drawings, state.page.field.id)
 				end
 				local scenery = Scenery.drain(state.scenery)
 				if #scenery > 0 then

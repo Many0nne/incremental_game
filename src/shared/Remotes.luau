@@ -8,7 +8,7 @@ local NAMES = {
 	"Ready",
 	"Stroke",
 	"Collection",
-	-- Serveur -> client : dessins modifiés, décor modifié, puis événements de la partie (voir Sim:emit)
+	-- Serveur -> client : dessins modifiés (puis `id` de leur page, voir Fields ; tous ses dessins quand le joueur en change), décor modifié, puis événements de la partie (voir Sim:emit)
 	"Drawings",
 	"Scenery",
 	"Events",

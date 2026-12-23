@@ -77,6 +77,26 @@ return function(T, Loader)
 			T.expectEqual(Guide.lesson(state), "")
 		end)
 
+		T.it("version 1 sans `poured` : la migration garde ses pages, et il sait déjà verser", function()
+			local raw = { version = 1, pagesTurned = 3, big = "roirat", ink = 20 }
+			local progress, data, repairs = SaveFormat.read(raw)
+			T.expectEqual(#repairs, 0)
+			T.expectEqual(data.version, SaveFormat.VERSION)
+			local id, page = next(progress.pages)
+			T.expectEqual(page.turned, 3)
+			T.expectEqual(page.big, "roirat")
+			T.expectEqual(progress.poured, true)
+			-- Relue après écriture : les deux y sont, au format d'aujourd'hui
+			local sim, state = newPlayer()
+			SaveFormat.restore(sim, state, progress)
+			local written = SaveFormat.write(data, state)
+			T.expectEqual(written.poured, true)
+			T.expectEqual(written.pages[id].turned, 3)
+			T.expectEqual(written.big, nil)
+			T.expectEqual(SaveFormat.read(written).pages[id].turned, 3)
+			T.expectEqual(comeBack(state), "buy")
+		end)
+
 		T.it("sauvegarde d'avant : qui a déjà acheté ne revoit rien, qui a déjà gagné sait verser", function()
 			local cases = {
 				{ raw = { version = 1, potTier = 2 }, lesson = "" },
@@ -99,7 +119,7 @@ return function(T, Loader)
 			local wallet = before.wallet
 			wallet.Ink, wallet.Coins = 321, 98765
 			wallet.PotTier, wallet.BrushTier, wallet.BrushNotch, wallet.Slots = 3, 2, 3, 4
-			before.pagesTurned = 6
+			before.pagesTurned, before.page.number = 6, 7
 			Collection.fill(before.collection, wallet.Slots)
 			before.page.items[1].painted = 5
 			local bus, bridge = find(before, "bus"), find(before, "bridge")
@@ -503,11 +523,11 @@ return function(T, Loader)
 						T.expectEqual(scribble.id, state.collection.team[slot])
 						T.expectEqual(scribble.power, 1)
 					end
-					for _, name in
-						{ "ink", "coins", "pagesTurned", "potTier", "brushTier", "brushNotch", "scribbles", "big" }
-					do
+					for _, name in { "ink", "coins", "pagesTurned", "potTier", "brushTier", "brushNotch", "scribbles" } do
 						T.expectEqual(saved[name], raw[name], name)
 					end
+					T.expectEqual(saved.pages.first.turned, 2)
+					T.expectEqual(saved.pages.first.big, "roirat")
 					T.expectEqual(saved.scenery.ramp1.fill, 1)
 					T.expectEqual(saved.scenery.bus.spent, 60)
 					T.expectEqual(saved.quests.sketSkates.count, 1)
