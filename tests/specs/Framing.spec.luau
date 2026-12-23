@@ -214,24 +214,61 @@ return function(T, Loader)
 	end
 
 	T.describe("Dessins levés", function()
-		T.it("moins de 15 % de l'écran et jamais devant le joueur, où qu'ils soient autour de lui", function()
-			local player = Vector3.new(0, 3.4, 0)
-			local top = { share = 0 }
-			for _, puff in puffs() do
-				for _, aspect in ASPECTS do
-					for _, turn in { 0, 40 } do
-						for x = -24, 24, 8 do
-							for z = -24, 24, 8 do
-								local options = table.clone(puff)
-								options.at = Vector3.new(x + 0.5, 0.4, z)
-								local share, hidden = play(puff.name, options, player, turn, aspect)
-								if share > top.share then
-									top = { share = share, name = puff.name, x = x, z = z, aspect = aspect }
-								end
-								T.expect(hidden == 0, `{puff.name} en {x}, {z} cache le joueur`)
-							end
-						end
+		local player = Vector3.new(0, 3.4, 0)
+
+		-- Cette méthode permet de compter les images que joue `play` pour un dessin qui reste `hold` secondes.
+		local function framesOf(hold: number): number
+			local age, frames = 0, 0
+			while age < hold + 0.1 do
+				age += 0.05
+				frames += 1
+			end
+			return frames
+		end
+
+		-- Un cas par dessin, format d'écran et angle, chacun dans son processus. `before` : les images jouées par les
+		-- cas qui le précèdent ; l'horloge de PuffView, dont dépend le flottement des dessins en vol, en tient compte.
+		local cases = {}
+		local before = 0
+		for _, puff in puffs() do
+			for _, aspect in ASPECTS do
+				for _, turn in { 0, 40 } do
+					table.insert(cases, { puff = puff, aspect = aspect, turn = turn, before = before })
+					before += 7 * 7 * framesOf(puff.hold)
+				end
+			end
+		end
+
+		-- Cette méthode permet de lever un même dessin à toutes les places autour du joueur.
+		local function measure(case)
+			local puff = case.puff
+			local top, hiding = { share = 0 }, nil
+			for _ = 1, case.before do
+				PuffView.step(0.05)
+			end
+			for x = -24, 24, 8 do
+				for z = -24, 24, 8 do
+					local options = table.clone(puff)
+					options.at = Vector3.new(x + 0.5, 0.4, z)
+					local share, hidden = play(puff.name, options, player, case.turn, case.aspect)
+					if share > top.share then
+						top = { share = share, name = puff.name, x = x, z = z }
 					end
+					if hidden ~= 0 then
+						hiding = hiding or `{puff.name} en {x}, {z} cache le joueur`
+					end
+				end
+			end
+			return { top = top, hiding = hiding }
+		end
+
+		-- Cette méthode permet de juger l'ensemble des mesures, dans l'ordre des cas.
+		local function judge(results)
+			local top = { share = 0 }
+			for _, result in results do
+				T.expect(not result.hiding, result.hiding)
+				if result.top.share > top.share then
+					top = result.top
 				end
 			end
 			print(
@@ -244,7 +281,10 @@ return function(T, Loader)
 				)
 			)
 			T.expect(top.share < 0.15, `{top.name} en {top.x}, {top.z} : {top.share}`)
-		end)
+		end
+
+		local title = "moins de 15 % de l'écran et jamais devant le joueur, où qu'ils soient autour de lui"
+		T.itSplit(title, cases, measure, judge)
 
 		T.it("garde sa taille quand il est loin de la caméra", function()
 			local player = Vector3.new(0, 3.4, 0)
