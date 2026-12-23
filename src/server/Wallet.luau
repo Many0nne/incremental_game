@@ -43,7 +43,7 @@ end
 local function wring(wallet)
 	local pot = Balance.pots[wallet.PotTier].capacity
 	local over = math.max(wallet.Ink - pot, 0)
-	wallet.Sheets = math.min(wallet.Sheets, math.ceil(over / (pot * SHEETS.share) - 1e-6))
+	wallet.Sheets = math.min(wallet.Sheets, if over > 0 then math.ceil(over / (pot * SHEETS.share) - 1e-6) else 0)
 end
 
 -- Cette méthode permet d'ajouter de l'encre lorsqu'un dessin est fini ; renvoie ce qui est vraiment entré dans les pots.

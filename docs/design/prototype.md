@@ -89,6 +89,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   par processus, pour comparer deux versions en parallèle), `decor` ce que change chaque grand décor. `tests/specs/Pace.spec.luau` échoue si le premier retour
   dépasse 1 min, le premier achat 2 min, ou si le joueur manque de dessins à peindre.
 - **Le jeu avance-t-il tout seul ?** (#101) `lune run tools/seul.luau fete`, `suite`, `quete` ou `encre`. **Portes** : `lune run tools/portes.luau 18 90`, et ses réglages à l'essai.
+- **Combinaisons** (#101) : `lune run tools/combos.luau`, obligatoire pour tout nouveau gribouillis, coup ou objet ([equilibrage.md](equilibrage.md), « Ce qu'un coup n'a pas le droit de faire »).
 - **Force des coups** : `lune run tools/moves.luau force heure` (ou `3h`), `partie` (première heure sans puis avec), `immobile`. Un réglage
   s'essaie en ligne : `plume.count=1`. Les mesures lisent `src/` au fil de l'eau : ne pas le modifier pendant qu'elles tournent.
 - **Client** : ne décide de rien. Un module par sujet affiché (`DrawingView`, `PuffView`, `PageView`, `PencilView`,

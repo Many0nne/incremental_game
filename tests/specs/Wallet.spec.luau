@@ -23,7 +23,7 @@ return function(T, Loader)
 				)
 				T.expect(wallet.Ink <= Wallet.capacity(wallet), "jamais plus d'encre que de place")
 			end
-			T.expectEqual(wallet.Sheets, 0)
+			T.expectEqual(tostring(wallet.Sheets), "0", "zéro, pas moins zéro : l'attribut s'affiche")
 			T.expectEqual(wallet.Ink, 0)
 			T.expectEqual(coins, math.round(1000 * (1 + 3 * share)))
 		end)

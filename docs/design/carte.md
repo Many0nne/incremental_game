@@ -203,11 +203,11 @@ Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et
   (fiche et boutons), `ShopView` (la visite). Le client envoie le palier qu'il montre : le serveur refuse (`order`) si ce n'est pas le suivant, un double appui n'achète donc rien de plus. Les cases 2 et 3 coûtent 320 et 440 pièces (400 et 620 avant) : avec la 4e, ce sont elles qui ouvrent les quais.
 - **Chaussures** : 22,4, 25 et 28 studs/s au lieu de 20. Le serveur seul règle la marche ; la troupe presse le pas d'autant, et la tolérance des coups de pinceau suit.
 - **Quêtes** : une suite par personnage, toutes de front. L'attribut `Quests` donne tout le carnet ; `QuestBook.accepted(QuestBook.read(…))` est ce que l'onglet doit lister,
-  celles à rendre en haut. Zaza : 5 ballons clowns, 40 dessins sur l'allée des fantômes, 12 gribouillis. Rocky : 15 dessins dans le nid, 2 taille-crayosaures, le grand dessin de la prairie.
+  celles à rendre en haut. Zaza : 5 ballons clowns, 40 dessins sur l'allée des fantômes, 11 gribouillis. Rocky : 15 dessins dans le nid, 2 taille-crayosaures, le grand dessin de la prairie.
 
 ## Rythme
 
-**Portes à 4, 9 et 12 depuis #101** : 11, 26 et 52 min au milieu ([equilibrage.md](equilibrage.md), « Le jeu n'avance pas tout seul »). Les mesures ci-dessous datent des portes à 3, 5 et 8.
+**Portes à 4, 8 et 11 depuis #101** : 11, 21 et 45 min au milieu ([equilibrage.md](equilibrage.md), « Le jeu n'avance pas tout seul »). Les mesures ci-dessous datent des portes à 3, 5 et 8.
 
 `lune run tools/monde.luau 40 <graines>`, joueur moyen, 9 parties. Il passe par les vrais passages, prend les lance-pierres à l'aller une fois la zone visitée, et fait les quêtes de ceux qu'il croise.
 

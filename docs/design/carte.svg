@@ -136,10 +136,10 @@
 <text x="404" y="510" font-size="16" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">4</text>
 <rect x="885" y="818" width="6" height="40" fill="#26203a"/>
 <circle cx="888" cy="838" r="12" fill="#26203a"/>
-<text x="888" y="838" font-size="16" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">9</text>
+<text x="888" y="838" font-size="16" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">8</text>
 <rect x="1004" y="455" width="48" height="6" fill="#26203a"/>
 <circle cx="1028" cy="458" r="12" fill="#26203a"/>
-<text x="1028" y="458" font-size="16" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">12</text>
+<text x="1028" y="458" font-size="16" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">11</text>
 <text x="56" y="1008" font-size="22" font-weight="bold" fill="#26203a" fill-opacity="0.6">Downtown</text>
 <text x="56" y="500" font-size="22" font-weight="bold" fill="#26203a" fill-opacity="0.6">The Docks</text>
 <text x="896" y="1018" font-size="22" font-weight="bold" fill="#26203a" fill-opacity="0.6">Haunted Fair</text>

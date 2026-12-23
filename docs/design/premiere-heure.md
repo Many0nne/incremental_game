@@ -132,7 +132,7 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x
   partent seuls. 3 s sans rien toucher, 4 si le résultat compte (nouveau, étoile, aquarelle, néon) ; un appui ferme.
 - **Chances**, écrites sur le distributeur : crayon 60 %, feutre 30 %, aquarelle 9 %, néon 1 %. Rien ne se vend en Robux.
 - **Compteur garanti** : 12 pastilles ; la 12e boulette de suite sans aquarelle ni néon devient une aquarelle.
-- **Après un doublon**, la boulette suivante est nouvelle, tant qu'il manque un crayon, un feutre ou une aquarelle (#101). Écrit sur le distributeur et sur sa fiche.
+- **Après deux doublons de suite**, la boulette suivante est nouvelle, tant qu'il manque un crayon, un feutre ou une aquarelle (#101). Écrit sur le distributeur et sur sa fiche.
 - **Boulettes offertes** (quêtes 3, 6, 8 et première Grosse Gomme) : scotchées, elles donnent toujours un **nouveau**.
 - **Doublon** : l'autocollant se colle par-dessus l'ancien et gagne une étoile, qui le fait peindre plus vite (+10 %).
   Étoiles au 1er, 3e, 7e et 15e doublon. Jamais perdu, jamais à gérer. Un seul exemplaire de chacun dans la troupe.
