@@ -130,6 +130,29 @@ function Paper.tile(part: BasePart, face: Enum.NormalId, name: string, tile: num
 	return texture
 end
 
+-- Cette méthode permet de découper une image dans du carton : elle se voit des deux côtés, sur une tranche sombre. `foot` : le
+-- pied du dessin au sol, façade vers +Z ; `scale` : 1 à 64 pixels par stud. Renvoie ses pièces.
+function Paper.cutout(name: string, foot: CFrame, scale: number): { BasePart }
+	local pixels, box = Art.size(name), Art.box(name)
+	local width, height = pixels.X / 64 * scale, pixels.Y / 64 * scale
+	-- La marge sous le dessin passe sous terre
+	local at = foot * CFrame.new(0, height * (box.y + box.height - 0.5), 0)
+	local parts = {}
+	for layer = 0, 2 do
+		local part = Paper.part("Cutout", Vector3.new(width, height, if layer == 0 then 0.7 else 0.05))
+		part.CFrame = at * CFrame.new(0, 0, if layer == 0 then 0 else (layer - 1.5) * 0.4)
+		for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+			local image = Paper.image(Paper.canvas(part, face, width, height), name, 1)
+			if layer > 0 then
+				image.ImageColor3 = Color3.fromRGB(38, 32, 58)
+			end
+			Paper.mirror(image, name, face == Enum.NormalId.Front)
+		end
+		table.insert(parts, part)
+	end
+	return parts
+end
+
 -- Cette méthode permet de coucher une image au sol, haut du dessin vers le nord : la toile de la face du dessus a sa
 -- droite sur l'axe Z de la pièce, d'où le quart de tour. La pièce mesure donc (hauteur, épaisseur, largeur).
 function Paper.flat(x: number, y: number, z: number, degrees: number): CFrame

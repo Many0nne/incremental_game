@@ -16,6 +16,8 @@ local GROUND = Color3.fromRGB(253, 251, 245)
 local PENCIL_GREY = Color3.fromRGB(196, 194, 206)
 local WOOD = Color3.fromRGB(235, 178, 112)
 local LINE = 0.3
+-- Pixels par stud des fenêtres d'immeuble : des rectangles vus à plus de 100 studs
+local PANE_DENSITY = 5
 
 -- Cette méthode permet de retirer le sol et le point d'apparition par défaut d'une place neuve lorsque le jeu démarre.
 local function clearTemplate()
@@ -130,7 +132,7 @@ local function buildPage(kit)
 	end
 	-- Trois crayons oubliés autour, comme sur un bureau
 	PencilModel.build(30, ModelKit.PAINTS[1], kit, CFrame.new(-104, 1.3, 58) * CFrame.Angles(0, 0.9, 0), true)
-	PencilModel.build(26, Color3.fromRGB(40, 184, 132), kit, CFrame.new(108, 1.3, 40) * CFrame.Angles(0, 2.2, 0), true)
+	PencilModel.build(26, Color3.fromRGB(40, 184, 132), kit, CFrame.new(128, 1.3, 56) * CFrame.Angles(0, 2.2, 0), true)
 	PencilModel.build(28, ModelKit.PAINTS[3], kit, CFrame.new(94, 1.3, 78) * CFrame.Angles(0, -0.4, 0), true)
 end
 
@@ -162,7 +164,7 @@ local function buildRiver(kit, folder: Folder)
 		groundLine(kit, x + 2, waveZ + 0.5, x + 4, waveZ, 0.25, Color3.fromRGB(110, 180, 240))
 	end
 
-	local bridge = Layout.SCENERY[#Layout.SCENERY]
+	local bridge = Layout.SCENERY[Layout.SCENERY_INDEX.bridge]
 	-- Persistants : un mur déchargé puis rechargé refermerait le passage que le client vient d'ouvrir
 	local walls = Instance.new("Model")
 	walls.Name = "Walls"
@@ -477,7 +479,7 @@ local function buildScenery(kit)
 		-- La face avant (-Z) regarde le terrain
 		local base = CFrame.lookAt(at, Vector3.new(0, 0, center))
 		local line = lines[index % #lines + 1]
-		kit:add({
+		local building = kit:add({
 			shape = "box",
 			size = Vector3.new(width, height, 24),
 			at = base * CFrame.new(0, height / 2, 0),
@@ -486,17 +488,24 @@ local function buildScenery(kit)
 			lineColor = line,
 			name = "Building",
 		})
+		-- Les fenêtres sont peintes sur la façade : une pièce chacune, il y en aurait plus de deux cents
+		local front = Paper.canvas(building, Enum.NormalId.Front, width, height)
+		front.CanvasSize = Vector2.new(width, height) * PANE_DENSITY
+		front.LightInfluence = 1
 		local columns = math.floor(width / 10)
 		for row = 1, math.floor(height / 15) do
 			for column = 1, columns do
 				if random:NextNumber() > 0.25 then
-					kit:add({
-						shape = "box",
-						size = Vector3.new(4.4, 5.4, 0.5),
-						at = base * CFrame.new((column - (columns + 1) / 2) * 9.4, row * 14 - 4, -12.3),
-						color = line:Lerp(ModelKit.PAPER, 0.72),
-						name = "Pane",
-					})
+					local pane = Instance.new("Frame")
+					pane.Name = "Pane"
+					pane.AnchorPoint = Vector2.new(0.5, 0.5)
+					-- Vue de face, la droite de la façade est à gauche
+					pane.Position =
+						UDim2.fromScale(0.5 - (column - (columns + 1) / 2) * 9.4 / width, 1 - (row * 14 - 4) / height)
+					pane.Size = UDim2.fromScale(4.4 / width, 5.4 / height)
+					pane.BackgroundColor3 = line:Lerp(ModelKit.PAPER, 0.72)
+					pane.BorderSizePixel = 0
+					pane.Parent = front
 				end
 			end
 		end
@@ -541,6 +550,16 @@ local function buildScenery(kit)
 	end
 end
 
+-- Cette méthode permet de poser les petits décors d'ambiance, sans collision : on ne se coince nulle part.
+local function buildProps(kit)
+	for _, prop in Layout.PROPS do
+		local foot = CFrame.new(prop.x, Layout.GROUND_Y, prop.z) * CFrame.Angles(0, math.rad(prop.turn), 0)
+		for _, part in Paper.cutout("ambiance/" .. prop.image, foot, prop.scale) do
+			part.Parent = kit.model
+		end
+	end
+end
+
 -- Cette méthode permet de construire toute la carte lorsque le serveur démarre ; renvoie le modèle des présentoirs.
 function World.build(): Model
 	clearTemplate()
@@ -567,6 +586,7 @@ function World.build(): Model
 	buildRiver(kit, folder)
 	buildWorkshop(kit, stands)
 	buildScenery(kit)
+	buildProps(kit)
 	kit.model.Parent = folder
 
 	local spawn = Instance.new("SpawnLocation")

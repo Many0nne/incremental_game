@@ -1,0 +1,74 @@
+-- Ce que rendent les grands décors une fois coloriés : le mur d'enceintes presse la troupe, le camion offre une part de pizza par
+-- page tournée, le château d'eau arrose chaque nouvelle page. Le panier est un élan (shared/Boost). Règles pures, sans service
+-- Roblox ; réglages dans Balance.perks.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Layout = require(Shared:WaitForChild("Layout"))
+
+local settings = Balance.perks
+local SPEAKERS = Layout.SCENERY[Layout.SCENERY_INDEX.speakers]
+local TRUCK = Layout.SCENERY[Layout.SCENERY_INDEX.truck]
+-- L'averse tombe assez loin du bord pour que toutes ses gouttes trouvent la page
+local SHOWER_MARGIN = 12
+
+local Perks = {}
+
+-- Cette méthode permet de savoir si un joueur a fini de colorier un élément du décor.
+function Perks.has(player, id: string): boolean
+	return player.scenery[Layout.SCENERY_INDEX[id]].fill >= 1
+end
+
+-- Cette méthode permet de savoir si deux points sont à moins de `radius` studs.
+local function isNear(spot, x: number, z: number, radius: number): boolean
+	return (x - spot.x) ^ 2 + (z - spot.z) ^ 2 <= radius * radius
+end
+
+-- Cette méthode permet de connaître la cadence d'un gribouillis qui peint en (x, z) : plus vive à portée du mur d'enceintes.
+function Perks.paintPace(player, x: number, z: number): number
+	local isLoud = isNear(SPEAKERS, x, z, settings.speakers.radius) and Perks.has(player, "speakers")
+	return if isLoud then settings.speakers.pace else 1
+end
+
+-- Cette méthode permet de poser une part de plus sur le comptoir, tant qu'il y a de la place.
+local function serve(player)
+	player.slices = math.min(player.slices + 1, settings.truck.most)
+end
+
+-- Cette méthode permet de montrer tout de suite à quoi sert un décor lorsqu'il vient d'être fini : le camion sert une part.
+function Perks.onFinish(player, id: string)
+	if id == "truck" then
+		serve(player)
+	end
+end
+
+-- Cette méthode permet de servir une part de pizza lorsqu'une page se tourne.
+function Perks.onTurn(player)
+	if Perks.has(player, "truck") then
+		serve(player)
+	end
+end
+
+-- Cette méthode permet d'arroser la nouvelle page près du joueur lorsqu'elle arrive ; s'il est ailleurs, au bord le plus proche.
+function Perks.onPage(sim, player)
+	if not Perks.has(player, "tower") then
+		return
+	end
+	local halfX, halfZ = Layout.PAGE.halfX - SHOWER_MARGIN, Layout.PAGE.halfZ - SHOWER_MARGIN
+	local x, z = math.clamp(player.x, -halfX, halfX), math.clamp(player.z, -halfZ, halfZ)
+	player.stats.effects.shower += 1
+	sim:addRain(player, x, z, settings.tower.delay, "tower")
+end
+
+-- Cette méthode permet de donner à la troupe les parts qui attendent lorsque le joueur passe au camion.
+function Perks.step(sim, player)
+	local count = player.slices
+	if count > 0 and isNear(TRUCK, player.x, player.z, settings.truck.radius) and Perks.has(player, "truck") then
+		player.slices = 0
+		player.stats.effects.pizza += count
+		sim:addBeat(player, player.x, player.z, count, "truck")
+	end
+end
+
+return table.freeze(Perks)

@@ -26,6 +26,7 @@ local Hud = require(script:WaitForChild("Hud"))
 local PageView = require(script:WaitForChild("PageView"))
 local PaintInput = require(script:WaitForChild("PaintInput"))
 local PencilView = require(script:WaitForChild("PencilView"))
+local PerkView = require(script:WaitForChild("PerkView"))
 local PuffView = require(script:WaitForChild("PuffView"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
@@ -189,16 +190,23 @@ local HANDLERS = {
 	buy = onBuy,
 	beat = function(event)
 		local at = Vector3.new(event.x, Layout.PAGE_Y, event.z)
+		local isPizza = event.source == "truck"
+		if isPizza then
+			PerkView.takeSlices(rootPosition)
+		end
 		Audio.play("cheer")
 		Effects.ring(at, ModelKit.GOLD, 26)
-		Effects.label(at + Vector3.new(0, 5, 0), "BOOMBOX!", ModelKit.GOLD, true)
+		Effects.label(at + Vector3.new(0, 5, 0), if isPizza then "PIZZA!" else "BOOMBOX!", ModelKit.GOLD, true)
 		TroopView.cheer(player.UserId, 1.2)
 	end,
 	rain = function(event)
 		local at = Vector3.new(event.x, Layout.PAGE_Y, event.z)
 		Audio.play("splash")
 		Effects.label(at + Vector3.new(0, 5, 0), "PAINT RAIN!", ModelKit.PAINTS[2], true)
-		Effects.rain(at, SKY + 1, Balance.rain.radius, ModelKit.PAINTS, 0.8, event.seconds)
+		Effects.rain(at, SKY + 1, Balance.rain.radius, ModelKit.PAINTS, event.delay + 0.2, event.seconds)
+		if event.source == "tower" then
+			PerkView.spit(at + Vector3.new(0, SKY + 1, 0), event.delay)
+		end
 	end,
 	scenery = function(event)
 		progress.colored += if event.result == "finish" then 1 else 0
@@ -242,8 +250,8 @@ local function paint(root: BasePart)
 	nextStroke = os.clock() + Upgrades.strokeInterval(tierOf("notch"))
 	GearView.swing(player)
 	local position, look = root.Position, root.CFrame.LookVector
-	local reach = Balance.sceneryReach + Balance.stroke.offset
-	if Layout.onPage(position.X, position.Z, 5) or Layout.sceneryAt(position.X, position.Z, reach) then
+	local canReach = Layout.sceneryAt(position.X, position.Z, Balance.sceneryReach, Balance.stroke.offset)
+	if Layout.onPage(position.X, position.Z, 5) or canReach then
 		progress.strokes += 1
 		Remotes.Stroke:FireServer(position.X, position.Z, look.X, look.Z)
 		Audio.play("stroke", 0.95 + math.random() * 0.15)
@@ -357,6 +365,7 @@ PaintInput.start(Hud.start(function()
 end))
 PencilView.start()
 SceneryView.start()
+PerkView.start()
 SketCorner.start()
 SketView.start()
 WallView.start()
@@ -438,6 +447,7 @@ RunService.RenderStepped:Connect(function(dt)
 	PuffView.step(dt, view)
 	PageView.step(dt)
 	SceneryView.step(dt, root and root.Position, Hud.bottom())
+	PerkView.step(dt, root and root.Position)
 	TroopView.step(dt)
 	GearView.step(dt)
 	ShopView.step(dt)

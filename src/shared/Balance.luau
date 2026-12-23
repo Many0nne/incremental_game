@@ -50,7 +50,8 @@ local Balance = {
 	-- La boombox accélère la troupe ; la bombe de peinture arrose les dessins autour d'elle
 	beat = { seconds = 15, speedPerStack = 0.6, maxStacks = 3 },
 	-- `rain.work` : encre d'une goutte, en S, pour peser autant à la page 40 qu'à la première
-	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3 },
+	-- `lead` : le temps que la bombe se lève
+	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6 },
 
 	-- `nearest` : les `count` dessins les plus proches de la pointe ; `band` : tout ce que touche une bande devant le joueur
 	brushes = {
@@ -159,6 +160,20 @@ local Balance = {
 		ramp3 = { name = "Mega pipe", ink = 300 },
 		bus = { name = "Old bus", ink = 600 },
 		bridge = { name = "Scrap bridge", pages = 4 },
+		truck = { name = "Pizza truck", ink = 1800 },
+		hoop = { name = "Hungry hoop", ink = 2200 },
+		speakers = { name = "Wall of sound", ink = 2600 },
+		tower = { name = "Water tower", ink = 3500 },
+	},
+	-- Ce que rend un grand décor une fois colorié (server/Perks). Le panier emploie `boost`
+	perks = {
+		-- La troupe peint `pace` fois plus vite à moins de `radius` studs du mur d'enceintes
+		speakers = { radius = 74, pace = 2.5 },
+		-- Une part par page tournée, `most` au plus sur le comptoir ; passer à `radius` studs suffit pour les prendre. Chacune vaut
+		-- une boombox
+		truck = { radius = 16, most = 3 },
+		-- Averse sur chaque nouvelle page, celle d'une bombe de peinture, le temps que la goutte arrive et que la page se trace
+		tower = { delay = 1.6 },
 	},
 	-- Coups de pinceau pour colorier un élément du décor, si l'encre suit
 	sceneryStrokes = 8,
@@ -193,6 +208,8 @@ local Balance = {
 		halfWidth = 6,
 		margin = 4,
 		longestStep = 12,
+		-- La gueule du panier de taille 1 : son centre par rapport au pied du décor (`x` à droite, `z` vers la façade), et son rayon
+		mouth = { x = -3.4, z = 3.4, radius = 3 },
 		-- Vitesse de la troupe pendant le saut (1 = normale) : elle vole avec le joueur
 		troopPace = 2.4,
 		-- Ce que le joueur peut ajouter à sa trajectoire en se dirigeant, en studs par seconde
