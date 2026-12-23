@@ -45,37 +45,37 @@ local Clips = {
 	BY_ID = {} :: { [string]: Spot },
 }
 
--- { id, x, z, devinette } : on y va à pied, on en revient, et la caméra du joueur la voit d'un côté au moins (Clips.spec)
+-- { id, x, z, devinette } : on y va à pied, on en revient, et la caméra du joueur la voit de deux côtés au moins (Clips.spec)
 local PLACES: { { any } } = {
 	-- La ville
 	{ "busStop", 67, 66, "Behind the stop where no bus ever stops." },
-	{ "couch", -125, 58, "Behind the couch that nobody wants to buy." },
+	{ "couch", -123, 54, "Behind the couch that nobody wants to buy." },
 	{ "alleyBin", -145, -8, "Behind the bin that stares at you." },
 	{ "kioskBack", -125, 90, "Behind the back of the one who sells paper balls." },
 	{ "artBack", 131, 100, "Behind the shop with all the brushes, by the tree." },
 	{ "hoop", -103, -42, "Right under the hungriest basket in town." },
 	{ "tower", 161, -72, "At the feet of the big tank full of rain." },
 	{ "riverCorner", -145, -78, "Where the sidewalk ends and the water begins." },
-	{ "cliffTrees", 241, 22, "Two trees hide a wall of rock. Look between." },
+	{ "cliffTrees", 243, 20, "Two trees hide a wall of rock. Look between." },
 	{ "ladderFoot", 245, -34, "At the bottom of the cliff, past the ladder." },
 	-- Les quais
 	{ "jettyEnd", 9, -182, "Walk the planks until there are no more planks." },
-	{ "fishing", -53, -170, "Next to the couch that goes fishing." },
+	{ "fishing", -57, -166, "Next to the couch that goes fishing." },
 	{ "crates", -125, -164, "Behind the tallest pile of wooden boxes." },
 	{ "silo", -163, -164, "Behind Mamie's giant tin can." },
 	{ "quayWest", -163, -112, "Past the old bus, where everything stops." },
-	{ "quayEast", 61, -168, "Right where the red boat is parked." },
+	{ "quayEast", 59, -164, "Right where the red boat is parked." },
 	-- La fête
 	{ "overlook", 257, -44, "A dead tree, with the best view of the town." },
 	{ "prizeBack", 263, 144, "A dead tree, right beside the prizes." },
-	{ "standsSouth", 357, 142, "Behind the games where nobody wins." },
+	{ "standsSouth", 357, 136, "Behind the games where nobody wins." },
 	{ "speakers", 403, 58, "Behind the loudest wall in the world." },
 	{ "wheelBack", 433, 4, "Go around the wheel that never stops." },
 	{ "fairNorth", 435, -54, "Past the big wheel, in the loneliest corner of all." },
 	{ "palisade", 435, 112, "At the very end of the alley where ghosts live." },
 	-- La colline
 	{ "hillEdge", 247, -134, "By the fence, with a giant bone behind you." },
-	{ "fossilBack", 419, -138, "Behind the shop of very, very old things." },
+	{ "fossilBack", 421, -142, "Behind the shop of very, very old things." },
 	{ "nestBack", 177, -152, "Behind the biggest nest you ever saw." },
 	{ "ferns", 435, -214, "Under ferns taller than a house." },
 	{ "bigRock", 435, -304, "Behind a rock too big to kick." },

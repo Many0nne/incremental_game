@@ -1,6 +1,7 @@
 -- Les trombones cachés, Smudge, son papier calque et ses commandes sans fin (#77) : places atteintes à pied, plafonds, regarnissage, sauvegarde.
 return function(T, Loader)
 	local Built = require("../lib/Built")
+	local Sight = require("../lib/Sight")
 	local Walk = require("../lib/Walk")
 	local loader = Loader.new()
 	local Art = loader:require("src/shared/Art")
@@ -104,7 +105,7 @@ return function(T, Loader)
 		T.it(
 			"chacune se gagne et se quitte à pied, dans sa zone, hors des pages, sans rien au-dessus d'elle",
 			function()
-				local built, folder = Built.world()
+				local sight, folder, built = Sight.survey()
 				local Plan = built:require("src/shared/Layout")
 				built:require("src/shared/Fields")
 				local map = Walk.survey(Built.solids(folder), Plan.EDGE, Plan.WALLS, Plan.groundAt)
@@ -123,19 +124,38 @@ return function(T, Loader)
 				local cell = Walk.cellAt(map, SMUDGE.x, SMUDGE.z)
 				T.expect(there[cell] and back[cell], "Smudge : on n'y va pas")
 				T.expectEqual(`{count.downtown} {count.docks} {count.fair} {count.hill}`, "10 6 7 7")
-				-- D'un côté au moins, le joueur qui arrive la voit : sa caméra est 24,5 studs derrière lui, 16,5 au-dessus du sol
+				-- De deux côtés au moins, il la voit en entier, à dix pas ou à six : entre lui et elle, ni mur, ni feuillage, ni décor du client
 				local V = require("@lune/roblox").Vector3.new
 				for _, spot in Clips.SPOTS do
-					local isSeen = false
+					local seen, hidden = 0, {}
 					for turn = 0, 7 do
 						local dx, dz = math.sin(turn * math.pi / 4), -math.cos(turn * math.pi / 4)
-						local from = Walk.cellAt(map, spot.x + dx * 10, spot.z + dz * 10)
-						if not isSeen and there[from] and math.abs(map.cells[from] - spot.y) < 3 then
-							local eye = V(spot.x + dx * 34.5, spot.y + 16.5, spot.z + dz * 34.5)
-							isSeen = #Built.between(folder, eye, V(spot.x, spot.y + 1.3, spot.z)) == 0
+						local names = nil
+						for _, far in { 10, 6 } do
+							local x, z = spot.x + dx * far, spot.z + dz * far
+							local from = Walk.cellAt(map, x, z)
+							if
+								(names == nil or #names > 0)
+								and there[from]
+								and math.abs(map.cells[from] - spot.y) < 3
+							then
+								local back = far + Sight.BACK
+								local eye = V(spot.x + dx * back, spot.y + Sight.UP, spot.z + dz * back)
+								names = {}
+								for _, side in { 0, -1, 1 } do
+									local goal = V(spot.x - dz * side, spot.y + 1.75, spot.z + dx * side)
+									for _, name in Sight.between(sight, eye, V(x, spot.y + 4.5, z), goal) do
+										table.insert(names, name)
+									end
+								end
+							end
+						end
+						seen += if names and #names == 0 then 1 else 0
+						if names and names[1] then
+							table.insert(hidden, names[1])
 						end
 					end
-					T.expect(isSeen, `{spot.id} : la caméra ne le voit de nulle part`)
+					T.expect(seen >= 2, `{spot.id} : vu de {seen} côté(s), derrière {table.concat(hidden, ", ")}`)
 				end
 			end
 		)

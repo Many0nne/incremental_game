@@ -47,23 +47,24 @@ alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs.
 - Un monstre battu en laisse un dans **4 %** des cas.
 
 **Les 30 places.** Toutes vérifiées dans le décor bâti (`Built` et `Walk`) : on y va, on en revient, à 3 studs au moins d'une page. Chacune se voit à la caméra du joueur, à
-10 studs, d'un côté au moins : calculé dans le décor bâti (`Clips.spec`), vu dans Studio pour 28 sur 30 ; `cliffTrees` (un arbre) et `fossilBack` (une palme) étaient masquées sous les angles essayés.
+10 studs ou à 6 là où la place manque, de deux côtés au moins : calculé (`Clips.spec`) dans le décor commun et celui du client, colorié ou non, chaque feuillage tourné vers la caméra comme en jeu (`tests/lib/Sight`).
+Six places ont bougé pour cela après l'essai Studio (`couch`, `cliffTrees`, `fishing`, `quayEast`, `standsSouth`, `fossilBack`) : leurs nouvelles places sont calculées, **pas revues dans Studio**.
 
 | Zone | Place (x ; z) | Pourquoi on le trouve | Place (x ; z) | Pourquoi on le trouve |
 |---|---|---|---|---|
-| Downtown | `busStop` (67 ; 66) | derrière l'arrêt de bus, sur le chemin du parc : le premier | `couch` (-125 ; 58) | derrière le canapé du vide-grenier : on fouille toujours un canapé |
+| Downtown | `busStop` (67 ; 66) | derrière l'arrêt de bus, sur le chemin du parc : le premier | `couch` (-123 ; 54) | derrière le canapé du vide-grenier : on fouille toujours un canapé |
 |  | `alleyBin` (-145 ; -8) | derrière la poubelle qui a des yeux, au fond de la ruelle | `kioskBack` (-125 ; 90) | dans le dos du kiosque |
 |  | `artBack` (131 ; 100) | derrière l'Art Shop, au pied de l'arbre | `hoop` (-103 ; -42) | sous le panier de basket |
 |  | `tower` (161 ; -72) | derrière le château d'eau | `riverCorner` (-145 ; -78) | le bout du trottoir, au bord de l'eau |
-|  | `cliffTrees` (241 ; 22) | entre les deux arbres et la falaise | `ladderFoot` (245 ; -34) | au pied de la falaise, plus loin que l'échelle |
-| Docks | `jettyEnd` (9 ; -182) | le bout de la jetée, face à la vanne | `fishing` (-53 ; -170) | à côté du canapé de pêche |
+|  | `cliffTrees` (243 ; 20) | entre les deux arbres et la falaise | `ladderFoot` (245 ; -34) | au pied de la falaise, plus loin que l'échelle |
+| Docks | `jettyEnd` (9 ; -182) | le bout de la jetée, face à la vanne | `fishing` (-57 ; -166) | à côté du canapé de pêche |
 |  | `crates` (-125 ; -164) | derrière la pile de caisses | `silo` (-163 ; -164) | derrière le silo de Mamie |
-|  | `quayWest` (-163 ; -112) | derrière le bus, au bout du quai | `quayEast` (61 ; -168) | au bord de l'eau, près de la planche à colorier |
+|  | `quayWest` (-163 ; -112) | derrière le bus, au bout du quai | `quayEast` (59 ; -164) | au bord de l'eau, près de la planche à colorier |
 | Fair | `overlook` (257 ; -44) | le balcon sur la ville, sous l'arbre mort | `prizeBack` (263 ; 144) | à côté du Prize Booth, sous l'arbre |
-|  | `standsSouth` (357 ; 142) | derrière les stands du sud | `speakers` (403 ; 58) | derrière le mur d'enceintes |
+|  | `standsSouth` (357 ; 136) | derrière les stands du sud | `speakers` (403 ; 58) | derrière le mur d'enceintes |
 |  | `wheelBack` (433 ; 4) | derrière la grande roue | `fairNorth` (435 ; -54) | le coin le plus loin de la porte |
 |  | `palisade` (435 ; 112) | au bout de l'allée des fantômes |  |  |
-| Hill | `hillEdge` (247 ; -134) | derrière l'os planté, au bord du vide | `fossilBack` (419 ; -138) | dans le dos du Fossil Shop |
+| Hill | `hillEdge` (247 ; -134) | derrière l'os planté, au bord du vide | `fossilBack` (421 ; -142) | dans le dos du Fossil Shop |
 |  | `nestBack` (177 ; -152) | derrière le nid géant, avec la vue sur la ville | `ferns` (435 ; -214) | sous les fougères géantes |
 |  | `bigRock` (435 ; -304) | derrière le gros rocher | `skeleton` (331 ; -332) | sous le squelette |
 |  | `volcano` (185 ; -310) | derrière le volcan, le plus loin de tous : 32 s de l'atelier |  |  |

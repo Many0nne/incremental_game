@@ -204,7 +204,9 @@ function Stage.new(attributes: { [string]: any }, width: number, height: number,
 		CFrame = setmetatable({
 			lookAt = function(at: any, target: any)
 				local back = (at - target).Unit
-				local right = roblox.Vector3.new(0, 1, 0):Cross(back).Unit
+				local side = roblox.Vector3.new(0, 1, 0):Cross(back)
+				-- À la verticale, n'importe quelle droite convient, comme dans Roblox
+				local right = if side.Magnitude > 1e-4 then side.Unit else roblox.Vector3.new(1, 0, 0)
 				return roblox.CFrame.fromMatrix(at, right, back:Cross(right), back)
 			end,
 		}, { __index = roblox.CFrame }),
