@@ -177,7 +177,8 @@ const uid = (p) => `${p}${++_n}`;
 const obj3 = (e) => (Array.isArray(e) ? { x: e[0], y: e[1], r: e[2] } : e);
 
 // Cette methode permet de rendre un dessin dans une de ses deux versions superposables : « trait » ou « rempli ».
-// o.zone limite le rendu a une zone (grand dessin), o.papier ajoute la feuille blanche des silhouettes de decor.
+// o.zone limite le rendu a une zone (grand dessin), o.papier ajoute la feuille blanche des silhouettes de decor,
+// o.ombre glisse sous le rempli l'ombre de cette feuille (le rempli recouvre alors tout le trait, ombre comprise).
 // o.exact (avec o.zone) : la zone est decoupee dans le rempli entier par un masque sans bord adouci, chaque pixel du
 // rempli revenant a une seule zone : les zones empilees redonnent le rempli au pixel pres.
 export function dessin(def, version, W, H, o = {}) {
@@ -251,6 +252,13 @@ export function dessin(def, version, W, H, o = {}) {
 		(def.reflets || []).map((r) => (Array.isArray(r) ? { x: r[0], y: r[1], rx: r[2], ry: r[3], rot: r[4] } : r)).filter(gardeL).forEach((r) => {
 			s += `<ellipse cx="${r.x}" cy="${r.y}" rx="${r.rx}" ry="${r.ry}" transform="rotate(${r.rot} ${r.x} ${r.y})" fill="#fff" opacity=".8"/>`;
 		});
+		if (o.ombre) {
+			// decor de papier : la meme ombre grise que la silhouette du trait, et un fond d'encre au moins aussi large que la mine,
+			// pour que le rempli recouvre tout le trait une fois empile
+			const sil = P.map((p) => `<path d="${p.d}"/>`).join('');
+			corps += `<g filter="url(#wob)"><g transform="${c.tr}"><g transform="translate(${f(7 / k)},${f(5 / k)})" fill="#b4bccf" stroke="#b4bccf" stroke-width="${f(t1)}" stroke-linejoin="round">${sil}</g>` +
+				`<g fill="${ENCRE}" stroke="${ENCRE}" stroke-width="${f(t1 + 3 / k)}" stroke-linejoin="round">${sil}</g></g></g>`;
+		}
 		corps += `<g filter="url(#wob)"><g filter="url(#bombe)"><g transform="${c.tr}" stroke-linecap="round" stroke-linejoin="round">${s}</g></g></g>`;
 		if (o.exact && o.zone !== undefined) {
 			// a qui appartient chaque pixel : on repeint tout dans l'ordre d'empilement, en blanc (cette zone) ou noir (les autres).

@@ -4,7 +4,7 @@ Les images 2D de la première zone : street art dans un cahier d'ado. Trait à l
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
 Les images présentes dans `ids.json` sont dans le jeu. Les dix nouveaux gribouillis, les boulettes, le distributeur, les bords de
-rareté, Pigeon, Mamie Bombe et la gomme ne sont pas envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone
+rareté, Pigeon, Mamie Bombe, la gomme, les lieux des lots 4 et 5 et les petits décors ne sont pas envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone
 et leur poids mémoire sont **non mesurés en jeu**.
 
 ## Fabriquer les images
@@ -15,7 +15,7 @@ node assets/art/build.mjs dragon        # seulement les images dont le nom ou le
 node assets/art/build.mjs krok_ sket_   # plusieurs filtres à la fois
 node assets/art/build.mjs planche       # seulement la planche, à partir des PNG déjà rendus
 node assets/art/controle.mjs            # contrôle par pixels des grands dessins (zones empilées, tailles des zones)
-node assets/art/controle_recouvre.mjs gomme   # contrôle par pixels : le rempli recouvre-t-il tout le trait ? (sans filtre : toutes les paires)
+node assets/art/controle_recouvre.mjs gomme vanne   # contrôle par pixels : le rempli recouvre-t-il tout le trait ? (sans filtre : toutes les paires)
 ```
 
 Il faut Node 22 ou plus et Chrome ou Edge (chemin forcé par la variable `CHROME_PATH`). Aucune dépendance npm.
@@ -36,8 +36,9 @@ fin** de la liste `modules` de `build.mjs`, sinon les identifiants internes des 
   rempli recouvre le trait (son contour noir est plus large que la mine). Pour faire monter la peinture,
   dévoiler le rempli de bas en haut par-dessus le trait. Mesuré par `controle_recouvre.mjs` (pixels du trait visibles
   à plus de 50 % là où le rempli l'est à moins de 50 %) : **0 px** pour les deux gommes et le crâne ; 1 à 89 px pour
-  les autres dessins de page et les grands dessins (une frange de mine sur le bord) ; 5 202 à 9 978 px pour le décor,
-  dont l'ombre grise du papier dépasse en bas à droite du rempli.
+  les autres dessins de page et les grands dessins (une frange de mine sur le bord) ; 5 202 à 9 978 px pour les quatre
+  premiers décors (`rampe`, `bus`, `pont`, `distributeur`), dont l'ombre grise du papier dépasse en bas à droite du rempli
+  (issue #39) ; **0 px** pour les lieux des lots 4 et 5, dont le rempli porte la même ombre que le trait.
 - **Gomme** : `_trait` et `_rempli` ont exactement la même silhouette d'autocollant (0 px d'écart d'opacité) et les mêmes
   formes au même endroit : seuls la mine et les tons changent. Un rempli à moitié dévoilé reste donc un dessin juste.
 - **Grands dessins** (`dragon`, `roirat`, `gorille`) : le trait et les 10 zones sont tous en 1024 × 512, au même cadrage.
@@ -123,13 +124,14 @@ manque en papier gris cerné de pointillés. Tailles conseillées **non mesurée
 
 | Nom | Quand | Ce qu'on voit |
 |---|---|---|
-| `pigeon_sans_tete` | avant la quête 5 | pigeon videur, bras croisés ; tête, bec et cou en pointillés ; ses lunettes noires accrochées au col, l'oreillette qui pend, des miettes de gomme roses autour |
-| `pigeon_tete` | après la quête 5 | la tête de profil, menton haut, lunettes noires et oreillette : il ne vous regarde même pas |
+| `pigeon_sans_tete` | avant la quête 5 | pigeon videur, bras croisés ; tête, bec et cou en pointillés, **mordus** (deux morsures en haut, le bout du bec en moins : son ombre diffère de celle avec tête) ; ses lunettes noires accrochées au col, l'oreillette qui pend, des miettes de gomme roses autour |
+| `pigeon_tete` | après la quête 5 | la tête de profil, menton très haut, sourcil froncé par-dessus les lunettes noires, bec qui tombe au coin, oreillette : il ne vous regarde même pas |
 | `mamie_un_bras` | avant la quête 7 | appuyée sur sa canne, elle râle (une seule dent, gribouillis au-dessus d'elle, le pied qui tape) ; second bras et bombe en pointillés |
 | `mamie_deux_bras` | après la quête 7 | elle tague en l'air et ricane, la langue tirée ; la bombe crache du rouge |
 
 Pigeon : gris, plastron vert émeraude à liseré violet (le cou irisé du pigeon), col blanc et nœud papillon, cœur tatoué
-sur une épaule, cicatrice de gomme sur l'autre, deux barres noires sur l'aile. Mamie Bombe : chignon mauve traversé de deux
+sur un biceps, cicatrice de gomme sur l'autre. Ses bras, plus sombres que le ventre, se croisent en X : le gauche passe
+devant, sa main de plumes posée sur le biceps droit ; la main droite disparaît sous l'aisselle. Mamie Bombe : chignon mauve traversé de deux
 aiguilles à tricoter, lunettes papillon rouges, paupières fardées, anneaux dorés, foulard de bandit sous le menton, sweat
 vert taché, jupe à pois, canne rafistolée au ruban adhésif. Sa bombe est un aérosol de peinture (buse, dôme, étiquette
 vierge), tenue à pleine main.
@@ -142,7 +144,7 @@ jeu**) ; c'est le jeu qui la fait grossir.
 
 | Nom | Ce qu'on voit |
 |---|---|
-| `gomme_maigre_trait` | bloc de gomme tout en hauteur au dessus en biseau, taille creusée, gueule ouverte, langue pendante, mains en avant ; rose pâle, mine de crayon |
+| `gomme_maigre_trait` | bloc de gomme tout en hauteur au dessus en biseau, taille creusée, gueule ouverte, langue pendante, mains en avant ; rose clair, mine de crayon sombre |
 | `gomme_maigre_rempli` | la même, coloriée : rose vif, encre noire |
 | `gomme_gonflee_trait` | la même devenue ballon, dents serrées qui fuient, un pansement en croix ; son ventre tendu laisse voir la peinture volée (rouge, jaune, bleu), **en couleur dès le trait** |
 | `gomme_gonflee_rempli` | la même, coloriée, prête à éclater |
@@ -238,10 +240,51 @@ Le pied du décor est au bas de l'image.
 | `bus` (carcasse de bus tagué) | 1024 × 620 | 28 × 17 |
 | `pont` (pont en ferraille) | 1024 × 600 | 24 × 14 |
 | `distributeur` (distributeur de boulettes) | 640 × 800 | 8 × 10 |
+| `vanne` (vanne géante du quai) | 1024 × 720 | 32 × 22,5 |
+| `silo` | 1024 × 1024 | 40 × 40 |
+| `fresque` (la fresque de Mamie Bombe, à poser sur le silo) | 1024 × 1024 | 40 × 40 |
+| `panier` (panier de basket monstrueux) | 1024 × 640 | 26 × 16 |
+| `camion` (camion à pizzas) | 1024 × 640 | 28 × 17,5 |
+| `enceintes` (mur d'enceintes de fête sauvage) | 1024 × 640 | 28 × 17,5 |
+| `chateau` (château d'eau à tête) | 672 × 1024 | 21 × 32 |
 
 Le distributeur ne porte ni mot ni chiffre : le jeu les écrit. `reperes` (manifeste, en pixels de l'image) donne le
 `panneau` blanc des chances (`[165, 476, 189, 121]`) et le centre des 12 `pastilles` du compteur garanti (y = 413, de
 x = 160 à x = 480, rayon 10).
+
+**Lieux des lots 4 et 5** (`src/lieux.mjs`, tailles en studs **non mesurées en jeu**). Leur `_rempli` porte sous la couleur
+la même ombre de papier que le `_trait` (option `ombre` de `dessin`) : empilé, il recouvre tout le trait, ombre comprise.
+
+- **`vanne`** : porte d'écluse bleue entre deux piliers, gros volant rouge, une fuite d'encre que deux pansements ne
+  retiennent pas. Ni mot ni chiffre. `reperes` donne le centre des 12 `cases` vides que le jeu remplit (deux rangées de six :
+  y = 455 et y = 565, de x = 312 à x = 712, `rayonCase` 29) et le `volant` (centre `[512, 206]`, rayon 136) pour le faire tourner.
+- **`silo`** : gris, toit rouge, échelle et tuyau, avec les repères à la craie et les trois essais de couleur de Mamie.
+- **`fresque_trait`, `fresque_rempli`** : au cadrage exact du silo, fond transparent, à poser par-dessus `silo_rempli`
+  (`pour` dans le manifeste). Un pavillon de pirate à sa façon : sa propre tête couronnée, langue tirée, sur deux bombes
+  de peinture croisées, dans un panneau bleu à rayons qui coule par le bas. Le trait est son esquisse au crayon rouge.
+- **Quatre grands décors**, un gag chacun, et une idée d'usage une fois colorié (`idee` dans le manifeste, à trancher) :
+
+| Nom | Le gag | À quoi il pourrait servir |
+|---|---|---|
+| `panier` | le panneau est une tête à cornes, le cercle sa mâchoire : il va gober le ballon | cible : y envoyer une boulette ou y sauter donne un bonus d'encre |
+| `camion` | une part géante plantée dans le toit, dont le fromage dégouline sur le guichet | comptoir : échanger des pièces contre une part qui accélère la troupe un moment |
+| `enceintes` | l'enceinte du milieu hurle, tweeters plissés, langue dehors | zone de fête : la troupe peint plus vite tant que le joueur reste à portée du son |
+| `chateau` | quelqu'un lui a dessiné une tête de travers, qui tire la langue | réserve : remplit d'un coup les pots du joueur, une fois par page |
+
+## Petits décors d'ambiance (`png/ambiance/`)
+
+En couleur, un seul état, pied au bas de l'image, à 64 pixels par stud comme les dessins de page (`src/ambiance.mjs`).
+
+| Nom | Image | Studs conseillés | Ce qu'on voit |
+|---|---|---|---|
+| `poubelle` | 256 × 320 | 4 × 5 | le couvercle se soulève, deux yeux dans le noir, elle tire la langue |
+| `pneus` | 320 × 320 | 5 × 5 | trois pneus de travers, une pâquerette a poussé au milieu |
+| `cone` | 224 × 288 | 3,5 × 4,5 | cône de chantier croqué sur le côté, des miettes orange |
+| `lampadaire` | 288 × 640 | 4,5 × 10 | plié en S, la tête qui regarde par terre |
+| `botte` | 256 × 320 | 4 × 5 | botte en caoutchouc rapiécée, une fleur dedans |
+| `canape` | 512 × 320 | 8 × 5 | un coussin affaissé, un ressort qui sort, la bourre qui s'échappe |
+| `borne` | 336 × 320 | 5,25 × 5 | borne d'incendie dont le jet part de travers et fait une flaque |
+| `caddie` | 448 × 320 | 7 × 5 | couché sur le flanc, une roue qui tourne encore, une boîte de conserve |
 
 ## Page de cahier (`png/page/carnet_*`)
 
@@ -258,7 +301,8 @@ x = 160 à x = 480, rayon 10).
 Une entrée par image : `fichier`, `px` (taille de l'image), `studs` (taille conseillée, absente pour l'interface), `boite`
 (`[x, y, largeur, hauteur]` réellement dessinés), et selon le cas `famille`, `version` (`trait`, `rempli`, `zone`),
 `taille` (`petit`, `moyen`), `couleur`, `effet`, `zone`, `partie`, `pose`, `role`, `rarete`, `quand`, `tranche`, `usage`,
-`pour` (l'image qu'un bord entoure), `reperes`, `opaque`. `version` vaut aussi `bord`.
+`pour` (l'image qu'un bord entoure, ou le décor sur lequel se pose la fresque), `reperes`, `idee`, `opaque`. `version` vaut
+aussi `bord`.
 
 ## Choix à connaître
 
@@ -272,6 +316,12 @@ Une entrée par image : `fichier`, `px` (taille de l'image), `studs` (taille con
 - **Les plumes du plastron de Pigeon sont des chevrons** : trois petits arcs alignés sur un ventre clair dessinent un
   visage endormi.
 - **Pas d'onomatopée ni de lettre**, même en zigzag : un « Z » à côté de la gomme se lisait comme un mot.
+- **Dans un décor, un trait `fin` posé dans le vide dépasse du rempli** (la mine fait 0,62 de l'épaisseur, l'encre 0,58) :
+  hors des pièces, pas de trait `fin` ; un croisillon ou un barreau se dessine comme une pièce (château d'eau, échelle du silo).
+- **Les vides d'un volant sont clairs** : quatre secteurs noirs dans un rond rouge se lisaient comme un pictogramme de danger.
+- **Une étoile fine devient une tache d'encre** à petite taille : les fleurs ont des pétales larges et un contour `fin`.
+- **Un bras se fond en une seule forme** (`unis`, `personnages.mjs`) : biceps, coude et avant-bras sous un seul contour.
+  Deux tubes empilés se lisaient comme un boudin, pas comme des bras croisés.
 - **Un trait posé hors de la silhouette dépasse de l'autocollant** au trait (la seconde passe de mine est décalée) :
   `controle_recouvre.mjs` l'a trouvé sur la gomme gonflée (7 px), d'où des marques de tension ramenées dans le corps.
 - **Une partie manquante** (jambes puis skate de Sket, tête de Pigeon, bras et bombe de Mamie) : papier gris clair

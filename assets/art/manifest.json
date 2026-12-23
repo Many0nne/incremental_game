@@ -3299,10 +3299,10 @@
 			"famille": "pigeon",
 			"pose": "sans_tete",
 			"boite": [
-				33,
-				101,
-				445,
-				529
+				17,
+				83,
+				478,
+				547
 			]
 		},
 		"personnages/pigeon_tete": {
@@ -3320,10 +3320,10 @@
 			"famille": "pigeon",
 			"pose": "tete",
 			"boite": [
-				33,
-				101,
-				454,
-				529
+				17,
+				102,
+				478,
+				528
 			]
 		},
 		"personnages/mamie_un_bras": {
@@ -3454,6 +3454,544 @@
 				154,
 				452,
 				348
+			]
+		},
+		"decor/vanne_trait": {
+			"fichier": "png/decor/vanne_trait.png",
+			"px": [
+				1024,
+				720
+			],
+			"studs": [
+				32,
+				22.5
+			],
+			"reperes": {
+				"cases": [
+					[
+						312,
+						455
+					],
+					[
+						392,
+						455
+					],
+					[
+						472,
+						455
+					],
+					[
+						552,
+						455
+					],
+					[
+						632,
+						455
+					],
+					[
+						712,
+						455
+					],
+					[
+						312,
+						565
+					],
+					[
+						392,
+						565
+					],
+					[
+						472,
+						565
+					],
+					[
+						552,
+						565
+					],
+					[
+						632,
+						565
+					],
+					[
+						712,
+						565
+					]
+				],
+				"rayonCase": 29,
+				"volant": [
+					512,
+					206,
+					136
+				]
+			},
+			"famille": "vanne",
+			"version": "trait",
+			"boite": [
+				42,
+				65,
+				942,
+				655
+			]
+		},
+		"decor/vanne_rempli": {
+			"fichier": "png/decor/vanne_rempli.png",
+			"px": [
+				1024,
+				720
+			],
+			"studs": [
+				32,
+				22.5
+			],
+			"reperes": {
+				"cases": [
+					[
+						312,
+						455
+					],
+					[
+						392,
+						455
+					],
+					[
+						472,
+						455
+					],
+					[
+						552,
+						455
+					],
+					[
+						632,
+						455
+					],
+					[
+						712,
+						455
+					],
+					[
+						312,
+						565
+					],
+					[
+						392,
+						565
+					],
+					[
+						472,
+						565
+					],
+					[
+						552,
+						565
+					],
+					[
+						632,
+						565
+					],
+					[
+						712,
+						565
+					]
+				],
+				"rayonCase": 29,
+				"volant": [
+					512,
+					206,
+					136
+				]
+			},
+			"famille": "vanne",
+			"version": "rempli",
+			"boite": [
+				41,
+				64,
+				943,
+				656
+			]
+		},
+		"decor/silo_trait": {
+			"fichier": "png/decor/silo_trait.png",
+			"px": [
+				1024,
+				1024
+			],
+			"studs": [
+				40,
+				40
+			],
+			"famille": "silo",
+			"version": "trait",
+			"boite": [
+				107,
+				38,
+				850,
+				962
+			]
+		},
+		"decor/silo_rempli": {
+			"fichier": "png/decor/silo_rempli.png",
+			"px": [
+				1024,
+				1024
+			],
+			"studs": [
+				40,
+				40
+			],
+			"famille": "silo",
+			"version": "rempli",
+			"boite": [
+				106,
+				36,
+				851,
+				964
+			]
+		},
+		"decor/fresque_trait": {
+			"fichier": "png/decor/fresque_trait.png",
+			"px": [
+				1024,
+				1024
+			],
+			"studs": [
+				40,
+				40
+			],
+			"pour": "decor/silo_rempli",
+			"usage": "a poser sur le silo colorie, meme taille, meme position",
+			"famille": "fresque",
+			"version": "trait",
+			"boite": [
+				211,
+				321,
+				604,
+				643
+			]
+		},
+		"decor/fresque_rempli": {
+			"fichier": "png/decor/fresque_rempli.png",
+			"px": [
+				1024,
+				1024
+			],
+			"studs": [
+				40,
+				40
+			],
+			"pour": "decor/silo_rempli",
+			"usage": "a poser sur le silo colorie, meme taille, meme position",
+			"famille": "fresque",
+			"version": "rempli",
+			"boite": [
+				209,
+				320,
+				608,
+				646
+			]
+		},
+		"decor/panier_trait": {
+			"fichier": "png/decor/panier_trait.png",
+			"px": [
+				1024,
+				640
+			],
+			"studs": [
+				26,
+				16
+			],
+			"idee": "cible : y envoyer une boulette ou y sauter donne un bonus d'encre",
+			"famille": "panier",
+			"version": "trait",
+			"boite": [
+				44,
+				33,
+				922,
+				582
+			]
+		},
+		"decor/panier_rempli": {
+			"fichier": "png/decor/panier_rempli.png",
+			"px": [
+				1024,
+				640
+			],
+			"studs": [
+				26,
+				16
+			],
+			"idee": "cible : y envoyer une boulette ou y sauter donne un bonus d'encre",
+			"famille": "panier",
+			"version": "rempli",
+			"boite": [
+				44,
+				32,
+				922,
+				583
+			]
+		},
+		"decor/camion_trait": {
+			"fichier": "png/decor/camion_trait.png",
+			"px": [
+				1024,
+				640
+			],
+			"studs": [
+				28,
+				17.5
+			],
+			"idee": "comptoir : echanger des pieces contre une part qui accelere la troupe un moment",
+			"famille": "camion",
+			"version": "trait",
+			"boite": [
+				80,
+				45,
+				898,
+				567
+			]
+		},
+		"decor/camion_rempli": {
+			"fichier": "png/decor/camion_rempli.png",
+			"px": [
+				1024,
+				640
+			],
+			"studs": [
+				28,
+				17.5
+			],
+			"idee": "comptoir : echanger des pieces contre une part qui accelere la troupe un moment",
+			"famille": "camion",
+			"version": "rempli",
+			"boite": [
+				79,
+				43,
+				899,
+				569
+			]
+		},
+		"decor/enceintes_trait": {
+			"fichier": "png/decor/enceintes_trait.png",
+			"px": [
+				1024,
+				640
+			],
+			"studs": [
+				28,
+				17.5
+			],
+			"idee": "zone de fete : la troupe peint plus vite tant que le joueur reste a portee du son",
+			"famille": "enceintes",
+			"version": "trait",
+			"boite": [
+				56,
+				81,
+				912,
+				534
+			]
+		},
+		"decor/enceintes_rempli": {
+			"fichier": "png/decor/enceintes_rempli.png",
+			"px": [
+				1024,
+				640
+			],
+			"studs": [
+				28,
+				17.5
+			],
+			"idee": "zone de fete : la troupe peint plus vite tant que le joueur reste a portee du son",
+			"famille": "enceintes",
+			"version": "rempli",
+			"boite": [
+				56,
+				80,
+				912,
+				535
+			]
+		},
+		"decor/chateau_trait": {
+			"fichier": "png/decor/chateau_trait.png",
+			"px": [
+				672,
+				1024
+			],
+			"studs": [
+				21,
+				32
+			],
+			"idee": "reserve : remplit d'un coup les pots du joueur, une fois par page",
+			"famille": "chateau",
+			"version": "trait",
+			"boite": [
+				77,
+				69,
+				528,
+				929
+			]
+		},
+		"decor/chateau_rempli": {
+			"fichier": "png/decor/chateau_rempli.png",
+			"px": [
+				672,
+				1024
+			],
+			"studs": [
+				21,
+				32
+			],
+			"idee": "reserve : remplit d'un coup les pots du joueur, une fois par page",
+			"famille": "chateau",
+			"version": "rempli",
+			"boite": [
+				75,
+				68,
+				530,
+				930
+			]
+		},
+		"ambiance/poubelle": {
+			"fichier": "png/ambiance/poubelle.png",
+			"px": [
+				256,
+				320
+			],
+			"studs": [
+				4,
+				5
+			],
+			"famille": "poubelle",
+			"boite": [
+				22,
+				62,
+				193,
+				240
+			]
+		},
+		"ambiance/pneus": {
+			"fichier": "png/ambiance/pneus.png",
+			"px": [
+				320,
+				320
+			],
+			"studs": [
+				5,
+				5
+			],
+			"famille": "pneus",
+			"boite": [
+				44,
+				20,
+				236,
+				281
+			]
+		},
+		"ambiance/cone": {
+			"fichier": "png/ambiance/cone.png",
+			"px": [
+				224,
+				288
+			],
+			"studs": [
+				3.5,
+				4.5
+			],
+			"famille": "cone",
+			"boite": [
+				21,
+				37,
+				179,
+				231
+			]
+		},
+		"ambiance/lampadaire": {
+			"fichier": "png/ambiance/lampadaire.png",
+			"px": [
+				288,
+				640
+			],
+			"studs": [
+				4.5,
+				10
+			],
+			"famille": "lampadaire",
+			"boite": [
+				75,
+				107,
+				178,
+				515
+			]
+		},
+		"ambiance/botte": {
+			"fichier": "png/ambiance/botte.png",
+			"px": [
+				256,
+				320
+			],
+			"studs": [
+				4,
+				5
+			],
+			"famille": "botte",
+			"boite": [
+				58,
+				31,
+				177,
+				273
+			]
+		},
+		"ambiance/canape": {
+			"fichier": "png/ambiance/canape.png",
+			"px": [
+				512,
+				320
+			],
+			"studs": [
+				8,
+				5
+			],
+			"famille": "canape",
+			"boite": [
+				38,
+				40,
+				437,
+				265
+			]
+		},
+		"ambiance/borne": {
+			"fichier": "png/ambiance/borne.png",
+			"px": [
+				336,
+				320
+			],
+			"studs": [
+				5.25,
+				5
+			],
+			"famille": "borne",
+			"boite": [
+				53,
+				42,
+				265,
+				263
+			]
+		},
+		"ambiance/caddie": {
+			"fichier": "png/ambiance/caddie.png",
+			"px": [
+				448,
+				320
+			],
+			"studs": [
+				7,
+				5
+			],
+			"famille": "caddie",
+			"boite": [
+				54,
+				50,
+				369,
+				257
 			]
 		}
 	}

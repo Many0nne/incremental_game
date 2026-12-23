@@ -3,7 +3,7 @@
 // et meme echelle d'un etat a l'autre. Ce qui leur manque encore est en papier gris cerne de pointilles.
 // La gomme : 512 x 512, sol a y = 488, deux corps (maigre, gonflee), chacun en « trait » (rose pale, mine de crayon) et
 // en « rempli » (coloriee) : meme geometrie dans les deux versions, seuls la mine et les tons changent.
-import { autocollant, feutre, eclat, rond, f, ENCRE, TEINTE } from './style.mjs';
+import { autocollant, feutre, eclat, rond, ruban, f, ENCRE, TEINTE } from './style.mjs';
 import { encre, plat, colorie, tube, tr, dents, cicatrice, trombone } from './gribouillis.mjs';
 import { LANGUE, METAL, NUIT, goutte, trait } from './collection.mjs';
 import { esquisse, osEsquisse } from './sket.mjs';
@@ -15,14 +15,29 @@ const ROUGE = TEINTE.rouge.base, JAUNE = TEINTE.jaune.base, BLEU = TEINTE.bleu.b
 const reflet = (d, w = 6, op = 0.65) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" opacity="${op}"/>`;
 
 // =========================== PIGEON : le videur qui refuse l'entree a tout le monde ===========================
-const GRIS = TEINTE.acier, AILE = '#b9c1d3', BEC = TEINTE.orange.base, EMERAUDE = '#17a35a';
+const GRIS = TEINTE.acier, AILE = '#77819d', BEC = TEINTE.orange.base, EMERAUDE = '#17a35a';
 const PATTE = 'M -30 0 C -37 -16, -19 -21, -10 -9 C -9 -25, 9 -25, 10 -9 C 19 -21, 37 -16, 30 0 C 34 13, -34 13, -30 0 Z';
 
-// Cette methode permet de poser un bras massif : une boule d'epaule et un tube qui en sort, fondus en une seule forme
-// (le contour de la boule ne coupe pas le bras).
-function grosBras(x, y, r, d, w, couleur) {
-	const B = rond(x, y, r);
-	return { plein: [B], trait: [{ d, w }], art: plat(B, couleur) + tube(d, w, couleur) + `<path d="${rond(x, y, r - 3.7)}" fill="${couleur}"/>` };
+// Cette methode permet de fondre plusieurs formes en une seule (un bras : biceps, coude, avant-bras) : un seul contour
+// d'encre autour de l'ensemble, aucun trait la ou les formes se recouvrent.
+function unis(ds, couleur) {
+	return ds.map((d) => `<path d="${d}" fill="${ENCRE}" stroke="${ENCRE}" stroke-width="15"/>`).join('') + ds.map((d) => `<path d="${d}" fill="${couleur}"/>`).join('');
+}
+
+// Cette methode permet de tracer un rond entame de morsures : chaque morsure est un petit rond retire du grand, et une
+// rangee de morsures voisines laisse des traces de dents. Le centre du grand rond doit rester hors des morsures.
+function mordu(cx, cy, r, morsures, n = 240) {
+	const pts = [];
+	for (let i = 0; i < n; i++) {
+		const a = (i / n) * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a);
+		let t = r;
+		for (const [bx, by, br] of morsures) {
+			const px = bx - cx, py = by - cy, b = px * ux + py * uy, disc = b * b - (px * px + py * py - br * br);
+			if (disc > 0 && b - Math.sqrt(disc) > 0) t = Math.min(t, b - Math.sqrt(disc));
+		}
+		pts.push(`${f(cx + ux * t)} ${f(cy + uy * t)}`);
+	}
+	return 'M ' + pts.join(' L ') + ' Z';
 }
 
 // Cette methode permet de composer Pigeon dans un de ses deux etats : « sans_tete » (tete et cou en pointilles) ou « tete ».
@@ -45,20 +60,33 @@ function pigeon(etat) {
 		`<path d="M 168 318 C 200 330, 232 334, 262 334" fill="none" stroke="${TEINTE.vert.base}" stroke-width="7" opacity=".8"/><path d="M 300 322 C 322 318, 340 312, 356 304" fill="none" stroke="${TEINTE.vert.base}" stroke-width="6" opacity=".8"/>` +
 		`<path d="M 102 336 C 182 382, 330 382, 410 336 L 410 366 C 330 412, 182 412, 102 366 Z" fill="${TEINTE.violet.base}"/>`;
 	const plumes = encre('M 190 334 l 9 11 l 9 -11 M 238 340 l 9 11 l 9 -11 M 290 336 l 9 11 l 9 -11 M 214 362 l 9 11 l 9 -11 M 266 364 l 9 11 l 9 -11 M 318 358 l 9 11 l 9 -11', 4);
-	C.push({ plein: [TORSE], art: col([TORSE], 'acier', { dessus: plastron + `<ellipse cx="256" cy="520" rx="98" ry="42" fill="#e6eaf3" opacity=".9"/>` }) + plumes });
-	// les bras croises : celui de droite passe dessous, celui de gauche par-dessus, sa main posee sur l'autre bras
-	const brasD = grosBras(412, 346, 50, 'M 420 360 C 448 394, 448 430, 414 452 C 350 486, 262 480, 182 448', 64, AILE);
-	C.push({ ...brasD, art: brasD.art + cicatrice(424, 326, -36, 34) });
+	C.push({ plein: [TORSE], art: col([TORSE], 'gris', { fond: '#e3e7f0', couleur: '#c2c9d8', dessus: plastron + `<ellipse cx="256" cy="520" rx="98" ry="42" fill="#e6eaf3" opacity=".9"/>` }) + plumes });
+	const lunettesAuCol = () => {
+		// sans tete : ses lunettes attendent, accrochees au col, et l'oreillette pend
+		const VERRE = 'M -40 -12 L -3 -9 L -5 12 C -17 19, -33 17, -39 8 Z', VERRE_D = 'M 40 -12 L 3 -9 L 5 12 C 17 19, 33 17, 39 8 Z';
+		C.push({ tr: tr(288, 366, 8, 1.8), plein: [VERRE, VERRE_D], trait: [{ d: 'M -38 -10 L -40 -28', w: 5 }],
+			art: encre('M -38 -10 L -40 -28', 4) + plat(VERRE, ENCRE, 3.6) + plat(VERRE_D, ENCRE, 3.6) + encre('M -4 -6 L 4 -6', 3.6) + reflet('M -32 -4 L -14 -2 M 12 -2 L 30 -4', 3.2, 0.9) });
+		const fil = 'M 204 300 C 190 308, 206 318, 194 328 C 182 338, 196 344, 188 350';
+		C.push({ trait: [{ d: fil, w: 5 }], plein: [rond(186, 358, 10)], art: encre(fil, 4.5) + plat(rond(186, 358, 10), METAL, 5) });
+	};
+	if (!avecTete) lunettesAuCol();
+	// les bras croises, en X : le bras droit passe dessous et sa main disparait sous l'aisselle gauche ; le bras gauche passe
+	// devant, sa main de plumes posee sur le biceps droit. Les biceps sont plus gros que les avant-bras.
+	const TOUFFES = ['M 58 444 L 22 482 L 74 472 Z', 'M 76 468 L 58 508 L 104 486 Z', 'M 454 444 L 490 482 L 438 472 Z', 'M 436 468 L 454 508 L 408 486 Z'];
+	C.push({ plein: TOUFFES, art: TOUFFES.map((d) => plat(d, GRIS.dark, 6)).join('') });
+	const BRAS_D = [rond(420, 396, 56, 76), rond(412, 462, 30), ruban([[412, 462], [332, 452], [242, 424], [130, 384]], 60, 46)];
+	C.push({ plein: BRAS_D, art: unis(BRAS_D, AILE) + reflet('M 394 350 C 402 336, 414 328, 428 326', 6, 0.55) + cicatrice(436, 384, -36, 34) });
 	const COEUR = 'M 0 20 C -18 8, -26 -8, -18 -17 C -12 -25, -2 -20, 0 -12 C 2 -20, 12 -25, 18 -17 C 26 -8, 18 8, 0 20 Z';
-	const brasG = grosBras(100, 346, 50, 'M 92 360 C 64 394, 64 424, 100 438 C 170 456, 290 438, 372 404', 66, AILE);
-	C.push({ ...brasG, art: brasG.art + encre('M 258 411 L 264 459 M 288 405 L 294 455', 10) + `<g transform="translate(96 338) rotate(-12)">${plat(COEUR, TEINTE.rose.base, 4.5)}</g>` });
-	const DOIGTS = ['M 368 396 L 420 366', 'M 374 408 L 432 392', 'M 372 420 L 426 418'];
+	const BRAS_G = [rond(92, 396, 56, 76), rond(100, 462, 30), ruban([[100, 462], [180, 452], [270, 424], [356, 388]], 60, 46), rond(356, 388, 23)];
+	C.push({ plein: BRAS_G, art: unis(BRAS_G, AILE) + reflet('M 62 352 C 68 338, 80 330, 94 328', 6, 0.55) + encre('M 150 440 l 8 14 M 196 436 l 8 14', 4) +
+		`<g transform="translate(84 394) rotate(-12)">${plat(COEUR, TEINTE.rose.base, 4.5)}</g>` });
+	const DOIGTS = ['M 352 378 L 404 350', 'M 360 390 L 416 376', 'M 358 402 L 410 402'];
 	C.push({ trait: DOIGTS.map((d) => ({ d, w: 22 })), art: DOIGTS.map((d) => tube(d, 22, GRIS.dark)).join('') });
 	// le cou, puis le col de chemise et le noeud papillon, qui restent quand la tete manque
-	const T = 'rotate(-7 262 240)';
+	const T = 'rotate(-14 262 240)';
 	const COU = 'M 198 200 C 190 232, 180 260, 166 284 C 220 308, 292 308, 346 284 C 334 260, 330 232, 326 204 Z';
 	const TETE = 'M 262 94 C 306 94, 338 128, 338 170 C 338 212, 306 246, 262 246 C 218 246, 186 212, 186 170 C 186 128, 218 94, 262 94 Z';
-	const BEC_P = 'M 320 176 C 360 178, 396 194, 418 216 C 386 228, 352 232, 318 226 Z';
+	const BEC_P = 'M 320 176 C 360 176, 398 196, 416 224 C 384 232, 350 234, 318 226 Z';
 	const LUNETTES = 'M 222 126 L 350 140 L 344 172 C 314 186, 262 182, 230 166 Z';
 	C.push({ plein: [COU], art: avecTete ? col([COU], 'vert', { fond: TEINTE.vert.base, couleur: EMERAUDE }) : esquisse(COU) });
 	const COL_G = 'M 256 292 L 198 264 L 172 300 L 230 322 Z', COL_D = 'M 256 292 L 314 264 L 340 300 L 282 322 Z';
@@ -66,27 +94,25 @@ function pigeon(etat) {
 	C.push({ plein: [COL_G, COL_D, ...NOEUD], art: plat(COL_G, '#fff', 6) + plat(COL_D, '#fff', 6) + NOEUD.map((d) => plat(d, ENCRE, 5)).join('') + reflet('M 228 298 L 240 304 M 284 298 L 272 304', 3.5, 0.9) });
 	if (avecTete) {
 		// la tete de profil, le menton haut : il ne vous regarde meme pas
-		C.push({ tr: T, plein: [BEC_P], art: plat(BEC_P, BEC, 6.5) + encre('M 324 204 C 356 206, 388 210, 412 216', 4) });
+		C.push({ tr: T, plein: [BEC_P], art: plat(BEC_P, BEC, 6.5) + encre('M 410 222 C 386 214, 352 208, 328 212 C 318 216, 312 226, 310 240', 4.5) + plat(rond(337, 181, 7.5), '#fff', 4) });
 		const oreillette = 'M 212 210 C 200 220, 220 228, 208 240 C 196 252, 216 258, 204 270 L 200 284';
+		const SOURCIL = 'M 212 110 C 258 100, 314 114, 358 142 L 354 154 L 220 132 Z';
 		C.push({
-			tr: T, plein: [TETE, LUNETTES, rond(332, 186, 14)], trait: [{ d: oreillette, w: 5 }],
-			art: col([TETE], 'acier', { dessus: reflet('M 212 134 C 224 112, 248 102, 272 102', 7) }) + encre('M 320 229 C 308 237, 296 237, 286 229', 6) +
-				plat(rond(332, 186, 14), '#fff', 5) + encre('M 226 140 L 190 150', 8) + plat(LUNETTES, ENCRE, 6) + reflet('M 246 140 L 300 146', 6, 0.9) + reflet('M 314 148 L 330 150', 6, 0.9) +
+			tr: T, plein: [TETE, LUNETTES, SOURCIL], trait: [{ d: oreillette, w: 5 }],
+			art: col([TETE], 'acier', { dessus: reflet('M 212 134 C 224 112, 248 102, 272 102', 7) }) +
+				encre('M 226 140 L 190 150', 8) + plat(LUNETTES, ENCRE, 6) + reflet('M 250 150 L 300 156', 6, 0.9) + reflet('M 314 158 L 328 160', 6, 0.9) + plat(SOURCIL, GRIS.dark, 5.5) +
 				encre(oreillette, 4.5) + plat(rond(214, 198, 11), METAL, 5),
 		});
-		C.push(trait('M 442 172 l 28 -10', 7), trait('M 448 200 l 30 2', 7));
+		C.push(trait('M 434 158 l 28 -12', 7), trait('M 440 188 l 30 0', 7));
 	} else {
-		// sans tete : le dessin n'est pas fini. Ses lunettes attendent, accrochees au col, l'oreillette pend sur l'epaule
-		C.push({ tr: T, plein: [BEC_P], art: esquisse(BEC_P, 5) });
-		C.push({ tr: T, plein: [TETE], art: esquisse(TETE) });
-		const VERRE = 'M -40 -12 L -3 -9 L -5 12 C -17 19, -33 17, -39 8 Z', VERRE_D = 'M 40 -12 L 3 -9 L 5 12 C 17 19, 33 17, 39 8 Z';
-		C.push({ tr: tr(304, 356, 12, 1.2), plein: [VERRE, VERRE_D], trait: [{ d: 'M -38 -10 L -46 -44', w: 6 }],
-			art: encre('M -38 -10 L -46 -44', 6) + plat(VERRE, ENCRE, 5.5) + plat(VERRE_D, ENCRE, 5.5) + encre('M -4 -6 L 4 -6', 5) + reflet('M -32 -4 L -14 -2 M 12 -2 L 30 -4', 4, 0.9) });
-		const fil = 'M 204 300 C 188 310, 206 320, 192 332 C 178 344, 196 352, 184 364';
-		C.push({ trait: [{ d: fil, w: 5 }], plein: [rond(182, 374, 10)], art: encre(fil, 4.5) + plat(rond(182, 374, 10), METAL, 5) });
+		// sans tete : le dessin n'est pas fini, et la gomme a croque dedans (deux morsures en haut, le bout du bec en moins)
+		const CROQUEE = mordu(262, 170, 76, [[292, 104, 29], [326, 124, 29], [200, 122, 27]]);
+		const BEC_M = 'M 320 178 C 340 178, 358 184, 372 192 C 362 198, 366 206, 358 210 C 364 216, 358 224, 348 228 C 338 230, 328 229, 318 226 Z';
+		C.push({ tr: T, plein: [BEC_M], art: esquisse(BEC_M, 5) });
+		C.push({ tr: T, plein: [CROQUEE], art: esquisse(CROQUEE) });
 		// les miettes de gomme : c'est elle qui a mange sa tete
 		const miette = (x, y, rot) => ({ tr: tr(x, y, rot), trait: [{ d: 'M -9 0 C -4 -6, 4 6, 9 0', w: 11 }], art: tube('M -9 0 C -4 -6, 4 6, 9 0', 11, '#ff9cc8') });
-		C.push(miette(118, 284, -20), miette(400, 282, 30), miette(146, 222, 40), miette(396, 150, -30), miette(150, 134, 10));
+		C.push(miette(300, 96, -20), miette(352, 132, 30), miette(146, 120, 40), miette(404, 190, -30), miette(196, 84, 10));
 	}
 	return autocollant(W, H, C, ECH(0.96));
 }
@@ -198,7 +224,7 @@ function mamie(etat) {
 }
 
 // =========================== LA GOMME : rose, a dents et petites pattes, elle mange les dessins ===========================
-const WG = 512, SOLG = 488, MINE = '#565d7a';
+const WG = 512, SOLG = 488, MINE = '#3d4460';
 const ECHG = (k) => ({ tr: `translate(256 ${SOLG}) scale(${k}) translate(-256 -${SOLG})` });
 // grain de la mine de crayon, pour la version « trait » (region large : le filtre sert aussi dans des reperes tournes)
 const GRAIN = `<filter id="mine" filterUnits="userSpaceOnUse" x="-600" y="-600" width="1800" height="1800" color-interpolation-filters="sRGB">` +
@@ -212,14 +238,14 @@ function outils(version) {
 	const ton = (vif, pale) => (R ? vif : pale);
 	const ligne = (d, w = 7.5, extra = '') => (R
 		? `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w}"${extra}/>`
-		: `<g filter="url(#mine)"><path d="${d}" fill="none" stroke="${MINE}" stroke-width="${f(w * 0.8)}"${extra}/>` +
+		: `<g filter="url(#mine)"><path d="${d}" fill="none" stroke="${MINE}" stroke-width="${f(w * 0.9)}"${extra}/>` +
 			`<path d="${d}" fill="none" stroke="${MINE}" stroke-width="${f(w * 0.36)}" opacity=".6" transform="translate(1.8,-1.4)"${extra}/></g>`);
 	const forme = (d, fill, w = 7.5) => `<path d="${d}" fill="${fill}"/>` + ligne(d, w);
 	const boyau = (d, w, couleur) => (R ? tube(d, w, couleur) : `<g filter="url(#mine)"><path d="${d}" fill="none" stroke="${MINE}" stroke-width="${w}"/></g><path d="${d}" fill="none" stroke="${couleur}" stroke-width="${f(w - 5.6)}"/>`);
-	const corps = (ds, dessus) => feutre(ds, 'rose', { W: WG, H: WG, ...(R ? {} : { fond: '#ffeaf3', couleur: '#ffc9df' }), dessus }) + ds.map((d) => ligne(d)).join('');
+	const corps = (ds, dessus) => feutre(ds, 'rose', { W: WG, H: WG, ...(R ? {} : { fond: '#ffd9e8', couleur: '#ffabcd' }), dessus }) + ds.map((d) => ligne(d)).join('');
 	const oeil = (x, y, r, px, py, pr) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>` + ligne(rond(x, y, r), 5.5) +
 		`<circle cx="${px}" cy="${py}" r="${pr}" fill="${R ? ENCRE : MINE}"/><circle cx="${f(px - pr * 0.34)}" cy="${f(py - pr * 0.38)}" r="${f(pr * 0.36)}" fill="#fff"/>`;
-	return { R, ton, ligne, forme, boyau, corps, oeil, ROSE: ton(TEINTE.rose.base, '#ffe3ef'), FONCE: ton(TEINTE.rose.dark, '#ffb3d2'), GUEULE: ton(ENCRE, '#cfc6d6'), LANGUE: ton(LANGUE, '#ffd0de'), SALE: ton('#737a90', '#aab0c2') };
+	return { R, ton, ligne, forme, boyau, corps, oeil, ROSE: ton(TEINTE.rose.base, '#ffe3ef'), FONCE: ton(TEINTE.rose.dark, '#ff8fbe'), GUEULE: ton(ENCRE, '#b7aec4'), LANGUE: ton(LANGUE, '#ffd0de'), SALE: ton('#737a90', '#aab0c2') };
 }
 
 const PIED = 'M 0 0 C -2 -15, 15 -17, 21 -9 C 33 -9, 42 -3, 42 6 C 42 10, 38 12, 34 12 L 2 12 C -5 12, -5 2, 0 0 Z';
