@@ -16,6 +16,11 @@ local Story = {
 	LAG = 20,
 }
 
+-- Cette méthode permet de lister toutes les quêtes, dans l'ordre où on les vit.
+function Story.list()
+	return QuestList
+end
+
 -- Cette méthode permet de trouver une quête par son nom ; nil si elle n'existe pas.
 function Story.find(id: string)
 	for _, quest in QuestList do

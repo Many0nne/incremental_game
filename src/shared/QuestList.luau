@@ -1,5 +1,5 @@
 -- Quêtes du monde à colorier, rien que des données : le serveur les fait avancer (server/Quests), le client les raconte (Dialogue) et les suit
--- (QuestBook). Chaque personnage a sa suite, dans l'ordre de cette liste ; les suites sont indépendantes, on en mène autant qu'on veut à la fois.
+-- (QuestBook, QuestPanel). Chaque personnage a sa suite, dans l'ordre de cette liste ; les suites sont indépendantes, on en mène autant qu'on veut à la fois.
 -- Être arrivé jusqu'à lui suffit pour qu'il propose la sienne. Ajouter une quête, c'est ajouter une entrée ici et sa récompense dans Balance.
 --
 -- `id` : nom enregistré dans la sauvegarde, à ne jamais changer ni réutiliser.

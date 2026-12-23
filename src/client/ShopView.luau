@@ -25,7 +25,7 @@ local tierOf = Upgrades.reader(player)
 local stands = {}
 local clock = 0
 -- Invite du présentoir des cases, quand il n'a plus rien à vendre lui-même
-local notebookPrompt: ProximityPrompt
+local crewPrompt: ProximityPrompt
 
 -- Cette méthode permet de construire l'article exposé lorsqu'un nouveau palier est à vendre ; renvoie le kit et sa hauteur.
 local function buildItem(kind: string, tier: number, item)
@@ -171,21 +171,47 @@ local function refresh(stand)
 	end
 	stand.prompt.Enabled = item ~= nil
 	if kind == "scribble" then
-		-- Après la dernière case du présentoir, les suivantes s'achètent dans le carnet
+		-- Après la dernière case du présentoir, les suivantes s'achètent dans l'écran de l'équipe, qui s'ouvre ici
 		local price = if item then nil else Upgrades.slotPrice(tier + 1)
-		notebookPrompt.Enabled = price ~= nil
 		if price then
 			stand.tag.name.Text = `Crew slot {tier + 1}`
-			stand.tag.perk.Text = "In your notebook"
+			stand.tag.perk.Text = "In your crew screen"
 			stand.tag.price.Text = `{Format.number(price)} coins`
 			stand.tag.price.BackgroundColor3 = if coins >= price then GREEN else GREY
 		end
 	end
 end
 
--- Cette méthode permet de relier les présentoirs du décor à l'état du joueur lorsque le client démarre ; `openNotebook` ouvre le
--- carnet.
-function ShopView.start(openNotebook: () -> ())
+-- Cette méthode permet de poser l'invite de son atelier, où l'on change son équipe : elle suit le numéro que donne le serveur.
+local function addHomePrompt(openCrew: () -> ())
+	local spot = Instance.new("Part")
+	spot.Name = "HomeCrew"
+	spot.Size = Vector3.one
+	spot.Transparency = 1
+	spot.Anchored = true
+	spot.CanCollide, spot.CanTouch, spot.CanQuery = false, false, false
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = "Your crew"
+	prompt.ActionText = "Change it"
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.KeyboardKeyCode = Enum.KeyCode.C
+	prompt.GamepadKeyCode = Enum.KeyCode.DPadRight
+	prompt.Triggered:Connect(openCrew)
+	prompt.Parent = spot
+	-- Cette méthode permet de la mettre devant la cuve de l'atelier du moment.
+	local function place()
+		local shop = Layout.workshop(player:GetAttribute("Workshop"))
+		spot.Position = Vector3.new(shop.x, 4, shop.door - 6)
+	end
+	place()
+	player:GetAttributeChangedSignal("Workshop"):Connect(place)
+	spot.Parent = workspace
+end
+
+-- Cette méthode permet de relier les présentoirs du décor à l'état du joueur lorsque le client démarre ; `openCrew` ouvre l'écran de
+-- l'équipe, qui n'existe que sur place.
+function ShopView.start(openCrew: () -> ())
 	local folder = workspace:WaitForChild("World"):WaitForChild("Stands")
 	for shop in Layout.SHOPS do
 		for _, kind in Upgrades.KINDS do
@@ -199,16 +225,18 @@ function ShopView.start(openNotebook: () -> ())
 			end
 		end
 	end
-	notebookPrompt = Instance.new("ProximityPrompt")
-	notebookPrompt.ObjectText = "Crew slots"
-	notebookPrompt.ActionText = "Open your notebook"
-	notebookPrompt.MaxActivationDistance = 11
-	notebookPrompt.RequiresLineOfSight = false
-	notebookPrompt.KeyboardKeyCode = Enum.KeyCode.E
-	notebookPrompt.GamepadKeyCode = Enum.KeyCode.ButtonX
-	notebookPrompt.Enabled = false
-	notebookPrompt.Parent = folder:WaitForChild("kiosk_scribble")
-	notebookPrompt.Triggered:Connect(openNotebook)
+	-- Une autre touche que celle de l'achat, qui partage le même présentoir
+	crewPrompt = Instance.new("ProximityPrompt")
+	crewPrompt.ObjectText = "Your crew"
+	crewPrompt.ActionText = "See the slots"
+	crewPrompt.MaxActivationDistance = 11
+	crewPrompt.RequiresLineOfSight = false
+	crewPrompt.KeyboardKeyCode = Enum.KeyCode.C
+	crewPrompt.GamepadKeyCode = Enum.KeyCode.DPadRight
+	crewPrompt.UIOffset = Vector2.new(0, 86)
+	crewPrompt.Parent = folder:WaitForChild("kiosk_scribble")
+	crewPrompt.Triggered:Connect(openCrew)
+	addHomePrompt(openCrew)
 
 	-- Cette méthode permet de tout rafraîchir lorsqu'un attribut utile change.
 	local function refreshAll()

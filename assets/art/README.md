@@ -28,6 +28,26 @@ Il faut Node 22 ou plus et Chrome ou Edge (chemin forcé par la variable `CHROME
 Un rendu complet redonne les PNG existants à l'octet près (vérifié le 23 décembre 2026) : un nouveau module s'ajoute **en
 fin** de la liste `modules` de `build.mjs`, sinon les identifiants internes des SVG déjà livrés changent.
 
+## Maquettes d'interface (`maquettes/`)
+
+Des écrans de jeu composés sur de vraies captures, pour choisir une direction avant de coder (#71 interface, #72 bestiaire).
+Ce ne sont pas des images du jeu : rien n'entre dans `png/` ni dans `manifest.json`.
+
+```bash
+node assets/art/maquettes/fonds.mjs      # captures recadrées, ancienne interface effacée
+node assets/art/maquettes/planches.mjs   # planches et écrans seuls ; un filtre en argument (« interface_A », « bestiaire », « ecrans »)
+node assets/art/maquettes/essai.mjs gros # un rendu rapide pendant qu'on dessine
+```
+
+- Captures lues et images écrites dans le dossier des briefs (`worktrees/.briefs`, hors dépôt ; variable `BRIEFS` pour le forcer) :
+  sorties dans `retours-1/maquettes/`. Police du jeu (Fredoka One) prise dans l'installation de Roblox du poste.
+- `formes.mjs` : la traînée de pinceau, le pot d'encre et ses trois visages, la goutte, la pièce, le pinceau, dessinés avec
+  `dessin` de `src/style.mjs`, donc en `trait` et en `rempli` au même cadrage, comme les décors. Encres : `ModelKit.PAINTS`.
+- `hud.mjs` : les trois directions de l'interface et la place de chaque élément sur ordinateur (1280 × 720) et sur Galaxy A06
+  couché (839 × 378). `bestiaire.mjs` : les deux directions du bestiaire, à partir des PNG de `gribouillis/` et de `bords/`.
+- Pistes jetées : une bande de cahier scotchée coloriée au feutre (restait une barre beige à remplir) ; une tache qui grossit
+  dans son tracé (deux formes l'une dans l'autre, illisible à 100 px).
+
 ## Superposition
 
 - **Trait et rempli** d'un même dessin ont la même taille d'image et le même cadrage : on les empile sans calcul. Le
@@ -163,6 +183,29 @@ même hauteur dans l'image (boîtes de 349 et 348 px) : la maigre est un bloc é
 | `case_vide`, `case_cochee` | 128 × 128 | même cadrage ; la coche verte déborde en haut à droite |
 
 Le jeu pose dans la bulle le `_trait` du dessin demandé et autant de cases qu'il faut (exemples dans la planche).
+
+## Interface peinte (`png/interface/`, `src/hud.mjs`)
+
+La jauge d'encre est une traînée de pinceau à colorier. Ses images ont toutes le même cadrage (880 × 180, affichées en 440 × 90 unités) et
+s'empilent sans calcul. Les images **blanches** sont teintées par le jeu (`ImageColor3`) : le blanc prend la couleur de l'encre, le gris
+son ombre, l'encre noire reste noire.
+
+| Nom | Image | Usage |
+|---|---|---|
+| `jauge_papier` | 880 × 180 | la traînée vide : papier de cahier et son ombre, jamais teintée |
+| `jauge_crayon` | 880 × 180 | contour et hachures au crayon, blancs : à teindre |
+| `jauge_peinture` | 880 × 180 | la traînée peinte, blanche et grise : à teindre, découpée par un cadre qui s'élargit avec l'encre |
+| `jauge_reflets` | 880 × 180 | reflets blancs, par-dessus la peinture, découpés avec elle |
+| `jauge_bout` | 320 × 160 | bout effiloché de la peinture, blanc : posé sur la coupe (son quart gauche la recouvre), haut comme la traînée à cet endroit |
+| `jauge_coulures` | 880 × 260 | coulures et gouttes du réservoir plein, même coin haut gauche que la traînée, glissées dessous |
+| `eclat` | 260 × 160 | éclat jaune ; le jeu écrit « FULL! » dessus |
+| `piece` | 128 × 128 | pièce du compteur |
+| `quetes` | 128 × 128 | bouton de l'onglet des quêtes |
+| `scotch` | 160 × 64 | scotch blanc translucide, à teindre (jaune pâle sur l'album, jaune vif pour « CREW ») |
+| `entoure` | 256 × 256 | rond au feutre autour du gribouillis choisi, blanc : à teindre en rouge |
+
+`reperes.profil` (manifeste, `jauge_papier`) donne le haut et le bas de la traînée le long de x, en unités : `InkGauge` y ajuste le bout.
+Aperçu de l'assemblage hors du jeu : `node assets/art/maquettes/apercu_jauge.mjs`.
 
 ## Signes de la collection (`png/interface/`, 128 × 128, `src/signes.mjs`)
 
