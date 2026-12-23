@@ -156,6 +156,8 @@ local function newShop(index: number)
 	board.CFrame = card.CFrame * CFrame.new(0, 0, 0.08)
 	local canvas = Paper.canvas(board, Enum.NormalId.Back, WIDTH, card.Size.Y)
 	canvas.CanvasSize = pixels
+	-- Des hauteurs, l'équipe ne se distingue plus
+	canvas.MaxDistance = 240
 	local plate = Paper.image(canvas, "atelier/plaque_nom", 2)
 	plate.Position, plate.Size = UDim2.fromOffset(PLATE.x, PLATE.y), UDim2.fromOffset(PLATE.width, PLATE.height)
 	local name = Ui.text({
