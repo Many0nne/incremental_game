@@ -647,18 +647,21 @@ local function remind()
 end
 
 -- À l'arrivée, la caméra regarde un peu à droite du parc (degrés) : on y voit la page, la porte 3, la rampe et la porte 5, la grande roue et le volcan
-local ARRIVAL_TURN = 32
+local ARRIVAL_TURN = 30
+-- De plus loin et moins penchée : l'horizon passe sous la jauge d'encre
+local ARRIVAL_ZOOM, ARRIVAL_TILT = 38, -0.27
 
 -- Cette méthode permet de cadrer le monde de haut lorsque le personnage apparaît devant son atelier : le parc à gauche, et au fond tout ce qui
 -- l'attend. Le joueur garde ensuite la main sur la caméra.
 local function frameCamera(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	player.CameraMaxZoomDistance = 60
-	player.CameraMinZoomDistance = 27
+	player.CameraMinZoomDistance = ARRIVAL_ZOOM
 	task.wait(0.3)
 	local camera = workspace.CurrentCamera
 	local look = CFrame.Angles(0, -math.rad(ARRIVAL_TURN), 0) * root.CFrame.LookVector
-	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(look.X, -0.46, look.Z))
+	camera.CFrame =
+		CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(look.X, ARRIVAL_TILT, look.Z))
 	task.wait(0.3)
 	player.CameraMinZoomDistance = 8
 end

@@ -15,44 +15,48 @@ local Downtown = {}
 
 -- Palette de assets/art/vues/ambiance_downtown.png
 local SOIL = Color3.fromRGB(241, 233, 214)
-local ROAD, WALK = Color3.fromRGB(143, 150, 168), Color3.fromRGB(224, 215, 196)
-local PLAZA, LAWN = Color3.fromRGB(250, 243, 226), Color3.fromRGB(166, 222, 138)
-local CONCRETE, COURT = Color3.fromRGB(196, 202, 216), Color3.fromRGB(255, 196, 140)
+-- Trois matières franches, cernées d'un trait ; la page reste ce qu'il y a de plus clair
+local ROAD, WALK = Color3.fromRGB(128, 136, 158), Color3.fromRGB(188, 178, 166)
+local TILE, TILE_ALT = Color3.fromRGB(244, 204, 158), Color3.fromRGB(233, 184, 132)
+local LAWN = Color3.fromRGB(132, 206, 104)
+local CONCRETE, COURT = Color3.fromRGB(170, 178, 198), Color3.fromRGB(255, 170, 104)
 local LINE = Build.LINE
--- Largeur de la palette de l'Art Shop, et de combien elle s'écarte vers le sud : au milieu, elle cacherait la porte de la fête
-local SIGN, SIGN_ASIDE = 15, 7
+-- Largeur de la palette de l'Art Shop, et de combien elle s'écarte vers le nord : au milieu, elle cacherait la porte de la fête
+local SIGN, SIGN_ASIDE = 13, -9
 local LAYER = Build.LAYER
 
--- Dalles, de la plus basse à la plus haute : { x de, à, z de, à, hauteur, couleur }
+-- Dalles, de la plus basse à la plus haute : { x de, à, z de, à, hauteur, couleur, cernée ? }
 local SLABS = {
-	-- La place des ateliers, d'une boutique à l'autre
-	{ -132, 134, 78, 134, LAYER.walk, PLAZA },
-	-- Le parc : la page est posée sur sa pelouse
-	{ -76, 76, -61, 62, LAYER.walk, LAWN },
-	-- Les trottoirs des deux rues, et la promenade le long de la rivière
-	{ -76, 190, 62, 66, LAYER.walk, WALK },
-	{ -94, -90, -86, 66, LAYER.walk, WALK },
-	{ -146, 184, -87, -61, LAYER.walk, WALK },
+	-- Le parc : la page est posée sur sa pelouse, qui court jusqu'au pied de la falaise
+	{ -85, 249, -69, 69, 0.03, LAWN },
+	-- Les trottoirs : le long de la grande rue, à l'ouest, au bord de l'eau, et entre le parc et le skatepark
+	{ -85, 190, 68.5, 72, LAYER.walk, WALK, true },
+	{ -149, -93.5, -69, 84, LAYER.walk, WALK, true },
+	{ -149, 188, -87.4, -69, LAYER.walk, WALK, true },
 	-- La ruelle, et le terrain de basket devant le panier
-	{ -148, -94, -12, 32, LAYER.walk, CONCRETE },
-	{ -114, -94, -52, -28, LAYER.road, COURT },
+	{ -148, -94, -12, 32, LAYER.road, CONCRETE, true },
+	{ -114, -94, -52, -28, LAYER.road, COURT, true },
 	-- Le skatepark : une cuvette de béton
-	{ 90, 182, -45, 25, LAYER.road, CONCRETE },
+	{ 89, 182, -45, 25, LAYER.road, CONCRETE, true },
 	-- Le vide-grenier, sur son tapis
-	{ -136, -94, 52, 80, LAYER.walk, Color3.fromRGB(255, 214, 196) },
+	{ -136, -96, 52, 80, LAYER.road, Color3.fromRGB(255, 150, 150), true },
 	-- Au pied de la grande rampe
-	{ 180, 190, 46, 80, LAYER.road, Color3.fromRGB(206, 188, 255) },
+	{ 180, 190, 46, 84, LAYER.road, Color3.fromRGB(176, 146, 255) },
 	-- Du parc au pont
-	{ 3, 13, -61, -58, LAYER.road, WALK },
+	{ 3, 13, -69, -58, LAYER.road, WALK },
+	-- La place des ateliers, d'une boutique à l'autre
+	{ -135.5, 136, 84, 135, LAYER.walk, TILE, true },
 }
+-- Ses grandes dalles, une sur deux : coin, côté, colonnes et rangs
+local TILES = { x = -133, z = 85, side = 16.8, columns = 16, rows = 3 }
 -- Les deux rues : la grande passe devant les ateliers et mène à la rampe de la fête, l'autre longe la ruelle jusqu'à la rivière
-local ROADS = { { -90, 180, 66, 78 }, { -90, -78, -60, 66 } }
--- Passages piétons : { milieu x, z, longueur le long de la rue, la rue va-t-elle vers x }
+local ROADS = { { -93.5, 180, 72, 84 }, { -93.5, -85.4, -69, 72 } }
+-- Passages piétons : { milieu x, z, longueur le long de la rue, demi-largeur de la rue, la rue va-t-elle vers x }
 local CROSSINGS = {
-	{ x = -30, z = 72, long = 14, isAlongX = true },
-	{ x = 30, z = 72, long = 14, isAlongX = true },
-	{ x = 108, z = 72, long = 14, isAlongX = true },
-	{ x = -84, z = 10, long = 14, isAlongX = false },
+	{ x = -30, z = 78, long = 14, half = 4.8, isAlongX = true },
+	{ x = 30, z = 78, long = 14, half = 4.8, isAlongX = true },
+	{ x = 108, z = 78, long = 14, half = 4.8, isAlongX = true },
+	{ x = -89.4, z = 10, long = 14, half = 3.2, isAlongX = false },
 }
 
 -- Un seul regard à la fois dans le cadre : le balcon (étage c), le garage (rez-de-chaussée b) et le chat du toit (a) ont des yeux, d'où leur rareté.
@@ -144,35 +148,35 @@ local ROWS = {
 
 -- Mobilier : une raison chacun. L'ombre d'un arbre au bord de la pelouse, une lampe à chaque coin de rue, un banc face à la page
 local FURNITURE = {
-	{ image = "ville/arbre", x = -74, z = -50, width = 11, solid = 1 },
-	{ image = "ville/arbre", x = -74, z = -24, width = 10, solid = 1 },
-	{ image = "ville/arbre", x = -74, z = 26, width = 11, solid = 1 },
-	{ image = "ville/arbre", x = -73, z = 58, width = 12, solid = 1 },
-	{ image = "ville/arbre", x = -60, z = -58, width = 10, solid = 1 },
-	{ image = "ville/arbre", x = 74, z = 58, width = 12, solid = 1 },
-	{ image = "ville/arbre", x = 58, z = -59, width = 10, solid = 1 },
+	{ image = "ville/arbre", x = -80, z = -52, width = 12, solid = 1 },
+	{ image = "ville/arbre", x = -79, z = -26, width = 11, solid = 1 },
+	{ image = "ville/arbre", x = -80, z = 24, width = 12, solid = 1 },
+	{ image = "ville/arbre", x = -79, z = 61, width = 13, solid = 1 },
+	{ image = "ville/arbre", x = -60, z = -63, width = 11, solid = 1 },
+	{ image = "ville/arbre", x = 80, z = 58, width = 13, solid = 1 },
+	{ image = "ville/arbre", x = 60, z = -64, width = 10, solid = 1 },
 	{ image = "ville/arbre", x = 170, z = 44, width = 12, solid = 1 },
 	{ image = "ville/arbre", x = 140, z = 48, width = 11, solid = 1 },
 	{ image = "ville/arbre", x = 206, z = 32, width = 12, solid = 1 },
 	{ image = "ville/arbre", x = 226, z = 20, width = 11, solid = 1 },
 	{ image = "ville/arbre", x = 204, z = -24, width = 11, solid = 1 },
 	{ image = "ville/arbre", x = 132, z = 90, width = 11, solid = 1 },
-	{ image = "ville/banc", x = -73.5, z = -6, turn = 90, width = 7, solid = 1.6 },
-	{ image = "ville/banc", x = -73.5, z = 42, turn = 90, width = 7, solid = 1.6 },
-	{ image = "ville/banc", x = 73.5, z = 32, turn = -90, width = 7, solid = 1.6 },
-	{ image = "ville/banc", x = 73.5, z = -30, turn = -90, width = 7, solid = 1.6 },
+	{ image = "ville/banc", x = -76.5, z = -6, turn = 90, width = 7, solid = 1.6 },
+	{ image = "ville/banc", x = -76.5, z = 42, turn = 90, width = 7, solid = 1.6 },
+	{ image = "ville/banc", x = 77, z = 32, turn = -90, width = 7, solid = 1.6 },
+	{ image = "ville/banc", x = 77, z = -30, turn = -90, width = 7, solid = 1.6 },
 	{ image = "ville/banc", x = 150, z = 34, width = 7, solid = 1.6 },
-	{ image = "ville/reverbere", x = -92, z = 62, width = 5, solid = 0.6 },
-	{ image = "ville/reverbere", x = -92, z = -20, width = 5, solid = 0.6 },
-	{ image = "ville/reverbere", x = -92, z = -62, width = 5, solid = 0.6 },
-	{ image = "ville/reverbere", x = -46, z = 64, width = 5, solid = 0.6 },
-	{ image = "ville/reverbere", x = 48, z = 64, width = 5, solid = 0.6 },
-	{ image = "ville/reverbere", x = 90, z = 80, width = 5, solid = 0.6 },
-	{ image = "ville/reverbere", x = -90, z = 81, width = 5, solid = 0.6 },
+	{ image = "ville/reverbere", x = -96, z = 48, width = 5, solid = 0.6 },
+	{ image = "ville/reverbere", x = -96, z = -22, width = 5, solid = 0.6 },
+	{ image = "ville/reverbere", x = -96, z = -56, width = 5, solid = 0.6 },
+	{ image = "ville/reverbere", x = -46, z = 70.4, width = 5, solid = 0.6 },
+	{ image = "ville/reverbere", x = 46, z = 70.4, width = 5, solid = 0.6 },
+	{ image = "ville/reverbere", x = 88, z = 86, width = 5, solid = 0.6 },
+	{ image = "ville/reverbere", x = -90, z = 86, width = 5, solid = 0.6 },
 	{ image = "ville/reverbere", x = 178, z = 46, width = 5, solid = 0.6 },
-	{ image = "ville/reverbere", x = 178, z = 82, width = 5, solid = 0.6 },
+	{ image = "ville/reverbere", x = 178, z = 87, width = 5, solid = 0.6 },
 	-- Le bus de Mamie passait par là
-	{ image = "ville/arret_bus", x = 62, z = 64, width = 13, solid = 2 },
+	{ image = "ville/arret_bus", x = 62, z = 70, width = 13, solid = 2 },
 	-- Une poubelle pleine au fond de la ruelle : elle a des yeux
 	{ image = "ambiance/poubelle", x = -145, z = -5, width = 5, solid = 1.4 },
 	{ image = "ville/kiosque", x = Layout.SHOPS.kiosk.x, z = Layout.SHOPS.kiosk.z, turn = 90, width = 17, solid = 5 },
@@ -181,8 +185,8 @@ local FURNITURE = {
 local FENCES = {
 	{ -149, -87.4, -0.6, -87.4 },
 	{ 16.6, -87.4, 188, -87.4 },
-	{ -76.4, -46, -76.4, -2 },
-	{ -76.4, 20, -76.4, 54 },
+	{ -84.4, -60, -84.4, 2 },
+	{ -84.4, 18, -84.4, 60 },
 }
 -- Ce qui est derrière un décor est plein, sans qu'on le voie : { x de, à, z de, à }. À chaque ouverture, un muret ou une clôture dit pourquoi on
 -- ne passe pas
@@ -207,7 +211,7 @@ local LOW_WALLS = {
 	{ x = 188, z = -71.6, long = 31, turn = -90, tags = { "requin", "skate" } },
 	{ x = 244, z = -44, long = 12, turn = 0, tags = { "bombe" } },
 }
--- Panneaux : au départ, au carrefour, et là où l'on hésite
+-- Panneaux : aux carrefours, et là où l'on hésite ; aucun devant les ateliers, on y arrive pour voir le monde
 local GATES = Layout.ZONES
 local SIGNS = {
 	docks = { text = "DOCKS", x = GATES.docks.gate.x, z = GATES.docks.gate.z, color = Build.ZONES.docks },
@@ -223,9 +227,8 @@ local SIGNS = {
 	alley = { text = "ALLEY", x = -118, z = 10, color = Color3.fromRGB(110, 118, 142) },
 }
 local POSTS = {
-	{ x = 0, z = 63.6, signs = { "docks", "fair" } },
-	{ x = -76, z = 82, signs = { "balls", "alley" } },
-	{ x = 86, z = 60, signs = { "fair", "skate", "shop" } },
+	{ x = -84, z = 87, signs = { "balls", "alley" } },
+	{ x = 92, z = 66, signs = { "fair", "skate", "shop" } },
 	{ x = 20, z = -80, signs = { "docks" } },
 }
 
@@ -270,20 +273,28 @@ end
 -- Cette méthode permet de poser le sol de la ville : dalles, rues cernées d'un trait, passages piétons.
 local function buildStreets(kit)
 	for _, slab in SLABS do
-		Build.slab(kit, slab[1], slab[2], slab[3], slab[4], slab[5], slab[6])
+		Build.slab(kit, slab[1], slab[2], slab[3], slab[4], slab[5], slab[6], slab[7])
+	end
+	for row = 0, TILES.rows - 1 do
+		for column = 0, TILES.columns - 1 do
+			if (row + column) % 2 == 0 then
+				local x, z = TILES.x + column * TILES.side, TILES.z + row * TILES.side
+				Build.slab(kit, x, x + TILES.side, z, z + TILES.side - 0.4, LAYER.road, TILE_ALT)
+			end
+		end
 	end
 	for _, road in ROADS do
 		Build.slab(kit, road[1], road[2], road[3], road[4], LAYER.road, ROAD, true)
 	end
 	-- La grande rue passe par-dessus le trait de l'autre, à leur carrefour
-	Build.slab(kit, -89.6, -78.4, 64, 70, LAYER.road + 0.005, ROAD)
+	Build.slab(kit, -93.1, -85.8, 70, 75, LAYER.road + 0.005, ROAD)
 	for _, spot in CROSSINGS do
 		-- Des bandes blanches, en travers de la rue
 		local count = 5
 		for band = 1, count do
 			local shift = (band - (count + 1) / 2) * spot.long / count
 			local x, z = spot.x + (if spot.isAlongX then shift else 0), spot.z + (if spot.isAlongX then 0 else shift)
-			local halfX, halfZ = if spot.isAlongX then 0.85 else 4.8, if spot.isAlongX then 4.8 else 0.85
+			local halfX, halfZ = if spot.isAlongX then 0.85 else spot.half, if spot.isAlongX then spot.half else 0.85
 			Build.slab(kit, x - halfX, x + halfX, z - halfZ, z + halfZ, LAYER.mark, ModelKit.PAPER)
 		end
 	end
@@ -439,9 +450,8 @@ local function buildArtShop(stage)
 	local plate = kit:add({
 		shape = "box",
 		size = Vector3.new(SIGN * 642 / 1024, SIGN * 124 / 1024, 0.06),
-		at = sign.CFrame * CFrame.new(0, (684 / 2 - 570) * SIGN / 1024, 0.1),
+		at = sign.CFrame * CFrame.new(0, (684 / 2 - 570) * SIGN / 1024, 0.12),
 		color = ModelKit.PAPER,
-		transparency = 1,
 		name = "SignText",
 	})
 	Build.write(plate, Enum.NormalId.Back, "ART SHOP", ModelKit.INK)
@@ -450,7 +460,7 @@ end
 -- Cette méthode permet de poser le disque de chaque atelier et ce qui arrête le joueur derrière sa façade.
 local function buildWorkshops(kit)
 	for index, shop in Layout.WORKSHOPS do
-		Build.disc(kit, shop.x, shop.z, shop.radius - 1, Build.WORKSHOPS[index], "PourZone")
+		Build.disc(kit, shop.x, shop.z, shop.radius - 1, Build.WORKSHOPS[index], "PourZone", 0.75, TILE)
 		kit:add({
 			shape = "box",
 			size = Vector3.new(21, 22, 9),

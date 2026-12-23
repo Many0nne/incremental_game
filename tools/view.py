@@ -155,26 +155,32 @@ def build(eye):
         tint.data.foreach_set("color", [k for i in order for k in batch.colors[i]])
         mesh.materials.append(mat)
         bpy.context.collection.objects.link(bpy.data.objects.new(mesh.name, mesh))
+    labels, inks = [], {}
     for mark, points, normal in texts:
         curve = bpy.data.curves.new("Text", "FONT")
         curve.body, curve.align_x, curve.align_y = mark["text"], "CENTER", "CENTER"
+        curve.resolution_u = 2
+        key = tuple(mark["color"])
+        if key not in inks:
+            mat = bpy.data.materials.new("Ink")
+            mat.use_nodes = True
+            mat.node_tree.nodes.clear()
+            glow, out = mat.node_tree.nodes.new("ShaderNodeEmission"), mat.node_tree.nodes.new("ShaderNodeOutputMaterial")
+            glow.inputs["Color"].default_value = (*linear(key), 1)
+            mat.node_tree.links.new(glow.outputs[0], out.inputs["Surface"])
+            inks[key] = mat
+        curve.materials.append(inks[key])
         label = bpy.data.objects.new("Text", curve)
         bpy.context.collection.objects.link(label)
-        bpy.context.view_layer.update()
+        labels.append((label, points, normal))
+    # Une seule mise à jour pour tous : la taille de chaque texte n'est connue qu'après
+    bpy.context.view_layer.update()
+    for label, points, normal in labels:
         across, high = (points[1] - points[0]).length, (points[3] - points[0]).length
         scale = min(across / max(label.dimensions.x, 0.01), high / max(label.dimensions.y, 0.01)) * 0.8
         x, y = Vector(world((points[1] - points[0]).normalized())), Vector(world((points[3] - points[0]).normalized()))
         middle = Vector(world(sum(points, Vector()) / 4)) + Vector(world(normal)) * 0.03
         label.matrix_world = Matrix.Translation(middle) @ Matrix((x, y, x.cross(y))).transposed().to_4x4() @ Matrix.Scale(scale, 4)
-        ink = Batch()
-        ink.add([(0, 0, 0)] * 3, mark["color"])
-        mat = bpy.data.materials.new("Ink")
-        mat.use_nodes = True
-        mat.node_tree.nodes.clear()
-        glow, out = mat.node_tree.nodes.new("ShaderNodeEmission"), mat.node_tree.nodes.new("ShaderNodeOutputMaterial")
-        glow.inputs["Color"].default_value = (*linear(mark["color"]), 1)
-        mat.node_tree.links.new(glow.outputs[0], out.inputs["Surface"])
-        curve.materials.append(mat)
 
 
 # Cette méthode permet de rendre une vue : l'œil, puis ce qu'il regarde, en coordonnées de Roblox.
@@ -200,7 +206,7 @@ def render(name, eye, goal):
             break
         except TypeError:
             continue
-    scene.eevee.taa_render_samples = 16
+    scene.eevee.taa_render_samples = 4
     scene.view_settings.view_transform = "Standard"
     scene.render.resolution_x, scene.render.resolution_y = 1600, 900
     scene.render.filepath = os.path.join(OUT, name + ".png")

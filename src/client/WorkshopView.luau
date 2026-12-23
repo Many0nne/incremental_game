@@ -25,8 +25,11 @@ local PLATE = { x = 273, y = 389, width = 478, height = 82 }
 local VAT, VAT_WIDTH, VAT_X, VAT_AHEAD = "atelier/cuve", 6.5, -10.2, 2.4
 -- Un gribouillis déborde un peu de sa case
 local STICKER = 1.12
-local FREE = Color3.fromRGB(236, 230, 218)
+-- Libre, tout est gris : la façade, le toit, les murs
+local FREE, DULL = Color3.fromRGB(150, 152, 162), Color3.fromRGB(172, 174, 184)
 local WALL, ROOF = Color3.fromRGB(255, 232, 186), Color3.fromRGB(195, 201, 216)
+-- Le drapeau et le nom de l'occupant, au-dessus du toit : on reconnaît le sien de l'autre bout du parc
+local FLAG, POLE, NAME = Vector3.new(9, 5.4, 0.3), 32, Vector3.new(17, 4, 0.5)
 -- Celui qui verse : une goutte toutes les tant de secondes chez les autres, jusqu'à tant de studs de la caméra
 local DROP_EVERY, SEEN = 0.13, 170
 -- La cuve gonfle quand elle est pleine de nouvelle encre, pendant ce temps
@@ -87,6 +90,7 @@ local function newShop(index: number)
 	-- Un vrai volume derrière la façade. Il disparaît quand la caméra passe derrière : elle voit alors son joueur
 	local kit = ModelKit.new("Workshop" .. index)
 	local splash
+	local volumes = {}
 	for _, box in
 		{
 			{ name = "Body", size = Vector3.new(19.6, 14, 8), y = 7, color = WALL },
@@ -102,6 +106,50 @@ local function newShop(index: number)
 			name = box.name,
 		})
 		splash = if box.name == "Splash" then part else splash
+		volumes[part] = box.color
+	end
+	local crown = ModelKit.new("Crown" .. index)
+	crown:add({
+		shape = "tube",
+		size = Vector3.new(POLE, 0.6, 0.6),
+		at = at * CFrame.new(-7.6, POLE / 2, -1.6) * ModelKit.UPRIGHT,
+		color = ROOF,
+		outline = 0.2,
+		name = "Pole",
+	})
+	crown:add({
+		shape = "box",
+		size = FLAG,
+		at = at * CFrame.new(-7.6 + FLAG.X / 2, POLE - FLAG.Y / 2 - 0.3, -1.6),
+		color = Layout.WORKSHOP_TINTS[index],
+		outline = 0.25,
+		name = "Flag",
+	})
+	local banner = crown:add({
+		shape = "box",
+		size = NAME,
+		at = at * CFrame.new(2.4, 22.6, -1.4),
+		color = ModelKit.PAPER,
+		outline = 0.25,
+		lineColor = ModelKit.INK,
+		name = "Banner",
+	})
+	-- Lisible du parc, et de dos quand la caméra passe derrière
+	local titles = {}
+	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+		local sheet = Paper.canvas(banner, face, NAME.X, NAME.Y)
+		table.insert(
+			titles,
+			Ui.text({
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.92, 0.8),
+				Font = Enum.Font.LuckiestGuy,
+				TextScaled = true,
+				TextColor3 = Layout.WORKSHOP_TINTS[index],
+			}, sheet)
+		)
+		Ui.new("UIStroke", { Thickness = 5, Color = ModelKit.INK }, titles[#titles])
 	end
 	local pixels = Art.size(FACADE)
 	local board = Paper.part("Board", card.Size)
@@ -124,6 +172,10 @@ local function newShop(index: number)
 		spot = spot,
 		card = card,
 		tints = { card:FindFirstChild("atelier/facade_teinte") },
+		plain = card:FindFirstChild(FACADE),
+		volumes = volumes,
+		crown = crown.model,
+		titles = titles,
 		splash = splash,
 		body = kit.model,
 		name = name,
@@ -189,8 +241,15 @@ local function dress(shop, owner: Player?)
 	for _, decal in shop.tints do
 		decal.Color3 = tint
 	end
+	for part, color in shop.volumes do
+		part.Color = if owner then color else DULL
+	end
 	shop.splash.Color = tint
+	shop.plain.Color3 = if owner then Color3.new(1, 1, 1) else DULL
 	shop.name.Text = if owner then owner.DisplayName else ""
+	for _, title in shop.titles do
+		title.Text = shop.name.Text
+	end
 	for index, cell in shop.cells do
 		local style = Characters.BY_ID[team[index] or ""]
 		local id = if style and index <= slots then style.id else nil
@@ -300,16 +359,17 @@ function WorkshopView.step(dt: number)
 			pourOther(owner :: Player, shop.vat, index, camera)
 		end
 		-- La caméra derrière la façade : plus rien entre elle et le joueur
-		local isBehind = camera.Z > shop.spot.door - 1 and math.abs(camera.X - shop.spot.x) < WIDTH
+		local isBehind = camera.Z > shop.spot.door - 1 and math.abs(camera.X - shop.spot.x) < WIDTH * 2
 		if shop.isBehind ~= isBehind then
 			shop.isBehind = isBehind
 			shop.body.Parent = if isBehind then nil else folder
 		end
-		-- La cuve arrive avec son peintre
+		-- La cuve, le drapeau et le nom arrivent avec leur peintre
 		local hasVat = owner ~= nil and not isBehind
 		if shop.hasVat ~= hasVat then
 			shop.hasVat = hasVat
 			shop.vat.part.Parent = if hasVat then folder else nil
+			shop.crown.Parent = if hasVat then folder else nil
 		end
 	end
 	local isShared = owners[0] ~= nil

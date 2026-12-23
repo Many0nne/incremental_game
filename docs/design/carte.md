@@ -127,6 +127,18 @@ outils de `Build` ; les coordonnées des lieux viennent de `Layout`.
 - **`tests/specs/World.spec.luau` bâtit tout le décor** et vérifie que le sol solide est là où `Layout.groundAt` le dit, que rien ne flotte, et que rien de solide ne
   dépasse sur une page, un disque, une porte, une rampe ou la route d'un lance-pierres : `lune run tests/run.luau World` (2 s).
 
+### Ce que le premier regard doit montrer
+
+Retour du pilote sur les premières captures, 23 décembre 2026.
+
+- **La page est la chose la plus claire du cadre.** Autour, trois matières franches cernées d'un trait : dalles chaudes sur la place, trottoirs sombres,
+  pelouse sur 15 studs au moins. Du beige sur du beige ne se lit pas.
+- **Un seul regard à la fois** : beaucoup d'images ont des yeux. Les arches n'en ont pas, les balcons, garages et chats à yeux sont rares, une cuve
+  n'apparaît que chez un atelier occupé.
+- **Le nord-est reste bas** : de chaque atelier on voit Sket, les portes, la grande roue et le volcan (vérifié par `World.spec`, à la caméra de l'arrivée).
+- **Aperçu sans Studio** : `tools/view.luau` puis `tools/view.py` (Blender) dessinent le décor bâti, 30 s par vue. Bon pour les masses et ce qui cache quoi ; la
+  lumière et la fluidité se jugent dans Studio.
+
 ### Chargement par morceaux
 
 Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et délais **non mesurés**.
