@@ -32,8 +32,9 @@ local function billboard(name: string, wide: number, tall: number)
 		Adornee = anchor,
 		LightInfluence = 0,
 		ResetOnSpawn = false,
-		-- Un gribouillis qui saute devant ne cache pas la barre
-		AlwaysOnTop = true,
+		-- Plus près de la caméra que ce qu'elle nomme : un gribouillis qui saute devant ne la cache pas. Pas `AlwaysOnTop` : elle ne se voyait plus
+		-- dans Studio
+		StudsOffset = Vector3.new(0, 0, 6),
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	}, nil)
 	local frame = Ui.new("Frame", {

@@ -24,7 +24,7 @@ local MonsterView = {}
 local WHITE = Color3.new(1, 1, 1)
 local LOOKS = { "repos", "attaque", "touche" }
 -- Quand le joueur passe derrière lui, il se laisse voir au travers
-local VEIL = 0.4
+local VEIL = 0.35
 -- Sa barre de vie reste tant de secondes après le dernier coup, donné ou reçu
 local FIGHTING = 5
 -- Zone de danger : pixels de sa toile, hauteur au-dessus du sol, temps pour s'ouvrir et se refermer
@@ -190,7 +190,10 @@ local function hurt(monster, amount: number)
 	if clock - monster.dazedAt > MonsterPoses.DAZED_EVERY then
 		monster.dazedAt = clock
 	end
-	Effects.tally(`hit{monster.id}`, middle(monster) + Vector3.new(0, monster.tall * 0.2, 0), amount, "", WHITE)
+	-- À côté de lui, du côté opposé au joueur : ni sur sa tête, ni sur sa barre
+	local right = workspace.CurrentCamera.CFrame.RightVector
+	local aside = Vector3.new(right.X, 0, right.Z) * (-monster.facing * monster.style.side * 0.5)
+	Effects.tally(`hit{monster.id}`, middle(monster) + aside, amount, "", WHITE)
 	if clock - monster.chipAt > CHIP_EVERY then
 		monster.chipAt = clock
 		Effects.burst(middle(monster), monster.style.chips, 3, 5)
@@ -261,13 +264,18 @@ function MonsterView.enter()
 	end
 end
 
--- Cette méthode permet de connaître la place affichée d'un monstre, au sol, et son encombrement ; nil s'il n'est pas debout.
+-- Cette méthode permet de situer un monstre au sol et de savoir à combien de studs de lui on se bat : autour de son dessin, pour ne pas le
+-- cacher ; hors de sa zone de danger tant qu'il arme son coup, et la troupe s'écarte d'un bond. nil s'il n'est pas debout.
 function MonsterView.place(id: number): (Vector3?, number)
 	local monster = monsters[id]
 	if not monster then
 		return nil, 0
 	end
-	return feet(monster), monster.species.radius
+	local isArmed = clock < monster.armedUntil
+	return feet(monster),
+		if isArmed
+			then monster.species.radius + settings.reach + settings.slack + 1.5
+			else monster.style.side * 0.5 + 0.6
 end
 
 -- Cette méthode permet de situer le milieu d'un monstre lorsqu'un coup de gribouillis le vise.

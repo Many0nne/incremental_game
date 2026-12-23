@@ -187,7 +187,8 @@ local function stepToken(drop, facingCamera: CFrame)
 	local after = math.clamp((clock - drop.from - FLIGHT) / 0.22, 0, 1)
 	local arc = ARC * 4 * t * (1 - t) + 0.9 * 4 * after * (1 - after)
 	drop.at = drop.start:Lerp(rest, t) + Vector3.new(0, arc, 0)
-	place(drop.sticker, drop.at, size * math.min(0.3 + t * 2, 1), drop.ground, facingCamera)
+	-- Pas encore parti : rien à voir
+	place(drop.sticker, drop.at, if t > 0 then size * math.min(0.3 + t * 2, 1) else 0.01, drop.ground, facingCamera)
 end
 
 -- Cette méthode permet de faire s'étaler une flaque, puis sécher : sa taille dit le temps qui reste.

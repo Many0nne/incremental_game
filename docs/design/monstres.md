@@ -44,7 +44,7 @@ Le combat attire l'œil parce qu'il est là, jamais parce que l'interface insist
 |---|---|---|---|
 | `monster` / `appear` | `id`, `species`, `level`, `health`, `x`, `z`, `seconds` | ses yeux sortent du papier, puis il bondit dehors | `MonsterView`, `MonsterPoses.ACTS` |
 | `monster` / `state` | `x`, `z`, `health`, `hurt` | il glisse vers sa place à vitesse égale ; il se tasse, perd des miettes, et le chiffre du coup s'envole, petit, deux au plus à la fois | `MonsterPoses.glide`, `Effects.tally` |
-| `monster` / `windup` | `x`, `z`, `seconds` | il se ramasse puis se dresse ; un disque rouge au sol dit exactement où il frappera, et se remplit : plein, le coup part | `MonsterView` |
+| `monster` / `windup` | `x`, `z`, `seconds` | il se ramasse puis se dresse, et la troupe s'écarte d'un bond ; un disque rouge au sol dit exactement où il frappera, et se remplit : plein, le coup part | `MonsterView` |
 | `monster` / `strike` | `x`, `z`, `isHit`, `ink` | touché : le bord de l'écran rougit 0,4 s ; manqué : il bascule et voit des étoiles | `HurtView`, `MonsterView` |
 | `monster` / `left` | `x`, `z` | il hausse les épaules et rentre dans le papier | `MonsterView` |
 | `monster` / `dead` | `x`, `z`, `seconds` | il meurt à sa façon ; son temps de retour s'écrit à son repaire, lisible à moins de 10 studs | `MonsterView`, `MonsterTag` |
@@ -100,4 +100,6 @@ Le trajet du message (0,05 à 0,15 s) est à retirer : le ballon est le plus dur
   comme les prix.
 - **Un monstre qui bouge fait parler toute la troupe** : chaque combattant annonçait son but à chaque pas du monstre. Il ne le redit qu'au-delà de 6 studs (`Stride`).
 - **Le robot des mesures ramassait pendant qu'il lisait** un dialogue ou ouvrait une boulette : 8 s « sans rien à peindre » qui n'existaient pas. Il attend maintenant d'avoir fini.
+- **`AlwaysOnTop` sur une étiquette du monde** : elle ne se voyait plus dans Studio, bien qu'active. `StudsOffset` vers la caméra la garde devant les autocollants.
+- **La troupe collée au monstre** (sa place au serveur) le cachait presque en entier : à l'écran, elle se bat autour de son dessin.
 - **Un seuil de rythme jugé sur une seule partie** (`Pace.spec`, 200 s par page) tenait par chance : 6 graines sur 9 le dépassaient déjà avant les monstres.

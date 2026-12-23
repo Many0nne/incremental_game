@@ -36,8 +36,8 @@ local function build(): ScreenGui
 	gradient.TileMode = Enum.GradientTileMode.Clamp
 	gradient.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.5, 1),
-		NumberSequenceKeypoint.new(1, 0.3),
+		NumberSequenceKeypoint.new(0.68, 1),
+		NumberSequenceKeypoint.new(1, 0.45),
 	})
 	gradient.Parent = veil
 	return screen

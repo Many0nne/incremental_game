@@ -39,8 +39,8 @@ local DASH_WIDE, DASH_TALL = 4.6, 3.6
 local SHADOW = 2.7
 -- Sa vitesse la plus grande, en part de celle que lui donne le serveur ; plus loin que `LOST` studs, il est téléporté
 local HASTE, LOST = 1.25, 70
--- Il se bat dès qu'il est à tant de studs de sa place contre le monstre, même si celui-ci bouge ; et il se tient à tant de studs de lui
-local GRIPS, ELBOW = 3.2, 1
+-- Il se bat dès qu'il est à tant de studs de sa place contre le monstre, même si celui-ci bouge
+local GRIPS = 2.6
 
 -- Cette méthode permet de faire naître un gribouillis près de son joueur lorsqu'il rejoint la troupe, dans la case `index`.
 local function spawnScribble(id: string, index: number, at: Vector3)
@@ -463,15 +463,15 @@ end
 
 -- Cette méthode permet de situer la place d'un combattant contre le monstre tel qu'on le voit ; chez les autres joueurs, là où le serveur l'envoie.
 local function fightSpot(scribble, isOurs: boolean): (number, number)
-	local foe, radius = nil, 0
+	local foe, reach = nil, 0
 	if isOurs and scribble.foe then
-		foe, radius = MonsterView.place(scribble.foe)
+		foe, reach = MonsterView.place(scribble.foe)
 	end
 	if not foe then
 		return scribble.goalX, scribble.goalZ
 	end
-	-- La même place qu'au serveur (Troop)
-	local dx, dz = Layout.workOffset(scribble.index, (radius + ELBOW) / 0.75)
+	-- Du même côté qu'au serveur (Troop), un peu plus loin : le monstre reste visible
+	local dx, dz = Layout.workOffset(scribble.index, reach / 0.75)
 	scribble.faceX = foe.X
 	return foe.X + dx, foe.Z + dz
 end
