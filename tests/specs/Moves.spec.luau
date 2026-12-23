@@ -94,6 +94,33 @@ return function(T, Loader)
 		return touched(player, item), player, event, item
 	end
 
+	T.describe("Coups en route", function()
+		T.it("un coup finit le grand dessin : la page emporte les autres, sans erreur", function()
+			local sim, player, scribble = setup("blot")
+			local zones = {}
+			for _, item in player.page.items do
+				if item.zone then
+					table.insert(zones, item)
+				end
+			end
+			for index = 2, #zones do
+				sim:paint(player, zones[index].index, 1e6, "brush")
+			end
+			-- Le dernier parti arrive le premier : c'est lui qui tourne la page
+			local small = player.page.items[1]
+			for _, item in { small, zones[1] } do
+				table.insert(
+					player.strikes,
+					{ at = sim.now, hits = { { item = item, work = 1e6 } }, scribble = scribble }
+				)
+			end
+			run(sim, 0.1)
+			T.expectEqual(player.pagesTurned, 1)
+			T.expectEqual(#player.strikes, 0)
+			T.expectEqual(small.state, "gone", "emporté, pas peint")
+		end)
+	end)
+
 	T.describe("Règle des coups", function()
 		T.it("chacun des gribouillis a son coup et ses réglages", function()
 			for _, character in Characters.LIST do

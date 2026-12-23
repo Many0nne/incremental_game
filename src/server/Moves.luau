@@ -325,7 +325,8 @@ end
 function Moves.land(sim, player)
 	for at = #player.strikes, 1, -1 do
 		local strike = player.strikes[at]
-		if sim.now >= strike.at then
+		-- Un coup peut finir le grand dessin : la page tourne et emporte tous les autres
+		if strike and sim.now >= strike.at then
 			table.remove(player.strikes, at)
 			for _, hit in strike.hits do
 				if player.page.items[hit.item.index] == hit.item and Page.isAlive(hit.item) then
