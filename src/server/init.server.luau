@@ -2,11 +2,14 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
+local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
 local Wallet = require(script:WaitForChild("Wallet"))
@@ -21,6 +24,8 @@ local random = Random.new()
 local sim = Sim.new(function()
 	return random:NextNumber()
 end)
+-- Studio a ses propres sauvegardes : un essai ne touche jamais celles des vrais joueurs
+local saves = PlayerSaves.new(ProfileStore, sim, if RunService:IsStudio() then "PlayerDataStudio" else "PlayerData")
 local ready: { [Player]: boolean } = {}
 
 -- Cette méthode permet de publier l'état d'un joueur en attributs lorsqu'il a changé : l'interface et les autres joueurs
@@ -74,24 +79,31 @@ local function logPace(player: Player, state, label: string)
 	)
 end
 
--- Cette méthode permet d'accueillir un joueur lorsqu'il se connecte.
+-- Cette méthode permet d'accueillir un joueur lorsqu'il se connecte : il ne joue qu'une fois sa sauvegarde chargée.
 local function onPlayerAdded(player: Player)
-	publish(player, sim:addPlayer(player.UserId))
+	local state = saves:join(player)
+	if state then
+		publish(player, state)
+	end
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
 	ready[player] = nil
-	sim:removePlayer(player.UserId)
+	saves:leave(player)
 end)
 for _, player in Players:GetPlayers() do
-	onPlayerAdded(player)
+	task.spawn(onPlayerAdded, player)
 end
 
 Remotes.Ready.OnServerEvent:Connect(function(player)
+	if ready[player] then
+		return
+	end
+	ready[player] = true
+	-- Sauvegarde encore en chargement : `flush` enverra tout dès son arrivée, car tout y est marqué comme modifié
 	local state = sim.players[player.UserId]
-	if state and not ready[player] then
-		ready[player] = true
+	if state then
 		Remotes.Drawings:FireClient(player, state.page:describeAll())
 		Remotes.Scenery:FireClient(player, Scenery.drain(state.scenery, true))
 	end
@@ -159,7 +171,7 @@ local function flush()
 			if PUBLIC[event.type] or event.playerId == player.UserId then
 				table.insert(list, event)
 			end
-			if event.playerId == player.UserId then
+			if event.playerId == player.UserId and sim.players[player.UserId] then
 				if event.type == "poured" then
 					logPace(player, sim.players[player.UserId], "jars poured")
 				elseif event.type == "turn" then
