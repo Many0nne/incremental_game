@@ -39,10 +39,6 @@ function Objective.pick(state): (string, string?)
 	if state.turning or (state.inPour and state.ink > 0) then
 		return "", nil
 	end
-	-- Une gomme mange sous ses yeux, et il n'a encore jamais essayé de la peindre
-	if state.gumIgnored and state.onPage then
-		return "Paint the eraser!", nil
-	end
 	if state.lesson == "pour" and state.ink >= state.capacity then
 		return "Pour your ink!", "pour"
 	end
