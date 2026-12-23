@@ -297,6 +297,9 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 		kind = item.kind,
 		ink = gained,
 		double = double,
+		-- Couleur du dessin (une zone n'en dit pas), et celle du gribouillis qui l'a fini : ce que regarde une quête
+		color = if item.zone then nil else Page.inkOf(item),
+		by = scribble and scribble.ink,
 		source = source,
 		full = gained < due,
 		-- Qui fait son coup sur ce dessin, et l'encre qu'il envoie tout droit à l'atelier (voir Moves)
@@ -537,9 +540,10 @@ function Sim:stepRains(player)
 	end
 end
 
--- Cette méthode permet de verser l'encre lorsque le joueur se tient devant la cuve de l'atelier.
+-- Cette méthode permet de verser l'encre lorsque le joueur se tient devant une cuve : celle de l'atelier, ou son bus colorié.
 function Sim:stepPour(player, dt: number)
-	if not Layout.inside(Layout.POUR, player.x, player.z) then
+	local vat = Layout.vatAt(player.x, player.z, Perks.has(player, "bus"))
+	if not vat then
 		Wallet.stopPour(player.wallet)
 		return
 	end
@@ -548,7 +552,7 @@ function Sim:stepPour(player, dt: number)
 	if had > 0 then
 		player.stats.firstReturnAt = player.stats.firstReturnAt or self.now
 		if player.wallet.Ink == 0 then
-			self:emit({ type = "poured", playerId = player.id })
+			self:emit({ type = "poured", playerId = player.id, vat = vat })
 		end
 	end
 end
@@ -595,6 +599,7 @@ function Sim:stepQuest(player)
 		if gift then
 			Collection.give(player.collection, gift)
 		end
+		Scenery.reward(player.scenery, quest.id)
 		table.insert(player.stats.quests, { id = quest.id, at = self.now })
 		self:emit({ type = "quest", playerId = player.id, id = quest.id, coins = coins, isGift = gift ~= nil })
 	end

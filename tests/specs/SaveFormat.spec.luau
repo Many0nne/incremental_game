@@ -269,14 +269,14 @@ return function(T, Loader)
 			function()
 				local progress = SaveFormat.read({
 					version = 1,
-					scenery = { ramp1 = { spent = 20, fill = 1 }, ramp3 = { spent = 150, fill = 0.9 } },
+					scenery = { ramp1 = { spent = 20, fill = 1 }, ramp4 = { spent = 150, fill = 0.9 } },
 				})
 				local sim, state = newPlayer()
 				state.scenery[1], state.scenery[3] = state.scenery[3], state.scenery[1]
 				SaveFormat.restore(sim, state, progress)
 				T.expectEqual(find(state, "ramp1").fill, 1, "fini à l'ancien prix, il le reste")
-				T.expectEqual(find(state, "ramp3").spent, 150)
-				T.expectEqual(find(state, "ramp3").fill, 150 / Balance.scenery.ramp3.ink, "l'encre versée fait foi")
+				T.expectEqual(find(state, "ramp4").spent, 150)
+				T.expectEqual(find(state, "ramp4").fill, 150 / Balance.scenery.ramp4.ink, "l'encre versée fait foi")
 			end
 		)
 	end)

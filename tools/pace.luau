@@ -26,7 +26,16 @@ local SCENARIOS = {
 }
 
 -- Minutes visées par docs/design/premiere-heure.md pour chaque quête, joueur moyen
-local QUEST_TARGETS = { sketRamp = 5, sketSkates = 6, sketPages = 8, pigeonBridge = 13 }
+local QUEST_TARGETS = {
+	sketRamp = 5,
+	sketSkates = 6,
+	sketPages = 8,
+	pigeonBridge = 13,
+	mamieBus = 18,
+	mamieReds = 25,
+	mamieDoubles = 28,
+	sketBoombox = 40,
+}
 
 -- Cette méthode permet de comparer aux cibles du document le moment où chaque quête est rendue : médiane et étendue de 9
 -- parties d'un joueur moyen, et d'un robot sans temps mort.
@@ -216,14 +225,133 @@ local function measureSeed(seed: number, minutes: number)
 	)
 end
 
+-- Cette méthode permet de mesurer la première heure d'un joueur moyen qui achète cases et boulettes, une graine par processus : minute de
+-- chaque quête et du Rouleau, encre par minute, pages, cases, et secondes hors de la page par versement, selon la cuve.
+-- `noBus` : il ne verse jamais au bus ; `doubles` : essaie un autre nombre pour la quête des dessins payés double.
+local function measureHour(seed: number, minutes: number, noBus: boolean, doubles: number?)
+	local options = table.clone(AVERAGE) :: any
+	options.seed, options.collect, options.noBus = seed * 97, true, noBus
+	local loader = Loader.new()
+	local Layout = loader:require("src/shared/Layout")
+	for _, quest in loader:require("src/shared/QuestList") do
+		if quest.goal.samePage and doubles then
+			quest.goal.count = doubles
+		end
+	end
+	-- Dessins payés double de chaque page tournée
+	local perPage, doublesBefore = {}, 0
+	local away, where, trips = 0, nil, { atelier = {}, bus = {} }
+	local pagesOfDoubles, lastPage = 0, -1
+	options.onStep = function(_, player, mode, dt)
+		if Layout.onPage(player.x, player.z) then
+			if where then
+				table.insert(trips[where], away)
+			end
+			away, where = 0, nil
+		else
+			away += dt
+			if mode == "pour" then
+				where = if Layout.inside(Layout.WORKSHOP, player.x, player.z) then "atelier" else "bus"
+			end
+		end
+		-- Combien de pages il passe sur une quête qui repart de zéro à chaque page
+		local quest = player.quests.quest
+		if quest and quest.goal.samePage and not player.quests.isReady and lastPage ~= player.pagesTurned then
+			lastPage = player.pagesTurned
+			pagesOfDoubles += 1
+		end
+		if #player.stats.pageTurns > #perPage then
+			table.insert(perPage, player.stats.doubles - doublesBefore)
+			doublesBefore = player.stats.doubles
+		end
+	end
+	local log = Bot.play(loader, minutes, options)
+	local quests, roller = {}, "-"
+	for _, quest in log.stats.quests do
+		table.insert(quests, string.format("%s=%.1f", quest.id, quest.at / 60))
+	end
+	for _, purchase in log.purchases do
+		if purchase.name == "Paint Roller" then
+			roller = string.format("%.1f", purchase.at / 60)
+		end
+	end
+	-- Cette méthode permet d'écrire le nombre et la moyenne d'une liste de durées.
+	local function mean(list): string
+		local sum = 0
+		for _, value in list do
+			sum += value
+		end
+		return if #list > 0 then string.format("%dx%.1f", #list, sum / #list) else "0x0"
+	end
+	print(
+		string.format(
+			"graine=%d;encre=%.1f;pages=%d;cases=%d;gribouillis=%d;rouleau=%s;atelier=%s;bus=%s;pages_doubles=%d;doubles=%s;%s",
+			seed,
+			log.total / minutes,
+			#log.stats.pageTurns,
+			log.player.wallet.Slots,
+			log.found,
+			roller,
+			mean(trips.atelier),
+			mean(trips.bus),
+			pagesOfDoubles,
+			table.concat(perPage, ","),
+			table.concat(quests, ";")
+		)
+	)
+end
+
+if process.args[1] == "hour" then
+	local plan = process.args[4] or ""
+	measureHour(
+		tonumber(process.args[2]) or 1,
+		tonumber(process.args[3]) or 60,
+		plan == "nobus",
+		tonumber(string.match(plan, "^doubles=(%d+)$"))
+	)
+	process.exit(0)
+end
+
+-- Cette méthode permet de mesurer ce que fait un joueur immobile d'une quête : il reste sur la page, pots vidés sur place, avec les quatre
+-- premiers gribouillis à la page `page`. Affiche les secondes jusqu'à chaque case cochée.
+local function measureStill(id: string, seed: number, minutes: number, page: number)
+	local loader = Loader.new()
+	local Quests = loader:require("src/server/Quests")
+	local ticks, count = {}, 0
+	local options: any = { seed = seed * 97, idle = true, drain = true }
+	options.gear = { brush = 1, notch = 0, pot = 3, page = page, team = { "blot", "zippy", "grumpf", "plume" } }
+	options.onStep = function(sim, player)
+		if not player.quests.quest or player.quests.quest.id ~= id then
+			for _, quest in player.quests.list do
+				if quest.id == id then
+					break
+				end
+				player.quests.done[quest.id] = true
+			end
+			Quests.restore(player.quests, {})
+		end
+		if player.quests.count > count then
+			count = player.quests.count
+			table.insert(ticks, string.format("%.0f", sim.now))
+		end
+	end
+	Bot.play(loader, minutes, options)
+	print(`immobile;quete={id};graine={seed};cases={count};secondes={table.concat(ticks, ",")}`)
+end
+
+if process.args[1] == "still" then
+	measureStill(process.args[2], tonumber(process.args[3]) or 1, tonumber(process.args[4]) or 20, 6)
+	process.exit(0)
+end
+
 if process.args[1] == "seed" then
 	measureSeed(tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 60)
 	process.exit(0)
 end
 
 -- Décors que le joueur moyen colorie, du moins cher au plus cher : ceux d'avant les grands décors (#46), puis tous
-local OLD_DECOR = { "ramp2", "ramp3", "bus" }
-local ALL_DECOR = { "ramp2", "ramp3", "bus", "truck", "hoop", "speakers", "tower" }
+local OLD_DECOR = { "ramp2", "bus" }
+local ALL_DECOR = { "ramp2", "bus", "truck", "hoop", "speakers", "tower" }
 local DECOR_PLANS = {
 	none = {},
 	old = { decor = OLD_DECOR },
@@ -335,7 +463,7 @@ end
 local scenario = SCENARIOS[process.args[1]]
 if not scenario then
 	print(
-		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties], ou colors [parties], ou collection <gifts|bought> [parties], ou decor <none|old|all|truck|hoop|speakers|tower|east|loud> [parties] [première graine], ou seed <graine> [minutes]"
+		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties], ou colors [parties], ou collection <gifts|bought> [parties], ou decor <none|old|all|truck|hoop|speakers|tower|east|loud> [parties] [première graine], ou seed <graine> [minutes], ou hour <graine> [minutes] [nobus|doubles=<nombre>], ou still <quête> <graine> [minutes]"
 	)
 	process.exit(1)
 end

@@ -70,7 +70,8 @@ end
 local function readScenery(entry, cost): (number, number)
 	local fill = if isFinite(entry.fill) then math.clamp(entry.fill, 0, 1) else 0
 	if not cost.ink then
-		return fill, 0
+		-- Il ne se paie pas, ou plus : ce qui y a été versé reste noté
+		return fill, if isFinite(entry.spent) then math.max(math.floor(entry.spent), 0) else 0
 	end
 	if fill >= 1 then
 		return 1, cost.ink

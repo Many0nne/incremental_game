@@ -178,10 +178,7 @@ return function(T, Loader)
 				earned()
 				visit(sim, player)
 				T.expectEqual(earned(), 500)
-				T.expectEqual(quests.quest, nil)
-				turnPage(sim, player)
-				visit(sim, player)
-				T.expectEqual(#player.stats.quests, 4, "plus rien à rendre, et rien ne plante")
+				T.expectEqual(quests.quest.id, "mamieBus", "la suite : Mamie.spec")
 			end
 		)
 
@@ -339,7 +336,7 @@ return function(T, Loader)
 		end)
 	end)
 
-	T.describe("Moteur : les quêtes 4 à 10 ne sont que des données", function()
+	T.describe("Moteur : une quête n'est que des données", function()
 		-- Cette méthode permet de jouer une seule quête, celle dont on donne le but.
 		local function play(goal, needs)
 			local sim, player = setup(7, { { id = "test", npc = "sket", goal = goal, needs = needs } })
@@ -412,9 +409,18 @@ return function(T, Loader)
 	T.describe("Rythme des quêtes (robot, 4 s d'hésitation)", function()
 		T.it("rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen", function()
 			-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds
-			local limits = { sketRamp = 5, sketSkates = 6, sketPages = 8, pigeonBridge = 13 }
+			local limits = {
+				sketRamp = 5,
+				sketSkates = 6,
+				sketPages = 8,
+				pigeonBridge = 13,
+				mamieBus = 18,
+				mamieReds = 25,
+				mamieDoubles = 28,
+				sketBoombox = 40,
+			}
 			for seed = 1, 3 do
-				local quests = Bot.play(Loader.new(), 13, { seed = seed, hesitation = 4 }).stats.quests
+				local quests = Bot.play(Loader.new(), 26, { seed = seed, hesitation = 4 }).stats.quests
 				T.expectEqual(#quests, #QuestList, `graine {seed}`)
 				for index, quest in quests do
 					T.expectEqual(quest.id, QuestList[index].id)

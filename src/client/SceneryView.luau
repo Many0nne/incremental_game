@@ -12,6 +12,7 @@ local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local PlaceModel = require(Shared:WaitForChild("Models"):WaitForChild("PlaceModel"))
 local SceneryModel = require(Shared:WaitForChild("Models"):WaitForChild("SceneryModel"))
+local Story = require(Shared:WaitForChild("Story"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -206,10 +207,11 @@ local function writeTag(tag, message: string, screenHeight: number)
 	local letter = height * 0.62
 	-- FredokaOne : un caractère fait environ six dixièmes de sa hauteur
 	local width = letter * 0.6 * #message
-	tag.gui.Size = UDim2.fromOffset(height * 1.25 + width, height)
+	local before = height * (if tag.sign.Visible then 0.78 else 0.36)
+	tag.gui.Size = UDim2.fromOffset(before + height * 0.47 + width, height)
 	tag.sign.Position = UDim2.new(0, height * 0.42, tag.sign.Position.Y.Scale, 0)
-	tag.text.Position = UDim2.fromOffset(height * 0.78, 0)
-	tag.text.Size = UDim2.new(1, -height * 0.78, 1, 0)
+	tag.text.Position = UDim2.fromOffset(before, 0)
+	tag.text.Size = UDim2.new(1, -before, 1, 0)
 	tag.text.TextSize = letter
 	tag.text.Text = message
 end
@@ -245,6 +247,9 @@ local function newItem(index: number)
 	end
 	part.Parent = folder
 	local cost = Balance.scenery[spot.id]
+	local tag = buildTag(part, cost.pages ~= nil)
+	-- Ni encre ni pages : elle porte le nom de celui qui la donnera
+	tag.sign.Visible = cost.quest == nil
 	return {
 		index = index,
 		spot = spot,
@@ -253,7 +258,7 @@ local function newItem(index: number)
 		base = base,
 		sheet = part,
 		fills = fills,
-		tag = buildTag(part, cost.pages ~= nil),
+		tag = tag,
 		level = 0,
 		shown = 0,
 		age = -1,
@@ -362,7 +367,10 @@ local function finish(item, silent: boolean)
 	Effects.burst(at, ModelKit.PAINTS, 34, 13)
 	Effects.label(
 		at + Vector3.new(0, 7, 0),
-		if item.spot.kind == "bridge" then "BRIDGE OPEN!" else "COLORED!",
+		if item.spot.kind == "bridge"
+			then "BRIDGE OPEN!"
+			elseif item.spot.kind == "bus" then "POUR INK HERE!"
+			else "COLORED!",
 		ModelKit.GOLD,
 		true
 	)
@@ -387,7 +395,7 @@ end
 function SceneryView.onStroke(event, from: Vector3?)
 	local item = items[event.index]
 	local at = item.sheet.Position
-	local isDenied = event.result == "dry" or event.result == "pages"
+	local isDenied = event.result == "dry" or event.result == "pages" or event.result == "quest"
 	if isDenied then
 		if os.clock() < nextDeny then
 			return
@@ -400,6 +408,9 @@ function SceneryView.onStroke(event, from: Vector3?)
 	elseif event.result == "pages" then
 		Audio.play("deny")
 		Effects.label(at, "Turn more pages first!", Color3.fromRGB(255, 120, 90))
+	elseif event.result == "quest" then
+		Audio.play("deny")
+		Effects.label(at, "Hands off! It's Sket's!", Color3.fromRGB(255, 120, 90))
 	else
 		Audio.play("pop", 0.7 + item.level * 0.7)
 		if from then
@@ -438,10 +449,16 @@ end
 -- Cette méthode permet de poser le volume à la taille `scale` (rebond de l'apparition).
 local function place(item, scale: number)
 	local whole = scale * item.spot.scale
+	item.size = whole
 	for _, piece in item.kit.pieces do
 		ModelKit.resize(piece, piece.size * whole)
 		piece.part.CFrame = item.base * CFrame.new(piece.offset.Position * whole) * piece.offset.Rotation
 	end
+end
+
+-- Cette méthode permet de connaître la taille du moment d'un décor colorié, pour ce qui y est accroché ; 0 : il n'est pas encore là.
+function SceneryView.scale(id: string): number
+	return items[Layout.SCENERY_INDEX[id]].size or 0
 end
 
 -- Cette méthode permet de faire sursauter un décor colorié lorsqu'il vient de servir ; `strength` : part de sa taille.
@@ -466,7 +483,10 @@ end
 -- changent.
 local function describe(item, pages: number): (string, boolean)
 	local cost = item.cost
-	if cost.pages then
+	if cost.quest then
+		local quest = Story.find(cost.quest)
+		return if quest then string.upper(Layout.CHARACTERS[quest.npc].name) .. "'S" else "?", false
+	elseif cost.pages then
 		local left = cost.pages - pages
 		return if left > 0 then tostring(left) else "PAINT!", left <= 0
 	end

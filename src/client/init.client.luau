@@ -22,6 +22,7 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
+local BusView = require(script:WaitForChild("BusView"))
 local Cast = require(script:WaitForChild("Cast"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
 local DispenserView = require(script:WaitForChild("DispenserView"))
@@ -41,9 +42,11 @@ local PigeonCorner = require(script:WaitForChild("PigeonCorner"))
 local PropView = require(script:WaitForChild("PropView"))
 local PuffView = require(script:WaitForChild("PuffView"))
 local QuayView = require(script:WaitForChild("QuayView"))
+local QuestCard = require(script:WaitForChild("QuestCard"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
 local ShopView = require(script:WaitForChild("ShopView"))
+local SiloView = require(script:WaitForChild("SiloView"))
 local SluiceView = require(script:WaitForChild("SluiceView"))
 local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
@@ -63,6 +66,8 @@ local LESSON = 40
 local SENT_SECONDS = 0.2
 -- Fini par un coup : ils sont plusieurs à la fois, ils restent debout moins longtemps
 local STRUCK_SECONDS = 0.6
+-- Pourquoi un dessin demandé n'a pas compté : la consigne le dit pendant ce temps
+local MISSED_SECONDS = 6
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
 
@@ -71,6 +76,7 @@ local ASK_SECONDS = 1.5
 local progress = { strokes = 0, pops = 0, doubles = 0, hasBought = false, newQuay = false }
 local said, isOnPage = Objective.memory(), false
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
+local missedUntil = 0
 -- Aides déjà données à un nouveau joueur (voir Balance.welcome), et prochain rappel du premier dessin
 local help, helpIndex, nextHelp = 0, nil, 0
 local startedAt = os.clock()
@@ -133,6 +139,11 @@ local function onPop(event)
 	end
 	local at, color = DrawingView.position(event.index), DrawingView.color(event.index)
 	progress.pops += 1
+	local quest = Story.find(questId())
+	if quest and quest.crew and event.color == quest.crew and event.by ~= quest.crew then
+		missedUntil = os.clock() + MISSED_SECONDS
+		QuestCard.miss()
+	end
 	progress.doubles += if event.double then 1 else 0
 	GearView.tint(player, color)
 	Hud.tint(color)
@@ -376,9 +387,13 @@ local HANDLERS = {
 		end
 		TroopView.cheer(player.UserId, 1.8)
 	end,
-	poured = function()
+	poured = function(event)
 		Audio.play("buy", 1.2)
-		Effects.burst(VAT_TOP, { ModelKit.GOLD, WHITE }, 18, 7)
+		if event.vat == "bus" then
+			BusView.burp()
+		else
+			Effects.burst(VAT_TOP, { ModelKit.GOLD, WHITE }, 18, 7)
+		end
 		TroopView.cheer(player.UserId, 1)
 	end,
 }
@@ -402,16 +417,17 @@ local function paint(root: BasePart)
 	end
 end
 
--- Cette méthode permet de faire couler l'encre des bocaux vers la cuve lorsque le joueur verse.
-local function pourDrops(root: BasePart)
+-- Cette méthode permet de faire couler l'encre des bocaux vers la cuve lorsque le joueur verse ; `vat` : laquelle (Layout.vatAt).
+local function pourDrops(root: BasePart, vat: string)
 	if os.clock() < nextPourDrop then
 		return
 	end
 	nextPourDrop = os.clock() + 0.06
+	local top = if vat == "bus" then BusView.top() else VAT_TOP
 	Effects.drop(GearView.potTop(player), function()
-		return VAT_TOP
+		return top
 	end, ModelKit.PAINTS[math.random(1, 3)], 0.5, 5, 0.8)
-	Effects.drop(VAT_TOP, function()
+	Effects.drop(top, function()
 		return root.Position
 	end, ModelKit.GOLD, 0.55, 4, 0.55)
 	Audio.play("coin", 0.9 + math.random() * 0.3)
@@ -442,6 +458,13 @@ local function describe(root: BasePart?)
 	local cost = wanted and Balance.scenery[wanted]
 	local level = if wanted then SceneryView.level(wanted) else 0
 	local nearAsker = Cast.isNear()
+	local coins, hasBus = player:GetAttribute("Coins") or 0, SceneryView.level("bus") >= 1
+	local vatIn = Layout.vatAt(x, z, hasBus)
+	local crew = nil
+	if quest and quest.crew then
+		local id, isOwned = Album.missing(album, quest.crew)
+		crew = if id then { name = Characters.BY_ID[id].name, isOwned = isOwned } else nil
+	end
 	if progress.newQuay and z < Layout.QUAY.south - 8 then
 		progress.newQuay = false
 	end
@@ -469,13 +492,18 @@ local function describe(root: BasePart?)
 		onPage = isOnPage,
 		ink = ink,
 		capacity = player:GetAttribute("Capacity") or 1,
-		coins = player:GetAttribute("Coins") or 0,
+		coins = coins,
+		worth = coins + ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier,
+		vat = Layout.nearestVat(x, z, hasBus),
+		crew = crew,
+		missed = os.clock() < missedUntil,
 		nextKind = kind,
 		nextName = item and item.name,
 		nextPrice = item and item.price,
 		hasBought = progress.hasBought,
 		inWorkshop = Layout.inside(Layout.WORKSHOP, x, z),
-		inPour = Layout.inside(Layout.POUR, x, z),
+		inPour = vatIn ~= nil,
+		vatIn = vatIn,
 		pops = progress.pops,
 		doubles = progress.doubles,
 		pages = pages,
@@ -505,6 +533,7 @@ end
 local function onQuest(isFirst: boolean)
 	Cast.setQuest(questId(), isFirst)
 	SketCorner.setQuest(questId(), isFirst)
+	SiloView.setQuest(questId(), isFirst)
 end
 
 -- Cette méthode permet de rappeler le premier dessin à un nouveau joueur qui ne peint pas : le crayon repasse dessus.
@@ -582,6 +611,7 @@ PropView.start()
 QuayView.start()
 SluiceView.start()
 PigeonCorner.start()
+SiloView.start()
 SketCorner.start()
 Cast.start()
 WallView.start()
@@ -619,6 +649,8 @@ SceneryView.onFinish = function(id: string, silent: boolean)
 	if id == "bridge" then
 		QuayView.color(silent)
 		progress.newQuay = not silent
+	elseif id == "bus" then
+		BusView.open()
 	end
 end
 local sceneryKnown = false
@@ -660,8 +692,8 @@ RunService.RenderStepped:Connect(function(dt)
 	local objective, goal = Objective.settle(said, text, wanted, os.clock())
 	if root then
 		paint(root)
-		if state.inPour and state.ink > 0 then
-			pourDrops(root)
+		if state.vatIn and state.ink > 0 then
+			pourDrops(root, state.vatIn)
 		end
 		-- Marcher sur le marque-page suffit ; un seul envoi par passage
 		local standing = Layout.inside(Layout.BOOKMARK, root.Position.X, root.Position.Z)
@@ -680,6 +712,7 @@ RunService.RenderStepped:Connect(function(dt)
 	PuffView.step(dt, view)
 	PageView.step(dt)
 	SceneryView.step(dt, root and root.Position, Hud.bottom())
+	BusView.step(dt, state.ink, state.vatIn == "bus" and state.ink > 0)
 	PerkView.step(dt, root and root.Position)
 	PropView.step(dt)
 	TroopView.step(dt)
@@ -695,6 +728,10 @@ RunService.RenderStepped:Connect(function(dt)
 	remind()
 	WallView.step(dt)
 	SketCorner.step(dt)
+	SiloView.step(dt, function()
+		-- Sa bombe, au bout de son bras levé
+		return Cast.position("mamie") + Vector3.new(2.4, 2, 0)
+	end)
 	if sceneryKnown and read("PagesTurned") then
 		PigeonCorner.set(state.bridgeReady, SceneryView.level("bridge") >= 1)
 	end

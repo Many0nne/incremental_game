@@ -62,6 +62,22 @@ local SPECS = {
 		refuses = true,
 		speaksUp = true,
 	},
+	{
+		npc = "mamie",
+		-- Petite et teigneuse : une tête de moins que Sket, assez grande pour se voir de la page
+		width = 7.2,
+		height = 9,
+		pedestal = 0,
+		images = { bossy = "personnages/mamie_un_bras", armed = "personnages/mamie_deux_bras" },
+		first = "bossy",
+		heads = { bossy = 0.86, armed = 0.86 },
+		shadow = 4.4,
+		front = 3,
+		-- Nerveuse : elle tape du pied
+		beat = 4.4,
+		sway = 0.03,
+		speaksUp = true,
+	},
 }
 
 local Cast = {}

@@ -8,9 +8,11 @@ local STEADY, LEAST = 0.5, 2
 local WORTH = 0.2
 
 -- Cette méthode permet de choisir la consigne et la destination du chemin de points lorsque l'état du joueur change.
--- Destination : "pour" (cuve), "pot" / "brush" / "scribble" (présentoir), "big" (grand dessin), "skull" (premier dessin),
+-- Destination : "pour" (cuve de l'atelier), "bus" (à colorier, ou sa cuve), "pot" / "brush" / "scribble" (présentoir), "big" (grand dessin), "skull" (premier dessin),
 -- "dispenser" (distributeur), "quay" (le quai), un personnage, un élément du décor, ou nil.
 -- `asker` : personnage de la quête en cours, `askerName` son nom, `nearAsker` : le joueur est devant lui.
+-- `vat` : la cuve la plus proche (Layout.nearestVat), `worth` : ses pièces, encre des pots comprise.
+-- `crew` : { name, isOwned }, le gribouillis dont la couleur manque à la quête, `missed` : un dessin demandé vient de finir sans compter.
 function Objective.pick(state): (string, string?)
 	-- Accueil sans texte : une flèche d'abord, une phrase seulement si le joueur ne peint toujours pas
 	if state.isNew then
@@ -45,7 +47,16 @@ function Objective.pick(state): (string, string?)
 		return "", "quay"
 	end
 	if state.ink >= state.capacity then
-		return "Pour your ink!", "pour"
+		-- De quoi acheter : autant verser là où l'on achète
+		local canBuy = state.nextPrice and (state.worth or 0) >= state.nextPrice
+		return "Pour your ink!", if canBuy then "pour" else state.vat or "pour"
+	end
+	-- Dit au moment où il se demande pourquoi rien ne se coche, puis là où il peut y remédier
+	if state.crew and (state.missed or state.inWorkshop) then
+		if state.crew.isOwned then
+			return `Only reds count: put {state.crew.name} in your crew!`, if state.inWorkshop then nil else "pour"
+		end
+		return `Only reds count: get {state.crew.name}!`, "scribble"
 	end
 	if (state.gifts or 0) > 0 then
 		return "Open your paper ball!", nil

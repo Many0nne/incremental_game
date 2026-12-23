@@ -177,11 +177,12 @@ local Balance = {
 		megalo = { seconds = 5, radius = 6, speed = 30, work = 0.8 },
 	},
 
-	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées
+	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées ; `quest` : il ne se peint pas, il
+	-- prend sa couleur quand cette quête est rendue
 	scenery = {
 		ramp1 = { name = "Half-pipe", ink = 50 },
 		ramp2 = { name = "Half-pipe", ink = 140 },
-		ramp3 = { name = "Mega pipe", ink = 300 },
+		ramp3 = { name = "Mega pipe", quest = "sketBoombox" },
 		bus = { name = "Old bus", ink = 600 },
 		bridge = { name = "Scrap bridge", pages = 4 },
 		truck = { name = "Pizza truck", ink = 1800 },
@@ -221,9 +222,9 @@ local Balance = {
 
 	quests = {
 		-- Récompenses en pièces normales (multipliées comme les autres), par `id` de QuestList
-		coins = { sketRamp = 100, sketSkates = 250, pigeonBridge = 500 },
+		coins = { sketRamp = 100, sketSkates = 250, pigeonBridge = 500, mamieReds = 1000, sketBoombox = 1500 },
 		-- Boulettes offertes, par `id` de QuestList : la rareté promise, ou "any"
-		boulettes = { sketPages = "feutre" },
+		boulettes = { sketPages = "feutre", mamieBus = "any", mamieDoubles = "any" },
 		-- Entre deux quêtes rendues d'affilée : le temps de voir la récompense, puis la demande suivante
 		pauseSeconds = 2.5,
 	},

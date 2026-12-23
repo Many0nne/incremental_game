@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("Art"))
+local Characters = require(Shared:WaitForChild("Characters"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -17,14 +18,80 @@ local BOX, GAP = 0.6, 0.08
 local SHEET, SHEET_WIDE, SHEET_GAP = 0.86, 1.6, 0.16
 local TILTS = { -3, 2.5, -2 }
 local UNKNOWN = Color3.fromRGB(180, 160, 130)
+-- Le signe de la couleur qui compte (carnet : flamme, goutte, éclair), sa hauteur, et de combien il mord sur le dessin
+local SIGNS = { "interface/signe_rouge", "interface/signe_bleu", "interface/signe_jaune" }
+local SIGN, BITE = 0.74, 0.14
+-- Plusieurs dessins conviennent : ils défilent. Au-delà de tant de cases, un compteur les remplace
+local EACH_SECONDS, MOST_BOXES = 1.3, 5
+local MISS_SECONDS = 0.8
 
 local QuestCard = {}
+-- Dernière fois qu'un dessin demandé a été fini par quelqu'un qui ne compte pas
+local missedAt = -10
 
 -- Cette méthode permet de préparer une demande vide dans un cadre.
 function QuestCard.new(parent: GuiObject)
 	local icon = Paper.image(parent, "", 5)
 	icon.ScaleType = Enum.ScaleType.Fit
-	return { parent = parent, icon = icon, boxes = {}, sheets = {}, count = -1, popAt = {} }
+	local sign = Paper.image(parent, "", 6)
+	sign.AnchorPoint = Vector2.new(0.5, 0.5)
+	-- Mot collé sur le dessin (« x2 »), et compteur d'une longue demande
+	local badge = Ui.text({ TextColor3 = ModelKit.GOLD, Rotation = -8, ZIndex = 7 }, parent, true)
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	local tally = Ui.text({ ZIndex = 5, TextXAlignment = Enum.TextXAlignment.Left }, parent)
+	return {
+		parent = parent,
+		icon = icon,
+		sign = sign,
+		badge = badge,
+		tally = tally,
+		boxes = {},
+		sheets = {},
+		count = -1,
+		popAt = {},
+	}
+end
+
+-- Cette méthode permet de secouer le signe de couleur lorsqu'un dessin demandé vient d'être fini par quelqu'un d'une autre couleur.
+function QuestCard.miss()
+	missedAt = os.clock()
+end
+
+-- Cette méthode permet de savoir si l'équipe du joueur a un gribouillis de la couleur `ink`.
+local function hasCrew(ink: number): boolean
+	for _, id in string.split(Players.LocalPlayer:GetAttribute("Team") or "", ",") do
+		local character = Characters.BY_ID[id]
+		if character and character.ink == ink then
+			return true
+		end
+	end
+	return false
+end
+
+-- Cette méthode permet de poser à côté du dessin le signe de la couleur qui doit le finir ; éteint et barré de secousses quand personne ne
+-- l'a dans l'équipe. Renvoie la largeur prise en plus.
+local function showSign(card, ink: number, x: number, y: number, height: number): number
+	local side = height * SIGN
+	if card.sign.Name ~= SIGNS[ink] then
+		Paper.setImage(card.sign, SIGNS[ink])
+	end
+	local isHere = hasCrew(ink)
+	local miss = math.max(1 - (os.clock() - missedAt) / MISS_SECONDS, 0)
+	card.sign.Visible = true
+	card.sign.ImageTransparency = if isHere then 0 else 0.45 + 0.35 * math.sin(os.clock() * 7)
+	card.sign.Rotation = 22 * miss * math.sin(os.clock() * 32)
+	card.sign.Size = UDim2.fromOffset(side * (1 + 0.35 * miss), side * (1 + 0.35 * miss))
+	card.sign.Position = UDim2.fromOffset(x + side * (0.5 - BITE), y + height * 0.56)
+	return side * (1 - BITE)
+end
+
+-- Cette méthode permet de choisir le dessin à montrer : celui de la quête, ou chacun à son tour quand plusieurs conviennent.
+local function iconOf(quest, isReady: boolean): string
+	local kinds = quest.needs
+	if not isReady and quest.crew and kinds and #kinds > 1 then
+		return Drawings.KINDS[kinds[math.floor(os.clock() / EACH_SECONDS) % #kinds + 1]].line
+	end
+	return quest.icon .. (if isReady then "_rempli" else "_trait")
 end
 
 -- Cette méthode permet de fabriquer une petite affiche : la même qu'au mur, son dessin ou un « ? ».
@@ -86,7 +153,7 @@ end
 -- Cette méthode permet d'afficher le dessin voulu et ses cases à cocher ; renvoie la largeur prise.
 local function showBoxes(card, quest, count: number, isReady: boolean, x: number, y: number, height: number): number
 	-- Au trait, comme sur la page où il faut le trouver ; en couleur une fois la demande remplie
-	local name = quest.icon .. (if isReady then "_rempli" else "_trait")
+	local name = iconOf(quest, isReady)
 	if card.name ~= name then
 		card.name = name
 		Paper.setImage(card.icon, name)
@@ -96,7 +163,26 @@ local function showBoxes(card, quest, count: number, isReady: boolean, x: number
 	local width = height * math.clamp(pixels.X / pixels.Y, 1, 1.7)
 	card.icon.Position = UDim2.fromOffset(x, y)
 	card.icon.Size = UDim2.fromOffset(width, height)
+	if quest.badge then
+		card.badge.Visible, card.badge.Text = true, quest.badge
+		card.badge.TextSize = math.round(height * 0.52)
+		card.badge.Size = UDim2.fromOffset(height, height * 0.6)
+		card.badge.Position = UDim2.fromOffset(x + width * 0.86, y + height * 0.76)
+		width += height * 0.22
+	end
+	if quest.crew then
+		width += showSign(card, quest.crew, x + width, y, height)
+	end
 	local side, gap = height * BOX, height * GAP
+	if target > MOST_BOXES then
+		local text = `{count}/{target}`
+		card.tally.Visible, card.tally.Text = true, text
+		card.tally.TextSize = math.round(height * 0.62 * (1 + 0.3 * (popOf(card, count) - 1)))
+		card.tally.Position = UDim2.fromOffset(x + width + gap * 2, y)
+		local wide = #`{target}/{target}` * height * 0.36
+		card.tally.Size = UDim2.fromOffset(wide, height)
+		return width + gap * 2 + wide
+	end
 	for index = 1, target do
 		local box = card.boxes[index]
 		if not box then
@@ -119,6 +205,7 @@ end
 -- Cette méthode permet de cacher la demande lorsque la réplique du personnage prend sa place.
 function QuestCard.hide(card)
 	card.icon.Visible = false
+	card.sign.Visible, card.badge.Visible, card.tally.Visible = false, false, false
 	for _, box in card.boxes do
 		box.Visible = false
 	end

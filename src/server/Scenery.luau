@@ -18,12 +18,14 @@ function Scenery.new()
 end
 
 -- Cette méthode permet de donner un coup de pinceau à une silhouette. Renvoie "paint" (la couleur monte), "finish" (elle
--- vient d'être finie), "done" (déjà finie), "dry" (pots vides) ou "pages" (pas assez de pages tournées).
+-- vient d'être finie), "done" (déjà finie), "dry" (pots vides), "pages" (pas assez de pages tournées) ou "quest" (elle se gagne).
 function Scenery.paint(list, index: number, wallet, pagesTurned: number): string
 	local state = list[index]
 	local cost = Balance.scenery[state.id]
 	if state.fill >= 1 then
 		return "done"
+	elseif cost.quest then
+		return "quest"
 	end
 	if cost.pages then
 		if pagesTurned < cost.pages then
@@ -42,6 +44,15 @@ function Scenery.paint(list, index: number, wallet, pagesTurned: number): string
 	end
 	state.changed = true
 	return if state.fill >= 1 then "finish" else "paint"
+end
+
+-- Cette méthode permet de colorier d'un coup ce que gagne la quête `questId` lorsqu'elle est rendue.
+function Scenery.reward(list, questId: string)
+	for _, state in list do
+		if Balance.scenery[state.id].quest == questId then
+			state.fill, state.changed = 1, true
+		end
+	end
 end
 
 -- Cette méthode permet de récupérer les silhouettes modifiées lorsque le serveur les envoie : { numéro, remplissage }.

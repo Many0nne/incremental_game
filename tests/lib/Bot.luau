@@ -17,7 +17,7 @@ local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
 -- (tout l'équipement dès le départ, pots vidés sur place : compare des gains sans les trajets), `drain` (pots vidés sur
 -- place seulement), `finisher` (finit tout lui-même, sans jamais compter sur sa troupe), `walkSpeed`, `lost` (part du temps
 -- de peinture perdue : marche ratée, coup dans le vide), `onStep` (appelée après chaque pas : partie, joueur, activité, durée), `noQuests`, `troop` (cases dès le départ),
--- `noColors` (la couleur des dessins n'appelle personne), `collect` (achète aussi cases au-delà de la 4e et boulettes), `gifts`
+-- `noBus` (il ne verse jamais au bus), `noColors` (la couleur des dessins n'appelle personne), `collect` (achète aussi cases au-delà de la 4e et boulettes), `gifts`
 -- (minutes où il reçoit une boulette offerte de plus, pour les quêtes qui n'existent pas encore), `decor` (noms des décors qu'il colorie, dans
 -- l'ordre : une fois les quêtes rendues, un au plus entre deux achats, quand il allait rentrer et que son encre paie le suivant),
 -- `loud` (peint du côté du mur d'enceintes tant qu'il y a de quoi), `given` (décors déjà coloriés, sans
@@ -90,6 +90,8 @@ function Bot.play(loader, minutes: number, options)
 		sim:syncTroop(player)
 	end
 	local mode, heading, target, leaveAt, choices = "paint", -1, nil, 0, 0
+	-- Cuve où il va verser : celle que montre la consigne du jeu
+	local vat = "pour"
 	local paintingSince, startedAt = 0, 0
 	-- Cette méthode permet de lire un palier du joueur simulé lorsqu'il consulte le catalogue.
 	local function tierOf(name: string): number
@@ -262,6 +264,10 @@ function Bot.play(loader, minutes: number, options)
 			if mode == "paint" and (wallet.Ink >= Wallet.capacity(wallet) or enough) then
 				coloring = affordable()
 				mode = if coloring then "color" else "return"
+				-- De quoi acheter : à l'atelier ; sinon, à la cuve la plus proche
+				local mustShop = wanted and worth >= wanted.price or canTreat()
+				local hasBus = player.scenery[Layout.SCENERY_INDEX.bus].fill >= 1 and not options.noBus
+				vat = if mustShop then "pour" else Layout.nearestVat(player.x, player.z, hasBus)
 				target = nil
 				waitUntil = sim.now + (options.hesitation or 0)
 			end
@@ -289,17 +295,20 @@ function Bot.play(loader, minutes: number, options)
 			if not player.quests.isReady then
 				mode = "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
-			elseif not Layout.inside(npc, player.x, player.z) then
+			elseif not Layout.inside(npc.desk or npc, player.x, player.z) then
 				walk(npc.x, npc.z)
 			end
 		elseif mode == "return" then
-			if walk(Layout.POUR.x, Layout.POUR.z) then
+			local spot = if vat == "bus" then Layout.BUS_POUR else Layout.POUR
+			if walk(spot.x, spot.z) then
 				mode = "pour"
 				log.returns += 1
 			end
 		elseif mode == "pour" then
 			if wallet.Ink == 0 then
-				mode = "shop"
+				-- On n'achète rien au bus : il repart aussitôt peindre
+				mode = if vat == "bus" then "paint" else "shop"
+				paintingSince = sim.now
 			end
 		elseif mode == "shop" then
 			local kind, item = nextPurchase()

@@ -47,6 +47,27 @@ return function(T, Loader)
 			T.expectEqual(pick({ ink = 180 }), pick({ ink = 40, inWorkshop = true, onPage = false }))
 		end)
 
+		T.it("bus colorié : pots pleins, la cuve la plus proche ; de quoi acheter, l'atelier", function()
+			expectPick({ ink = 180, vat = "bus", worth = 149 }, "Pour your ink", "bus")
+			expectPick({ ink = 180, vat = "bus", worth = 150 }, "Pour your ink", "pour")
+			expectPick({ ink = 180, vat = "bus", worth = 1e6, nextPrice = false }, "Pour your ink", "bus")
+			expectPick({ ink = 90, vat = "bus", inPour = true, onPage = false }, "", nil)
+		end)
+
+		T.it(
+			"personne de la couleur demandée : dit pourquoi au moment où rien ne se coche, puis à l'atelier",
+			function()
+				local state = { crew = { name = "Krok", isOwned = true } }
+				expectPick(state, "", nil)
+				state.missed = true
+				expectPick(state, "Only reds count: put Krok", "pour")
+				state.missed, state.inWorkshop, state.onPage, state.ink = false, true, false, 0
+				expectPick(state, "Only reds count: put Krok", nil)
+				state.crew = { name = "Grumpf", isOwned = false }
+				expectPick(state, "Only reds count: get Grumpf", "scribble")
+			end
+		)
+
 		T.it("à l'atelier : verser, puis acheter, sans revenir en arrière pour un fond d'encre", function()
 			local here = { inWorkshop = true, onPage = false, coins = 150, ink = 120 }
 			expectPick(here, "Pour your ink", "pour")

@@ -9,7 +9,9 @@
 --   { on = "pop", where = { ... } }   des événements de la partie (Sim:emit) dont tous les champs cités correspondent, comptés
 --                                     depuis le début de la quête ; `samePage` : repart de zéro à chaque page.
 -- `needs` : genres de dessins que la page doit toujours contenir tant qu'il en manque.
+-- `crew` : couleur de gribouillis (numéro de ModelKit.PAINTS) sans laquelle rien ne se coche ; la bulle montre son signe.
 -- `icon` : dessin montré dans la bulle, au trait (comme sur la page) puis en couleur une fois la demande remplie.
+-- `badge` : mot collé sur ce dessin (« x2 »).
 -- `posters`, à la place d'`icon` : une petite affiche par grand dessin à finir, un « ? » tant qu'il ne l'est pas, comme sur le mur.
 -- `line` : réplique facultative du personnage ; `wish` : la consigne en bas de l'écran quand le joueur a l'encre qu'il faut.
 -- `pose` : allure du personnage une fois la quête rendue, pour toujours.
@@ -46,6 +48,42 @@ local QuestList = {
 		icon = "decor/pont",
 		line = "Can't see you. Still a no. Color my bridge!",
 		pose = "aside",
+	},
+	{
+		id = "mamieBus",
+		npc = "mamie",
+		goal = { scenery = "bus" },
+		icon = "decor/bus",
+		line = "Pink blockheads ate my arm! Color my bus!",
+		wish = "Mamie Bombe wants her bus in color!",
+	},
+	{
+		id = "mamieReds",
+		npc = "mamie",
+		-- Un dessin rouge fini par un gribouillis rouge ; ni zone du grand dessin (sans `color`), ni violet
+		goal = { on = "pop", where = { color = 1, by = 1 }, count = 3 },
+		needs = { "skull", "skate", "rat" },
+		icon = "page/crane",
+		crew = 1,
+		line = "Erasers are pink wimps! Let reds finish reds!",
+		pose = "armed",
+	},
+	{
+		id = "mamieDoubles",
+		npc = "mamie",
+		goal = { on = "pop", where = { double = true }, count = 10, samePage = true },
+		icon = "page/oeil",
+		badge = "x2",
+		line = "Ten doubles on one page! Erasers can't count!",
+	},
+	{
+		id = "sketBoombox",
+		npc = "sket",
+		-- Une valeur mesurée : les cases se décochent quand les boombox se taisent, la règle s'explique toute seule
+		goal = { stat = "beatStacks", count = 3 },
+		needs = { "boombox" },
+		icon = "page/boombox",
+		line = "I've got no ears. Three boomboxes at once!",
 	},
 }
 

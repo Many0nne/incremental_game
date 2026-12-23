@@ -17,6 +17,8 @@ local Layout = {
 	WORKSHOP = { x = 0, z = 96, radius = 30 },
 	POUR = { x = 0, z = 95, radius = 8 },
 	VAT = { x = 0, z = 114 },
+	-- Devant le vieux bus : une fois colorié, on y verse aussi son encre (Layout.vatAt). Tout près de la page, sans y toucher
+	BUS_POUR = { x = -55.5, z = -62.8, radius = 7 },
 	BOOKMARK = { x = 21, z = 82, radius = 4 },
 	STANDS = {
 		pot = { x = -21, z = 85 },
@@ -44,7 +46,18 @@ local Layout = {
 			desk = { x = 8, z = -79, radius = 17 },
 			places = { aside = { x = -1.9, z = -63.6, radius = 9 } },
 		},
+		-- Entre son bus et son silo, à la hauteur de leurs façades
+		mamie = {
+			name = "Mamie Bombe",
+			x = -72,
+			z = -63,
+			radius = 8.5,
+			-- Jusque devant le bus : qui le colorie, ou y verse son encre, est déjà chez elle
+			desk = { x = -62.5, z = -67.7, radius = 13.5 },
+		},
 	},
+	-- Le silo de Mamie Bombe, à l'ouest du bus : sa fresque se voit de la page. `width` : largeur du dessin en studs
+	SILO = { x = -92, z = -77, turn = 26, width = 34 },
 	-- Le mur des grands dessins, entre la page et la rivière, à gauche du chemin du pont
 	WALL = { x = -25.5, z = -66, slots = 3 },
 
@@ -102,9 +115,9 @@ local Layout = {
 		-- La borne qui fuit arrose la botte, à côté de l'atelier
 		{ image = "borne", x = 38, z = 100, turn = -30, scale = 1.3 },
 		{ image = "botte", x = 45, z = 103, turn = -36, scale = 1.2 },
-		-- Le ménage de Sket, derrière le vieux bus
-		{ image = "poubelle", x = -84, z = -72, turn = 42, scale = 1.4 },
-		{ image = "caddie", x = -93, z = -68, turn = 48, scale = 1.3 },
+		-- Le ménage de Sket, à l'ouest du silo
+		{ image = "poubelle", x = -112, z = -64, turn = 48, scale = 1.4 },
+		{ image = "caddie", x = -120, z = -58, turn = 54, scale = 1.3 },
 		-- Au pied du son
 		{ image = "cone", x = 84, z = 47, turn = -108, scale = 1.2 },
 		{ image = "pneus", x = 91, z = 51, turn = -102, scale = 1.3 },
@@ -131,6 +144,22 @@ end
 function Layout.inside(zone: { x: number, z: number, radius: number }, x: number, z: number): boolean
 	local dx, dz = x - zone.x, z - zone.z
 	return dx * dx + dz * dz <= zone.radius * zone.radius
+end
+
+-- Cette méthode permet de savoir dans quelle cuve verse un joueur en (x, z) : "pour" (l'atelier), "bus" s'il l'a colorié
+-- (`hasBus`), ou nil.
+function Layout.vatAt(x: number, z: number, hasBus: boolean): string?
+	if Layout.inside(Layout.POUR, x, z) then
+		return "pour"
+	end
+	return if hasBus and Layout.inside(Layout.BUS_POUR, x, z) then "bus" else nil
+end
+
+-- Cette méthode permet de trouver la cuve la plus proche de (x, z), mêmes noms que `vatAt`, lorsque les pots sont pleins.
+function Layout.nearestVat(x: number, z: number, hasBus: boolean): string
+	local shop, bus = Layout.POUR, Layout.BUS_POUR
+	local isBusNearer = (x - bus.x) ^ 2 + (z - bus.z) ^ 2 < (x - shop.x) ^ 2 + (z - shop.z) ^ 2
+	return if hasBus and isBusNearer then "bus" else "pour"
 end
 
 -- Cette méthode permet de savoir si un point est sur la page, à une marge près, lorsque le joueur ou sa pointe bouge.

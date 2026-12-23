@@ -72,7 +72,7 @@ return function(T, Loader)
 				T.expectEqual(player.wallet.Ink, 90, "rien à payer")
 				-- Il est à deux pas : pas besoin d'aller le chercher
 				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
-				T.expectEqual(player.quests.quest, nil)
+				T.expectEqual(player.quests.quest.id, "mamieBus")
 				run(sim, 5)
 				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
 			end
@@ -90,7 +90,7 @@ return function(T, Loader)
 				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
 				-- Et elle le reste
 				local _, again = load(SaveFormat.write({ scenery = {} }, player))
-				T.expectEqual(again.quests.quest, nil)
+				T.expectEqual(again.quests.quest.id, "mamieBus")
 				T.expectEqual(again.quests.done.pigeonBridge, true)
 			end
 		)
@@ -261,9 +261,9 @@ return function(T, Loader)
 			T.expect(sim:stroke(1, player.x, player.z + lead, 0, -1))
 		end)
 
-		T.it("sa rampe a un prix entre la grande rampe et le bus, et ne boit l'encre de personne en face", function()
+		T.it("sa rampe a un prix entre celles de la page et le bus, et ne boit l'encre de personne en face", function()
 			local cost = Balance.scenery.ramp4.ink
-			T.expect(cost > Balance.scenery.ramp3.ink and cost < Balance.scenery.bus.ink)
+			T.expect(cost > Balance.scenery.ramp2.ink and cost < Balance.scenery.bus.ink)
 			local bank = Layout.RIVER.z + Layout.RIVER.halfWidth
 			for x = Layout.EDGE.minX, Layout.EDGE.maxX, 2 do
 				local index = Layout.sceneryAt(x, bank, Balance.sceneryReach, Balance.stroke.offset)
