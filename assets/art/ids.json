@@ -1318,5 +1318,33 @@
 	"personnages/rocky_dentier": {
 		"id": "107056257954966",
 		"empreinte": "447280c1aea5"
+	},
+	"personnages/smudge": {
+		"id": "140298508176817",
+		"empreinte": "1b9fc619fbac"
+	},
+	"personnages/smudge_ouvert": {
+		"id": "140486954761452",
+		"empreinte": "6cf1c9b67e09"
+	},
+	"butin/trombone": {
+		"id": "131446472097974",
+		"empreinte": "00c5faebb17f"
+	},
+	"objets/calque": {
+		"id": "92827107369742",
+		"empreinte": "2ca7b76b431b"
+	},
+	"objets/panneau": {
+		"id": "138061689655287",
+		"empreinte": "8f2dc3954fc9"
+	},
+	"objets/pochoir": {
+		"id": "112667607481598",
+		"empreinte": "eaaa8b3f9cc3"
+	},
+	"objets/moustache": {
+		"id": "132552288275298",
+		"empreinte": "a01986638118"
 	}
 }
