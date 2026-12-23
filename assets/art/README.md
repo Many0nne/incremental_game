@@ -3,7 +3,7 @@
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
-Les images présentes dans `ids.json` sont dans le jeu. Pigeon, Mamie Bombe, la gomme, la vanne, le silo et sa fresque ne sont pas
+Les images présentes dans `ids.json` sont dans le jeu. Mamie Bombe, la gomme, le silo et sa fresque ne sont pas
 envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone
 et leur poids mémoire sont **non mesurés en jeu**.
 
@@ -119,8 +119,8 @@ images ont la même tête et la même échelle. Ce qui lui manque encore est en 
 ## Pigeon et Mamie Bombe, personnages de quête (`png/personnages/`, 512 × 640)
 
 Même méthode que Sket : sol au bas de l'image, personnage centré, même tête et même échelle d'un état à l'autre, ce qui
-manque en papier gris cerné de pointillés. Tailles conseillées **non mesurées en jeu** : Pigeon plus grand que Sket
-(**6,4 × 8 studs**), Mamie plus petite (**4,8 × 6 studs**).
+manque en papier gris cerné de pointillés. Pigeon, plus grand que Sket, mesure 9,6 × 12 studs en jeu ; taille de Mamie
+**non mesurée en jeu** : plus petite (**4,8 × 6 studs**).
 
 | Nom | Quand | Ce qu'on voit |
 |---|---|---|
@@ -251,7 +251,7 @@ Le pied du décor est au bas de l'image.
 | `bus` (carcasse de bus tagué) | 1024 × 620 | 28 × 17 |
 | `pont` (pont en ferraille) | 1024 × 600 | 24 × 14 |
 | `distributeur` (distributeur de boulettes) | 640 × 800 | 8 × 10 |
-| `vanne` (vanne géante du quai) | 1024 × 720 | 32 × 22,5 |
+| `vanne` (vanne géante du quai) | 1024 × 720 | 32 × 22,5 (50 × 35 en jeu) |
 | `silo` | 1024 × 1024 | 40 × 40 |
 | `fresque` (la fresque de Mamie Bombe, à poser sur le silo) | 1024 × 1024 | 40 × 40 |
 | `panier` (panier de basket monstrueux) | 800 × 640 | 20 × 16 |
@@ -264,7 +264,7 @@ Le distributeur ne porte ni mot ni chiffre : le jeu les écrit. `reperes` (manif
 x = 160 à x = 480, rayon 10).
 
 **Lieux des lots 4 et 5** (`src/lieux.mjs`). Le panier, le camion, les enceintes et le château d'eau sont en jeu (#46) ; tailles en
-studs **non mesurées en jeu** pour la vanne, le silo et la fresque. Leur `_rempli` porte sous la couleur
+studs **non mesurées en jeu** pour le silo et la fresque ; la vanne fait 50 studs de large, pour se voir de la page. Leur `_rempli` porte sous la couleur
 la même ombre de papier que le `_trait` (option `ombre` de `dessin`) : empilé, il recouvre tout le trait, ombre comprise.
 
 - **`vanne`** : porte d'écluse bleue entre deux piliers, gros volant rouge, une fuite d'encre que deux pansements ne

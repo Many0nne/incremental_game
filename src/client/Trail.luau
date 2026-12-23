@@ -52,6 +52,8 @@ local function goalOf(name: string, questId: string)
 		return Layout.WELCOME
 	elseif name == "dispenser" then
 		return Layout.DISPENSER
+	elseif name == "quay" then
+		return { x = Layout.JETTY.x, z = Layout.QUAY.north }
 	elseif Layout.CHARACTERS[name] then
 		return Story.place(name, questId)
 	elseif Layout.STANDS[name] then

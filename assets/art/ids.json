@@ -663,6 +663,22 @@
 		"id": "99625202052975",
 		"empreinte": "ac21addd8651"
 	},
+	"personnages/pigeon_sans_tete": {
+		"id": "71503101838256",
+		"empreinte": "0d33414146f9"
+	},
+	"personnages/pigeon_tete": {
+		"id": "117748042377211",
+		"empreinte": "8dd55377a3ab"
+	},
+	"decor/vanne_trait": {
+		"id": "125091600586982",
+		"empreinte": "31ffd7a9680e"
+	},
+	"decor/vanne_rempli": {
+		"id": "136452252169828",
+		"empreinte": "93411d967dbf"
+	},
 	"gommes/gomme_maigre_trait": {
 		"id": "111336710155602",
 		"empreinte": "7ad34c200370"

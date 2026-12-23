@@ -73,6 +73,15 @@ décor au plus entre deux achats, dès que ses pots le paient. Erreur type : 10 
 - **Mur d'enceintes à 2,5** : à 1,5, peindre à côté rapportait moins que peindre partout ; à 3, plus de 10 %. La troupe attend surtout
   son joueur, donc sa cadence pèse peu si l'on ne choisit pas sa place.
 
+## Quête 4 et rampe du quai (#55, dans le jeu simulé)
+
+- Sans les coups (#43), joueur moyen, 6 parties de 60 min, avant et après : 1 258 et 1 278 d'encre par minute (+ 1,6 %, dans le bruit), 16 pages. Quêtes de Sket
+  à 4,6, 5,8 et 8,5 min (4,6, 5,9 et 8,5 avant). Le pont est rendu à 15,4 min et ses 500 pièces ne déplacent aucun prix.
+- **Avec les coups**, qui accélèrent les pages (9 parties) : le pont est rendu à **12,4 min** (11,8 à 13,0), pour 13 visées ; quêtes de
+  Sket à 3,6, 5,0 et 6,9 min, pour 5, 6 et 8 visées.
+- **Rampe du quai : 400 encre**, entre la grande rampe (300) et le bus (600). Elle ne rapporte rien, elle déplace. Son effet sur le temps de
+  trajet n'est pas mesuré.
+
 ## De 1 h à 25 h (joueur moyen)
 
 | Heure | Pièces par heure | Cases | Gribouillis | Zone | Attente la plus longue |
@@ -186,7 +195,7 @@ et l'immobile n'a ni double, ni coup, ni quête, et doit quand même rentrer vid
 | `pots` (contenance : prix) | 5 tailles | 400 : 150 ; 1 000 : 450 ; 2 500 : 1 300 ; 5 000 : 4 000 ; 10 000 : 10 000 ; 18 000 : 50 000 ; 30 000 : 200 000 ; 50 000 : 600 000 ; 80 000 : 2 M ; 120 000 : 6 M ; 180 000 : 20 M ; 260 000 : 60 M |
 | `slots` (prix) | reporté (#41) | 400, 620, 960, 2 400, 6 000, 15 000, 45 000, puis x1,5 jusqu'à la 28e, sans dépasser le nombre de gribouillis |
 | `scribble.idlePace` | 0,3 | 0,55 |
-| `scenery.bridge.pages` | 2 | 4 |
+| `scenery.bridge.pages` | reporté | 4 |
 | `scribble.colorPenalty` | reporté (#41) | 20 studs de détour pour rester sur sa couleur ; en jeu, un petit dessin pris par sa couleur n'attire plus les autres (voir [prototype.md](prototype.md)) |
 | `boulettes` | reporté (#41), Terrain vague seulement | 500 au Terrain vague, 3 000 aux Abysses ; x1,5 par achat, au plus x200 ; compteur garanti 12 |
 | `stars` | reporté (#41), sauf le remboursement | +10 % ; à 4 étoiles, un doublon rend la moitié du prix de la boulette |

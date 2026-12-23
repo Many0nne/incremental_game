@@ -70,6 +70,15 @@ RunService.PreSimulation:Connect(function()
 	end
 end)
 
+-- Cette méthode permet d'ouvrir ou de refermer les murs invisibles de la rivière, le temps d'un saut qui la franchit.
+local function openBanks(isOpen: boolean)
+	for _, wall in workspace.World.Walls:GetChildren() do
+		if wall.Name == "Bank" then
+			wall.CanCollide = not isOpen
+		end
+	end
+end
+
 -- Cette méthode permet de faire décoller le personnage lorsqu'il franchit un décor dans le sens `side`.
 local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 	local jump = Boost.launch(spot, side)
@@ -92,6 +101,10 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 
 	local isHoop = spot.kind == "hoop"
 	local trick = if isHoop then SPIT else TRICKS[(jumps - 1) % #TRICKS + 1]
+	local isOver = spot.leap ~= nil and side > 0
+	if isOver then
+		openBanks(true)
+	end
 	if isHoop then
 		SceneryView.bounce(spot.id, 0.16)
 		Audio.play("bass", 1.8)
@@ -103,6 +116,7 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 		push = push,
 		jump = jump,
 		trick = trick,
+		isOver = isOver,
 		age = 0,
 		nextDrop = 0,
 	}
@@ -125,6 +139,9 @@ local function land()
 	local at = flight.root.Position
 	flight.push:Destroy()
 	flight.attachment:Destroy()
+	if flight.isOver then
+		openBanks(false)
+	end
 	flight = nil
 	landedAt = os.clock()
 	GearView.spin(player, nil)
@@ -139,6 +156,9 @@ local function fly(dt: number)
 	flight.age += dt
 	local root, jump = flight.root, flight.jump
 	if not root.Parent then
+		if flight.isOver then
+			openBanks(false)
+		end
 		flight = nil
 		return
 	end
