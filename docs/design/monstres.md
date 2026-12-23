@@ -67,14 +67,14 @@ encre lâchée par minute en part de l'encre gagnée, part du butin dans le reve
 
 | Page | Équipe | Combat | Coups | Encre lâchée | Butin |
 |---|---|---:|---:|---:|---:|
-| `first` | 2, puis 4 | 12,7 s, 8,1 s | 2,6 et 1,1 | 3,2 et 1,2 % | 8 et 4 % |
-| `skatepark` | 2, puis 4 | 8,6 s, 4,8 s | 1,5 et 0,4 | moins de 1 % | 5 et 3 % |
-| `quay` | 4, puis 5 | 9,1 s, 4,8 s | 1,8 et 0,7 | 2,0 et 0,8 % | 6 et 3 % |
-| `deck` | 4, puis 5 | 12,4 s, 6,2 s | 2,4 et 1,1 | 1,2 et 0,7 % | 4 et 3 % |
-| `bigtop` | 5, puis 7 | 10,8 s, 9,0 s | 2,6 et 2,2 | 6,6 et 8,9 % | 7 et 5 % |
-| `ghosts` | 5, puis 7 | 7,5 s, 10,1 s | 1,6 et 2,1 | 1,2 et 5,6 % | 3 et 4 % |
-| `nest` | 7, puis 9 | 7,5 s, 5,3 s | 1,4 et 1,3 | 2,9 et 1,2 % | 6 et 2 % |
-| `hill` | 7, puis 9 | 12,9 s, 13,2 s | 2,8 et 2,3 | 4,3 et 5,3 % | 3 et 3 % |
+| `first` | 2, puis 4 | 12,9 s, 7,9 s | 2,3 et 1,0 | 2,3 et 1,1 % | 8 et 4 % |
+| `skatepark` | 2, puis 4 | 8,3 s, 4,4 s | 1,1 et 0,3 | moins de 1 % | 5 et 3 % |
+| `quay` | 4, puis 5 | 7,6 s, 6,5 s | 0,9 et 0,7 | 0,8 et 0,9 % | 4 et 3 % |
+| `deck` | 4, puis 5 | 8,6 s, 8,1 s | 1,5 et 1,2 | 0,9 et 1,0 % | 4 et 2 % |
+| `bigtop` | 5, puis 7 | 11,3 s, 8,2 s | 2,2 et 1,8 | 5,0 et 7,4 % | 7 et 5 % |
+| `ghosts` | 5, puis 7 | 9,9 s, 7,6 s | 1,3 et 1,2 | 1,6 et 3,2 % | 4 et 3 % |
+| `nest` | 7, puis 9 | 6,8 s, 5,2 s | 1,4 et 1,0 | 2,1 et 1,1 % | 6 et 2 % |
+| `hill` | 7, puis 9 | 13,3 s, 9,4 s | 2,6 et 1,7 | 3,1 et 3,5 % | 3 et 2 % |
 
 Le crabe lâchait 200 + 100 : sur le quai, 17 à 22 % du revenu d'un joueur actif qui ramasse tout, pour 15 % permis. Il en lâche la moitié.
 
@@ -90,12 +90,12 @@ La première heure et le coût serveur datent d'avant le monde ouvert. Vie et je
 
 | Espèce | De côté | En reculant |
 |---|---:|---:|
-| Gomme | 0,87 s | 1,0 s |
-| Crabe agrafeuse | 0,77 s | 0,93 s |
-| Ballon clown | 0,73 s | 0,90 s |
-| Taille-crayosaure | 0,83 s | 1,0 s |
+| Gomme | 0,97 s | plus de 1 s |
+| Crabe agrafeuse | 0,87 s | plus de 1 s |
+| Ballon clown | 0,83 s | plus de 1 s |
+| Taille-crayosaure | 0,93 s | plus de 1 s |
 
-L'aller-retour des messages (0,15 à 0,25 s) est à retirer : le ballon est le plus dur à éviter de côté.
+L'aller-retour des messages (0,15 à 0,3 s) est à retirer : le ballon est le plus dur à éviter de côté.
 
 **Fluidité**, dans Studio, sept gribouillis, quatre alternances de 5 s : 29,9 images par seconde sans monstre, 29,1 avec deux en plein combat.
 
