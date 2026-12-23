@@ -11,6 +11,12 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   en petits dessins de la page en cours.
 - **Règles** : `src/server/Sim.luau` et ses modules (`Page`, `Doodles`, `Troop`, `Brush`, `Scenery`, `Wallet`), sans service Roblox.
   Le serveur y verse positions et coups de pinceau ; les tests y font jouer un joueur simulé.
+- **Pages à farmer** (#74) : `shared/Fields`, une entrée par page (place, taille, hauteur, dessins, grand dessin facultatif, genres, travail,
+  gain) ; en ajouter une ne touche à rien d'autre côté serveur. `Sim:stepField` choisit la page courante, seule à vivre : `Page:pause` fige celle
+  qu'on quitte avec ses coups et ses pluies, `Page:resume` la rend telle quelle, sauf ce que le crayon a eu le temps de retracer.
+  Une page se mesure avant d'entrer dans le jeu : `lune run tools/fields.luau blank`, `cost`, `send`, sur le monde d'essai de `tests/lib/TrialWorld`.
+  À cette étape, le client ne sait encore montrer que la première.
+- **Prouver qu'un remaniement ne change rien** : `lune run tools/trace.luau`, sur l'ancien code (`git archive`) puis sur le nouveau.
 - **Collection** : `Characters` (les données : ajouter un gribouillis se fait là), `Collection` (possession, équipe, tirage), prix et
   étoiles dans `Upgrades`. Un gribouillis est désigné partout par son `id` ; sa case ne sert qu'à le placer autour du joueur.
   Tout ce qu'un client demande passe par `Sim:request`, qui répond toujours par un événement, même pour refuser (`far`, `fast`).
@@ -78,6 +84,15 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Retouche d'une image déjà en jeu** : `import.mjs todo <nom>` ne liste que ce qui a changé, puis les mêmes étapes.
 
 ## Choix faits en route
+
+- **Une page se règle à sa taille** (#74). Joueur simulé, 9 parties de 10 min par cas, temps sans rien à peindre à portée, page qui tourne exclue :
+  - Petite page (40 x 30, 4 dessins) : 64 % avec les règles de la grande, 6 à 10 % après, jamais plus de 0,9 s d'affilée. Le crayon
+    ne suivait pas, et une bombe versait à elle seule toute son averse sur quatre dessins. Il s'y presse donc (`tempo`), et n'y tombent que
+    les gouttes qui tiennent sur la feuille (`rainShare`). Sans bombe (`kinds`) : 1,5 à 5 %.
+  - Grande page (180 x 140) : 37 dessins, 5,7 % avec l'équipe de départ, qui marche entre deux dessins ; 56 dessins, 1,3 %, proche de la
+    première (0,5 %). Compter un dessin pour 450 studs² pour qu'elle paraisse aussi pleine, moins pour une zone clairsemée.
+  - Une petite page rapporte plus par minute que la première à travail égal (1 260 d'encre contre 920, équipe de départ) : on n'y marche pas.
+    `gain` est là pour le corriger.
 
 - **Assez à peindre.** Mesuré : temps passé sur la page sans dessin à moins d'une demi-seconde de marche. Premier réglage :
   21 à 25 % avec le joueur simulé. Ce qui l'a fait tomber à 7 %, dont plus de la moitié est la page qui tourne : le crayon

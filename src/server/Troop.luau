@@ -129,7 +129,7 @@ end
 -- Cette méthode permet à chaque dessin frais d'appeler d'abord les gribouillis libres de sa couleur, le plus proche en
 -- premier, avant que la troupe se serve ; les autres (et les violets, qui vont partout) choisissent ensuite dans `step`.
 function Troop.callColors(sim, player)
-	if settings.colorPenalty <= 0 or player.welcome or not Layout.onPage(player.x, player.z, 6) then
+	if settings.colorPenalty <= 0 or player.welcome or not player.page:covers(player.x, player.z, 6) then
 		return
 	end
 	local free, fresh = {}, {}
@@ -172,7 +172,7 @@ end
 
 -- Cette méthode permet de choisir ce que fait un gribouillis : garder son dessin, courir à la peinture fraîche, s'occuper.
 local function choose(sim, player, scribble, dt: number)
-	local onPage = Layout.onPage(player.x, player.z, 6)
+	local onPage = player.page:covers(player.x, player.z, 6)
 	local target = scribble.target
 	if target then
 		local far = (target.x - player.x) ^ 2 + (target.z - player.z) ^ 2 > (settings.leash + target.radius) ^ 2
@@ -224,8 +224,8 @@ end
 -- Cette méthode permet d'occuper la troupe tant qu'un nouveau joueur n'a rien peint : elle ne peint pas à sa place, et va
 -- montrer le premier dessin (`mode` "point") s'il ne comprend pas.
 local function guide(sim, player, scribble, dt: number)
-	local item = player.page.items[Page.WELCOME_SLOT]
-	if player.welcome.step < 2 then
+	local item = player.home.items[Page.WELCOME_SLOT]
+	if player.welcome.step < 2 or player.page ~= player.home then
 		follow(sim, player, scribble, dt)
 		return
 	end

@@ -55,8 +55,10 @@ function Perks.onPage(sim, player)
 	if not Perks.has(player, "tower") then
 		return
 	end
-	local halfX, halfZ = Layout.PAGE.halfX - SHOWER_MARGIN, Layout.PAGE.halfZ - SHOWER_MARGIN
-	local x, z = math.clamp(player.x, -halfX, halfX), math.clamp(player.z, -halfZ, halfZ)
+	local field = player.page.field
+	local halfX, halfZ = math.max(field.halfX - SHOWER_MARGIN, 0), math.max(field.halfZ - SHOWER_MARGIN, 0)
+	local x = math.clamp(player.x, field.x - halfX, field.x + halfX)
+	local z = math.clamp(player.z, field.z - halfZ, field.z + halfZ)
 	player.stats.effects.shower += 1
 	sim:addRain(player, x, z, settings.tower.delay, "tower")
 end

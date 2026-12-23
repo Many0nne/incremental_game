@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
+local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
@@ -17,9 +18,15 @@ local Quests = require(Server:WaitForChild("Quests"))
 
 local SaveFormat = {}
 
-SaveFormat.VERSION = 1
+SaveFormat.VERSION = 2
 -- [n] fait passer une sauvegarde de la version n à la version n + 1, en la modifiant sur place
-SaveFormat.MIGRATIONS = {}
+SaveFormat.MIGRATIONS = {
+	-- Il n'y avait qu'une page : ses pages tournées (`pagesTurned` reste le total du joueur) et son grand dessin vont à la première
+	function(data)
+		data.pages = { [Fields.LIST[1].id] = { turned = data.pagesTurned, big = data.big } }
+		data.big = nil
+	end,
+}
 
 -- Au-delà, un nombre à virgule flottante ne compte plus les unités
 local MAX_COUNT = 2 ^ 53
@@ -142,15 +149,32 @@ local function readPosters(data, pagesTurned: number, repairs: { string })
 	return result
 end
 
--- Cette méthode permet de lire le grand dessin de la page en cours, pour retrouver le même au retour ; nil s'il manque (avant
--- les trois grands dessins) ou si cette version du jeu ne le connaît pas.
-local function readBig(data, repairs: { string }): string?
-	local big = data.big
-	if big ~= nil and type(big) ~= "string" then
-		table.insert(repairs, "big")
-		return nil
+-- Cette méthode permet de lire où en est chaque page : { turned, big }, les pages qu'on y a tournées et son grand dessin en cours, pour
+-- retrouver le même au retour ; `big` vaut nil s'il manque ou si cette version du jeu ne le connaît pas. Une page inconnue reste dans `data`.
+local function readPages(data, repairs: { string })
+	local result = {}
+	local saved = keepKeys(readTable(data, "pages", repairs), "string", "pages", repairs)
+	for id, entry in saved do
+		local wrong = {}
+		if type(entry) ~= "table" then
+			entry = {}
+			saved[id] = entry
+			table.insert(wrong, "turned")
+		end
+		local big = entry.big
+		if big ~= nil and type(big) ~= "string" then
+			big = nil
+			table.insert(wrong, "big")
+		end
+		result[id] = {
+			turned = readCount(entry, "turned", 0, 0, MAX_COUNT, wrong),
+			big = if big and Drawings.BIG_ART[big] then big else nil,
+		}
+		for _, name in wrong do
+			table.insert(repairs, `pages.{id}.{name}`)
+		end
 	end
-	return if big and Drawings.BIG_ART[big] then big else nil
+	return result
 end
 
 -- Cette méthode permet de lire les exemplaires de chaque gribouillis connu, et l'encre qu'il a rapportée (absente : pas encore
@@ -321,13 +345,13 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	end
 	progress.quests = readQuests(data, repairs)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
-	progress.big = readBig(data, repairs)
+	progress.pages = readPages(data, repairs)
 	progress.welcomed = readWelcomed(data, progress)
 	return progress, data, repairs
 end
 
--- Cette méthode permet de rendre sa progression à un joueur que la simulation vient d'accueillir. La page repart à neuf,
--- mais au niveau où il en était : ses dessins et sa récompense vont ensemble.
+-- Cette méthode permet de rendre sa progression à un joueur que la simulation vient d'accueillir. Ses pages repartent à neuf,
+-- mais au niveau où il en était : leurs dessins et leur récompense vont ensemble. Les autres que la première : voir Sim:openPage.
 function SaveFormat.restore(sim, state, progress)
 	local wallet = state.wallet
 	wallet.Ink, wallet.Coins = progress.ink, progress.coins
@@ -349,13 +373,16 @@ function SaveFormat.restore(sim, state, progress)
 		state.welcome = nil
 	end
 	Quests.restore(state.quests, progress.quests, progress.pagesTurned)
-	state.page.wantedKinds, state.page.wantedCount = Quests.wanted(state.quests)
-	if progress.pagesTurned > 0 then
-		state.pagesTurned = progress.pagesTurned
-		state.page.number = progress.pagesTurned + 1
+	state.pagesTurned = progress.pagesTurned
+	state.savedPages = progress.pages
+	local home = state.home
+	home.wantedKinds, home.wantedCount = Quests.wanted(state.quests)
+	local saved = progress.pages[home.field.id]
+	if saved and saved.turned > 0 then
+		home.number = saved.turned + 1
 		-- Sans grand dessin enregistré, le dernier vu était le dragon, longtemps le seul
-		state.page.big = progress.big or Page.pickBig(state.posters, Drawings.FIRST_BIG, sim.random)
-		state.page:layout(sim.now, state.x, state.z)
+		home.big = saved.big or Page.pickBig(state.posters, Drawings.FIRST_BIG, sim.random)
+		home:layout(sim.now, state.x, state.z)
 	end
 	sim:syncTroop(state)
 end
@@ -384,8 +411,14 @@ function SaveFormat.write(data, state)
 	end
 	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
-	-- Pendant que la page se tourne, c'est déjà la suivante qui compte
-	result.big = state.page.nextBig or state.page.big
+	result.pages = result.pages or {}
+	for id, page in state.pages do
+		local entry = result.pages[id] or {}
+		entry.turned = page:turned()
+		-- Pendant que la page se tourne, c'est déjà la suivante qui compte
+		entry.big = if page.field.big then page.nextBig or page.big else nil
+		result.pages[id] = entry
+	end
 	result.posters = result.posters or {}
 	for id in state.posters do
 		result.posters[id] = true
