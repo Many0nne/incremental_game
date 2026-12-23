@@ -56,6 +56,9 @@ return function(T, Loader)
 			wallet.Scribbles = 3
 			player.state.pagesTurned = 2
 			player.state.scenery[1].fill, player.state.scenery[1].spent = 0.5, 25
+			player.state.quests.done.sketRamp = true
+			player.state.posters.dragon = true
+			player.state.welcome = nil
 			first:disconnect(player)
 			T.expectEqual(first.sim.players[7], nil)
 			cloud:advance(2)
@@ -66,6 +69,9 @@ return function(T, Loader)
 			end
 			T.expectEqual(back.state.pagesTurned, 2)
 			T.expectEqual(back.state.scenery[1].spent, 25)
+			T.expectEqual(back.state.quests.quest.id, "sketSkates")
+			T.expectEqual(back.state.posters.dragon, true)
+			T.expectEqual(back.state.welcome, nil)
 			T.expectEqual(#back.state.scribbles, 3)
 			T.expectEqual(cloud.stores[STORE][KEY].userIds[1], 7, "clé rattachée au joueur (droit à l'oubli)")
 			expectClean(cloud)

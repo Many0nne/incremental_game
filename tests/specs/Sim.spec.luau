@@ -52,7 +52,7 @@ return function(T, Loader)
 
 	-- Cette méthode permet de finir toutes les zones du grand dessin d'un coup.
 	local function finishBig(sim, player)
-		for index = Page.SLOTS + 1, Page.SLOTS + #Drawings.ZONES do
+		for index = Page.SLOTS + 1, Page.SLOTS + Drawings.BIG_ZONES do
 			sim:paint(player, index, 1e6, "brush")
 		end
 	end
@@ -186,7 +186,7 @@ return function(T, Loader)
 			local small = find(player)
 			local oldWork = small.work
 			sim:paint(player, small.index, 3, "brush")
-			local zoneInk = #Drawings.ZONES * Balance.page.work.zone * Balance.page.inkPerWork
+			local zoneInk = Drawings.BIG_ZONES * Balance.page.work.zone * Balance.page.inkPerWork
 			finishBig(sim, player)
 			T.expectEqual(player.pagesTurned, 1)
 			T.expectEqual(player.wallet.Ink, zoneInk + 3, "le travail en cours est rendu")
@@ -209,7 +209,7 @@ return function(T, Loader)
 				player.wallet.Scribbles = 4
 				sim:syncTroop(player)
 				player.x, player.z = Layout.BIG.x, Layout.BIG.z
-				for index = Page.SLOTS + 1, Page.SLOTS + #Drawings.ZONES do
+				for index = Page.SLOTS + 1, Page.SLOTS + Drawings.BIG_ZONES do
 					local item = player.page.items[index]
 					sim:paint(player, index, item.work - 1, "brush")
 				end
@@ -270,14 +270,15 @@ return function(T, Loader)
 			local sim, player = setup()
 			local spray = find(player, "spray")
 			sim:paint(player, spray.index, 1e6, "brush")
-			local before = player.stats.ink.rain
+			local before, rain = player.stats.ink.rain, player.rains[1]
 			run(sim, Balance.rain.seconds + 0.5)
 			local wet = 0
 			for _, item in player.page.items do
 				wet += item.by.rain
 			end
 			T.expect(wet + player.stats.ink.rain - before > 0, "aucun dessin arrosé")
-			T.expectEqual(#player.rains, 0)
+			-- Une bombe finie par cette pluie peut en avoir lancé une autre
+			T.expect(rain ~= nil and not table.find(player.rains, rain), "la pluie ne s'arrête pas")
 		end)
 	end)
 
@@ -416,6 +417,8 @@ return function(T, Loader)
 
 		T.it("un joueur immobile qui ne peint pas gagne, mais ne tourne pas la page", function()
 			local sim, player = setup()
+			-- Il a déjà peint une fois : avant ce premier geste, la troupe l'attend (voir Welcome.spec)
+			player.welcome = nil
 			sim:syncTroop(player)
 			player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
 			run(sim, 90)

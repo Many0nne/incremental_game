@@ -67,8 +67,7 @@ local function search(sim, player, scribble, fresh: boolean)
 	local best, bestScore = nil, math.huge
 	for _, item in player.page.items do
 		if if fresh then Page.isFresh(item, sim.now) else Page.isAlive(item) then
-			local reach = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2) - item.radius
-			if reach <= radius then
+			if Page.distance(item, player.x, player.z) <= radius then
 				local distance = math.sqrt((item.x - scribble.x) ^ 2 + (item.z - scribble.z) ^ 2)
 				local score = distance + item.claims * settings.crowdPenalty
 				if score < bestScore then
@@ -129,21 +128,45 @@ local function choose(sim, player, scribble, dt: number)
 	end
 end
 
+-- Cette méthode permet de suivre le joueur lorsqu'un gribouillis n'a rien à peindre.
+local function follow(sim, player, scribble, dt: number)
+	local dx, dz = Layout.followOffset(scribble.index)
+	local goalX, goalZ = player.x + dx, player.z + dz
+	-- Rattrapage après une téléportation (marque-page, réapparition)
+	if (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 > 70 ^ 2 then
+		scribble.x, scribble.z = goalX, goalZ
+	end
+	-- Un saut de rampe emporte aussi la troupe
+	local leap = if sim.now < player.boostUntil then Balance.boost.troopPace else 1
+	moveTo(scribble, goalX, goalZ, settings.speed * sim:troopPace(player) * leap * dt)
+	setMode(sim, player, scribble, "follow")
+end
+
+-- Cette méthode permet d'occuper la troupe tant qu'un nouveau joueur n'a rien peint : elle ne peint pas à sa place, et va
+-- montrer le premier dessin (`mode` "point") s'il ne comprend pas.
+local function guide(sim, player, scribble, dt: number)
+	local item = player.page.items[Page.WELCOME_SLOT]
+	if player.welcome.step < 2 then
+		follow(sim, player, scribble, dt)
+		return
+	end
+	local dx, dz = Layout.workOffset(scribble.index, item.radius)
+	moveTo(scribble, item.x + dx, item.z + dz, settings.speed * dt)
+	setMode(sim, player, scribble, "point", item.x + dx, item.z + dz)
+end
+
 -- Cette méthode permet de faire vivre un gribouillis pendant `dt` secondes : choisir, courir, peindre.
 function Troop.step(sim, player, scribble, dt: number)
+	if player.welcome then
+		guide(sim, player, scribble, dt)
+		return
+	end
 	local pace = sim:troopPace(player)
 	choose(sim, player, scribble, dt)
 	local item = scribble.target
 
 	if not item then
-		local dx, dz = Layout.followOffset(scribble.index)
-		local goalX, goalZ = player.x + dx, player.z + dz
-		-- Rattrapage après une téléportation (marque-page, réapparition)
-		if (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 > 70 ^ 2 then
-			scribble.x, scribble.z = goalX, goalZ
-		end
-		moveTo(scribble, goalX, goalZ, settings.speed * pace * dt)
-		setMode(sim, player, scribble, "follow")
+		follow(sim, player, scribble, dt)
 		return
 	end
 

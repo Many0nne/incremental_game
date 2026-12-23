@@ -26,14 +26,16 @@ function Brush.targets(page, tier: number, x: number, z: number, dirX: number, d
 		end
 	else
 		for _, near in page:near(tipX, tipZ, brush.width) do
-			-- Une bande touche un dessin dès qu'elle mord sur son disque
-			local item = page.items[near.index]
-			local forward = (item.x - tipX) * dirX + (item.z - tipZ) * dirZ
-			local side = (item.x - tipX) * -dirZ + (item.z - tipZ) * dirX
-			local gapForward = math.max(math.abs(forward) - brush.depth / 2, 0)
-			local gapSide = math.max(math.abs(side) - brush.width / 2, 0)
-			if gapForward ^ 2 + gapSide ^ 2 <= item.radius ^ 2 then
-				table.insert(targets, near.index)
+			-- Une bande touche un dessin dès qu'elle mord sur un de ses disques
+			for _, disk in page.disks(page.items[near.index]) do
+				local forward = (disk.x - tipX) * dirX + (disk.z - tipZ) * dirZ
+				local side = (disk.x - tipX) * -dirZ + (disk.z - tipZ) * dirX
+				local gapForward = math.max(math.abs(forward) - brush.depth / 2, 0)
+				local gapSide = math.max(math.abs(side) - brush.width / 2, 0)
+				if gapForward ^ 2 + gapSide ^ 2 <= disk.radius ^ 2 then
+					table.insert(targets, near.index)
+					break
+				end
 			end
 		end
 	end

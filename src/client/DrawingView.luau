@@ -29,8 +29,10 @@ local BLOTS = 3
 -- Cette méthode permet de connaître la couleur de l'encre d'un dessin lorsque ses gouttes partent dans les bocaux.
 function DrawingView.color(index: number): Color3
 	local drawing = DrawingView.drawings[index]
-	local kind = drawing and Drawings.KINDS[drawing.kind]
-	return ModelKit.PAINTS[if kind then kind.ink else (index % #ModelKit.PAINTS) + 1]
+	local source = if drawing.zone
+		then Drawings.BIG_ART[drawing.kind].zones[drawing.zone]
+		else Drawings.KINDS[drawing.kind]
+	return ModelKit.PAINTS[source.ink]
 end
 
 -- Cette méthode permet de connaître le centre d'un dessin au sol lorsqu'un effet doit partir de là.
@@ -61,24 +63,40 @@ local function newSheet(index: number)
 	return sheet
 end
 
--- Cette méthode permet de fabriquer la grande feuille du grand dessin : un trait, et une image par zone.
+-- Cette méthode permet de fabriquer la grande feuille des grands dessins : un trait, et une image par zone, que `dressBig`
+-- remplit.
 local function newBig()
 	local size = Drawings.BIG_SIZE
 	local part = Paper.part("BigDrawing", Vector3.new(size.z, 0.05, size.x))
 	part.CFrame = Paper.flat(Layout.BIG.x, Layout.PAGE_Y + 0.03, Layout.BIG.z, 0)
 	local canvas = Paper.canvas(part, Enum.NormalId.Top, size.x, size.z)
 	canvas.CanvasSize = Vector2.new(size.x, size.z) * 12
-	local sheet =
-		{ part = part, y = Layout.PAGE_Y + 0.03, line = Paper.image(canvas, Drawings.BIG_LINE, 2), zones = {} }
-	for zone, spot in Drawings.ZONES do
+	local sheet = { part = part, y = Layout.PAGE_Y + 0.03, line = Paper.image(canvas, "", 2), zones = {} }
+	for zone = 1, Drawings.BIG_ZONES do
 		local glow = Paper.disc(canvas, "Glow", ModelKit.GOLD, 1)
-		glow.Position = UDim2.fromScale(0.5 + spot.x / size.x, 0.5 + spot.z / size.z)
-		glow.Size = UDim2.fromOffset(spot.radius * 2.9 * 12, spot.radius * 2.9 * 12)
-		local fill = Paper.image(canvas, spot.image, 3)
+		local fill = Paper.image(canvas, "", 3)
 		sheet.zones[zone] = { fill = fill, gradient = Paper.gradient(fill, "blot"), glow = glow }
 	end
 	part.Parent = DrawingView.folder
 	return sheet
+end
+
+-- Cette méthode permet de mettre un autre grand dessin sur sa feuille lorsqu'une page arrive.
+local function dressBig(id: string)
+	local art, size = Drawings.BIG_ART[id], Drawings.BIG_SIZE
+	big.id = id
+	Paper.setImage(big.line, art.line)
+	for zone, spot in art.zones do
+		local sheet = big.zones[zone]
+		sheet.glow.Position = UDim2.fromScale(0.5 + spot.x / size.x, 0.5 + spot.z / size.z)
+		sheet.glow.Size = UDim2.fromOffset(spot.radius * 2.9 * 12, spot.radius * 2.9 * 12)
+		Paper.setImage(sheet.fill, spot.image)
+	end
+end
+
+-- Cette méthode permet de connaître le nom du grand dessin de la page lorsque la consigne en parle ; nil avant la première.
+function DrawingView.bigName(): string?
+	return big and big.id and Drawings.BIG_ART[big.id].name
 end
 
 -- Cette méthode permet de donner sa taille à une tache lorsque la part `share` (0 à 1) du dessin doit être en couleur.
@@ -112,7 +130,7 @@ local function aimBlots(drawing, from: Vector3?)
 	local angle = math.atan2(side.Z, side.X)
 	local name, blots, aimed
 	if drawing.zone then
-		local spot, size = Drawings.ZONES[drawing.zone], Drawings.BIG_SIZE
+		local spot, size = Drawings.BIG_ART[drawing.kind].zones[drawing.zone], Drawings.BIG_SIZE
 		name = spot.image
 		blots = { big.zones[drawing.zone] }
 		aimed = {
@@ -158,7 +176,7 @@ function DrawingView.apply(list, from: Vector3?)
 		if not drawing then
 			drawing = { index = index, shown = 0, level = 0, drawnAt = -10, bumpAt = -10 }
 			DrawingView.drawings[index] = drawing
-			if data[3] ~= "zone" then
+			if index <= SLOTS then
 				drawing.sheet = newSheet(index)
 			else
 				drawing.zone = index - SLOTS
@@ -171,7 +189,10 @@ function DrawingView.apply(list, from: Vector3?)
 		drawing.fresh, drawing.seconds = data[9], data[10]
 
 		if drawing.zone then
-			if drawing.level < oldLevel then
+			if big.id ~= drawing.kind then
+				dressBig(drawing.kind)
+			end
+			if drawing.level < oldLevel or oldKind ~= drawing.kind then
 				drawing.shown = 0
 				drawing.plan = nil
 			end

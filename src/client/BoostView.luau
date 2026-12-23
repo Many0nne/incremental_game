@@ -1,0 +1,191 @@
+-- L'élan : franchir une rampe coloriée fait décoller le joueur, qui tourne sur lui-même et retombe dans une gerbe de peinture.
+-- Le client de son joueur le lance tout de suite (Boost) ; le serveur fait le même calcul pour accepter ses coups de pinceau.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Boost = require(Shared:WaitForChild("Boost"))
+local Layout = require(Shared:WaitForChild("Layout"))
+local ModelKit = require(Shared:WaitForChild("ModelKit"))
+
+local Audio = require(script.Parent:WaitForChild("Audio"))
+local Effects = require(script.Parent:WaitForChild("Effects"))
+local GearView = require(script.Parent:WaitForChild("GearView"))
+local SceneryView = require(script.Parent:WaitForChild("SceneryView"))
+local TroopView = require(script.Parent:WaitForChild("TroopView"))
+
+local settings = Balance.boost
+-- Figures, l'une après l'autre : tours en avant (X), sur soi (Y), sur le côté (Z), et le cri qui va avec
+local TRICKS = {
+	{ x = -1, y = 0, z = 0, cry = "WOOSH!" },
+	{ x = 0, y = 2, z = 0, cry = "SPIN!" },
+	{ x = -2, y = 0, z = 0, cry = "DOUBLE FLIP!" },
+	{ x = 0, y = 0, z = 1, cry = "BARREL ROLL!" },
+}
+-- Deux sauts à moins de tant de secondes s'enchaînent
+local CHAIN_SECONDS = 9
+local FOV_KICK = 13
+-- Centre de la rotation : les hanches, sous le centre du personnage
+local HIPS = CFrame.new(0, -0.9, 0)
+
+local BoostView = {}
+local player = Players.LocalPlayer
+local last: Vector3?
+local flight
+local jumps, landedAt = 0, -100
+local baseFov: number?
+local joint: any, jointOwner: Model?
+
+-- Cette méthode permet de trouver l'articulation des hanches, quel que soit le type de personnage.
+local function hipsOf(character: Model): any
+	if jointOwner ~= character then
+		jointOwner, joint = character, nil
+	end
+	if not joint or not joint.Parent then
+		for _, item in character:GetDescendants() do
+			if
+				(item:IsA("Motor6D") or item:IsA("AnimationConstraint"))
+				and (item.Name == "Root" or item.Name == "RootJoint")
+			then
+				joint = item
+			end
+		end
+	end
+	return joint
+end
+
+-- Après l'animation, avant la physique : c'est là que Roblox laisse tordre une pose
+RunService.PreSimulation:Connect(function()
+	local character = player.Character
+	if flight and flight.spin and character then
+		local hips = hipsOf(character)
+		if hips then
+			hips.Transform = flight.spin * hips.Transform
+		end
+	end
+end)
+
+-- Cette méthode permet de faire décoller le personnage lorsqu'il franchit une rampe dans le sens `side`.
+local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
+	local jump = Boost.launch(spot, side)
+	jumps = if os.clock() - landedAt < CHAIN_SECONDS then jumps + 1 else 1
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "BoostAttachment"
+	attachment.Parent = root
+	-- Dans le plan du sol seulement : la gravité fait le reste. Sans lui, le personnage freinerait dès le décollage
+	local push = Instance.new("LinearVelocity")
+	push.Attachment0 = attachment
+	push.RelativeTo = Enum.ActuatorRelativeTo.World
+	push.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	push.PrimaryTangentAxis = Vector3.xAxis
+	push.SecondaryTangentAxis = Vector3.zAxis
+	push.PlaneVelocity = Vector2.new(jump.x, jump.z)
+	push.ForceLimitsEnabled = false
+	push.Parent = root
+	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+	root.AssemblyLinearVelocity = Vector3.new(jump.x, jump.y, jump.z)
+
+	local trick = TRICKS[(jumps - 1) % #TRICKS + 1]
+	flight = {
+		root = root,
+		humanoid = humanoid,
+		attachment = attachment,
+		push = push,
+		jump = jump,
+		trick = trick,
+		age = 0,
+		nextDrop = 0,
+	}
+	local at = root.Position
+	Audio.play("cheer", 0.85 + 0.09 * math.min(jumps, 8))
+	Audio.play("rise", 0.8)
+	Effects.ring(Vector3.new(at.X, 0.4, at.Z), ModelKit.GOLD, 11)
+	Effects.burst(at, ModelKit.PAINTS, 16, 8)
+	Effects.label(
+		at + Vector3.new(0, 4, 0),
+		if jumps > 1 then `{trick.cry}  x{jumps}` else trick.cry,
+		ModelKit.GOLD,
+		true
+	)
+	TroopView.leap(player.UserId, jump.seconds)
+end
+
+-- Cette méthode permet de rendre la main au joueur lorsqu'il touche le sol, dans une gerbe de peinture.
+local function land()
+	local at = flight.root.Position
+	flight.push:Destroy()
+	flight.attachment:Destroy()
+	flight = nil
+	landedAt = os.clock()
+	GearView.spin(player, nil)
+	Audio.play("splash", 1.1)
+	local ground = Vector3.new(at.X, Layout.groundAt(at.X, at.Z), at.Z)
+	Effects.ring(ground, ModelKit.PAINTS[jumps % 3 + 1], 9)
+	Effects.burst(ground, ModelKit.PAINTS, 22, 9)
+end
+
+-- Cette méthode permet de suivre le vol à chaque image : direction, figure, gouttes derrière lui, champ de vision.
+local function fly(dt: number)
+	flight.age += dt
+	local root, jump = flight.root, flight.jump
+	if not root.Parent then
+		flight = nil
+		return
+	end
+	local steer = flight.humanoid.MoveDirection * settings.steer
+	flight.push.PlaneVelocity = Vector2.new(jump.x + steer.X, jump.z + steer.Z)
+	local t = math.clamp(flight.age / (jump.seconds * 0.92), 0, 1)
+	local eased = t * t * (3 - 2 * t) * math.pi * 2
+	local trick = flight.trick
+	local spin = CFrame.Angles(trick.x * eased, trick.y * eased, trick.z * eased)
+	flight.spin = spin
+	GearView.spin(player, HIPS * spin * HIPS:Inverse())
+	flight.nextDrop -= dt
+	if flight.nextDrop <= 0 then
+		flight.nextDrop = 0.035
+		local at = root.Position
+		local landing = Vector3.new(at.X, Layout.groundAt(at.X, at.Z), at.Z)
+		Effects.drop(at, function()
+			return landing
+		end, ModelKit.PAINTS[math.random(1, 3)], 0.6, 1, 0.7)
+	end
+	local touched = flight.age > 0.2 and flight.humanoid.FloorMaterial ~= Enum.Material.Air
+	if touched or flight.age > jump.seconds + 0.5 then
+		land()
+	end
+end
+
+-- Cette méthode permet de guetter les rampes coloriées et d'animer le saut à chaque image ; `root` : corps du joueur.
+function BoostView.step(dt: number, root: BasePart?)
+	local camera = workspace.CurrentCamera
+	baseFov = baseFov or camera.FieldOfView
+	local wide = (baseFov :: number) + (if flight then FOV_KICK else 0)
+	if math.abs(camera.FieldOfView - wide) > 0.05 then
+		camera.FieldOfView += (wide - camera.FieldOfView) * math.min(dt * (if flight then 9 else 5), 1)
+	end
+	if flight then
+		fly(dt)
+	end
+	local humanoid = root and root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid then
+		last = nil
+		return
+	end
+	local at = root.Position
+	if last and not flight and humanoid.Health > 0 then
+		for index, spot in Layout.SCENERY do
+			local side = if spot.kind == "ramp" and SceneryView.isColored(index)
+				then Boost.crosses(spot, last.X, last.Z, at.X, at.Z)
+				else nil
+			if side then
+				launch(root, humanoid, spot, side)
+				break
+			end
+		end
+	end
+	last = at
+end
+
+return BoostView
