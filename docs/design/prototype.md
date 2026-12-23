@@ -52,6 +52,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 
 ## Pièges de rendu
 
+- **Caméra qui bondit** : celle de Roblox se rapproche d'un coup quand une pièce visible, solide (`CanCollide`) passe entre elle et
+  le joueur. Ce qu'on traverse ou contourne souvent (les rampes) sépare donc ses volumes visibles de ses collisions
+  invisibles (`SceneryView`, `splitColliders`).
+- **Horizon caché par l'interface** : avec la caméra d'arrivée, ce qui dépasse 11 studs au nord passe derrière la jauge du haut.
+  Un lieu à voir depuis la page est large et contrasté plutôt que haut, et les consignes s'affichent en bas de l'écran.
 - **Peinture dévoilée** : un `UIGradient` radial par tache, dont on n'anime que `Scale` et `Offset`. Changer `Transparency` à
   chaque image reconstruit la séquence, c'est cher. `Scale = 1` donne un cercle qui touche les bords du cadre ; il faut
   environ 1,7 pour couvrir les coins depuis une tache décentrée.

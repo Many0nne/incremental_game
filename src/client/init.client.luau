@@ -321,8 +321,8 @@ local function remind()
 	Effects.ring(DrawingView.position(drawing.index), ModelKit.GOLD, 9)
 end
 
--- Cette méthode permet de cadrer la page de haut lorsque le personnage apparaît : on voit son chemin, les dessins et la
--- troupe. Le joueur garde ensuite la main sur la caméra.
+-- Cette méthode permet de cadrer la page de haut lorsque le personnage apparaît : on voit son chemin, les dessins, la troupe,
+-- et au fond, sous l'interface, Sket et le mur. Le joueur garde ensuite la main sur la caméra.
 local function frameCamera(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	player.CameraMaxZoomDistance = 60
@@ -330,7 +330,7 @@ local function frameCamera(character: Model)
 	task.wait(0.3)
 	local camera = workspace.CurrentCamera
 	local look = root.CFrame.LookVector
-	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(look.X, -0.68, look.Z))
+	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(look.X, -0.46, look.Z))
 	task.wait(0.3)
 	player.CameraMinZoomDistance = 8
 end
@@ -437,7 +437,7 @@ RunService.RenderStepped:Connect(function(dt)
 	SketCorner.step(dt)
 	local quest = Story.find(questId())
 	local count = player:GetAttribute("QuestCount") or 0
-	SketView.step(dt, quest, count, state.questReady, root and root.Position)
+	SketView.step(dt, quest, count, state.questReady, root and root.Position, Hud.top())
 	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée
 	local isTold = state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0
 	Hud.step(dt, {
@@ -447,8 +447,8 @@ RunService.RenderStepped:Connect(function(dt)
 		questReady = state.questReady,
 		objective = objective,
 		inWorkshop = state.inWorkshop,
-		-- Pinceau allumé d'office : la commande ne s'explique qu'à qui l'a éteint, ou à qui reste bloqué
-		showHint = (state.isNew and help >= 3) or (progress.strokes < 40 and not PaintInput.active),
+		-- Pinceau allumé d'office : la commande ne s'explique qu'à qui l'a éteint
+		showHint = progress.strokes < 40 and not PaintInput.active,
 		painting = PaintInput.active,
 	})
 end)

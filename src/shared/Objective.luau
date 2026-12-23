@@ -39,7 +39,8 @@ function Objective.pick(state): (string, string?)
 		return "Hop on the bookmark to fly back", nil
 	end
 	if state.pops < 2 then
-		return "Paint the drawings!", nil
+		-- Il vient de comprendre le geste : rien à lire
+		return "", nil
 	end
 	if state.doubles < 3 then
 		return "Keep moving! Blot finishes it for x2", nil

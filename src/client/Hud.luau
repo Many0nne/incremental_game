@@ -1,4 +1,4 @@
--- Interface : jauge d'encre et pièces en haut, consigne dessous, page en cours à gauche, prochain achat à droite, bouton de
+-- Interface : jauge d'encre et pièces en haut, consigne en bas (l'horizon reste libre : Sket et le mur y sont), page en cours à gauche, prochain achat à droite, bouton de
 -- peinture au pouce.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
@@ -109,8 +109,8 @@ local function buildTop(root: Instance)
 	ui.coinsScale = new("UIScale", {}, coins)
 
 	ui.objective = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 74),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -94),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, 42),
 		BackgroundColor3 = GOLD,
@@ -123,7 +123,7 @@ local function buildTop(root: Instance)
 
 	ui.cheer = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 124),
+		Position = UDim2.new(0.5, 0, 0, 72),
 		Size = UDim2.fromOffset(290, 36),
 		BackgroundColor3 = Color3.fromRGB(255, 176, 32),
 		Visible = false,
@@ -330,12 +330,18 @@ end
 -- doit pas se cacher derrière eux.
 function Hud.bottom(): number
 	local lowest = 0
-	for _, frame in { ui.pageCard, ui.objective, ui.cheer } do
+	for _, frame in { ui.pageCard, ui.cheer } do
 		if frame.Visible then
 			lowest = math.max(lowest, frame.AbsolutePosition.Y + frame.AbsoluteSize.Y)
 		end
 	end
 	return lowest
+end
+
+-- Cette méthode permet de connaître le bas de ce qui occupe le haut et le milieu de l'écran (jauge, boombox), en pixels.
+function Hud.top(): number
+	local frame = if ui.cheer.Visible then ui.cheer else ui.bar
+	return frame.AbsolutePosition.Y + frame.AbsoluteSize.Y + GuiService:GetGuiInset().Y
 end
 
 -- Cette méthode permet de donner à la jauge la couleur du dernier dessin fini.
