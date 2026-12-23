@@ -133,7 +133,9 @@ return function(T, Loader)
 	T.describe("Prix", function()
 		T.it("cases et boulettes : ceux du document, toujours en hausse", function()
 			for slot = 2, Upgrades.MAX_SLOTS do
-				T.expectEqual(Upgrades.slotPrice(slot), career.caseCost(config, slot), `case {slot}`)
+				-- Les cases 2 et 3 sont moins chères que dans le document : elles ouvrent la porte des quais
+				local document = if slot == 2 then 320 elseif slot == 3 then 440 else career.caseCost(config, slot)
+				T.expectEqual(Upgrades.slotPrice(slot), document, `case {slot}`)
 				T.expect(Upgrades.slotPrice(slot) > Upgrades.slotPrice(slot - 1))
 			end
 			T.expectEqual(Upgrades.slotPrice(5), 2400)
@@ -348,7 +350,7 @@ return function(T, Loader)
 
 	T.describe("Demandes refusées", function()
 		T.it("sans pièces : ni case, ni boulette, ni palier", function()
-			local sim, player = atPlace(399)
+			local sim, player = atPlace(319)
 			expectRefused(player, "poor", function()
 				return sim:buySlot(1)
 			end)

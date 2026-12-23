@@ -58,7 +58,7 @@ Rien ne se compte avant. Pour rendre une quête, on revient lui parler, et il en
 - La page contient toujours assez de dessins demandés ; ils y sont **entourés au feutre vert**, sans flèche ni chemin.
 - Un personnage sans quête répond quand même, dans son ton ; si la sienne attend des pages, il dit combien de grands dessins finir.
 
-**Une quête s'ouvre en tournant des pages** (`opensAt` dans `QuestList`), à partir de la 6e : sans cela, les quêtes 6 à 9 tombaient toutes entre
+**Dépassé (carte.md) : chaque personnage a sa suite, sans pages à tourner.** Avant : une quête s'ouvre en tournant des pages (`opensAt` dans `QuestList`), à partir de la 6e : sans cela, les quêtes 6 à 9 tombaient toutes entre
 13 et 21 min. En attendant, rien ne se compte et personne ne propose ; la carte de quête montre la tête de celui qui appellera et ce qu'il
 reste à finir (« Finish 2 more giant drawings »), jamais un numéro de page. Mamie secoue sa bombe, Sket roule ; quand la page tourne, son « ! » apparaît, sans bond ni bruit.
 

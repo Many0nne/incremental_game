@@ -10,9 +10,9 @@ local FIGHTERS = { "blot", "zippy", "grumpf", "krok", "tako", "volt", "megalo" }
 local HELPERS = { "plume", "mine", "skwiz", "radin", "boucan", "buvard", "piko" }
 -- [nom] = { minutes, options de Bot.play }
 local GAMES = {
-	average1 = { 40, { seed = 1, hesitation = 3, lost = 0.7, walkSpeed = 16 } },
-	average2 = { 40, { seed = 97, hesitation = 3, lost = 0.7, walkSpeed = 16 } },
-	average3 = { 40, { seed = 194, hesitation = 3, lost = 0.7, walkSpeed = 16 } },
+	average1 = { 40, { seed = 1, hesitation = 3, lost = 0.7 } },
+	average2 = { 40, { seed = 97, hesitation = 3, lost = 0.7 } },
+	average3 = { 40, { seed = 194, hesitation = 3, lost = 0.7 } },
 	hesitant = { 30, { seed = 2, hesitation = 4 } },
 	active = {
 		30,

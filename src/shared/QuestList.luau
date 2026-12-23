@@ -1,6 +1,6 @@
--- Quêtes du monde à colorier, dans l'ordre où on les vit, et rien que des données : le serveur les fait avancer
--- (server/Quests), le client les raconte (Dialogue) et les liste (QuestLog, QuestPanel). Ajouter une quête, c'est ajouter une entrée ici et sa
--- récompense dans Balance.
+-- Quêtes du monde à colorier, rien que des données : le serveur les fait avancer (server/Quests), le client les raconte (Dialogue) et les suit
+-- (QuestBook, QuestPanel). Chaque personnage a sa suite, dans l'ordre de cette liste ; les suites sont indépendantes, on en mène autant qu'on veut à la fois.
+-- Être arrivé jusqu'à lui suffit pour qu'il propose la sienne. Ajouter une quête, c'est ajouter une entrée ici et sa récompense dans Balance.
 --
 -- `id` : nom enregistré dans la sauvegarde, à ne jamais changer ni réutiliser.
 -- `npc` : personnage qui demande et à qui on la rend (sa place est dans Layout.CHARACTERS).
@@ -9,7 +9,6 @@
 --   { stat = "pagesTurned" }          une valeur du joueur dans la simulation, déjà atteinte ou non ;
 --   { on = "pop", where = { ... } }   des événements de la partie (Sim:emit) dont tous les champs cités correspondent, comptés
 --                                     depuis que le joueur a accepté ; `samePage` : repart de zéro à chaque page.
--- `opensAt` : pages à avoir tournées pour qu'il la propose ; avant, il dit `wait`, et la carte montre sa tête et ce qu'il reste à finir.
 -- `needs` : genres de dessins que la page doit toujours contenir tant qu'il en manque ; ils y sont entourés au feutre vert (QuestMarks).
 -- `crew` : couleur de gribouillis (numéro de ModelKit.PAINTS) sans laquelle rien ne se coche ; la carte montre son signe.
 -- `icon` : dessin montré sur la carte, au trait (comme sur la page) puis en couleur une fois la demande remplie.
@@ -71,7 +70,6 @@ local QuestList = {
 		remind = "Paint every bit of the giant drawing on the page. {count} pages, or you're a poser!",
 		thanks = {
 			"Two posters! OK, you're not a poser. Here's your paper ball: open it!",
-			"Now go bug Pigeon, the big guy at the bridge. He looooves visitors.",
 		},
 	},
 	{
@@ -108,20 +106,18 @@ local QuestList = {
 		remind = "Erasers live on both sides of the big page. Get close, and let your crew fight!",
 		thanks = {
 			"I see you now. Still no.",
-			"Go say hi to Mamie Bombe, by the old bus. She bites.",
+			"Mamie Bombe lives on the docks, by the old bus. Say hi. She bites.",
 		},
 	},
 	{
 		id = "mamieBus",
 		npc = "mamie",
-		opensAt = 6,
 		goal = { scenery = "bus" },
 		icon = "decor/bus",
-		wait = "Not now, kid! Finish {left}, then come back! I'll have a job for you.",
 		offer = {
 			"I'm Mamie Bombe, queen of graffiti! Those pink erasers ate my arm!",
 			"So YOU will paint my old bus, right here. It drinks {ink} ink: fill your jars first!",
-			"Then you can pour your ink in it, right next to the page. And I'll give you a paper ball!",
+			"Then you can pour your ink in it, no need to walk home. And I'll give you a paper ball!",
 		},
 		deal = "Yes, ma'am!",
 		task = "Paint Mamie's bus\nfor {ink} ink",
@@ -131,14 +127,12 @@ local QuestList = {
 	{
 		id = "mamieReds",
 		npc = "mamie",
-		opensAt = 7,
 		-- Un dessin rouge fini par un gribouillis rouge ; ni zone du grand dessin (sans `color`), ni violet
 		goal = { on = "pop", where = { color = 1, by = 1 }, count = 3 },
 		needs = { "skull", "skate", "rat" },
 		icon = "page/crane",
 		crew = 1,
 		pose = "armed",
-		wait = "Go paint, kid! Finish {left}, then come back! We'll get my arm.",
 		offer = {
 			"Now, my arm! I need red. Erasers HATE red.",
 			"Red drawings are skulls, rats and skateboards. I circled them in green on the page.",
@@ -153,11 +147,9 @@ local QuestList = {
 	{
 		id = "mamieDoubles",
 		npc = "mamie",
-		opensAt = 8,
 		goal = { on = "pop", where = { double = true }, count = 15, samePage = true },
 		icon = "page/oeil",
 		badge = "x2",
-		wait = "My paint is drying. Finish {left}, then come back! I'm planning something HUGE.",
 		offer = {
 			"See my silo? I'll spray my face on it. HUGE. But first, impress me!",
 			"Start a drawing, then move on. If your crew finishes it while it glows, it pays x2.",
@@ -168,18 +160,16 @@ local QuestList = {
 		remind = "Start lots of drawings and keep moving: your crew finishes them for x2. {count} on ONE page!",
 		thanks = {
 			"Not bad, for a baby! Now look at my silo. LOOK AT IT!",
-			"And take this paper ball. Sket has a crazy idea, go see him.",
+			"And take this paper ball. You earned it, baby.",
 		},
 	},
 	{
 		id = "sketBoombox",
 		npc = "sket",
-		opensAt = 10,
 		-- Une valeur mesurée : les cases se décochent quand les boombox se taisent, la règle s'explique toute seule
 		goal = { stat = "beatStacks", count = 3 },
 		needs = { "boombox" },
 		icon = "page/boombox",
-		wait = "I'm cooking up something insane. Finish {left}, then come back!",
 		offer = {
 			"I want a MEGA ramp! It'll jump the whole river. But I skate to music, and I've got no ears.",
 			"So make it LOUD! Paint the boomboxes on the page, circled in green. Each one plays for {seconds} seconds.",
@@ -189,6 +179,99 @@ local QuestList = {
 		task = "Play {count} boomboxes at the same time",
 		remind = "Louder! Paint {count} boomboxes, quick, before the first one stops!",
 		thanks = { "I CAN FEEL IT IN MY BONES! The mega ramp is yours. Run at it and cross the river!" },
+	},
+	-- Zaza, la voyante fantôme de la fête : elle voit l'avenir, et se trompe toujours
+	{
+		id = "zazaClowns",
+		npc = "zaza",
+		goal = { on = "pop", where = { monster = "clown" }, count = 5 },
+		icon = "gommes/gomme_gonflee",
+		offer = {
+			"I am Zaza! I see the future. My cards say balloon clowns are very friendly!",
+			"They chased me up a tree this morning. My cards must be upside down.",
+			"Pop {count} of them on the pages over there! I see {coins} coins in your future.",
+		},
+		deal = "I'll pop them!",
+		task = "Pop {count} balloon clowns",
+		remind = "The clowns wait on the pages of the fair. Get close, let your crew fight. Pop {count}!",
+		thanks = { "You won? I saw you lose. Twice! I need new cards." },
+	},
+	{
+		id = "zazaGhosts",
+		npc = "zaza",
+		goal = { on = "pop", where = { field = "ghosts" }, count = 40 },
+		icon = "page/oeil",
+		offer = {
+			"I see a long page, right behind me. Nobody will EVER paint it. It is written.",
+			"Go finish {count} drawings on it, so I can be right! Or wrong. I mix them up.",
+			"You get a paper ball either way. It holds a sandwich. I see it clearly.",
+		},
+		deal = "Challenge on!",
+		task = "Finish {count} drawings on Ghost Alley",
+		remind = "Ghost Alley is the long page between the stands. Finish {count} drawings on it!",
+		thanks = { "You did it! Just like I said! I said the opposite? Same thing." },
+	},
+	{
+		id = "zazaFriends",
+		npc = "zaza",
+		-- Le chiffre de la porte de la colline (Zones)
+		goal = { stat = "found", count = 8 },
+		icon = "page/chat",
+		offer = {
+			"My cards are clear: you will never, ever have {count} different scribbles.",
+			"If you do, the gate up the big ramp opens. But you won't. So sad.",
+			"Prove me wrong and I give you my finest paper ball. I am always right, so I keep it.",
+		},
+		deal = "Watch me!",
+		task = "Find {count} different scribbles",
+		remind = "{count} different scribbles? Paper balls come from the kiosk in town. But I see no hope.",
+		thanks = { "{count}! I was about to say {count}! Take this paper ball. It holds a horse. I see it." },
+	},
+	-- Rocky, tout petit dinosaure très vieux : il radote sur le bon vieux temps
+	{
+		id = "rockyNest",
+		npc = "rocky",
+		goal = { on = "pop", where = { field = "nest" }, count = 15 },
+		icon = "page/banane",
+		offer = {
+			"I'm Rocky. 65 million years old, and still got all my teeth. Both of them.",
+			"In my day, the nest up there was FULL of colors. We painted before breakfast!",
+			"Climb the walkway and finish {count} drawings in the nest. {coins} coins, young one.",
+		},
+		deal = "Yes, grandpa!",
+		task = "Finish {count} drawings in the nest",
+		remind = "The nest is up the walkway, next to me. {count} drawings! In my day, we did a hundred.",
+		thanks = { "Ahh, just like the good old days. Only smaller. And with less lava." },
+	},
+	{
+		id = "rockySharp",
+		npc = "rocky",
+		goal = { on = "pop", where = { monster = "sharpener" }, count = 2 },
+		icon = "page/requin",
+		offer = {
+			"Sharpenosaurs! In my day, they said good morning before they bit you.",
+			"No manners left! Two live on the big prairie, one in the nest. They hit HARD.",
+			"Teach {count} of them a lesson with your crew. {coins} coins, like in the old days.",
+		},
+		deal = "Lesson time!",
+		task = "Beat {count} Sharpenosaurs",
+		remind = "Sharpenosaurs live on the prairie and in the nest. Dodge, and let your crew fight!",
+		thanks = { "Ha! I beat one once. 65 million years ago. It was a baby. So was I." },
+	},
+	{
+		id = "rockyPage",
+		npc = "rocky",
+		goal = { on = "turn", where = { field = "hill" } },
+		icon = "page/crane",
+		offer = {
+			"See the giant drawing on the prairie? The biggest page in the world!",
+			"In my day, nobody ever finished it. We had tiny arms, you know.",
+			"Paint ALL of it, and I give you my best paper ball. I kept it 65 million years.",
+		},
+		deal = "I've got arms!",
+		task = "Finish the giant drawing on the hill",
+		remind = "Every bit of the giant drawing on the prairie! In my day, we only did the toes.",
+		thanks = { "You did it! I'm not crying, it's the volcano. Here: my best paper ball." },
 	},
 }
 

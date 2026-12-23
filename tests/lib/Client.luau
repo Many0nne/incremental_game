@@ -6,6 +6,7 @@ local Loader = require("./Loader")
 local V = roblox.Vector3.new
 
 local Client = {}
+local hasEvents = false
 
 -- Cette méthode permet de fabriquer un signal qu'on déclenche à la main.
 local function signal()
@@ -21,9 +22,6 @@ local function signal()
 		end,
 	}
 end
-
--- Les événements n'existent pas sous Lune : ceux dont ces modules ont besoin
-roblox.implementProperty("ProximityPrompt", "Triggered", signal)
 
 -- Cette méthode permet de simuler un joueur : ses attributs, et son corps posé en (x, z).
 function Client.newPlayer(id: number, name: string, attributes)
@@ -63,6 +61,11 @@ end
 
 -- Cette méthode permet de charger les modules du client avec des services simulés ; `players` : le premier est le nôtre.
 function Client.world(players)
+	if not hasEvents then
+		-- Les événements n'existent pas sous Lune : ceux dont ces modules ont besoin. Jamais pendant un require : Lune s'y fige
+		hasEvents = true
+		(roblox :: any).implementProperty("ProximityPrompt", "Triggered", signal)
+	end
 	local workspace = roblox.Instance.new("Workspace") :: any
 	local camera = roblox.Instance.new("Camera")
 	camera.CFrame = roblox.CFrame.new(0, 16, 112)

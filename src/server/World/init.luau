@@ -150,6 +150,19 @@ local function addSpawn(index: number, folder: Folder)
 	spawn.Parent = folder
 end
 
+-- Cette méthode permet de poser les présentoirs de toutes les boutiques (Layout.STANDS en ville, STANDS_AWAY dans les zones hautes).
+local function buildStands(folder: Folder, stands: Model)
+	local kit = Build.stage(folder, "stands").ground
+	for kind, spot in Layout.STANDS do
+		Build.stand(kit, stands, if kind == "scribble" then "kiosk" else "art", kind, spot)
+	end
+	for shop, list in Layout.STANDS_AWAY do
+		for kind, spot in list do
+			Build.stand(kit, stands, shop, kind, spot)
+		end
+	end
+end
+
 -- Cette méthode permet de construire toute la carte lorsque le serveur démarre ; renvoie le modèle des présentoirs.
 function World.build(): Model
 	clearTemplate()
@@ -171,10 +184,11 @@ function World.build(): Model
 	for _, ground in Layout.TERRACES do
 		terraces[ground.id or ""] = ground
 	end
-	Downtown.build(Build.stage(folder, "downtown"), stands)
+	Downtown.build(Build.stage(folder, "downtown"))
 	Docks.build(Build.stage(folder, "docks"), terraces)
 	Fair.build(Build.stage(folder, "fair"), terraces)
 	Hill.build(Build.stage(folder, "hill"), terraces)
+	buildStands(folder, stands)
 	buildWalls(folder)
 	addSpawn(0, folder)
 	for index in Layout.WORKSHOPS do

@@ -8,6 +8,7 @@ return function(T, Loader)
 	local Drawings = loader:require("src/shared/Drawings")
 	local Fields = loader:require("src/shared/Fields")
 	local Layout = loader:require("src/shared/Layout")
+	local QuestBook = loader:require("src/shared/QuestBook")
 	local QuestList = loader:require("src/shared/QuestList")
 	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
@@ -31,8 +32,13 @@ return function(T, Loader)
 		return player.scenery[Layout.SCENERY_INDEX[id]]
 	end
 
-	-- Cette méthode permet de préparer un joueur sans troupe, page dessinée, dont la quête en cours est `id`, acceptée si elle est ouverte ; `pages` : celles qu'il a
-	-- tournées, juste assez pour l'ouvrir sinon.
+	-- Cette méthode permet de lire où en est la quête du personnage que visite le test.
+	local function of(player)
+		return Talk.of(player)
+	end
+
+	-- Cette méthode permet de préparer un joueur sans troupe, page dessinée, qui a accepté la quête `id`, toutes les précédentes de la liste étant
+	-- rendues ; `pages` : celles qu'il a tournées.
 	local function setup(id: string, seed: number?, pages: number?)
 		local value = seed or 7
 		local sim = Sim.new(function()
@@ -50,8 +56,7 @@ return function(T, Loader)
 			end
 			player.quests.done[quest.id] = true
 		end
-		player.pagesTurned = pages or Story.find(id).opensAt or 0
-		Quests.restore(player.quests, {}, player.pagesTurned)
+		player.pagesTurned, player.asker = pages or 0, Story.find(id).npc
 		Talk.say(sim, player, Story, "accept")
 		run(sim, 3)
 		sim:drainEvents()
@@ -88,69 +93,138 @@ return function(T, Loader)
 		run(sim, 0.1)
 	end
 
-	T.describe("Quêtes ouvertes par pages tournées", function()
-		T.it("6, 7, 8 et 9 à 6, 7, 8 et 10 pages ; les premières tout de suite", function()
-			local pages = {}
-			for _, quest in QuestList do
-				table.insert(pages, quest.opensAt or 0)
+	T.describe("Quêtes en parallèle", function()
+		T.it("chacun propose la sienne dès qu'on arrive jusqu'à lui, sans attendre celles des autres", function()
+			local sim, player = setup("sketRamp")
+			for npc, first in
+				{
+					sket = "sketRamp",
+					pigeon = "pigeonThree",
+					mamie = "mamieBus",
+					zaza = "zazaClowns",
+					rocky = "rockyNest",
+				}
+			do
+				T.expectEqual(Talk.of(player, npc).id, first)
+				T.expectEqual(Talk.say(sim, player, Story, "accept", npc), npc == "pigeon" or npc == "mamie", npc)
 			end
-			T.expectEqual(table.concat(pages, " "), "0 0 0 0 0 6 7 8 10")
+			-- Sket l'est déjà, Zaza et Rocky sont derrière une porte fermée
+			player.zones.fair, player.zones.hill = true, true
+			T.expect(Talk.say(sim, player, Story, "accept", "zaza"))
+			T.expect(Talk.say(sim, player, Story, "accept", "rocky"))
+			T.expectEqual(#QuestBook.accepted(Quests.book(player.quests)), 5, "les cinq à la fois")
 		end)
 
-		T.it("avant sa page, rien ne se compte, rien ne se demande à la page, rien ne se rend", function()
-			local sim, player = setup("mamieReds", 7, 6)
-			T.expect(not player.quests.isOpen)
-			T.expectEqual(Quests.wanted(player.quests), nil)
-			for _, kind in { "skull", "skate", "rat" } do
-				sim:paint(player, find(player, kind), 1e6, "scribble", GRUMPF)
+		T.it("un même dessin en fait avancer plusieurs ; en rendre une ne touche pas aux autres", function()
+			local sim, player = setup("mamieReds")
+			player.quests.done.sketSkates, player.quests.done.sketPages, player.quests.done.sketBoombox = nil, nil, nil
+			T.expect(Talk.say(sim, player, Story, "accept", "sket"))
+			for count = 1, 3 do
+				sim:paint(player, find(player, "skate"), 1e6, "scribble", GRUMPF)
+				T.expectEqual(Talk.of(player, "mamie").count, count)
+				T.expectEqual(Talk.of(player, "sket").count, count)
+				if count == 2 then
+					sim:paint(player, find(player, "skull"), 1e6, "scribble", GRUMPF)
+					break
+				end
 			end
-			visit(sim, player)
-			T.expectEqual(player.quests.count, 0)
-			T.expectEqual(#player.stats.quests, 0)
-			turnPage(sim, player)
-			T.expectEqual(player.pagesTurned, 7)
-			T.expect(player.quests.isOpen, "la page qui tourne l'ouvre")
-			T.expect(not player.quests.isAccepted)
-			visit(sim, player)
-			sim:paint(player, find(player, "skull"), 1e6, "scribble", GRUMPF)
-			T.expectEqual(player.quests.count, 1)
+			T.expect(Talk.of(player, "mamie").isReady and not Talk.of(player, "sket").isReady)
+			T.expect(Talk.say(sim, player, Story, "finish", "mamie"))
+			T.expectEqual(Talk.of(player, "sket").count, 2, "celle de Sket n'a pas bougé")
+			T.expectEqual(Talk.of(player, "mamie").id, "mamieDoubles")
+			T.expect(not Talk.of(player, "mamie").isAccepted)
+			sim:paint(player, find(player, "skate"), 1e6, "brush")
+			T.expect(Talk.of(player, "sket").isReady)
 		end)
 
-		T.it("un bus colorié trop tôt n'est ni payé ni perdu : il la valide quand elle s'ouvre", function()
-			local sim, player = setup("mamieBus", 7, 5)
+		T.it("la page sert deux demandes à la fois, quelle que soit la graine", function()
+			for seed = 1, 12 do
+				local sim, player = setup("mamieReds", seed)
+				player.quests.done.sketBoombox = nil
+				T.expect(Talk.say(sim, player, Story, "accept", "sket"))
+				run(sim, 3)
+				local reds, boxes = 0, 0
+				for kind, present in player.page:countKinds() do
+					reds += if Drawings.KINDS[kind].ink == 1 then present else 0
+					boxes += if kind == "boombox" then present else 0
+				end
+				T.expect(reds >= 3 and boxes >= 3, `graine {seed} : {reds} rouges, {boxes} boombox`)
+			end
+		end)
+
+		T.it(
+			"sans jamais dire oui : rien ne se compte, rien ne change sur la page, et le jeu avance quand même",
+			function()
+				local sim, player = setup("sketRamp")
+				player.quests = Quests.new()
+				for _, kind in { "skull", "skate", "rat" } do
+					sim:paint(player, find(player, kind), 1e6, "scribble", GRUMPF)
+				end
+				turnPage(sim, player)
+				for _, id in { "krok", "volt", "tako", "zippy" } do
+					player.collection.copies[id] = 1
+				end
+				run(sim, 0.1)
+				T.expectEqual(#Quests.wanted(player.quests), 0)
+				T.expectEqual(next(player.quests.active), nil)
+				T.expectEqual(player.pagesTurned, 1)
+				T.expect(player.zones.fair, "les portes ne demandent aucune quête")
+				for _, npc in { "sket", "pigeon", "mamie" } do
+					T.expect(not Talk.say(sim, player, Story, "finish", npc), "rien à rendre")
+				end
+			end
+		)
+
+		T.it("un bus colorié trop tôt n'est ni payé ni perdu : il la valide dès l'accord", function()
+			local sim, player = setup("mamieBus")
+			player.quests = Quests.new()
 			decor(player, "bus").fill = 1
-			visit(sim, player)
-			T.expect(not player.quests.isReady)
+			run(sim, 1)
 			T.expectEqual(#player.collection.gifts, 0)
-			turnPage(sim, player)
-			visit(sim, player)
-			T.expect(player.quests.isReady, "dès l'accord")
+			T.expect(Talk.say(sim, player, Story, "accept", "mamie"))
+			T.expect(of(player).isReady)
 			visit(sim, player)
 			T.expectEqual(#player.collection.gifts, 1)
 		end)
 
-		T.it("rendre une quête ouvre aussitôt la suivante si ses pages sont déjà tournées", function()
-			local sim, player = setup("mamieBus", 7, 9)
-			decor(player, "bus").fill = 1
-			visit(sim, player)
-			T.expectEqual(player.quests.quest.id, "mamieReds")
-			T.expect(player.quests.isOpen)
+		T.it("plusieurs quêtes commencées reviennent d'une sauvegarde, chacune avec ses cases", function()
+			local state = Quests.new()
+			Quests.restore(state, {
+				sketRamp = { done = true, count = 0 },
+				sketSkates = { count = 1, accepted = true },
+				mamieBus = { done = true, count = 0 },
+				mamieReds = { count = 2, accepted = true },
+				pigeonThree = { count = 0, accepted = false },
+			})
+			local player = { quests = state }
+			T.expectEqual(Talk.of(player, "sket").count, 1)
+			T.expectEqual(Talk.of(player, "mamie").count, 2)
+			T.expect(not Talk.of(player, "pigeon").isAccepted)
 		end)
 
-		T.it("une quête déjà commencée dans une sauvegarde reste ouverte, même s'il manque des pages", function()
-			local state = Quests.new()
-			for _, id in { "sketRamp", "sketSkates", "sketPages", "pigeonThree", "pigeonGum", "mamieBus" } do
-				state.done[id] = true
+		T.it("publiées en un texte que le client relit : les quêtes acceptées, celles à rendre en haut", function()
+			local sim, player = setup("mamieReds")
+			player.quests.done.sketBoombox, player.quests.done.sketPages = nil, nil
+			T.expect(Talk.say(sim, player, Story, "accept", "sket"))
+			sim:paint(player, find(player, "rat"), 1e6, "scribble", GRUMPF)
+			local text = Quests.describe(player.quests)
+			local list = QuestBook.accepted(QuestBook.read(text))
+			T.expectEqual(#list, 2)
+			T.expectEqual(list[1].quest.id, "sketPages")
+			T.expectEqual(list[2].quest.id, "mamieReds")
+			T.expectEqual(`{list[2].count}/{list[2].target}`, "1/3")
+			player.pagesTurned = 2
+			for _, kind in { "skull", "skate" } do
+				sim:paint(player, find(player, kind), 1e6, "scribble", GRUMPF)
 			end
-			Quests.restore(state, { mamieReds = { done = false, count = 2 } }, 6)
-			T.expect(state.isOpen)
-			T.expectEqual(state.count, 2)
-			Quests.restore(state, {}, 6)
-			state.count = 0
-			local fresh = Quests.new()
-			fresh.done = state.done
-			Quests.restore(fresh, {}, 6)
-			T.expect(not fresh.isOpen, "jamais commencée, elle attend")
+			run(sim, 0.1)
+			T.expect(Quests.describe(player.quests) ~= text, "résumé refait")
+			player.quests.active.sketPages.isReady, player.quests.isChanged = false, true
+			list = QuestBook.accepted(QuestBook.read(Quests.describe(player.quests)))
+			T.expect(list[1].quest.id == "mamieReds" and list[1].isReady, "à rendre : en haut")
+			T.expectEqual(list[1].count, 3)
+			T.expectEqual(next(QuestBook.read(nil)), nil)
+			T.expectEqual(next(QuestBook.read("n'importe quoi;=;a=b:c")), nil)
 		end)
 	end)
 
@@ -160,24 +234,24 @@ return function(T, Loader)
 			player.wallet.Ink = 700
 			player.x, player.z = BUS.x, BUS.z + BUS.radius + Balance.stroke.offset
 			for _ = 1, Balance.sceneryStrokes do
-				T.expect(not player.quests.isReady)
+				T.expect(not of(player).isReady)
 				sim:stroke(1, player.x, player.z, 0, -1)
 				run(sim, Balance.stroke.interval + 0.05)
 			end
 			T.expectEqual(decor(player, "bus").fill, 1)
 			T.expectEqual(decor(player, "bus").spent, 600)
 			run(sim, 0.1)
-			T.expect(Story.canTalk("mamie", "mamieBus", player.x, player.z), "sans la marge du serveur")
+			T.expect(Story.canTalk("mamie", Quests.book(player.quests), player.x, player.z), "sans la marge du serveur")
 			T.expect(sim:talk(1, "finish", "mamieBus"))
 			T.expectEqual(table.concat(player.collection.gifts, ","), "any")
-			T.expectEqual(player.quests.quest.id, "mamieReds")
+			T.expectEqual(of(player).id, "mamieReds")
 		end)
 
 		T.it("un bus déjà colorié la valide, en lui parlant", function()
 			local sim, player = setup("mamieBus")
 			decor(player, "bus").fill = 1
 			run(sim, 0.1)
-			T.expect(player.quests.isReady)
+			T.expect(of(player).isReady)
 			T.expectEqual(#player.collection.gifts, 0, "pas à distance")
 			visit(sim, player)
 			T.expectEqual(#player.collection.gifts, 1)
@@ -265,27 +339,23 @@ return function(T, Loader)
 					break
 				end
 			end
-			T.expectEqual(player.quests.count, 0)
+			T.expectEqual(of(player).count, 0)
 			-- Un coup d'un rouge, lui, compte
 			sim:paint(player, find(player, "rat"), 1e6, "move", GRUMPF)
-			T.expectEqual(player.quests.count, 1)
+			T.expectEqual(of(player).count, 1)
 		end)
 
 		T.it("trois : 1 000 pièces, et elle retrouve son bras pour toujours", function()
 			local sim, player = setup("mamieReds")
 			for count, kind in { "skull", "skate", "rat" } do
 				sim:paint(player, find(player, kind), 1e6, "scribble", GRUMPF)
-				T.expectEqual(player.quests.count, count)
+				T.expectEqual(of(player).count, count)
 			end
 			player.wallet.Coins = 0
 			visit(sim, player)
 			T.expectEqual(player.wallet.Coins, 1000 * Balance.testCoinMultiplier)
-			local _, before = Story.progress("mamie", "mamieReds")
-			T.expectEqual(before, nil)
-			for _, id in { "mamieDoubles", "sketBoombox", "" } do
-				local _, pose = Story.progress("mamie", id)
-				T.expectEqual(pose, "armed", id)
-			end
+			T.expectEqual(select(2, Story.progress("mamie", { mamieBus = { state = "done", count = 0 } })), nil)
+			T.expectEqual(select(2, Story.progress("mamie", Quests.book(player.quests))), "armed")
 		end)
 
 		T.it("la page contient toujours assez de rouges, quelle que soit la graine", function()
@@ -310,14 +380,14 @@ return function(T, Loader)
 	T.describe("Quêtes 8 et 9", function()
 		T.it("8 : payés double, sur une même page ; une page tournée remet à zéro, puis une boulette", function()
 			local sim, player = setup("mamieDoubles")
-			local target = Quests.target(player.quests.quest)
+			local target = Quests.target(of(player).quest)
 			for _ = 1, target - 1 do
 				sim:emit({ type = "pop", playerId = 1, double = true })
 			end
 			sim:emit({ type = "pop", playerId = 1, double = false })
-			T.expectEqual(player.quests.count, target - 1)
+			T.expectEqual(of(player).count, target - 1)
 			turnPage(sim, player)
-			T.expectEqual(player.quests.count, 0)
+			T.expectEqual(of(player).count, 0)
 			for _ = 1, target do
 				sim:emit({ type = "pop", playerId = 1, double = true })
 			end
@@ -329,15 +399,15 @@ return function(T, Loader)
 			local sim, player = setup("sketBoombox")
 			sim:addBeat(player, 0, 0, 2, "truck")
 			run(sim, 0.1)
-			T.expectEqual(player.quests.count, 2)
+			T.expectEqual(of(player).count, 2)
 			run(sim, Balance.beat.seconds + 0.1)
-			T.expectEqual(player.quests.count, 0, "le silence les décoche")
+			T.expectEqual(of(player).count, 0, "le silence les décoche")
 			sim:addBeat(player, 0, 0, 2, "truck")
 			sim:paint(player, find(player, "boombox"), 1e6, "brush")
 			run(sim, 0.1)
-			T.expect(player.quests.isReady)
+			T.expect(of(player).isReady)
 			run(sim, Balance.beat.seconds + 1)
-			T.expect(player.quests.isReady, "gagnée, elle le reste")
+			T.expect(of(player).isReady, "gagnée, elle le reste")
 		end)
 
 		T.it("la méga rampe ne se peint pas : elle se colorie quand la quête 9 est rendue", function()
@@ -356,7 +426,7 @@ return function(T, Loader)
 			visit(sim, player)
 			T.expectEqual(player.wallet.Coins, 1500 * Balance.testCoinMultiplier)
 			T.expectEqual(decor(player, "ramp3").fill, 1)
-			T.expectEqual(player.quests.quest, nil, "plus rien à demander")
+			T.expectEqual(of(player).quest, nil, "plus rien à demander")
 			turnPage(sim, player)
 			T.expectEqual(#player.stats.quests, 1, "et rien ne plante")
 		end)
@@ -469,21 +539,19 @@ return function(T, Loader)
 			return player, SaveFormat.write(data, player)
 		end
 
-		T.it("ni bus ni méga rampe : Mamie demande son bus", function()
+		T.it("ni bus ni méga rampe : Mamie demande son bus, tout de suite", function()
 			local player = load({})
-			T.expectEqual(player.quests.quest.id, "mamieBus")
-			T.expect(not player.quests.isReady)
+			player.asker = "mamie"
+			T.expectEqual(of(player).id, "mamieBus")
+			T.expect(not of(player).isReady)
 			T.expectEqual(decor(player, "ramp3").fill, 0)
-		end)
-
-		T.it("pages déjà tournées : personne ne le fait attendre", function()
-			T.expect(load({}).quests.isOpen)
 		end)
 
 		T.it("bus et méga rampe déjà payés : ils restent, et le bus sert de cuve tout de suite", function()
 			local player, saved = load({ bus = { spent = 600, fill = 1 }, ramp3 = { spent = 300, fill = 1 } })
-			T.expect(player.quests.isOpen and not player.quests.isAccepted, "elle la propose, prête dès l'accord")
-			T.expect(Quests.accept(player.quests, player) and player.quests.isReady)
+			player.asker = "mamie"
+			T.expect(not of(player).isAccepted, "elle la propose, prête dès l'accord")
+			T.expect(Quests.accept(player.quests, "mamie", player) and of(player).isReady)
 			T.expectEqual(decor(player, "ramp3").fill, 1)
 			T.expectEqual(saved.scenery.ramp3.fill, 1)
 			T.expectEqual(saved.scenery.ramp3.spent, 300)

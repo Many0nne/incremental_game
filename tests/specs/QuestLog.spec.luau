@@ -52,9 +52,9 @@ return function(T, Loader)
 			local rows = QuestLog.entries({
 				{ quest = quest("sketRamp"), count = 0, isReady = false },
 				{ quest = quest("sketSkates"), count = 2, isReady = false },
-				{ quest = quest("pigeonBridge"), count = 1, isReady = true },
+				{ quest = quest("pigeonThree"), count = 1, isReady = true },
 			})
-			T.expectEqual(rows[1].id, "pigeonBridge")
+			T.expectEqual(rows[1].id, "pigeonThree")
 			T.expectEqual(rows[1].words, "Done! Go back to Pigeon")
 			T.expectNear(rows[1].part, 1, 0.001)
 			-- Les autres gardent l'ordre où elles ont été prises

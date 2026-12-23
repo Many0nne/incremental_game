@@ -1,11 +1,16 @@
 -- Le monde ouvert : le plan (chaque chose dans sa zone, posée à plat, sans marcher sur une autre), les portes, les ateliers personnels, et tout ce que
 -- le serveur refuse dans une zone fermée.
+local fs = require("@lune/fs")
+
+local Bot = require("../lib/Bot")
+
 return function(T, Loader)
 	local loader = Loader.new()
 	local Balance = loader:require("src/shared/Balance")
+	local Sling = loader:require("src/shared/Sling")
 	local Fields = loader:require("src/shared/Fields")
 	local Layout = loader:require("src/shared/Layout")
-	local QuestList = loader:require("src/shared/QuestList")
+	local Upgrades = loader:require("src/shared/Upgrades")
 	local Zones = loader:require("src/shared/Zones")
 	local SaveFormat = loader:require("src/server/SaveFormat")
 	local Sim = loader:require("src/server/Sim")
@@ -133,6 +138,44 @@ return function(T, Loader)
 				end
 			end
 		end)
+
+		T.it(
+			"devant chaque présentoir, on est au comptoir de sa boutique, et tout ce qui se vend a le sien",
+			function()
+				local Upgrades = loader:require("src/shared/Upgrades")
+				local spots = {}
+				for shop, place in Layout.SHOPS do
+					for _, kind in Upgrades.KINDS do
+						local stand = Layout.standOf(shop, kind)
+						if
+							not stand
+							or shop == "art" and kind == "scribble"
+							or shop == "kiosk" and kind ~= "scribble"
+						then
+							continue
+						end
+						T.expect(Layout.inside(place.counter, stand.x, stand.z), `{shop}, {kind}`)
+						T.expectEqual(Layout.shopAt(stand.x, stand.z), shop)
+						T.expect(not Fields.onAny(stand.x, stand.z, 5), `{shop}, {kind} sur une page`)
+						table.insert(spots, { name = `{shop} {kind}`, x = stand.x, z = stand.z })
+					end
+				end
+				for index, one in spots do
+					for other = index + 1, #spots do
+						local gap = math.sqrt((one.x - spots[other].x) ^ 2 + (one.z - spots[other].z) ^ 2)
+						T.expect(gap >= 10, `{one.name} et {spots[other].name} : {gap}`)
+					end
+				end
+				for _, kind in { "pot", "brush", "shoes" } do
+					for _, item in Upgrades.LISTS[kind] do
+						T.expect(Layout.standOf(item.shop, kind), item.name)
+					end
+				end
+				for _, shop in Balance.notches.shops do
+					T.expect(Layout.standOf(shop, "notch"), `crans, {shop}`)
+				end
+			end
+		)
 
 		T.it("les terrains réservés ne touchent ni page, ni porte, ni rampe", function()
 			for index, block in Layout.BLOCKS do
@@ -355,17 +398,214 @@ return function(T, Loader)
 			T.expectEqual(reason, "closed")
 			player.zones.fair = true
 			T.expect(sim:atShop(1, "prize"))
-			local quests = player.quests
-			for _, quest in QuestList do
-				if quest.npc == "mamie" then
-					quests.quest, quests.isOpen, quests.isAccepted = quest, true, false
-					break
+			player.x, player.z = Layout.CHARACTERS.mamie.x, Layout.CHARACTERS.mamie.z
+			T.expect(not sim:talk(1, "accept", "mamieBus"), "Mamie est derrière la porte")
+			player.zones.docks = true
+			T.expect(sim:talk(1, "accept", "mamieBus"))
+		end)
+	end)
+
+	T.describe("Boutiques et chaussures", function()
+		-- Cette méthode permet de poser un joueur riche au comptoir d'une boutique, toutes zones ouvertes sauf `closed`.
+		local function shopper(shop: string, closed: string?)
+			local sim, player = setup(8)
+			player.wallet.Coins = 1e7
+			for _, zone in Zones.LIST do
+				player.zones[zone.id] = if zone.id == closed then nil else true
+			end
+			local spot = Layout.SHOPS[shop].counter
+			player.x, player.z = spot.x, spot.z
+			player.found = 8
+			return sim, player
+		end
+
+		T.it("chaque article ne s'achète que dans sa boutique", function()
+			for _, case in
+				{
+					{ kind = "pot", owned = 1, shop = "art" },
+					{ kind = "pot", owned = 4, shop = "prize" },
+					{ kind = "pot", owned = 6, shop = "fossil" },
+					{ kind = "brush", owned = 1, shop = "art" },
+					{ kind = "brush", owned = 2, shop = "prize" },
+					{ kind = "shoes", owned = 0, shop = "art" },
+					{ kind = "shoes", owned = 1, shop = "prize" },
+					{ kind = "shoes", owned = 2, shop = "fossil" },
+					{ kind = "scribble", owned = 1, shop = "kiosk" },
+				}
+			do
+				for shop in Layout.SHOPS do
+					local sim, player = shopper(shop)
+					local field = Upgrades.FIELDS[case.kind]
+					player.wallet[field] = case.owned
+					local ok, reason = sim:buy(1, case.kind)
+					local name = `{case.kind} {case.owned + 1} à {shop}`
+					T.expectEqual(ok, shop == case.shop, name)
+					T.expectEqual(reason, if ok then nil else "far", name)
+					T.expectEqual(player.wallet[field], case.owned + (if ok then 1 else 0), name)
 				end
 			end
-			player.x, player.z = Layout.CHARACTERS.mamie.x, Layout.CHARACTERS.mamie.z
-			T.expect(not sim:talk(1, "accept", quests.quest.id), "Mamie est derrière la porte")
-			player.zones.docks = true
-			T.expect(sim:talk(1, "accept", quests.quest.id))
+		end)
+
+		T.it("les crans suivent le pinceau tenu, de boutique en boutique", function()
+			for brush, shop in { "art", "prize", "fossil" } do
+				local sim, player = shopper(shop)
+				player.wallet.BrushTier = brush
+				T.expect(sim:buy(1, "notch"), shop)
+				T.expectEqual(player.wallet.BrushNotch, 1)
+			end
+		end)
+
+		T.it("zone fermée : on n'y achète rien, même les poches pleines", function()
+			local sim, player = shopper("prize", "fair")
+			-- Seule la collection ouvre une porte : ici, elle est encore fermée
+			player.wallet.PotTier = 4
+			local ok, reason = sim:request(1, "buy", "pot")
+			T.expect(not ok)
+			T.expectEqual(reason, "closed")
+			T.expectEqual(player.wallet.Coins, 1e7)
+			local told = nil
+			for _, event in sim:drainEvents() do
+				told = if event.type == "buy" then event else told
+			end
+			T.expect(told and told.reason == "closed", "l'écran sait pourquoi")
+		end)
+
+		T.it(
+			"les étagères montrent tout ce que vend une boutique, et ce qui est à lui, à vendre ou pour plus tard",
+			function()
+				local tiers = { pot = 2, brush = 1, notch = 0, scribble = 1, shoes = 0 }
+				local function tierOf(kind: string): number
+					return tiers[kind]
+				end
+				local states = {}
+				for _, item in Upgrades.shelf("art", tierOf) do
+					states[item.name] = item.state
+				end
+				T.expectEqual(states["Big Jar"], "owned")
+				T.expectEqual(states["Twin Jars"], "next")
+				T.expectEqual(states["Triple Jars"], "later")
+				T.expectEqual(states["Wide Brush"], "next")
+				T.expectEqual(states["Brush Speed +1"], "next")
+				T.expectEqual(states.Sneakers, "next")
+				T.expectEqual(states["Jam Jar"], nil, "ce qu'on a en arrivant ne se vend pas")
+				T.expectEqual(states["Triple Tanks"], nil)
+				local count = 0
+				for _, shop in { "prize", "fossil" } do
+					count += #Upgrades.shelf(shop, tierOf)
+				end
+				T.expectEqual(count, 7, "4 réservoirs, 1 rouleau, 2 paires")
+			end
+		)
+
+		T.it("chaussures : 20, 22,4, 25 puis 28 studs/s ; la troupe ne se fait pas semer", function()
+			local config = fs.readFile("default.project.json")
+			T.expectEqual(tonumber(string.match(config, 'CharacterWalkSpeed"%s*:%s*(%d+)')), Balance.walk)
+			for tier, speed in { [0] = 20, [1] = 22.4, [2] = 25, [3] = 28 } do
+				T.expectNear(Upgrades.walkSpeed(tier), speed, 1e-6)
+				local sim, player = setup(1)
+				player.wallet.ShoeTier = tier
+				-- Au sud du parc, assez loin de la page pour que Blot ne pense qu'à suivre
+				player.x, player.z = -140, 68
+				player.scribbles[1].x, player.scribbles[1].z = -140, 68
+				local worst = 0
+				for _ = 1, 30 * 12 do
+					player.x += speed * STEP
+					sim:step(STEP)
+					local blot = player.scribbles[1]
+					worst = math.max(worst, math.sqrt((blot.x - player.x) ^ 2 + (blot.z - player.z) ^ 2))
+				end
+				T.expect(worst < 12, `paire {tier} : {worst} studs derrière`)
+			end
+		end)
+
+		T.it("mieux chaussé, ses coups de pinceau sont acceptés avec autant de retard qu'avant", function()
+			for tier = 0, 3 do
+				local sim, player = setup(1)
+				player.wallet.ShoeTier = tier
+				player.x, player.z = 0, 0
+				-- Le serveur le voit 0,75 s en arrière
+				T.expect(sim:stroke(1, 0.75 * Upgrades.walkSpeed(tier), 0, 0, -1), `paire {tier}`)
+				run(sim, 1)
+				T.expect(not sim:stroke(1, 1.2 * Upgrades.walkSpeed(tier), 0, 0, -1), `paire {tier} : téléporté`)
+			end
+		end)
+	end)
+
+	T.describe("Lance-pierres", function()
+		T.it("aucun disque ne mord sur une page", function()
+			for _, sling in Layout.SLINGS do
+				T.expect(not Fields.onAny(sling.x, sling.z, sling.radius), sling.id)
+			end
+		end)
+
+		T.it("le serveur vérifie la place et la porte, puis l'annonce ; pas deux vols à la fois", function()
+			local sim, player = setup(5)
+			local sling = Sling.find("toFair")
+			T.expectEqual(select(2, sim:request(1, "sling", "toFair")), "far")
+			player.x, player.z = sling.x + 4, sling.z
+			run(sim, 0.3)
+			sim:drainEvents()
+			T.expect(sim:request(1, "sling", "toFair"))
+			local told = nil
+			for _, event in sim:drainEvents() do
+				told = if event.type == "sling" then event else told
+			end
+			T.expect(told and told.ok and told.id == "toFair")
+			run(sim, 0.3)
+			T.expect(not sim:request(1, "sling", "toFair"), "déjà en l'air")
+			local hill = Sling.find("toHill")
+			run(sim, 4)
+			player.x, player.z = hill.x, hill.z
+			run(sim, 0.3)
+			T.expectEqual(select(2, sim:request(1, "sling", "toHill")), "closed", "cinq gribouillis : pas la colline")
+			for _, id in { "moon", 3, {}, true } :: { any } do
+				run(sim, 0.3)
+				T.expectEqual(select(2, sim:request(1, "sling", id)), "unknown")
+			end
+		end)
+	end)
+
+	T.describe("Rythme du monde (joueur moyen simulé)", function()
+		-- Relevé sur 9 parties (tools/monde.luau) : portes à 4,7, 13,2 et 24,1 min au milieu ; marche 25 à 27 % de la première demi-heure
+		T.itSplit("chaque porte s'ouvre à son heure, et l'on peint plus qu'on ne marche", { 1, 2, 3 }, function(seed)
+			local log = Bot.play(Loader.new(), 32, { seed = seed * 97, hesitation = 3, lost = 0.7, collect = true })
+			local walked = 0
+			for minute = 1, 30 do
+				walked += (log.walked[minute] or 0) / 30
+			end
+			local shops = 0
+			for index, item in log.purchases do
+				-- Deux achats à moins de 20 s : le même retour
+				local before = log.purchases[index - 1]
+				if before and item.at - before.at < 20 and item.shop ~= before.shop then
+					shops += 1
+				end
+			end
+			return {
+				docks = log.zones.docks or 1e9,
+				fair = log.zones.fair or 1e9,
+				hill = log.zones.hill or 1e9,
+				walked = walked,
+				first = log.stats.firstReturnAt,
+				shops = shops,
+			}
+		end, function(games)
+			local limits = { docks = { 2.5, 9 }, fair = { 8, 17 }, hill = { 15, 31 } }
+			for seed, game in games do
+				for id, limit in limits do
+					local minute = game[id] / 60
+					T.expect(minute > limit[1] and minute < limit[2], `graine {seed}, {id} : {minute} min`)
+				end
+				T.expect(game.walked < 1 / 3, `graine {seed} : {game.walked * 100} % du temps à marcher`)
+				T.expectEqual(game.shops, 0, `graine {seed} : deux boutiques pour un seul retour`)
+			end
+		end)
+
+		T.it("du milieu du parc, on est chez soi en 6 s, même dans l'atelier du bout", function()
+			for index, shop in Layout.WORKSHOPS do
+				local straight = math.sqrt(shop.x ^ 2 + (shop.z - shop.radius) ^ 2) / WALK
+				T.expect(straight < 6.1, `atelier {index}, du milieu du parc : {straight} s`)
+			end
 		end)
 	end)
 

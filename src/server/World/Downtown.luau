@@ -462,52 +462,11 @@ local function buildWorkshops(kit)
 	end
 end
 
--- Cette méthode permet de poser les présentoirs d'aujourd'hui, en attendant les étagères ; le client y met l'article suivant et son prix.
-local function buildStands(kit, stands: Model)
+-- Cette méthode permet de marquer d'un disque les deux comptoirs de la ville.
+local function buildCounters(kit)
 	for _, id in { "art", "kiosk" } do
-		local counter = Layout.SHOPS[id].counter
+		local counter = (Layout.SHOPS :: any)[id].counter
 		Build.disc(kit, counter.x, counter.z, 5, ModelKit.GOLD, "Counter")
-	end
-	-- Les présentoirs : le client y pose l'article suivant et son prix
-	local tints = {
-		notch = Color3.fromRGB(255, 190, 60),
-		pot = Color3.fromRGB(96, 206, 160),
-		brush = Color3.fromRGB(255, 120, 120),
-		scribble = Color3.fromRGB(176, 134, 255),
-	}
-	for kind, spot in Layout.STANDS do
-		Build.disc(kit, spot.x, spot.z, 5, ModelKit.GOLD, "StandZone")
-		kit:add({
-			shape = "tube",
-			size = Vector3.new(2, 6, 6),
-			at = CFrame.new(spot.x, 1, spot.z) * ModelKit.UPRIGHT,
-			color = tints[kind],
-			outline = LINE,
-			name = "Stand",
-			collide = true,
-			shadow = true,
-		})
-		local top = kit:add({
-			shape = "tube",
-			size = Vector3.new(0.4, 6.6, 6.6),
-			at = CFrame.new(spot.x, 2.1, spot.z) * ModelKit.UPRIGHT,
-			color = ModelKit.PAPER,
-			outline = LINE,
-			name = kind,
-			collide = true,
-		})
-
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.Name = "Buy"
-		prompt.ActionText = "Buy"
-		prompt.HoldDuration = 0
-		prompt.MaxActivationDistance = 11
-		prompt.RequiresLineOfSight = false
-		prompt.KeyboardKeyCode = Enum.KeyCode.E
-		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
-		prompt:SetAttribute("Kind", kind)
-		prompt.Parent = top
-		top.Parent = stands
 	end
 end
 
@@ -563,8 +522,8 @@ local function buildYardSale(stage)
 	end
 end
 
--- Cette méthode permet de bâtir la ville lorsque le serveur démarre ; `stands` : le modèle où vont les présentoirs.
-function Downtown.build(stage, stands: Model)
+-- Cette méthode permet de bâtir la ville lorsque le serveur démarre.
+function Downtown.build(stage)
 	local kit = stage.ground
 	kit:add({
 		shape = "box",
@@ -577,7 +536,7 @@ function Downtown.build(stage, stands: Model)
 	buildStreets(kit)
 	buildRiver(kit, stage.ground.model)
 	buildWorkshops(kit)
-	buildStands(kit, stands)
+	buildCounters(kit)
 	buildArtShop(stage)
 	buildYardSale(stage)
 	buildBacks(stage)

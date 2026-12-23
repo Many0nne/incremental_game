@@ -241,8 +241,10 @@ local function follow(sim, player, scribble, dt: number)
 	end
 	-- Un saut de rampe emporte aussi la troupe
 	local leap = if sim.now < player.boostUntil then Balance.boost.troopPace else 1
-	Stride.moveTo(scribble, goalX, goalZ, settings.speed * sim:troopPace(player) * leap * dt)
-	Stride.setMode(sim, player, scribble, "follow", sim:troopPace(player))
+	-- Un joueur bien chaussé irait plus vite que sa troupe : elle presse le pas d'autant
+	local pace = sim:troopPace(player) * sim.stridePace(player)
+	Stride.moveTo(scribble, goalX, goalZ, settings.speed * pace * leap * dt)
+	Stride.setMode(sim, player, scribble, "follow", pace)
 end
 
 -- Cette méthode permet d'occuper la troupe tant qu'un nouveau joueur n'a rien peint : elle ne peint pas à sa place, et va

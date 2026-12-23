@@ -15,6 +15,7 @@ local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
+local Quests = require(script:WaitForChild("Quests"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
 local Wallet = require(script:WaitForChild("Wallet"))
@@ -41,7 +42,7 @@ local ready: { [Player]: boolean } = {}
 -- Cette méthode permet de publier l'état d'un joueur en attributs lorsqu'il a changé : l'interface et les autres joueurs
 -- (bocaux, pinceau) les lisent directement.
 local function publish(player: Player, state)
-	local wallet, quests = state.wallet, state.quests
+	local wallet = state.wallet
 	local posters = {}
 	for _, id in Drawings.BIGS do
 		if state.posters[id] then
@@ -56,6 +57,7 @@ local function publish(player: Player, state)
 		BrushTier = wallet.BrushTier,
 		BrushNotch = wallet.BrushNotch,
 		Slots = wallet.Slots,
+		ShoeTier = wallet.ShoeTier,
 		BeatStacks = state.beatStacks,
 		BeatLeft = math.max(0, math.ceil(state.beatUntil - sim.now)),
 		PagesTurned = state.pagesTurned,
@@ -67,12 +69,8 @@ local function publish(player: Player, state)
 		-- Parts de pizza au comptoir du camion
 		Slices = state.slices,
 		ZonesDone = state.page.zonesDone,
-		-- Quête en cours ("" : plus aucune), proposée ou pas encore (`opensAt`), acceptée, cases cochées, prête à rendre ; affiches du mur, séparées par des virgules
-		Quest = if quests.quest then quests.quest.id else "",
-		QuestOpen = quests.isOpen,
-		QuestAccepted = quests.isAccepted,
-		QuestCount = quests.count,
-		QuestReady = quests.isReady,
+		-- Carnet de quêtes (QuestBook.read) ; affiches du mur, séparées par des virgules
+		Quests = Quests.describe(state.quests),
 		Posters = table.concat(posters, ","),
 		-- Faux tant qu'un nouveau joueur n'a rien peint
 		Welcomed = state.welcome == nil,
@@ -219,6 +217,12 @@ local function readPositions()
 		if state and root then
 			state.x, state.z = root.Position.X, root.Position.Z
 			state.y = root.Position.Y - FEET
+			-- Ses chaussures : le serveur seul règle sa marche, après un achat comme après une chute
+			local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+			local speed = Upgrades.walkSpeed(state.wallet.ShoeTier)
+			if humanoid and math.abs(humanoid.WalkSpeed - speed) > 0.01 then
+				humanoid.WalkSpeed = speed
+			end
 		end
 	end
 end

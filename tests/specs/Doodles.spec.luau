@@ -205,7 +205,7 @@ return function(T, Loader)
 				local sim, player = almostDone("gorille", { 2 }, seed)
 				-- La quête des skates
 				player.quests.done = { sketRamp = true }
-				player.quests.quest, player.quests.isAccepted = player.quests.list[2], true
+				loader:require("src/server/Quests").accept(player.quests, "sket", player)
 				player.x, player.z = 0, Layout.BIG.z
 				for _ = 1, 20 do
 					for _ = 1, 45 do
