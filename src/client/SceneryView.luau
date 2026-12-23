@@ -95,7 +95,8 @@ end
 -- est en pixels : elle se lit aussi bien de loin, sur un grand écran comme sur un téléphone.
 local function buildTag(anchor: BasePart, isPage: boolean)
 	local gui = Instance.new("BillboardGui")
-	-- En avant du papier, au milieu de la silhouette : plus haut, l'interface du haut de l'écran la cacherait
+	-- Au pied de la silhouette, en avant du papier : plus haut, l'interface du haut de l'écran la cacherait
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 2.6 - anchor.Size.Y / 2, 0)
 	gui.StudsOffset = Vector3.new(0, 0, 3)
 	gui.LightInfluence = 0
 	gui.Adornee = anchor

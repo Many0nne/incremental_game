@@ -3,7 +3,7 @@
 local Framing = {}
 
 -- Part de l'écran visée au plus par un dessin levé. Le rebond, la tranche et les jambes ajoutent leur part, sous 15 %
-local SHARE = 0.105
+local SHARE = 0.08
 -- Demi-largeur gardée libre autour du joueur : lui, son pinceau et ses bocaux
 local PLAYER_HALF = 2.6
 -- Inclinaison du crayon : assez couché pour rester à côté du joueur, assez droit pour se voir de loin
@@ -70,7 +70,9 @@ function Framing.lean(view, tip: Vector3, side: number?): (Vector3, number)
 	if gap * own < -1.5 then
 		own = -own
 	end
-	return view.right * (own * math.cos(LEAN)) + Vector3.new(0, math.sin(LEAN), 0), own
+	-- Il fuit aussi un peu vers le fond : vu en raccourci, il prend moins de place près de la caméra
+	local ahead = Vector3.new(view.right.Z, 0, -view.right.X)
+	return (view.right * (own * 0.8) + ahead * 0.6) * math.cos(LEAN) + Vector3.new(0, math.sin(LEAN), 0), own
 end
 
 -- Cette méthode permet de savoir à quel point un objet long gêne la vue, de 0 (pas du tout) à 1 : il frôle la ligne

@@ -2,7 +2,8 @@
 return function(T, Loader)
 	local roblox = require("@lune/roblox")
 
-	local ASPECTS = { 16 / 9, 2.16 }
+	-- Ordinateur, téléphone, et la fenêtre très large des captures Studio
+	local ASPECTS = { 16 / 9, 2.16, 2.8 }
 	local FOV, DISTANCE, PITCH = 70, 27, 0.68
 
 	-- `CFrame.lookAt` de Lune tourne le dos à sa cible, à l'inverse de Roblox : refait ici
@@ -77,17 +78,56 @@ return function(T, Loader)
 		return out
 	end
 
-	-- Cette méthode permet de mesurer la part d'écran que couvre une face, limitée à l'écran.
-	local function shareOf(frame: CFrame, aspect: number, part): number
-		local points = {}
-		for _, corner in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
-			local at = part.CFrame * Vector3.new(corner[1] * part.Size.X / 2, corner[2] * part.Size.Y / 2, 0)
-			local x, y = project(frame, at)
-			if not x then
-				return 0
+	-- Cette méthode permet d'entourer des points d'un contour convexe (parcours d'Andrew).
+	local function hull(points)
+		table.sort(points, function(a, b)
+			return a[1] < b[1] or (a[1] == b[1] and a[2] < b[2])
+		end)
+		local out = {}
+		for pass = 1, 2 do
+			local base = #out
+			for step = 1, #points do
+				local point = points[if pass == 1 then step else #points + 1 - step]
+				while #out >= base + 2 do
+					local a, b = out[#out - 1], out[#out]
+					if (b[1] - a[1]) * (point[2] - a[2]) - (b[2] - a[2]) * (point[1] - a[1]) > 0 then
+						break
+					end
+					table.remove(out)
+				end
+				table.insert(out, point)
 			end
-			table.insert(points, { x, y })
+			table.remove(out)
 		end
+		return out
+	end
+
+	-- Cette méthode permet de mesurer la part d'écran que couvre un volume, tranche comprise, limitée à l'écran.
+	local function shareOf(frame: CFrame, aspect: number, parts): number
+		local points = {}
+		for _, part in parts do
+			local corners = {}
+			for index, corner in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
+				corners[index] = part.CFrame * Vector3.new(corner[1] * part.Size.X / 2, corner[2] * part.Size.Y / 2, 0)
+			end
+			for index, a in corners do
+				local b = corners[index % 4 + 1]
+				-- Un bord qui passe derrière la caméra est coupé juste devant elle
+				local za, zb = frame:PointToObjectSpace(a).Z + 0.25, frame:PointToObjectSpace(b).Z + 0.25
+				local x, y = project(frame, a)
+				if x then
+					table.insert(points, { x, y })
+				end
+				if za * zb < 0 then
+					local cx, cy = project(frame, a:Lerp(b, za / (za - zb)))
+					table.insert(points, { cx, cy })
+				end
+			end
+		end
+		if #points < 3 then
+			return 0
+		end
+		points = hull(points)
 		for _, edge in { { 1, aspect }, { 2, 1 } } do
 			for _, sign in { 1, -1 } do
 				points = clip(points, edge[1], edge[2], sign)
@@ -118,13 +158,18 @@ return function(T, Loader)
 		while age < options.hold + 0.1 do
 			PuffView.step(0.05, view)
 			age += 0.05
-			local front = scene.Puffs:FindFirstChild("Layer")
-			if front and age >= 0.15 then
-				worst = math.max(worst, shareOf(frame, aspect, front) * solid)
+			local layers = {}
+			for _, part in scene.Puffs:GetChildren() do
+				if part.Name == "Layer" then
+					table.insert(layers, part)
+				end
+			end
+			if #layers > 0 and age >= 0.15 then
+				worst = math.max(worst, shareOf(frame, aspect, layers) * solid)
 				-- Le joueur est-il derrière une des couches ?
-				for index, layer in scene.Puffs:GetChildren() do
+				for index, layer in layers do
 					-- Première, sixième et onzième couches : la face, le milieu et le dos
-					if layer.Name == "Layer" and index % 5 == 1 then
+					if index % 5 == 1 then
 						local eye = layer.CFrame:PointToObjectSpace(frame.Position)
 						for _, up in { -2, 0, 2 } do
 							local to = layer.CFrame:PointToObjectSpace(player + Vector3.new(0, up, 0))

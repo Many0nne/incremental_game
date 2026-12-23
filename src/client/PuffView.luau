@@ -96,8 +96,6 @@ local function pose(puff, view)
 	local bounce = 1 + 0.28 * math.sin(math.min(puff.age / 0.38, 1.6) * math.pi) * math.max(1 - puff.age * 0.9, 0)
 	local joy = math.sin(puff.age * 13) * math.min(puff.age, 0.4) * 0.35
 
-	local look = Vector3.new(camera.X - options.at.X, 0, camera.Z - options.at.Z)
-	local yaw = if look.Magnitude > 0.1 then CFrame.lookAt(Vector3.zero, look) else CFrame.new()
 	local lift = math.abs(math.sin(puff.age * 6.5)) * 1.1 * eased
 	if options.flyTo then
 		local climb = math.clamp((puff.age - 0.2) / 0.9, 0, 1)
@@ -112,7 +110,11 @@ local function pose(puff, view)
 	local aside, side = Framing.aside(view, foot, width * 0.5 + height * 0.14, puff.side)
 	puff.side = side
 	local legs = if options.flyTo then 0 elseif options.noLegs then 1.5 * eased else height * 0.2 * eased
-	local base = CFrame.new(foot + aside * settled + Vector3.new(0, legs, 0)) * yaw
+	-- Tourné vers la caméra depuis là où il est vraiment : de biais, sa tranche sombre le ferait paraître énorme
+	local at = foot + aside * settled + Vector3.new(0, legs, 0)
+	local look = Vector3.new(camera.X - at.X, 0, camera.Z - at.Z)
+	local yaw = if look.Magnitude > 0.1 then CFrame.lookAt(Vector3.zero, look) else CFrame.new()
+	local base = CFrame.new(at) * yaw
 	-- Couché : dos au sol, tête au nord ; debout : face à la caméra
 	local tilt = CFrame.Angles(math.rad(90) * (1 - eased), 0, joy)
 	local tall, wide = height * bounce, width / math.sqrt(bounce)
