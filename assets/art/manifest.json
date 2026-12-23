@@ -974,6 +974,863 @@
 				964,
 				972
 			]
+		},
+		"personnages/sket_assis": {
+			"fichier": "png/personnages/sket_assis.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				5.6,
+				7
+			],
+			"role": "quete",
+			"quand": "avant la quête 1 : sans jambes",
+			"famille": "sket",
+			"pose": "assis",
+			"boite": [
+				82,
+				191,
+				393,
+				439
+			]
+		},
+		"personnages/sket_debout": {
+			"fichier": "png/personnages/sket_debout.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				5.6,
+				7
+			],
+			"role": "quete",
+			"quand": "après la quête 1 : jambes revenues, pas encore de skate",
+			"famille": "sket",
+			"pose": "debout",
+			"boite": [
+				55,
+				78,
+				363,
+				552
+			]
+		},
+		"personnages/sket_skate": {
+			"fichier": "png/personnages/sket_skate.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				5.6,
+				7
+			],
+			"role": "quete",
+			"quand": "après la quête 2 : en équilibre sur son skate",
+			"famille": "sket",
+			"pose": "skate",
+			"boite": [
+				42,
+				41,
+				388,
+				587
+			]
+		},
+		"gribouillis/krok_repos": {
+			"fichier": "png/gribouillis/krok_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"rarete": "feutre",
+			"famille": "krok",
+			"couleur": "rouge",
+			"pose": "repos",
+			"boite": [
+				28,
+				143,
+				454,
+				360
+			]
+		},
+		"gribouillis/krok_peinture": {
+			"fichier": "png/gribouillis/krok_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"rarete": "feutre",
+			"famille": "krok",
+			"couleur": "rouge",
+			"pose": "peinture",
+			"boite": [
+				22,
+				222,
+				458,
+				281
+			]
+		},
+		"gribouillis/tako_repos": {
+			"fichier": "png/gribouillis/tako_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "aquarelle",
+			"famille": "tako",
+			"couleur": "bleu",
+			"pose": "repos",
+			"boite": [
+				32,
+				72,
+				460,
+				427
+			]
+		},
+		"gribouillis/tako_peinture": {
+			"fichier": "png/gribouillis/tako_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "aquarelle",
+			"famille": "tako",
+			"couleur": "bleu",
+			"pose": "peinture",
+			"boite": [
+				14,
+				52,
+				484,
+				446
+			]
+		},
+		"gribouillis/megalo_repos": {
+			"fichier": "png/gribouillis/megalo_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"rarete": "neon",
+			"famille": "megalo",
+			"couleur": "rouge",
+			"pose": "repos",
+			"boite": [
+				42,
+				148,
+				380,
+				356
+			]
+		},
+		"gribouillis/megalo_peinture": {
+			"fichier": "png/gribouillis/megalo_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"rarete": "neon",
+			"famille": "megalo",
+			"couleur": "rouge",
+			"pose": "peinture",
+			"boite": [
+				63,
+				104,
+				363,
+				403
+			]
+		},
+		"roirat/roirat_trait": {
+			"fichier": "png/roirat/roirat_trait.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "roirat",
+			"version": "trait",
+			"boite": [
+				192,
+				7,
+				779,
+				497
+			]
+		},
+		"roirat/roirat_rempli": {
+			"fichier": "png/roirat/roirat_rempli.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "roirat",
+			"version": "rempli",
+			"boite": [
+				190,
+				5,
+				782,
+				501
+			]
+		},
+		"roirat/roirat_zone_01": {
+			"fichier": "png/roirat/roirat_zone_01.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "couronne",
+			"famille": "roirat",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 1,
+			"boite": [
+				391,
+				5,
+				200,
+				145
+			]
+		},
+		"roirat/roirat_zone_02": {
+			"fichier": "png/roirat/roirat_zone_02.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "tete",
+			"famille": "roirat",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 2,
+			"boite": [
+				346,
+				66,
+				335,
+				212
+			]
+		},
+		"roirat/roirat_zone_03": {
+			"fichier": "png/roirat/roirat_zone_03.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "grand pneu du dossier",
+			"famille": "roirat",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 3,
+			"boite": [
+				315,
+				8,
+				395,
+				293
+			]
+		},
+		"roirat/roirat_zone_04": {
+			"fichier": "png/roirat/roirat_zone_04.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "ventre",
+			"famille": "roirat",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 4,
+			"boite": [
+				378,
+				258,
+				262,
+				191
+			]
+		},
+		"roirat/roirat_zone_05": {
+			"fichier": "png/roirat/roirat_zone_05.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "bras au sceptre",
+			"famille": "roirat",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 5,
+			"boite": [
+				205,
+				56,
+				232,
+				435
+			]
+		},
+		"roirat/roirat_zone_06": {
+			"fichier": "png/roirat/roirat_zone_06.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "bras a la pizza",
+			"famille": "roirat",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 6,
+			"boite": [
+				581,
+				118,
+				293,
+				231
+			]
+		},
+		"roirat/roirat_zone_07": {
+			"fichier": "png/roirat/roirat_zone_07.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "cape",
+			"famille": "roirat",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 7,
+			"boite": [
+				317,
+				232,
+				400,
+				267
+			]
+		},
+		"roirat/roirat_zone_08": {
+			"fichier": "png/roirat/roirat_zone_08.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "jambes",
+			"famille": "roirat",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 8,
+			"boite": [
+				370,
+				362,
+				283,
+				144
+			]
+		},
+		"roirat/roirat_zone_09": {
+			"fichier": "png/roirat/roirat_zone_09.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "siege de pneus",
+			"famille": "roirat",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 9,
+			"boite": [
+				190,
+				244,
+				646,
+				246
+			]
+		},
+		"roirat/roirat_zone_10": {
+			"fichier": "png/roirat/roirat_zone_10.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "queue",
+			"famille": "roirat",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 10,
+			"boite": [
+				803,
+				303,
+				169,
+				193
+			]
+		},
+		"gorille/gorille_trait": {
+			"fichier": "png/gorille/gorille_trait.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "gorille",
+			"version": "trait",
+			"boite": [
+				15,
+				6,
+				994,
+				501
+			]
+		},
+		"gorille/gorille_rempli": {
+			"fichier": "png/gorille/gorille_rempli.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "gorille",
+			"version": "rempli",
+			"boite": [
+				13,
+				4,
+				998,
+				505
+			]
+		},
+		"gorille/gorille_zone_01": {
+			"fichier": "png/gorille/gorille_zone_01.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "tete",
+			"famille": "gorille",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 1,
+			"boite": [
+				424,
+				34,
+				178,
+				196
+			]
+		},
+		"gorille/gorille_zone_02": {
+			"fichier": "png/gorille/gorille_zone_02.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "casque audio",
+			"famille": "gorille",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 2,
+			"boite": [
+				368,
+				4,
+				284,
+				194
+			]
+		},
+		"gorille/gorille_zone_03": {
+			"fichier": "png/gorille/gorille_zone_03.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "torse",
+			"famille": "gorille",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 3,
+			"boite": [
+				355,
+				162,
+				303,
+				131
+			]
+		},
+		"gorille/gorille_zone_04": {
+			"fichier": "png/gorille/gorille_zone_04.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "bras leve",
+			"famille": "gorille",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 4,
+			"boite": [
+				198,
+				10,
+				212,
+				238
+			]
+		},
+		"gorille/gorille_zone_05": {
+			"fichier": "png/gorille/gorille_zone_05.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "bras au disque",
+			"famille": "gorille",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 5,
+			"boite": [
+				596,
+				174,
+				178,
+				213
+			]
+		},
+		"gorille/gorille_zone_06": {
+			"fichier": "png/gorille/gorille_zone_06.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "platine gauche",
+			"famille": "gorille",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 6,
+			"boite": [
+				200,
+				277,
+				241,
+				146
+			]
+		},
+		"gorille/gorille_zone_07": {
+			"fichier": "png/gorille/gorille_zone_07.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "platine droite",
+			"famille": "gorille",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 7,
+			"boite": [
+				578,
+				278,
+				248,
+				141
+			]
+		},
+		"gorille/gorille_zone_08": {
+			"fichier": "png/gorille/gorille_zone_08.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "table de mixage",
+			"famille": "gorille",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 8,
+			"boite": [
+				185,
+				289,
+				658,
+				220
+			]
+		},
+		"gorille/gorille_zone_09": {
+			"fichier": "png/gorille/gorille_zone_09.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "enceinte gauche",
+			"famille": "gorille",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 9,
+			"boite": [
+				13,
+				49,
+				214,
+				455
+			]
+		},
+		"gorille/gorille_zone_10": {
+			"fichier": "png/gorille/gorille_zone_10.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "enceinte droite",
+			"famille": "gorille",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 10,
+			"boite": [
+				797,
+				45,
+				214,
+				461
+			]
+		},
+		"page/banane_trait": {
+			"fichier": "png/page/banane_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"famille": "banane",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				78,
+				25,
+				229,
+				331
+			]
+		},
+		"page/banane_rempli": {
+			"fichier": "png/page/banane_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"famille": "banane",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				78,
+				24,
+				230,
+				333
+			]
+		},
+		"page/chat_trait": {
+			"fichier": "png/page/chat_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "chat",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				34,
+				69,
+				446,
+				371
+			]
+		},
+		"page/chat_rempli": {
+			"fichier": "png/page/chat_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"famille": "chat",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				35,
+				68,
+				446,
+				373
+			]
+		},
+		"interface/bulle_fond": {
+			"fichier": "png/interface/bulle_fond.png",
+			"px": [
+				256,
+				256
+			],
+			"tranche": [
+				64,
+				64,
+				192,
+				192
+			],
+			"usage": "fond de bulle etirable en 9 tranches ; zone utile a 28 px des bords",
+			"boite": [
+				8,
+				8,
+				241,
+				242
+			]
+		},
+		"interface/bulle_queue": {
+			"fichier": "png/interface/bulle_queue.png",
+			"px": [
+				112,
+				80
+			],
+			"usage": "pointe a coller sous la bulle, a la meme echelle : le haut de l'image de la pointe se pose 22 px au-dessus du bas de l'image de la bulle",
+			"boite": [
+				16,
+				2,
+				76,
+				70
+			]
+		},
+		"interface/case_vide": {
+			"fichier": "png/interface/case_vide.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "case a cocher vide",
+			"boite": [
+				10,
+				8,
+				106,
+				109
+			]
+		},
+		"interface/case_cochee": {
+			"fichier": "png/interface/case_cochee.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "case cochee, meme cadrage que case_vide : la coche deborde en haut a droite",
+			"boite": [
+				10,
+				0,
+				118,
+				117
+			]
 		}
 	}
 }

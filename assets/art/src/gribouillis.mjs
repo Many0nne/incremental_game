@@ -6,17 +6,17 @@ const W = 512, H = 512, E = 7.5;
 const LANGUE = '#ff6f9c';
 
 // --- petits outils de dessin a l'encre ---
-const encre = (d, w = E) => `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w}"/>`;
-const plat = (d, fill, w = E) => `<path d="${d}" fill="${fill}" stroke="${ENCRE}" stroke-width="${w}"/>`;
-const colorie = (ds, teinte, o = {}) => feutre(ds, teinte, { W, H, ...o }) + ds.map((d) => encre(d, o.w)).join('');
-const oeil = (x, y, r, px, py, pr) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${ENCRE}" stroke-width="5.5"/>` +
+export const encre = (d, w = E) => `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w}"/>`;
+export const plat = (d, fill, w = E) => `<path d="${d}" fill="${fill}" stroke="${ENCRE}" stroke-width="${w}"/>`;
+export const colorie = (ds, teinte, o = {}) => feutre(ds, teinte, { W, H, ...o }) + ds.map((d) => encre(d, o.w)).join('');
+export const oeil = (x, y, r, px, py, pr) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${ENCRE}" stroke-width="5.5"/>` +
 	`<circle cx="${px}" cy="${py}" r="${pr}" fill="${ENCRE}"/><circle cx="${f(px - pr * 0.34)}" cy="${f(py - pr * 0.38)}" r="${f(pr * 0.36)}" fill="#fff"/>`;
-const tube = (d, w, couleur) => `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w}"/><path d="${d}" fill="none" stroke="${couleur}" stroke-width="${w - 2 * 3.6}"/>`;
-const tr = (x, y, rot = 0, k = 1, mx = 1) => `translate(${x},${y}) rotate(${rot}) scale(${f(k * mx)},${k})`;
+export const tube = (d, w, couleur) => `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="${w}"/><path d="${d}" fill="none" stroke="${couleur}" stroke-width="${w - 2 * 3.6}"/>`;
+export const tr = (x, y, rot = 0, k = 1, mx = 1) => `translate(${x},${y}) rotate(${rot}) scale(${f(k * mx)},${k})`;
 const ECH = (k) => ({ tr: `translate(256 488) scale(${k}) translate(-256 -488)` });
 
 // Cette methode permet de dessiner une cicatrice de gomme : une trainee pale, recousue de quelques points.
-function cicatrice(x, y, rot, L) {
+export function cicatrice(x, y, rot, L) {
 	let pts = '';
 	for (let i = -1; i <= 1; i++) pts += `M ${f(i * L * 0.28)} -8 L ${f(i * L * 0.28 + 3)} 8 `;
 	return `<g transform="translate(${x},${y}) rotate(${rot})"><ellipse rx="${L / 2 + 8}" ry="11" fill="#fff" opacity=".62"/>` +
@@ -24,13 +24,13 @@ function cicatrice(x, y, rot, L) {
 }
 
 // Cette methode permet d'accrocher un trombone en guise de piercing (calque a part, avec son propre bord).
-function trombone(x, y, rot, k = 1) {
+export function trombone(x, y, rot, k = 1) {
 	const d = 'M 0 0 L 0 20 C 0 29, 12 29, 12 20 L 12 -4 C 12 -10, 4 -10, 4 -4 L 4 14';
 	return { tr: tr(x, y, rot, k), trait: [{ d, w: 7 }], art: `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="7"/><path d="${d}" fill="none" stroke="#d7dce8" stroke-width="3"/>` };
 }
 
 // Cette methode permet de tracer une rangee de dents pointues entre deux abscisses (pointe vers le bas si h > 0).
-function dents(x1, x2, y, h, n) {
+export function dents(x1, x2, y, h, n) {
 	let d = `M ${x1} ${y}`;
 	const pas = (x2 - x1) / n;
 	for (let i = 0; i < n; i++) d += ` L ${f(x1 + pas * (i + 0.5))} ${y + h} L ${f(x1 + pas * (i + 1))} ${y}`;
@@ -38,7 +38,7 @@ function dents(x1, x2, y, h, n) {
 }
 
 // Cette methode permet de poser un pinceau : manche du point (x, y) vers l'angle donne, pointe chargee de peinture.
-function pinceau(x, y, angle, L, teinte) {
+export function pinceau(x, y, angle, L, teinte) {
 	const manche = `M 0 0 L ${L - 40} 0`;
 	const virole = `M ${L - 42} -12 L ${L - 22} -14 L ${L - 22} 14 L ${L - 42} 12 Z`;
 	const pointe = `M ${L - 22} -15 C ${L - 4} -21, ${L + 16} -13, ${L + 27} -1 C ${L + 17} 13, ${L - 2} 20, ${L - 22} 15 Z`;
