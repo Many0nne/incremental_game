@@ -19,9 +19,10 @@ export type Spot = {
 }
 
 local Clips = {
-	-- Un trombone de plus se cache toutes les `every` secondes de jeu, tant qu'il y en a moins de `most` ; une place vidée le reste `empty` secondes
-	every = 180,
-	most = 8,
+	-- Un trombone de plus se cache toutes les `every` secondes de jeu, tant qu'il y en a moins de `most` ; ensuite, au même rythme, le plus ancien change de
+	-- coin : sinon, tous finissent là où le joueur ne va jamais. Une place vidée le reste `empty` secondes
+	every = 120,
+	most = 10,
 	empty = 900,
 	-- Jamais à moins de tant de studs du joueur : il ne le voit pas apparaître
 	away = 60,
@@ -29,8 +30,8 @@ local Clips = {
 	take = 4,
 	step = 6,
 	-- Ceux qu'un nouveau joueur trouve en ville, et combien une zone en reçoit d'un coup en s'ouvrant
-	first = { "busStop", "couch", "alleyBin" },
-	welcome = 2,
+	first = { "busStop", "couch", "alleyBin", "kioskBack", "hoop" },
+	welcome = 4,
 	-- Chance qu'un monstre battu en laisse un
 	loot = 0.04,
 	-- Papier calque : son prix en trombones, et combien de dessins commencés par le joueur son gribouillis doit finir, selon sa rareté

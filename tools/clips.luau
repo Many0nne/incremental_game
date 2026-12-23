@@ -15,6 +15,9 @@ for at = 3, #process.args do
 	local loader = Loader.new()
 	local sources = { spot = 0, monster = 0, order = 0, quest = 0 }
 	local orders, traced, marks, paid = 0, 0, {}, 0
+	-- Trombones trouvés à chaque heure, monstres et devinettes compris, et l'heure en cours ; minutes entre deux calques
+	local hourly, hour, sheets = {}, 1, {}
+	local waits, nextLook, Data = {}, 0, loader:require("src/shared/Clips")
 	local log = Bot.play(loader, minutes, {
 		seed = seed * 97,
 		hesitation = 3,
@@ -29,6 +32,7 @@ for at = 3, #process.args do
 				if event.type == "clip" then
 					local source = if event.spot then "spot" else "monster"
 					sources[source] += 1
+					hourly[hour] = (hourly[hour] or 0) + 1
 				elseif event.type == "order" then
 					orders += 1
 					sources.order += event.clips
@@ -37,10 +41,25 @@ for at = 3, #process.args do
 					paid += event.coins
 				elseif event.type == "traced" then
 					traced += 1
+					table.insert(sheets, string.format("%.0f", sim.now / 60))
 				end
 			end
 		end,
 		onStep = function(sim, player)
+			hour = math.floor(sim.now / 3600) + 1
+			-- Une fois par minute : combien attendent, et combien dans une place qu'il connaît (Bot : une sur deux)
+			if isWith and sim.now >= nextLook then
+				nextLook = sim.now + 60
+				local tally = waits[hour] or { looks = 0, all = 0, known = 0 }
+				waits[hour] = tally
+				tally.looks += 1
+				for index, spot in Data.SPOTS do
+					if (player.clips.spots[spot.id] or 1) <= 0 then
+						tally.all += 1
+						tally.known += if index % 2 == 1 then 1 else 0
+					end
+				end
+			end
 			local minute = if sim.now >= 3599 then 60 else 0
 			if minute == 60 and not marks[60] then
 				local ink, wallet = player.stats.ink, player.wallet
@@ -92,6 +111,15 @@ for at = 3, #process.args do
 				log.player.clips.count
 			)
 		)
+		print(`  par heure : {table.concat(hourly, ", ")} ; calques finis à {table.concat(sheets, ", ")} min`)
+		local looks = {}
+		for _, tally in waits do
+			table.insert(
+				looks,
+				string.format("%.1f dont %.1f connus", tally.all / tally.looks, tally.known / tally.looks)
+			)
+		end
+		print(`  en attente par heure : {table.concat(looks, " ; ")}`)
 		print("  quêtes : " .. table.concat(quests, " | "))
 	end
 end

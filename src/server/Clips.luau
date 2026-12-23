@@ -41,7 +41,7 @@ function Clips.join(player)
 	player.clipsFound = 0
 	player.clips = {
 		count = 0,
-		-- [place] = 0 : un trombone y attend ; plus : secondes à rester vide ; absente : vide, elle peut être tirée
+		-- [place] = 0 ou moins : un trombone y attend, depuis tant de secondes ; plus : secondes à rester vide ; absente : vide, elle peut être tirée
 		spots = {},
 		-- Secondes de jeu avant qu'un autre se cache
 		wait = Data.every,
@@ -90,6 +90,24 @@ local function hide(sim, player, away: number, zone: string?): boolean
 	end
 	player.clips.spots[list[math.floor(luck(sim) * #list) + 1]] = 0
 	player.clips.isChanged = true
+	return true
+end
+
+-- Cette méthode permet de changer de coin le trombone qui attend depuis le plus longtemps, hors de vue du joueur, sauf celui d'une devinette ; renvoie faux
+-- si aucun ne peut bouger.
+local function move(sim, player): boolean
+	local order, oldest, least = activeOrder(player.clips), nil, 1
+	for id, left in player.clips.spots do
+		local spot = Data.BY_ID[id]
+		local isFar = (spot.x - player.x) ^ 2 + (spot.z - player.z) ^ 2 >= Data.away ^ 2
+		if left <= 0 and left < least and isFar and not (order and order.quest.spot == id) then
+			oldest, least = id, left
+		end
+	end
+	if not oldest or not hide(sim, player, Data.away) then
+		return false
+	end
+	player.clips.spots[oldest] = nil
 	return true
 end
 
@@ -197,16 +215,12 @@ end
 function Clips.step(sim, player, dt: number)
 	local clips = player.clips
 	for id, left in clips.spots do
-		if left > 0 then
-			clips.spots[id] = if left > dt then left - dt else nil
-		end
+		clips.spots[id] = if left <= 0 or left > dt then left - dt else nil
 	end
-	-- Au plafond, l'attente s'arrête là où elle en est : on ne perd rien, on n'accumule rien
-	if waiting(clips) < Data.most then
-		clips.wait -= dt
-		if clips.wait <= 0 then
-			clips.wait = if hide(sim, player, Data.away) then Data.every else RETRY
-		end
+	clips.wait -= dt
+	if clips.wait <= 0 then
+		local isDone = if waiting(clips) < Data.most then hide(sim, player, Data.away) else move(sim, player)
+		clips.wait = if isDone then Data.every else RETRY
 	end
 	if sim.now >= player.flyingUntil then
 		gather(sim, player)
@@ -408,7 +422,7 @@ function Clips.restore(sim, player, data)
 		clips.spots = {}
 		for id, left in data.clipSpots do
 			if Data.BY_ID[id] and type(left) == "number" then
-				clips.spots[id] = number(left, 0, Data.empty)
+				clips.spots[id] = number(left, -MAX_COUNT, Data.empty)
 			end
 		end
 	else

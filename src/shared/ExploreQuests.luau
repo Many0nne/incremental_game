@@ -133,7 +133,7 @@ local ExploreQuests: { any } = {
 	{
 		id = "zazaClips",
 		npc = "zaza",
-		goal = { on = "clip", count = 6 },
+		goal = { on = "clip", count = 4 },
 		icon = CLIP,
 		coins = 15000,
 		clips = 4,
@@ -200,7 +200,7 @@ local ExploreQuests: { any } = {
 	{
 		id = "smudgeCoat",
 		npc = "smudge",
-		goal = { on = "clip", count = 10 },
+		goal = { on = "clip", count = 6 },
 		icon = CLIP,
 		gift = "any",
 		offer = {

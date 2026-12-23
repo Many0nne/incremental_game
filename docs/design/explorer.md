@@ -39,9 +39,10 @@ alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs.
 ## Les trombones
 
 - Chaque joueur a les siens, les autres ne les voient pas.
-- Un trombone de plus se cache toutes les **3 min de jeu**, tant qu'il y en a moins de **8** qui attendent. À 8, plus rien ne bouge : on ne perd rien, on n'accumule rien non plus.
+- Un trombone de plus se cache toutes les **2 min de jeu**, tant qu'il y en a moins de **10** qui attendent. À 10, le plus ancien change de coin au même rythme, à plus de 60 studs du joueur : on ne perd rien, on
+  n'accumule rien. Sans cela, dès la 2e heure les dix attendaient là où le joueur ne va jamais (0 à 0,1 dans un coin connu, mesuré), et la source se tarissait.
 - La place est tirée au sort dans les zones ouvertes, à plus de 60 studs du joueur. Une place vidée reste vide **15 min**.
-- Un nouveau joueur en a trois en ville : arrêt de bus, canapé, poubelle. Une zone qui s'ouvre en reçoit deux d'un coup, même au-delà de 8.
+- Un nouveau joueur en a cinq en ville : arrêt de bus, canapé, poubelle, kiosque, panier. Une zone qui s'ouvre en reçoit quatre d'un coup, même au-delà de 10.
 - On le prend en passant à 4 studs. Il fait 2 studs, jaune, cerné de noir, posé debout. Un petit bruit de métal quand on le prend. Ni lueur, ni clignotement, ni flèche.
 - Un monstre battu en laisse un dans **4 %** des cas.
 
@@ -70,8 +71,7 @@ alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs.
 
 | Source | Trombones par heure | D'où vient le chiffre |
 |---|---:|---|
-| Cachettes, devinettes comprises | 20 au plus ; 7 à 15 la première heure, 3 à 5 en moyenne sur 4 h | mesuré : il connaît une place sur deux et ne se détourne que de 90 studs |
-| Monstres | 0 à 2 | mesuré |
+| Cachettes et monstres | 30 au plus ; 22 à 29 la première heure, 14 à 19 la deuxième | mesuré, 6 parties : il connaît une place sur deux et ne se détourne que de 90 studs |
 | Commandes | 12 à 18 la première heure, 10 à 12 ensuite | mesuré : 6 à 9 commandes, puis 5 ou 6 par heure |
 
 Faire le tour d'une zone prend 33 s (quais, fête), 35 s (colline) ou 49 s (ville), mesuré avec les baskets. Tout ramasser coûte donc 5 à 8 min par heure : une promenade, pas un second métier.
@@ -86,7 +86,7 @@ carnet, qui n'apparaît qu'avec le premier objet ; sur PC, touches 1, 2, 3.
 - **À l'écran** : « Stick it on a scribble. It traces itself, and you get one more copy! »
 - On le colle depuis l'écran d'équipe, chez soi. Le gribouillis doit ensuite **finir des dessins que tu as commencés** : 40 (crayon), 50 (feutre),
   60 (aquarelle), 80 (néon). Au bout, un exemplaire de plus, donc une avancée vers son étoile. Son compte se lit sur sa carte.
-- **Durée** : un gribouillis de l'équipe en finit 70 à 150 par heure une fois bien installé (mesuré), donc 20 min à 1 h par feuille.
+- **Durée**, mesurée (6 parties de 2 h 30) : le premier calque est fini entre 29 et 35 min, puis un toutes les 21 min environ. C'est le travail du gribouillis qui dure, plus que les trombones.
 - **Limites** : une seule feuille à la fois, toutes équipes confondues. Rangé au carnet, le gribouillis garde son compte. Refusé à qui a déjà ses 4 étoiles.
 - **Pourquoi il vaut son prix** : après la collection complète, une boulette donne un doublon au hasard. Ici, on choisit.
 - **Pire combinaison** : le coller toujours sur Mégalo. Il faut 15 doublons pour 4 étoiles, donc 150 trombones, et cela donne + 40 % de vitesse à **un** gribouillis sur treize. Les dessins
@@ -130,7 +130,7 @@ gratuitement en lui parlant (« Another one »). Elle se suit dans l'onglet J co
 et n'appellent jamais : pas de « ! » au-dessus de lui, seulement le « ? » de celle qui est à rendre.
 
 **La devinette, une commande sur trois.** Il décrit une cachette vide par ce qui l'entoure, sans zone ni flèche : « Behind the biggest nest you ever saw. » Un trombone y est posé pour l'occasion, au-delà du
-plafond de 8 ; on le garde, en plus des 2 de la commande. Y renoncer le fait repartir. Une phrase par place (`Clips.SPOTS`), dans les zones ouvertes seulement. Elle apprend les cachettes et fait marcher.
+plafond de 10 ; on le garde, en plus des 2 de la commande. Y renoncer le fait repartir. Une phrase par place (`Clips.SPOTS`), dans les zones ouvertes seulement. Elle apprend les cachettes et fait marcher.
 
 | Tâche à l'écran | But, petite puis grande | Temps sur place, d'après les mesures |
 |---|---|---|
@@ -159,15 +159,16 @@ Six phrases d'introduction suffisent, à tour de rôle : « Somebody needs this 
 | `mamieSkatepark` | Finish {count} drawings in the skatepark | `pop`, `field = skatepark`, 120 | 12 000 + 3 | Downtown, est | « too clean », dit-elle du skatepark |
 | `mamieTent` | Finish {count} giant drawings at the fair | `turn`, `field = bigtop`, 3 | **boulette** + 3 | Fair | signer le chapiteau, de l'intérieur |
 | `zazaOctopus` | Paint {count} octopuses on the docks | `pop`, `kind = octopus`, 25 | 15 000 + 3 | Docks | elle a vu 25 poulpes. Ou 25 chaussettes |
-| `zazaClips` | Find {count} paper clips | `clip`, 6 | 15 000 + 4 | partout | ses cartes ne tiennent plus ensemble |
+| `zazaClips` | Find {count} paper clips | `clip`, 4 | 15 000 + 4 | partout | ses cartes ne tiennent plus ensemble |
 | `rockyPark` | Finish {count} giant drawings in the park | `turn`, `field = first`, 5 | 30 000 + 4 | Downtown | de son temps, le parc était une flaque |
 | `rockyMustache` (lot 2) | Beat {count} monsters with mustaches | `pop`, `angry = true`, 3 | 40 000 + 1 calque | partout | de son temps, les monstres étaient élégants |
 | `smudgeClips` | Find {count} paper clips | trouvés depuis toujours, 3 | 1 calque | Downtown | son manteau bâille |
 | `smudgeCopy` | Trace {count} scribble | `traced`, 1 | 5 trombones | chez soi | vérifier que sa marchandise marche |
-| `smudgeCoat` | Find {count} paper clips | `clip`, 10 | **boulette** | partout | un manteau neuf. Enfin, plus vieux |
+| `smudgeCoat` | Find {count} more paper clips | `clip`, 6 | **boulette** | partout | un manteau neuf. Enfin, plus vieux |
 
 - **Les deux boulettes peuvent se gagner avant la colline**, avec un gribouillis nouveau garanti tant qu'il en manque.
-- **Durée**, mesurée (3 parties de 4 h, joueur qui explore) : la dernière quête, hors trombones à trouver, est rendue entre 81 et 101 min, au lieu de 37 à 47 min. `zazaClips` vient entre 105 et 232 min, `smudgeCoat` à 187 min ou après.
+- **Durée**, mesurée (3 parties de 4 h, joueur qui explore) : la dernière quête, hors trombones à trouver, est rendue entre 81 et 101 min, au lieu de 37 à 47 min. Depuis que les trombones sont plus fréquents (6 parties) : `zazaClips` à 73 min et
+  `smudgeCoat` à 51 min en médiane.
 - `sketTrains` et `zazaOctopus` n'ont pas de `needs` : le test `Quests` exige qu'un genre demandé existe dans la zone de celui qui le demande. Les dessins sont assez fréquents sans cela.
 
 ## La première heure ne bouge pas
@@ -193,7 +194,7 @@ Des champs en plus, absents par défaut : ni nouvelle version, ni migration ([sa
 | Champ | Contenu |
 |---|---|
 | `clips`, `clipsFound`, `clipWait` | trombones en poche ; trouvés depuis toujours ; secondes de jeu avant le prochain. Quitter et revenir ne regarnit rien |
-| `clipSpots` | `{ [id] = 0 }` : garnie ; au-dessus de 0 : secondes à rester vide ; absente : vide, peut être tirée. Les `id` ne changent jamais |
+| `clipSpots` | `{ [id] = secondes }` : 0 ou moins, garnie depuis tant ; au-dessus, à rester vide ; absente : vide, peut être tirée. Les `id` ne changent jamais |
 | `items` | `{ sheet }` ; au lot 2, `sign`, `stencil`, `mustache`, bornés à 3 |
 | `trace` | `{ id, count }` : le gribouillis calqué et son compte |
 | `order`, `orderTurn` | `{ kind, target, spot, count }` : la commande en cours, `spot` pour une devinette ; combien il en a donné |

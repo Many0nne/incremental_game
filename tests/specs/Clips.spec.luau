@@ -151,12 +151,12 @@ return function(T, Loader)
 
 	T.describe("Les trombones", function()
 		T.it(
-			"trois attendent un nouveau joueur en ville ; on en prend un en passant, et sa place reste vide 15 min",
+			"cinq attendent un nouveau joueur en ville ; on en prend un en passant, et sa place reste vide 15 min",
 			function()
 				local sim, player = setup()
 				local seen = published(player)
 				T.expect(seen.spots.busStop and seen.spots.couch and seen.spots.alleyBin)
-				T.expectEqual(waiting(player), 3)
+				T.expectEqual(waiting(player), 5)
 				visit(sim, player, "busStop")
 				local events = told(sim, "clip")
 				T.expectEqual(#events, 1)
@@ -169,21 +169,21 @@ return function(T, Loader)
 				T.expectEqual(player.clips.count, 1, "il n'y en a plus")
 				for _ = 1, 40 do
 					live(sim, player, 22)
-					T.expect(player.clips.spots.busStop ~= 0, "encore vide")
+					T.expect((player.clips.spots.busStop or 1) > 0, "encore vide")
 				end
 			end
 		)
 
 		T.it(
-			"un de plus toutes les 3 min, 8 au plus, jamais sous les yeux du joueur, zones ouvertes seulement",
+			"un de plus toutes les 2 min, 10 au plus, jamais sous les yeux du joueur, zones ouvertes seulement",
 			function()
 				local sim, player = setup(3)
-				live(sim, player, 179)
-				T.expectEqual(waiting(player), 3)
+				live(sim, player, Clips.every - 1)
+				T.expectEqual(waiting(player), 5)
 				live(sim, player, 2)
-				T.expectEqual(waiting(player), 4)
+				T.expectEqual(waiting(player), 6)
 				live(sim, player, 3 * 3600)
-				T.expectEqual(waiting(player), Clips.most, "au plafond, plus rien ne bouge")
+				T.expectEqual(waiting(player), Clips.most)
 				for id, left in player.clips.spots do
 					local spot = Clips.BY_ID[id]
 					T.expectEqual(spot.zone, "downtown", id)
@@ -194,21 +194,42 @@ return function(T, Loader)
 			end
 		)
 
-		T.it("au plafond, l'attente s'arrête : prendre un trombone n'en fait pas pousser un tout de suite", function()
-			local sim, player = setup(4, true)
-			live(sim, player, 2 * 3600)
-			local left = player.clips.wait
-			live(sim, player, 3600)
-			T.expectEqual(player.clips.wait, left)
-			visit(sim, player, "couch")
-			T.expectEqual(waiting(player), Clips.most - 1)
-			live(sim, player, math.floor(left) - 2)
-			T.expectEqual(waiting(player), Clips.most - 1)
-			live(sim, player, 4)
-			T.expectEqual(waiting(player), Clips.most)
+		T.it(
+			"au plafond, le plus ancien change de coin, hors de vue : aucun ne se perd, et toutes les places servent",
+			function()
+				local sim, player = setup(4, true)
+				live(sim, player, 3600)
+				T.expectEqual(waiting(player), Clips.most)
+				-- Le joueur ne connaît que ce coin : il finit par y revenir un trombone
+				local seen, places = {}, 0
+				local beside = Clips.BY_ID.alleyBin
+				player.x, player.z = beside.x + 20, beside.z
+				player.clips.spots.alleyBin = -1e6
+				local total = waiting(player)
+				for _ = 1, 4 * 3600 do
+					live(sim, player, 1)
+					T.expectEqual(waiting(player), total)
+					T.expect(player.clips.spots.alleyBin <= 0, "celui qu'il a sous les yeux ne bouge pas")
+					for id in player.clips.spots do
+						places += if seen[id] then 0 else 1
+						seen[id] = true
+					end
+				end
+				T.expect(places >= 28, `{places} places seulement ont servi`)
+			end
+		)
+
+		T.it("le trombone d'une devinette ne change pas de coin", function()
+			local sim, player = meet(4, true)
+			player.clips.spots.volcano = nil
+			player.clips.offer = Orders.make("riddle", 1, "volcano", 0)
+			T.expect(sim:talk(1, "accept", "order"))
+			live(sim, player, 6 * 3600)
+			T.expect(player.clips.spots.volcano <= 0)
+			T.expect(not player.clips.orders.active.order.isReady)
 		end)
 
-		T.it("une heure à tout ramasser : 20 au plus, en plus de ceux du départ", function()
+		T.it("une heure à tout ramasser : 30 au plus, en plus de ceux du départ", function()
 			for seed = 1, 5 do
 				local sim, player = setup(seed, true)
 				for _ = 1, 3600 do
@@ -221,7 +242,7 @@ return function(T, Loader)
 						end
 					end
 				end
-				T.expect(player.clips.count <= 23 and player.clips.count >= 21, `{player.clips.count}`)
+				T.expect(player.clips.count <= 35 and player.clips.count >= 33, `{player.clips.count}`)
 			end
 		end)
 
@@ -296,7 +317,7 @@ return function(T, Loader)
 			local other = sim:addPlayer(2)
 			visit(sim, player, "couch")
 			T.expectEqual(other.clips.count, 0)
-			T.expectEqual(other.clips.spots.couch, 0)
+			T.expect(other.clips.spots.couch <= 0)
 		end)
 	end)
 
@@ -737,20 +758,23 @@ return function(T, Loader)
 			T.expectEqual(rejoin(player).clips.orders.active.order.count, 12)
 		end)
 
-		T.it("une sauvegarde d'avant les trombones : les trois de la ville, et deux par zone déjà ouverte", function()
-			local progress = SaveFormat.read({ version = 3, coins = 900, zones = { docks = true, fair = true } })
-			local sim = Sim.new(dice(3))
-			sim.luck = dice(4)
-			local player = sim:addPlayer(1)
-			SaveFormat.restore(sim, player, progress)
-			local count = {}
-			for id in player.clips.spots do
-				local zone = Clips.BY_ID[id].zone
-				count[zone] = (count[zone] or 0) + 1
+		T.it(
+			"une sauvegarde d'avant les trombones : les cinq de la ville, et quatre par zone déjà ouverte",
+			function()
+				local progress = SaveFormat.read({ version = 3, coins = 900, zones = { docks = true, fair = true } })
+				local sim = Sim.new(dice(3))
+				sim.luck = dice(4)
+				local player = sim:addPlayer(1)
+				SaveFormat.restore(sim, player, progress)
+				local count = {}
+				for id in player.clips.spots do
+					local zone = Clips.BY_ID[id].zone
+					count[zone] = (count[zone] or 0) + 1
+				end
+				T.expectEqual(`{count.downtown} {count.docks} {count.fair} {count.hill}`, "5 4 4 nil")
+				T.expectEqual(player.clips.count, 0)
 			end
-			T.expectEqual(`{count.downtown} {count.docks} {count.fair} {count.hill}`, "3 2 2 nil")
-			T.expectEqual(player.clips.count, 0)
-		end)
+		)
 
 		T.it("abîmée ou inconnue : rien ne plante, et ce que ce serveur ne connaît pas est gardé", function()
 			local raw = {
