@@ -1,10 +1,10 @@
-// Les docks (The Docks) : bleu, jaune de chantier, rouille. Leur repere geant est la grue, qui surveille le quai de sa cabine.
+// Les docks (The Docks) : bleu, jaune de chantier, rouille. Leur repere geant est la grue, qui dort debout.
 // Avec elle : le conteneur (flanc et bout, blancs, a teinter : une image pour toutes les couleurs), le bateau, la caisse,
 // la bouee et la bitte d'amarrage.
 import { rond, ruban, blob } from './style.mjs';
 import { rect, poly, tourne, couleur, paire, anneau } from './monde_kit.mjs';
 
-// --- la grue : portique jaune, cabine rouge a deux yeux, fleche, contrepoids, un conteneur au bout du cable -----------------------
+// --- la grue : portique jaune, cabine rouge aux yeux clos (le volcan, visible en meme temps, a deja le regard), fleche, contrepoids, un conteneur au bout du cable -----------------------
 const JAMBE = poly([150, 476], [172, 476], [200, 256], [178, 256]);
 const GRUE = {
 	w: 480, h: 480, ancreBas: true,
@@ -25,10 +25,10 @@ const GRUE = {
 		{ d: 'M 414 78 L 414 242 M 414 256 L 368 268 M 414 256 L 458 268', fin: true },
 		{ d: 'M 380 274 L 380 308 M 400 274 L 400 308 M 420 274 L 420 308 M 440 274 L 440 308', fin: true },
 		{ d: 'M 252 142 L 268 134 L 276 150 L 294 124 L 304 138 L 322 112 L 334 126 L 352 100 L 366 112 L 384 88 L 396 98', fin: true },
-		{ d: 'M 170 238 C 186 248, 206 248, 220 240', fin: true }, { d: 'M 60 182 l 44 0 M 60 198 l 44 0', fin: true },
+		{ d: 'M 168 214 C 174 227, 190 227, 196 214 M 206 214 C 212 227, 228 227, 234 214' }, { d: 'M 171 220 l -5 6 M 182 224 l 0 8 M 193 220 l 5 6 M 209 220 l -5 6 M 220 224 l 0 8 M 231 220 l 5 6', fin: true },
+		{ d: 'M 188 246 C 196 251, 206 251, 213 246', fin: true }, { d: 'M 60 182 l 44 0 M 60 198 l 44 0', fin: true },
 		{ d: 'M 162 202 l 60 0', clair: true, fin: true }, { d: 'M 184 300 L 172 440', clair: true, fin: true },
 	],
-	yeux: [{ x: 184, y: 220, r: 13 }, { x: 214, y: 220, r: 13 }], pupilles: [{ x: 189, y: 224, r: 6 }, { x: 219, y: 224, r: 6 }],
 };
 
 // --- le conteneur : tole ondulee blanche (a teinter), coins d'acier, une etiquette ; puis son bout, avec les portes ------------------

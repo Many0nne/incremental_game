@@ -40,6 +40,7 @@ local GearView = require(script:WaitForChild("GearView"))
 local Hud = require(script:WaitForChild("Hud"))
 local HurtView = require(script:WaitForChild("HurtView"))
 local MarkView = require(script:WaitForChild("MarkView"))
+local MotionView = require(script:WaitForChild("MotionView"))
 local MonsterView = require(script:WaitForChild("MonsterView"))
 local MoveView = require(script:WaitForChild("MoveView"))
 local NotebookView = require(script:WaitForChild("NotebookView"))
@@ -682,9 +683,13 @@ local function remind()
 end
 
 -- À l'arrivée, la caméra regarde un peu à droite du parc (degrés) : on y voit la page, la porte 3, la rampe et la porte 5, la grande roue et le volcan
-local ARRIVAL_TURN = 30
+local ARRIVAL_TURN = 14
 -- De plus loin et moins penchée : l'horizon passe sous la jauge d'encre
-local ARRIVAL_ZOOM, ARRIVAL_TILT = 38, -0.27
+local ARRIVAL_ZOOM, ARRIVAL_TILT = 32, -0.2
+-- Elle vise tant de studs au-dessus de lui : il est dans le tiers bas, le monde au-dessus. Dès qu'il marche, elle revient sur lui en `ARRIVAL_EASE` s
+local ARRIVAL_LIFT, ARRIVAL_EASE = 7, 1.4
+-- Temps pendant lequel son angle est tenu, à l'arrivée comme après une chute
+local ARRIVAL_HOLD = 1.5
 
 -- Cette méthode permet de cadrer le monde de haut lorsque le personnage apparaît devant son atelier : le parc à gauche, et au fond tout ce qui
 -- l'attend. Le joueur garde ensuite la main sur la caméra.
@@ -694,11 +699,29 @@ local function frameCamera(character: Model)
 	player.CameraMinZoomDistance = ARRIVAL_ZOOM
 	task.wait(0.3)
 	local camera = workspace.CurrentCamera
-	local look = CFrame.Angles(0, -math.rad(ARRIVAL_TURN), 0) * root.CFrame.LookVector
-	camera.CFrame =
-		CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(look.X, ARRIVAL_TILT, look.Z))
-	task.wait(0.3)
+	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	humanoid.CameraOffset = Vector3.new(0, ARRIVAL_LIFT, 0)
+	local ahead = CFrame.Angles(0, -math.rad(ARRIVAL_TURN), 0) * root.CFrame.LookVector
+	local wanted = Vector3.new(ahead.X, ARRIVAL_TILT, ahead.Z).Unit
+	-- La caméra de Roblox peut démarrer après nous, ou reprendre son angle un peu après une réapparition : on tient le nôtre un instant, sauf si le
+	-- joueur part déjà
+	local held = 0
+	while held < ARRIVAL_HOLD and root.Parent and humanoid.MoveDirection.Magnitude < 0.1 do
+		if camera.CFrame.LookVector:Dot(wanted) < 0.999 then
+			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + wanted)
+		end
+		held += RunService.RenderStepped:Wait()
+	end
 	player.CameraMinZoomDistance = 8
+	while root.Parent and humanoid.MoveDirection.Magnitude < 0.1 do
+		RunService.RenderStepped:Wait()
+	end
+	local since = 0
+	while root.Parent and since < ARRIVAL_EASE do
+		since += RunService.RenderStepped:Wait()
+		local left = 1 - math.min(since / ARRIVAL_EASE, 1)
+		humanoid.CameraOffset = Vector3.new(0, ARRIVAL_LIFT * left * left * (3 - 2 * left), 0)
+	end
 end
 
 player.CharacterAdded:Connect(frameCamera)
@@ -772,6 +795,7 @@ WorkshopView.start()
 SkyView.start()
 PropView.start()
 CardView.start()
+MotionView.start()
 QuayView.start()
 SluiceView.start()
 PigeonCorner.start()
@@ -932,6 +956,7 @@ RunService.RenderStepped:Connect(function(dt)
 	SkyView.step(dt, root and root.Position, ZoneView.open())
 	PropView.step(dt)
 	CardView.step(dt)
+	MotionView.step(dt)
 	TroopView.step(dt)
 	BrawlView.step(dt)
 	MoveView.step(dt, view)
