@@ -13,7 +13,8 @@ local StickerModel = require(Shared:WaitForChild("Models"):WaitForChild("Sticker
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
-local TroopView = { troops = {} }
+-- `troops[joueur][id]` : gribouillis affichés ; `teams[joueur]` : l'équipe (attribut `Team`) qu'ils représentent
+local TroopView = { troops = {}, teams = {} }
 
 local folder = Instance.new("Folder")
 folder.Name = "Scribbles"
@@ -24,9 +25,9 @@ local clock = 0
 local parts, frames = {}, {}
 local BACKWARDS = CFrame.Angles(0, math.pi, 0)
 
--- Cette méthode permet de faire naître un gribouillis près de son joueur lorsqu'il rejoint la troupe.
-local function spawnScribble(index: number, at: Vector3)
-	local sticker = StickerModel.build(index, false)
+-- Cette méthode permet de faire naître un gribouillis près de son joueur lorsqu'il rejoint la troupe, dans la case `index`.
+local function spawnScribble(id: string, index: number, at: Vector3)
+	local sticker = StickerModel.build(id, false)
 	sticker.part.Parent = folder
 	local shadow = ModelKit.blob(2.7)
 	shadow.Parent = folder
@@ -35,7 +36,7 @@ local function spawnScribble(index: number, at: Vector3)
 		sticker = sticker,
 		shadow = shadow,
 		index = index,
-		style = Characters[index],
+		style = Characters.BY_ID[id],
 		x = at.X + dx,
 		z = at.Z + dz,
 		mode = "follow",
@@ -48,31 +49,47 @@ local function spawnScribble(index: number, at: Vector3)
 	}
 end
 
--- Cette méthode permet d'ajuster le nombre de gribouillis affichés lorsque l'attribut du joueur change.
+-- Cette méthode permet de retirer un gribouillis de l'écran lorsqu'il quitte la troupe.
+local function despawn(scribble)
+	scribble.sticker.part:Destroy()
+	scribble.shadow:Destroy()
+end
+
+-- Cette méthode permet d'ajuster les gribouillis affichés lorsque l'équipe du joueur change : ceux qui restent gardent
+-- leur place à l'écran, même s'ils changent de case.
 local function sync(player: Player, at: Vector3)
-	local troop = TroopView.troops[player.UserId]
-	if not troop then
-		troop = {}
-		TroopView.troops[player.UserId] = troop
+	local old = TroopView.troops[player.UserId] or {}
+	local team = (player:GetAttribute("Team") :: string?) or ""
+	if TroopView.teams[player.UserId] == team then
+		return old
 	end
-	for index = #troop + 1, (player:GetAttribute("Scribbles") :: number?) or 0 do
-		troop[index] = spawnScribble(index, at)
+	local troop = {}
+	for slot, id in string.split(team, ",") do
+		if Characters.BY_ID[id] then
+			troop[id] = old[id] or spawnScribble(id, slot, at)
+			troop[id].index = slot
+		end
 	end
+	for id, scribble in old do
+		if not troop[id] then
+			despawn(scribble)
+		end
+	end
+	TroopView.troops[player.UserId], TroopView.teams[player.UserId] = troop, team
 	return troop
 end
 
 -- Cette méthode permet de retirer la troupe d'un joueur lorsqu'il quitte le serveur.
 function TroopView.remove(player: Player)
 	for _, scribble in TroopView.troops[player.UserId] or {} do
-		scribble.sticker.part:Destroy()
-		scribble.shadow:Destroy()
+		despawn(scribble)
 	end
-	TroopView.troops[player.UserId] = nil
+	TroopView.troops[player.UserId], TroopView.teams[player.UserId] = nil, nil
 end
 
 -- Cette méthode permet de noter la nouvelle activité d'un gribouillis lorsque le serveur l'annonce.
 function TroopView.onEvent(event)
-	local scribble = (TroopView.troops[event.playerId] or {})[event.index]
+	local scribble = (TroopView.troops[event.playerId] or {})[event.id]
 	if scribble then
 		scribble.mode, scribble.pace = event.mode, event.pace
 		scribble.goalX, scribble.goalZ, scribble.faceX = event.x, event.z, event.faceX
@@ -148,6 +165,9 @@ end
 -- Cette méthode permet de savoir où en est le tic d'un gribouillis à l'arrêt : 0 à 1 pendant le tic, sinon nil.
 local function ticProgress(scribble): number?
 	local style = scribble.style
+	if not style.tic then
+		return nil
+	end
 	local since = clock - scribble.idleSince - style.every * (0.5 + 0.13 * scribble.index)
 	if since < 0 then
 		return nil

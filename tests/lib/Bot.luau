@@ -8,19 +8,26 @@ local Bot = {}
 local WALK_SPEED = 20
 -- Lieux des quêtes : elles commencent après cette page (premiere-heure.md, simulation du document)
 local QUESTS_FROM_PAGE = 1
+-- Collection (`collect`), comme dans la simulation du document : part des pièces mise de côté pour les boulettes à partir de
+-- cette quête, et secondes pour en ouvrir une
+local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
 
 -- Cette méthode permet de jouer `minutes` minutes et de renvoyer les mesures de la partie ;
 -- options : `idle` (reste immobile sans peindre), `seed`, `hesitation` (secondes perdues par trajet et achat), `maxed`
 -- (tout l'équipement dès le départ, pots vidés sur place : compare des gains sans les trajets), `drain` (pots vidés sur
 -- place seulement), `finisher` (finit tout lui-même, sans jamais compter sur sa troupe), `walkSpeed`, `lost` (part du temps
--- de peinture perdue : marche ratée, coup dans le vide), `onStep` (appelée après chaque pas : partie, joueur, activité, durée), `noQuests`, `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
+-- de peinture perdue : marche ratée, coup dans le vide), `onStep` (appelée après chaque pas : partie, joueur, activité, durée), `noQuests`, `troop` (cases dès le départ),
+-- `noColors` (la couleur des dessins n'appelle personne), `collect` (achète aussi cases au-delà de la 4e et boulettes), `gifts`
+-- (minutes où il reçoit une boulette offerte, que les quêtes ne donnent pas encore), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
+	local Characters = loader:require("src/shared/Characters")
 	local Layout = loader:require("src/shared/Layout")
 	local Upgrades = loader:require("src/shared/Upgrades")
 	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
+	local Collection = loader:require("src/server/Collection")
 	local Wallet = loader:require("src/server/Wallet")
 	local Sim = loader:require("src/server/Sim")
 
@@ -31,6 +38,9 @@ function Bot.play(loader, minutes: number, options)
 		return seed / 2147483648
 	end
 
+	if options.noColors then
+		Balance.scribble.colorPenalty = 0
+	end
 	local sim = Sim.new(random)
 	local player = sim:addPlayer(1)
 	local wallet = player.wallet
@@ -52,7 +62,11 @@ function Bot.play(loader, minutes: number, options)
 		waitUntil = math.max(waitUntil, Balance.welcome.drawSeconds + 0.1)
 	end
 	if options.maxed then
-		wallet.PotTier, wallet.BrushTier, wallet.Scribbles = #Balance.pots, #Balance.brushes, #Balance.scribbles
+		wallet.PotTier, wallet.BrushTier, wallet.Slots = #Balance.pots, #Balance.brushes, #Upgrades.LISTS.scribble
+		sim:syncTroop(player)
+	end
+	if options.troop then
+		wallet.Slots = options.troop
 		sim:syncTroop(player)
 	end
 	local mode, heading, target, leaveAt, choices = "paint", -1, nil, 0, 0
@@ -61,7 +75,54 @@ function Bot.play(loader, minutes: number, options)
 	local function tierOf(name: string): number
 		return wallet[Upgrades.FIELDS[name]]
 	end
-	local log = { purchases = {}, returns = 0, waits = 0 }
+	local log = { purchases = {}, returns = 0, waits = 0, boulettes = {} }
+	-- Pièces mises de côté pour les boulettes, et boulettes offertes déjà reçues
+	local purse, coinsBefore, gifted = 0, 0, 0
+
+	-- Cette méthode permet de compter les gribouillis trouvés, et de trouver le premier qui attend une case.
+	local function album(): (number, string?)
+		local count, waiting = 0, nil
+		for _, character in Characters.LIST do
+			if player.collection.copies[character.id] then
+				count += 1
+				if not waiting and not table.find(player.collection.team, character.id) then
+					waiting = character.id
+				end
+			end
+		end
+		return count, waiting
+	end
+
+	-- Cette méthode permet de choisir le prochain achat, hors boulettes : le moins cher ; une case de plus seulement si
+	-- quelqu'un attend de l'occuper.
+	local function nextPurchase(): (string?, any)
+		local kind, item = Upgrades.cheapest(tierOf)
+		if options.collect and wallet.Slots >= #Upgrades.LISTS.scribble and album() > wallet.Slots then
+			local price = Upgrades.slotPrice(wallet.Slots + 1)
+			if price and (not item or price < item.price) then
+				return "slot", { name = `case {wallet.Slots + 1}`, price = price }
+			end
+		end
+		return kind, item
+	end
+
+	-- Cette méthode permet de savoir si la réserve paie une boulette.
+	local function canTreat(): boolean
+		return options.collect and purse >= Upgrades.boulettePrice(player.collection.bought)
+	end
+
+	-- Cette méthode permet d'ouvrir une boulette, achetée ou offerte, et de noter ce qui en sort.
+	local function open(isGift: boolean)
+		local count = album()
+		if isGift then
+			sim:openGift(1)
+		else
+			purse -= Upgrades.boulettePrice(player.collection.bought)
+			sim:buyBoulette(1)
+		end
+		table.insert(log.boulettes, { at = sim.now, isNew = album() > count, isGift = isGift })
+		waitUntil = sim.now + OPEN_SECONDS + (options.hesitation or 0)
+	end
 
 	-- Cette méthode permet d'avancer le joueur simulé vers un point ; renvoie vrai à l'arrivée, et sa direction.
 	local function walk(x: number, z: number): (boolean, number, number)
@@ -148,9 +209,9 @@ function Bot.play(loader, minutes: number, options)
 				nextStroke = sim.now + Upgrades.strokeInterval(wallet.BrushNotch)
 				sim:stroke(1, player.x, player.z, dirX, dirZ)
 			end
-			local _, wanted = Upgrades.cheapest(tierOf)
-			local worth = wallet.Coins + wallet.Ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
-			local enough = wanted and worth >= wanted.price and sim.now - paintingSince > 90
+			local _, wanted = nextPurchase()
+			local worth = wallet.Coins - purse + wallet.Ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+			local enough = (wanted and worth >= wanted.price or canTreat()) and sim.now - paintingSince > 90
 			if mode == "paint" and (wallet.Ink >= Wallet.capacity(wallet) or enough) then
 				mode = "return"
 				target = nil
@@ -187,13 +248,22 @@ function Bot.play(loader, minutes: number, options)
 				mode = "shop"
 			end
 		elseif mode == "shop" then
-			local kind, item = Upgrades.cheapest(tierOf)
-			if kind and wallet.Coins >= item.price then
-				if walk(Layout.STANDS[kind].x, Layout.STANDS[kind].z) then
-					sim:buy(1, kind)
+			local kind, item = nextPurchase()
+			if kind and wallet.Coins - purse >= item.price then
+				local stand = Layout.STANDS[if kind == "slot" then "scribble" else kind]
+				if walk(stand.x, stand.z) then
+					if kind == "slot" then
+						local _, waiting = album()
+						sim:buySlot(1)
+						sim:equip(1, wallet.Slots, waiting)
+					else
+						sim:buy(1, kind)
+					end
 					table.insert(log.purchases, { name = item.name, kind = kind, at = sim.now })
 					waitUntil = sim.now + (options.hesitation or 0)
 				end
+			elseif canTreat() then
+				open(false)
 			elseif walk(Layout.BOOKMARK.x, Layout.BOOKMARK.z) then
 				player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
 				mode = "paint"
@@ -204,6 +274,16 @@ function Bot.play(loader, minutes: number, options)
 			wallet.Ink = 0
 		end
 		sim:step(dt)
+		if options.collect and player.quests.done[TREAT_QUEST] then
+			purse += math.max(wallet.Coins - coinsBefore, 0) * TREAT
+		end
+		coinsBefore = wallet.Coins
+		local giftAt = options.gifts and options.gifts[gifted + 1]
+		if giftAt and sim.now >= giftAt * 60 and mode == "paint" then
+			gifted += 1
+			Collection.give(player.collection, if gifted == 1 then "feutre" else nil)
+			open(true)
+		end
 		sim:drainEvents()
 		player.page:drainChanges()
 		if options.onStep then
@@ -213,6 +293,7 @@ function Bot.play(loader, minutes: number, options)
 
 	local ink = player.stats.ink
 	log.player = player
+	log.found = album()
 	log.stats = player.stats
 	log.total = ink.brush + ink.scribble + ink.rain
 	log.troopShare = (ink.scribble + ink.rain) / math.max(log.total, 1)

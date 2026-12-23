@@ -3,6 +3,7 @@ return function(T, Loader)
 	local Balance = loader:require("src/shared/Balance")
 	local QuestList = loader:require("src/shared/QuestList")
 	local Quests = loader:require("src/server/Quests")
+	local Collection = loader:require("src/server/Collection")
 	local SaveFormat = loader:require("src/server/SaveFormat")
 	local Sim = loader:require("src/server/Sim")
 	local Wallet = loader:require("src/server/Wallet")
@@ -47,8 +48,9 @@ return function(T, Loader)
 			local _, before = newPlayer()
 			local wallet = before.wallet
 			wallet.Ink, wallet.Coins = 321, 98765
-			wallet.PotTier, wallet.BrushTier, wallet.BrushNotch, wallet.Scribbles = 3, 2, 3, 4
+			wallet.PotTier, wallet.BrushTier, wallet.BrushNotch, wallet.Slots = 3, 2, 3, 4
 			before.pagesTurned = 6
+			Collection.fill(before.collection, wallet.Slots)
 			before.page.items[1].painted = 5
 			local bus, bridge = find(before, "bus"), find(before, "bridge")
 			bus.spent, bus.fill = 150, 150 / Balance.scenery.bus.ink
@@ -354,5 +356,223 @@ return function(T, Loader)
 				T.expect(table.find(wrong, "quests") and table.find(wrong, "posters"))
 			end
 		)
+	end)
+
+	T.describe("Sauvegarde de la collection", function()
+		local TEAMS = { "blot", "blot,zippy", "blot,zippy,grumpf", "blot,zippy,grumpf,plume" }
+
+		-- Cette méthode permet de relire une sauvegarde puis de la réécrire aussitôt ; renvoie le joueur, l'écrit et les champs
+		-- corrigés. Rien de ce qui est écrit ne mêle clés texte et numéros : le DataStore le refuserait.
+		local function reload(raw)
+			local progress, data, repairs = SaveFormat.read(raw)
+			local sim, state = newPlayer()
+			SaveFormat.restore(sim, state, progress)
+			local saved = SaveFormat.write(data, state)
+			local function check(value, path: string)
+				local kind
+				for key, child in value do
+					T.expect(kind == nil or kind == type(key), `{path} mêle textes et numéros`)
+					kind = type(key)
+					if type(child) == "table" then
+						check(child, `{path}.{key}`)
+					end
+				end
+			end
+			check(saved, "sauvegarde")
+			return state, saved, repairs
+		end
+
+		T.it(
+			"chaque sauvegarde d'aujourd'hui, de 1 à 4 gribouillis : les mêmes, l'équipement et le décor aussi",
+			function()
+				for count = 1, 4 do
+					local raw = {
+						version = 1,
+						ink = 40,
+						coins = 777,
+						pagesTurned = 2,
+						potTier = 3,
+						brushTier = 2,
+						brushNotch = 1,
+						scribbles = count,
+						big = "roirat",
+						welcomed = true,
+						posters = { dragon = true },
+						quests = { sketRamp = { done = true }, sketSkates = { count = 1 } },
+						scenery = { ramp1 = { spent = 50, fill = 1 }, bus = { spent = 60, fill = 0.1 } },
+					}
+					local state, saved, repairs = reload(raw)
+					T.expectEqual(#repairs, 0, repairs[1])
+					T.expectEqual(table.concat(state.collection.team, ","), TEAMS[count])
+					T.expectEqual(#state.scribbles, count)
+					for slot, scribble in state.scribbles do
+						T.expectEqual(scribble.id, state.collection.team[slot])
+						T.expectEqual(scribble.power, 1)
+					end
+					for _, name in
+						{ "ink", "coins", "pagesTurned", "potTier", "brushTier", "brushNotch", "scribbles", "big" }
+					do
+						T.expectEqual(saved[name], raw[name], name)
+					end
+					T.expectEqual(saved.scenery.ramp1.fill, 1)
+					T.expectEqual(saved.scenery.bus.spent, 60)
+					T.expectEqual(saved.quests.sketSkates.count, 1)
+					T.expectEqual(saved.posters.dragon, true)
+					-- Relue une seconde fois, avec la collection écrite : rien ne bouge
+					state, _, repairs = reload(saved)
+					T.expectEqual(#repairs, 0, repairs[1])
+					T.expectEqual(table.concat(state.collection.team, ","), TEAMS[count])
+				end
+			end
+		)
+
+		T.it("aller-retour : exemplaires, équipe, case vide, compteur, achats et boulettes offertes", function()
+			local sim, before = newPlayer()
+			before.wallet.Slots = 6
+			sim:syncTroop(before)
+			local collection = before.collection
+			collection.copies.krok, collection.copies.volt = 4, 1
+			Collection.equip(collection, 1, "volt")
+			Collection.equip(collection, 6, "krok")
+			collection.pity, collection.bought = 7, 9
+			Collection.give(collection, "feutre")
+			Collection.give(collection)
+			local after, _, repairs = reload(SaveFormat.write({ scenery = {} }, before))
+			T.expectEqual(#repairs, 0, repairs[1])
+			local restored = after.collection
+			T.expectEqual(table.concat(restored.team, ","), "volt,zippy,grumpf,plume,,krok")
+			T.expectEqual(restored.copies.krok, 4)
+			T.expectEqual(restored.copies.blot, 1, "Blot attend dans le carnet")
+			T.expectEqual(restored.copies.tako, nil)
+			T.expectEqual(restored.pity, 7)
+			T.expectEqual(restored.bought, 9)
+			T.expectEqual(table.concat(restored.gifts, ","), "feutre,any")
+			T.expectEqual(after.wallet.Slots, 6)
+			T.expectEqual(#after.scribbles, 5)
+			T.expectNear(after.scribbles[5].power, 1.2)
+			T.expectEqual(after.scribbles[5].index, 6)
+		end)
+
+		T.it(
+			"gribouillis inconnu : conservé dans le carnet et dans sa case, tant que le joueur n'y met personne",
+			function()
+				local raw = {
+					version = 1,
+					scribbles = 5,
+					collection = {
+						owned = {
+							blot = { copies = 1 },
+							zippy = { copies = 1 },
+							grumpf = { copies = 1 },
+							plume = { copies = 1 },
+							later = { copies = 3, note = "x" },
+						},
+						team = { "later", "zippy", "grumpf", "plume", "future" },
+						album = "bleu",
+					},
+				}
+				local state, saved, repairs = reload(raw)
+				T.expectEqual(#repairs, 0, repairs[1])
+				T.expectEqual(
+					table.concat(state.collection.team, ","),
+					"blot,zippy,grumpf,plume,",
+					"Blot le remplace ici"
+				)
+				T.expectEqual(saved.collection.owned.later.copies, 3)
+				T.expectEqual(saved.collection.owned.later.note, "x")
+				T.expectEqual(saved.collection.album, "bleu")
+				T.expectEqual(table.concat(saved.collection.team, ","), "later,zippy,grumpf,plume,future")
+				state.collection.copies.volt = 1
+				Collection.equip(state.collection, 5, "volt")
+				saved = SaveFormat.write(saved, state)
+				T.expectEqual(table.concat(saved.collection.team, ","), "later,zippy,grumpf,plume,volt")
+			end
+		)
+
+		T.it(
+			"passage par un ancien serveur, qui ne connaît que 4 cases : rien ne se perd, une case achetée là-bas compte",
+			function()
+				local state, saved = reload({ version = 1, scribbles = 2 })
+				state.collection.copies.krok = 2
+				saved = SaveFormat.write(saved, state)
+				-- L'ancien serveur ne touche qu'à ce nombre
+				saved.scribbles = 3
+				state = reload(saved)
+				T.expectEqual(table.concat(state.collection.team, ","), "blot,zippy,grumpf")
+				T.expectEqual(state.collection.copies.krok, 2)
+			end
+		)
+
+		T.it("champs abîmés : jamais d'erreur, tout est signalé, et le reste est gardé", function()
+			local nan = 0 / 0
+			for _, broken in { 3, "x", true, {}, { 1, 2 }, { owned = 4, team = "blot", gifts = 9 } } :: { any } do
+				local state, saved = reload({ version = 1, coins = 55, scribbles = 3, collection = broken })
+				T.expectEqual(state.wallet.Coins, 55)
+				T.expectEqual(table.concat(state.collection.team, ","), TEAMS[3])
+				T.expectEqual(saved.collection.pity, 0)
+			end
+			local state, _, repairs = reload({
+				version = 1,
+				coins = 55,
+				scribbles = 5,
+				collection = {
+					owned = {
+						krok = "yes",
+						volt = { copies = -4 },
+						tako = { copies = nan },
+						piko = { copies = 2.5 },
+						"blot",
+					},
+					team = { "zippy", "zippy", 12, "megalo", "krok" },
+					pity = 80,
+					bought = -2,
+					gifts = { "feutre", 5, "later" },
+				},
+			})
+			local collection = state.collection
+			T.expectEqual(state.wallet.Coins, 55)
+			T.expectEqual(collection.copies.krok, 1, "abîmé, mais trouvé")
+			T.expectEqual(collection.copies.volt, 1)
+			T.expectEqual(collection.copies.tako, 1)
+			T.expectEqual(collection.copies.piko, 2)
+			T.expectEqual(collection.copies.megalo, nil, "dans l'équipe sans être possédé : refusé")
+			T.expectEqual(collection.team[5], "krok")
+			local seen = {}
+			for slot, id in collection.team do
+				T.expect(id ~= "" and not seen[id], `case {slot} : {id}`)
+				seen[id] = true
+			end
+			T.expectEqual(collection.pity, Balance.boulettes.sureAfter - 1)
+			T.expectEqual(collection.bought, 0)
+			T.expectEqual(table.concat(collection.gifts, ","), "feutre,any,later")
+			for _, name in
+				{
+					"collection.owned",
+					"collection.owned.krok",
+					"collection.owned.volt",
+					"collection.team.3",
+					"collection.team.4",
+					"collection.pity",
+					"collection.bought",
+					"collection.gifts",
+				}
+			do
+				T.expect(table.find(repairs, name), `{name} doit être signalé`)
+			end
+		end)
+
+		T.it("nombre de cases abîmé : celui de l'équipe fait foi", function()
+			local team = { "blot", "zippy", "grumpf", "plume", "", "krok" }
+			local owned = { blot = { copies = 1 }, krok = { copies = 1 } }
+			for _, count in { "four", -1, 2 } :: { any } do
+				local state, _, repairs =
+					reload({ version = 1, scribbles = count, collection = { team = team, owned = owned } })
+				T.expectEqual(state.wallet.Slots, 6)
+				T.expectEqual(table.concat(state.collection.team, ","), table.concat(team, ","))
+				T.expect(table.find(repairs, "scribbles"))
+			end
+			local _, saved = reload({ version = 1, scribbles = 40 })
+			T.expectEqual(saved.scribbles, 40, "plus de cases qu'ici : conservées")
+		end)
 	end)
 end

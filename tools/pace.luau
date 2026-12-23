@@ -116,6 +116,89 @@ local function measureBig(id: string, name: string, games: number)
 	)
 end
 
+-- Cette méthode permet de mesurer ce que change la couleur des dessins, à quatre gribouillis : les mêmes parties de 15 min d'un
+-- joueur moyen, sans puis avec la règle. « Finis par leur couleur » : parmi les dessins finis par un gribouillis de couleur.
+local function compareColors(games: number)
+	for _, noColors in { true, false } do
+		local ink, pace, finished, own = 0, 0, 0, 0
+		for seed = 1, games do
+			local options = table.clone(AVERAGE) :: any
+			options.seed, options.troop, options.noColors = seed * 97, 4, noColors
+			local loader = Loader.new()
+			local Page = loader:require("src/server/Page")
+			local delay = loader:require("src/shared/Balance").scribble.idleDelay
+			local before = {}
+			options.onStep = function(_, player)
+				for _, scribble in player.scribbles do
+					local last = before[scribble.id]
+					-- Il se repose : il vient de finir le dessin du pas précédent
+					if last and last.ink and scribble.ink and scribble.wait == delay and last.wait ~= delay then
+						finished += 1
+						own += if last.ink == scribble.ink then 1 else 0
+					end
+					before[scribble.id] =
+						{ wait = scribble.wait, ink = scribble.target and Page.inkOf(scribble.target) }
+				end
+			end
+			local log = Bot.play(loader, 15, options)
+			local turns = log.stats.pageTurns
+			local count = math.min(#turns, 6)
+			ink += log.total / 15 / games
+			pace += turns[count] / count / games
+		end
+		print(
+			string.format(
+				"%s : %.1f d'encre par min, %.1f s par page, %.0f %% finis par leur couleur (%d parties)",
+				if noColors then "sans couleur" else "avec couleur",
+				ink,
+				pace,
+				own / finished * 100,
+				games
+			)
+		)
+	end
+end
+
+-- Cette méthode permet de comparer au document la première heure d'un joueur moyen qui achète cases et boulettes ; `gifts` :
+-- minutes des boulettes offertes, que les quêtes ne donnent pas encore. Médianes et étendue.
+local function measureCollection(games: number, gifts: { number }?)
+	local columns = { cases = {}, boulettes = {}, gribouillis = {}, ["pages tournées"] = {}, ["5e case (min)"] = {} }
+	for seed = 1, games do
+		local options = table.clone(AVERAGE) :: any
+		options.seed, options.collect, options.gifts = seed * 97, true, gifts
+		local log = Bot.play(Loader.new(), 60, options)
+		table.insert(columns.cases, log.player.wallet.Slots)
+		table.insert(columns.boulettes, #log.boulettes)
+		table.insert(columns.gribouillis, log.found)
+		table.insert(columns["pages tournées"], log.player.pagesTurned)
+		for _, purchase in log.purchases do
+			if purchase.name == "case 5" then
+				table.insert(columns["5e case (min)"], purchase.at / 60)
+			end
+		end
+	end
+	print(`à 60 min, {if gifts then "avec" else "sans"} boulettes offertes ({games} parties)`)
+	for name, list in columns do
+		table.sort(list)
+		if #list > 0 then
+			print(
+				string.format("  %-16s %5.1f (de %.1f à %.1f)", name, list[math.ceil(#list / 2)], list[1], list[#list])
+			)
+		end
+	end
+end
+
+if process.args[1] == "colors" then
+	compareColors(tonumber(process.args[2]) or 24)
+	process.exit(0)
+end
+
+if process.args[1] == "collection" then
+	-- Quêtes 3, 6 et 8, puis première Grosse Gomme : minutes de premiere-heure.md
+	measureCollection(tonumber(process.args[3]) or 9, if process.args[2] == "gifts" then { 8, 18, 28, 36 } else nil)
+	process.exit(0)
+end
+
 if process.args[1] == "bigs" then
 	measureBig(process.args[2], process.args[3] or "hesitant", tonumber(process.args[4]) or 24)
 	process.exit(0)
@@ -129,7 +212,7 @@ end
 local scenario = SCENARIOS[process.args[1]]
 if not scenario then
 	print(
-		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties]"
+		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties], ou colors [parties], ou collection <gifts|bought> [parties]"
 	)
 	process.exit(1)
 end

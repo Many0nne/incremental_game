@@ -3,10 +3,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local NAMES = {
-	-- Client -> serveur : prêt à recevoir, coup de pinceau (x, z, dirX, dirZ), retour au champ
+	-- Client -> serveur : prêt à recevoir, coup de pinceau (x, z, dirX, dirZ), retour au champ,
+	-- demande sur la collection (action, puis ses valeurs : voir Sim:request)
 	"Ready",
 	"Stroke",
 	"Bookmark",
+	"Collection",
 	-- Serveur -> client : dessins modifiés, décor modifié, puis événements de la partie (voir Sim:emit)
 	"Drawings",
 	"Scenery",

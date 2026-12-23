@@ -49,6 +49,11 @@ Pour recaler : changer `config.mesures` en tête de `tools/balance/config.luau`,
 Médianes de 9 parties. L'attente compte achats, boulettes, quêtes et nouveautés ; certaines parties montent à 6 ou 8 min.
 Le joueur moyen passe un quart de l'heure hors de la page (trajets, quêtes, boulettes) et sort 1 à 2 min à la fois.
 
+**Dans le jeu, collection sans les coups (#41)** : `lune run tools/pace.luau collection gifts`, joueur moyen, 9 parties, 4 boulettes
+offertes aux minutes du document. À 60 min : 6 cases, 11 boulettes et 10 gribouillis, contre 7, 14 et 12 ici. L'écart vient de ce
+qui manque encore au jeu : sans coups, ni gommes, ni quêtes 4 à 10, ce simulateur donne lui aussi 6 cases, et 9 boulettes dont 1
+offerte (7 achetées dans le jeu). Les prix n'ont pas à bouger.
+
 ## De 1 h à 25 h (joueur moyen)
 
 | Heure | Pièces par heure | Cases | Gribouillis | Zone | Attente la plus longue |
@@ -124,12 +129,12 @@ et l'immobile n'a ni double, ni coup, ni quête, et doit quand même rentrer vid
 | `brushes` (prix) | 1 500, 40 000 | 1 500, **7 500**, puis **Aérographe 60 000** (nouveau : bande de 14 x 34 studs, 7 couches), Tampon 350 000, Bombe 4 M, Seau 35 M |
 | `notches.after` | 800 000 | 150 M (après le Seau) |
 | `pots` (contenance : prix) | 5 tailles | 400 : 150 ; 1 000 : 450 ; 2 500 : 1 300 ; 5 000 : 4 000 ; 10 000 : 10 000 ; 18 000 : 50 000 ; 30 000 : 200 000 ; 50 000 : 600 000 ; 80 000 : 2 M ; 120 000 : 6 M ; 180 000 : 20 M ; 260 000 : 60 M |
-| `scribbles` → cases (prix) | 400, 620, 960 | 400, 620, 960, 2 400, 6 000, 15 000, 45 000, puis x1,5 jusqu'à la 28e |
+| `slots` (prix) | reporté (#41) | 400, 620, 960, 2 400, 6 000, 15 000, 45 000, puis x1,5 jusqu'à la 28e, sans dépasser le nombre de gribouillis |
 | `scribble.idlePace` | 0,3 | 0,55 |
 | `scenery.bridge.pages` | 2 | 4 |
-| `scribble.colorPenalty` (nouveau) | - | 20 studs de détour pour rester sur sa couleur |
-| Boulettes (nouveau) | - | 500 au Terrain vague, 3 000 aux Abysses ; x1,5 par achat, au plus x200 ; compteur garanti 12 |
-| Étoiles (nouveau) | - | +10 % ; à 4 étoiles, un doublon rend la moitié du prix de la boulette |
+| `scribble.colorPenalty` | reporté (#41) | 20 studs de détour pour rester sur sa couleur ; en jeu, un petit dessin pris par sa couleur n'attire plus les autres (voir [prototype.md](prototype.md)) |
+| `boulettes` | reporté (#41), Terrain vague seulement | 500 au Terrain vague, 3 000 aux Abysses ; x1,5 par achat, au plus x200 ; compteur garanti 12 |
+| `stars` | reporté (#41), sauf le remboursement | +10 % ; à 4 étoiles, un doublon rend la moitié du prix de la boulette |
 | Coups, gomme, quêtes, zones (nouveau) | - | tables `coups`, `eraser`, `bigEraser`, `quests`, `zones` de `tools/balance/config.luau` |
 
 `Pace.spec.luau` attend le Rouleau en moins de 15 min : ce test suit le multiplicateur 9 et devra changer avec lui.

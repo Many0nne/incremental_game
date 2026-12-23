@@ -1,0 +1,199 @@
+-- Les gribouillis d'un joueur : ceux qu'il possède, son équipe, et le tirage des boulettes. Règles pures, sans service
+-- Roblox : les pièces sont dans Wallet, les demandes du client sont vérifiées par Sim.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Characters = require(Shared:WaitForChild("Characters"))
+local Upgrades = require(Shared:WaitForChild("Upgrades"))
+
+local settings = Balance.boulettes
+local RARITIES = settings.rarities
+
+local Collection = {}
+
+-- [id de rareté] = son rang, de la plus courante à la plus rare
+Collection.RANKS = {}
+for rank, rarity in RARITIES do
+	Collection.RANKS[rarity.id] = rank
+end
+local SURE = Collection.RANKS[settings.sure]
+
+-- Cette méthode permet de créer la collection d'un nouveau joueur ; `Collection.fill` y met ensuite Blot.
+function Collection.new()
+	return {
+		-- [id] = nombre d'exemplaires trouvés ; absent : jamais trouvé
+		copies = {},
+		-- Une entrée par case : l'`id` de son gribouillis, ou "" si elle est vide
+		team = {},
+		-- Compteur garanti : boulettes de suite sans aquarelle ni néon
+		pity = 0,
+		-- Boulettes achetées (leur prix en dépend), et boulettes offertes pas encore ouvertes : la rareté promise, ou "any"
+		bought = 0,
+		gifts = {},
+		-- [case] = { id, stand } : gribouillis que cette version du jeu ne connaît pas, et qui le remplace (voir SaveFormat)
+		hidden = {},
+		-- Vrai quand `describe` doit refaire son résumé
+		isChanged = true,
+	}
+end
+
+-- Cette méthode permet de connaître la vitesse de peinture d'un gribouillis (1 = sans étoile) lorsqu'il travaille.
+function Collection.power(collection, id: string): number
+	return 1 + Balance.stars.gain * Upgrades.stars(collection.copies[id] or 1)
+end
+
+-- Cette méthode permet de trouver un gribouillis possédé qui n'a pas de case, dans l'ordre du catalogue ; nil s'il n'y en a pas.
+local function benched(collection): string?
+	for _, character in Characters.LIST do
+		if collection.copies[character.id] and not table.find(collection.team, character.id) then
+			return character.id
+		end
+	end
+	return nil
+end
+
+-- Cette méthode permet de mettre l'équipe à la taille de `slots` cases lorsqu'une case s'ouvre : les premières amènent
+-- toujours leur gribouillis, même si une boulette l'avait déjà donné ; les suivantes restent vides.
+function Collection.fill(collection, slots: number)
+	local team = collection.team
+	for slot = 1, slots do
+		local starter = Balance.slots.starters[slot]
+		if starter then
+			collection.copies[starter] = collection.copies[starter] or 1
+		end
+		if starter and (team[slot] or "") == "" then
+			-- Déjà placé ailleurs par un échange : sa case revient à un gribouillis qui attend
+			team[slot] = if table.find(team, starter) then benched(collection) or "" else starter
+		end
+		team[slot] = team[slot] or ""
+	end
+	collection.isChanged = true
+end
+
+-- Cette méthode permet de mettre un gribouillis dans une case lorsque le joueur le demande ; renvoie la réussite et, sinon, la
+-- raison : "slot" (case inexistante), "locked" (non possédé ou inconnu), "twice" (déjà dans l'équipe).
+function Collection.equip(collection, slot: any, id: any): (boolean, string?)
+	-- `team[slot]` n'existe que pour une case achetée : textes, fractions et NaN sont écartés du même coup
+	if type(slot) ~= "number" or not collection.team[slot] then
+		return false, "slot"
+	elseif type(id) ~= "string" or not collection.copies[id] then
+		return false, "locked"
+	elseif table.find(collection.team, id) then
+		return false, "twice"
+	end
+	collection.team[slot] = id
+	collection.isChanged = true
+	return true, nil
+end
+
+-- Cette méthode permet de tirer une rareté selon les chances annoncées ; renvoie son rang.
+local function roll(random: () -> number): number
+	local pick = random()
+	for rank, rarity in RARITIES do
+		pick -= rarity.odds
+		if pick < 0 then
+			return rank
+		end
+	end
+	return #RARITIES
+end
+
+-- Cette méthode permet de lister les gribouillis d'une rareté, seulement ceux qui manquent au joueur si `onlyNew`.
+local function pool(collection, rank: number, onlyNew: boolean): { string }
+	local list = {}
+	for _, character in Characters.LIST do
+		if character.rarity == RARITIES[rank].id and not (onlyNew and collection.copies[character.id]) then
+			table.insert(list, character.id)
+		end
+	end
+	return list
+end
+
+-- Cette méthode permet de trouver un nouveau gribouillis lorsqu'une boulette offerte est tombée sur une rareté complète : on
+-- monte vers les plus rares, puis on redescend. Liste vide si la collection est finie.
+local function anyNew(collection, from: number): ({ string }, number)
+	for step = 1, 2 * #RARITIES do
+		local rank = if step <= #RARITIES then from + step else from - (step - #RARITIES)
+		if RARITIES[rank] then
+			local list = pool(collection, rank, true)
+			if #list > 0 then
+				return list, rank
+			end
+		end
+	end
+	return {}, from
+end
+
+-- Cette méthode permet d'ouvrir une boulette ; `gift` : elle est offerte, donc donne un nouveau tant qu'il en reste (sa rareté
+-- promise, ou "any"). Renvoie ce qui en sort : { id, rarity, isNew, copies, stars, hasStar, isSure }.
+function Collection.open(collection, random: () -> number, gift: string?)
+	local rank = roll(random)
+	rank = gift and Collection.RANKS[gift] or rank
+	local isSure = rank < SURE and collection.pity + 1 >= settings.sureAfter
+	if isSure then
+		rank = SURE
+	end
+	local list = pool(collection, rank, gift ~= nil)
+	if #list == 0 then
+		list, rank = anyNew(collection, rank)
+	end
+	if #list == 0 then
+		list = pool(collection, rank, false)
+	end
+	-- Une offerte peut redescendre sous l'aquarelle si toutes sont trouvées : la garantie reste alors due à la suivante
+	collection.pity = if rank >= SURE then 0 else math.min(collection.pity + 1, settings.sureAfter - 1)
+
+	local id = list[math.floor(random() * #list) + 1]
+	local before = collection.copies[id] or 0
+	collection.copies[id] = before + 1
+	collection.isChanged = true
+	if before == 0 then
+		-- Un nouveau prend la première case vide ; sans case libre, il attend dans le carnet
+		local empty = table.find(collection.team, "")
+		if empty then
+			collection.team[empty] = id
+		end
+	end
+	local stars = Upgrades.stars(before + 1)
+	return {
+		id = id,
+		rarity = RARITIES[rank].id,
+		isNew = before == 0,
+		copies = before + 1,
+		stars = stars,
+		hasStar = before > 0 and stars > Upgrades.stars(before),
+		isSure = isSure,
+	}
+end
+
+-- Cette méthode permet d'offrir une boulette, à ouvrir plus tard ; `rarity` : sa rareté promise, sinon au hasard.
+function Collection.give(collection, rarity: string?)
+	table.insert(collection.gifts, rarity or "any")
+	collection.isChanged = true
+end
+
+-- Cette méthode permet de résumer la collection en attributs du joueur ; refait seulement après un changement, car le serveur
+-- le demande à chaque image. `Carnet` : « blot=2,zippy=1 », les exemplaires de chacun.
+function Collection.describe(collection): { [string]: any }
+	if collection.isChanged then
+		local carnet = {}
+		for _, character in Characters.LIST do
+			local copies = collection.copies[character.id]
+			if copies then
+				table.insert(carnet, `{character.id}={copies}`)
+			end
+		end
+		collection.isChanged = false
+		collection.summary = {
+			Team = table.concat(collection.team, ","),
+			Carnet = table.concat(carnet, ","),
+			Pity = collection.pity,
+			BoulettesBought = collection.bought,
+			BoulettesGifted = #collection.gifts,
+		}
+	end
+	return collection.summary
+end
+
+return table.freeze(Collection)

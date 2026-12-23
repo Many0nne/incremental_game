@@ -22,7 +22,7 @@ local stands = {}
 local clock = 0
 
 -- Cette méthode permet de construire l'article exposé lorsqu'un nouveau palier est à vendre ; renvoie le kit et sa hauteur.
-local function buildItem(kind: string, tier: number)
+local function buildItem(kind: string, tier: number, item)
 	if kind == "brush" then
 		return BrushModel.build(tier),
 			CFrame.new(0, 3.4, 0) * CFrame.Angles(math.rad(-52), 0, 0) * CFrame.new(0, 0, 1.4)
@@ -34,7 +34,7 @@ local function buildItem(kind: string, tier: number)
 		return WatchModel.build(), CFrame.new(0, 2.2, 0)
 	end
 	-- Un autocollant à deux faces, rangé comme un modèle à une seule pièce
-	local sticker = StickerModel.build(tier, true)
+	local sticker = StickerModel.build(item.id, true)
 	local model = Instance.new("Model")
 	sticker.part.Parent = model
 	return { model = model, pieces = { { part = sticker.part, offset = CFrame.new(0, sticker.size.Y / 2, 0) } } },
@@ -121,7 +121,7 @@ local function refresh(kind: string)
 			stand.kit = nil
 		end
 		if item then
-			stand.kit, stand.offset = buildItem(kind, tier + 1)
+			stand.kit, stand.offset = buildItem(kind, tier + 1, item)
 			stand.kit.model.Parent = workspace
 		end
 	end
@@ -156,7 +156,7 @@ function ShopView.start()
 			refresh(kind)
 		end
 	end
-	for _, name in { "Coins", "PotTier", "BrushTier", "BrushNotch", "Scribbles" } do
+	for _, name in { "Coins", "PotTier", "BrushTier", "BrushNotch", "Slots" } do
 		player:GetAttributeChangedSignal(name):Connect(refreshAll)
 	end
 	refreshAll()

@@ -305,6 +305,12 @@ function Page:reset(item)
 	item.claims = 0
 end
 
+-- Cette méthode permet de connaître la couleur d'un dessin ou d'une zone (numéro de ModelKit.PAINTS) lorsqu'un gribouillis
+-- cherche la sienne.
+function Page.inkOf(item): number
+	return if item.zone then Drawings.BIG_ART[item.kind].zones[item.zone].ink else Drawings.KINDS[item.kind].ink
+end
+
 -- Cette méthode permet de savoir si un dessin peut être peint lorsqu'un pinceau ou un gribouillis cherche du travail.
 function Page.isAlive(item): boolean
 	return item.state == "alive"

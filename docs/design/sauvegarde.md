@@ -1,6 +1,7 @@
 # Sauvegarde du joueur
 
-Un joueur qui revient retrouve encre, pièces, pots, pinceau et crans, gribouillis, pages tournées, décor (fini ou en
+Un joueur qui revient retrouve encre, pièces, pots, pinceau et crans, collection (exemplaires, cases, équipe, compteur
+garanti, boulettes achetées et offertes), pages tournées, décor (fini ou en
 cours), quêtes (rendues, en cours et cases cochées) et affiches du mur ; il ne revoit pas l'accueil. La page en cours repart à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
 toutes deux des pages tournées, une page 1 payée comme une page 8 se rejouerait en boucle. Son grand dessin (`big`) est le
 même qu'au départ ; absent ou inconnu, `Page.pickBig` en choisit un.
@@ -23,7 +24,16 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
 - **Ajouter un palier, un décor, une quête ou un grand dessin** : rien à faire. Un décor, une quête ou une affiche se retrouve
   par son `id`, jamais par son rang : ne jamais en réutiliser un. Une quête ajoutée au milieu de la liste sera demandée aussi
   aux joueurs qui ont déjà fini les suivantes.
-- Ce qu'un serveur ne connaît pas (champ, décor, quête, affiche, palier plus haut) est conservé tel quel.
+- **Ajouter un gribouillis** : rien à faire non plus. Son `id` est aussi le nom de ses images : ne jamais le changer.
+- Ce qu'un serveur ne connaît pas (champ, décor, quête, affiche, palier plus haut, gribouillis) est conservé tel quel. Un
+  gribouillis inconnu garde même sa case : un autre l'y remplace à l'écran, et sa place lui est rendue à l'écriture, sauf si le
+  joueur y a mis quelqu'un.
+- **Collection** : `collection` = `{ owned = { [id] = { copies } }, team = { id ou "" par case }, pity, bought, gifts }`. Les étoiles se
+  déduisent des exemplaires. Le nombre de cases reste dans `scribbles`, son nom d'avant la collection : le sens est le même de 1 à
+  4, donc ni nouvelle version, ni refus sur un ancien serveur encore ouvert.
+- **Sauvegardes d'avant la collection** : `Collection.fill` rend les gribouillis des cases achetées, les mêmes dans le même ordre.
+- **Jamais de clés texte et de numéros dans une même table** : le DataStore refuserait tout l'enregistrement. `SaveFormat` retire
+  les clés du mauvais type avant de compléter une table abîmée.
 - **Sauvegardes d'avant les quêtes** : l'affiche du dragon est donnée si une page est tournée, et le joueur compte comme
   accueilli dès qu'il possède quelque chose.
 

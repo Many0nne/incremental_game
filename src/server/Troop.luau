@@ -4,6 +4,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Characters = require(Shared:WaitForChild("Characters"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Page = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Page"))
 
@@ -12,10 +13,21 @@ local ARRIVE_DISTANCE = 1.6
 
 local Troop = {}
 
--- Cette méthode permet de créer un gribouillis à côté de son joueur lorsqu'il l'obtient.
-function Troop.new(index: number, x: number, z: number)
+-- Cette méthode permet de créer un gribouillis à côté de son joueur lorsqu'il entre dans l'équipe ; `index` : sa case, qui ne
+-- sert qu'à le placer. Sa vitesse de peinture (`power`) suit ses étoiles, voir Sim:syncTroop.
+function Troop.new(id: string, index: number, x: number, z: number)
 	local dx, dz = Layout.followOffset(index)
-	return { index = index, x = x + dx, z = z + dz, mode = "follow", wait = 0, work = 0 }
+	return {
+		id = id,
+		ink = Characters.BY_ID[id].ink,
+		index = index,
+		power = 1,
+		x = x + dx,
+		z = z + dz,
+		mode = "follow",
+		wait = 0,
+		work = 0,
+	}
 end
 
 -- Cette méthode permet de changer l'activité d'un gribouillis et de prévenir les clients lorsqu'elle change vraiment ;
@@ -31,7 +43,7 @@ local function setMode(sim, player, scribble, mode: string, x: number?, z: numbe
 	sim:emit({
 		type = "scribble",
 		playerId = player.id,
-		index = scribble.index,
+		id = scribble.id,
 		mode = mode,
 		x = x,
 		z = z,
@@ -60,6 +72,31 @@ local function claim(scribble, item, fresh: boolean)
 	end
 end
 
+-- Cette méthode permet de connaître le score d'un dessin pour un gribouillis, le plus petit étant le meilleur : proche, et
+-- peu fréquenté.
+local function scoreOf(scribble, item): number
+	local distance = math.sqrt((item.x - scribble.x) ^ 2 + (item.z - scribble.z) ^ 2)
+	return distance + item.claims * settings.crowdPenalty
+end
+
+-- Cette méthode permet de savoir si un petit dessin est déjà pris par un gribouillis de sa couleur : ceux d'une autre couleur
+-- le lui laissent et restent libres pour le suivant. Une zone du grand dessin est trop longue pour un seul : tous y vont.
+local function isServed(player, scribble, item): boolean
+	if settings.colorPenalty <= 0 or item.zone or not scribble.ink then
+		return false
+	end
+	local ink = Page.inkOf(item)
+	if scribble.ink == ink then
+		return false
+	end
+	for _, other in player.scribbles do
+		if other.target == item and other.ink == ink then
+			return true
+		end
+	end
+	return false
+end
+
 -- Cette méthode permet de trouver le meilleur dessin lorsqu'un gribouillis cherche du travail : la peinture fraîche de son
 -- joueur (`fresh`), ou n'importe quel dessin à portée du joueur ; proche, et peu fréquenté.
 local function search(sim, player, scribble, fresh: boolean)
@@ -67,9 +104,8 @@ local function search(sim, player, scribble, fresh: boolean)
 	local best, bestScore = nil, math.huge
 	for _, item in player.page.items do
 		if if fresh then Page.isFresh(item, sim.now) else Page.isAlive(item) then
-			if Page.distance(item, player.x, player.z) <= radius then
-				local distance = math.sqrt((item.x - scribble.x) ^ 2 + (item.z - scribble.z) ^ 2)
-				local score = distance + item.claims * settings.crowdPenalty
+			if Page.distance(item, player.x, player.z) <= radius and not isServed(player, scribble, item) then
+				local score = scoreOf(scribble, item)
 				if score < bestScore then
 					best, bestScore = item, score
 				end
@@ -77,6 +113,68 @@ local function search(sim, player, scribble, fresh: boolean)
 		end
 	end
 	return best
+end
+
+-- Cette méthode permet de trouver à un gribouillis libre un dessin frais de sa couleur parmi `fresh`, avec un petit détour au
+-- plus. Jamais un dessin plus fréquenté que celui qu'il délaisse, ni un qui sécherait avant son arrivée : la couleur ne
+-- coûte donc aucun dessin à la troupe.
+local function searchOwn(scribble, fresh, now: number, speed: number)
+	local plain, plainScore = nil, math.huge
+	local own, ownScore = nil, math.huge
+	for _, item in fresh do
+		local score = scoreOf(scribble, item)
+		if score < plainScore then
+			plain, plainScore = item, score
+		end
+		if Page.inkOf(item) == scribble.ink and score < ownScore then
+			local distance = math.sqrt((item.x - scribble.x) ^ 2 + (item.z - scribble.z) ^ 2)
+			if distance < (item.freshUntil - now) * speed then
+				own, ownScore = item, score
+			end
+		end
+	end
+	if own and own.claims <= plain.claims and ownScore <= plainScore + settings.colorPenalty then
+		return own, ownScore
+	end
+	return nil, math.huge
+end
+
+-- Cette méthode permet à chaque dessin frais d'appeler d'abord les gribouillis libres de sa couleur, le plus proche en
+-- premier, avant que la troupe se serve ; les autres (et les violets, qui vont partout) choisissent ensuite dans `step`.
+function Troop.callColors(sim, player)
+	if settings.colorPenalty <= 0 or player.welcome or not Layout.onPage(player.x, player.z, 6) then
+		return
+	end
+	local free, fresh = {}, {}
+	for _, scribble in player.scribbles do
+		local target = scribble.target
+		local isBusy = target and Page.isAlive(target) and (scribble.targetFresh or Page.isFresh(target, sim.now))
+		if scribble.ink and not isBusy then
+			table.insert(free, scribble)
+		end
+	end
+	if #free == 0 then
+		return
+	end
+	for _, item in player.page.items do
+		if Page.isFresh(item, sim.now) and Page.distance(item, player.x, player.z) <= settings.leash then
+			table.insert(fresh, item)
+		end
+	end
+	local speed = settings.speed * sim:troopPace(player)
+	while #fresh > 0 and #free > 0 do
+		local bestAt, best, bestScore = nil, nil, math.huge
+		for at, scribble in free do
+			local item, score = searchOwn(scribble, fresh, sim.now, speed)
+			if item and score < bestScore then
+				bestAt, best, bestScore = at, item, score
+			end
+		end
+		if not bestAt then
+			return
+		end
+		claim(table.remove(free, bestAt), best, true)
+	end
 end
 
 -- Cette méthode permet d'avancer vers un point sans le dépasser ; renvoie la distance restante.
@@ -180,7 +278,7 @@ function Troop.step(sim, player, scribble, dt: number)
 		setMode(sim, player, scribble, "paint", goalX, goalZ)
 	end
 
-	scribble.work += dt * pace * (if scribble.targetFresh then 1 else settings.idlePace)
+	scribble.work += dt * pace * scribble.power * (if scribble.targetFresh then 1 else settings.idlePace)
 	Page.keepFresh(item, settings.paintSeconds, sim.now)
 	while scribble.target == item and scribble.work >= settings.paintSeconds do
 		scribble.work -= settings.paintSeconds
