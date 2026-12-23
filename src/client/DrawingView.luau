@@ -327,12 +327,6 @@ local function dressBig(big, id: string)
 	end
 end
 
--- Cette méthode permet de connaître le nom du grand dessin de la page où est le joueur lorsque la consigne en parle ; nil s'il n'y en a pas.
-function DrawingView.bigName(): string?
-	local big = DrawingView.here.big
-	return big and big.id and Drawings.BIG_ART[big.id].name
-end
-
 -- Cette méthode permet de donner sa taille à une tache lorsque la part `share` (0 à 1) du dessin doit être en couleur.
 local function grow(drawing, blot, at: number, share: number)
 	local scale = if share > 0 then Coverage.scale(drawing.plan, at, share) else 0

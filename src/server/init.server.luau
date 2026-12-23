@@ -5,12 +5,11 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local BrushTool = require(Shared:WaitForChild("BrushTool"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
+local PaintHold = require(Shared:WaitForChild("PaintHold"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
-local BrushGiver = require(script:WaitForChild("BrushGiver"))
 local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
@@ -125,7 +124,6 @@ local function onPlayerAdded(player: Player)
 	end
 end
 
-BrushGiver.start()
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
 	ready[player] = nil
@@ -160,8 +158,8 @@ end)
 
 Remotes.Stroke.OnServerEvent:Connect(function(player, x, z, dirX, dirZ)
 	local isValid = type(x) == "number" and type(z) == "number" and type(dirX) == "number" and type(dirZ) == "number"
-	-- Pinceau rangé, ou joueur à terre : le coup ne compte pas, quoi qu'en dise le client
-	if isValid and BrushTool.isHeld(player.Character) then
+	-- Joueur à terre : le coup ne compte pas, quoi qu'en dise le client
+	if isValid and PaintHold.isUp(player.Character) then
 		sim:stroke(player.UserId, x, z, dirX, dirZ)
 	end
 end)

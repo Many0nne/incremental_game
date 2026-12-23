@@ -172,7 +172,7 @@ Le jeu pose dans la bulle le `_trait` du dessin demandé et autant de cases qu'i
 | `signe_tous` | tache des trois couleurs : les violets, qui vont partout |
 | `etoile`, `etoile_vide` | étoile gagnée, étoile à gagner, même cadrage |
 | `carnet` | bouton qui ouvre le carnet |
-| `pinceau` | case du pinceau dans la barre d'inventaire de Roblox, au fond sombre ; le même pour tous les paliers |
+| `pinceau` | plus utilisé (#68 : le pinceau n'est plus un objet d'inventaire) ; `import.mjs` ne le donne pas au jeu |
 
 Lisibles jusqu'à 20 px : une seule forme, un gros contour.
 

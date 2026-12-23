@@ -4,8 +4,6 @@ local HudLayout = {
 	-- Hauteur d'une jauge, et trait au feutre qui en dépasse de chaque côté
 	HEIGHT = 54,
 	EDGE = 4,
-	-- Barre d'inventaire de Roblox, en bas au milieu : hauteur relevée, bord de l'écran compris, en pixels (la même sur tous les appareils)
-	INVENTORY = 70,
 }
 
 -- Dans l'ordre de l'écran : la page à gauche, l'encre et les pièces au milieu, le prochain achat à droite
@@ -58,11 +56,6 @@ function HudLayout.band(free, screen: number, scale: number)
 		coins = { x = ink + widths.ink + gap, width = widths.coins },
 		next = { x = room - edge - widths.next, width = widths.next },
 	}
-end
-
--- Cette méthode permet de poser la consigne juste au-dessus de la barre d'inventaire : distance au bas de l'écran, en unités.
-function HudLayout.aboveInventory(scale: number): number
-	return HudLayout.INVENTORY / scale + 12
 end
 
 return table.freeze(HudLayout)
