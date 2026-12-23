@@ -117,7 +117,8 @@ local function keepKeys(saved, kind: string, label: string, repairs: { string })
 	return saved
 end
 
--- Cette méthode permet de lire l'avancement de chaque quête connue : { done, count }.
+-- Cette méthode permet de lire l'avancement de chaque quête connue : { done, count, accepted }. Avant les dialogues, `accepted` n'existait
+-- pas : seule une quête commencée était notée, elle compte donc comme acceptée.
 local function readQuests(data, repairs: { string })
 	local result, saved = {}, readTable(data, "quests", repairs)
 	for _, quest in QuestList do
@@ -128,7 +129,10 @@ local function readQuests(data, repairs: { string })
 			if #wrong > 0 then
 				table.insert(repairs, `quests.{quest.id}.count`)
 			end
-			result[quest.id] = { done = entry.done == true, count = count }
+			if entry.accepted ~= nil and type(entry.accepted) ~= "boolean" then
+				table.insert(repairs, `quests.{quest.id}.accepted`)
+			end
+			result[quest.id] = { done = entry.done == true, count = count, accepted = entry.accepted ~= false }
 		elseif entry ~= nil then
 			table.insert(repairs, "quests." .. quest.id)
 			saved[quest.id] = nil
@@ -440,13 +444,13 @@ function SaveFormat.write(data, state)
 	local quests = state.quests
 	for id in quests.done do
 		local entry = result.quests[id] or {}
-		entry.done, entry.count = true, nil
+		entry.done, entry.count, entry.accepted = true, nil, nil
 		result.quests[id] = entry
 	end
 	local current = quests.quest
-	if current and (quests.count > 0 or result.quests[current.id]) then
+	if current and (quests.isAccepted or result.quests[current.id]) then
 		local entry = result.quests[current.id] or {}
-		entry.count = quests.count
+		entry.count, entry.accepted = quests.count, quests.isAccepted
 		result.quests[current.id] = entry
 	end
 	return result

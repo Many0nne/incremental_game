@@ -398,31 +398,6 @@ local function sweat(drawing)
 	end, SWEAT, 0.5, 2.5, 0.5)
 end
 
--- Cette méthode permet d'ajouter à `boxes` la place de la gomme à l'écran, en pixels : la bulle d'un personnage ne la couvre pas. Sans
--- effet si elle n'est pas là, ou derrière la caméra.
-function GumView.avoid(boxes: { any }): { any }
-	local part = sticker and sticker.part
-	if not part or not part.Parent then
-		return boxes
-	end
-	local camera, half = workspace.CurrentCamera, part.Size / 2
-	local low = camera:WorldToViewportPoint(part.CFrame * Vector3.new(-half.X, -half.Y, 0))
-	local high = camera:WorldToViewportPoint(part.CFrame * Vector3.new(half.X, half.Y, 0))
-	if low.Z <= 0 or high.Z <= 0 then
-		return boxes
-	end
-	local list = table.clone(boxes)
-	table.insert(list, {
-		left = math.min(low.X, high.X),
-		right = math.max(low.X, high.X),
-		top = math.min(low.Y, high.Y),
-		bottom = math.max(low.Y, high.Y),
-		weight = 3,
-		isWhole = true,
-	})
-	return list
-end
-
 -- Cette méthode permet de savoir si le joueur regarde la gomme manger sans jamais avoir essayé de la peindre : il est temps de le dire.
 function GumView.isIgnored(): boolean
 	return gum.state == "alive" and not gum.isKnown and clock - gum.landedAt > TELL_AFTER

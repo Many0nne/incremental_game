@@ -71,7 +71,11 @@ end
 local function isHunted(player): boolean
 	local quests = player.quests
 	local goal = quests.quest and quests.quest.goal
-	return goal ~= nil and not quests.isReady and goal.on == "pop" and (goal.where or {}).kind == "gum"
+	return goal ~= nil
+		and quests.isAccepted
+		and not quests.isReady
+		and goal.on == "pop"
+		and (goal.where or {}).kind == "gum"
 end
 
 -- Cette méthode permet de tirer le temps entre deux gommes, en secondes.

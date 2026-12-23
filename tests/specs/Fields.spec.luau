@@ -465,7 +465,7 @@ return function(T, Loader)
 				local sim, player = setup(14)
 				local quests = player.quests
 				quests.quest = { id = "test", npc = "sket", goal = { on = "pop", count = 15, samePage = true } }
-				quests.isOpen, quests.count, quests.isReady = true, 7, false
+				quests.isOpen, quests.isAccepted, quests.count, quests.isReady = true, true, 7, false
 				visit(sim, player, SMALL)
 				T.expectEqual(quests.count, 0)
 				quests.count, quests.isReady = 15, true

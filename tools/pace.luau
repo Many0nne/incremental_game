@@ -340,7 +340,7 @@ local function measureStill(id: string, seed: number, minutes: number, page: num
 				end
 				player.quests.done[quest.id] = true
 			end
-			Quests.restore(player.quests, {})
+			Quests.restore(player.quests, { [id] = { count = 0 } })
 		end
 		if player.quests.count > count then
 			count = player.quests.count
