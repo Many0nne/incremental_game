@@ -3,7 +3,7 @@
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
-Les images présentes dans `ids.json` sont dans le jeu. Mamie Bombe, la gomme, le silo et sa fresque ne sont pas
+Les images présentes dans `ids.json` sont dans le jeu. Mamie Bombe, le silo et sa fresque ne sont pas
 envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone
 et leur poids mémoire sont **non mesurés en jeu**.
 
@@ -139,8 +139,8 @@ vierge), tenue à pleine main.
 ## Gomme (`png/gommes/`, 512 × 512)
 
 Gomme rose à dents et petites pattes, en autocollant, sol au bas de l'image, centrée. Deux corps, chacun en deux
-versions qui s'empilent exactement. Taille conseillée de l'image : 3,4 studs, comme un gribouillis (**non mesurée en
-jeu**) ; c'est le jeu qui la fait grossir.
+versions qui s'empilent exactement. En jeu, le dessin (pas l'image) mesure 7 studs de haut à
+jeun et 13,5 le ventre plein (`GumPoses.height`) ; le corps change à un quart de ventre.
 
 | Nom | Ce qu'on voit |
 |---|---|

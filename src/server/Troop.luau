@@ -72,9 +72,12 @@ local function search(sim, player, scribble, fresh: boolean)
 	local radius = if fresh then settings.leash else settings.idleRadius
 	local best, bestScore = nil, math.huge
 	for _, item in player.page.items do
-		if if fresh then Page.isFresh(item, sim.now) else Page.isAlive(item) then
+		if if fresh then Page.isFresh(item, sim.now) else Page.isAlive(item) and not Page.isSpared(item, sim.now) then
 			if Page.distance(item, player.x, player.z) <= radius and not isServed(player, scribble, item) then
-				local score = if Page.isRival(scribble, item, sim.now) then -math.huge else scoreOf(scribble, item)
+				-- Elle clignote et personne ne s'en occupe : les désœuvrés foncent dessus
+				local isLastCall = not fresh and item.index == Page.GUM
+				local isFirst = isLastCall or Page.isRival(scribble, item, sim.now)
+				local score = if isFirst then -math.huge else scoreOf(scribble, item)
 				if score < bestScore or not best then
 					best, bestScore = item, score
 				end

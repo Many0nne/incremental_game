@@ -15,18 +15,25 @@ local function ease(t: number, from: number, to: number): number
 end
 
 -- Instant où elle touche le sol, puis où elle rote, puis s'envole (parts du geste)
-GumPoses.LANDS, GumPoses.BURPS, GumPoses.LEAPS = 0.5, 0.34, 0.72
-GumPoses.SECONDS = { fall = 0.9, bite = 0.55, startle = 0.7, dash = 0.5, burst = 0.6, left = 1.7, gone = 0.7 }
+GumPoses.LANDS, GumPoses.BURPS, GumPoses.LEAPS = 0.36, 0.34, 0.72
+GumPoses.SECONDS = { fall = 1.5, bite = 0.55, startle = 0.45, dash = 0.5, burst = 0.95, left = 1.7, gone = 0.7 }
 
 GumPoses.ACTS = {
-	-- Elle tombe du ciel en tournoyant, s'écrase comme une crêpe, puis rebondit
+	-- Elle tombe du ciel en tournoyant, énorme, s'écrase comme une crêpe, puis se redresse d'un bond et se fait admirer, avant de
+	-- reprendre sa taille
 	fall = function(t: number)
 		local drop = math.clamp(t / GumPoses.LANDS, 0, 1)
 		if drop < 1 then
-			return { hop = 38 * (1 - drop * drop), roll = (1 - drop) * math.pi * 2, squash = -0.25 }
+			return { hop = 30 * (1 - drop * drop), roll = (1 - drop) * math.pi * 2, squash = -0.2, scale = 1.7 }
 		end
-		local flat, bounce = swell(t, GumPoses.LANDS - 0.08, 0.72), swell(t, 0.66, 1)
-		return { squash = 0.62 * flat - 0.2 * bounce, hop = 2.2 * bounce, roll = 0.1 * bounce }
+		local flat, bounce = swell(t, GumPoses.LANDS - 0.06, 0.52), swell(t, 0.46, 0.68)
+		local show = swell(t, 0.62, 0.96)
+		return {
+			squash = 0.66 * flat - 0.28 * bounce - 0.12 * show,
+			hop = 5 * bounce,
+			roll = 0.2 * show * math.sin(t * 44),
+			scale = 1.7 - 0.7 * ease(t, 0.84, 1),
+		}
 	end,
 	-- Elle se penche, ouvre grand, claque des dents, puis avale : la bouchée fait une bosse
 	bite = function(t: number)
@@ -53,14 +60,15 @@ GumPoses.ACTS = {
 		local step = math.abs(math.sin(t * math.pi * 3))
 		return { hop = 1.5 * step, roll = -0.38 * swell(t, -0.2, 1.1), squash = 0.16 - 0.3 * step }
 	end,
-	-- Elle enfle par saccades, tremble, puis plus rien : ça éclate
+	-- Toute coloriée, elle enfle par saccades, de plus en plus tendue, retient son souffle, puis ça éclate
 	burst = function(t: number)
-		local grow = ease(t, 0, 1)
+		local grow, tense = ease(t, 0.1, 0.8), ease(t, 0.25, 1)
 		return {
-			scale = 1 + 0.55 * grow + 0.09 * math.sin(t * 38),
-			roll = 0.16 * grow * math.sin(t * 60),
-			hop = 1.2 * grow,
-			squash = 0.1 * math.sin(t * 47),
+			scale = 1 + 0.5 * grow + 0.1 * math.abs(math.sin(t * 16)) * (1 - tense),
+			roll = 0.13 * tense * math.sin(t * 95),
+			slide = 0.35 * tense * math.sin(t * 130),
+			hop = 1.6 * grow,
+			squash = 0.16 * math.sin(t * 24) * (1 - tense) - 0.1 * tense,
 		}
 	end,
 	-- Elle prend une grande inspiration, rote en se tassant, s'essuie la bouche, puis s'envole d'un bond
@@ -111,10 +119,10 @@ GumPoses.MOODS = {
 	end,
 }
 
--- Cette méthode permet de connaître sa hauteur visible, en studs, selon son ventre (0 à 1) : à jeun la taille d'un gribouillis,
--- repue plus de deux fois celle du joueur.
+-- Cette méthode permet de connaître sa hauteur visible, en studs, selon son ventre (0 à 1) : à jeun un peu plus grande que
+-- le joueur, repue près de trois fois plus.
 function GumPoses.height(belly: number): number
-	return 5.2 + 7.3 * belly
+	return 7 + 6.5 * belly
 end
 
 -- Cette méthode permet de savoir si son trait est éteint à cet instant : elle clignote de plus en plus vite avant de partir.

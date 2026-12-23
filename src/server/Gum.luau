@@ -3,7 +3,7 @@
 -- module ne tient que ce qu'elle décide : venir, manger, détaler, partir. Règles pures, sans service Roblox.
 --
 -- États : "fall" (elle tombe, intouchable), "alive", puis "rest" (coloriée, elle a éclaté), "left" (repartie) ou "gone" (emportée
--- par la page). Événement "gum" : `act` = "land", "bite" (`index` du dessin mordu), "dash" ou "left", et sa place `x`, `z`.
+-- par la page). Événement "gum" : `act` = "land", "bite" (`index` du dessin mordu), "poke" (frôlée), "dash" ou "left", et sa place `x`, `z`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -22,6 +22,8 @@ local MARGIN = 5
 local TELL_EVERY = 0.1
 -- Détour qu'elle fait pour un dessin presque fini plutôt que pour un dessin à peine commencé, en studs
 local GREED = 20
+-- Ce que coûte à ses yeux un stud de plus entre son repas et le joueur : elle aime être vue
+local SHOW_OFF = 0.7
 -- Une zone du grand dessin est son repas de secours, quand aucun petit dessin n'est commencé tout près : autant de studs de détour
 local ZONE_DETOUR = 30
 
@@ -70,8 +72,9 @@ local function findPrey(page, player, x: number, z: number)
 	local best, bestScore = nil, math.huge
 	for _, item in page.items do
 		if isEdible(item) and Page.distance(item, player.x, player.z) <= settings.sight then
-			-- Proche, et déjà bien peint : elle aime les grosses parts
+			-- Proche, sous les yeux du joueur, et déjà bien peint : elle aime les grosses parts
 			local score = math.sqrt((item.x - x) ^ 2 + (item.z - z) ^ 2) - GREED * item.painted / item.work
+			score += Page.distance(item, player.x, player.z) * SHOW_OFF
 			score += if item.zone then ZONE_DETOUR else 0
 			if score < bestScore then
 				best, bestScore = item, score
@@ -81,14 +84,24 @@ local function findPrey(page, player, x: number, z: number)
 	return best
 end
 
--- Cette méthode permet de la faire tomber près d'un dessin commencé, à l'opposé du joueur : il la voit marcher vers lui.
+-- Cette méthode permet de la faire tomber près du joueur, du côté d'un dessin commencé mais pas dessus : il la voit arriver, puis marcher
+-- vers son repas.
 local function arrive(sim, player, prey)
 	local page, now = player.page, sim.now
-	local away = math.atan2(prey.z - player.z, prey.x - player.x) + (sim.random() - 0.5) * 1.6
-	local x, z = clampToPage(
-		prey.x + math.cos(away) * (prey.radius + settings.landing),
-		prey.z + math.sin(away) * (prey.radius + settings.landing)
-	)
+	local toward = math.atan2(prey.z - player.z, prey.x - player.x)
+	local side = if sim.random() < 0.5 then -1 else 1
+	local x, z, bestDistance = prey.x, prey.z, -1
+	-- D'un côté ou de l'autre du dessin ; contre un bord de la page, celui qui la laisse à distance du joueur
+	for _, turn in { side * 0.7, -side * 0.7, side * 1.5 } do
+		local tryX, tryZ = clampToPage(
+			player.x + math.cos(toward + turn) * settings.landing,
+			player.z + math.sin(toward + turn) * settings.landing
+		)
+		local distance = math.sqrt((tryX - player.x) ^ 2 + (tryZ - player.z) ^ 2)
+		if distance > bestDistance + 1 then
+			x, z, bestDistance = tryX, tryZ, distance
+		end
+	end
 	local item = {
 		index = Page.GUM,
 		class = "gum",
@@ -102,7 +115,6 @@ local function arrive(sim, player, prey)
 		eaten = 0,
 		biteAt = 0,
 		dashAt = 0,
-		isStartled = false,
 	}
 	page:reset(item)
 	fill(page, item, 0)
@@ -177,11 +189,14 @@ local function live(sim, player, item, dt: number, isHere: boolean)
 		announce(sim, player, item, "left")
 		return
 	end
-	if Page.isFresh(item, now) then
-		if not item.isStartled then
-			-- Premier coup : elle reste d'abord bouche bée
-			item.isStartled, item.dashAt = true, now + settings.startle
-		elseif now >= item.dashAt then
+	if item.pokedAt ~= item.heardAt then
+		-- Frôlée : elle sursaute, puis s'écarte d'un bond
+		item.heardAt, item.dashAt = item.pokedAt, now + settings.startle
+		announce(sim, player, item, "poke")
+	end
+	local isPoked = item.pokedAt ~= nil and now - item.pokedAt < settings.poke
+	if isPoked or Page.isFresh(item, now) then
+		if now >= item.dashAt then
 			item.dashAt = now + settings.dashEvery
 			flee(item, player)
 			announce(sim, player, item, "dash")
@@ -190,7 +205,6 @@ local function live(sim, player, item, dt: number, isHere: boolean)
 			item.goalX = nil
 		end
 	else
-		item.isStartled = false
 		feed(sim, player, item, dt)
 	end
 	local hasMoved = item.x ~= item.toldX or item.z ~= item.toldZ

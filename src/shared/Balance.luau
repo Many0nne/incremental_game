@@ -182,25 +182,26 @@ local Balance = {
 		-- Première page où elle vient, secondes avant la première, puis entre deux arrivées (à `jitter` près)
 		fromPage = 5,
 		first = 20,
-		every = 180,
+		every = 170,
 		jitter = 0.1,
 		-- Elle ne vient pas s'il reste ce nombre de zones ou moins à peindre au grand dessin
 		zonesLeft = 2,
 		-- Elle reste `stay` secondes et clignote les `warn` dernières ; joueur hors de la page, elle l'attend
 		stay = 40,
 		warn = 10,
-		fall = 0.9,
-		-- Elle vient pour un dessin commencé à moins de `sight` studs du joueur, et tombe à `landing` studs de lui
+		-- Sa chute et son petit numéro d'entrée (client/GumPoses) : intouchable, on la regarde
+		fall = 1.5,
+		-- Elle vient pour un dessin commencé à moins de `sight` studs du joueur, et tombe à `landing` studs de lui, bien en vue
 		sight = 45,
-		landing = 11,
+		landing = 15,
 		speed = 14,
 		-- Une bouchée de `bite` toutes les `biteEvery` secondes, jusqu'à `appetite` : trois petits dessins
-		bite = 0.14,
-		biteEvery = 0.6,
+		bite = 0.15,
+		biteEvery = 0.8,
 		appetite = 3,
 		-- Travail pour la colorier : `work` à jeun, plus `workPerEaten` par S avalé
 		work = 1,
-		workPerEaten = 0.35,
+		workPerEaten = 0.25,
 		-- Coloriée, elle paie son travail comme tout dessin, et rend `payback` fois ce qu'elle a mangé, au prix de la peinture fraîche
 		payback = 3,
 		-- Rayon où le pinceau la touche, à jeun et le ventre plein : plus petit que son image, et elle mange à `elbow` studs du bord du
@@ -208,9 +209,12 @@ local Balance = {
 		thin = 1.2,
 		fat = 3.5,
 		elbow = 3,
-		-- Au premier coup, elle reste bouche bée `startle` secondes, puis détale : un bond de `dash` studs toutes les `dashEvery`
+		-- Frôlée, elle bondit de surprise `startle` secondes et s'écarte. Un coup de pinceau au moins `poke` secondes plus tard, avant
+		-- `pokeMemory` secondes, engage le combat : la troupe accourt et elle détale, un bond de `dash` studs toutes les `dashEvery`
 		-- secondes, réduit de la part `weight` le ventre plein : maigre, elle est vive ; repue, elle peut à peine courir
-		startle = 0.7,
+		startle = 0.4,
+		poke = 0.7,
+		pokeMemory = 3,
 		dash = 9,
 		weight = 0.85,
 		dashEvery = 3,

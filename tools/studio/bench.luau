@@ -2,7 +2,7 @@
 -- Le code du jeu ne connaît que ses propres modules : une sonde lancée par le MCP ne peut pas atteindre la partie en cours.
 -- Copier donc ce fichier en `src/server/Bench.server.luau` le temps de l'essai, et l'y supprimer ensuite (jamais versionné là).
 -- Puis, côté Server : `game:GetService("ServerStorage").Bench:Invoke({ coins = 5000 })`. Champs, tous facultatifs :
---   coins, ink, slots, pity, bought ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
+--   coins, ink, slots, pity, bought, pot, brush (paliers) ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
 --   colored = true : tout le décor colorié, ou la liste de ce qui l'est, { "bridge" } ; turn = true : la page se tourne ; slices : parts de pizza sur le comptoir du camion ;
 --   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
 --   touched = 5 : les cinq dessins les plus proches devant lui, à moitié peints par lui (pour Boucan) ;
@@ -10,6 +10,8 @@
 --   feuilles devant lui (pour Mine) ;
 --   strike = "krok" (ou "krok,volt") : chacun court finir un dessin touché, devant le joueur, et fait son coup ;
 --   moves = false : plus aucun coup, jusqu'à `moves = true` (pour comparer avec et sans) ;
+--   gum = true : la gomme arrive tout de suite, près de dessins commencés pour elle devant le joueur ; false : plus aucune ;
+--   belly = 1 : elle a déjà le ventre plein ; gumLeft = 12 : secondes qui lui restent ; gumPaint = 0.9 : part déjà coloriée par le joueur ;
 --   log = true : renvoie combien de coups chacun a faits ;
 --   quest = "sketPages" : quête en cours, les précédentes rendues ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
@@ -58,6 +60,8 @@ bench.OnInvoke = function(order: any): string
 	wallet.Coins = order.coins or wallet.Coins
 	wallet.Ink = order.ink or wallet.Ink
 	wallet.Slots = order.slots or wallet.Slots
+	wallet.PotTier = order.pot or wallet.PotTier
+	wallet.BrushTier = order.brush or wallet.BrushTier
 	player.pagesTurned = order.pages or player.pagesTurned
 	collection.pity = order.pity or collection.pity
 	collection.bought = order.bought or collection.bought
@@ -164,6 +168,36 @@ bench.OnInvoke = function(order: any): string
 				Stride.claim(scribble, item, true)
 			end
 		end
+	end
+	if order.gum ~= nil then
+		player.gumAt = if order.gum then sim.now else math.huge
+		if order.gum then
+			player.welcome = nil
+			player.page.number = math.max(player.page.number, 5)
+			player.page.items[0] = nil
+			for index = 1, math.min(5, #ahead) do
+				local item = ahead[index].item
+				sim:paint(player, item.index, math.floor((item.work - item.painted) * 0.8), "rain")
+			end
+		end
+	end
+	local gum = player.page.items[0]
+	if gum and gum.state == "alive" then
+		if order.belly then
+			local small = player.page:workOf("small")
+			gum.eaten = math.round(3 * small * order.belly)
+			gum.belly, gum.bonus = order.belly, gum.eaten * 6
+			gum.work = small + math.round(gum.eaten * 0.25)
+			gum.radius = 1.2 + 2.3 * order.belly
+		end
+		if order.gumLeft then
+			gum.leavesAt = sim.now + order.gumLeft
+			gum.seconds = order.gumLeft
+		end
+		if order.gumPaint then
+			sim:paint(player, 0, math.floor(gum.work * order.gumPaint) - gum.painted, "brush")
+		end
+		player.page.changed[0] = true
 	end
 	if order.log then
 		local lines = {}

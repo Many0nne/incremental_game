@@ -24,6 +24,10 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   attend son tour) ; les effets sont dans `client/Moves/`, un fichier par famille (`Painters`, `Supporters`, `Fighters`, `Carriers`), les
   gestes dans `Gestures`, les objets lancés dans `MoveModels`, et de quoi les faire voler dans `MoveKit`. `MarkView` : ce qu'un coup laisse
   sur un dessin (hachures, morsure). Ajouter un effet : une entrée dans sa famille et une dans `Gestures` ; sans elles, une goutte.
+- **Gomme** (#60) : un dessin de plus de la page, au numéro 0 (`Drawings.GUM`), hors de la suite des emplacements : pinceau, troupe, pluie et
+  coups la trouvent et la peignent par `Sim:paint`. `server/Gum` ne tient que ce qu'elle décide (venir, manger, détaler, partir), ses réglages
+  sont dans `Balance.gum`. À l'écran, `GumView` et ses gestes `GumPoses` (calcul pur). L'essayer dans Studio : `gum`, `belly`, `gumLeft` et
+  `gumPaint` du banc d'essai. La mesurer : `lune run tools/moves.luau gomme quart` (ou `heure`, `3h`), et `partie 20 gomme`.
 - **Encre de chaque gribouillis** (`Collection.earned`, attribut `Earned`) : ses propres couches, le double de ce qu'il finit, et ce que
   peint ou ajoute son coup. Zippy compte ce que la troupe peint de plus pendant son cri ; Tako, Boucan et Mine, le double des dessins qu'ils
   ont mouillés ; Buvard, seulement son supplément, car l'encre qu'il livre est déjà au nom de qui l'a peinte. L'encre perdue, pots
@@ -89,6 +93,13 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   - Rejeté : le papier crème carré (on croit voir un trou dans la page, et ses coins cachent la tête du dragon) ; le visage
     toujours interdit (attentes jusqu'à 12 s à côté de la tête du dragon) ; une troupe qui laisse les griffonnages au joueur
     (aucun effet mesurable).
+- **C'est le joueur qui choisit le moment du combat** (#60, `Page.isSpared`, `Page.isChallenge`). Tant qu'il n'a pas attaqué la gomme, troupe,
+  pluie et coups l'épargnent ; quand elle clignote, la troupe désœuvrée s'y met seule. La frôler la fait seulement bondir ; insister
+  engage le combat. Trois versions plus simples ont échoué : visée d'office par les Bagarreurs, elle détournait Grumpf du grand
+  dessin (pages plus longues même pour qui l'ignorait) ; laissée à la troupe, sept gribouillis l'achevaient en quatre secondes, toute maigre ; attaquée au
+  premier contact, une gomme sur deux l'était sans que le joueur l'ait voulu. Sa zone de touche est aussi plus petite que son image.
+- **Ce qu'une gomme rend ne déborde jamais** : pots pleins, le surplus file à l'atelier. Gagner le combat et lire « FULL! » serait injuste.
+- **Joueur hors de la page** : la gomme l'attend, sans manger ni voir le temps passer. Elle ne vole rien dans son dos.
 - **La couleur appelle** (`Troop.callColors`). Un petit dessin frais prend d'abord un gribouillis libre de sa couleur, à 20 studs de
   détour au plus ; ceux d'une autre couleur le lui laissent et restent libres pour le suivant. Personne de sa couleur : un autre
   vient. Une zone du grand dessin, trop longue pour un seul, appelle toute la troupe.
@@ -215,6 +226,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   reprises à chaque image, les ranger loin de l'écran (`MoveDemo`, `AWAY`).
 - **Près de la caméra**, ce qui vole barre l'écran d'un téléphone : objets, traits et gribouillis grossis n'y paraissent jamais plus gros
   qu'à 42 studs (`MoveKit.slim`).
+- **Un personnage au trait est pâle** : la gomme maigre, rose clair, se perdait sur le papier. Elle tombe donc en grand, avec une ombre qui la
+  précède, et ne prend sa taille qu'après s'être montrée.
 - **Tache au sol** : entre le dessus du papier et la feuille du grand dessin, 0,03 stud à peine. Sa face du haut tient à 0,045.
 - **Clic sur un bouton** : le contexte de l'écran ouvert doit garder le clic (`Sink`), sinon il éteint aussi le pinceau.
 

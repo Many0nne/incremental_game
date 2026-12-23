@@ -542,7 +542,9 @@ function Sim:stepRains(player)
 				local pick = near[math.floor(self.random() * #near) + 1]
 				-- En couches entières : l'encre et les pièces ne comptent pas de fractions
 				local work = math.max(1, math.round(settings.work * player.page:workOf("small")))
-				self:paint(player, pick.index, work, "rain")
+				if not Page.isSpared(player.page.items[pick.index], self.now) then
+					self:paint(player, pick.index, work, "rain")
+				end
 			end
 			-- Une goutte peut finir le grand dessin : la page tourne et emporte ses pluies
 			rain = player.rains[at]

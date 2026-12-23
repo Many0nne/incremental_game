@@ -330,8 +330,14 @@ function Page.isFresh(item, now: number): boolean
 	return item.state == "alive" and now < item.freshUntil
 end
 
+-- Cette méthode permet de savoir si troupe, pluie et coups épargnent un dessin : la gomme, tant que son joueur ne l'a pas attaquée et
+-- qu'elle ne clignote pas. C'est lui qui choisit le moment ; une troupe de sept l'achevait sinon en quatre secondes, sans lui.
+function Page.isSpared(item, now: number): boolean
+	return item.index == GUM and not Page.isFresh(item, now) and item.leavesAt - now > Balance.gum.warn
+end
+
 -- Cette méthode permet de savoir si un gribouillis est un Bagarreur face à la gomme que son joueur vient d'attaquer : elle passe avant
--- tout autre dessin. Tant que le joueur n'y touche pas, elle est un dessin comme un autre : c'est lui qui choisit le moment.
+-- tout autre dessin.
 function Page.isRival(scribble, item, now: number): boolean
 	return scribble.isFighter == true and item.index == GUM and Page.isFresh(item, now)
 end
@@ -356,6 +362,20 @@ function Page:wet(index: number, seconds: number, now: number, who: string?)
 	self.changed[index] = true
 end
 
+-- Cette méthode permet de distinguer, d'un coup de pinceau sur la gomme, qui la frôle de qui l'attaque : le premier la fait bondir
+-- (`pokedAt`, voir Gum) ; insister quand elle s'est écartée engage le combat, et la troupe accourt.
+function Page.isChallenge(item, now: number): boolean
+	if Page.isFresh(item, now) then
+		return true
+	end
+	local since = now - (item.pokedAt or -math.huge)
+	if since > Balance.gum.pokeMemory then
+		item.pokedAt = now
+		return false
+	end
+	return since >= Balance.gum.poke
+end
+
 -- Cette méthode permet de passer des couches sur un dessin lorsque le joueur ("brush"), sa troupe ("scribble"), une bombe de
 -- peinture ("rain") ou un coup ("move") le touche. Renvoie, s'il vient d'être fini (sinon nil), l'encre gagnée et si elle est doublée.
 function Page:paint(index: number, work: number, source: string, now: number): (number?, boolean)
@@ -371,7 +391,7 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 	self.changed[index] = true
 
 	if item.painted < item.work then
-		if not byTroop then
+		if not byTroop and (index ~= GUM or Page.isChallenge(item, now)) then
 			item.wetBy = nil
 			item.freshUntil = math.max(item.freshUntil, now + settings.freshSeconds)
 			item.wasFresh = true

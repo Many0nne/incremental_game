@@ -79,6 +79,13 @@ return function(T, Loader)
 		return sim, player, player.page.items[GUM], preys
 	end
 
+	-- Cette méthode permet au joueur d'attaquer la gomme : il la frôle, puis insiste une fois qu'elle s'est écartée.
+	local function attack(sim, player)
+		sim:paint(player, GUM, 1, "brush")
+		run(sim, settings.poke + 0.05)
+		sim:paint(player, GUM, 1, "brush")
+	end
+
 	-- Cette méthode permet de laisser la gomme s'engraisser jusqu'à plus faim.
 	local function fatten(sim, gum)
 		for _ = 1, 38 do
@@ -292,13 +299,13 @@ return function(T, Loader)
 			local sim, player, gum = invite()
 			run(sim, 12)
 			player.wallet.Ink = 0
-			sim:paint(player, GUM, 1, "brush")
+			attack(sim, player)
 			sim:paint(player, GUM, 1e6, "scribble", { id = "blot" })
 			local triple = gum.eaten * settings.payback * Balance.page.freshMultiplier
 			T.expectEqual(player.wallet.Ink, gum.work * Balance.page.freshMultiplier + triple)
 			T.expectNear(
 				player.collection.earned.blot,
-				(gum.work + triple) * (gum.work - 1) / gum.work + gum.work,
+				(gum.work + triple) * (gum.work - 2) / gum.work + gum.work,
 				1e-6
 			)
 		end)
@@ -314,19 +321,40 @@ return function(T, Loader)
 			T.expectEqual(player.stats.lost, 0)
 		end)
 
-		T.it("le premier coup l'ahurit, puis elle détale loin du joueur et oublie de manger", function()
-			local sim, player, gum = invite()
-			run(sim, 5)
-			player.x, player.z = gum.x, gum.z + 5
-			sim:paint(player, GUM, 1, "brush")
-			local x, z, eaten = gum.x, gum.z, gum.eaten
-			run(sim, settings.startle - 0.1)
-			T.expect(gum.x == x and gum.z == z, "elle devait rester bouche bée")
-			T.expectEqual(#run(sim, 1, "dash"), 1)
-			T.expect((gum.x - player.x) ^ 2 + (gum.z - player.z) ^ 2 > (x - player.x) ^ 2 + (z - player.z) ^ 2)
-			T.expectEqual(gum.eaten, eaten)
-			T.expect(Layout.onPage(gum.x, gum.z, -4))
-		end)
+		T.it(
+			"frôlée, elle sursaute puis s'écarte, sans que la troupe s'en mêle ; insister engage le combat",
+			function()
+				local sim, player, gum = invite()
+				run(sim, 5)
+				player.x, player.z = gum.x, gum.z + 5
+				sim:paint(player, GUM, 1, "brush")
+				local x, z, eaten = gum.x, gum.z, gum.eaten
+				run(sim, settings.startle - 0.1)
+				T.expect(gum.x == x and gum.z == z, "elle devait d'abord rester figée")
+				T.expectEqual(#run(sim, settings.poke - settings.startle + 0.2, "dash"), 1)
+				T.expect((gum.x - player.x) ^ 2 + (gum.z - player.z) ^ 2 > (x - player.x) ^ 2 + (z - player.z) ^ 2)
+				T.expect(Layout.onPage(gum.x, gum.z, -4))
+				T.expect(not Page.isFresh(gum, sim.now), "frôlée n'est pas attaquée")
+				sim:paint(player, GUM, 1, "brush")
+				T.expect(Page.isFresh(gum, sim.now), "il insiste : c'est un combat")
+				run(sim, 2)
+				T.expectEqual(gum.eaten, eaten, "elle oublie de manger")
+			end
+		)
+
+		T.it(
+			"frôlée une seule fois, elle se remet à manger ; frôlée bien plus tard, elle sursaute encore",
+			function()
+				local sim, player, gum = invite()
+				sim:paint(player, GUM, 1, "brush")
+				T.expectEqual(#run(sim, 0.1, "poke"), 1)
+				run(sim, settings.pokeMemory)
+				T.expect(gum.eaten > 0)
+				sim:paint(player, GUM, 1, "brush")
+				T.expect(not Page.isFresh(gum, sim.now))
+				T.expectEqual(#run(sim, 0.1, "poke"), 1)
+			end
+		)
 
 		T.it("les Bagarreurs la visent d'abord dès que le joueur l'attaque, pas avant", function()
 			for _, isAttacked in { false, true } do
@@ -342,7 +370,7 @@ return function(T, Loader)
 				local scribble = player.scribbles[1]
 				scribble.x, scribble.z = other.x, other.z
 				if isAttacked then
-					sim:paint(player, GUM, 1, "brush")
+					attack(sim, player)
 				end
 				run(sim, 0.1)
 				T.expectEqual(scribble.target == gum, isAttacked)
@@ -360,7 +388,7 @@ return function(T, Loader)
 					fatten(sim, gum)
 					local scribble = { id = id, isFighter = true, x = gum.x, z = gum.z, busyUntil = 0 }
 					if isAttacked then
-						sim:paint(player, GUM, 1, "brush")
+						attack(sim, player)
 					end
 					sim:drainEvents()
 					Moves.start(sim, player, scribble, player.page.items[1], 0)
@@ -372,10 +400,32 @@ return function(T, Loader)
 					-- Même une gomme énorme survit à une bouchée
 					gum.work = 1000
 					run(sim, Balance.moves.lands + 0.1)
-					T.expect(gum.painted <= 1 + Balance.moves.grumpf.work * player.page:workOf("small"), id)
+					T.expect(gum.painted <= 2 + Balance.moves.grumpf.work * player.page:workOf("small"), id)
 				end
 			end
 		end)
+
+		T.it(
+			"tant que le joueur ne l'a pas attaquée, aucun coup ne la touche ; ensuite, tous ceux d'à côté",
+			function()
+				local Moves = loader:require("src/server/Moves")
+				for _, isAttacked in { false, true } do
+					for _, id in { "blot", "volt", "tako", "piko" } do
+						local sim, player, gum = invite()
+						gum.work = 1000
+						if isAttacked then
+							attack(sim, player)
+						end
+						local scribble = { id = id, x = gum.x, z = gum.z, busyUntil = 0 }
+						-- Le dessin fini est juste à ses pieds
+						Moves.start(sim, player, scribble, { index = 1, x = gum.x, z = gum.z, by = { brush = 1 } }, 0)
+						run(sim, Balance.moves.lands + 0.1)
+						-- Tako ne mouille que des dessins secs : une gomme attaquée ne l'est plus
+						T.expectEqual(gum.by.move > 0, isAttacked and id ~= "tako", id)
+					end
+				end
+			end
+		)
 
 		T.it("la troupe lui court après quand elle détale", function()
 			local sim, player, gum = invite()
@@ -383,7 +433,7 @@ return function(T, Loader)
 			player.x, player.z = gum.x, gum.z + 8
 			player.scribbles[1].x, player.scribbles[1].z = gum.x, gum.z
 			gum.work = 1000
-			sim:paint(player, GUM, 1, "brush")
+			attack(sim, player)
 			run(sim, 6)
 			local scribble = player.scribbles[1]
 			T.expect(scribble.target == gum)
@@ -391,14 +441,16 @@ return function(T, Loader)
 			T.expect(gum.by.scribble > 5, `{gum.by.scribble} couches`)
 		end)
 
-		T.it("un joueur qui ne peint pas : sa troupe peut la colorier toute seule", function()
+		T.it("un joueur qui ne peint pas : sa troupe l'épargne, puis s'y met seule quand elle clignote", function()
 			local beaten = 0
 			for seed = 1, 6 do
 				local sim, player, gum = invite(3, seed)
 				player.wallet.Slots = 4
 				sim:syncTroop(player)
 				player.x, player.z = gum.x, gum.z + 6
-				run(sim, settings.stay)
+				run(sim, settings.stay - settings.warn - 1)
+				T.expectEqual(gum.painted, 0, "trop tôt")
+				run(sim, settings.warn + 1)
 				beaten += player.stats.gums.beaten
 			end
 			T.expect(beaten > 0, "jamais battue")

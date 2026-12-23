@@ -24,16 +24,18 @@ local settings = Balance.gum
 local WHITE = Color3.new(1, 1, 1)
 local PINK = Color3.fromRGB(255, 94, 174)
 local SWEAT = Color3.fromRGB(150, 214, 255)
--- Teinte du trait quand elle clignote : multiplie celles de l'image
-local ALARM = Color3.fromRGB(255, 96, 96)
+-- Teinte quand elle clignote : multiplie celles de l'image. Plus rouge, on ne lisait plus son ventre
+local ALARM = Color3.fromRGB(255, 150, 150)
 -- Ventre à partir duquel elle change de corps : maigre, puis ballon
 local PLUMP = 0.22
 -- Au-delà de cette part de couleur, elle panique
 local PANIC = 0.65
 -- Une fois finie, repartie ou emportée, elle reste affichée ce temps-là en attendant l'événement qui dit comment
 local GRACE = 0.4
+-- Distance à la caméra (studs) sous laquelle elle rapetisse
+local CLOSE = 40
 -- Quand le joueur passe derrière elle, elle se laisse voir au travers
-local VEIL = 0.5
+local VEIL = 0.35
 
 local folder = Instance.new("Folder")
 folder.Name = "Gum"
@@ -58,7 +60,6 @@ local gum = {
 	walkedAt = -1,
 	hitAt = -1,
 	isFat = false,
-	isAttacked = false,
 	goalLevel = 0,
 	-- Dernière nouvelle lue (voir DrawingView, noteGum)
 	told = 0,
@@ -150,6 +151,10 @@ function GumView.onEvent(event, playerId: number)
 		gum.act.playerId = playerId
 	elseif event.act == "bite" then
 		onBite(event.index)
+	elseif event.act == "poke" then
+		act("startle")
+		Audio.play("rise", 1.9)
+		Effects.burst(middle(), { SWEAT, WHITE }, 6, 5)
 	elseif event.act == "dash" then
 		act("dash")
 		Audio.play("rise", 1.5)
@@ -160,7 +165,6 @@ end
 
 -- Cette méthode permet de la faire éclater lorsque son dernier coup de pinceau tombe ; `onBurst(where)` : à l'instant où ça gicle.
 function GumView.burst(onBurst: (Vector3) -> ())
-	gum.level = 1
 	Audio.play("rise", 0.9)
 	act("burst", function(at: Vector3)
 		Effects.burst(at, { ModelKit.PAINTS[1], ModelKit.PAINTS[2], ModelKit.PAINTS[3], PINK, WHITE }, 34, 15)
@@ -181,7 +185,7 @@ local function cue(t: number)
 		playing.cue = 1
 		Audio.play("bass", 0.8)
 		Audio.play("pop", 0.7)
-		Effects.word(middle() + Vector3.new(0, 3, 0), "POP!", PINK)
+		Effects.word(feet() + Vector3.new(0, gum.tall * 1.9, 0), "POP!", PINK)
 		Effects.ring(feet(), PINK, 13)
 		Effects.burst(feet(), { PINK, WHITE }, 10, 7)
 		TroopView.startle(playing.playerId, feet())
@@ -205,12 +209,6 @@ local function follow(drawing)
 	if drawing.told ~= gum.told then
 		gum.told, gum.seconds = drawing.told, drawing.seconds
 	end
-	if drawing.fresh and not gum.isAttacked and drawing.state == "alive" then
-		act("startle")
-		Audio.play("rise", 1.9)
-		Effects.burst(middle(), { SWEAT, WHITE }, 6, 5)
-	end
-	gum.isAttacked = drawing.fresh
 	if drawing.level > gum.goalLevel and drawing.state == "alive" then
 		gum.hitAt = clock
 	end
@@ -281,7 +279,7 @@ local function hide()
 	if sticker and sticker.part.Parent then
 		sticker.part.Parent, sticker.shadow.Parent = nil, nil
 	end
-	gum.act, gum.state, gum.isAttacked, gum.goalLevel = nil, "none", false, 0
+	gum.act, gum.state, gum.goalLevel = nil, "none", 0
 end
 
 -- Cette méthode permet de poser l'autocollant selon son geste ; `view` : la caméra et le joueur (voir Framing).
@@ -314,7 +312,10 @@ local function pose(drawing, view, dt: number)
 	local flatness = math.max(math.abs(gum.turn), 0.12)
 	local body = if gum.isFat then sticker.fat else sticker.thin
 	-- Sa hauteur est celle du dessin, pas du carré de l'image
-	local side = gum.tall / body.box.height * (move.scale or 1)
+	-- Tout près de la caméra, elle ne paraît jamais plus grosse qu'à `CLOSE` studs : tombée là, elle bouchait la moitié de l'écran
+	local camera = workspace.CurrentCamera.CFrame
+	local depth = (Vector3.new(gum.x, ground, gum.z) - camera.Position):Dot(camera.LookVector)
+	local side = gum.tall / body.box.height * (move.scale or 1) * math.clamp(depth / CLOSE, 0.4, 1)
 	local wide, tall = side * (1 + squash * 0.6) * flatness, side * (1 - squash)
 	sticker.part.Size = Vector3.new(wide, tall, 0.05)
 	local foot = Vector3.new(gum.x, ground + (move.hop or 0), gum.z) + right * ((move.slide or 0) * gum.facing)
@@ -324,13 +325,16 @@ local function pose(drawing, view, dt: number)
 		* facingCamera
 		* CFrame.Angles(0, 0, -(move.roll or 0) * gum.facing)
 		* CFrame.new(0, tall * (0.5 - margin), 0)
-	local round = math.clamp(gum.tall * 0.8 * (1 - (move.hop or 0) / 60), 1, 12)
+	-- En tombant, son ombre grandit au sol : on sait où regarder avant de la voir
+	local round = math.clamp(gum.tall * 0.8 * (move.scale or 1) * (1 - (move.hop or 0) / 45), 1, 16)
 	sticker.shadow.Size = Vector3.new(0.05, round, round)
 	sticker.shadow.CFrame = CFrame.new(gum.x, ground + 0.12, gum.z) * ModelKit.UPRIGHT
 
 	-- Elle passe devant le joueur : on doit toujours voir où l'on marche
 	local aside = Framing.aside(view, foot, gum.tall * 0.4)
-	gum.veil += ((if aside.Magnitude > 0.5 then VEIL else 0) - gum.veil) * math.min(dt * 8, 1)
+	-- Sauf pour éclater : c'est le moment de la voir toute coloriée
+	local isVeiled = aside.Magnitude > 0.5 and drawing.state == "alive"
+	gum.veil += ((if isVeiled then VEIL else 0) - gum.veil) * math.min(dt * 12, 1)
 	dress(drawing)
 end
 

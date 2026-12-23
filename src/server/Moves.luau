@@ -36,7 +36,7 @@ end
 local function nearest(turn, count: number, accepts: ((any, number, boolean) -> boolean)?)
 	local found = {}
 	for index, item in turn.player.page.items do
-		if Page.isAlive(item) then
+		if Page.isAlive(item) and not Page.isSpared(item, turn.sim.now) then
 			local distance = Page.distance(item, turn.item.x, turn.item.z)
 			local isRival = Page.isRival(turn.scribble, item, turn.sim.now)
 			if not accepts or accepts(item, distance, isRival) then
@@ -78,7 +78,8 @@ end
 local function sweep(turn, act, width: number)
 	local player, scribble = turn.player, turn.scribble
 	for _, item in player.page.items do
-		if Page.isAlive(item) and not act.done[item] and Page.distance(item, scribble.x, scribble.z) <= width then
+		local isOpen = Page.isAlive(item) and not Page.isSpared(item, turn.sim.now) and not act.done[item]
+		if isOpen and Page.distance(item, scribble.x, scribble.z) <= width then
 			act.done[item] = true
 			turn.sim:paint(player, item.index, layers(turn, turn.set.work), "move", scribble)
 		end
