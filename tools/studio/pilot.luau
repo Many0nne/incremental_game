@@ -118,7 +118,7 @@ local function shop()
 		end
 		local counter = Layout.SHOPS[item.shop].counter
 		walk(counter.x, counter.z, 12)
-		game.ReplicatedStorage.Shared.Remotes.Collection:FireServer(if kind == "scribble" then "slot" else "buy", kind)
+		game.ReplicatedStorage.Remotes.Collection:FireServer(if kind == "scribble" then "slot" else "buy", kind)
 		task.wait(0.6)
 	end
 	walk(0, Layout.PAGE.halfZ - 8, 12)

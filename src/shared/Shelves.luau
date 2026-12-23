@@ -77,9 +77,16 @@ end
 function Shelves.place(shop: string, kind: string, tier: number): Place
 	local boards = (Shelves.BOARDS :: any)[shop]
 	if kind == "ball" then
-		-- Le distributeur a déjà sa place dans le monde (Layout.DISPENSER), façade au nord : on la ramène dans le repère du kiosque
+		-- Le distributeur a déjà sa place dans le monde (Layout.DISPENSER), sa façade aussi : on les ramène dans le repère du kiosque
 		local spot = Shelves.frame(shop):Inverse() * CFrame.new(Layout.DISPENSER.x, 0, Layout.DISPENSER.z)
-		return { x = spot.X, y = 0, z = spot.Z, turn = 180 - Layout.SHOPS[shop].turn, wide = 11, tall = 13.2 }
+		return {
+			x = spot.X,
+			y = 0,
+			z = spot.Z,
+			turn = Layout.DISPENSER.turn - Layout.SHOPS[shop].turn,
+			wide = 11,
+			tall = 13.2,
+		}
 	elseif kind == "scribble" then
 		-- Quatre places : les trois gribouillis offerts avec leur case, puis la case vide, quel que soit son rang
 		local rank = math.min(tier, 5) - 2

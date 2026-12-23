@@ -237,8 +237,8 @@ function ShopView.start(request: (action: string, a: any, b: any) -> boolean, on
 end
 
 -- Cette méthode permet de faire vivre la visite à chaque image. `album` : le carnet lu (Album.read), `coins` : ses pièces, `isCovered` : une
--- boulette s'ouvre par-dessus, `roof` : bas de la jauge, en pixels.
-function ShopView.step(dt: number, album, coins: number, bought: number, isCovered: boolean, roof: number)
+-- boulette s'ouvre par-dessus.
+function ShopView.step(dt: number, album, coins: number, bought: number, isCovered: boolean)
 	clock += dt
 	local root = bodyOf()
 	if not root and (ShopView.isOpen or ShopCamera.isOn()) then
@@ -270,7 +270,6 @@ function ShopView.step(dt: number, album, coins: number, bought: number, isCover
 			button = words,
 			mood = mood,
 			pity = album.pity,
-			roof = roof,
 			picture = function()
 				return Shelves.place(shop, article.kind, article.tier),
 					ShelfView.copy(shop, article.kind, article.tier),

@@ -63,8 +63,8 @@ local Layout = {
 		prize = { x = 290, z = 141, turn = 180, counter = { x = 290, z = 141, radius = 14 } },
 		fossil = { x = 401, z = -147, turn = -90, counter = { x = 401, z = -147, radius = 14 } },
 	},
-	-- Distributeur de boulettes, au kiosque ; `z` : sa façade, tournée vers la page
-	DISPENSER = { x = -104, z = 106 },
+	-- Distributeur de boulettes, au kiosque ; `x`, `z` : sa façade, tournée vers la place comme celle du kiosque
+	DISPENSER = { x = -104, z = 106, turn = 90 },
 
 	-- Devant le vieux bus de Mamie, sur les quais : une fois colorié, on y verse aussi son encre (Layout.vatAt)
 	BUS_POUR = { x = -119.5, z = -122.8, radius = 7 },

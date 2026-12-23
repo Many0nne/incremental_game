@@ -54,6 +54,15 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   cinq minutes.
 - **Récompense d'une quête** : pièces dans `Balance.quests.coins`, boulette offerte dans `Balance.quests.boulettes`.
 - **Essayer un état précis dans Studio** (pièces, équipe, prochain tirage) : `tools/studio/bench.luau`, à copier le temps de l'essai.
+- **Pièges d'un essai par le MCP Studio** (#76) :
+  - `execute_luau` remet la caméra dans le mode qu'elle avait avant l'appel. Une mort ou une sortie de boutique jouée dans un seul appel côté client la laisse figée, sans
+    que le jeu y soit pour rien : déclencher côté serveur, lire dans un appel suivant.
+  - À l'apparition, la caméra vise 7 studs trop haut jusqu'à ce que le joueur marche au clavier (`frameCamera`) ; `MoveTo` ne suffit pas. Remettre `CameraOffset` à zéro
+    avant de juger ce qu'on voit de la rue.
+  - Téléphone simulé : un clic de l'outil tombe 58 px trop bas (le bandeau de Roblox). Viser d'autant plus haut.
+  - Les touches de manette injectées n'atteignent que les invites, pas les `InputAction` : il faut une vraie manette.
+  - Deux joueurs : `StudioTestService:ExecuteMultiplayerTestAsync(2, args)` depuis Edit. Les fenêtres ouvertes ne répondent pas au MCP : le scénario va dans deux scripts
+    temporaires, qui rendent leur verdict par `EndTest`.
 - **Quêtes** : `QuestList` (les données et les répliques : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
   n'en connaît aucune : proposée, acceptée, remplie, rendue). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
 - **Quêtes** : une suite par personnage, menées de front, sans condition de pages (`opensAt` n'existe plus) : voir [carte.md](carte.md).

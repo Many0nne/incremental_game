@@ -32,6 +32,8 @@ local TOTAL = Balance.boulettes.sureAfter
 local spot = Layout.DISPENSER
 local pixels = Art.size(IMAGE)
 local STUD = WIDTH / pixels.X
+-- Le milieu de sa façade au sol, tournée vers -Z
+local BASE = CFrame.new(spot.x, 0, spot.z) * CFrame.Angles(0, math.rad(spot.turn) + math.pi, 0)
 local front: BasePart
 local body: Model
 local home: CFrame
@@ -39,10 +41,10 @@ local dots = {}
 local clock, shakeUntil, shownPity, popAt = 0, 0, -1, -10
 local isGhost = false
 
--- Cette méthode permet de situer un point de l'image dans le monde, à `depth` studs derrière sa façade, tournée vers le nord.
+-- Cette méthode permet de situer un point de l'image dans le monde, à `depth` studs derrière sa façade.
 local function place(x: number, y: number, depth: number): CFrame
-	-- Face au nord, la gauche de l'image est à l'est
-	return CFrame.new(spot.x - (x - pixels.X / 2) * STUD, (FOOT - y) * STUD, spot.z + depth)
+	-- Une façade vers -Z a la gauche de son image du côté des X positifs
+	return BASE * CFrame.new((pixels.X / 2 - x) * STUD, (FOOT - y) * STUD, depth)
 end
 
 -- Cette méthode permet de construire les volumes derrière la façade : caisse, bandeau, globe, plateau.
@@ -72,7 +74,7 @@ local function buildBody()
 	kit:add({
 		shape = "tube",
 		size = Vector3.new(0.12, 11.4, 11.4),
-		at = CFrame.new(spot.x, 0.16, spot.z + 1) * ModelKit.UPRIGHT,
+		at = BASE * CFrame.new(0, 0.16, 1) * ModelKit.UPRIGHT,
 		color = Color3.fromRGB(255, 226, 150),
 		name = "Zone",
 	})
@@ -88,17 +90,20 @@ end
 -- Cette méthode permet de savoir si la machine gêne la vue : le joueur rentre et verse souvent à reculons, caméra vers la page.
 -- La machine est alors entre elle et lui, ou collée au bord de l'écran.
 local function isInTheWay(camera: Vector3, from: Vector3?): boolean
-	local back = spot.z + 7
-	if camera.Z < spot.z - 2 then
+	-- Dans son repère : derrière elle, Z est positif
+	local eye = BASE:PointToObjectSpace(camera)
+	if eye.Z < -2 then
 		return false
-	elseif Vector3.new(camera.X - spot.x, 0, camera.Z - spot.z).Magnitude < CLOSE then
+	elseif eye.X ^ 2 + eye.Z ^ 2 < CLOSE ^ 2 then
 		return true
-	elseif not from or from.Z > back then
+	end
+	local feet = from and BASE:PointToObjectSpace(from)
+	if not feet or feet.Z > 7 then
 		return false
 	end
 	-- Largeur de la vue à la profondeur de la machine
-	local part = math.clamp((spot.z + 3 - from.Z) / math.max(camera.Z - from.Z, 0.1), 0, 1)
-	return math.abs(from.X + (camera.X - from.X) * part - spot.x) < WIDTH / 2 + 3
+	local part = math.clamp((3 - feet.Z) / math.max(eye.Z - feet.Z, 0.1), 0, 1)
+	return math.abs(feet.X + (eye.X - feet.X) * part) < WIDTH / 2 + 3
 end
 
 -- Cette méthode permet d'effacer la machine tant qu'elle cache le joueur, ou de la remontrer.
@@ -218,8 +223,7 @@ function DispenserView.step(dt: number, album, from: Vector3?)
 	if isGhost then
 		return
 	end
-	local pivot = CFrame.new(home.X, 0, home.Z)
-	front.CFrame = pivot * CFrame.Angles(0, 0, lean) * pivot:ToObjectSpace(home)
+	front.CFrame = BASE * CFrame.Angles(0, 0, lean) * BASE:ToObjectSpace(home)
 end
 
 return DispenserView

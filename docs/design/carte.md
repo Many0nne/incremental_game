@@ -50,7 +50,7 @@ plus (`work`, `gain` de `Fields`).
 - **Les ateliers** : un par joueur, six en rang au sud, `x` = -75, -45, -15, 15, 45, 75, façade à `z` = 118, tournée vers le parc ; un disque au pied, à `z` = 104, où l'on verse. **Attribué d'office
   à l'arrivée, on apparaît devant**, face au parc. Nom du joueur, sa cuve à visage, et un grand panneau où sont collés les gribouillis de son équipe, une case par place : c'est sa vitrine, les autres la voient. On y
   verse son encre et on y change son équipe. **On n'y achète rien.** On ne verse que chez soi. Rien n'est partagé, rien ne se vole.
-- **Art Shop** : bâtiment à l'est de la place, (115 ; 96), ouvert vers l'ouest. **Kiosque aux boulettes** à l'ouest, (-115 ; 96) : boulettes et cases d'équipe.
+- **Art Shop** : bâtiment à l'est de la place, (115 ; 96), ouvert vers l'ouest et sans toit, sinon la caméra du joueur ne voit ni les étagères ni lui. **Kiosque aux boulettes** à l'ouest, (-115 ; 96) : boulettes et cases d'équipe.
 - Rues entre le parc et les immeubles, trottoirs, passages piétons, un mur des grands dessins, un arrêt de bus. Le canapé, la borne, le caddie servent une scène (un vide-grenier devant le kiosque), ou disparaissent.
 - **La rivière** (z = -96) reste infranchissable, sauf par le pont (x = 8). La porte « 3 » est au bout, gardée par Pigeon.
 

@@ -306,7 +306,8 @@ function CrewView.start(request: (action: string, a: any, b: any) -> boolean, on
 	}, left)
 	count = Ui.text({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -18, 0, 18),
+		-- Loin des anneaux de la reliure
+		Position = UDim2.new(1, -34, 0, 18),
 		Size = UDim2.fromOffset(150, 30),
 		TextSize = 24,
 		TextColor3 = SOFT,

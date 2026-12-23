@@ -29,6 +29,8 @@ local WOODS = {
 }
 -- Encre des bocaux exposés : une couleur par palier, on ne les confond pas
 local INKS = ModelKit.PAINTS
+-- Un rien au-dessus de la planche : au ras, leur contour la traverse en éclats noirs
+local CLEAR = 0.05
 -- L'article acheté : temps du saut vers le joueur, puis de l'étagère vide, puis du suivant qui se pose
 local LEAP, GONE, SETTLE = 0.5, 0.25, 0.18
 
@@ -72,11 +74,11 @@ local function build(article, wide: number): ({ model: Model, pieces: { any } },
 			ModelKit.resize(piece, (if piece.hull then piece.size else piece.part.Size) * scale)
 		end
 		local _, _, tall = PotModel.back(tier)
-		return kit, CFrame.new(0, (tall / 2 + 0.19) * scale, 0)
+		return kit, CFrame.new(0, (tall / 2 + 0.19) * scale + CLEAR, 0)
 	elseif kind == "brush" then
 		-- Debout, poils en l'air, le manche dans un pied
 		local kit = BrushModel.build(tier)
-		local up = CFrame.new(0, 1.75, 0) * CFrame.Angles(math.rad(90), 0, 0)
+		local up = CFrame.new(0, 1.85 + CLEAR, 0) * CFrame.Angles(math.rad(90), 0, 0)
 		kit:add({
 			shape = "tube",
 			size = Vector3.new(0.9, 1.7, 1.7),
@@ -87,7 +89,7 @@ local function build(article, wide: number): ({ model: Model, pieces: { any } },
 		})
 		return kit, up
 	elseif kind == "notch" then
-		return WatchModel.build(), CFrame.new(0, 1.6, 0) * CFrame.Angles(0, math.pi, 0)
+		return WatchModel.build(), CFrame.new(0, 1.6 + CLEAR, 0) * CFrame.Angles(0, math.pi, 0)
 	elseif kind == "shoes" then
 		local model = Instance.new("Model")
 		local pieces = Paper.cutout(SHOES[tier], wide * 64 / Art.size(SHOES[tier]).X)

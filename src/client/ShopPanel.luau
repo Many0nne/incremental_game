@@ -83,7 +83,7 @@ end
 
 -- Cette méthode permet de construire la barre du bas : flèche, bouton, flèche.
 local function buildBar(on)
-	local bar = Ui.new("Frame", {
+	ui.bar = Ui.new("Frame", {
 		Name = "Bar",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -34),
@@ -91,6 +91,7 @@ local function buildBar(on)
 		BackgroundTransparency = 1,
 		ZIndex = 3,
 	}, frame)
+	local bar = ui.bar
 	ui.left, ui.right = buildArrow(bar, -1, on.previous), buildArrow(bar, 1, on.next)
 	ui.buy = Ui.new("TextButton", {
 		Name = "Buy",
@@ -225,11 +226,11 @@ local function buildCard()
 	}, ui.price)
 end
 
--- Cette méthode permet de construire le bouton de sortie, en haut au milieu, sous la jauge.
+-- Cette méthode permet de construire le bouton de sortie, en haut à gauche : au milieu, il couvrirait le haut des articles.
 local function buildExit(on)
 	ui.exit = Ui.new("TextButton", {
 		Name = "Leave",
-		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(26, 26),
 		BackgroundColor3 = RED,
 		AutoButtonColor = false,
 		Selectable = false,
@@ -294,6 +295,9 @@ local function relayout()
 	end
 	ui.left.key.Text, ui.right.key.Text = "←", "→"
 	ui.buy.Size = UDim2.fromOffset(BUY, HudLayout.thumb(76, scale.Scale))
+	-- Au doigt, aucune touche à écrire : la barre descend d'autant et découvre l'article
+	ui.bar.Position = UDim2.new(0.5, 0, 1, if isTouch then -12 else -34)
+	ui.buyKey.Visible = not isTouch
 	ui.buyKey.Text = if isPad then "A" else "Enter"
 	ui.exitKey.Visible = not isTouch
 	ui.exitKey.Text = if isPad then "X" else "E"
@@ -378,7 +382,7 @@ local function drawPicture(article, place, model: Model?, stand: CFrame)
 end
 
 -- Cette méthode permet de rafraîchir l'écran à chaque image. `view` : article (Upgrades.shelf), key (change quand la fiche doit être refaite),
--- effect, button et mood (ShopCard), pity, roof (bas de la jauge en pixels), et `picture()` : le modèle, sa place et son pied.
+-- effect, button et mood (ShopCard), pity, et `picture()` : le modèle, sa place et son pied.
 function ShopPanel.step(dt: number, view)
 	clock += dt
 	if not gui.Enabled then
@@ -409,7 +413,6 @@ function ShopPanel.step(dt: number, view)
 			then `{Rarity.BY_ID[Balance.boulettes.sure].name} for sure!`
 			else `{Rarity.BY_ID[Balance.boulettes.sure].name} for sure in {left}`
 	end
-	ui.exit.Position = UDim2.new(0.5, 0, 0, view.roof / scale.Scale + 10)
 	ui.buy.Rotation = if clock < shakeUntil then math.sin(clock * 60) * 2.5 else 0
 	local bump = math.max(1 - (clock - bumpAt) / 0.3, 0)
 	ui.buyScale.Scale = 1 + 0.12 * bump * math.sin(bump * math.pi)

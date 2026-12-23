@@ -170,12 +170,16 @@ return function(T)
 			local ShopView = stage.loader:require("src/client/ShopView")
 			ShopView.start(function() end, function() end)
 			local panel = stage.gui:FindFirstChild("Shop")
+			-- Fermé, il n'aurait rien à lire
+			panel.Enabled = true
 			local scale = find(panel, "UIScale").Scale
 			for _, name in { "Previous", "Next", "Buy", "Leave" } do
 				local size = find(panel, name).Size
 				T.expect(size.X.Offset * scale >= 44 and size.Y.Offset * scale >= 44, name)
 			end
-			T.expect(not string.find(words(panel), "Enter", 1, true))
+			for _, item in find(panel, "Bar"):GetDescendants() do
+				T.expect(not (item.Text == "Enter" and item.Visible), "aucune touche au doigt")
+			end
 			stage.input.PreferredInput = stage.enum.PreferredInput.Gamepad
 			T.expect(string.find(words(find(panel, "Buy")), "A", 1, true))
 			T.expect(string.find(words(find(panel, "Leave")), "X", 1, true))
