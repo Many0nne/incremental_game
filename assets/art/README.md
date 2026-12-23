@@ -219,6 +219,21 @@ La carte de Zaza n'est pas une image : le jeu pose un dessin de page sur un cart
 Rocky est **dessiné en grand** dans son image : c'est sa taille en studs qui le rend minuscule, et son portrait reste net.
 Zaza flotte : son ourlet ne touche pas le sol. En jeu (`Cast`) : 8 × 10 studs pour elle, 4,4 × 5,5 pour lui.
 
+## Smudge, le vendeur de la ruelle (`png/personnages/`, 512 × 640, `src/explorer.mjs`)
+
+Une grosse tache d'encre noire qui goutte, chapeau mou et imperméable beige (`docs/design/explorer.md`). Taille conseillée : **6,4 × 8 studs** (non mesurée en jeu).
+
+| Nom | Quand | Ce qu'on voit |
+|---|---|---|
+| `smudge` | par défaut | mains au fond des poches, le manteau bâille entre les trois trombones jaunes qui le tiennent |
+| `smudge_ouvert` | bouton « Show me » | il écarte les deux pans : calque, pochoir, panneau et moustache pendent dans la doublure rouge ; les trombones restent au bord du pan |
+
+- Chapeau, visage, souliers et flaque sont dessinés au même endroit dans les deux images : on passe de l'une à l'autre sans rien recaler.
+- `tete` : `[96, 40, 330, 330]`, le même pour les deux.
+- La marchandise de la doublure est faite des vrais dessins des objets, réduits (`etalage`) : retoucher un objet la retouche aussi.
+- Version B non retenue (long et étroit, chapeau gris, un seul pan ouvert) : `variantes`, visible par `node assets/art/maquettes/explorer.mjs`, qui
+  écrit les planches `planche.png` et `planche_petit.png` dans `retours-3/images/` du dossier des briefs.
+
 ## Butin (`png/butin/`, 128 × 128, `src/butin.mjs`)
 
 Ce que lâche un monstre vaincu. Même recette que les signes : une forme, un gros contour, un bord blanc, lisible à 24 px.
@@ -228,6 +243,7 @@ Ce que lâche un monstre vaincu. Même recette que les signes : une forme, un gr
 | `jeton_piece` | jeton d'or, une étoile frappée au milieu |
 | `goutte_encre` | goutte aux trois peintures du jeu (rouge, jaune, bleu) : ne se confond pas avec `signe_bleu`, la goutte bleue |
 | `mini_boulette` | boule de papier à facettes, deux yeux au fond d'un pli |
+| `trombone` (`src/explorer.mjs`) | trombone jaune cerné d'encre, 2 studs : caché dans la carte, et monnaie de Smudge dans l'interface |
 
 ## Bulle de quête (`png/interface/`)
 
@@ -551,6 +567,19 @@ répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
 devant, et on l'étire seul en hauteur depuis les deux `reperes.fourches`. `baskets`, `patins`, `bottes_fusees` (512 px) : les trois
 se distinguent à 64 px et en ombre (planche).
 
+### Objets de Smudge (`png/objets/`, 512 × 512, `src/explorer.mjs`)
+
+| Nom | Ce qu'on voit |
+|---|---|
+| `calque` | un monstre rose, pâle sous la feuille bleutée ; le coin soulevé montre l'original en couleur vive |
+| `panneau` | panneau jaune dont la peinture rouge coule encore ; quelqu'un y a laissé sa main bleue. Pied au bas de l'image |
+| `pochoir` | plaque verte, le même monstre **découpé à jour** (on voit le fond à travers), de la bombe violette autour |
+| `moustache` | guidon brun collé par un bout de ruban adhésif, avec le bord blanc des autocollants : elle se porte sur des gueules noires |
+
+La moustache sur chaque monstre en colère (`_attaque`), en pixels de son image de 512 : centre x, centre y, largeur de l'image de la moustache, rotation.
+Calé sur la planche, **pas en jeu**. `gomme` 257, 262, 176, -5° ; `crabe` 249, 336, 190, 0° ; `clown` 268, 262, 220, 4° ; `crayosaure` 240, 176, 176, -6°
+(au-dessus de la gueule : dessous, elle se lisait comme une barbe).
+
 ### Ciel (`png/ciel/`, 512 × 512, opaques)
 
 La skybox du jour (`src/ciel.mjs`), pour `client/SkyView` : `jour_cote`, `jour_haut`, `jour_bas`. Un seul côté sert aux quatre : la
@@ -570,6 +599,7 @@ abandonnée : ne pas reprendre** `72475911575303`, `84375748017106`, `9282158994
 - **Rien de détaché** : la fumée du volcan et celle du bateau touchent leur cheminée, sinon la carte dressée a un morceau en l'air.
 - **Un seau caché n'est pas un gag** : sur la première façade, la peinture recouvrait le seau ; il se pose par-dessus le toit, la
   peinture ne couvre que sa gueule.
+- **Un trombone dont le bout s'enroule au milieu se lit « @ »** : ses deux bouts s'arrêtent droit.
 - **Un trou dans une pièce** (porte percée, anneau) : un second tracé dans l'autre sens, ajouté au premier (`troue`, `anneau`).
 
 ## manifest.json
