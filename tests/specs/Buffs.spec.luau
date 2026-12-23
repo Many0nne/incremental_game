@@ -52,6 +52,14 @@ return function(T, Loader)
 			T.expectEqual(list[1].stacks, 3)
 		end)
 
+		T.it("après un KO, le repos de la troupe se voit jusqu'à son réveil", function()
+			local rest = read({ CrewRest = 8 })
+			T.expectEqual(#rest, 1)
+			T.expectEqual(rest[1].id, "rest")
+			T.expectEqual(rest[1].lasts, Balance.health.rest)
+			T.expectEqual(#read({ CrewRest = 0 }), 0)
+		end)
+
 		T.it("chaque entrée a son image, des mots courts, et un attribut que le serveur publie", function()
 			local server = fs.readFile("src/server/init.server.luau")
 			local seen = {}

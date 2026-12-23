@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local PaintHold = require(Shared:WaitForChild("PaintHold"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -14,6 +15,7 @@ local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForC
 local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
+local Health = require(script:WaitForChild("Health"))
 local Perks = require(script:WaitForChild("Perks"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Quests = require(script:WaitForChild("Quests"))
@@ -29,6 +31,9 @@ local EARNED_EVERY = 1
 local FEET = 3
 -- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
 local PUBLIC = { scribble = true, boost = true, sling = true }
+
+-- Après une vraie mort (chute hors du monde, réinitialisation), il revient aussi vite qu'après un KO
+Players.RespawnTime = Balance.health.fall
 
 World.build()
 Doodles.prepare()
@@ -70,6 +75,9 @@ local function publish(player: Player, state)
 		PagesTurned = state.pagesTurned,
 		-- Son atelier (Layout.WORKSHOPS ; 0 : la place commune) : tous le lisent, avec son équipe (Team)
 		Workshop = state.workshop,
+		-- Sa vie, sur Balance.health.most, et secondes avant que sa troupe ne se réveille (0 : elle est debout)
+		Health = math.ceil(state.health),
+		CrewRest = math.max(0, math.ceil(state.restUntil - sim.now)),
 		-- Gribouillis différents trouvés, et zones ouvertes (Zones.read)
 		Found = state.found,
 		Zones = Zones.describe(state.zones),
@@ -79,6 +87,8 @@ local function publish(player: Player, state)
 		-- Carnet de quêtes (QuestBook.read) ; affiches du mur, séparées par des virgules
 		Quests = Quests.describe(state.quests),
 		Posters = table.concat(posters, ","),
+		-- Musique coupée par le joueur (client/MusicView)
+		MusicOff = state.isMusicOff == true,
 		-- Faux tant qu'un nouveau joueur n'a rien peint
 		Welcomed = state.welcome == nil,
 		-- Ce que la flèche au sol a encore à montrer : "pour", "buy", ou "" pour toujours
@@ -126,21 +136,76 @@ local function logPace(player: Player, state, label: string)
 	)
 end
 
+-- Cette méthode permet de poser un personnage devant l'atelier numéro `index`, immobile, face au parc.
+local function standAtHome(character: Model, index: number)
+	local spawn = workspace.World:FindFirstChild("Spawn" .. index) :: SpawnLocation
+	character:PivotTo(spawn.CFrame + Vector3.new(0, FEET + 0.5, 0))
+	if character.PrimaryPart then
+		character.PrimaryPart.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
 -- Cette méthode permet de faire apparaître un joueur devant son atelier, à son arrivée comme après une chute.
 local function settle(player: Player, index: number)
-	local spawn = workspace.World:FindFirstChild("Spawn" .. index) :: SpawnLocation
-	player.RespawnLocation = spawn
+	player.RespawnLocation = workspace.World:FindFirstChild("Spawn" .. index) :: SpawnLocation
 	-- Tout de suite : tous voient à qui est l'atelier, sans attendre sa sauvegarde (client/WorkshopView)
 	player:SetAttribute("Workshop", index)
 	-- Déjà apparu ailleurs, avant que son atelier soit connu
 	local character = player.Character
 	if character then
-		character:PivotTo(spawn.CFrame + Vector3.new(0, FEET + 0.5, 0))
+		standAtHome(character, index)
+	end
+end
+
+-- Réglages de caméra d'un joueur KO, mis de côté jusqu'à son réveil
+local cameras: { [Player]: any } = {}
+-- Temps que met sa caméra à se poser après le réveil
+local SETTLE = 1
+
+-- Cette méthode permet de tenir la caméra d'un joueur KO, puis de lui rendre son réglage un peu après son réveil : en « Follow », celui des téléphones,
+-- Roblox la tourne vers lui depuis là où elle était ; ramené au sud, il se réveillait face aux ateliers. Le serveur seul peut changer ces réglages.
+local function steadyCamera(player: Player, isDown: boolean)
+	if isDown then
+		cameras[player] = cameras[player]
+			or { touch = player.DevTouchCameraMode, computer = player.DevComputerCameraMode }
+		player.DevTouchCameraMode = Enum.DevTouchCameraMovementMode.Classic
+		player.DevComputerCameraMode = Enum.DevComputerCameraMovementMode.Classic
+		return
+	end
+	task.wait(SETTLE)
+	local state, own = sim.players[player.UserId], cameras[player]
+	-- Retombé entre-temps : ce sera pour le prochain réveil
+	if own and state and not Health.isDown(state) then
+		player.DevTouchCameraMode, player.DevComputerCameraMode = own.touch, own.computer
+		cameras[player] = nil
+	end
+end
+
+-- Joueurs qui ont déjà eu un personnage : le suivant est une réapparition
+local hasLived: { [Player]: boolean } = {}
+
+-- Cette méthode permet de suivre la vie d'un personnage qui vient d'apparaître : sa mort est un KO, sa réapparition un réveil (Sim.die, Sim.respawn).
+local function onCharacter(player: Player, character: Model)
+	if hasLived[player] then
+		sim:respawn(player.UserId)
+	end
+	hasLived[player] = true
+	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	if humanoid then
+		humanoid.Died:Connect(function()
+			sim:die(player.UserId)
+		end)
 	end
 end
 
 -- Cette méthode permet d'accueillir un joueur lorsqu'il se connecte : il ne joue qu'une fois sa sauvegarde chargée.
 local function onPlayerAdded(player: Player)
+	player.CharacterAdded:Connect(function(character)
+		onCharacter(player, character)
+	end)
+	if player.Character then
+		task.spawn(onCharacter, player, player.Character)
+	end
 	settle(player, sim:claim(player.UserId))
 	local state = saves:join(player)
 	if state then
@@ -153,7 +218,7 @@ end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
-	ready[player] = nil
+	ready[player], hasLived[player], cameras[player] = nil, nil, nil
 	saves:leave(player)
 	-- Le même compte vient de se reconnecter : l'atelier reste le sien
 	for _, other in Players:GetPlayers() do
@@ -213,8 +278,7 @@ local function readPositions()
 		local state = sim.players[player.UserId]
 		local root = player.Character and player.Character.PrimaryPart
 		if state and root then
-			state.x, state.z = root.Position.X, root.Position.Z
-			state.y = root.Position.Y - FEET
+			sim:locate(state, root.Position.X, root.Position.Y - FEET, root.Position.Z)
 			-- Ses chaussures : le serveur seul règle sa marche, après un achat comme après une chute
 			local humanoid = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
 			local speed = Upgrades.walkSpeed(state.wallet.ShoeTier)
@@ -255,6 +319,15 @@ local function flush()
 			if event.type == "sling" and event.ok and event.playerId == player.UserId then
 				-- Le lieu d'arrivée se charge pendant le vol
 				task.spawn(player.RequestStreamAroundAsync, player, Vector3.new(event.toX, event.toY, event.toZ))
+			elseif event.type == "ko" and event.playerId == player.UserId and player.RespawnLocation then
+				-- Son atelier se charge pendant qu'il est à terre
+				task.spawn(player.RequestStreamAroundAsync, player, player.RespawnLocation.Position)
+				steadyCamera(player, true)
+			elseif event.type == "home" and event.playerId == player.UserId and player.Character then
+				standAtHome(player.Character, sim.players[player.UserId].workshop)
+			elseif event.type == "wake" and event.playerId == player.UserId and player.Character then
+				standAtHome(player.Character, sim.players[player.UserId].workshop)
+				task.spawn(steadyCamera, player, false)
 			end
 			if PUBLIC[event.type] or event.playerId == player.UserId then
 				table.insert(list, event)

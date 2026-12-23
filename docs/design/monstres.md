@@ -1,6 +1,7 @@
 # Les monstres des pages (#84)
 
 23 décembre 2026. Règles et affichage en place. Remplace la gomme voleuse de `premiere-heure.md`, section 5.
+Le même soir, #103 : un coup enlève de la vie au lieu de faire lâcher de l'encre, et à zéro on est KO.
 
 « Il n'y a pas l'air d'avoir de monstres à affronter […] dans les différentes zones, il y a des monstres qui apparaissent. »
 
@@ -11,31 +12,45 @@
 - **Jamais** dans la ruelle (`alley`), ni avant le premier achat (ou deux pages tournées, sinon la quête 5 bloquerait qui n'achète rien), ni à moins de 16 studs du joueur.
 - **Il surgit** (0,8 s, intouchable), **marche** vers le joueur, plus lentement que lui, **s'arrête et arme son coup** (0,75 à 0,9 s), puis frappe. Un pas de côté l'esquive : dehors quand son disque est plein, on n'est pas
   touché, même si le message met 0,1 s à arriver au serveur (`grace`).
-- **Touché** : 5 à 10 % de l'encre tombe en flaque à 8 studs, à reprendre en marchant dessus pendant 6 s. Pas deux coups en 1,5 s. Ni mort, ni retour forcé.
+- **Touché** : il perd de la vie, et rien d'autre : une seule punition à la fois. Pas deux coups en 1,5 s.
+- **La vie du joueur** : 100 points. Après 5 s sans coup, elle remonte de 25 points par seconde. À zéro, KO (ci-dessous).
 - **La troupe se bat seule** : la moitié accourt, quatre au plus, les Bagarreurs d'abord ; les autres peignent. Un combattant fait son coup tous les 12 coups portés. Le
   pinceau blesse aussi, sans rien peindre de moins.
 - **Joueur parti** (hors de la page, ou immobile sans peindre depuis 20 s) : le monstre rentre, disparaît au bout de 4 s, et reviendra guéri. Il ne vole rien dans le dos.
 - **Battu**, il éclate en jetons (4 de pièces, 2 d'encre, rarement une boulette), 15 s pour les ramasser, et revient après son délai.
 - Une page qui se tourne ne l'emporte pas : il est debout dessus, pas dessiné dedans.
 
-| Espèce | Pages | Niveau | Vie | Encre lâchée | Retour | Jetons (pièces + encre) | Boulette |
+| Espèce | Pages | Niveau | Vie | Vie enlevée (coups avant KO) | Retour | Jetons (pièces + encre) | Boulette |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Gomme `eraser` | `first` (2), `skatepark` | 1 à 3 | 26 | 5 % | 100 s | 45 + 20 | 1 % |
-| Crabe agrafeuse `crab` | `quay` (2), `deck` | 3 et 4 | 72 | 6 % | 130 s | 100 + 50 | 1,5 % |
-| Ballon clown `clown` | `bigtop` (2), `ghosts` | 5 et 6 | 76 | 7,5 % | 170 s | 270 + 135 | 2 % |
-| Taille-crayosaure `sharpener` | `nest`, `hill` (2) | 8 et 9 | 94 (112 avant #101 : la troupe n'est plus sous boombox en permanence) | 10 % | 240 s | 1 200 + 600 | 3 % |
+| Gomme `eraser` | `first` (2), `skatepark` | 1 à 3 | 26 | 15 (7) | 100 s | 45 + 20 | 1 % |
+| Crabe agrafeuse `crab` | `quay` (2), `deck` | 3 et 4 | 72 | 20 (5) | 130 s | 100 + 50 | 1,5 % |
+| Ballon clown `clown` | `bigtop` (2), `ghosts` | 5 et 6 | 76 | 25 (4) | 170 s | 270 + 135 | 2 % |
+| Taille-crayosaure `sharpener` | `nest`, `hill` (2) | 8 et 9 | 94 (112 avant #101 : la troupe n'est plus sous boombox en permanence) | 33 (4) | 240 s | 1 200 + 600 | 3 % |
 
 Vie et jetons sont ceux du plus bas niveau ; un niveau de plus : + 35 % de vie, + 30 % de jetons.
+
+## Le KO
+
+« Si on meurt, on est retéléporté à sa base et nos gribouillis se reposent pendant un certain temps, qui est quelques secondes, je pense. »
+
+- **Il s'étale** (1,7 s, une galipette, trois étoiles, ni écran de mort ni voile), puis se relève devant son atelier, pleine vie, face au parc.
+- **Sa troupe dort 8 s** autour de l'atelier, puis le rejoint ; elle ne peint ni ne se bat. S'il repart sans elle, elle le rattrape. L'attribut `CrewRest` donne le temps
+  restant, montré par un carré d'effet (`shared/Buffs`, « Sleepy crew »).
+- **La moitié de l'encre de ses pots reste en flaque là où il avait pied, 60 s**, une goutte debout dedans ; il garde l'autre. Sinon, tomber serait un retour gratuit à l'atelier.
+- **Il garde** pièces, quêtes, page et effets en cours. Le monstre rentre chez lui.
+- **Une mort de Roblox** (chute hors du monde, réinitialisation) suit le même chemin : `Sim:die`, puis `Sim:respawn` quand son personnage réapparaît. Mourir pendant qu'on est à
+  terre ne coûte rien de plus.
 
 ## Où c'est dans le code
 
 - `shared/Species` : les espèces et leurs repaires (`PAGES`), rien que des données. **Ajouter une espèce ou un monstre à une page = une entrée.** `Balance.monsters` : les
   règles communes.
-- `server/Monsters` : leur vie, et `Monsters.hurt`, seule porte pour les blesser. `server/Drops` : jetons et flaques. `Troop.rally` choisit qui se bat, `Moves.fight` leur coup.
+- `server/Monsters` : leur vie, et `Monsters.hurt`, seule porte pour les blesser. `server/Drops` : jetons et flaques. `server/Health` : la vie du joueur, son KO, son réveil ; réglages dans
+  `Balance.health`. `Troop.rally` choisit qui se bat, `Moves.fight` leur coup.
 - Ce ne sont pas des dessins de la page : `Page` ne les connaît pas, et aucun numéro de dessin ne les désigne.
 - Quêtes : une mort émet `pop` avec `monster` = l'espèce et `level`, sans `kind`, `color` ni `double` : elle ne coche donc aucune quête de dessins.
 - `client/MonsterStyles` : l'allure de chaque espèce, au même `id` que `Species`, rien que des données. `client/MonsterView` les montre tous.
-- L'essayer dans Studio : `species`, `monster`, `monsterHealth`, `monsterFree`, `hit` et `loot` du banc d'essai (`tools/studio/bench.luau`).
+- L'essayer dans Studio : `species`, `monster`, `monsterHealth`, `monsterFree`, `health`, `hit`, `ko` et `loot` du banc d'essai (`tools/studio/bench.luau`).
 
 ## Ce qu'on voit
 
@@ -46,10 +61,12 @@ Le combat attire l'œil parce qu'il est là, jamais parce que l'interface insist
 | `monster` / `appear` | `id`, `species`, `level`, `health`, `x`, `z`, `seconds` | ses yeux sortent du papier, puis il bondit dehors | `MonsterView`, `MonsterPoses.ACTS` |
 | `monster` / `state` | `x`, `z`, `health`, `hurt` | il glisse vers sa place à vitesse égale ; il se tasse, perd des miettes, et le chiffre du coup s'envole, petit, deux au plus à la fois | `MonsterPoses.glide`, `Effects.tally` |
 | `monster` / `windup` | `x`, `z`, `seconds` | il se ramasse puis se dresse, et la troupe s'écarte d'un bond ; un disque rouge au sol dit exactement où il frappera, et se remplit : plein, le coup part | `MonsterView` |
-| `monster` / `strike` | `x`, `z`, `isHit`, `ink` | touché : le bord de l'écran rougit 0,4 s ; manqué : il bascule et voit des étoiles | `HurtView`, `MonsterView` |
+| `monster` / `strike` | `x`, `z`, `isHit`, `damage` | touché : le bord de l'écran rougit 0,4 s, et la jauge de vie apparaît sous celle de l'encre, jusqu'à ce qu'elle soit pleine ; manqué : il bascule et voit des étoiles | `HurtView`, `LifeGauge`, `MonsterView` |
+| `ko` | `x`, `z`, `seconds`, `ink`, `isDead` | tout écran se ferme, tout vol s'arrête, il fait sa galipette | `KoView` |
+| `wake` | `x`, `y`, `z`, `seconds` | il est devant son atelier, la caméra tournée vers le parc ; la troupe se couche | `KoView`, `TroopView` (mode `rest`) |
 | `monster` / `left` | `x`, `z` | il hausse les épaules et rentre dans le papier | `MonsterView` |
 | `monster` / `dead` | `x`, `z`, `seconds` | il meurt à sa façon ; son temps de retour s'écrit à son repaire, lisible à moins de 10 studs | `MonsterView`, `MonsterTag` |
-| `drop` | `list` de { `id`, `kind`, `amount`, `x`, `z` }, `x`, `z`, `seconds` | jetons `coins`, `ink`, `boulette` en cloche ; `spill` : l'encre jaillit du dos du joueur jusqu'à sa flaque | `DropView` |
+| `drop` | `list` de { `id`, `kind`, `amount`, `x`, `z` }, `x`, `z`, `seconds` | jetons `coins`, `ink`, `boulette` en cloche ; `spill` : l'encre jaillit du dos du joueur KO, et sa flaque s'étale sous lui | `DropView` |
 | `take` | `id`, `kind`, `amount`, `left` | le jeton file au joueur, avec le compte ; `left` > 0 : pots pleins, il reste | `DropView` |
 | `scribble`, mode `fight` | `monster`, `x`, `z`, `pace` | il court au monstre affiché et se bat : saut sur la tête, coup de boule ou claques, selon sa case | `TroopView`, `MonsterPoses.brawl` |
 | `move` | `monsters` | le coup du gribouillis vise et éclabousse le monstre comme un dessin | `Moves/Target` |
@@ -60,10 +77,36 @@ Le combat attire l'œil parce qu'il est là, jamais parce que l'interface insist
 - **Nom, niveau et vie** : seulement pendant le combat (5 s après le dernier coup) et à moins de 34 studs. Même traînée de peinture que la jauge d'encre.
 - **Chaque espèce** a sa marche et sa mort : la gomme bondit et s'use jusqu'au bout ; le crabe va de travers et finit sur le dos ; le ballon flotte et se dégonfle en zigzag ; le
   dinosaure pèse et se taille lui-même.
+- **Les jetons se voient d'un coup d'œil** : 3,5 studs (4,3 pour une boulette), sur une pastille de papier qui les détache des dessins, flottant à 0,9 stud ; un dessin fini à moins de 15 studs
+  d'eux se lève petit, comme près d'un monstre.
 - **Le temps d'un jeton ou d'une flaque se lit à sa taille** : ils rétrécissent, ils ne clignotent pas.
 - **Les autres joueurs** ne voient pas nos monstres : notre troupe se bat dans un petit nuage (`BrawlView`).
 
 ## Mesures
+
+### La vie et le KO (#103)
+
+`lune run tools/monsters.luau ko 4`, joueur moyen qui esquive un coup sur deux, 4 parties de 20 min par ligne. Aux dégâts de départ (15, 20, 25, 35), aucun KO non plus, mais le
+taille-crayosaure faisait tomber en 3 coups : 33 en demande 4.
+
+| Page | Équipe | Coups reçus pour 10 min | KO pour 10 min | Immobile, KO en |
+|---|---|---:|---:|---:|
+| `first` | 2, puis 4 | 8,2 et 2,8 | 0 | 7 coups |
+| `skatepark` | 2, puis 4 | 3,6 et 1,2 | 0 | 7 coups |
+| `quay` | 4, puis 5 | 3,4 et 2,0 | 0 | 5 coups |
+| `deck` | 4, puis 5 | 2,4 et 1,9 | 0 | 5 coups |
+| `bigtop` | 5, puis 7 | 6,1 et 4,9 | 0 | 4 coups |
+| `ghosts` | 5, puis 7 | 2,2 et 1,9 | 0 | 4 coups |
+| `hill` | 7, puis 9 | 0,8 et 1,0 | 0 | 4 coups |
+| `nest` | 7, puis 9 | 1,6 et 1,5 | 0 | 4 coups |
+
+- **Qui n'esquive jamais** (`dodge=0`, 6 parties par ligne) ne tombe que sous le chapiteau, à cinq gribouillis : 0,8 fois pour 10 min.
+- **Le KO est donc rare** : la troupe bat le monstre en 2 coups environ, et la vie remonte entre deux combats. Pour en avoir plus sans tuer en 3 coups, le levier est `calm` et `perSecond`,
+  pas les dégâts.
+
+### Le combat, avant #103
+
+Relevé quand un coup faisait lâcher de l'encre ; durées et butin valent toujours, la colonne « encre lâchée » non.
 
 `lune run tools/monsters.luau zones`, joueur moyen, pages du jeu avec leurs vrais `work` et `gain` (#73), 2 parties de 20 min par ligne : combat médian, coups reçus par combat,
 encre lâchée par minute en part de l'encre gagnée, part du butin dans le revenu.
@@ -107,6 +150,14 @@ zone, 20 fois sur 20. À la limite exacte de la zone, non mesuré avec le délai
 
 ## Pièges et pistes rejetées
 
+- **La caméra du téléphone après une téléportation** : son mode « Follow » se tourne vers le joueur depuis là où elle était. Ramené au sud, il se réveillait face aux ateliers, et tourner la
+  caméra à la main n'y changeait rien. Le serveur la met en « Classic » le temps du KO (`steadyCamera`, `init.server`), puis rend son réglage au joueur. Un client ne peut pas le faire.
+- **Juste après un KO, le serveur voit encore le joueur là où il est tombé** : il reprendrait sa flaque sans y retourner. Une attente de 1,5 s
+  ne suffisait pas : un client plus lent (atelier loin, à charger) la reprenait à distance. `Health.trusts` ne croit donc plus rien tant qu'on ne l'a pas vu chez lui ; le serveur l'y
+  repose toutes les 1,5 s, et le croit de nouveau au bout de 10 s pour ne bloquer personne. Une flaque ne s'ouvre qu'une fois son joueur arrivé, puis vu à plus de 6 studs d'elle.
+  « Arrivé » se confirme en 2 s : le serveur, qui le téléporte, l'y voit aussitôt, mais l'ancienne place revient ensuite un instant. Mesuré dans Studio (fantômes, `root.Position` côté
+  serveur) : jamais sans latence (2 essais), 1 fois sur 7 à 300 ms (0,55 s après le réveil), 2 fois sur 6 à 600 ms (0,83 et 0,88 s), pendant 4 à 9 images, places intermédiaires comprises. Tout saut est donc ignoré.
+- **Une jauge de vie rouge** se confondait avec celle de l'encre quand celle-ci est rouge. Elle est verte : aucune encre ne l'est.
 - **Des jetons en part du revenu du moment** : toujours juste, mais un monstre faible aurait payé autant qu'un fort, et rien n'aurait poussé à monter. Des nombres fixes,
   comme les prix.
 - **Un monstre qui bouge fait parler toute la troupe** : chaque combattant annonçait son but à chaque pas du monstre. Il ne le redit qu'au-delà de 6 studs (`Stride`).

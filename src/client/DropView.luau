@@ -1,5 +1,5 @@
--- Ce qui est posé au sol pour notre joueur : les jetons d'un monstre battu, et la flaque d'encre qu'un coup lui fait lâcher. Événements "drop" et
--- "take" (server/Drops). Leur temps se lit à leur taille : ils rétrécissent avant de disparaître, rien ne clignote.
+-- Ce qui est posé au sol pour notre joueur : les jetons d'un monstre battu, et la flaque d'encre laissée là où il est tombé KO, une goutte debout
+-- dedans pour la retrouver. Événements "drop" et "take" (server/Drops). Leur temps se lit à leur taille : ils rétrécissent avant de disparaître, rien ne clignote.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -10,16 +10,21 @@ local Paper = require(Shared:WaitForChild("Paper"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local KoView = require(script.Parent:WaitForChild("KoView"))
 
 local DropView = {}
 
 local WHITE = Color3.new(1, 1, 1)
--- Image et côté (studs) de chaque jeton
+-- Image et côté (studs) de chaque jeton : assez gros pour se voir d'un coup d'œil dans la mêlée ; "spill" : la goutte debout dans la flaque
 local TOKENS = {
-	coins = { art = "butin/jeton_piece", side = 2.5 },
-	ink = { art = "butin/goutte_encre", side = 2.5 },
-	boulette = { art = "butin/mini_boulette", side = 3.1 },
+	coins = { art = "butin/jeton_piece", side = 3.5 },
+	ink = { art = "butin/goutte_encre", side = 3.5 },
+	boulette = { art = "butin/mini_boulette", side = 4.3 },
+	spill = { art = "butin/goutte_encre", side = 4.6 },
 }
+-- Un jeton est collé sur une pastille de papier : son bord clair le détache des dessins et des éclats. Part de son côté que prend l'image, et
+-- hauteur à laquelle il flotte, au-dessus de ce qui est peint
+local PRINT, FLOAT = 0.84, 0.9
 -- On voit d'abord mourir le monstre ; puis les jetons en giclent, à tant de secondes l'un de l'autre, en cloche
 local BURST, APART, FLIGHT, ARC = 0.6, 0.05, 0.5, 6
 -- Un jeton rapetisse ses dernières secondes, jusqu'à cette taille ; ramassé, il file au joueur
@@ -28,6 +33,8 @@ local SHRINK, SMALLEST, GRAB = 4, 0.35, 0.26
 local PUDDLE =
 	{ { 0, 0, 5.2 }, { 2.3, 0.9, 2.9 }, { -2.2, 1.1, 2.5 }, { 0.5, -2.3, 2.7 }, { -1.7, -1.7, 1.6 }, { 3.4, -1.1, 1 } }
 local RIM, LIFT, DRY = 0.45, 0.32, 0.45
+-- Elle est plus large que le joueur étalé, et n'arrive qu'une fois qu'il l'est
+local WIDE, SPLAT, STAND = 1.35, KoView.TUMBLE, 1.2
 -- L'encre met ce temps à jaillir de son dos jusqu'à la flaque
 local JET, JET_DROPS = 0.42, 11
 
@@ -49,7 +56,18 @@ local function takeSticker(kind: string)
 	if not sticker then
 		local token = TOKENS[kind]
 		local part = Paper.part("Token", Vector3.new(token.side, token.side, 0.05))
-		Paper.image(Paper.canvas(part, Enum.NormalId.Front, 5, 5), token.art, 1)
+		local canvas = Paper.canvas(part, Enum.NormalId.Front, 6, 6)
+		local disc = Instance.new("Frame")
+		disc.Size = UDim2.fromScale(1, 1)
+		disc.BackgroundColor3 = ModelKit.PAPER
+		disc.BorderSizePixel = 0
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = disc
+		disc.Parent = canvas
+		local print = Paper.image(canvas, token.art, 2)
+		print.AnchorPoint, print.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+		print.Size = UDim2.fromScale(PRINT, PRINT)
 		sticker = { part = part, shadow = ModelKit.blob(1), kind = kind, side = token.side }
 	end
 	sticker.part.Parent, sticker.shadow.Parent = folder, folder
@@ -109,8 +127,9 @@ function DropView.onDrop(event, back: Vector3, color: Color3)
 			color = color,
 		}
 		if data.kind == "spill" then
-			drop.from = clock + JET * 0.7
+			drop.from = clock + SPLAT
 			drop.puddle = newPuddle(color)
+			drop.sticker = takeSticker("spill")
 			spread(drop, 0.01)
 			local spot = Vector3.new(data.x, ground + LIFT, data.z)
 			for _ = 1, JET_DROPS do
@@ -161,6 +180,7 @@ function DropView.onTake(event, back: () -> Vector3)
 	drops[event.id] = nil
 	if drop.puddle then
 		wipe(drop)
+		giveSticker(drop.sticker)
 	else
 		table.insert(grabbed, { sticker = drop.sticker, from = drop.at, age = 0, back = back })
 	end
@@ -182,7 +202,7 @@ local function stepToken(drop, facingCamera: CFrame)
 	local left = drop.untilAt - clock
 	local size = SMALLEST + (1 - SMALLEST) * math.clamp(left / SHRINK, 0, 1)
 	local half = drop.sticker.side * size * 0.5
-	local rest = Vector3.new(drop.x, drop.ground + half + 0.15, drop.z)
+	local rest = Vector3.new(drop.x, drop.ground + half + FLOAT, drop.z)
 	-- Un seul petit rebond en se posant
 	local after = math.clamp((clock - drop.from - FLIGHT) / 0.22, 0, 1)
 	local arc = ARC * 4 * t * (1 - t) + 0.9 * 4 * after * (1 - after)
@@ -192,10 +212,25 @@ local function stepToken(drop, facingCamera: CFrame)
 end
 
 -- Cette méthode permet de faire s'étaler une flaque, puis sécher : sa taille dit le temps qui reste.
-local function stepPuddle(drop)
+local function stepPuddle(drop, facingCamera: CFrame)
 	local open = math.clamp((clock - drop.from) / 0.22, 0, 1)
 	local dry = 1 - (1 - DRY) * math.clamp((clock - drop.from) / (drop.untilAt - drop.from), 0, 1)
-	spread(drop, math.max(open * (1 + 0.25 * math.sin(open * math.pi)) * dry, 0.01))
+	local size = math.max(open * (1 + 0.25 * math.sin(open * math.pi)) * dry, 0.01)
+	spread(drop, size * WIDE)
+	-- La goutte se dresse quand le joueur n'est plus dessus
+	local stand = math.clamp((clock - drop.from - STAND) / 0.25, 0.01, 1) * (0.6 + 0.4 * dry)
+	local half = drop.sticker.side * stand * 0.5
+	place(drop.sticker, Vector3.new(drop.x, drop.ground + half + LIFT, drop.z), stand, drop.ground, facingCamera)
+end
+
+-- Cette méthode permet de savoir s'il y a un jeton à moins de `radius` studs d'un point : un dessin qui se lève ne doit pas le cacher.
+function DropView.isNear(at: Vector3, radius: number): boolean
+	for _, drop in drops do
+		if not drop.puddle and (drop.x - at.X) ^ 2 + (drop.z - at.Z) ^ 2 < radius * radius then
+			return true
+		end
+	end
+	return false
 end
 
 -- Cette méthode permet d'animer jetons et flaques à chaque image.
@@ -206,12 +241,11 @@ function DropView.step(dt: number)
 		if clock >= drop.untilAt then
 			if drop.puddle then
 				wipe(drop)
-			else
-				giveSticker(drop.sticker)
 			end
+			giveSticker(drop.sticker)
 			drops[id] = nil
 		elseif drop.puddle then
-			stepPuddle(drop)
+			stepPuddle(drop, facingCamera)
 		else
 			stepToken(drop, facingCamera)
 		end

@@ -237,9 +237,6 @@ local Balance = {
 		move = 3,
 		near = 16,
 		whole = 1.5,
-		-- Encre lâchée : flaque à `splash` studs, le temps de la reprendre
-		splash = 8,
-		spillSeconds = 6,
 		-- Butin : nombre de jetons, rayon de leur cercle, durée, et distance à laquelle on ramasse jetons et flaques
 		tokens = { coins = 4, ink = 2 },
 		ring = 6,
@@ -247,6 +244,20 @@ local Balance = {
 		take = 4,
 		-- Sa place et sa vie sont envoyées au client à ce rythme
 		tellEvery = 0.25,
+	},
+
+	-- La vie du joueur (server/Health) ; ce qu'un coup enlève : `hit` de shared/Species
+	health = {
+		most = 100,
+		-- Après `calm` secondes sans coup, elle remonte de `perSecond` points par seconde
+		calm = 5,
+		perSecond = 25,
+		-- KO : secondes à terre, puis secondes de repos de la troupe, à l'atelier
+		fall = 1.7,
+		rest = 8,
+		-- Part de l'encre des pots qui reste en flaque là où il est tombé, et le temps de venir la reprendre
+		spill = 0.5,
+		spillSeconds = 60,
 	},
 
 	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau ; `quest` : il ne se peint pas, il

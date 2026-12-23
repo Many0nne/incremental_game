@@ -565,7 +565,7 @@ return function(T, Loader)
 		T.it("un chacun, du milieu vers les bords ; rendu au départ, repris par le suivant", function()
 			local sim = Sim.new(dice(1))
 			local seen = {}
-			for id = 1, 6 do
+			for id = 1, 4 do
 				local player = sim:addPlayer(id)
 				T.expect(player.workshop > 0 and not seen[player.workshop], `joueur {id}`)
 				seen[player.workshop] = true
@@ -577,17 +577,17 @@ return function(T, Loader)
 			end
 			local freed = sim.players[3].workshop
 			sim:removePlayer(3)
-			T.expectEqual(sim:addPlayer(7).workshop, freed)
+			T.expectEqual(sim:addPlayer(5).workshop, freed)
 		end)
 
 		T.it(
-			"au septième, la place commune : il joue comme les autres, et prend le premier atelier rendu à son retour",
+			"au cinquième, la place commune : il joue comme les autres, et prend le premier atelier rendu à son retour",
 			function()
 				local sim = Sim.new(dice(2))
-				for id = 1, 8 do
+				for id = 1, 6 do
 					sim:addPlayer(id)
 				end
-				for id = 7, 8 do
+				for id = 5, 6 do
 					local player = sim.players[id]
 					T.expectEqual(player.workshop, 0)
 					player.welcome, player.wallet.Ink = nil, 90
@@ -595,11 +595,11 @@ return function(T, Loader)
 					T.expect(sim:equip(id, 1, "blot") == false, "déjà dans l'équipe, mais pas trop loin")
 				end
 				run(sim, Balance.workshop.pourSeconds + 0.1)
-				T.expectEqual(sim.players[7].wallet.Ink, 0)
-				T.expectEqual(sim.players[8].wallet.Coins, 90 * Balance.testCoinMultiplier)
+				T.expectEqual(sim.players[5].wallet.Ink, 0)
+				T.expectEqual(sim.players[6].wallet.Coins, 90 * Balance.testCoinMultiplier)
 				sim:removePlayer(2)
-				sim:removePlayer(7)
-				T.expect(sim:addPlayer(7).workshop > 0)
+				sim:removePlayer(5)
+				T.expect(sim:addPlayer(5).workshop > 0)
 			end
 		)
 

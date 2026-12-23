@@ -47,7 +47,7 @@ plus (`work`, `gain` de `Fields`).
 
 ## Le centre
 
-- **Les ateliers** : un par joueur, six en rang au sud, `x` = -75, -45, -15, 15, 45, 75, façade à `z` = 118, tournée vers le parc ; un disque au pied, à `z` = 104, où l'on verse. **Attribué d'office
+- **Les ateliers** : un par joueur, quatre en rang au sud, `x` = -45, -15, 15, 45 (« on va avoir que 4 joueurs par serveur »), un petit square à chaque bout, façade à `z` = 118, tournée vers le parc ; un disque au pied, à `z` = 104, où l'on verse. **Attribué d'office
   à l'arrivée, on apparaît devant**, face au parc. Nom du joueur, sa cuve à visage, et un grand panneau où sont collés les gribouillis de son équipe, une case par place : c'est sa vitrine, les autres la voient. On y
   verse son encre et on y change son équipe. **On n'y achète rien.** On ne verse que chez soi. Rien n'est partagé, rien ne se vole.
 - **Art Shop** : bâtiment à l'est de la place, (115 ; 96), ouvert vers l'ouest et sans toit, sinon la caméra du joueur ne voit ni les étagères ni lui. **Kiosque aux boulettes** à l'ouest, (-115 ; 96) : boulettes et cases d'équipe.
@@ -59,7 +59,9 @@ plus (`work`, `gain` de `Fields`).
 - **Vers la fête** : rampe large de (190 ; 60) à (250 ; 60), 16 studs de haut. Porte « 5 » en haut.
 - **Vers la colline** : rampe large au nord de la fête, de (320 ; -58) à (320 ; -130), 20 studs. Porte « 8 » en haut.
 - **Conteneurs** : escalier depuis le quai. **Nid** : passerelle depuis la prairie.
-- **Lance-pierres** : dans chaque zone haute, un qui ramène devant son atelier en 2 à 3 s ; sur la place, un par zone haute, avec son chiffre, pour y retourner.
+- **Lance-pierres** : sur la place, un par zone haute, avec son chiffre, pour y retourner. **Aucun ne ramène : on rentre à pied** (demande du bêta-testeur, #103). Du milieu d'une page à l'atelier
+  du bout, par le plus court chemin (`lune run tools/walk.luau retour`), pieds nus puis avec les premières chaussures : chapiteau 20,3 et 18,1 s, fantômes 20,5 et 18,3, prairie 28,1 et
+  25,1, nid 31,6 et 28,2. Moins de 35 s partout : pas de raccourci de plus.
 - **Raccourcis à colorier** : c'est à cela que sert de peindre le décor. Chacun est un dessin **à plat, posé là où il servira**, qui se lève en volume une fois peint : une échelle du skatepark vers la fête (il
   faut quand même la porte), une rampe du quai qui ramène au parc, un pont de planches entre conteneurs et quai. Prix visible seulement tout près.
 - Le mur d'enceintes, le camion, le panier et le château d'eau gardent leur effet ; chacun va dans la zone où il a un sens et le dit quand on lui parle ou qu'on s'en approche.
@@ -88,7 +90,7 @@ Les chaussures sont nouvelles : elles font marcher plus vite (à titre d'essai :
 - Un ou deux par page, **sur presque toutes les pages, dès la ville**. Ils apparaissent quand on approche, et reviennent un moment après leur mort (1 à 5 min selon leur force). Jamais sur la page `alley`, ni avant le premier achat
   d'un nouveau joueur.
 - Ils avancent vers le joueur et frappent au contact. **La troupe se bat seule** pendant qu'il continue de peindre ; son pinceau les blesse aussi. Un combat dure 5 à 13 s.
-- Barre de vie dessinée au-dessus, nom, niveau. Touché : l'écran rougit un instant, on lâche **un peu d'encre en flaque**, qu'on peut reprendre en marchant dessus. Pas de mort.
+- Barre de vie dessinée au-dessus, nom, niveau. Touché : l'écran rougit un instant, on perd **de la vie** ; à zéro, KO, et l'on se relève devant son atelier (`monstres.md`).
 - Vaincu, il éclate en jetons à ramasser : pièces, encre, parfois une boulette.
 - Ils remplacent la gomme voleuse (`server/Gum`) : la Gomme devient le monstre de la ville, et ne mange plus les dessins.
 
@@ -111,7 +113,7 @@ chaque lot, même poste, même endroit.
 - **Rampe de la colline** : elle part de z = -60, le bord de la fête, et non de -58.
 - **Ville** : le terrain va jusqu'au pied de la falaise (x = 250), les rues s'arrêtent à 180.
 - **Mur d'enceintes** : à la fête, entre ses deux pages. **Château d'eau, camion, panier** : en ville. **Coin de Sket** : entre le parc et le skatepark.
-- **Place commune de secours**, en (0 ; 78) : seulement quand les six ateliers sont pris.
+- **Place commune de secours**, en (0 ; 78) : seulement quand les quatre ateliers sont pris.
 
 ## Construire une zone
 
@@ -207,7 +209,7 @@ Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et
 
 **Portes à 4, 9 et 12 depuis #101** : 11, 26 et 52 min au milieu ([equilibrage.md](equilibrage.md), « Le jeu n'avance pas tout seul »). Les mesures ci-dessous datent des portes à 3, 5 et 8.
 
-`lune run tools/monde.luau 40 <graines>`, joueur moyen, 9 parties. Il passe par les vrais passages, prend les lance-pierres une fois la zone visitée, et fait les quêtes de ceux qu'il croise.
+`lune run tools/monde.luau 40 <graines>`, joueur moyen, 9 parties. Il passe par les vrais passages, prend les lance-pierres à l'aller une fois la zone visitée, et fait les quêtes de ceux qu'il croise.
 
 | | Visé | Avant réglage | Après | Étendue |
 |---|---:|---:|---:|---:|
@@ -217,10 +219,12 @@ Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et
 | Part du temps à marcher, 30 premières min | un tiers au plus | 19 à 28 % | **25 à 27 %** | |
 
 - **Avec les dessins de chaque zone** (9 parties de 32 min) : portes à 4,6, 13,5 et 28,0 min en médiane (étendue 4,2 à 4,9, 12,7 à 14,4, 21,6 à 29,1), marche 24 à 28 %.
+- **Retour à pied et KO** (#103, 9 parties de 40 min, avant puis après) : marche 26,4 → 28,8 % de la première demi-heure, 28,9 → 36,6 % de la 30e à la 40e minute, quand on joue en haut ; portes à
+  4,7, 13,6 et 27,8 min, puis 4,8, 13,1 et 26,6 en médiane : dans le bruit.
 - Avant réglage, la porte « 8 » dépendait de la chance : 17 min, ou jamais en 45 min dans deux parties sur neuf. Les boulettes offertes par Sket, Mamie (2) et Zaza suffisent
   maintenant : huit gribouillis sans en acheter une seule.
 - **Une seule boutique par retour** : jamais deux dans la même visite, sur 9 parties.
 - **Monter paie toujours plus.** Encre par minute d'une même équipe forte (`lune run tools/fields.luau game`) : parc 4 470, skatepark 4 690, ruelle 2 940 ; quai 6 870, conteneurs
   8 440 ; chapiteau 9 950, fantômes 11 700 ; prairie 15 190, nid 16 780. Avant réglage, les petites pages d'une zone payaient 1,5 à 1,7 fois sa grande.
 - La ville reste utile : 7 des 40 minutes s'y passent encore à peindre, pour les quêtes, les boutiques et sa ronde.
-- Du milieu du parc, on est chez soi en 4,9 s (ateliers du centre) à 6,1 s (ateliers du bout), pieds nus.
+- Du milieu du parc, on est chez soi en 4,9 s (ateliers du centre) à 5,3 s (ateliers du bout), pieds nus.

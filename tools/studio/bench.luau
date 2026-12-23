@@ -15,7 +15,7 @@
 --   species = "crab" : tous les monstres de la page deviennent de cette espèce (les pages des autres zones n'existent pas encore), level = 4 : leur niveau ;
 --   strikeNow = true : les monstres présents frappent de nouveau sans attendre, et le joueur n'est plus protégé entre deux coups (essais d'esquive) ;
 --   open = true : toutes les zones sont ouvertes ;
---   hit = true : il est touché, et lâche son encre ; loot = "sharpener" : cette espèce éclate en jetons à trois pas de lui ;
+--   health = 20 : sa vie ; hit = 25 : un coup lui en enlève autant ; ko = true : il tombe tout de suite ; loot = "sharpener" : cette espèce éclate en jetons à trois pas de lui ;
 --   log = true : renvoie combien de coups chacun a faits ;
 --   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées, `accepted = false` : pas encore acceptée ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
@@ -31,6 +31,7 @@ local Zones = require(game:GetService("ReplicatedStorage").Shared.Zones) :: any
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
 local Drops = require(Server:WaitForChild("Drops")) :: any
+local Health = require(Server:WaitForChild("Health")) :: any
 local Monsters = require(Server:WaitForChild("Monsters")) :: any
 local Moves = require(Server:WaitForChild("Moves")) :: any
 local Quests = require(Server:WaitForChild("Quests")) :: any
@@ -218,15 +219,16 @@ bench.OnInvoke = function(order: any): string
 	for _, zone in if order.open then Zones.LIST else {} do
 		player.zones[zone.id] = true
 	end
-	if order.hit or order.loot then
-		local species = Species.BY_ID[order.loot or "eraser"]
-		local fake = { species = species, level = species.level, x = player.x + 12, z = player.z }
-		if order.hit then
-			Drops.spill(sim, player, fake)
-		end
-		if order.loot then
-			Drops.loot(sim, player, fake)
-		end
+	if order.loot then
+		local species = Species.BY_ID[order.loot]
+		Drops.loot(sim, player, { species = species, level = species.level, x = player.x + 12, z = player.z })
+	end
+	if order.health then
+		-- Comme s'il venait d'être touché : elle ne remonte pas tout de suite
+		player.health, player.hurtAt = order.health, sim.now
+	end
+	if order.hit or order.ko then
+		Health.hurt(sim, player, if order.ko then math.huge else order.hit)
 	end
 	if order.log then
 		local lines = {}

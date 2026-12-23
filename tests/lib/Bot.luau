@@ -1,7 +1,7 @@
 -- Joueur simulé : va de dessin en dessin, en commence un, le laisse à sa troupe dès qu'elle peut le finir, puis passe au
 -- suivant ; un tiers du temps il avance le grand dessin. Il rentre pots pleins, ou après 1 min 30 de peinture dès que son
 -- encre suffit au prochain achat, et achète le moins cher de ce que vendent les zones ouvertes, dans une seule boutique par retour. Puis il choisit une page (`ROUNDS`) et
--- s'y rend par les vrais passages : pont, rampes, escalier, lance-pierres. Après sa première page, il fait les quêtes de ceux qu'il croise : il va les
+-- s'y rend par les vrais passages : pont, rampes, escalier, et les lance-pierres à l'aller ; il rentre à pied. Après sa première page, il fait les quêtes de ceux qu'il croise : il va les
 -- accepter, les fait, revient les rendre, et lit ce qu'on lui dit (`READ_SECONDS`). Il ouvre aussitôt les boulettes qu'elles offrent.
 -- Sert aux tests de rythme et à `lune run tools/pace.luau`. Il joue sans temps mort : un débutant est plus lent.
 local Bot = {}
@@ -29,8 +29,10 @@ local QUESTS_FROM_PAGE = 1
 local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
 -- Secondes pour lire une réplique et appuyer : une douzaine de mots, un enfant en lit deux à trois par seconde
 local READ_SECONDS = 4
--- Secondes pour remarquer ce qui tombe au sol, et studs jusqu'où il se détourne pour le prendre
+-- Secondes pour remarquer ce qui tombe au sol, et studs jusqu'où il se détourne pour le prendre ; sa flaque après un KO, il va la chercher où qu'elle soit
 local NOTICE, DETOUR = 0.8, 30
+-- Secondes qu'un enfant met à réagir à un coup annoncé
+local REACT = 0.4
 
 -- Cette méthode permet de jouer `minutes` minutes et de renvoyer les mesures de la partie ;
 -- options : `idle` (reste immobile sans peindre), `seed`, `hesitation` (secondes perdues par trajet et achat), `maxed`
@@ -43,7 +45,8 @@ local NOTICE, DETOUR = 0.8, 30
 -- `loud` (peint du côté du mur d'enceintes tant qu'il y a de quoi), `given` (décors déjà coloriés, sans
 -- rien payer : mesure ce que rend chacun), `gear` ({ brush, notch, pot, page, team } : équipement et équipe fixes, page toujours aussi dure, sans achat
 -- ni quête, trajets compris : compare des gains), `monsters` (par défaut, il continue de peindre et va ramasser jetons et flaques ;
--- "ignore" : il ne ramasse que ce qu'il traverse ; "none" : aucun monstre), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
+-- "ignore" : il ne ramasse que ce qu'il traverse ; "none" : aucun monstre), `dodge` (part des coups annoncés dont il s'écarte ; la moitié par
+-- défaut), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
 -- `fields` (d'autres pages que celles du jeu : il reste sur la première), `tune(loader)` (change des réglages avant la partie), `stays` (il ne
 -- quitte jamais la première page du jeu), `seeks` (genre de dessin qu'il cherche avant tout ; il le finit lui-même, sauf `shares` : il en commence plusieurs, la troupe finit), `rests` ({ every, lasts } : sur
 -- la page, il lâche tout pendant `lasts` secondes toutes les `every` ; `onStep` reçoit alors l'activité "rest"). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
@@ -59,6 +62,7 @@ function Bot.play(loader, minutes: number, options)
 	local Zones = loader:require("src/shared/Zones")
 	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
+	local Health = loader:require("src/server/Health")
 	local Collection = loader:require("src/server/Collection")
 	local Quests = loader:require("src/server/Quests")
 	local Wallet = loader:require("src/server/Wallet")
@@ -71,6 +75,14 @@ function Bot.play(loader, minutes: number, options)
 	local function random(): number
 		seed = (seed * 1103515245 + 12345) % 2147483648
 		return seed / 2147483648
+	end
+
+	-- Ses esquives ont leur propre hasard : elles ne changent pas le reste de la partie
+	local dodgeSeed = seed * 31 + 7
+	-- Cette méthode permet de décider si le joueur voit venir un coup annoncé.
+	local function willDodge(): boolean
+		dodgeSeed = (dodgeSeed * 1103515245 + 12345) % 2147483648
+		return dodgeSeed / 2147483648 < (options.dodge or 0.5)
 	end
 
 	if options.monsters == "none" then
@@ -271,12 +283,7 @@ function Bot.play(loader, minutes: number, options)
 				end
 			end
 		end
-		if from >= 4 and to <= 3 then
-			local high = math.min(from, 5)
-			onFoot(from, high)
-			table.insert(points, { sling = if high == 4 then "fairHome" else "hillHome" })
-			onFoot(3, to)
-		elseif from <= 3 and to >= 4 and visited[LINE[math.min(to, 5)]] then
+		if from <= 3 and to >= 4 and visited[LINE[math.min(to, 5)]] then
 			onFoot(from, 3)
 			table.insert(points, { sling = if to == 4 then "toFair" else "toHill" })
 			onFoot(math.min(to, 5), to)
@@ -309,7 +316,7 @@ function Bot.play(loader, minutes: number, options)
 			table.remove(route.points, 1)
 			if sling then
 				assert(sim:sling(1, sling.id), sling.id)
-				local land = Sling.landing(sling, player.workshop)
+				local land = Sling.landing(sling)
 				player.x, player.z, flyUntil = land.X, land.Z, sim.now + Sling.PULL + Sling.FLIGHT
 			end
 		end
@@ -346,11 +353,14 @@ function Bot.play(loader, minutes: number, options)
 	-- s'il a de la place.
 	local function litter()
 		local best, bestDistance = nil, DETOUR
-		for _, drop in if options.monsters == "ignore" then {} else player.drops do
-			local lasts = if drop.kind == "spill" then Balance.monsters.spillSeconds else Balance.monsters.lootSeconds
-			local isInk = drop.kind == "spill" or drop.kind == "ink"
+		local isIgnoring = options.monsters == "ignore"
+		for _, drop in if isIgnoring then {} else player.drops do
+			local isPuddle = drop.kind == "spill"
+			local lasts = if isPuddle then Balance.health.spillSeconds else Balance.monsters.lootSeconds
+			local isInk = isPuddle or drop.kind == "ink"
 			local isWanted = not isInk or wallet.Ink < Wallet.capacity(wallet)
 			local distance = math.sqrt((drop.x - player.x) ^ 2 + (drop.z - player.z) ^ 2)
+			distance = if isPuddle then math.min(distance, DETOUR - 1) else distance
 			if isWanted and drop.untilAt - sim.now <= lasts - NOTICE and distance < bestDistance then
 				best, bestDistance = drop, distance
 			end
@@ -427,6 +437,24 @@ function Bot.play(loader, minutes: number, options)
 		return if state and isFree and wallet.Ink >= Balance.scenery[id].ink - state.spent then id else nil
 	end
 
+	-- Cette méthode permet de trouver le monstre dont le joueur s'écarte : il arme un coup qui le toucherait, et il l'a vu venir.
+	local function threat()
+		for _, monster in player.page.monsters or {} do
+			if monster.state == "windup" then
+				if monster.seenAt ~= monster.hitAt then
+					monster.seenAt, monster.isSeen, monster.reactAt = monster.hitAt, willDodge(), sim.now + REACT
+				end
+				local gap = math.sqrt((player.x - monster.x) ^ 2 + (player.z - monster.z) ^ 2) - monster.radius
+				local isClose = gap <= Balance.monsters.reach + Balance.monsters.slack + 1
+				if monster.isSeen and isClose and sim.now >= monster.reactAt then
+					return monster
+				end
+			end
+		end
+		return nil
+	end
+
+	local wasDown = false
 	for _ = 1, minutes * 60 / dt do
 		local beforeX, beforeZ = player.x, player.z
 		if sim.now >= nextRest and mode == "paint" and player.page:covers(player.x, player.z) then
@@ -434,10 +462,25 @@ function Bot.play(loader, minutes: number, options)
 			nextRest = restUntil + options.rests.every
 		end
 		local isResting = sim.now < restUntil
+		if wasDown and not player.downUntil then
+			-- Réveillé chez lui : il refait son chemin
+			route, target, waitUntil = nil, nil, sim.now + (options.hesitation or 0)
+		end
+		wasDown = player.downUntil ~= nil
+		-- Le serveur le suit depuis son atelier
+		Health.trusts(player, sim.now, player.x, player.z)
+		local foe = threat()
 		if isResting then
 			-- les bras ballants : seul ce qui est déjà lancé continue
 		elseif options.idle then
 			player.x, player.z = 0, 6
+		elseif wasDown then
+			-- à terre : il ne fait rien
+		elseif foe then
+			-- Droit à l'opposé du monstre, sans lâcher son dessin des yeux
+			local dx, dz = player.x - foe.x, player.z - foe.z
+			local length = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
+			step(player.x + dx / length * 10, player.z + dz / length * 10)
 		elseif sim.now < flyUntil then
 			-- en l'air : il ne fait rien d'autre
 		elseif mode == "paint" and sim.now >= readUntil and litter() then

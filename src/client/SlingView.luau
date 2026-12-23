@@ -27,7 +27,6 @@ local BACK = 2.6
 -- Du sol au milieu du corps d'un joueur debout
 local WAIST = 3
 local TINTS = {
-	downtown = Color3.fromRGB(255, 214, 10),
 	fair = Color3.fromRGB(143, 91, 255),
 	hill = Color3.fromRGB(75, 224, 75),
 }
@@ -84,8 +83,8 @@ local function newSling(spot, ask: (string) -> ())
 	local at = Vector3.new(spot.x, Layout.floorAt(spot.x, spot.z), spot.z)
 	local kit = ModelKit.new("Sling_" .. spot.id)
 	addDisc(kit, at, spot.radius, tint)
-	-- La fourche regarde là où elle envoie ; chez soi, l'atelier du milieu suffit pour l'orienter
-	local goal = Sling.landing(spot, 3)
+	-- La fourche regarde là où elle envoie
+	local goal = Sling.landing(spot)
 	local turn = math.atan2(goal.X - at.X, goal.Z - at.Z)
 	local foot = CFrame.new(at) * CFrame.Angles(0, turn, 0) * CFrame.new(0, 0, spot.radius - 1.6)
 	local fork = CardModel.build({ image = "monde/lancepierre_support", at = foot, width = WIDTH })
@@ -93,19 +92,17 @@ local function newSling(spot, ask: (string) -> ())
 	local band = CardModel.build({ image = "monde/lancepierre_elastique", at = foot, width = WIDTH })
 	band.Name = "Band"
 	band.Parent = kit.model
-	if zone.need > 0 then
-		-- Son nombre, planté derrière : le même que sur la porte
-		local text = tostring(zone.need)
-		for index = 1, #text do
-			local side = (index - (#text + 1) / 2) * DIGIT * 0.84
-			local card = CardModel.build({
-				image = "porte/chiffre_" .. string.sub(text, index, index),
-				at = foot * CFrame.new(side, WIDTH * 1.2, 0),
-				width = DIGIT,
-				hangs = true,
-			})
-			card.Parent = kit.model
-		end
+	-- Son nombre, planté derrière : le même que sur la porte
+	local text = tostring(zone.need)
+	for index = 1, #text do
+		local side = (index - (#text + 1) / 2) * DIGIT * 0.84
+		local card = CardModel.build({
+			image = "porte/chiffre_" .. string.sub(text, index, index),
+			at = foot * CFrame.new(side, WIDTH * 1.2, 0),
+			width = DIGIT,
+			hangs = true,
+		})
+		card.Parent = kit.model
 	end
 	local seat = Instance.new("Part")
 	seat.Name = "Seat"
@@ -115,7 +112,7 @@ local function newSling(spot, ask: (string) -> ())
 	seat.Anchored, seat.CanCollide, seat.CanTouch, seat.CanQuery = true, false, false, false
 	seat.Parent = kit.model
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = if spot.to == "downtown" then "Your workshop" else zone.name
+	prompt.ObjectText = zone.name
 	prompt.ActionText = "Fly!"
 	prompt.MaxActivationDistance = spot.radius + 1
 	prompt.RequiresLineOfSight = false
@@ -133,7 +130,7 @@ local function newSling(spot, ask: (string) -> ())
 		spot = spot,
 		at = at,
 		prompt = prompt,
-		line = if zone.need > 0 then newLine(at, spot.radius, `Find {zone.need} scribbles to fly here`) else nil,
+		line = newLine(at, spot.radius, `Find {zone.need} scribbles to fly here`),
 	}
 end
 
@@ -160,6 +157,13 @@ local function finish()
 	flight = nil
 	if humanoid.Parent then
 		humanoid.PlatformStand = false
+	end
+end
+
+-- Cette méthode permet d'arrêter le vol en cours lorsque son joueur tombe KO.
+function SlingView.cancel()
+	if flight then
+		finish()
 	end
 end
 
@@ -245,9 +249,7 @@ function SlingView.step(dt: number, from: Vector3?)
 			and math.abs(from.Y - WAIST - sling.at.Y) < 4
 		local canFly = open[sling.spot.to] == true
 		sling.prompt.Enabled = canFly and isOn and flight == nil
-		if sling.line then
-			NearTag.step(sling.line, dt, from, sling.at, if isOn and not canFly then true else false)
-		end
+		NearTag.step(sling.line, dt, from, sling.at, if isOn and not canFly then true else false)
 	end
 end
 

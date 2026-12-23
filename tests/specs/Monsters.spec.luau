@@ -105,11 +105,12 @@ return function(T, Loader)
 		end)
 
 		T.it(
-			"chacune des règles du plan : 5 à 10 % d'encre, retour en 1 à 5 min, plus lents qu'un joueur",
+			"chacune des règles du plan : KO en 4 à 7 coups, retour en 1 à 5 min, plus lents qu'un joueur",
 			function()
 				local before = 0
 				for _, species in Species.LIST do
-					T.expect(species.spill >= 0.05 and species.spill <= 0.1, species.id)
+					local blows = math.ceil(Balance.health.most / species.hit)
+					T.expect(blows >= 4 and blows <= 7, `{species.id} : KO en {blows} coups`)
 					T.expect(species.back >= 60 and species.back <= 300, species.id)
 					T.expect(species.speed < 16, species.id)
 					T.expect(species.windup >= 0.6, `{species.id} : le temps de voir venir le coup`)
@@ -231,7 +232,7 @@ return function(T, Loader)
 	end)
 
 	T.describe("Monstres : ils frappent", function()
-		T.it("il annonce son coup, puis fait lâcher un peu d'encre, à côté du joueur", function()
+		T.it("il annonce son coup, puis enlève de la vie, et rien d'autre", function()
 			for _, field in TrialWorld.planned(loader) do
 				local sim, player, monster = meet(6, 3, { field })
 				local species = monster.species
@@ -247,33 +248,10 @@ return function(T, Loader)
 					run(sim, STEP)
 				end
 				T.expectEqual(player.stats.monsters.hits, 1, field.id)
-				T.expectEqual(1000 - player.wallet.Ink, math.ceil(1000 * species.spill), field.id)
-				local puddle = player.drops[1]
-				T.expectEqual(puddle.kind, "spill")
-				T.expectEqual(puddle.amount, math.ceil(1000 * species.spill))
-				local gap = math.sqrt((puddle.x - player.x) ^ 2 + (puddle.z - player.z) ^ 2)
-				T.expect(gap > settings.take, `{field.id} : sous ses pieds, à {gap} studs`)
-				T.expect(Fields.covers(field, puddle.x, puddle.z, 0.01), field.id)
-				run(sim, 0.2)
-				T.expectEqual(player.wallet.Ink, 1000 - puddle.amount, "rien ne revient tout seul")
-				player.x, player.z = puddle.x, puddle.z
-				run(sim, STEP)
-				T.expectEqual(player.wallet.Ink, 1000, "reprise en marchant dessus")
+				T.expectEqual(player.health, Balance.health.most - species.hit, field.id)
+				T.expectEqual(player.wallet.Ink, 1000, "l'encre ne tombe qu'au KO")
+				T.expectEqual(#player.drops, 0)
 			end
-		end)
-
-		T.it("la flaque sèche en 6 s", function()
-			local sim, player, monster = meet(6)
-			player.wallet.Ink = 1000
-			while player.stats.monsters.hits == 0 do
-				run(sim, STEP)
-			end
-			monster.strikeAt = math.huge
-			run(sim, settings.spillSeconds - 0.2)
-			T.expectEqual(#player.drops, 1)
-			run(sim, 0.3)
-			T.expectEqual(#player.drops, 0)
-			T.expect(player.wallet.Ink < 1000)
 		end)
 
 		T.it("un pas de côté pendant l'annonce suffit à l'esquiver", function()
@@ -387,7 +365,7 @@ return function(T, Loader)
 			local hits, last = 0, -math.huge
 			player.wallet.Ink = 1e4
 			for _ = 1, 60 / STEP do
-				player.lastPaintAt = sim.now
+				player.lastPaintAt, player.health = sim.now, Balance.health.most
 				for _, event in run(sim, STEP, "strike") do
 					if event.isHit then
 						T.expect(sim.now - last >= settings.safe - 1e-6, `{sim.now - last} s`)
@@ -400,7 +378,7 @@ return function(T, Loader)
 			T.expect((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2 > 3 ^ 2, "l'un sur l'autre")
 		end)
 
-		T.it("pots vides, ou en plein saut de rampe : rien à lâcher", function()
+		T.it("en plein saut de rampe, il passe au-dessus des coups", function()
 			local sim, player = meet(6)
 			run(sim, 4)
 			T.expect(player.stats.monsters.hits > 0)
@@ -595,6 +573,8 @@ return function(T, Loader)
 				-- Il joue, même s'il ne bouge pas
 				player.lastPaintAt = math.huge
 				monster.health, monster.most = 1e6, 1e6
+				-- C'est la troupe qu'on regarde : lui ne tombe pas
+				player.health = 1e6
 				run(sim, 25)
 				local times = player.stats.moves[character.id] or 0
 				local hasMove = Moves.LIST[character.id].start ~= nil

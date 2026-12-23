@@ -47,7 +47,7 @@ return function(T, _Loader)
 		end)
 
 		T.it(
-			"la cuve de chacun est devant sa façade, celle de la place commune ne se montre qu'au septième",
+			"la cuve de chacun est devant sa façade, celle de la place commune ne se montre qu'au cinquième",
 			function()
 				local me = newPlayer(1, "Lina", { Workshop = 0 })
 				local loader = world({ me })
