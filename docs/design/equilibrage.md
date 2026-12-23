@@ -141,20 +141,26 @@ le suivant, qui reste celui du simulateur du document. À 40 min : 7 gribouillis
 
 ## La gomme dans le jeu (#60)
 
-`lune run tools/moves.luau gomme <quart|heure|3h>` : joueur moyen, équipement fixe, 20 min, 60, 40 et 24 parties. Encre par minute, écart avec
+`lune run tools/moves.luau gomme <quart|heure|3h>` : joueur moyen, équipement fixe, 20 min, 48, 40 et 20 parties. Encre par minute, écart avec
 les mêmes parties sans gomme (± erreur type).
 
-| Ce que fait le joueur | À 15 min (1 127 sans) | À 40 min (2 266) | À 3 h (5 591) | Battue, à 15 min |
+| Ce que fait le joueur | À 15 min (1 127 sans) | À 40 min (2 266) | À 3 h (5 594) | Battue, à 15 min |
 |---|---:|---:|---:|---:|
-| Il l'ignore | - 0,6 ± 0,8 % | - 1,2 ± 1,2 % | + 1,2 ± 1,5 % | 8 % |
-| Il tape tout de suite | + 2,5 ± 0,9 % | + 2,1 ± 1,1 % | + 7,5 ± 1,3 % | 100 %, rend 85 |
-| Il attend qu'elle soit pleine | **+ 5,3 ± 0,9 %** | + 4,0 ± 1,2 % | + 5,6 ± 1,3 % | 92 %, rend 275 |
-| Il attend trop (4 dernières secondes) | - 0,9 ± 0,8 % | + 0,5 ± 1,1 % | non mesuré | 22 % |
+| Il l'ignore | - 0,8 ± 1,0 % | - 1,6 ± 1,1 % | non remesuré | 4 % |
+| Il tape tout de suite | + 1,1 ± 1,0 % | + 1,4 ± 1,3 % | + 4,7 ± 1,8 % | 99 %, rend 95 |
+| Il attend qu'elle soit pleine | **+ 3,3 ± 1,0 %** | **+ 2,5 ± 0,9 %** | + 4,6 ± 1,7 % | 88 %, rend 292 |
+| Il attend trop (4 dernières secondes) | - 1,6 ± 1,6 % | non remesuré | non mesuré | 8 % |
 
-- **Première heure entière** (20 parties, médianes : sans gomme, ignorée, battue) : encre par minute 1 889, 1 846, 2 046 ; 12e page à 40,2, 41,1 et
-  40,8 min ; Rouleau à 41,6, 42,6 et 39,4 min ; sans rien à peindre 3,0, 3,0 et 3,3 % du temps sur la page.
-- **À 3 h, attendre ne vaut plus mieux que taper** : les pages passent en 80 s, et une troupe de onze n'a pas besoin d'elle.
-- **Joueur immobile** : sa troupe la bat 9 fois sur 100 à 15 min, 23 à 40 min, dans ses dix dernières secondes. À 15 min, il y perd 8 ± 3 %.
+- **Durée du combat, ventre plein** : 4,0 s à 15 et 40 min, 4,1 s à 3 h, 3,8 s contre une équipe de sept dont six rares ou presque (`rares`), 5 % sous
+  3 s au plus. Avant la résistance (`Page.soak`), ces sept la finissaient en une ou deux secondes. À jeun : 2,3 s.
+- **Prix de cette durée** : attendre rapporte 1,5 à 2 points de moins qu'avant elle. Sans limiter la troupe à quatre (`crowd`), attendre
+  ne valait plus que taper à 40 min (+ 2,1 contre + 1,9 %).
+- **Première heure entière** (24 parties, médianes : sans gomme, ignorée, battue) : encre par minute 1 892, 1 869, 1 989 ; 12e page à 40,2, 41,7 et
+  41,1 min ; Rouleau à 41,5, 42,2 et 40,1 min ; sans rien à peindre 3,0, 3,0 et 3,3 % du temps sur la page. Quête 5 rendue à 13,6 min.
+- **Le robot reste jusqu'à 16 s sans peindre après un combat** : il perd 70 % de son temps après chaque dessin, donc aussi après la gomme. Les dessins
+  sont là (30 à peindre) : ce n'est pas un vide de la page, et les gains ci-dessus en sont plutôt sous-estimés.
+- **À 3 h, attendre et taper se valent** : les pages passent en 80 s.
+- **Joueur immobile** : 0 %, elle ne vient pas (- 8 ± 3 % avant cette règle).
 - **Le triple se compte au prix de la peinture fraîche** (`payback` x `freshMultiplier`). Au prix simple, la battre rapportait moins que les
   5 % visés : trois petits dessins ne pèsent pas assez.
 
