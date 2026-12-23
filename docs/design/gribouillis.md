@@ -56,7 +56,7 @@ Ils te suivent tous et agissent seuls. **Tous peignent et te défendent.** Chaqu
 - **Obtention** : on déplie une **boulette de papier**, achetée en pièces. Un compteur affiché garantit un rare.
 - **Niveau** : on les nourrit de **paillettes**. Si tu en remplaces un, le nouveau garde le niveau et l'ancien dort dans
   le carnet. On ne perd jamais rien, donc on peut essayer.
-- La troupe va de 1 à 28, une **case** du carnet chacun. Les zones s'ouvrent par pages tournées.
+- La troupe va de 1 à 28, une **case** de l'équipe chacun. Les zones s'ouvrent par pages tournées.
 
 ## L'atelier
 
@@ -116,4 +116,4 @@ première gomme (10 min), familles (20 min), couleurs (à la page 3), brillants 
 ## Règles ajoutées par l'équilibrage
 
 En cas de désaccord, [equilibrage.md](equilibrage.md) prime : fleurs de 2 couches au moins et propres à chaque joueur,
-tailles de pots, quatre crans entre deux pinceaux, boulettes vendues à part des cases du carnet.
+tailles de pots, quatre crans entre deux pinceaux, boulettes vendues à part des cases de l'équipe.
