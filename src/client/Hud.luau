@@ -1,5 +1,5 @@
--- Interface : jauge d'encre et pièces en haut, consigne en bas (l'horizon reste libre : Sket et le mur y sont), page en cours à gauche, prochain achat à droite, bouton de
--- peinture au pouce.
+-- Interface : page, encre, pièces et prochain achat sur une ligne, dans le bandeau de Roblox (HudLayout) ; dessous, à gauche, la quête et
+-- la collection ; la consigne en bas (l'horizon reste libre : Sket et le mur y sont) et le bouton de peinture au pouce.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -10,8 +10,10 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
+local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Album = require(Shared:WaitForChild("Album"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local QuestCard = require(script.Parent:WaitForChild("QuestCard"))
@@ -19,7 +21,9 @@ local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local new, felt, text = Ui.new, Ui.felt, Ui.text
 
-local PAPER, GOLD = ModelKit.PAPER, ModelKit.GOLD
+local PAPER, GOLD, GREEN = ModelKit.PAPER, ModelKit.GOLD, Color3.fromRGB(86, 214, 110)
+-- Hauteur d'une jauge du bandeau
+local TALL = HudLayout.HEIGHT
 local FULL = Color3.fromRGB(255, 84, 60)
 
 local player = Players.LocalPlayer
@@ -27,19 +31,19 @@ local tierOf = Upgrades.reader(player)
 -- Pièces que donne une unité d'encre une fois versée
 local INK_VALUE = Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 local Hud = {}
-local ui = {}
+local ui: any = {}
 local shown = { ink = 0, coins = 0, bump = 0, zones = -1, pageBump = 0, color = ModelKit.PAINTS[1], fullShake = 0 }
 
+-- Cette méthode permet de poser une jauge vide sur la ligne du bandeau ; HudLayout règle sa place et sa largeur.
+local function gauge(row: Instance, name: string, color: Color3, radius: number): Frame
+	local frame = new("Frame", { Name = name, Size = UDim2.fromOffset(200, TALL), BackgroundColor3 = color }, row)
+	felt(frame, radius, HudLayout.EDGE)
+	return frame
+end
+
 -- Cette méthode permet de construire la jauge d'encre et le compteur de pièces.
-local function buildTop(root: Instance)
-	local top = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.fromOffset(590, 56),
-		BackgroundTransparency = 1,
-	}, root)
-	local bar = new("Frame", { Size = UDim2.fromOffset(370, 54), BackgroundColor3 = PAPER }, top)
-	felt(bar, 18, 4)
+local function buildInk(row: Instance)
+	local bar = gauge(row, "Ink", PAPER, 18)
 	local clip = new(
 		"CanvasGroup",
 		{ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 1, -8), BackgroundTransparency = 1 },
@@ -57,12 +61,7 @@ local function buildTop(root: Instance)
 	ui.ink = text({ Size = UDim2.fromScale(1, 1), TextSize = 30, ZIndex = 3 }, bar)
 	ui.bar = bar
 
-	local coins = new(
-		"Frame",
-		{ Position = UDim2.fromOffset(388, 0), Size = UDim2.fromOffset(200, 54), BackgroundColor3 = PAPER },
-		top
-	)
-	felt(coins, 27, 4)
+	local coins = gauge(row, "Coins", PAPER, 27)
 	local coin = new(
 		"Frame",
 		{ Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = GOLD },
@@ -78,7 +77,10 @@ local function buildTop(root: Instance)
 	}, coins)
 	ui.coinsFrame = coins
 	ui.coinsScale = new("UIScale", {}, coins)
+end
 
+-- Cette méthode permet de construire la consigne, en bas, et l'annonce de la boombox, sous le bandeau.
+local function buildWords(root: Instance)
 	ui.objective = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -94),
@@ -86,6 +88,7 @@ local function buildTop(root: Instance)
 		Size = UDim2.fromOffset(0, 42),
 		BackgroundColor3 = GOLD,
 		Rotation = -1,
+		Visible = false,
 	}, root)
 	felt(ui.objective, 12, 4)
 	new("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) }, ui.objective)
@@ -94,7 +97,7 @@ local function buildTop(root: Instance)
 
 	ui.cheer = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 72),
+		Position = UDim2.new(0.5, 0, 0, 8),
 		Size = UDim2.fromOffset(290, 36),
 		BackgroundColor3 = Color3.fromRGB(255, 176, 32),
 		Visible = false,
@@ -104,37 +107,37 @@ local function buildTop(root: Instance)
 end
 
 -- Cette méthode permet de construire l'encart de la page : son numéro, et une case par zone du grand dessin.
-local function buildPage(root: Instance)
-	local card = new("Frame", {
-		Position = UDim2.fromOffset(12, 62),
-		Size = UDim2.fromOffset(222, 66),
-		BackgroundColor3 = ModelKit.PAGE,
-	}, root)
-	felt(card, 16, 4)
+local function buildPage(row: Instance)
+	local card = gauge(row, "Page", ModelKit.PAGE, 16)
 	ui.pageText = text({
-		Position = UDim2.fromOffset(14, 5),
-		Size = UDim2.new(1, -28, 0, 28),
-		TextSize = 24,
+		Position = UDim2.fromOffset(12, 4),
+		Size = UDim2.new(1, -24, 0, 27),
+		TextSize = 25,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, card)
 	ui.zones = {}
+	local strip = new(
+		"Frame",
+		{ Position = UDim2.fromOffset(12, 34), Size = UDim2.new(1, -24, 0, 13), BackgroundTransparency = 1 },
+		card
+	)
 	for zone = 1, Drawings.BIG_ZONES do
 		local box = new("Frame", {
-			Position = UDim2.fromOffset(14 + (zone - 1) * 19.6, 38),
-			Size = UDim2.fromOffset(16, 16),
+			Position = UDim2.fromScale((zone - 1) / Drawings.BIG_ZONES, 0),
+			Size = UDim2.new(1 / Drawings.BIG_ZONES, -4, 1, 0),
 			BackgroundColor3 = PAPER,
-		}, card)
-		felt(box, 5, 2)
+		}, strip)
+		felt(box, 4, 2)
 		ui.zones[zone] = box
 	end
 	ui.pageScale = new("UIScale", {}, card)
 	ui.pageCard = card
 end
 
--- Cette méthode permet de construire le rappel de la quête, sous l'encart de la page : le dessin voulu et ses cases.
+-- Cette méthode permet de construire le rappel de la quête, sous le bandeau : le dessin voulu et ses cases.
 local function buildQuest(root: Instance)
 	local frame = new("Frame", {
-		Position = UDim2.fromOffset(12, 138),
+		Position = UDim2.fromOffset(12, 10),
 		Size = UDim2.fromOffset(100, 62),
 		BackgroundColor3 = PAPER,
 		Visible = false,
@@ -150,7 +153,7 @@ local function bigButton(root: Instance, name: string, x: number, image: string,
 	local button = new("TextButton", {
 		Name = name,
 		-- Sous la quête, avec la place de la tête qui dépasse du carnet
-		Position = UDim2.fromOffset(x, 240),
+		Position = UDim2.fromOffset(x, 122),
 		Size = UDim2.fromOffset(88, 88),
 		BackgroundColor3 = PAPER,
 		AutoButtonColor = false,
@@ -221,41 +224,26 @@ local function buildLoading(root: Instance)
 	ui.loadingText = text({ Size = UDim2.fromScale(1, 1), TextSize = 30 }, ui.loading)
 end
 
--- Cette méthode permet de construire l'encart du prochain achat.
-local function buildNext(root: Instance)
-	local card = new("Frame", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 8),
-		Size = UDim2.fromOffset(236, 84),
-		BackgroundColor3 = PAPER,
-	}, root)
-	felt(card, 16, 4)
-	ui.nextTitle = text({
-		Position = UDim2.fromOffset(14, 6),
-		Size = UDim2.new(1, -28, 0, 20),
-		TextSize = 17,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromRGB(120, 112, 150),
-	}, card)
+-- Cette méthode permet de construire l'encart du prochain achat : son nom, et une barre de ce qu'on a déjà pour le payer.
+local function buildNext(row: Instance)
+	local card = gauge(row, "Next", PAPER, 16)
 	ui.nextName = text({
-		Position = UDim2.fromOffset(14, 24),
-		Size = UDim2.new(1, -28, 0, 26),
-		TextSize = 25,
+		Position = UDim2.fromOffset(12, 3),
+		Size = UDim2.new(1, -24, 0, 25),
+		TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, card)
+	-- « Triple Tanks » tient sur un petit téléphone, « Jam Jar » n'y devient pas énorme
+	new("UITextSizeConstraint", { MaxTextSize = 24 }, ui.nextName)
 	local track = new("Frame", {
-		Position = UDim2.fromOffset(12, 54),
-		Size = UDim2.new(1, -24, 0, 20),
+		Position = UDim2.fromOffset(10, 29),
+		Size = UDim2.new(1, -20, 0, 20),
 		BackgroundColor3 = Color3.fromRGB(226, 224, 236),
 	}, card)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, track)
-	ui.nextFill = new(
-		"Frame",
-		{ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(86, 214, 110), BorderSizePixel = 0 },
-		track
-	)
+	ui.nextFill = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GREEN, BorderSizePixel = 0 }, track)
 	new("UICorner", { CornerRadius = UDim.new(0, 10) }, ui.nextFill)
-	ui.nextText = text({ Size = UDim2.fromScale(1, 1), TextSize = 17, ZIndex = 2 }, track)
+	ui.nextText = text({ Size = UDim2.fromScale(1, 1), TextSize = 19, ZIndex = 2 }, track)
 	ui.nextCard = card
 end
 
@@ -309,10 +297,29 @@ local function buildBottom(root: Instance, onBookmark: () -> ())
 	ui.hintText = text({ Size = UDim2.fromScale(1, 1), TextSize = 23 }, ui.hint)
 end
 
+-- Cette méthode permet de ranger les jauges dans la place que Roblox laisse libre en haut de l'écran, ou juste dessous s'il n'y en a pas.
+local function layoutBand(scale: number)
+	local free = GuiService.TopbarInset
+	local band =
+		HudLayout.band({ x = free.Min.X, width = free.Width, height = free.Height }, ui.screen.AbsoluteSize.X, scale)
+	ui.band.Parent = if band.isBelow then ui.screen else ui.topbar
+	ui.bandScale.Scale = band.scale
+	-- Centrée dans la hauteur du bandeau
+	local top = if band.isBelow then 6 else (free.Height - TALL * band.scale) / 2
+	ui.band.Position = UDim2.fromOffset(0, top)
+	for name, frame in { page = ui.pageCard, ink = ui.bar, coins = ui.coinsFrame, next = ui.nextCard } do
+		frame.Position = UDim2.fromOffset(band[name].x / band.scale, 0)
+		frame.Size = UDim2.fromOffset(band[name].width / band.scale, TALL)
+	end
+	-- Sous une ligne descendue, le reste descend aussi
+	ui.root.Position = UDim2.fromOffset(0, if band.isBelow then TALL * band.scale + 12 else 0)
+end
+
 -- Cette méthode permet d'adapter taille et commandes affichées lorsque l'écran ou l'appareil de jeu change.
 local function layout(scale: UIScale)
 	local viewport = workspace.CurrentCamera.ViewportSize
 	scale.Scale = math.clamp(math.min(viewport.Y / 720, viewport.X / 1060), 0.58, 1.25)
+	layoutBand(scale.Scale)
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	ui.paint.Visible = touch
 	-- Le bouton de saut de Roblox occupe le coin : 70 px sur petit écran, 120 sinon
@@ -320,6 +327,10 @@ local function layout(scale: UIScale)
 	ui.paint.Position = if small
 		then UDim2.new(1, -112 / scale.Scale, 1, -22 / scale.Scale)
 		else UDim2.new(1, -186 / scale.Scale, 1, -80 / scale.Scale)
+	-- Un bouton assez haut pour un pouce, et la consigne juste au-dessus
+	local back = HudLayout.thumb(62, scale.Scale)
+	ui.back.Size = UDim2.fromOffset(250, back)
+	ui.objective.Position = UDim2.new(0.5, 0, 1, -18 - back - 14)
 	ui.hintText.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 		then "R2: hold to paint, tap to keep painting"
 		else "Click or F: hold to paint, tap to keep painting"
@@ -341,45 +352,68 @@ function Hud.start(on: { [string]: () -> () }): GuiButton
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 	})
+	-- Le bandeau de Roblox, moins ses boutons et l'encoche du téléphone
+	ui.topbar = new("ScreenGui", {
+		Name = "HudTop",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets,
+	})
+	ui.screen = gui
+	ui.band = new("Frame", { Name = "Band", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, ui.topbar)
+	ui.bandScale = new("UIScale", {}, ui.band)
+	buildPage(ui.band)
+	buildInk(ui.band)
+	buildNext(ui.band)
 	local scaled = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
+	ui.root = scaled
 	local scale = new("UIScale", {}, scaled)
-	buildTop(scaled)
-	buildPage(scaled)
+	buildWords(scaled)
 	buildQuest(scaled)
 	buildLoading(scaled)
-	buildNext(scaled)
 	buildBottom(scaled, on.bookmark)
 	buildCollection(scaled, on.notebook, on.gift)
 
 	-- Cette méthode permet de garder le cadre à la taille de l'écran malgré son échelle.
 	local function relayout()
 		layout(scale)
-		scaled.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
+		scaled.Size = UDim2.new(1 / scale.Scale, 0, 1 / scale.Scale, -scaled.Position.Y.Offset / scale.Scale)
 	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(relayout)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(relayout)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(relayout)
-	relayout()
 	gui.Parent = player:WaitForChild("PlayerGui")
+	ui.topbar.Parent = gui.Parent
+	relayout()
 	return ui.paint
 end
 
--- Cette méthode permet de connaître le bas des encarts du haut de l'écran, en pixels, lorsqu'une étiquette du monde ne
--- doit pas se cacher derrière eux.
+-- Cette méthode permet de connaître le bas de ce qui occupe le haut et le milieu de l'écran (jauges, boombox), en pixels sous le
+-- bandeau de Roblox, lorsqu'une étiquette du monde ne doit pas se cacher derrière.
 function Hud.bottom(): number
-	local lowest = 0
-	for _, frame in { ui.pageCard, ui.cheer } do
-		if frame.Visible then
-			lowest = math.max(lowest, frame.AbsolutePosition.Y + frame.AbsoluteSize.Y)
-		end
-	end
-	return lowest
+	local frame = if ui.cheer.Visible then ui.cheer else ui.bar
+	return math.max(frame.AbsolutePosition.Y + frame.AbsoluteSize.Y, 0)
 end
 
--- Cette méthode permet de connaître le bas de ce qui occupe le haut et le milieu de l'écran (jauge, boombox), en pixels.
+-- Cette méthode permet de connaître la même limite depuis le haut de l'écran, bandeau compris.
 function Hud.top(): number
 	local frame = if ui.cheer.Visible then ui.cheer else ui.bar
 	return frame.AbsolutePosition.Y + frame.AbsoluteSize.Y + GuiService:GetGuiInset().Y
+end
+
+-- Cette méthode permet de connaître la place des boutons et du rappel de quête à l'écran, bandeau compris, en pixels, pour qu'une bulle du
+-- monde ne se glisse pas dessous.
+function Hud.boxes()
+	local list = {}
+	local inset = GuiService:GetGuiInset()
+	for _, frame in { ui.quest, ui.notebook.button, ui.gift.button, ui.paint, ui.back } do
+		if frame.Visible then
+			local at, size = frame.AbsolutePosition + inset, frame.AbsoluteSize
+			table.insert(list, { left = at.X, top = at.Y, right = at.X + size.X, bottom = at.Y + size.Y, weight = 2 })
+		end
+	end
+	return list
 end
 
 -- Cette méthode permet de donner à la jauge la couleur du dernier dessin fini.
@@ -412,19 +446,20 @@ local function stepQuest(quest, count: number, isReady: boolean)
 	end
 end
 
--- Cette méthode permet de montrer, sans ouvrir le carnet, qu'un gribouillis attend, qu'une case est vide, ou qu'une boulette
--- offerte est à ouvrir.
-local function stepCollection(album)
+-- Cette méthode permet de montrer, sans ouvrir le carnet, qu'un gribouillis attend une case à la portée du joueur (Album.call), ou
+-- qu'une boulette offerte est à ouvrir.
+local function stepCollection(album, coins: number)
 	local clock = os.clock()
-	local id = album.waiting[1]
+	local call = Album.call(album, coins)
+	local id = if call then album.waiting[1] else nil
 	Ui.showSticker(ui.waiting, id)
 	-- Il passe la tête au-dessus du carnet, et saute quand une case l'attend
-	local isUrgent = id ~= nil and album.empty ~= nil
+	local isUrgent = call == "place"
 	local hop = if isUrgent then math.abs(math.sin(clock * 7)) * 12 else math.max(math.sin(clock * 2.4), 0) * 4
 	ui.waiting.frame.Position = UDim2.fromOffset(22, -8 - hop)
-	ui.alert.Visible = album.empty ~= nil or id ~= nil
-	ui.alert.Text = if isUrgent then "!" elseif id then tostring(#album.waiting) else "+"
-	ui.alert.BackgroundColor3 = if isUrgent then ModelKit.PAINTS[1] elseif id then ModelKit.PAINTS[2] else GOLD
+	ui.alert.Visible = call ~= nil
+	ui.alert.Text = if isUrgent then "!" else "+"
+	ui.alert.BackgroundColor3 = if isUrgent then ModelKit.PAINTS[1] else GREEN
 	ui.notebook.scale.Scale = if isUrgent then 1 + 0.06 * math.sin(clock * 9) else 1
 
 	ui.gift.button.Visible = album.gifts > 0
@@ -438,7 +473,7 @@ end
 
 -- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, inWorkshop, showHint, painting,
 -- loading (secondes d'attente de la sauvegarde, ou nil), quest, questCount, questReady, album, isOpening
--- (une boulette s'ouvre : le bas de l'écran lui laisse la place).
+-- (une boulette s'ouvre : le bas de l'écran lui laisse la place), isReading (le carnet est ouvert : il a ses propres consignes).
 function Hud.step(dt: number, view)
 	-- Un chargement court ne montre rien : le message clignoterait
 	ui.loading.Visible = view.loading ~= nil and view.loading > 1
@@ -446,7 +481,7 @@ function Hud.step(dt: number, view)
 		ui.loadingText.Text = "Loading your save" .. string.rep(".", math.floor(view.loading * 2) % 4)
 	end
 	stepQuest(view.quest, view.questCount, view.questReady)
-	stepCollection(view.album)
+	stepCollection(view.album, player:GetAttribute("Coins") or 0)
 	local ink, capacity = player:GetAttribute("Ink") or 0, player:GetAttribute("Capacity") or 1
 	local coins = player:GetAttribute("Coins") or 0
 	shown.ink = chase(shown.ink, ink, dt)
@@ -474,11 +509,8 @@ function Hud.step(dt: number, view)
 		-- L'encre des bocaux compte dans la barre : on voit qu'il est temps de rentrer sans attendre qu'ils soient pleins
 		local worth = shown.coins + shown.ink * INK_VALUE
 		local pourable = not ready and worth >= item.price
-		ui.nextTitle.Text = if ready
-			then "READY AT THE WORKSHOP"
-			elseif pourable then "POUR YOUR INK TO GET IT"
-			else "NEXT"
-		ui.nextName.Text = item.name
+		-- La couleur dit le reste : vert, à prendre à l'atelier ; jaune, il suffit de verser son encre
+		ui.nextName.Text = if ready then `{item.name}: ready!` else `Next: {item.name}`
 		ui.nextFill.Size = UDim2.fromScale(math.clamp(worth / item.price, 0, 1), 1)
 		ui.nextText.Text = `{Format.number(math.min(worth, item.price))} / {Format.number(item.price)}`
 		ui.nextCard.BackgroundColor3 = if ready
@@ -487,7 +519,7 @@ function Hud.step(dt: number, view)
 			else PAPER
 	end
 
-	ui.objective.Visible = view.objective ~= "" and not view.isOpening
+	ui.objective.Visible = view.objective ~= "" and not view.isOpening and not view.isReading
 	ui.objectiveText.Text = view.objective
 	ui.back.Visible = view.inWorkshop and not view.isOpening
 	ui.hint.Visible = view.showHint and not ui.touch and not view.inWorkshop and not view.isOpening
@@ -504,12 +536,12 @@ function Hud.step(dt: number, view)
 		shown.zones = done
 		shown.pageBump = 1
 		for zone, box in ui.zones do
-			box.BackgroundColor3 = if zone <= done then Color3.fromRGB(86, 214, 110) else PAPER
+			box.BackgroundColor3 = if zone <= done then GREEN else PAPER
 		end
 	end
 	shown.pageBump = math.max(0, shown.pageBump - dt * 4)
 	ui.pageScale.Scale = 1 + shown.pageBump * 0.12
-	ui.pageText.Text = `Page {(player:GetAttribute("PagesTurned") or 0) + 1}  {done}/{#ui.zones}`
+	ui.pageText.Text = `Page {(player:GetAttribute("PagesTurned") or 0) + 1}`
 end
 
 return Hud

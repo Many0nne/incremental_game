@@ -38,7 +38,8 @@ end
 function Ui.text(props, parent: Instance, outlined: boolean?): TextLabel
 	local label = Ui.new(
 		"TextLabel",
-		{ BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextColor3 = INK, TextSize = 26 },
+		-- Vide d'abord : sinon « Label » s'affiche pendant que le jeu charge
+		{ BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, Text = "", TextColor3 = INK, TextSize = 26 },
 		parent
 	)
 	for name, value in props do

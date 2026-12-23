@@ -53,6 +53,24 @@ return function(T, Loader)
 		return list
 	end
 
+	T.describe("Carnet : ce qu'il réclame", function()
+		T.it("une case pour qui attend, seulement si le joueur peut la donner", function()
+			local team = "blot,zippy,grumpf,plume"
+			local full = { Slots = 4, Team = team, Carnet = "blot=1,zippy=1,grumpf=1,plume=1,krok=1" }
+			local album = read(full)
+			T.expectEqual(#album.waiting, 1)
+			T.expectEqual(Album.call(album, album.slotPrice - 1), nil, "pas de quoi l'acheter")
+			T.expectEqual(Album.call(album, album.slotPrice), "buy")
+			full.Slots = 5
+			T.expectEqual(Album.call(read(full), 0), "place", "une case vide")
+			-- Les premières cases arrivent avec leur gribouillis : elles ne servent pas à qui attend
+			local early = read({ Slots = 2, Team = "blot,zippy", Carnet = "blot=1,zippy=1,krok=1" })
+			T.expectEqual(Album.call(early, 1e6), nil)
+			-- Une case vide sans personne à y mettre : rien à faire dans le carnet
+			T.expectEqual(Album.call(read({ Slots = 5, Team = team, Carnet = "blot=1" }), 1e6), nil)
+		end)
+	end)
+
 	T.describe("Carnet : lecture", function()
 		T.it("avant la sauvegarde, un carnet vide et rien qui plante", function()
 			local album = read({})

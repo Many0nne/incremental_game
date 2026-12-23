@@ -101,7 +101,9 @@ return function(T, Loader)
 					local gift = Balance.quests.boulettes[quest.id]
 					T.expect(Balance.quests.coins[quest.id] or gift, `{quest.id} : sans récompense`)
 					T.expect(not gift or gift == "any" or Rarity.BY_ID[gift], `{quest.id} : rareté inconnue`)
-					for _, version in { "_trait", "_rempli" } do
+					-- Une image au trait et en couleur, ou une affiche par grand dessin à finir
+					T.expect((quest.icon == nil) == (quest.posters == true), `{quest.id} : une image, ou des affiches`)
+					for _, version in if quest.icon then { "_trait", "_rempli" } else {} do
 						local name = quest.icon .. version
 						T.expect(ArtIds[name] ~= nil and Art.id(name) ~= "", `{quest.id} : image {name}`)
 					end

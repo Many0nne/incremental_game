@@ -53,6 +53,18 @@ function Album.read(get: (name: string) -> any)
 	return album
 end
 
+-- Cette méthode permet de savoir si le jeu réclame une case pour qui attend : seulement si le joueur peut la lui donner. "place" : une
+-- case est vide ; "buy" : il a de quoi acheter la suivante, et elle ne vient pas déjà avec son gribouillis ; nil : on se tait.
+function Album.call(album, coins: number): string?
+	if #album.waiting == 0 then
+		return nil
+	elseif album.empty then
+		return "place"
+	end
+	local isFree = album.slots >= Balance.slots.onStand
+	return if isFree and album.slotPrice and coins >= album.slotPrice then "buy" else nil
+end
+
 -- Cette méthode permet de situer un gribouillis entre deux étoiles : étoiles gagnées, doublons depuis la dernière, et doublons à
 -- réunir pour la suivante (nil : il les a toutes).
 function Album.progress(copies: number): (number, number, number?)

@@ -1,4 +1,5 @@
--- Le gribouillis qui attend une case : assis à côté du présentoir des cases, à l'atelier, il sautille pour qu'on le voie.
+-- Le gribouillis qui attend une case : assis à côté du présentoir des cases, à l'atelier. Il ne sautille et ne
+-- réclame que si le joueur peut lui en donner une.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -52,8 +53,9 @@ function WaitingView.start()
 	Ui.new("UIPadding", { PaddingLeft = UDim.new(0.05, 0), PaddingRight = UDim.new(0.05, 0) }, text)
 end
 
--- Cette méthode permet de montrer le premier de ceux qui attendent (aucun : personne), face à la caméra.
-function WaitingView.step(dt: number, album)
+-- Cette méthode permet de montrer le premier de ceux qui attendent (aucun : personne), face à la caméra ; `isCalling` : une
+-- case est à sa portée (Album.call).
+function WaitingView.step(dt: number, album, isCalling: boolean)
 	clock += dt
 	local id = album.waiting[1]
 	if id ~= shownId then
@@ -70,11 +72,11 @@ function WaitingView.step(dt: number, album)
 		shadow.Parent = if id then workspace else nil
 	end
 	local camera = workspace.CurrentCamera.CFrame
-	gui.Enabled = id ~= nil and (camera.Position - anchor.Position).Magnitude > 12
+	gui.Enabled = id ~= nil and isCalling and (camera.Position - anchor.Position).Magnitude > 12
 	if not sticker then
 		return
 	end
-	local hop = math.max(math.sin(clock * 6), 0) * (if clock % 3 < 1.6 then 0.9 else 0)
+	local hop = math.max(math.sin(clock * 6), 0) * (if isCalling and clock % 3 < 1.6 then 0.9 else 0)
 	local look = Vector3.new(camera.Position.X - PLACE.X, 0, camera.Position.Z - PLACE.Z)
 	if look.Magnitude > 0.1 then
 		sticker.part.CFrame = CFrame.lookAt(PLACE, PLACE + look)

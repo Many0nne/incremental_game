@@ -13,6 +13,8 @@ local Story = require(Shared:WaitForChild("Story"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local QuestCard = require(script.Parent:WaitForChild("QuestCard"))
+local SceneryView = require(script.Parent:WaitForChild("SceneryView"))
+local WallView = require(script.Parent:WaitForChild("WallView"))
 
 -- Moitié plus grand que la taille conseillée : il doit se voir depuis la page
 local WIDTH, HEIGHT = 8.8, 11
@@ -22,14 +24,16 @@ local IMAGES =
 	{ sitting = "personnages/sket_assis", legs = "personnages/sket_debout", skating = "personnages/sket_skate" }
 -- Haut de la tête dans l'image, en part de sa hauteur : la bulle s'y pose
 local HEADS = { sitting = 0.7, legs = 0.88, skating = 0.94 }
--- Sur sa rampe, la bulle reste au-dessus de la cuvette au lieu de rouler avec lui ; de côté, elle passe la tour
-local RAMP_TOP, RAMP_SIDE = 13.5, 12.5
+-- Sur sa rampe, la bulle se place autour de toute la rampe au lieu de rouler avec lui
+local RAMP_SIZE = Vector3.new(25, 13.5, 6)
+-- Place que prend le joueur, son pinceau et ses bocaux, que la bulle ne couvre pas
+local PLAYER_SIZE = Vector3.new(5, 7, 3)
 -- La façade de la rampe est à tant de studs devant lui
 local FRONT = 5
 -- Aller et retour dans la cuvette, et tous les combien il s'envole du bord en vrille
 local RIDE_SECONDS, TRICK_EVERY = 3.4, 3
--- La réplique se lit de près, quelques secondes
-local TALK_NEAR, TALK_SECONDS = 24, 6
+-- La réplique se lit de près, quelques secondes ; on n'est plus devant lui qu'un peu plus loin, pour ne pas hésiter à la limite
+local TALK_NEAR, TALK_FAR, TALK_SECONDS = 24, 29, 6
 
 local SketView = {}
 local home = Layout.CHARACTERS.sket
@@ -45,7 +49,8 @@ local pose, shownPose = "sitting", nil
 local joyUntil, morphAt = 0, -10
 local anchor: BasePart
 local gui, fill, card, words, tail
-local talkUntil, wasNear, talked = 0, false, nil
+local talkUntil, isNear, talked = 0, false, nil
+local bubblePlace: number? = nil
 
 -- Cette méthode permet de fabriquer la bulle : un fond étirable, sa pointe, la demande et la réplique.
 local function buildBubble()
@@ -128,93 +133,151 @@ local function ride(): (Vector3, number)
 	return Vector3.new(ramp.x + x * ramp.scale, Layout.GROUND_Y + y * ramp.scale, ramp.z + 1.5), lean
 end
 
--- Cette méthode permet de placer la bulle, de `wide` sur `tall` pixels : au-dessus de sa tête si l'interface, qui finit à
--- `roof` pixels, laisse la place ; sinon à côté de lui. Renvoie vrai si elle est à côté.
-local function placeBubble(wide: number, tall: number, roof: number, hop: number): boolean
+-- Cette méthode permet de savoir si le joueur est devant Sket : il voit sa bulle, le reste de l'interface n'a pas à la répéter.
+function SketView.isNear(): boolean
+	return isNear
+end
+
+-- Cette méthode permet de connaître le rectangle qu'un volume occupe à l'écran, en pixels ; nil derrière la caméra.
+local function rectOf(at: CFrame, size: Vector3)
+	local camera = workspace.CurrentCamera
+	local rect = nil
+	for _, x in { -0.5, 0.5 } do
+		for _, y in { -0.5, 0.5 } do
+			for _, z in { -0.5, 0.5 } do
+				local seen = camera:WorldToViewportPoint(at * (size * Vector3.new(x, y, z)))
+				if seen.Z <= 0 then
+					return nil
+				end
+				rect = rect or { left = seen.X, right = seen.X, top = seen.Y, bottom = seen.Y }
+				rect.left, rect.right = math.min(rect.left, seen.X), math.max(rect.right, seen.X)
+				rect.top, rect.bottom = math.min(rect.top, seen.Y), math.max(rect.bottom, seen.Y)
+			end
+		end
+	end
+	return rect
+end
+
+-- Cette méthode permet de lister ce que la bulle ne doit pas couvrir : ce que Sket demande, le joueur, puis les boutons.
+local function kept(quest, from: Vector3?, boxes)
+	local list = table.clone(boxes)
+	local wanted = nil
+	if quest.goal.scenery then
+		wanted = rectOf(SceneryView.box(quest.goal.scenery))
+	elseif quest.posters then
+		wanted = rectOf(WallView.box())
+	end
+	if wanted then
+		wanted.weight = 3
+		table.insert(list, wanted)
+	end
+	local player = from and rectOf(CFrame.new(from), PLAYER_SIZE)
+	if player then
+		player.weight = 3
+		table.insert(list, player)
+	end
+	return list
+end
+
+-- Cette méthode permet de placer la bulle, de `wide` sur `tall` pixels, autour de Sket, sous l'interface du haut (`view.roof`) et là
+-- où elle ne couvre rien d'utile. Renvoie son côté ("above", "left" ou "right") et où est Sket, en pixels depuis son bord gauche.
+local function placeBubble(quest, wide: number, tall: number, hop: number, from: Vector3?, view): (string, number)
 	local camera = workspace.CurrentCamera
 	local isRiding = shownPose == "skating"
 	local x, z = if isRiding then ramp.x else home.x, if isRiding then ramp.z else home.z
-	local head = if isRiding then RAMP_TOP else PEDESTAL + HEIGHT * HEADS[pose] + 0.3
-	local seen = camera:WorldToViewportPoint(Vector3.new(x, head + hop, z))
-	local centerX, centerY = seen.X, seen.Y - tall / 2
-	local isAside = seen.Y - tall < roof + 4
-	if isAside then
-		local right = Vector3.new(camera.CFrame.RightVector.X, 0, camera.CFrame.RightVector.Z).Unit
-		local at = Vector3.new(x, head * 0.62 + hop, z) + right * (if isRiding then RAMP_SIDE else WIDTH * 0.42)
-		seen = camera:WorldToViewportPoint(at)
-		centerX, centerY = seen.X + wide / 2, math.max(seen.Y, roof + 6 + tall / 2)
-		-- Sket à l'écran, sa demande aussi : elle ne sort pas par le bord droit
-		local edge = camera.ViewportSize.X
-		if seen.X < edge then
-			centerX = math.min(centerX, edge - 8 - wide / 2)
-		end
-	end
-	if seen.Z <= 0 then
+	local high = if isRiding then RAMP_SIZE.Y else PEDESTAL + HEIGHT * HEADS[pose]
+	local size = if isRiding then RAMP_SIZE else Vector3.new(WIDTH * 0.65, high, 0.1)
+	local body = rectOf(CFrame.new(x, high / 2, z), size)
+	if not body then
 		-- Derrière la caméra : rien à montrer
 		anchor.CFrame = CFrame.new(x, -50, z)
-		return isAside
+		return "above", wide / 2
 	end
+	local screen = camera.ViewportSize
+	local area = { left = 8, top = view.roof + 6, right = screen.X - 8, bottom = screen.Y - 8 }
+	local avoid = kept(quest, from, view.boxes)
+	local centerX, centerY, side, place = Framing.bubble(body, wide, tall, area, avoid, bubblePlace)
+	bubblePlace = place
+	-- Le saut vient après le choix : il ne fait pas changer de côté
+	centerY -= hop * tall * 0.12
 	-- Accrochée assez près de la caméra pour que ni le sol, ni la rampe ne la coupent, comme les étiquettes du décor
 	local through = camera:ViewportPointToRay(centerX, centerY).Direction
 	local low = camera:ViewportPointToRay(centerX, centerY + tall / 2).Direction
 	local foot = Vector3.new(x, Layout.GROUND_Y, z + FRONT)
 	local reach = Framing.reach(camera.CFrame, through, low, foot, foot, Layout.PAGE_Y + 0.2)
 	anchor.CFrame = CFrame.new(camera.CFrame.Position + through * reach)
-	return isAside
+	return side, (body.left + body.right) / 2 - centerX + wide / 2
 end
 
--- Cette méthode permet d'afficher la bulle à une taille lisible à l'écran, de près comme depuis la page ; `near` : distance
--- du joueur, `roof` : bas de l'interface du haut de l'écran. Prête à rendre, elle saute sur place.
-local function stepBubble(quest, count: number, isReady: boolean, near: number, roof: number)
+-- Cette méthode permet d'afficher la bulle à une taille lisible à l'écran, de près comme depuis la page : sa réplique quelques
+-- secondes, sinon sa demande en images, toujours petite. Prête à rendre, elle saute sur place. `view` : voir SketView.step.
+local function stepBubble(quest, count: number, isReady: boolean, from: Vector3?, view)
 	gui.Enabled = quest ~= nil and quest.npc == "sket" and clock > joyUntil - 1
 	if not gui.Enabled then
 		return
 	end
-	if near < TALK_NEAR and not wasNear and talked ~= quest then
-		talked, talkUntil = quest, clock + TALK_SECONDS
-	end
-	wasNear = near < TALK_NEAR
-
 	local screen = workspace.CurrentCamera.ViewportSize.Y
-	local height = math.clamp(math.round(screen * 0.085), 40, 84) * (if near > 60 then 0.85 else 1)
+	local height = math.clamp(math.round(screen * 0.085), 40, 84)
+	-- Dès qu'il peint ce qu'on lui demande, il a compris : la place est au décor qui se remplit
+	local hasBegun = isReady or (quest.goal.scenery ~= nil and SceneryView.level(quest.goal.scenery) > 0)
+	local isTalking = clock < talkUntil and quest.line ~= nil and not hasBegun
+	local inner, inside
+	if isTalking then
+		inner, inside = height * 3.6, height * 1.1
+	else
+		height *= 0.85
+		inside = height
+	end
 	local pad = height * 0.36
-	local isTalking = clock < talkUntil and quest.line ~= nil
-	local speech = if isTalking then height * 0.95 else 0
-	local wide = QuestCard.show(card, quest, count, isReady, 0, 0, height)
-	local inner = math.max(wide, if isTalking then height * 3.6 else 0)
-	QuestCard.show(card, quest, count, isReady, pad + (inner - wide) / 2, pad + speech, height)
 	words.Visible = isTalking
 	if isTalking then
+		QuestCard.hide(card)
 		words.Text = quest.line
-		words.TextSize = math.round(height * 0.33)
-		words.Position = UDim2.fromOffset(pad, pad * 0.8)
-		words.Size = UDim2.fromOffset(inner, speech)
+		words.TextSize = math.round(height * 0.36)
+		words.Position = UDim2.fromOffset(pad, pad)
+		words.Size = UDim2.fromOffset(inner, inside)
+	else
+		inner = QuestCard.show(card, quest, count, isReady, pad, pad, height)
 	end
-	local width, tall = inner + pad * 2, height + speech + pad * 2
+	local width, tall = inner + pad * 2, inside + pad * 2
 	-- L'épaisseur du trait suit la taille de la bulle
 	local scale = height / 150
 	fill.SliceScale = scale
 	fill.Size = UDim2.fromOffset(width, tall)
-	-- Place pour la pointe, en bas ou à gauche
+	-- Place pour la pointe, en bas ou sur un côté
 	local spike = 46 * scale
 	gui.Size = UDim2.fromOffset(width + spike * 2, tall + spike)
-	local hop = if isReady then math.abs(math.sin(clock * 5)) * 1.3 else math.sin(clock * 2.2) * 0.2
-	local isAside = placeBubble(width + spike * 2, tall + spike, roof, hop)
+	local hop = if isReady then math.abs(math.sin(clock * 5)) else 0
+	local side, sketAt = placeBubble(quest, width + spike * 2, tall + spike, hop, from, view)
 	fill.Position = UDim2.fromOffset(spike, 0)
 	tail.Size = UDim2.fromOffset(112 * scale * 1.3, 80 * scale * 1.3)
-	tail.Rotation = if isAside then 90 else 0
-	tail.Position = if isAside
-		then UDim2.fromOffset(spike * 0.62, tall * 0.55)
-		else UDim2.fromOffset(spike + width / 2, tall + 14 * scale)
+	-- Elle montre Sket : vers le bas, ou vers lui quand la bulle est à côté
+	tail.Rotation = if side == "above" then 0 elseif side == "right" then 90 else -90
+	tail.Position = if side == "above"
+		then UDim2.fromOffset(math.clamp(sketAt, spike + 90 * scale, spike + width - 90 * scale), tall + 14 * scale)
+		elseif side == "right" then UDim2.fromOffset(spike * 0.62, tall * 0.55)
+		else UDim2.fromOffset(width + spike * 1.38, tall * 0.55)
 	fill.ImageColor3 = if isReady
 		then Color3.new(1, 1, 1):Lerp(ModelKit.GOLD, 0.45 + 0.25 * math.sin(clock * 8))
 		else Color3.new(1, 1, 1)
 	tail.ImageColor3 = fill.ImageColor3
 end
 
+-- Cette méthode permet de savoir si le joueur arrive devant Sket ou le quitte ; il dit sa réplique une fois par quête.
+local function stepNear(quest, from: Vector3?)
+	local spot = if shownPose == "skating" then ramp else home
+	local gap = if from then math.sqrt((from.X - spot.x) ^ 2 + (from.Z - spot.z) ^ 2) else math.huge
+	local wasNear = isNear
+	isNear = gap < (if isNear then TALK_FAR else TALK_NEAR)
+	if quest and isNear and not wasNear and talked ~= quest then
+		talked, talkUntil = quest, clock + TALK_SECONDS
+	end
+end
+
 -- Cette méthode permet d'animer Sket et sa bulle à chaque image. `quest` : la quête en cours (nil : plus aucune), `count`
--- ses cases cochées, `isReady` : à rendre ; `from` : position du joueur, `roof` : bas de l'interface du haut, en pixels.
-function SketView.step(dt: number, quest, count: number, isReady: boolean, from: Vector3?, roof: number)
+-- ses cases cochées, `isReady` : à rendre ; `from` : position du joueur ; `view` : roof (bas de l'interface du haut, en pixels) et boxes
+-- (rectangles de ses boutons à l'écran).
+function SketView.step(dt: number, quest, count: number, isReady: boolean, from: Vector3?, view)
 	clock += dt
 	if not shownPose then
 		-- Sauvegarde pas encore là : on ne sait pas à quoi il ressemble
@@ -275,7 +338,8 @@ function SketView.step(dt: number, quest, count: number, isReady: boolean, from:
 		* CFrame.new(0, tall / 2 - pivot, 0)
 	shadow.CFrame = CFrame.new(feet.X, ground, feet.Z) * ModelKit.UPRIGHT
 
-	stepBubble(quest, count, isReady, if from then (from - feet).Magnitude else math.huge, roof)
+	stepNear(quest, from)
+	stepBubble(quest, count, isReady, from, view)
 end
 
 return SketView
