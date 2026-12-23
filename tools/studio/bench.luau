@@ -26,7 +26,6 @@ if not RunService:IsStudio() then
 	return
 end
 
-local Balance = require(game:GetService("ReplicatedStorage").Shared.Balance) :: any
 local Species = require(game:GetService("ReplicatedStorage").Shared.Species) :: any
 local Zones = require(game:GetService("ReplicatedStorage").Shared.Zones) :: any
 local Server = script.Parent :: any
@@ -159,7 +158,7 @@ bench.OnInvoke = function(order: any): string
 		return a.distance < b.distance
 	end)
 	local twins = 0
-	for _, entry in if order.twins then ahead else {} do
+	for _, entry in (if order.twins then ahead else {}) :: { any } do
 		if entry.item.class == "small" and twins < 3 then
 			twins += 1
 			entry.item.kind = order.twins
@@ -170,7 +169,7 @@ bench.OnInvoke = function(order: any): string
 		local item = ahead[index].item
 		sim:paint(player, item.index, math.floor((item.work - item.painted) / 2), "brush")
 	end
-	for turn, id in if order.strike then string.split(order.strike, ",") else {} do
+	for turn, id in (if order.strike then string.split(order.strike, ",") else {}) :: { string } do
 		player.welcome = nil
 		for _, scribble in player.scribbles do
 			local found = ahead[turn]
