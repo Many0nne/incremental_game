@@ -25,10 +25,14 @@ local function isNear(spot, x: number, z: number, radius: number): boolean
 	return (x - spot.x) ^ 2 + (z - spot.z) ^ 2 <= radius * radius
 end
 
+-- Cette méthode permet de savoir si le mur d'enceintes d'un joueur, une fois colorié, porte jusqu'en (x, z).
+function Perks.isLoud(player, x: number, z: number): boolean
+	return isNear(SPEAKERS, x, z, settings.speakers.radius) and Perks.has(player, "speakers")
+end
+
 -- Cette méthode permet de connaître la cadence d'un gribouillis qui peint en (x, z) : plus vive à portée du mur d'enceintes.
 function Perks.paintPace(player, x: number, z: number): number
-	local isLoud = isNear(SPEAKERS, x, z, settings.speakers.radius) and Perks.has(player, "speakers")
-	return if isLoud then settings.speakers.pace else 1
+	return if Perks.isLoud(player, x, z) then settings.speakers.pace else 1
 end
 
 -- Cette méthode permet de poser une part de plus sur le comptoir, tant qu'il y a de la place.

@@ -131,6 +131,8 @@ function Sim:addPlayer(id: number)
 		rains = home.rains,
 		beatStacks = 0,
 		beatUntil = 0,
+		-- D'où vient la dernière fête : "truck" (pizza), ou "" (boombox)
+		beatSource = "",
 		-- Coups partis qui n'ont pas encore touché leurs dessins (ceux de la page courante), et cri de Zippy (voir Moves)
 		strikes = home.strikes,
 		hasteUntil = 0,
@@ -361,6 +363,7 @@ end
 function Sim:addBeat(player, x: number, z: number, stacks: number, source: string?)
 	player.beatStacks = math.min(player.beatStacks + stacks, Balance.beat.maxStacks)
 	player.beatUntil = self.now + Balance.beat.seconds
+	player.beatSource = source or ""
 	self:emit({ type = "beat", playerId = player.id, x = x, z = z, stacks = player.beatStacks, source = source })
 end
 
