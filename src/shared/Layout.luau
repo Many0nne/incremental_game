@@ -43,6 +43,15 @@ local Layout = {
 		{ x = 45, z = 104, radius = 8, door = 118, spawn = 92, room = 14 },
 		{ x = 75, z = 104, radius = 8, door = 118, spawn = 92, room = 14 },
 	},
+	-- Couleur de chaque atelier, dans l'ordre du rang : un arc-en-ciel
+	WORKSHOP_TINTS = {
+		Color3.fromRGB(255, 51, 85),
+		Color3.fromRGB(255, 138, 31),
+		Color3.fromRGB(255, 214, 10),
+		Color3.fromRGB(75, 224, 75),
+		Color3.fromRGB(31, 143, 255),
+		Color3.fromRGB(143, 91, 255),
+	},
 	-- Place commune de secours, pour qui arrive quand les six sont pris : à montrer seulement ce jour-là
 	SPARE = { x = 0, z = 78, radius = 7, door = 84, spawn = 66, room = 10 },
 

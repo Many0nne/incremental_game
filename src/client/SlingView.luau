@@ -138,6 +138,11 @@ function SlingView.start(ask: (string) -> ())
 	end
 end
 
+-- Cette méthode permet de connaître l'invite d'un lance-pierres, pour les tests.
+function SlingView.prompt(id: string): ProximityPrompt
+	return slings[id].prompt
+end
+
 -- Cette méthode permet de savoir si le joueur est en vol : rampes et panier ne le relancent pas.
 function SlingView.isFlying(): boolean
 	return flight ~= nil

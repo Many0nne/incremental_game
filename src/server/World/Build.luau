@@ -27,6 +27,8 @@ Build.WALLS = {
 	pink = Color3.fromRGB(255, 154, 168),
 	green = Color3.fromRGB(176, 236, 176),
 }
+-- Couleur de chaque atelier, dans l'ordre du rang (COULEURS, assets/art/src/monde_kit.mjs) : un arc-en-ciel
+Build.WORKSHOPS = Layout.WORKSHOP_TINTS
 -- Couleur de chaque zone : son arche, ses disques, ses panneaux
 Build.ZONES = {
 	downtown = Color3.fromRGB(255, 214, 10),
@@ -338,7 +340,7 @@ function Build.cliff(kit, from, to, turn: number, low: number, top: number, colo
 end
 
 -- Cette méthode permet de monter un immeuble de papier. `row` : { x, z, turn, color, columns, deep?, shop = calques du rez-de-chaussée, un par
--- colonne, floors = { { calque, combien d'étages } } de bas en haut, roof? = { image, colonne }, sides? : ses côtés ont des fenêtres } ;
+-- colonne, floors = { { calque, combien d'étages } } de bas en haut, roof? = { image, colonne }, sides?, back? : ses côtés, son dos ont des fenêtres } ;
 -- `x`, `z` : le milieu de sa façade. Une boîte par suite d'étages pareils.
 function Build.tower(stage, row)
 	local kit = Build.object(stage, "Building")
@@ -375,6 +377,9 @@ function Build.tower(stage, row)
 			for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
 				Build.pattern(part, face, run[1], Build.COLUMN, Build.FLOOR)
 			end
+		end
+		if row.back then
+			Build.pattern(part, Enum.NormalId.Front, run[1], Build.COLUMN, Build.FLOOR)
 		end
 		top += tall
 	end

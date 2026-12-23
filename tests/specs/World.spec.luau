@@ -3,7 +3,7 @@
 return function(T, _Loader)
 	local roblox = require("@lune/roblox")
 	local Built = require("../lib/Built")
-	local loader, folder, World = Built.world()
+	local loader, folder = Built.world()
 	local Fields = loader:require("src/shared/Fields")
 	local Gate = loader:require("src/shared/Gate")
 	local Layout = loader:require("src/shared/Layout")
@@ -11,6 +11,7 @@ return function(T, _Loader)
 	local Sim = loader:require("src/server/Sim")
 	local Zones = loader:require("src/shared/Zones")
 	local solids = Built.solids(folder)
+	local Walk = require("../lib/Walk")
 	local V = roblox.Vector3.new
 
 	-- Pas du quadrillage, et ce qu'un joueur franchit sans sauter
@@ -147,9 +148,18 @@ return function(T, _Loader)
 			end
 		)
 
-		T.it("les raccourcis à colorier montent sans buter dans la falaise", function()
+		T.it("les raccourcis à colorier montent sans buter : pente ou échelle", function()
 			for _, spot in Layout.SCENERY do
-				if spot.flat then
+				if spot.kind == "ladder" then
+					-- Une vraie échelle : rien au pied de la falaise, et le sol d'en haut commence juste derrière
+					local topX, topZ, high = Layout.slopeTop(spot)
+					for side = -3, 3 do
+						for _, back in { 0.6, 1.5, 3 } do
+							expectClear(topX - back, topZ + side, spot.id)
+						end
+					end
+					T.expect(high - Layout.floorAt(topX - 0.2, topZ) > 10, "elle est au bord")
+				elseif spot.flat then
 					local topX, topZ, high = Layout.slopeTop(spot)
 					local low = Layout.floorAt(spot.x, spot.z)
 					for step = 0, 20 do
@@ -270,6 +280,128 @@ return function(T, _Loader)
 			T.expectEqual(count.spin, 2)
 			T.expectEqual(count.ride, 16)
 			T.expect(count.sail > 0 and count.smoke > 0)
+		end)
+	end)
+
+	T.describe("Parcours automatique", function()
+		T.it(
+			"partout où l'on va, chutes comprises, on revient à son atelier ; chaque lieu utile s'atteint à pied",
+			function()
+				local map = Walk.survey(solids, Layout.EDGE, Layout.WALLS, Layout.groundAt)
+				local home = Walk.cellAt(map, 15, 92)
+				local lifts = {}
+				for _, sling in Layout.SLINGS do
+					local to = Sling.landing(sling, 4)
+					table.insert(lifts, { Walk.cellAt(map, sling.x, sling.z), Walk.cellAt(map, to.X, to.Z) })
+				end
+				local there, count = Walk.flood(map, { home }, false, lifts)
+				local back = Walk.flood(map, { home }, true, lifts)
+				local stuck = 0
+				local first
+				for cell in there do
+					if not back[cell] then
+						stuck += 1
+						local x, z = Walk.place(map, cell)
+						first = first or `{x}, {z}`
+					end
+				end
+				T.expectEqual(stuck, 0, `{stuck} cases sans retour sur {count}, dont {first}`)
+				-- Sans lance-pierres, tout à pied
+				local walked = Walk.flood(map, { home }, false, {})
+				-- Cette méthode permet de vérifier qu'on arrive quelque part à pied.
+				local function expectReached(x: number, z: number, name: string)
+					-- À un pas près : un présentoir peut occuper le milieu même d'un comptoir
+					local isNear = false
+					for _, shift in { { 0, 0 }, { -3, 0 }, { 3, 0 }, { 0, -3 }, { 0, 3 } } do
+						isNear = isNear or walked[Walk.cellAt(map, x + shift[1], z + shift[2])] == true
+					end
+					T.expect(isNear, `{name} hors d'atteinte en {x}, {z}`)
+				end
+				for _, field in Fields.LIST do
+					expectReached(field.x, field.z, field.id)
+					for _, side in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+						expectReached(
+							field.x + side[1] * (field.halfX - 2),
+							field.z + side[2] * (field.halfZ - 2),
+							field.id
+						)
+					end
+				end
+				for index, shop in Layout.WORKSHOPS do
+					expectReached(shop.x, shop.z, `atelier {index}`)
+				end
+				for id, shop in Layout.SHOPS do
+					expectReached(shop.counter.x, shop.counter.z, id)
+				end
+				for _, sling in Layout.SLINGS do
+					expectReached(sling.x, sling.z, sling.id)
+				end
+				for id, npc in Layout.CHARACTERS do
+					expectReached(npc.x, npc.z, id)
+				end
+				-- Derrière un décor : jamais
+				for _, spot in
+					{ { 0, 131 }, { -165, 0 }, { -145, 120 }, { 170, 130 }, { 215, 105 }, { 215, -75 }, { 20, 149 } }
+				do
+					T.expect(
+						not there[Walk.cellAt(map, spot[1], spot[2])],
+						`on passe derrière en {spot[1]}, {spot[2]}`
+					)
+				end
+			end
+		)
+	end)
+
+	T.describe("La vue depuis les ateliers", function()
+		T.it("à l'arrivée, rien ne cache Sket, les portes, la grande roue ni le volcan", function()
+			local cards = {}
+			for _, part in folder:GetDescendants() do
+				if part.Name == "Card" and part.Parent.Name ~= "fairGround" and part.Parent.Name ~= "hillGround" then
+					table.insert(cards, part)
+				end
+			end
+			-- { nom, point visé }
+			local goals: { { any } } = { { "Sket", V(Layout.CHARACTERS.sket.x, 5, Layout.CHARACTERS.sket.z) } }
+			for _, zone in Zones.LIST do
+				if zone.need > 0 then
+					local gate = Gate.describe(zone.id)
+					table.insert(goals, { "porte " .. zone.id, gate.at.Position + V(0, gate.tall * 0.55, 0) })
+				end
+			end
+			for _, mark in Layout.LANDMARKS do
+				if mark.id == "wheel" then
+					-- Son moyeu à tête de mort, là où il est vraiment bâti
+					table.insert(goals, { mark.id, folder:FindFirstChild("Axle", true).CFrame.Position })
+				elseif mark.id ~= "crane" then
+					table.insert(goals, { mark.id, V(mark.x, Layout.floorAt(mark.x, mark.z) + 34, mark.z) })
+				end
+			end
+			for index, shop in Layout.WORKSHOPS do
+				-- La caméra de l'arrivée (init.client, frameCamera) : 27 studs derrière lui, tournée de 32 degrés
+				local eye = V(shop.x - 13, 16, shop.spawn + 21)
+				for _, goal in goals do
+					local to = goal[2]
+					local length = (to - eye).Magnitude
+					local hidden
+					for along = 4, length - 12, 1.5 do
+						local at = eye:Lerp(to, along / length)
+						for _, hit in Built.drill(solids, at.X, at.Z) do
+							local isSeen = not table.find({ "Collider", "Workshop", "Fill" }, hit.solid.name)
+							if isSeen and at.Y < hit.top and at.Y > hit.low then
+								hidden = `{hit.solid.model}/{hit.solid.name} en {hit.solid.x}, {hit.solid.z}`
+							end
+						end
+						for _, card in cards do
+							local gap = math.sqrt((card.CFrame.X - at.X) ^ 2 + (card.CFrame.Z - at.Z) ^ 2)
+							local isAcross = gap < math.max(card.Size.X * 0.4, 1)
+							if isAcross and math.abs(at.Y - card.CFrame.Y) < card.Size.Y * 0.45 then
+								hidden = `{card.Parent.Name} en {card.CFrame.X}, {card.CFrame.Z}`
+							end
+						end
+					end
+					T.expect(not hidden, `atelier {index} : {goal[1]} caché par {hidden}`)
+				end
+			end
 		end)
 	end)
 
@@ -410,13 +542,5 @@ return function(T, _Loader)
 				T.expectEqual(player.page.field.id, "first")
 			end
 		)
-	end)
-
-	T.describe("Ateliers", function()
-		T.it("le nom de chacun s'écrit et s'efface ; la place commune n'en a pas", function()
-			World.setOwner(1, "Lina")
-			World.setOwner(1, "")
-			World.setOwner(0, "Personne")
-		end)
 	end)
 end

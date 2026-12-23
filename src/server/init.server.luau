@@ -18,7 +18,6 @@ local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
 local Wallet = require(script:WaitForChild("Wallet"))
-local Workshops = require(script:WaitForChild("Workshops"))
 local World = require(script:WaitForChild("World"))
 
 local STEP = 1 / 30
@@ -126,7 +125,8 @@ end
 local function settle(player: Player, index: number)
 	local spawn = workspace.World:FindFirstChild("Spawn" .. index) :: SpawnLocation
 	player.RespawnLocation = spawn
-	World.setOwner(index, player.DisplayName)
+	-- Tout de suite : tous voient à qui est l'atelier, sans attendre sa sauvegarde (client/WorkshopView)
+	player:SetAttribute("Workshop", index)
 	-- Déjà apparu ailleurs, avant que son atelier soit connu
 	local character = player.Character
 	if character then
@@ -149,7 +149,6 @@ end
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
 	ready[player] = nil
-	local index = Workshops.of(sim.workshops, player.UserId)
 	saves:leave(player)
 	-- Le même compte vient de se reconnecter : l'atelier reste le sien
 	for _, other in Players:GetPlayers() do
@@ -159,7 +158,6 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	-- Parti avant la fin de son chargement, il n'est jamais entré dans la partie
 	sim:release(player.UserId)
-	World.setOwner(index, "")
 end)
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)

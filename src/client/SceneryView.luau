@@ -200,33 +200,98 @@ local function writeTag(tag, message: string, screenHeight: number)
 	tag.text.Text = message
 end
 
--- Cette méthode permet de coucher un raccourci (`flat`) là où il servira : une bande de papier, du pied de la pente à son sommet, qui prend la
--- couleur à mesure qu'on la peint.
+-- Cette méthode permet de coucher un raccourci (`flat`) là où il servira : une bande de papier où il est dessiné au crayon, du pied à son sommet,
+-- et qui prend la couleur à mesure qu'on la peint.
 local function newFlat(spot): BasePart
 	local from, top = Vector3.new(spot.x, 0, spot.z), Vector3.new(spot.top.x, 0, spot.top.z)
 	local part = Paper.part(spot.id, Vector3.new(spot.width, 0.1, (top - from).Magnitude))
 	part.CFrame = CFrame.lookAt(from:Lerp(top, 0.5), top) + Vector3.new(0, Layout.floorAt(spot.x, spot.z) + 0.2, 0)
 	part.Transparency = 0
 	part.Color = ModelKit.PAPER
+	-- Deux montants, et des barreaux en travers ; sur la face du dessus, la droite de la toile suit la longueur
+	local length = part.Size.Z
+	local canvas = Paper.canvas(part, Enum.NormalId.Top, length, spot.width)
+	canvas.CanvasSize = Vector2.new(length, spot.width) * 12
+	-- Cette méthode permet de tracer un trait de crayon, en parts de la bande.
+	local function mark(x: number, y: number, wide: number, tall: number)
+		local line = Instance.new("Frame")
+		line.AnchorPoint = Vector2.new(0.5, 0.5)
+		line.Position, line.Size = UDim2.fromScale(x, y), UDim2.fromScale(wide, tall)
+		line.BackgroundColor3 = ModelKit.PAINTS[2]
+		line.BorderSizePixel = 0
+		line.Parent = canvas
+	end
+	mark(0.5, 0.14, 0.96, 0.05)
+	mark(0.5, 0.86, 0.96, 0.05)
+	local count = math.round(length / 2.2)
+	for rung = 1, count do
+		mark((rung - 0.5) / count, 0.5, 0.3 / length, 0.72)
+	end
 	return part
 end
 
--- Cette méthode permet de lever un raccourci une fois peint : une pente pleine, de son pied à son sommet, où l'on monte en marchant.
-local function raise(spot): any
-	local from = Vector3.new(spot.x, Layout.floorAt(spot.x, spot.z), spot.z)
+-- Cette méthode permet de dresser l'échelle contre sa falaise : des montants et des barreaux de bois, et des treillis invisibles, où l'on grimpe.
+local function raiseLadder(kit, spot, tall: number)
+	local wood = Color3.fromRGB(235, 178, 112)
+	for _, side in { -1, 1 } do
+		kit:add({
+			shape = "box",
+			size = Vector3.new(0.8, tall + 1.6, 0.8),
+			at = CFrame.new(side * (spot.width / 2 - 0.4), tall / 2 + 0.8, 0.6),
+			color = wood,
+			outline = 0.2,
+			name = "Upright",
+		})
+	end
+	local count = math.round(tall / 1.6)
+	for rung = 1, count do
+		kit:add({
+			shape = "tube",
+			size = Vector3.new(spot.width - 1, 0.5, 0.5),
+			at = CFrame.new(0, (rung - 0.4) * tall / count, 0.6),
+			color = if rung % 2 == 0 then ModelKit.GOLD else wood,
+			outline = 0.14,
+			name = "Rung",
+		})
+	end
+end
+
+-- Cette méthode permet de lever un raccourci une fois peint, depuis son pied, que renvoie aussi cette méthode : une passerelle où l'on monte en
+-- marchant, ou une échelle où l'on grimpe, dressée contre le bord du sol d'en haut.
+local function raise(spot): (any, CFrame)
+	local low = Layout.floorAt(spot.x, spot.z)
+	local from = Vector3.new(spot.x, low, spot.z)
 	local topX, topZ, high = Layout.slopeTop(spot)
-	local top = Vector3.new(topX, high, topZ)
 	local kit = ModelKit.new(spot.id)
+	local ahead = Vector3.new(topX - spot.x, 0, topZ - spot.z)
+	local facing = CFrame.Angles(0, math.atan2(-ahead.X, -ahead.Z), 0)
+	if spot.kind == "ladder" then
+		local base = CFrame.new(topX, low, topZ) * facing
+		raiseLadder(kit, spot, high - low)
+		-- Un treillis fait 2 studs de côté ; il monte jusqu'au bord, pas plus haut
+		for index = 1, math.floor(spot.width / 2) do
+			local truss = Instance.new("TrussPart")
+			truss.Name = "Climb"
+			truss.Size = Vector3.new(2, high - low, 2)
+			truss.CFrame = base * CFrame.new((index - (math.floor(spot.width / 2) + 1) / 2) * 2, (high - low) / 2, 1.1)
+			truss.Transparency = 1
+			truss.Anchored = true
+			truss.CastShadow = false
+			truss.Parent = kit.model
+		end
+		return kit, base
+	end
+	local length = math.sqrt(ahead.Magnitude ^ 2 + (high - low) ^ 2)
 	kit:add({
 		shape = "box",
-		size = Vector3.new(spot.width, 0.8, (top - from).Magnitude),
-		at = CFrame.lookAt(from:Lerp(top, 0.5), top) * CFrame.new(0, -0.4, 0),
+		size = Vector3.new(spot.width, 0.8, length),
+		at = CFrame.Angles(math.atan2(high - low, ahead.Magnitude), 0, 0) * CFrame.new(0, -0.4, -length / 2),
 		color = Color3.fromRGB(235, 178, 112),
 		outline = 0.26,
 		name = "Slope",
 		collide = true,
 	})
-	return kit
+	return kit, CFrame.new(from) * facing
 end
 
 -- Cette méthode permet de dresser une silhouette de papier à sa place lorsque le client démarre.
@@ -236,6 +301,7 @@ local function newItem(index: number)
 	if spot.flat then
 		local flat = newFlat(spot)
 		flat.Parent = folder
+		local tag = buildTag(flat, false)
 		return {
 			index = index,
 			spot = spot,
@@ -244,7 +310,9 @@ local function newItem(index: number)
 			base = CFrame.identity,
 			sheet = flat,
 			fills = {},
-			tag = buildTag(flat, false),
+			tag = tag,
+			near = NearTag.new(tag.gui, spot.radius + TAG_NEAR, spot.radius + TAG_FAR),
+			strokeAt = -math.huge,
 			level = 0,
 			shown = 0,
 			age = -1,
@@ -334,7 +402,11 @@ end
 -- Cette méthode permet de faire surgir le volume et déborder sa couleur lorsqu'un élément vient d'être fini ; `silent` :
 -- il l'était déjà quand le joueur a chargé.
 local function finish(item, silent: boolean)
-	item.kit = if item.spot.flat then raise(item.spot) else SceneryModel.build(item.spot.kind)
+	if item.spot.flat then
+		item.kit, item.base = raise(item.spot)
+	else
+		item.kit = SceneryModel.build(item.spot.kind)
+	end
 	item.kit.model.Parent = folder
 	item.sheet.Parent = nil
 	item.tag.gui.Enabled = false
@@ -350,7 +422,7 @@ local function finish(item, silent: boolean)
 	spill.CanQuery = false
 	spill.CastShadow = false
 	local floor = Layout.floorAt(item.spot.x, item.spot.z)
-	spill.CFrame = CFrame.new(item.spot.x, floor + 0.03, item.spot.z) * ModelKit.UPRIGHT
+	spill.CFrame = CFrame.new(item.spot.x, floor + 0.095, item.spot.z) * ModelKit.UPRIGHT
 	spill.Parent = folder
 	item.spill = spill
 	if SceneryView.onFinish then
