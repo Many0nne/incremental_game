@@ -79,6 +79,8 @@ function CharacterView.new(spec)
 		clock = 0,
 		pose = spec.first,
 		shownPose = nil :: string?,
+		-- La dernière allure dont l'image était arrivée (`show`)
+		lastPose = nil :: string?,
 		joyUntil = 0,
 		sprayUntil = 0,
 		thrownAt = -10,
@@ -231,6 +233,18 @@ function CharacterView:stepNear(quest, from: Vector3?)
 	end
 end
 
+-- Cette méthode permet de montrer l'allure `pose` lorsqu'il en change. Son image ne se charge que visible : le temps qu'elle arrive, il garde
+-- celle qu'il avait, dessous, plutôt que de disparaître.
+function CharacterView:show(pose: string)
+	local isLate = not self.faces[pose].IsLoaded
+	for name, face in self.faces do
+		face.Visible = name == pose or (isLate and name == self.lastPose)
+	end
+	if not isLate then
+		self.lastPose = pose
+	end
+end
+
 -- Cette méthode permet de jouer son tic à cet instant, s'il en a un en cours : montre son objet et l'allure du moment ; renvoie penché,
 -- écrasement et bond à ajouter. `isIdle` : rien d'autre ne l'occupe ; sinon, tout se range aussitôt.
 function CharacterView:stepTic(isIdle: boolean): (number, number, number)
@@ -256,9 +270,7 @@ function CharacterView:stepTic(isIdle: boolean): (number, number, number)
 	if not act then
 		return 0, 0, 0
 	end
-	for name, face in self.faces do
-		face.Visible = name == (act.pose or self.shownPose)
-	end
+	self:show(act.pose or self.shownPose)
 	return act.lean, act.squash, act.hop
 end
 
@@ -274,9 +286,7 @@ function CharacterView:stepPose(morph: number)
 			9
 		)
 	end
-	for name, face in self.faces do
-		face.Visible = name == self.shownPose
-	end
+	self:show(self.shownPose)
 end
 
 -- Cette méthode permet de le faire marcher jusqu'à sa place ; renvoie vrai tant qu'il est en route.

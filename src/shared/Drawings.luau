@@ -11,6 +11,8 @@ local Balance = require(Shared:WaitForChild("Balance"))
 -- Nom des grands dessins dans les consignes ; sans entrée ici, un nouveau s'appelle « the big drawing »
 local BIG_NAMES =
 	{ dragon = "the big dragon", roirat = "the Rat King", gorille = "DJ Gorilla", tyranno = "the skating T. rex" }
+-- Les mêmes en un mot ou deux, pour le grand mot qui salue leur page finie : plus long, il se coupe mal
+local BIG_TITLES = { dragon = "DRAGON", roirat = "RAT KING", gorille = "DJ GORILLA", tyranno = "T. REX" }
 -- Zone de leur visage : un griffonnage ne s'y pose que si le joueur n'a rien d'autre à portée ; sans entrée ici, partout
 local BIG_FACES = { dragon = 1, roirat = 2, gorille = 1, tyranno = 1 }
 
@@ -176,6 +178,7 @@ for index, source in ArtBigs do
 	Drawings.BIGS[index] = source.id
 	Drawings.BIG_ART[source.id] = {
 		name = BIG_NAMES[source.id] or "the big drawing",
+		title = BIG_TITLES[source.id] or "PAGE",
 		face = BIG_FACES[source.id],
 		line = source.line,
 		fill = source.fill,

@@ -245,6 +245,9 @@ local function onBeaten(at: Vector3)
 	TroopView.cheer(player.UserId, 1.2)
 end
 
+-- Temps laissé au grand dessin levé pour apparaître avant d'effacer celui du sol
+local LIFT_SECONDS = 0.07
+
 -- Cette méthode permet de tourner la page à l'écran : le grand dessin se lève, joue son moment, puis la feuille s'en va.
 local function onTurn(event)
 	local settings = Balance.page
@@ -252,7 +255,8 @@ local function onTurn(event)
 	turningUntil, turningField = os.clock() + settings.riseSeconds + settings.turnSeconds, id
 	MoveView.cut()
 	PageView.turn(id, settings.riseSeconds, settings.turnSeconds, DrawingView.visibleSheets, DrawingView.clear)
-	DrawingView.hideBig(id)
+	-- Le dessin debout met une image à se dessiner : celui du sol l'attend, sinon la page reste vide un instant
+	task.delay(LIFT_SECONDS, DrawingView.hideBig, id)
 	local center = DrawingView.center(id)
 	WallView.origin, SluiceView.origin = center, center
 	PuffView.rise(Drawings.BIG_ART[event.big].fill, {
@@ -274,7 +278,7 @@ local function onTurn(event)
 		end,
 		onBurst = function(where)
 			Effects.burst(where, { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], WHITE }, 40, 24)
-			Effects.label(where, `PAGE {event.pages} DONE!  +{event.coins} coins`, ModelKit.GOLD, true)
+			Effects.label(where, `{Drawings.BIG_ART[event.big].title} DONE!\n+{event.coins} coins`, ModelKit.GOLD, true)
 			Audio.play("page")
 		end,
 	})

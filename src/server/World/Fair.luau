@@ -49,28 +49,29 @@ local OPEN, NO_CURTAIN = { [2] = true, [3] = true, [4] = true }, 6
 -- La grande roue, plus grande que son image conseillée (59) et sur une estrade : le chapiteau en cache le bas
 local WHEEL = { width = 72, base = 7, turn = -78, gondola = 7.8 }
 
--- Poteaux des guirlandes : deux rangs, de part et d'autre de l'allée des fantômes. Plus hautes que l'oeil de la caméra (16,5 studs), ampoules comprises :
--- plus basses, elles lui passent devant
-local POLES = { north = 72.4, south = 119, tall = 25, first = 284, step = 24 }
+-- Poteaux des guirlandes : un seul rang, au nord de l'allée des fantômes. Au sud, ils passaient entre la caméra et le joueur. Plus hautes que l'oeil de
+-- la caméra (16,5 studs), ampoules comprises : plus basses, elles lui passent devant
+local POLES = { z = 72.4, count = 5, tall = 25, first = 284, step = 24 }
 
 -- Au-delà de tant de studs, une guirlande n'est plus qu'un fil : elle ne se dessine pas
 local GLOW = 190
 
--- Stands : { image, x, z, turn, couleur du comptoir }. Au nord de l'allée, un sur deux regarde le chapiteau
+-- Stands : { image, x, z, turn, couleur du comptoir }. Au nord de l'allée, un sur deux regarde le chapiteau. Au sud, à 18 studs de la page : la caméra du
+-- joueur, même au bord, passe par-dessus (World.spec)
 local STANDS = {
 	{ "stand_boites", 296, 71, 180, ORANGE },
 	{ "stand_canards", 320, 71, 0, GREY },
 	{ "stand_barbe", 344, 71, 180, PINK },
 	{ "stand_boites", 368, 71, 0, ORANGE },
-	{ "stand_barbe", 320, 122.5, 180, PINK },
-	{ "stand_boites", 344, 122.5, 180, ORANGE },
-	{ "stand_canards", 368, 122.5, 180, GREY },
-	{ "stand_barbe", 392, 122.5, 180, PINK },
+	{ "stand_barbe", 320, 133, 180, PINK },
+	{ "stand_boites", 344, 133, 180, ORANGE },
+	{ "stand_canards", 368, 133, 180, GREY },
+	{ "stand_barbe", 392, 133, 180, PINK },
 }
 
--- Arbres morts, sur les bords : { x, z, largeur }
+-- Arbres morts, sur les bords : { x, z, largeur }. Aucun au sud de Zaza : il la cachait à qui venait lui parler
 local TREES = {
-	{ 257, 122, 13 },
+	{ 311, 149, 13 },
 	{ 263, 147, 15 },
 	{ 258, -50, 14 },
 	{ 392, -50, 16 },
@@ -284,30 +285,26 @@ end
 -- Cette méthode permet de planter les poteaux et d'y tendre les guirlandes : le long des stands, et en zigzag jusqu'au chapiteau.
 local function buildLights(stage)
 	local top = FLOOR + POLES.tall
-	-- Cette méthode permet de situer le haut du poteau numéro `index` d'un rang.
-	local function hook(index: number, z: number): Vector3
-		return Vector3.new(POLES.first + (index - 1) * POLES.step, top, z)
+	-- Cette méthode permet de situer le haut du poteau numéro `index`.
+	local function hook(index: number): Vector3
+		return Vector3.new(POLES.first + (index - 1) * POLES.step, top, POLES.z)
 	end
-	for _, rank in { { POLES.north, 1, 5 }, { POLES.south, 2, 6 } } do
-		for index = rank[2], rank[3] do
-			local kit = Build.object(stage, "Lights")
-			local at = hook(index, rank[1])
-			kit:add({
-				shape = "box",
-				size = Vector3.new(0.7, POLES.tall + 0.6, 0.7),
-				at = CFrame.new(at.X, FLOOR + (POLES.tall + 0.6) / 2, at.Z),
-				color = GREY,
-				outline = Build.THIN,
-				name = "Pole",
-			})
-			if index < rank[3] then
-				addGarland(kit, at, hook(index + 1, rank[1]))
-			end
-			if rank[1] == POLES.north and index < rank[3] then
-				local eave = Vector3.new(at.X + POLES.step / 2, FLOOR + TENT.eave + 1, TENT.z + TENT.halfZ + 0.8)
-				addGarland(kit, at, eave)
-				addGarland(kit, eave, hook(index + 1, rank[1]))
-			end
+	for index = 1, POLES.count do
+		local kit = Build.object(stage, "Lights")
+		local at = hook(index)
+		kit:add({
+			shape = "box",
+			size = Vector3.new(0.7, POLES.tall + 0.6, 0.7),
+			at = CFrame.new(at.X, FLOOR + (POLES.tall + 0.6) / 2, at.Z),
+			color = GREY,
+			outline = Build.THIN,
+			name = "Pole",
+		})
+		if index < POLES.count then
+			local eave = Vector3.new(at.X + POLES.step / 2, FLOOR + TENT.eave + 1, TENT.z + TENT.halfZ + 0.8)
+			addGarland(kit, at, hook(index + 1))
+			addGarland(kit, at, eave)
+			addGarland(kit, eave, hook(index + 1))
 		end
 	end
 end
@@ -390,6 +387,8 @@ function Fair.build(stage, terraces)
 	Build.slab(kit, 251, 436, 58.5, 67.5, Build.LAYER.walk, Fair.PATH)
 	Build.slab(kit, 254, 273, 67.5, 129, Build.LAYER.walk, Fair.PATH)
 	Build.slab(kit, 273, 410, ghosts.z + ghosts.halfZ + 1, 129, Build.LAYER.walk, Fair.PATH)
+	-- Jusqu'au pied des stands du sud, à côté du Prize Booth
+	Build.slab(kit, 308, 410, 129, 136, Build.LAYER.walk, Fair.PATH)
 	Build.slab(kit, 380, 436, -40, 58.5, Build.LAYER.walk, Fair.PATH)
 
 	buildWheel(stage)

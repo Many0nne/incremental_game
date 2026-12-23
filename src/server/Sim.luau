@@ -418,7 +418,7 @@ function Sim:turnPage(player)
 	local coins = ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 	player.wallet.Coins += coins
 	table.insert(player.stats.pageTurns, self.now)
-	self:emit({ type = "turn", playerId = player.id, pages = player.pagesTurned, coins = coins, big = big })
+	self:emit({ type = "turn", playerId = player.id, coins = coins, big = big })
 	if isNew then
 		self:emit({ type = "poster", playerId = player.id, id = big })
 	end

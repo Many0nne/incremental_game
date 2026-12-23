@@ -323,6 +323,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **`x += (but - x) * 0.3` à chaque image** va deux fois plus vite à 120 images/s qu'à 60 : écrire `1 - math.exp(-dt * vitesse)`.
 - **`sed -i` ou un outil à fichier temporaire dans `src/` fait planter `rojo serve`** (7.7.1, « NotFound » dans `change_processor`) : le fichier créé
   puis supprimé n'existe déjà plus quand Rojo le lit. Écrire sur place, et relancer `game-worktree.ps1 <branche>` si le serveur ne répond plus.
+- **Une image ne se charge que visible**, même préchargée au départ (7 images d'attente mesurées pour la bouche de Rocky) : en changer d'un coup fait disparaître le
+  personnage. Garder l'ancienne dessous jusqu'à `IsLoaded` (`CharacterView:show`) ; de même, n'effacer le grand dessin du sol qu'une fois celui qui se lève affiché.
 
 ## Fluidité : ce qui a été mesuré
 

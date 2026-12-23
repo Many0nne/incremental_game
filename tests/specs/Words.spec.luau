@@ -24,7 +24,7 @@ return function(T, Loader)
 			local memory = Words.new()
 			Words.allow(memory, "a", 0, 1)
 			Words.allow(memory, "b", 0, 1)
-			T.expect(Words.allow(memory, "PAGE 1 DONE!", 0, 1, true))
+			T.expect(Words.allow(memory, "DRAGON DONE!", 0, 1, true))
 			T.expect(not Words.allow(memory, "c", 0.5, 1))
 		end)
 

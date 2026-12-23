@@ -146,7 +146,8 @@ Les trois zones hautes ont en plus `Scenes` :
   (`Build.object`). Ce qui doit se voir de loin va dans `ground`.
 - **Rien de visible et solide entre le joueur et sa caméra** : Roblox la ferait bondir vers lui. Une carte s'arrête par un cylindre invisible.
 - **La caméra est à 24,5 studs derrière le joueur et 16,5 au-dessus du sol** (zoom d'arrivée). Au bord d'une page, un décor plein reste donc sous 5 studs plus 0,46 par stud de
-  distance ; ce qui pend (guirlande, toile) passe au-dessus de 20 studs. Le chapiteau est relevé au nord, car la caméra de qui monte vers la colline est encore dessous.
+  distance ; ce qui pend (guirlande, toile) passe au-dessus de 20 studs. Même règle pour ce qui n'est pas solide (poteau, arbre mort, auvent) au sud d'une page ou d'un
+  personnage : la caméra ne bondit pas, mais il cache le joueur. `Built.between` le vérifie dans l'allée des fantômes et devant Zaza. Le chapiteau est relevé au nord, car la caméra de qui monte vers la colline est encore dessous.
 - **Un grand repère plat vu de profil n'est qu'un trait** : la grue et le volcan se tournent vers le joueur ; la roue, qui doit rester en place, est plus grande que son image conseillée
   (72 studs au lieu de 59) et sur une estrade, sinon le chapiteau la cache depuis les ateliers.
 - **Un stand est ouvert dans son dos** (image d'un seul côté, comptoir, auvent mince) : la caméra placée derrière lui voit encore le joueur.

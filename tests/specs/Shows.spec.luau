@@ -68,6 +68,33 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it(
+			"une allure dont l'image tarde à arriver : il garde l'ancienne jusque-là, et ne disparaît jamais",
+			function()
+				local view = stand("rocky")
+				local home = view.place
+				local late = view.faces.toothless
+				late.IsLoaded = false
+				local waited, alone = 0, 0
+				for frame = 1, 15 * 30 do
+					if frame == 5 * 30 then
+						late.IsLoaded = true
+					end
+					view:step(1 / 30, nil, false, roblox.Vector3.new(home.x, 3, home.z + 6))
+					if late.Visible and not late.IsLoaded then
+						waited += 1
+						T.expect(view.faces.start.Visible, "il a disparu")
+					elseif late.Visible then
+						alone += 1
+						T.expect(not view.faces.start.Visible, "deux allures à la fois")
+					else
+						T.expect(view.faces.start.Visible, "il a disparu")
+					end
+				end
+				T.expect(waited > 10 and alone > 10, `{waited} images d'attente, {alone} seule`)
+			end
+		)
+
 		T.it("une image du tic pas encore sur Roblox : pas de tic, et il ne disparaît jamais", function()
 			for npc, own in TICS do
 				local _, _, names = stand(npc)
@@ -121,6 +148,9 @@ return function(T, Loader)
 			local view = Framing.view(eye, 70, 16 / 9, root)
 			for _, id in Drawings.BIGS do
 				local cues, bursts = 0, 0
+				-- « T. REX DONE! » : plus long, le grand mot se coupe mal
+				local title = Drawings.BIG_ART[id].title
+				T.expect(title ~= "PAGE" and #title <= 10, `{id} : {title}`)
 				-- Deux fois : la seconde reprend les couches de la première
 				for _ = 1, 2 do
 					PuffView.rise(Drawings.BIG_ART[id].fill, {

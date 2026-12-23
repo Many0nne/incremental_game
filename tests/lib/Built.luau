@@ -155,4 +155,29 @@ function Built.drill(solids, x: number, z: number)
 	return hits
 end
 
+-- Cette méthode permet de trouver les pièces d'un dossier, solides ou non, qui coupent le segment de `from` à `to` : ce qui se dessine entre une caméra
+-- et ce qu'elle regarde. Les images découpées comptent en entier, vides compris.
+function Built.between(folder: any, from: any, to: any): { string }
+	local names = {}
+	for _, part in folder:GetDescendants() do
+		if part:IsA("BasePart") and part.Parent.Name ~= "Walls" then
+			local a, b = part.CFrame:PointToObjectSpace(from), part.CFrame:PointToObjectSpace(to)
+			local first, last = 0, 1
+			for _, axis in { "X", "Y", "Z" } do
+				local start, way, half = (a :: any)[axis], (b :: any)[axis] - (a :: any)[axis], part.Size[axis] / 2
+				if math.abs(way) < 1e-9 then
+					last = if math.abs(start) > half then -1 else last
+				else
+					local one, two = (-half - start) / way, (half - start) / way
+					first, last = math.max(first, math.min(one, two)), math.min(last, math.max(one, two))
+				end
+			end
+			if first <= last then
+				table.insert(names, `{part.Parent.Name}/{part.Name}`)
+			end
+		end
+	end
+	return names
+end
+
 return Built

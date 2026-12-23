@@ -14,6 +14,8 @@ local DEFAULTS: { [string]: any } = {
 	Transparency = 0,
 	AbsoluteSize = roblox.Vector2.new(839, 378),
 	Activated = SIGNAL,
+	-- Une image est déjà là, sauf si le test dit le contraire
+	IsLoaded = true,
 }
 
 -- Cette méthode permet d'imiter une instance : celles de Lune refusent les propriétés récentes. Elle accepte tout, et connaît ses enfants.
