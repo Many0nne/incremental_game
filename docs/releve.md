@@ -34,40 +34,39 @@ de rétrospective de sprint.
 - Rejetés : chaussettes, récolte en fermant des boucles, changement d'outil selon le champ.
 - Conception en vigueur : `docs/design/monde.md` (prime), puis `gribouillis.md`, `equilibrage.md`.
 
-## État (23 décembre 2026, 2 h 50)
+## État (23 décembre 2026, 5 h 15)
 
-**Dans `main`, jouable** : pages à farmer, trois grands dessins qui alternent (dragon, Roi Rat, Gorille DJ), décor à colorier,
-quatre gribouillis, accueil sans texte, Sket et ses trois quêtes, élan des rampes, mur d'affiches, sauvegarde, prix du vrai jeu.
-Tous les dessins de la collection (14 gribouillis en deux poses, boulettes, distributeur, bords de rareté) sont dans
-`assets/art/`, pas encore envoyés sur Roblox.
+**Dans `main`, jouable** : pages à farmer avec des griffonnages sur le grand dessin (#16), trois grands dessins qui alternent, Sket et
+ses trois quêtes, élan, mur d'affiches, sauvegarde ; **collection** (#41, #42) : 14 gribouillis, cases, boulettes, distributeur, carnet,
+équipe, étoiles ; **carte remplie** (#46) : quatre grands décors utiles et 17 petits. 239 tests, contrôles en 30 s environ.
+
+**Dessins prêts, pas encore envoyés ni en jeu** (#38, `assets/art/`) : Pigeon, Mamie Bombe, gomme maigre et gonflée, vanne à 12 cases,
+silo et sa fresque. Tous relus et validés.
+
+**Rien n'est en cours.** Aucun délégué ne tourne, aucune PR n'est ouverte, Studio est libre. Le brief du lot suivant est écrit :
+`worktrees/.briefs/lot-2c/brief.md` (#43, les coups).
 
 Conception et ordre des lots : `docs/design/premiere-heure.md`. Prix et force des coups : `docs/design/equilibrage.md`.
+Briefs, captures et vidéos : `worktrees/.briefs/<sujet>/` (non versionné) ; `lot-2b` et `carte` servent de modèles.
 
-| En cours | Quoi | Où |
-|---|---|---|
-| #30, PR #34 | Contrôles en 20 s au lieu de 63 : dernière passe demandée (fusion de `main`, délai de CI). À relire et merger | `fix/30-controles`, thread « Gribouillis #30 » |
-
-Briefs, captures et vidéos : `worktrees/.briefs/<sujet>/` (non versionné) ; ceux des lots 1 et 3a servent de modèles.
-
-**Jugement du pilote, en jouant la version mergée 3 min** : l'arrivée est excellente, le coin de Sket donne envie d'y aller, le
-monde commence à vivre. Points faibles, dans l'ordre :
-1. **Des moments sans rien à peindre** : 16,7 % du temps, 4,4 s au pire, surtout autour d'un grand dessin presque fini, dont le
-   milieu est une surface vide (#16). C'est la crainte du bêta-testeur. Mesure faite avec un robot qui marche au hasard sur le
-   grand dessin, donc un peu pessimiste.
-2. La carte reste vide côté atelier, à l'est et à l'ouest. Le nord est réussi.
-3. Le crayon géant cache parfois la bulle sur téléphone. L'étiquette du pont passe derrière les pneus de Sket.
-4. « Sket veut sa rampe », « finis le dragon » et « va chercher ton bocal » se relaient : vérifier qu'un enfant sait quoi faire.
+**Jugement du pilote** (sur captures, vidéos et mesures ; ce pilote n'a pas joué lui-même la version fusionnée) : l'ouverture d'une
+boulette et le carnet sont les meilleurs moments du jeu, la carte donne envie d'aller voir partout. Points faibles :
+1. **Les 14 gribouillis font tous la même chose** tant que #43 n'est pas fait : la collection n'a pas encore d'enjeu de jeu.
+2. Sur téléphone, les jauges du haut cachent Sket à l'arrivée et le haut des grands décors.
+3. Tout colorier dès que possible ralentit : Rouleau à 47 min au lieu de 38. Voulu (c'est un choix), à surveiller.
+4. Les consignes se relaient (« Sket veut sa rampe », « va chercher ton bocal »…) : vérifier qu'un enfant sait quoi faire, maintenant
+   que le carnet et les boulettes en ajoutent.
 
 ## Prochaines étapes conseillées
 
-1. **#16**, avant d'ajouter du contenu. Idées : le crayon griffonne de petits dessins sur les zones déjà peintes, ou les
-   dernières zones restantes attirent le joueur. Mesurer en jeu avant et après, viser moins de 8 %.
-2. **Lot 2, la collection** : le plus gros morceau, à découper (règles et sauvegarde, puis carnet et boulettes, puis les coups
-   avec leurs effets). Opus, effort `high`. Les coups doivent rester lisibles à sept gribouillis.
-3. En parallèle, sans Studio : **dessins des lots 4 et 5** (Pigeon, gomme, vanne, Mamie Bombe, fresque) par un thread neuf en
-   Fable 5.2, sur le modèle de `worktrees/.briefs/dessins-2/brief.md`. Prévoir de quoi remplir l'est et l'ouest de la carte.
-4. Lots 4, 5, 6, 7 et 8 du document, puis les passes de qualité : téléphone, manette, plusieurs joueurs, sons, triche, revue
-   de code, fluidité (#7).
+1. **Jouer 5 min la version fusionnée** (`tools/studio/pilot.luau`, captures à la caméra du joueur) : trois gros lots viennent d'entrer.
+2. **#43, les coups** : brief prêt, Opus, effort `high`, en deux étapes. Le vrai risque : des coups qui vident la page. Exiger la mesure
+   du temps sans rien à peindre avant et après.
+3. **Lot 4, pont et gomme** (quêtes 4 et 5) puis **lot 5, Mamie Bombe** : issues à créer. Le lot 4 touche `Page` et `Troop` comme #43 : ne pas
+   les mener en même temps.
+4. En parallèle de #43 : la passe **téléphone et consignes** (points faibles 2 et 4), qui touche surtout `Hud` et `Objective`.
+5. Lots 6, 7 et 8 (les dessins des Abysses et de la Grosse Gomme restent à faire, Fable 5.2, effort `high`, deux étapes comme #38), puis
+   manette, plusieurs joueurs, sons, triche, revue de code, fluidité (#7).
 
 Ne pas empiler du contenu sur un geste décevant : après chaque étape, jouer, se demander si l'on a envie de continuer, et
 demander un avis extérieur à un agent quand le doute persiste. Quand il n'y a plus rien d'utile à faire sans l'avis du
@@ -82,28 +81,43 @@ bêta-testeur, s'arrêter et écrire le bilan.
 - Pont à 4 pages tournées, Les Abysses à 12.
 - Le pinceau est allumé dès l'arrivée ; Blot ne peint pas avant le premier geste du joueur.
 - La caméra d'arrivée plonge moins et les consignes sont en bas de l'écran, pour laisser voir Sket et le mur.
+- Le crayon colle de petits autocollants à peindre sur les zones finies du grand dessin, cinq ou six au plus.
+- Un dessin attire d'abord les gribouillis de sa couleur.
+- Usage des quatre grands décors : les enceintes accélèrent la troupe à côté d'elles, le panier recrache vers la page, le camion offre une
+  part par page, le château d'eau arrose chaque nouvelle page. Écarté : qu'il remplisse les pots, trop généreux.
+- La quête 3 de Sket offre une boulette au lieu de 400 pièces. Le joueur frappe lui-même la boulette, qui s'ouvre à l'écran.
 
 ## À vérifier par lui, ou plus tard
 
 - **Sauvegarde avec les vrais DataStores** : il doit activer File > Experience Settings > Security > Enable Studio Access to
   API Services. Scénario dans la PR #21. Interdit au pilote : c'est un réglage du jeu.
 - Vrai téléphone, manette, plusieurs joueurs (dont l'élan vu par un autre), sons à l'oreille, retour d'un joueur en jeu.
-- Joueur immobile : 7 % de l'actif avec quatre gribouillis, pour un quart visé. À remesurer après le lot 2.
-- Après le Rouleau, jusqu'à 11 min sans achat tant que les boulettes et les cases n'existent pas.
-- Coup de Plume presque nul à 3 h de jeu : à revoir en faisant le lot 2.
+- Joueur immobile : 7 % de l'actif avec quatre gribouillis, pour un quart visé. À remesurer avec #43.
+- Coup de Plume presque nul à 3 h de jeu : à régler dans #43.
+- Rembourser les doublons d'un gribouillis à quatre étoiles : prévu par `equilibrage.md`, pas fait.
+- Une page du Gorille semble durer environ 5 % de plus que les autres (PR #40), proche de la marge d'erreur.
+- Un joueur arrêté entre deux zones du grand dessin peut encore attendre 8 à 12 s sans rien à portée (simulé, rare).
 - Avant une sortie : repartir de sauvegardes neuves et déclarer le droit à l'oubli (#22).
 
 ## Pièges du pilotage
 
-- `notifyOnCompletion` ne réveille que pour le **premier** tour d'un thread, et prévient celui qui l'a lancé. Après un
-  `t3_thread_send`, relire soi-même le thread à la prochaine occasion.
+- `notifyOnCompletion` ne réveille que pour le **premier** tour d'un thread, et prévient celui qui l'a lancé. L'alerte peut arriver
+  après coup, pendant le tour suivant : lire l'état du thread et la tête de la PR avant de conclure. Pour les tours suivants,
+  demander au délégué d'envoyer son compte rendu par `t3_thread_send` au thread du pilote : cela réveille.
+- Un délégué finit souvent par un court message de contrôle : le vrai compte rendu est le message d'avant.
+- L'outil de merge de T3 n'a pas les droits sur ce dépôt : `gh pr merge <n> --merge --match-head-commit <sha>`.
+- **Regarder chaque capture en grand** : un défaut visible (décors noirs) figurait dans une livraison qui n'en parlait pas.
 - Une branche créée avec `-Base origin/…` suit cette branche distante : `git branch --unset-upstream` avant de déléguer, sinon
   un `git push` peut viser la mauvaise branche.
 - Une PR mergée fait supprimer son worktree, même si un délégué y travaille : ne pas merger une étape intermédiaire.
-- Une tâche peut partir de la branche d'une autre : merger la dernière fait entrer les deux.
-- La session du pilote ne peut pas écrire dans `%TEMP%` : utiliser `worktrees/.briefs/`. Python n'est pas installé, Node oui.
-- RTK tronque les longs `git diff` : lire les fichiers eux-mêmes pour une relecture.
-- Juger un rendu en jouant : `tools/studio/pilot.luau` joue seul, les captures se font à la caméra du joueur.
+- Deux tâches qui envoient des images modifient toutes deux `ids.json` et `ArtIds.luau` : garder les deux côtés du premier, puis relancer
+  `import.mjs build`. Merger l'une, puis faire intégrer `main` à l'autre avant sa vérification en jeu.
+- La session du pilote ne peut pas écrire dans `%TEMP%` avec l'outil Write : utiliser `worktrees/.briefs/`. Python n'est pas installé,
+  Node et ffmpeg oui (une vidéo se relit en planche : `ffmpeg -vf "fps=3,scale=480:-1,tile=5x4"`).
+- RTK tronque les longs `git diff` : `rtk bypass git diff --no-ext-diff …`, ou lire les fichiers eux-mêmes.
+- Relire vite : lint, types, build, tests et simulations dans des processus parallèles d'une même commande.
+- Juger un rendu en jouant : `tools/studio/pilot.luau` joue seul, `bench.luau` met un joueur dans un état précis, les captures se
+  font à la caméra du joueur.
 
 ## Ce qu'il doit trouver à son réveil
 
