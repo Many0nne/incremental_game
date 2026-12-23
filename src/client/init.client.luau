@@ -25,6 +25,7 @@ local Zones = require(Shared:WaitForChild("Zones"))
 
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
+local CardView = require(script:WaitForChild("CardView"))
 local BusView = require(script:WaitForChild("BusView"))
 local Cast = require(script:WaitForChild("Cast"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
@@ -52,14 +53,17 @@ local QuayView = require(script:WaitForChild("QuayView"))
 local QuestPanel = require(script:WaitForChild("QuestPanel"))
 local QuestMarks = require(script:WaitForChild("QuestMarks"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
+local SkyView = require(script:WaitForChild("SkyView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
 local ShopView = require(script:WaitForChild("ShopView"))
 local SiloView = require(script:WaitForChild("SiloView"))
+local SlingView = require(script:WaitForChild("SlingView"))
 local SluiceView = require(script:WaitForChild("SluiceView"))
 local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
 local WaitingView = require(script:WaitForChild("WaitingView"))
 local WallView = require(script:WaitForChild("WallView"))
+local WorkshopView = require(script:WaitForChild("WorkshopView"))
 local ZoneView = require(script:WaitForChild("ZoneView"))
 
 local player = Players.LocalPlayer
@@ -125,8 +129,7 @@ end
 
 -- Cette méthode permet de situer le haut de la cuve du joueur, dans son atelier.
 local function vatTop(): Vector3
-	local shop = Layout.workshop(player:GetAttribute("Workshop"))
-	return Vector3.new(shop.x, 8.2, shop.door)
+	return WorkshopView.vatTop(player:GetAttribute("Workshop"))
 end
 
 -- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate.
@@ -437,22 +440,25 @@ local HANDLERS = {
 			PerkView.spit(at + Vector3.new(0, SKY + 1, 0), event.delay)
 		end
 	end,
+	-- Le serveur accepte, ou dit pourquoi pas ; le vol des autres emporte leur troupe
+	sling = function(event)
+		if event.playerId == player.UserId then
+			askedUntil = 0
+		end
+		if event.ok then
+			local character = player.Character
+			SlingView.onEvent(event, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
+		elseif event.playerId == player.UserId then
+			refuse(event.reason)
+		end
+	end,
 	scenery = function(event)
 		SceneryView.onStroke(event, GearView.potTop(player))
 	end,
 	help = function(event)
 		help, helpIndex, nextHelp = event.step, event.index, 0
 	end,
-	-- Le serveur accepte, ou dit pourquoi pas
-	sling = function(event)
-		if event.ok then
-			local character = player.Character
-			BoostView.fling(event.id, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
-		else
-			refuse(event.reason)
-		end
-	end,
-	-- Une porte vient de s'ouvrir : sa vitre tombe toute seule (ZoneView)
+	-- Une porte vient de s'ouvrir : sa vitre attend qu'on la traverse (ZoneView)
 	zone = function(event)
 		Audio.play("cheer")
 		Effects.label(
@@ -497,6 +503,7 @@ local HANDLERS = {
 		if event.vat == "bus" then
 			BusView.burp()
 		else
+			WorkshopView.burp(player:GetAttribute("Workshop"))
 			Effects.burst(vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
 		end
 		TroopView.cheer(player.UserId, 1)
@@ -645,16 +652,22 @@ local function remind()
 	PencilView.retrace(drawing, 1.2)
 end
 
--- Cette méthode permet de cadrer la page de haut lorsque le personnage apparaît : on voit son chemin, les dessins, la troupe,
--- et au fond, sous l'interface, Sket et le mur. Le joueur garde ensuite la main sur la caméra.
+-- À l'arrivée, la caméra regarde un peu à droite du parc (degrés) : on y voit la page, la porte 3, la rampe et la porte 5, la grande roue et le volcan
+local ARRIVAL_TURN = 30
+-- De plus loin et moins penchée : l'horizon passe sous la jauge d'encre
+local ARRIVAL_ZOOM, ARRIVAL_TILT = 38, -0.27
+
+-- Cette méthode permet de cadrer le monde de haut lorsque le personnage apparaît devant son atelier : le parc à gauche, et au fond tout ce qui
+-- l'attend. Le joueur garde ensuite la main sur la caméra.
 local function frameCamera(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	player.CameraMaxZoomDistance = 60
-	player.CameraMinZoomDistance = 27
+	player.CameraMinZoomDistance = ARRIVAL_ZOOM
 	task.wait(0.3)
 	local camera = workspace.CurrentCamera
-	local look = root.CFrame.LookVector
-	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(look.X, -0.46, look.Z))
+	local look = CFrame.Angles(0, -math.rad(ARRIVAL_TURN), 0) * root.CFrame.LookVector
+	camera.CFrame =
+		CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(look.X, ARRIVAL_TILT, look.Z))
 	task.wait(0.3)
 	player.CameraMinZoomDistance = 8
 end
@@ -726,7 +739,10 @@ WaitingView.start()
 PencilView.start()
 SceneryView.start()
 PerkView.start()
+WorkshopView.start()
+SkyView.start()
 PropView.start()
+CardView.start()
 QuayView.start()
 SluiceView.start()
 PigeonCorner.start()
@@ -745,6 +761,9 @@ Cast.start(function(npc: string)
 end)
 WallView.start()
 ZoneView.start()
+SlingView.start(function(id: string)
+	ask("sling", id)
+end)
 -- En parallèle : la page n'attend pas les images
 task.spawn(function()
 	-- Par des ImageLabel, pas par adresse : une adresse nue demande une version « texture » que Roblox ne prépare pas tout
@@ -861,7 +880,9 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	Audio.pour(dt, if isPouring then state.ink / state.capacity else nil)
 	-- Avant l'affichage : ils règlent le champ de vision et la place de la caméra, dont dépend le cadrage
-	BoostView.step(dt, root)
+	BoostView.step(dt, if SlingView.isFlying() then nil else root)
+	SlingView.step(dt, root and root.Position)
+	ZoneView.step(dt, root)
 	ShopView.step(dt, album, state.coins, read("BoulettesBought") or 0, OpeningView.isBusy(), Hud.bottom())
 	local camera = workspace.CurrentCamera
 	local screen = camera.ViewportSize
@@ -874,7 +895,10 @@ RunService.RenderStepped:Connect(function(dt)
 	SceneryView.step(dt, root and root.Position, Hud.bottom())
 	BusView.step(dt, state.ink, state.vatIn == "bus" and state.ink > 0)
 	PerkView.step(dt, root and root.Position)
+	WorkshopView.step(dt)
+	SkyView.step(dt, root and root.Position, ZoneView.open())
 	PropView.step(dt)
+	CardView.step(dt)
 	TroopView.step(dt)
 	MoveView.step(dt, view)
 	MarkView.step(dt)

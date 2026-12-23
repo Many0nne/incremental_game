@@ -1,0 +1,439 @@
+-- Le décor commun, bâti pour de vrai (tests/lib/Built) : le sol solide est là où Layout.groundAt le dit, rien ne flotte, rien de solide ne traîne sur une
+-- page, un disque ou un passage, et l'on arrive toujours quelque part. Puis les lance-pierres et les portes.
+return function(T, _Loader)
+	local roblox = require("@lune/roblox")
+	local Built = require("../lib/Built")
+	local loader, folder = Built.world()
+	local Fields = loader:require("src/shared/Fields")
+	local Gate = loader:require("src/shared/Gate")
+	local Layout = loader:require("src/shared/Layout")
+	local Sling = loader:require("src/shared/Sling")
+	local Sim = loader:require("src/server/Sim")
+	local Zones = loader:require("src/shared/Zones")
+	local solids = Built.solids(folder)
+	local Walk = require("../lib/Walk")
+	local V = roblox.Vector3.new
+
+	-- Pas du quadrillage, et ce qu'un joueur franchit sans sauter
+	local GRID, STEP_UP = 3, 0.6
+
+	-- Cette méthode permet de parcourir en quadrillage un rectangle du sol.
+	local function sweep(minX: number, maxX: number, minZ: number, maxZ: number, visit: (number, number) -> ())
+		for x = minX + 0.7, maxX - 0.7, GRID do
+			for z = minZ + 0.7, maxZ - 0.7, GRID do
+				visit(x, z)
+			end
+		end
+	end
+
+	-- Cette méthode permet de vérifier qu'un point est dégagé : on y marche au niveau du sol, rien ne dépasse au-dessus.
+	local function expectClear(x: number, z: number, name: string)
+		local ground = Layout.groundAt(x, z)
+		for _, hit in Built.drill(solids, x, z) do
+			-- Une arche ou un auvent, bien au-dessus de la tête, ne gêne personne
+			local isAbove = hit.low > ground + 9
+			T.expect(
+				isAbove or hit.top < ground + STEP_UP,
+				`{name} : {hit.solid.model}/{hit.solid.name} dépasse de {hit.top - ground} en {x}, {z}`
+			)
+		end
+	end
+
+	-- Cette méthode permet de savoir si un point est sous un pilier d'arche.
+	local function isUnderPillar(x: number, z: number): boolean
+		for _, zone in Zones.LIST do
+			if zone.need > 0 then
+				local gate = Gate.describe(zone.id)
+				local seen = gate.at:PointToObjectSpace(V(x, gate.at.Y, z))
+				if math.abs(seen.Z) < 4 and math.abs(seen.X) > gate.half - 1 then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	T.describe("Sol du monde", function()
+		T.it(
+			"le sol solide est partout là où Layout le dit, dans les quatre zones, sur les rampes et sur le pont",
+			function()
+				local areas = {}
+				for id, area in Layout.ZONES do
+					table.insert(areas, { id, area.minX, area.maxX, area.minZ, area.maxZ })
+				end
+				table.insert(areas, { "rampe de la colline", 308, 332, -130, -60 })
+				local jetty = Layout.JETTY
+				for _, area in areas do
+					sweep(area[2], area[3], area[4], area[5], function(x, z)
+						-- Le bassin des quais est fermé par des murs ; seule la jetée s'y avance
+						if area[1] == "docks" and z < Layout.QUAY.north and math.abs(x - jetty.x) > jetty.halfWidth then
+							return
+						end
+						local ground = Layout.groundAt(x, z)
+						local best = -math.huge
+						for _, hit in Built.drill(solids, x, z) do
+							if hit.top <= ground + STEP_UP then
+								best = math.max(best, hit.top)
+							end
+						end
+						T.expect(
+							math.abs(best - ground) < 0.35,
+							`{area[1]} : solide à {best}, attendu {ground}, en {x}, {z}`
+						)
+					end)
+				end
+			end
+		)
+
+		T.it("rien ne flotte : sous chaque terrasse et chaque rampe, du plein jusqu'au terrain", function()
+			for _, ground in Layout.TERRACES do
+				local minX, maxX = ground.x - ground.halfX, ground.x + ground.halfX
+				sweep(minX, maxX, ground.z - ground.halfZ, ground.z + ground.halfZ, function(x, z)
+					local bottom = Layout.floorAt(x, z)
+					for _, hit in Built.drill(solids, x, z) do
+						if
+							hit.top >= bottom - 0.6
+							and hit.low < bottom
+							and hit.top < Layout.floorAt(x, z) + STEP_UP
+						then
+							bottom = hit.low
+						end
+					end
+					T.expect(bottom < 0, `{ground.id} : du vide sous {bottom} en {x}, {z}`)
+				end)
+			end
+		end)
+
+		T.it(
+			"rien de solide sur une page, un disque, un passage de porte, une rampe ou un point d'apparition",
+			function()
+				for _, field in Fields.LIST do
+					sweep(
+						field.x - field.halfX - 3,
+						field.x + field.halfX + 3,
+						field.z - field.halfZ - 3,
+						field.z + field.halfZ + 3,
+						function(x, z)
+							if Fields.covers(field, x, z) then
+								expectClear(x, z, field.id)
+							end
+						end
+					)
+				end
+				for index, shop in Layout.WORKSHOPS do
+					sweep(shop.x - 6, shop.x + 6, shop.spawn - 6, shop.z + 7, function(x, z)
+						expectClear(x, z, `atelier {index}`)
+					end)
+				end
+				for _, sling in Layout.SLINGS do
+					local spots = { sling, Sling.landing(sling, 1), Sling.landing(sling, 6) }
+					for _, spot in spots do
+						local cx, cz = (spot :: any).x or (spot :: any).X, (spot :: any).z or (spot :: any).Z
+						sweep(cx - 3, cx + 3, cz - 3, cz + 3, function(x, z)
+							expectClear(x, z, sling.id)
+						end)
+					end
+				end
+				for _, ground in Layout.TERRACES do
+					if ground.climbX or ground.climbZ then
+						local minX, maxX = ground.x - ground.halfX, ground.x + ground.halfX
+						sweep(minX, maxX, ground.z - ground.halfZ, ground.z + ground.halfZ, function(x, z)
+							-- Les pieds d'une arche mordent sur les deux rives de sa rampe
+							if not isUnderPillar(x, z) then
+								expectClear(x, z, ground.id)
+							end
+						end)
+					end
+				end
+			end
+		)
+
+		T.it("les raccourcis à colorier montent sans buter : pente ou échelle", function()
+			for _, spot in Layout.SCENERY do
+				if spot.kind == "ladder" then
+					-- Une vraie échelle : rien au pied de la falaise, et le sol d'en haut commence juste derrière
+					local topX, topZ, high = Layout.slopeTop(spot)
+					for side = -3, 3 do
+						for _, back in { 0.6, 1.5, 3 } do
+							expectClear(topX - back, topZ + side, spot.id)
+						end
+					end
+					T.expect(high - Layout.floorAt(topX - 0.2, topZ) > 10, "elle est au bord")
+				elseif spot.flat then
+					local topX, topZ, high = Layout.slopeTop(spot)
+					local low = Layout.floorAt(spot.x, spot.z)
+					for step = 0, 20 do
+						local t = step / 20
+						local x, z = spot.x + (topX - spot.x) * t, spot.z + (topZ - spot.z) * t
+						for _, side in { -spot.width / 2 + 0.5, 0, spot.width / 2 - 0.5 } do
+							for _, hit in Built.drill(solids, x, z + side) do
+								T.expect(
+									hit.top < low + (high - low) * t + STEP_UP,
+									`{spot.id} : {hit.solid.name} dépasse à {t}`
+								)
+							end
+						end
+					end
+				end
+			end
+		end)
+	end)
+
+	T.describe("Parcours automatique", function()
+		T.it(
+			"partout où l'on va, chutes comprises, on revient à son atelier ; chaque lieu utile s'atteint à pied",
+			function()
+				local map = Walk.survey(solids, Layout.EDGE, Layout.WALLS, Layout.groundAt)
+				local home = Walk.cellAt(map, 15, 92)
+				local lifts = {}
+				for _, sling in Layout.SLINGS do
+					local to = Sling.landing(sling, 4)
+					table.insert(lifts, { Walk.cellAt(map, sling.x, sling.z), Walk.cellAt(map, to.X, to.Z) })
+				end
+				local there, count = Walk.flood(map, { home }, false, lifts)
+				local back = Walk.flood(map, { home }, true, lifts)
+				local stuck = 0
+				local first
+				for cell in there do
+					if not back[cell] then
+						stuck += 1
+						local x, z = Walk.place(map, cell)
+						first = first or `{x}, {z}`
+					end
+				end
+				T.expectEqual(stuck, 0, `{stuck} cases sans retour sur {count}, dont {first}`)
+				-- Sans lance-pierres, tout à pied
+				local walked = Walk.flood(map, { home }, false, {})
+				-- Cette méthode permet de vérifier qu'on arrive quelque part à pied.
+				local function expectReached(x: number, z: number, name: string)
+					-- À un pas près : un présentoir peut occuper le milieu même d'un comptoir
+					local isNear = false
+					for _, shift in { { 0, 0 }, { -3, 0 }, { 3, 0 }, { 0, -3 }, { 0, 3 } } do
+						isNear = isNear or walked[Walk.cellAt(map, x + shift[1], z + shift[2])] == true
+					end
+					T.expect(isNear, `{name} hors d'atteinte en {x}, {z}`)
+				end
+				for _, field in Fields.LIST do
+					expectReached(field.x, field.z, field.id)
+					for _, side in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+						expectReached(
+							field.x + side[1] * (field.halfX - 2),
+							field.z + side[2] * (field.halfZ - 2),
+							field.id
+						)
+					end
+				end
+				for index, shop in Layout.WORKSHOPS do
+					expectReached(shop.x, shop.z, `atelier {index}`)
+				end
+				for id, shop in Layout.SHOPS do
+					expectReached(shop.counter.x, shop.counter.z, id)
+				end
+				for _, sling in Layout.SLINGS do
+					expectReached(sling.x, sling.z, sling.id)
+				end
+				for id, npc in Layout.CHARACTERS do
+					expectReached(npc.x, npc.z, id)
+				end
+				-- Derrière un décor : jamais
+				for _, spot in
+					{ { 0, 131 }, { -165, 0 }, { -145, 120 }, { 170, 130 }, { 215, 105 }, { 215, -75 }, { 20, 149 } }
+				do
+					T.expect(
+						not there[Walk.cellAt(map, spot[1], spot[2])],
+						`on passe derrière en {spot[1]}, {spot[2]}`
+					)
+				end
+			end
+		)
+	end)
+
+	T.describe("La vue depuis les ateliers", function()
+		T.it("à l'arrivée, rien ne cache Sket, les portes, la grande roue ni le volcan", function()
+			local cards = {}
+			for _, part in folder:GetDescendants() do
+				if part.Name == "Card" and part.Parent.Name ~= "fairGround" and part.Parent.Name ~= "hillGround" then
+					table.insert(cards, part)
+				end
+			end
+			-- { nom, point visé }
+			local goals: { { any } } = { { "Sket", V(Layout.CHARACTERS.sket.x, 5, Layout.CHARACTERS.sket.z) } }
+			for _, zone in Zones.LIST do
+				if zone.need > 0 then
+					local gate = Gate.describe(zone.id)
+					table.insert(goals, { "porte " .. zone.id, gate.at.Position + V(0, gate.tall * 0.55, 0) })
+				end
+			end
+			for _, mark in Layout.LANDMARKS do
+				if mark.id ~= "crane" then
+					table.insert(goals, { mark.id, V(mark.x, Layout.floorAt(mark.x, mark.z) + 34, mark.z) })
+				end
+			end
+			for index, shop in Layout.WORKSHOPS do
+				-- La caméra de l'arrivée (init.client, frameCamera) : 38 studs derrière lui, tournée de 30 degrés
+				local eye = V(shop.x - 18, 14.4, shop.spawn + 32)
+				for _, goal in goals do
+					local to = goal[2]
+					local length = (to - eye).Magnitude
+					local hidden
+					for along = 4, length - 12, 1.5 do
+						local at = eye:Lerp(to, along / length)
+						for _, hit in Built.drill(solids, at.X, at.Z) do
+							local isSeen = not table.find({ "Collider", "Workshop", "Fill" }, hit.solid.name)
+							if isSeen and at.Y < hit.top and at.Y > hit.low then
+								hidden = `{hit.solid.model}/{hit.solid.name} en {hit.solid.x}, {hit.solid.z}`
+							end
+						end
+						for _, card in cards do
+							local gap = math.sqrt((card.CFrame.X - at.X) ^ 2 + (card.CFrame.Z - at.Z) ^ 2)
+							local isAcross = gap < math.max(card.Size.X * 0.4, 1)
+							if isAcross and math.abs(at.Y - card.CFrame.Y) < card.Size.Y * 0.45 then
+								hidden = `{card.Parent.Name} en {card.CFrame.X}, {card.CFrame.Z}`
+							end
+						end
+					end
+					T.expect(not hidden, `atelier {index} : {goal[1]} caché par {hidden}`)
+				end
+			end
+		end)
+	end)
+
+	T.describe("Portes", function()
+		T.it(
+			"un passage dégagé, à plat, plus large que haut est l'arche ; le chiffre tient dans la vitre",
+			function()
+				for _, zone in Zones.LIST do
+					if zone.need == 0 then
+						continue
+					end
+					local gate = Gate.describe(zone.id)
+					T.expect(gate.half * 2 >= 9, `{zone.id} : passage de {gate.half * 2}`)
+					T.expect(gate.half * 2 <= Layout.ZONES[zone.id].gate.width + 0.5, zone.id)
+					for side = -1, 1, 0.25 do
+						for deep = -6, 1, 1 do
+							local at = gate.at * roblox.CFrame.new(side * (gate.half - 1.2), 0, deep)
+							expectClear(at.X, at.Z, `porte {zone.id}`)
+						end
+					end
+					for _, number in { zone.need, 12 } do
+						for _, digit in Gate.digits(gate, number) do
+							T.expect(
+								math.abs(digit.x) + digit.width * 0.4 <= gate.half,
+								`{zone.id} : {number} déborde`
+							)
+							T.expect(digit.y - digit.height / 2 > 0 and digit.y + digit.height / 2 < gate.tall, zone.id)
+						end
+					end
+					T.expect(Gate.isCrossing(gate, gate.at.Position + V(0, 1, 0) * 3, 2), zone.id)
+					T.expect(not Gate.isCrossing(gate, gate.at.Position + V(0, 1, 0) * 60, 2), "au-dessus : non")
+				end
+			end
+		)
+	end)
+
+	T.describe("Lance-pierres", function()
+		-- Cette méthode permet d'installer un joueur dont ces zones sont ouvertes.
+		local function setup(open: { string })
+			local sim = Sim.new(function()
+				return 0.4
+			end)
+			local player = sim:addPlayer(1)
+			player.welcome = nil
+			for _, id in open do
+				player.zones[id] = true
+			end
+			sim:step(1 / 30)
+			sim:drainEvents()
+			return sim, player
+		end
+
+		T.it("part de chez soi et arrive exactement où il le dit, au sol, dans la bonne zone", function()
+			for _, sling in Layout.SLINGS do
+				for index = 1, #Layout.WORKSHOPS do
+					local to = Sling.landing(sling, index)
+					T.expectEqual(Layout.zoneAt(to.X, to.Z), sling.to, sling.id)
+					T.expectNear(to.Y, Layout.groundAt(to.X, to.Z), 1e-6)
+					local from = V(sling.x, Layout.groundAt(sling.x, sling.z), sling.z)
+					T.expect((Sling.at(from, to, 0) - from).Magnitude < 1e-3)
+					T.expect((Sling.at(from, to, 1) - to).Magnitude < 1e-3)
+					T.expect((Sling.at(from, to, 3) - to).Magnitude < 1e-3, "jamais plus loin")
+				end
+			end
+			T.expect(Sling.PULL + Sling.FLIGHT >= 2 and Sling.PULL + Sling.FLIGHT <= 3)
+		end)
+
+		T.it("en vol, rien de solide sur sa route : ni arche, ni immeuble, ni falaise", function()
+			for _, sling in Layout.SLINGS do
+				for index = 1, #Layout.WORKSHOPS do
+					local from = V(sling.x, Layout.groundAt(sling.x, sling.z), sling.z)
+					local to = Sling.landing(sling, index)
+					for step = 1, 59 do
+						local at = Sling.at(from, to, step / 60)
+						for _, hit in Built.drill(solids, at.X, at.Z) do
+							T.expect(
+								hit.top < at.Y + STEP_UP or hit.low > at.Y + 6,
+								`{sling.id} vers {index} : {hit.solid.model}/{hit.solid.name} à {step / 60}`
+							)
+						end
+					end
+				end
+			end
+		end)
+
+		T.it("sur son disque seulement, et vers une zone ouverte ; un refus laisse le joueur où il est", function()
+			local sim, player = setup({ "docks" })
+			local sling = Sling.find("toFair")
+			T.expectEqual(select(2, sim:sling(1, "toFair")), "far")
+			player.x, player.z = sling.x, sling.z
+			T.expectEqual(select(2, sim:sling(1, "toFair")), "closed")
+			T.expectEqual(select(2, sim:sling(1, "nulle part")), "unknown")
+			T.expectEqual(select(2, sim:sling(1, nil)), "unknown")
+			T.expectEqual(#sim:drainEvents(), 0)
+			player.zones.fair = true
+			T.expect(sim:sling(1, "toFair"))
+			local event = sim:drainEvents()[1]
+			T.expectEqual(event.type, "sling")
+			T.expect(event.toX == sling.land.x and event.toZ == sling.land.z)
+			T.expectEqual(select(2, sim:sling(1, "toFair")), "unknown", "pas deux vols à la fois")
+			-- Du bas de la falaise, on n'atteint pas le disque d'en haut
+			sim, player = setup({ "fair" })
+			local home = Sling.find("fairHome")
+			player.x, player.z, player.y = home.x, home.z, 0
+			T.expectEqual(select(2, sim:sling(1, "fairHome")), "far")
+			player.y = 16
+			T.expect(sim:sling(1, "fairHome"))
+		end)
+
+		T.it(
+			"les pages survolées ne deviennent pas la sienne ; il la reprend à l'arrivée, et la troupe est là",
+			function()
+				local sim, player = setup({ "fair" })
+				local home = Sling.find("fairHome")
+				player.x, player.z = 320, 0
+				sim:step(1 / 30)
+				T.expectEqual(player.page.field.id, "bigtop")
+				player.x, player.z = home.x, home.z
+				sim:step(1 / 30)
+				T.expect(sim:sling(1, "fairHome"))
+				local from, to = V(home.x, 16, home.z), Sling.landing(home, player.workshop)
+				for step = 1, 90 do
+					local at = Sling.at(from, to, step / 81)
+					player.x, player.z, player.y = at.X, at.Z, at.Y
+					sim:step(1 / 30)
+					T.expectEqual(player.page.field.id, "bigtop", "en vol")
+				end
+				player.y = nil
+				for _ = 1, 60 do
+					sim:step(1 / 30)
+				end
+				for _, scribble in player.scribbles do
+					local gap = math.sqrt((scribble.x - player.x) ^ 2 + (scribble.z - player.z) ^ 2)
+					T.expect(gap < 20, `{scribble.id} à {gap} studs`)
+				end
+				player.x, player.z = 0, 30
+				sim:step(1 / 30)
+				T.expectEqual(player.page.field.id, "first")
+			end
+		)
+	end)
+end

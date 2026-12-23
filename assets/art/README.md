@@ -547,6 +547,11 @@ répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
 devant, et on l'étire seul en hauteur depuis les deux `reperes.fourches`. `baskets`, `patins`, `bottes_fusees` (512 px) : les trois
 se distinguent à 64 px et en ombre (planche).
 
+### Ciel (`png/ciel/`, 512 × 512, opaques)
+
+La skybox du jour (`src/ciel.mjs`), pour `client/SkyView` : `jour_cote`, `jour_haut`, `jour_bas`. Un seul côté sert aux quatre : la
+couleur ne dépend que de la hauteur au-dessus de l'horizon, les faces se raccordent donc sans couture.
+
 ### Pièges rencontrés
 
 - **Un trait d'encre disparaît sur la nuit** (le fil de la guirlande) : sur fond sombre, un élément fin se dessine comme une

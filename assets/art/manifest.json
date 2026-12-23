@@ -7258,6 +7258,52 @@
 				115,
 				118
 			]
+		},
+		"ciel/jour_cote": {
+			"fichier": "png/ciel/jour_cote.png",
+			"px": [
+				512,
+				512
+			],
+			"usage": "ciel",
+			"note": "sert aux quatre cotes de la skybox",
+			"opaque": true,
+			"boite": [
+				0,
+				0,
+				512,
+				512
+			]
+		},
+		"ciel/jour_haut": {
+			"fichier": "png/ciel/jour_haut.png",
+			"px": [
+				512,
+				512
+			],
+			"usage": "ciel",
+			"opaque": true,
+			"boite": [
+				0,
+				0,
+				512,
+				512
+			]
+		},
+		"ciel/jour_bas": {
+			"fichier": "png/ciel/jour_bas.png",
+			"px": [
+				512,
+				512
+			],
+			"usage": "ciel",
+			"opaque": true,
+			"boite": [
+				0,
+				0,
+				512,
+				512
+			]
 		}
 	}
 }

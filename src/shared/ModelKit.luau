@@ -69,6 +69,8 @@ local function rawPart(self, name: string, shape: string, size: Vector3, cframe:
 	part.Massless = true
 	if shape == "tube" then
 		part.Shape = Enum.PartType.Cylinder
+	elseif shape == "wedge" then
+		part.Shape = Enum.PartType.Wedge
 	elseif shape == "ball" then
 		-- Seul un mesh de sphère peut s'étirer en ellipsoïde
 		local mesh = Instance.new("SpecialMesh")
@@ -120,8 +122,8 @@ local function addMesh(
 	return part
 end
 
--- Cette méthode permet d'ajouter un volume lorsqu'on dessine un modèle ; champs : shape ("ball", "box", "tube", "drum"), size, at,
--- color, outline (épaisseur du trait, absente = sans trait), name, group (partie animée), material, transparency,
+-- Cette méthode permet d'ajouter un volume lorsqu'on dessine un modèle ; champs : shape ("ball", "box", "tube", "drum", ou "wedge" : une
+-- cale sans trait, qui monte vers +Z), size, at, color, outline (épaisseur du trait, absente = sans trait), name, group (partie animée), material, transparency,
 -- collide, shadow. Renvoie la pièce colorée.
 function ModelKit:add(spec): Part
 	local at = spec.at or CFrame.new()
@@ -146,6 +148,11 @@ function ModelKit:add(spec): Part
 		addMesh(self, name .. "Line", HULLS[spec.shape], size, at, spec.lineColor or ModelKit.INK, group)
 	end
 	return part
+end
+
+-- Cette méthode permet de cerner d'un seul trait plusieurs volumes collés (les étages d'un immeuble) : `size` et `at` les englobent tous.
+function ModelKit:edge(shape: string, size: Vector3, at: CFrame, width: number, color: Color3?)
+	addMesh(self, "Edge", HULLS[shape], size + Vector3.one * (width * 2), at, color or ModelKit.INK, "body")
 end
 
 -- Cette méthode permet de créer une pastille d'ombre à poser sous un personnage : les ombres du moteur sont coupées,
