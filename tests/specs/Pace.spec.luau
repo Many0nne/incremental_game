@@ -48,11 +48,12 @@ return function(T, Loader)
 			T.expect(log.troopShare > 0.3 and log.troopShare < 0.85, `{log.troopShare}`)
 		end)
 
-		T.it("première page tournée avant 4 min, puis jamais plus de 3 min par page", function()
+		-- Un joueur moyen est environ une fois et demie plus lent : 200 s ici, 5 min pour lui (docs/design/premiere-heure.md)
+		T.it("première page tournée avant 4 min, puis jamais plus de 200 s par page", function()
 			T.expect(stats.pageTurns[1] ~= nil and stats.pageTurns[1] < 240, `{stats.pageTurns[1]} s`)
 			for index = 2, #stats.pageTurns do
 				local wait = stats.pageTurns[index] - stats.pageTurns[index - 1]
-				T.expect(wait < 180, `page {index} : {wait} s`)
+				T.expect(wait < 200, `page {index} : {wait} s`)
 			end
 		end)
 

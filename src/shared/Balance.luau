@@ -14,7 +14,7 @@ local Balance = {
 		inkPerWork = 1,
 		-- Chaque page est plus riche que la précédente : ses dessins demandent plus de couches et rapportent autant de plus.
 		-- Sans cela, un joueur bien équipé vide la page plus vite que le crayon ne la remplit
-		growth = { drawing = 0.1, zone = 0.62, max = 8 },
+		growth = { drawing = 0.1, zone = 0.75, max = 8 },
 		-- Peinture fraîche : durée de brillance, et gain si un gribouillis finit le dessin pendant ce temps
 		freshSeconds = 6,
 		freshMultiplier = 2,
@@ -67,7 +67,7 @@ local Balance = {
 		{
 			name = "Paint Roller",
 			perk = "Paints a whole band",
-			price = 6500,
+			price = 7500,
 			shape = "band",
 			width = 26,
 			depth = 9,
@@ -75,9 +75,9 @@ local Balance = {
 		},
 	},
 	-- Crans : entre deux pinceaux, on accélère celui qu'on tient. Prix en progression régulière du prix du pinceau tenu
-	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier : le prix du futur Tampon). Ils repartent de
+	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier : le prix du futur Aérographe). Ils repartent de
 	-- zéro au pinceau suivant
-	notches = { count = 4, gain = 0.12, first = 200, after = 250000 },
+	notches = { count = 4, gain = 0.12, first = 200, after = 60000 },
 	stroke = {
 		interval = 0.45,
 		-- Distance entre le joueur et la pointe du pinceau
