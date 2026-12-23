@@ -27,12 +27,12 @@ local FAR = 130
 -- La part de pizza dans l'image du camion, sa largeur en studs, et où elle flotte au-dessus du comptoir (pixels de l'image)
 local SLICE = { x = 242, y = 40, width = 346, height = 200 }
 local SLICE_WIDTH, SLICE_AT, SLICE_Y, SLICE_Z = 4.4, { 374, 250, 498 }, 372, 5.7
-local FLY_SECONDS, CALL_EVERY = 0.5, 1.7
+local FLY_SECONDS = 0.5
 local DROP_SIZE = 4.5
 
 local PerkView = {}
 local player = Players.LocalPlayer
-local clock, nextBeat, nextCall = 0, 0, 0
+local clock, nextBeat = 0, 0
 -- Une zone sonore par page que le mur d'enceintes atteint : { part, waves, first }
 local sounds = {}
 local slices, flying, landings = {}, {}, {}
@@ -196,8 +196,8 @@ local function stepSound(from: Vector3?)
 	end
 end
 
--- Cette méthode permet de faire tourner et flotter les parts qui attendent, et d'attirer l'œil vers elles.
-local function stepSlices(from: Vector3?)
+-- Cette méthode permet de faire tourner et flotter les parts qui attendent.
+local function stepSlices()
 	local isOn = SceneryView.isColored(Layout.SCENERY_INDEX.truck)
 	local count = if isOn then player:GetAttribute("Slices") or 0 else 0
 	for index, pair in slices do
@@ -221,10 +221,6 @@ local function stepSlices(from: Vector3?)
 					)
 			end
 		end
-	end
-	if count > 0 and clock >= nextCall and from and (from.X - TRUCK.x) ^ 2 + (from.Z - TRUCK.z) ^ 2 < FAR ^ 2 then
-		nextCall = clock + CALL_EVERY
-		Effects.ring(Vector3.new(TRUCK.x, Layout.GROUND_Y - 0.2, TRUCK.z), ModelKit.GOLD, settings.truck.radius)
 	end
 end
 
@@ -262,7 +258,7 @@ end
 function PerkView.step(dt: number, from: Vector3?)
 	clock += dt
 	stepSound(from)
-	stepSlices(from)
+	stepSlices()
 	stepFlights(dt)
 end
 

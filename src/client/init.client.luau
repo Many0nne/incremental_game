@@ -9,8 +9,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
-local BrushTool = require(Shared:WaitForChild("BrushTool"))
-local Characters = require(Shared:WaitForChild("Characters"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
@@ -18,6 +16,7 @@ local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Objective = require(Shared:WaitForChild("Objective"))
+local PaintHold = require(Shared:WaitForChild("PaintHold"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Story = require(Shared:WaitForChild("Story"))
@@ -73,8 +72,6 @@ local LESSON = 40
 local SENT_SECONDS = 0.2
 -- Fini par un coup : ils sont plusieurs à la fois, ils restent debout moins longtemps
 local STRUCK_SECONDS = 0.6
--- Pourquoi un dessin demandé n'a pas compté : la consigne le dit pendant ce temps
-local MISSED_SECONDS = 6
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
 
@@ -84,9 +81,6 @@ local said, isOnPage = Objective.memory(), false
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
 -- Page qui se tourne jusqu'à `turningUntil`
 local turningField: string? = nil
-local missedUntil = 0
--- Un essai de peindre sans pinceau en main : la consigne dit comment le ressortir pendant ce temps
-local GRAB_SECONDS = 5
 -- Aides déjà données à un nouveau joueur (voir Balance.welcome), et prochain rappel du premier dessin
 local help, helpIndex, nextHelp = 0, nil, 0
 local startedAt = os.clock()
@@ -168,36 +162,11 @@ local function onPop(event)
 	progress.pops += 1
 	local quest = acceptedQuest()
 	if quest and quest.crew and event.color == quest.crew and event.by ~= quest.crew then
-		missedUntil = os.clock() + MISSED_SECONDS
 		QuestCard.miss()
 	end
 	progress.doubles += if event.double then 1 else 0
 	GearView.tint(player, color)
 	Hud.tint(color)
-	if drawing.isGum then
-		-- C'est elle qui avait mangé la tête de Pigeon
-		local hasHead = Cast.isWaiting("pigeonGum")
-		if hasHead then
-			PigeonHead.expect()
-		end
-		GumView.burst(function(where)
-			if hasHead then
-				PigeonHead.launch(where, function()
-					return Cast.crown("pigeon")
-				end)
-			end
-			for index = 1, 18 do
-				local spread = Vector3.new(math.random() * 8 - 4, math.random() * 6 - 2, math.random() * 4 - 2)
-				Effects.drop(where + spread, function()
-					return GearView.potTop(player)
-				end, ModelKit.PAINTS[index % 3 + 1], 0.6 + math.random() * 0.5, 5 + math.random() * 5, 0.9)
-			end
-			Audio.play("double", 0.8)
-			Effects.label(where + Vector3.new(0, 3, 0), `+{event.ink}`, ModelKit.GOLD, true)
-			TroopView.cheer(player.UserId, 1.8)
-		end)
-		return
-	end
 	if drawing.zone then
 		sendInk(at + Vector3.new(0, 1, 0), event, color, 6)
 		return
@@ -235,6 +204,17 @@ local function onPop(event)
 			sendInk(where, event, color, if event.double and not event.move then 9 else 6)
 		end,
 	})
+end
+
+-- Cette méthode permet de fêter un monstre battu : la gomme de la quête 5 recrache la tête de Pigeon.
+local function onBeaten(at: Vector3)
+	if Cast.isWaiting("pigeonGum") then
+		PigeonHead.expect()
+		PigeonHead.launch(at, function()
+			return Cast.crown("pigeon")
+		end)
+	end
+	TroopView.cheer(player.UserId, 1.2)
 end
 
 -- Cette méthode permet de tourner la page à l'écran : le grand dessin se lève, joue son moment, puis la feuille s'en va.
@@ -383,11 +363,17 @@ end
 local HANDLERS = {
 	pop = onPop,
 	turn = onTurn,
-	scribble = TroopView.onEvent,
-	move = MoveView.onEvent,
-	gum = function(event)
-		GumView.onEvent(event, player.UserId)
+	scribble = function(event)
+		-- En attendant ses gestes de combat (#84, étape 2), il frappe comme il peint
+		event.mode = if event.mode == "fight" then "paint" else event.mode
+		TroopView.onEvent(event)
 	end,
+	move = MoveView.onEvent,
+	monster = function(event)
+		GumView.onEvent(event, rootPosition(), onBeaten)
+	end,
+	drop = GumView.onDrop,
+	take = GumView.onTake,
 	buy = onBuy,
 	boulette = onBoulette,
 	slot = onCrew,
@@ -397,7 +383,7 @@ local HANDLERS = {
 		local left = DrawingView.here
 		if left.field.id ~= event.field then
 			DrawingView.enter(event.field)
-			GumView.enter(left)
+			GumView.enter()
 			Effects.stopRains()
 		end
 	end,
@@ -472,7 +458,7 @@ local HANDLERS = {
 }
 
 -- Événements qui parlent de dessins par leur numéro sur la page
-local ABOUT_DRAWINGS = { pop = true, move = true, gum = true, help = true }
+local ABOUT_DRAWINGS = { pop = true, move = true, help = true }
 
 -- Cette méthode permet de désigner les dessins d'un événement par leur clé (DrawingView.key) : il se joue ainsi sur sa page, même si le joueur
 -- l'a quittée entre-temps.
@@ -489,10 +475,10 @@ end
 -- Ce qui répond à une consigne : elle n'a plus à rester
 local DONE = { buy = true, slot = true, equip = true, boulette = true, quest = true, poured = true, turn = true }
 
--- Cette méthode permet de savoir si le joueur a son pinceau en main et rien d'ouvert devant lui, pas même un dialogue : l'appui en cours est
--- alors oublié (PaintHold), il faudra appuyer de nouveau.
+-- Cette méthode permet de savoir si le joueur est debout, sans rien d'ouvert devant lui, pas même un dialogue ; sinon, l'appui en cours est
+-- oublié (PaintHold), il faudra appuyer de nouveau.
 local function canPaint(): boolean
-	return BrushTool.isHeld(player.Character)
+	return PaintHold.isUp(player.Character)
 		and not NotebookView.isOpen
 		and not OpeningView.isBusy()
 		and not DialogueView.isOpen()
@@ -557,15 +543,8 @@ local function describe(root: BasePart?)
 		x, z = root.Position.X, root.Position.Z
 	end
 	local kind, item = Upgrades.cheapest(tierOf)
-	local ink, pages = player:GetAttribute("Ink") or 0, player:GetAttribute("PagesTurned") or 0
-	local quest = acceptedQuest()
+	local pages = player:GetAttribute("PagesTurned") or 0
 	local vatIn = Layout.vatAt(x, z, SceneryView.level("bus") >= 1)
-	local hasBrush = BrushTool.isHeld(player.Character)
-	local crew = nil
-	if quest and quest.crew then
-		local id, isOwned = Album.missing(album, quest.crew)
-		crew = if id then { name = Characters.BY_ID[id].name, isOwned = isOwned } else nil
-	end
 	-- On peint les dessins du bord en se tenant juste dehors ; on ne quitte la page qu'un peu plus loin, pour ne pas hésiter
 	isOnPage = Fields.onAny(x, z, if isOnPage then 10 else 5)
 	return {
@@ -574,34 +553,22 @@ local function describe(root: BasePart?)
 		isLearning = progress.pops == 0 and player:GetAttribute("Welcomed") ~= nil,
 		help = help,
 		device = deviceName(),
-		hasBrush = hasBrush,
-		wantsBrush = not hasBrush and os.clock() - PaintInput.refusedAt < GRAB_SECONDS,
 		lesson = player:GetAttribute("Lesson") or "",
 		questReady = player:GetAttribute("QuestReady") == true,
-		nearAsker = quest ~= nil and Cast.isNear(),
-		wantsBridge = quest ~= nil and quest.goal.scenery == "bridge",
 		onPage = isOnPage,
-		ink = ink,
+		ink = player:GetAttribute("Ink") or 0,
 		capacity = player:GetAttribute("Capacity") or 1,
 		coins = player:GetAttribute("Coins") or 0,
-		crew = crew,
-		missed = os.clock() < missedUntil,
 		nextKind = kind,
 		nextName = item and item.name,
 		nextPrice = item and item.price,
 		inWorkshop = Layout.inside(Layout.WORKSHOP, x, z),
 		inPour = vatIn ~= nil,
 		vatIn = vatIn,
-		pops = progress.pops,
-		doubles = progress.doubles,
 		pages = pages,
-		zones = player:GetAttribute("ZonesDone") or 0,
-		big = DrawingView.bigName(),
 		bigless = DrawingView.here.field.big == nil,
 		turning = os.clock() < turningUntil and DrawingView.here.field.id == turningField,
 		bridgeReady = SceneryView.isReady("bridge", pages),
-		-- La quête 5 rendue, il sait s'y prendre
-		gumIgnored = GumView.isIgnored() and select(2, Story.progress("pigeon", questId())) ~= "head",
 	}
 end
 
@@ -628,7 +595,6 @@ local function remind()
 	end
 	nextHelp = os.clock() + 3
 	PencilView.retrace(drawing, 1.2)
-	Effects.ring(DrawingView.position(drawing.index), ModelKit.GOLD, 9)
 end
 
 -- Cette méthode permet de cadrer la page de haut lorsque le personnage apparaît : on voit son chemin, les dessins, la troupe,
@@ -668,10 +634,7 @@ local function toggleNotebook()
 	end
 end
 
-PaintInput.start(Hud.start({ notebook = toggleNotebook, gift = openGift }), function(): boolean
-	-- Toucher la boîte de dialogue, pinceau rangé, n'est pas essayer de peindre : pas de « grab your brush » (canPaint refuse le coup)
-	return DialogueView.isOpen() or BrushTool.isHeld(player.Character)
-end)
+PaintInput.start(Hud.start({ notebook = toggleNotebook, gift = openGift }), canPaint)
 OpeningView.start(onReveal)
 NotebookView.start(ask)
 CollectionInput.start({
@@ -830,8 +793,8 @@ RunService.RenderStepped:Connect(function(dt)
 	MoveView.step(dt, view)
 	MarkView.step(dt)
 	GearView.step(dt)
-	ShopView.step(dt)
-	WaitingView.step(dt, album, Album.call(album, state.coins) ~= nil)
+	ShopView.step(dt, root and root.Position)
+	WaitingView.step(dt, album, Album.call(album, state.coins) ~= nil, root and root.Position)
 	DispenserView.step(dt, album, state.coins, os.clock() < askedUntil or OpeningView.isBusy(), root and root.Position)
 	NotebookView.step(dt, album, { isHere = state.inWorkshop, coins = state.coins, earned = read("Earned") })
 	Effects.step(dt)
@@ -868,10 +831,8 @@ RunService.RenderStepped:Connect(function(dt)
 		-- La boîte de dialogue prend la place des consignes
 		objective = if DialogueView.isOpen() then "" else objective,
 		painting = PaintInput.isActive(),
-		hasBrush = state.hasBrush,
 		album = album,
 		isOpening = OpeningView.isBusy(),
 		isReading = NotebookView.isOpen,
-		isTalking = DialogueView.isOpen(),
 	})
 end)

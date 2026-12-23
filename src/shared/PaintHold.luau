@@ -1,4 +1,4 @@
--- Règles du geste de peinture : on peint tant que le bouton est maintenu, pinceau en main. Calcul pur, testé hors Roblox.
+-- Règles du geste de peinture : on peint tant que le bouton est maintenu. Le pinceau est toujours en main. Calcul pur, testé hors Roblox.
 local PaintHold = {
 	-- Un clic donné pendant que le pinceau revient compte encore ce temps-là : cliquer vite ne perd pas de coup
 	BUFFER = 0.15,
@@ -9,7 +9,13 @@ function PaintHold.new()
 	return { isDown = false, queuedUntil = -math.huge }
 end
 
--- Cette méthode permet de noter un appui ; `canPaint` : pinceau en main, joueur debout, aucun menu ouvert. Sans cela, l'appui ne compte
+-- Cette méthode permet de savoir si un personnage est debout : le seul cas où il ne peint pas, pour le client comme pour le serveur.
+function PaintHold.isUp(character: Model?): boolean
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
+-- Cette méthode permet de noter un appui ; `canPaint` : joueur debout, aucun menu ouvert. Sans cela, l'appui ne compte
 -- pas : il faudra appuyer de nouveau.
 function PaintHold.press(hold, now: number, canPaint: boolean)
 	if canPaint then
@@ -22,7 +28,7 @@ function PaintHold.release(hold)
 	hold.isDown = false
 end
 
--- Cette méthode permet d'oublier l'appui en cours lorsque le bouton n'est plus sûr (fenêtre quittée, menu, pinceau rangé, mort).
+-- Cette méthode permet d'oublier l'appui en cours lorsque le bouton n'est plus sûr (fenêtre quittée, menu, mort).
 function PaintHold.cancel(hold)
 	hold.isDown, hold.queuedUntil = false, -math.huge
 end

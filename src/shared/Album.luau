@@ -77,27 +77,6 @@ function Album.call(album, coins: number): string?
 	return if isFree and album.slotPrice and coins >= album.slotPrice then "buy" else nil
 end
 
--- Cette méthode permet de trouver qui faire entrer dans l'équipe lorsqu'une quête veut la couleur `ink` : son `id`, et vrai si le joueur l'a
--- déjà ; sinon, celui qui arrive avec une case de l'atelier. nil : quelqu'un de cette couleur y est.
-function Album.missing(album, ink: number): (string?, boolean)
-	for id in album.slotOf do
-		if Characters.BY_ID[id] and Characters.BY_ID[id].ink == ink then
-			return nil, false
-		end
-	end
-	for _, id in album.waiting do
-		if Characters.BY_ID[id].ink == ink then
-			return id, true
-		end
-	end
-	for _, id in Balance.slots.starters do
-		if Characters.BY_ID[id].ink == ink then
-			return id, false
-		end
-	end
-	return nil, false
-end
-
 -- Cette méthode permet de situer un gribouillis entre deux étoiles : étoiles gagnées, doublons depuis la dernière, et doublons à
 -- réunir pour la suivante (nil : il les a toutes).
 function Album.progress(copies: number): (number, number, number?)
