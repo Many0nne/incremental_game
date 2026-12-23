@@ -16,6 +16,8 @@ local BuffView = {}
 local INK, PAPER, GOLD, SOFT = ModelKit.INK, ModelKit.PAPER, ModelKit.GOLD, Color3.fromRGB(110, 100, 145)
 -- Largeur de la bulle, en unités, et temps qu'elle reste après un appui du doigt
 local BUBBLE, TOLD = 330, 5
+-- Hauteur d'une ligne de sa phrase, et lettres qui y tiennent à coup sûr
+local LINE, LETTERS = 27, 25
 -- Coins d'un carré
 local ROUND = 14
 
@@ -108,6 +110,20 @@ local function newSquare(id: string)
 	return { button = button, icon = icon, veil = veil, wipe = wipe, stacks = stacks, known = -1, endAt = 0 }
 end
 
+-- Cette méthode permet de compter les lignes que prend une phrase dans la bulle. À la main : sous une échelle, Roblox mesure mal un texte qui passe à
+-- la ligne, et la deuxième disparaissait.
+local function linesOf(words: string): number
+	local lines, used = 1, 0
+	for word in string.gmatch(words, "%S+") do
+		if used > 0 and used + 1 + #word > LETTERS then
+			lines, used = lines + 1, #word
+		else
+			used += #word + (if used > 0 then 1 else 0)
+		end
+	end
+	return lines
+end
+
 -- Cette méthode permet de construire la rangée, vide, et sa bulle, dans l'interface (`root`, déjà à l'échelle).
 function BuffView.start(root: Instance)
 	holder = Ui.new("Frame", {
@@ -138,8 +154,7 @@ function BuffView.start(root: Instance)
 	local function line(order: number, size: number, color: Color3): TextLabel
 		return Ui.text({
 			LayoutOrder = order,
-			AutomaticSize = Enum.AutomaticSize.Y,
-			Size = UDim2.fromScale(1, 0),
+			Size = UDim2.new(1, 0, 0, size + 4),
 			TextColor3 = color,
 			TextSize = size,
 			TextWrapped = true,
@@ -224,6 +239,7 @@ function BuffView.step(dt: number, get: (name: string) -> any, isHidden: boolean
 		bubble.Visible = told ~= nil
 		if told then
 			ui.name.Text, ui.words.Text = told.name, told.words
+			ui.words.Size = UDim2.new(1, 0, 0, linesOf(told.words) * LINE)
 			ui.left.Visible = told.left ~= nil
 		end
 	end

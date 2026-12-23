@@ -52,6 +52,20 @@ function Ui.text(props, parent: Instance, outlined: boolean?): TextLabel
 	return label
 end
 
+-- Cette méthode permet d'arrêter sur le papier d'un panneau tout appui qui ne vise rien, avant le voile qui le fermerait. Seul un bouton arrête
+-- l'appui destiné à un autre bouton dessous : `Active` ne protège que le monde 3D, et `InputSink` ne suffit pas (essayés dans Studio, #102).
+function Ui.stopPresses(panel: Instance): TextButton
+	return Ui.new("TextButton", {
+		Name = "Floor",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Selectable = false,
+		Text = "",
+		ZIndex = 0,
+	}, panel)
+end
+
 -- Cette méthode permet de poser le bouton rouge qui ferme un panneau, sur son coin haut droit ; `side` : son côté, en unités.
 function Ui.close(parent: Instance, side: number, onPress: () -> ()): TextButton
 	local button = Ui.new("TextButton", {

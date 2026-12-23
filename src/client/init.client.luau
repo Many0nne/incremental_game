@@ -477,7 +477,7 @@ local HANDLERS = {
 				PerkView.spit(at + Vector3.new(0, SKY + 1, 0), flight)
 			end
 		end)
-		Effects.rain(at, SKY + 1, Balance.rain.radius, ModelKit.PAINTS, event.delay + 0.2, event.seconds)
+		Effects.rain(at, SKY + 1, Balance.rain.radius, ModelKit.PAINTS, event.delay + 0.2, event.seconds, SPARK)
 	end,
 	-- Le serveur accepte, ou dit pourquoi pas ; le vol des autres emporte leur troupe
 	sling = function(event)

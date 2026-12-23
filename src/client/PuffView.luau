@@ -20,7 +20,7 @@ local PuffView = {
 	-- `effect` : une boombox ou une bombe, encore réduite d'autant. Petite : on doit voir le sol à peindre et les monstres (#102)
 	SIZE = 0.6,
 	STRUCK_SIZE = 0.42,
-	EFFECT_SIZE = 0.85,
+	EFFECT_SIZE = 0.65,
 	-- Temps qu'il passe debout avant d'éclater, dans les mêmes cas ; `BEAT` : celui où une boombox flotte
 	STAND = 0.7,
 	STRUCK_STAND = 0.45,

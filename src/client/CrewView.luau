@@ -97,7 +97,6 @@ local function buildSheet(name: string): ImageLabel
 	page.ScaleType = Enum.ScaleType.Tile
 	page.TileSize = UDim2.fromOffset(620, 620)
 	page.BackgroundColor3, page.BackgroundTransparency = ModelKit.PAGE, 0
-	page.Active = true
 	Ui.felt(page, 12, 4)
 	return page
 end
@@ -290,8 +289,8 @@ function CrewView.start(request: (action: string, a: any, b: any) -> boolean, on
 		Name = "Book",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = BLUE,
-		Active = true,
 	}, root)
+	Ui.stopPresses(book)
 	Ui.felt(book, 22, 6)
 	left, right = buildSheet("Slots"), buildSheet("Stickers")
 	local rings = buildRings()

@@ -30,6 +30,9 @@ local GROW_SECONDS, SPILL_SECONDS, BOUNCE_SECONDS = 0.7, 1.6, 0.4
 local TAG_NEAR, TAG_FAR, TAG_SECONDS = 4, 10, 2
 -- Une fois fini, il faut être plus près pour relire à quoi il sert ; il le dit de lui-même, juste après avoir surgi, pendant tant de secondes
 local DONE_NEAR, DONE_FAR, DONE_SECONDS = 2, 7, 6
+-- Hauteur d'une étiquette au-dessus du sol. Celle d'un grand décor se pose `GRAND_OVER` studs au-dessus de son dessin, sans rien couvrir ; sur un
+-- décor plus haut que `TALL`, à `TALL_UP`, au-dessus du joueur et de sa troupe
+local TAG_UP, GRAND_OVER, TALL, TALL_UP = 2.6, 2.6, 20, 9
 -- Dessus du papier au pied des silhouettes : une étiquette passe devant lui, d'où que le joueur la regarde
 local FLOOR = 0.4
 -- Le pinceau reste allumé : ce qui manque se redit après ce délai, pas à chaque coup
@@ -161,8 +164,14 @@ local function buildTag(anchor: BasePart, cost)
 	edge.Thickness = 3
 	edge.Color = ModelKit.INK
 	edge.Parent = card
-	local tag: any =
-		{ gui = gui, text = newText(card, ""), card = card, corner = corner, sign = buildSign(card, cost.pages ~= nil) }
+	local tag: any = {
+		gui = gui,
+		text = newText(card, ""),
+		card = card,
+		corner = corner,
+		up = TAG_UP,
+		sign = buildSign(card, cost.pages ~= nil),
+	}
 	if cost.does then
 		-- Son nom devant le nombre, et dessous, à quoi il sert
 		tag.name, tag.does = newText(card, cost.name), newText(card, table.concat(cost.does, "\n"))
@@ -182,7 +191,7 @@ end
 -- combien le volume, une fois surgi, avance vers la caméra.
 local function hang(tag, sheet: BasePart, roof: number, thick: number)
 	local camera = workspace.CurrentCamera
-	local foot = sheet.Position + Vector3.new(0, 2.6 - sheet.Size.Y / 2, 0)
+	local foot = sheet.Position + Vector3.new(0, tag.up - sheet.Size.Y / 2, 0)
 	local back = (camera.CFrame.Position - sheet.Position) * Vector3.new(1, 0, 1)
 	local ahead = if back.Magnitude > 0.1 then back.Unit * thick else Vector3.zero
 	local spot = camera:WorldToScreenPoint(foot)
@@ -401,6 +410,10 @@ local function newItem(index: number)
 	part.Parent = folder
 	local cost = Balance.scenery[spot.id]
 	local tag = buildTag(part, cost)
+	if tag.does then
+		local top = height * (1 - Art.box(style.line).y)
+		tag.up = if top > TALL then TALL_UP else top + GRAND_OVER
+	end
 	-- Ni encre ni pages : elle porte le nom de celui qui la donnera
 	tag.hasSign = cost.quest == nil
 	tag.sign.Visible = tag.hasSign

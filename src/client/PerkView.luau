@@ -32,7 +32,7 @@ local FAR = 130
 local SLICE = { x = 242, y = 40, width = 346, height = 200 }
 local SLICE_WIDTH, SLICE_AT, SLICE_Y, SLICE_Z = 4.4, { 374, 250, 498 }, 372, 5.7
 local FLY_SECONDS = 0.5
-local DROP_SIZE = 4.5
+local DROP_SIZE = 3
 
 local PerkView = {}
 local player = Players.LocalPlayer
