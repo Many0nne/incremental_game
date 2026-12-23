@@ -95,7 +95,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   crayon et étiquettes, placés selon la caméra du joueur), calculs purs. Après un changement d'image à peindre : `lune run
   tools/art/masks.luau`, puis `lune run tools/art/coverage.luau` pour relire le tableau de couverture.
 - **Interface** : `HudLayout` range l'encre et les pièces dans la place libre du bandeau de Roblox (calcul pur, testé aux tailles relevées sur
-  appareil), `InkGauge` dessine la jauge peinte ; l'onglet des quêtes est `QuestPanel`, ce qu'il écrit et sa place sont dans `QuestLog` (purs, testés à 1, 3 et 8 quêtes) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter.
+  appareil), `InkGauge` dessine la jauge peinte ; l'onglet des quêtes est `QuestPanel`, ce qu'il écrit, l'image de ce que demande chaque quête (`icon`) et sa place sont dans `QuestLog` (purs, testés à 1, 3 et 8 quêtes) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter.
   Un essai se relit avec `tools/studio/journal.luau` : consignes et flèches affichées, leur durée, chaque signe vu dans le monde et de quelle distance, et part de l'écran couverte ; les sons, avec
   `tools/studio/audio.luau`.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
@@ -105,11 +105,13 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   données à `record`.
 - **Essais d'interface par le MCP** : sous le simulateur d'appareil, un clic donné par `instance_path` tombe à côté (une case trop à gauche,
   relevé sur Galaxy A06, #71). Y tester au clavier, et les clics sur PC. Une touche pressée fait aussi quitter le mode tactile (`PreferredInput`).
-- **Grands dessins** : `Page.pickBig` choisit (page 1 le dragon, puis un jamais fini, puis au hasard sans répéter). Leurs zones,
+- **Grands dessins** : `Page.pickBig` choisit parmi ceux de la page (`bigs` de `Fields` : page 1 le dragon, puis un jamais fini, puis au hasard sans
+  répéter). Une page qui a le sien (`star`) le remet trois fois sur quatre (`Balance.page.guestBig`). Leurs zones,
   images et couleurs viennent du manifeste par `ArtBigs`, généré. En ajouter un : dix zones en 2:1 dans le manifeste, puis
   `import.mjs build` et `masks.luau`. Obligatoire : son moment dans `BigMoves` (test `Bigs`) ; facultatif : son nom et son visage
-  dans `Drawings`. Un grand dessin dont la page n'existe pas encore attend dans `EN_ATTENTE` (`import.mjs`) : ses images et ses
-  masques sont générés, le jeu ne le propose pas (le tyrannosaure en skate, pour la Grande Prairie).
+  dans `Drawings`, et l'inscrire dans les `bigs` des pages où il vient ; le mur doit avoir un cadre pour lui (`Layout.WALL.slots`). Un grand dessin
+  dont la page n'existe pas encore attend dans `EN_ATTENTE` (`import.mjs`) : ses images et ses masques sont générés, le jeu ne le propose pas.
+  Régler un moment sans Studio : ses poses sont un calcul pur, on peut les composer avec les images des zones dans une page web.
   Le comparer aux autres : `lune run tools/pace.luau bigs <nom> average` (écart visé : 5 % d'encre au plus).
 - **Retouche d'une image déjà en jeu** : `import.mjs todo <nom>` ne liste que ce qui a changé, puis les mêmes étapes.
 
@@ -123,6 +125,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
     première (0,5 %). Compter un dessin pour 450 studs² pour qu'elle paraisse aussi pleine, moins pour une zone clairsemée.
   - Une petite page rapporte plus par minute que la première à travail égal (1 260 d'encre contre 920, équipe de départ) : on n'y marche pas.
     `gain` est là pour le corriger.
+
+- **Autant de dessins à effet partout** (#73). Le tirage égalise les genres : avec trois dessins du lieu au lieu de quatre, bombes et boombox montaient à 33 à
+  35 % d'une page, et tombaient à 10 à 20 % quand il en manquait une. Leur poids suit donc le nombre de genres sans effet (`effectWeightOf` dans
+  `Page`) : 28 à 31 % partout, contre 25 à 29 % quand toutes les pages montraient les dix dessins de la ville. Encre par minute d'une équipe forte : de
+  - 3 à + 5 % selon la page. `lune run tools/fields.luau game <page>` donne effets, dessins du lieu et couleurs.
 
 - **Assez à peindre.** Mesuré : temps passé sur la page sans dessin à moins d'une demi-seconde de marche. Premier réglage :
   21 à 25 % avec le joueur simulé. Ce qui l'a fait tomber à 7 %, dont plus de la moitié est la page qui tourne : le crayon
@@ -316,6 +323,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **`x += (but - x) * 0.3` à chaque image** va deux fois plus vite à 120 images/s qu'à 60 : écrire `1 - math.exp(-dt * vitesse)`.
 - **`sed -i` ou un outil à fichier temporaire dans `src/` fait planter `rojo serve`** (7.7.1, « NotFound » dans `change_processor`) : le fichier créé
   puis supprimé n'existe déjà plus quand Rojo le lit. Écrire sur place, et relancer `game-worktree.ps1 <branche>` si le serveur ne répond plus.
+- **Une image ne se charge que visible**, même préchargée au départ (7 images d'attente mesurées pour la bouche de Rocky) : en changer d'un coup fait disparaître le
+  personnage. Garder l'ancienne dessous jusqu'à `IsLoaded` (`CharacterView:show`) ; de même, n'effacer le grand dessin du sol qu'une fois celui qui se lève affiché.
 
 ## Fluidité : ce qui a été mesuré
 

@@ -11,9 +11,9 @@
 --                                     depuis que le joueur a accepté ; `samePage` : repart de zéro à chaque page.
 -- `needs` : genres de dessins que la page doit toujours contenir tant qu'il en manque ; ils y sont entourés au feutre vert (QuestMarks).
 -- `crew` : couleur de gribouillis (numéro de ModelKit.PAINTS) sans laquelle rien ne se coche ; la carte montre son signe.
--- `icon` : dessin montré sur la carte, au trait (comme sur la page) puis en couleur une fois la demande remplie.
+-- `icon` : ce qu'elle demande, en image, à gauche de sa phrase dans l'onglet (QuestLog.icon) : le nom d'un dessin sans `_trait` ni `_rempli`
+-- (« page/skate »), ou deux images { à faire, faite } pour ce qui n'est pas un dessin à peindre (monstre debout puis assommé, boulette fermée puis ouverte).
 -- `badge` : mot collé sur ce dessin (« x2 »).
--- `posters`, à la place d'`icon` : une petite affiche par grand dessin à finir, un « ? » tant qu'il ne l'est pas, comme sur le mur.
 -- `pose` : allure du personnage une fois la quête rendue, pour toujours ; `early` : il la prend dès que la demande est remplie, sans
 -- attendre qu'on la lui rende.
 --
@@ -59,7 +59,7 @@ local QuestList = {
 		id = "sketPages",
 		npc = "sket",
 		goal = { stat = "pagesTurned", count = 2 },
-		posters = true,
+		icon = "dragon/dragon",
 		offer = {
 			"See that wall over there? It needs posters. YOUR posters.",
 			"There's one giant drawing on the page. Paint ALL of it: it stands up, and the page flips!",
@@ -77,7 +77,7 @@ local QuestList = {
 		npc = "pigeon",
 		-- Le chiffre de la porte des quais (Zones)
 		goal = { stat = "found", count = 3 },
-		icon = "decor/pont",
+		icon = { "boulettes/boulette_froissee", "boulettes/boulette_ouverte" },
 		pose = "aside",
 		offer = {
 			"I'm Pigeon. I guard the docks. I can't see you. It's still a no.",
@@ -93,7 +93,7 @@ local QuestList = {
 		id = "pigeonGum",
 		npc = "pigeon",
 		goal = { on = "pop", where = { monster = "eraser" } },
-		icon = "gommes/gomme_maigre",
+		icon = { "monstres/gomme_repos", "monstres/gomme_touche" },
 		pose = "head",
 		early = true,
 		offer = {
@@ -129,13 +129,14 @@ local QuestList = {
 		npc = "mamie",
 		-- Un dessin rouge fini par un gribouillis rouge ; ni zone du grand dessin (sans `color`), ni violet
 		goal = { on = "pop", where = { color = 1, by = 1 }, count = 3 },
-		needs = { "skull", "skate", "rat" },
-		icon = "page/crane",
+		-- Tous les rouges, où qu'on aille ; aux docks, à deux pas d'elle : ancres et poulpes
+		needs = { "anchor", "octopus", "skull", "skate", "rat", "popcorn", "bone" },
+		icon = "page/ancre",
 		crew = 1,
 		pose = "armed",
 		offer = {
 			"Now, my arm! I need red. Erasers HATE red.",
-			"Red drawings are skulls, rats and skateboards. I circled them in green on the page.",
+			"Red drawings are anchors and octopuses, right here on the docks. I circled them in green.",
 			"Start one, then step back: a RED member of your crew must finish it. If YOU finish it, it doesn't count!",
 			"{count} of those and my arm grows back. {coins} coins for you!",
 		},
@@ -148,7 +149,7 @@ local QuestList = {
 		id = "mamieDoubles",
 		npc = "mamie",
 		goal = { on = "pop", where = { double = true }, count = 15, samePage = true },
-		icon = "page/oeil",
+		icon = "page/poulpe",
 		badge = "x2",
 		offer = {
 			"See my silo? I'll spray my face on it. HUGE. But first, impress me!",
@@ -185,7 +186,7 @@ local QuestList = {
 		id = "zazaClowns",
 		npc = "zaza",
 		goal = { on = "pop", where = { monster = "clown" }, count = 5 },
-		icon = "gommes/gomme_gonflee",
+		icon = { "monstres/clown_repos", "monstres/clown_touche" },
 		offer = {
 			"I am Zaza! I see the future. My cards say balloon clowns are very friendly!",
 			"They chased me up a tree this morning. My cards must be upside down.",
@@ -200,7 +201,7 @@ local QuestList = {
 		id = "zazaGhosts",
 		npc = "zaza",
 		goal = { on = "pop", where = { field = "ghosts" }, count = 40 },
-		icon = "page/oeil",
+		icon = "page/fantome",
 		offer = {
 			"I see a long page, right behind me. Nobody will EVER paint it. It is written.",
 			"Go finish {count} drawings on it, so I can be right! Or wrong. I mix them up.",
@@ -216,7 +217,7 @@ local QuestList = {
 		npc = "zaza",
 		-- Le chiffre de la porte de la colline (Zones)
 		goal = { stat = "found", count = 8 },
-		icon = "page/chat",
+		icon = { "boulettes/boulette_froissee", "boulettes/boulette_ouverte" },
 		offer = {
 			"My cards are clear: you will never, ever have {count} different scribbles.",
 			"If you do, the gate up the big ramp opens. But you won't. So sad.",
@@ -232,7 +233,7 @@ local QuestList = {
 		id = "rockyNest",
 		npc = "rocky",
 		goal = { on = "pop", where = { field = "nest" }, count = 15 },
-		icon = "page/banane",
+		icon = "page/oeuf",
 		offer = {
 			"I'm Rocky. 65 million years old, and still got all my teeth. Both of them.",
 			"In my day, the nest up there was FULL of colors. We painted before breakfast!",
@@ -247,7 +248,7 @@ local QuestList = {
 		id = "rockySharp",
 		npc = "rocky",
 		goal = { on = "pop", where = { monster = "sharpener" }, count = 2 },
-		icon = "page/requin",
+		icon = { "monstres/crayosaure_repos", "monstres/crayosaure_touche" },
 		offer = {
 			"Sharpenosaurs! In my day, they said good morning before they bit you.",
 			"No manners left! Two live on the big prairie, one in the nest. They hit HARD.",
@@ -262,7 +263,7 @@ local QuestList = {
 		id = "rockyPage",
 		npc = "rocky",
 		goal = { on = "turn", where = { field = "hill" } },
-		icon = "page/crane",
+		icon = "tyranno/tyranno",
 		offer = {
 			"See the giant drawing on the prairie? The biggest page in the world!",
 			"In my day, nobody ever finished it. We had tiny arms, you know.",

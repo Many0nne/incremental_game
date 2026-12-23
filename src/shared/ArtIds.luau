@@ -412,4 +412,6 @@ return {
 	["ciel/nuit_cote"] = { id = "128666750653358", width = 512, height = 512, box = { 0, 0, 512, 512 } },
 	["ciel/nuit_haut"] = { id = "114450772095709", width = 512, height = 512, box = { 0, 0, 512, 512 } },
 	["ciel/nuit_bas"] = { id = "75800091111743", width = 512, height = 512, box = { 0, 0, 512, 512 } },
+	["personnages/rocky_bouche"] = { id = "140412928757022", width = 512, height = 640, box = { 44, 21, 458, 614 } },
+	["personnages/rocky_dentier"] = { id = "107056257954966", width = 272, height = 128, box = { 13, 16, 245, 96 } },
 }

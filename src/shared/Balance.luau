@@ -12,6 +12,10 @@ local Balance = {
 		-- Boombox et bombe : un quart des dessins posés. Plus ce poids est petit, plus elles reviennent ; à recaler quand on ajoute
 		-- un dessin sans effet (le test « Banane et chat » le dit)
 		effectWeight = 0.65,
+		-- Réglé pour tant de genres sans effet par taille, ceux du Parc ; une page qui en a moins ne montre pas plus de bombes pour autant
+		effectPlain = 4,
+		-- Sur une page qui a son propre grand dessin (Fields, `star`), chance qu'un autre passe une fois le sien fini
+		guestBig = 0.34,
 		-- Travail d'un dessin, en couches ; chaque couche vaut `inkPerWork` d'encre
 		-- `doodle` : un griffonnage ; ils retiennent un peu le joueur, d'où une zone à 40 et non 42 : une page dure autant qu'avant
 		work = { small = 10, medium = 18, doodle = 10, zone = 40 },

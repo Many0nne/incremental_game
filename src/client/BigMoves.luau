@@ -1,9 +1,10 @@
 -- Le moment de chaque grand dessin quand il se lève : le dragon s'ébroue, le Roi Rat brandit sa ventouse, le Gorille lève le
--- poing et ses enceintes battent. Ses zones, déjà découpées dans son image, servent de membres. Calcul pur ; PuffView
+-- poing et ses enceintes battent, le tyrannosaure pousse sur sa planche, glisse et rugit. Ses zones, déjà découpées dans son image, servent de membres. Calcul pur ; PuffView
 -- l'affiche. Un grand dessin sans entrée ici se lève et bondit comme les autres.
 --
--- `pieces[zone]` : point autour duquel elle tourne, en pixels de l'image. `pose(t)` : `t` en secondes depuis qu'il est debout ;
--- renvoie l'inclinaison du corps (radians), son saut (studs) et, par zone, { turn (degrés, sens horaire), x, y (pixels), scale }.
+-- `pieces[zone]` : point autour duquel elle tourne, en pixels de l'image. Une pièce qui porte un nom est la copie d'une zone (`zone`), en ombre,
+-- glissée derrière les autres : elle bouche le vide que laissent en s'écartant deux zones découpées au pixel près. `pose(t)` : `t` en secondes depuis qu'il est debout ;
+-- renvoie l'inclinaison du corps (radians, sens horaire), son saut (studs), au besoin sa glissade (`slide`, studs vers la gauche) et, par zone, { turn (degrés, sens horaire), x, y (pixels), scale }.
 -- `cues` : instants où un son, des gouttes (`burst`) ou une onde au sol (`ring`) l'accompagnent.
 local BigMoves = {}
 
@@ -117,6 +118,47 @@ BigMoves.MOVES = {
 					[4] = { turn = 10 * punch - 6, x = 0, y = -44 * punch, scale = 1 },
 					[9] = speaker,
 					[10] = speaker,
+				},
+			}
+		end,
+	},
+	tyranno = {
+		pieces = {
+			[1] = { x = 336, y = 150 },
+			[2] = { x = 318, y = 182 },
+			[3] = { x = 336, y = 150 },
+			[6] = { x = 400, y = 252 },
+			[8] = { x = 706, y = 316 },
+			[9] = { x = 738, y = 288 },
+			-- Le fond de sa gueule, qui suit la tête quand la mâchoire descend
+			throat = { zone = 2, x = 318, y = 182 },
+		},
+		cues = {
+			{ at = 0.12, sound = "swish", pitch = 0.8 },
+			{ at = 0.3, sound = "rise", pitch = 0.8, burst = 12 },
+			{ at = 0.56, sound = "bass", pitch = 0.75, ring = 13 },
+			{ at = 0.76, sound = "bass", pitch = 0.8, ring = 20, burst = 16 },
+		},
+		-- Un coup de jambe en arrière, il file sur ses roues arrière, puis rugit, la gueule grande ouverte ; ses petits bras s'affolent
+		pose = function(t: number)
+			local wind, kick = pulse(t, 0, 0.16), pulse(t, 0.1, 0.42)
+			local glide = raise(t, 0.16, 0.6)
+			local roar = raise(t, 0.46, 0.16) * (1 - math.clamp((t - 1.05) / 0.2, 0, 1))
+			local shake = math.sin(t * math.pi * 2 * 13) * roar
+			local head = { turn = 9 * roar + 1.4 * shake, x = 0, y = -4 * roar, scale = 1 }
+			return {
+				roll = -0.05 * wind + 0.12 * kick + 0.09 * roar + 0.008 * shake,
+				lift = 0.5 * kick,
+				-- Il recule d'un rien pour prendre son élan
+				slide = 7 * glide - 1.6 * wind - 2,
+				zones = {
+					[1] = head,
+					[3] = head,
+					[2] = { turn = -13 * roar - 1.4 * shake, x = 0, y = 0, scale = 1 + 0.06 * roar },
+					throat = { turn = 14 * roar + 1.4 * shake, x = 0, y = 0, scale = 1 },
+					[6] = { turn = 10 * kick + 16 * roar * math.sin(t * math.pi * 2 * 5), x = 0, y = 0, scale = 1 },
+					[8] = { turn = 6 * wind - 13 * kick, x = 0, y = 0, scale = 1 },
+					[9] = { turn = 6 * kick - 9 * roar + 2 * shake, x = 0, y = 0, scale = 1 },
 				},
 			}
 		end,

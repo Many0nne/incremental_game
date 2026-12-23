@@ -22,7 +22,12 @@ export type Field = {
 	medium: number,
 	-- Place du grand dessin par rapport au centre ; sans lui, la page ne se tourne pas et ses dessins reviennent sans fin
 	big: { x: number, z: number }?,
-	-- Seuls genres qu'on y trace (noms de Drawings.KINDS) ; absent : tous
+	-- Seuls grands dessins qu'on y trouve (noms de Drawings.BIGS) ; absent : tous. `star` : celui de cette page, qui y revient presque toujours
+	-- (Page.pickBig) ; les autres n'y passent qu'à l'occasion
+	bigs: { string }?,
+	star: string?,
+	-- Seuls genres qu'on y trace (noms de Drawings.KINDS) ; absent : tous. Ceux du lieu dominent, deux ou trois de la ville apportent les effets
+	-- et l'équilibre des trois couleurs
 	kinds: { string }?,
 	-- Difficulté et gain, par rapport à la première page : couches à passer, et encre par couche
 	work: number,
@@ -39,6 +44,13 @@ local REACH, CLOSER = 7, 2
 -- Une page perchée à plus de tant de studs au-dessus des pieds du joueur est hors d'atteinte : du pied d'un mur, on n'en peint pas le bord
 local STEP_UP = 5
 
+-- Les grands dessins de la ville et de la fête : le tyrannosaure ne quitte pas sa colline
+local TOWN_BIGS = { "dragon", "roirat", "gorille" }
+
+-- Les dessins de la fête, puis ceux de la colline, avec leurs trois invités de la ville
+local FAIR = { "ghost", "popcorn", "ticket", "train", "rat", "boombox", "spray" }
+local HILL = { "egg", "bone", "flint", "ptero", "mammoth", "rat", "boombox", "spray" }
+
 local Fields = {}
 
 -- La première est celle où arrive un nouveau joueur, et celle des sauvegardes d'avant les pages multiples
@@ -54,6 +66,8 @@ Fields.LIST = {
 		small = Balance.page.small,
 		medium = Balance.page.medium,
 		big = Layout.BIG,
+		bigs = TOWN_BIGS,
+		kinds = { "banana", "boombox", "cat", "eye", "rat", "shark", "skate", "skull", "spray", "truck" },
 		work = 1,
 		gain = 1,
 		hasSpiral = true,
@@ -98,6 +112,7 @@ Fields.LIST = {
 		y = 0.9,
 		small = 11,
 		medium = 6,
+		kinds = { "anchor", "bottle", "gull", "octopus", "shark", "boombox", "spray" },
 		work = 1.3,
 		gain = 1.3,
 	},
@@ -112,6 +127,7 @@ Fields.LIST = {
 		y = 12,
 		small = 4,
 		medium = 5,
+		kinds = { "anchor", "bottle", "gull", "octopus", "truck", "boombox", "spray" },
 		work = 1.5,
 		gain = 1.35,
 	},
@@ -127,6 +143,8 @@ Fields.LIST = {
 		small = 11,
 		medium = 5,
 		big = { x = 0, z = -12 },
+		bigs = TOWN_BIGS,
+		kinds = FAIR,
 		work = 1.8,
 		gain = 1.9,
 	},
@@ -141,6 +159,7 @@ Fields.LIST = {
 		y = 16.4,
 		small = 9,
 		medium = 4,
+		kinds = FAIR,
 		work = 1.9,
 		gain = 1.6,
 	},
@@ -156,6 +175,9 @@ Fields.LIST = {
 		small = 24,
 		medium = 13,
 		big = { x = 0, z = -26 },
+		bigs = { "tyranno", "dragon", "roirat", "gorille" },
+		star = "tyranno",
+		kinds = HILL,
 		work = 2.5,
 		gain = 2.7,
 	},
@@ -170,6 +192,7 @@ Fields.LIST = {
 		y = 44,
 		small = 5,
 		medium = 2,
+		kinds = HILL,
 		work = 2.7,
 		gain = 2,
 	},

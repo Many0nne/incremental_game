@@ -1,4 +1,4 @@
-# Dessins du Terrain vague
+# Dessins du jeu
 
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
@@ -204,7 +204,7 @@ Un par zone, en autocollant, de face, sol au bas de l'image, centré. Trois pose
 
 ## Zaza et Rocky, personnages des zones hautes (`png/personnages/`, 512 × 640, `src/personnages2.mjs`)
 
-Même méthode que Sket : sol au bas de l'image, personnage centré. Une image chacun. `tete` (manifeste) est le cadre de leur tête,
+Même méthode que Sket : sol au bas de l'image, personnage centré. Une image chacun, plus deux pour le tic de Rocky. `tete` (manifeste) est le cadre de leur tête,
 `[gauche, haut, largeur, hauteur]` en pixels, pour le portrait du dialogue (`faces` de `Cast.luau`).
 
 | Nom | Zone | Studs conseillés | `tete` | Ce qu'on voit |
@@ -212,8 +212,12 @@ Même méthode que Sket : sol au bas de l'image, personnage centré. Une image c
 | `zaza` | Haunted Fair | 6,4 × 8 | `[106, 88, 300, 300]` | fantôme vert d'eau qui flotte, turban violet à rubis et plume, créoles, trois colliers, bracelets jusqu'au coude, une bague par doigt ; sa boule de cristal est fêlée et rafistolée au ruban adhésif |
 | `rocky` | Dino Hill | 4 × 5 | `[102, 30, 324, 324]` | dinosaure olive voûté sur une canne en os plus grande que lui, gilet de laine, charentaises, lunettes en hublots (un œil énorme, l'autre minuscule), dentier trop grand et de travers, crête de plaques dont une ébréchée |
 
+Deux images de plus pour le tic de Rocky (`src/tics.mjs`, `CharacterTics`) : `rocky_bouche` (lui sans son dentier, même cadrage, 0 px d'écart ailleurs qu'à la
+bouche) et `rocky_dentier` (272 × 128, le dentier seul, à la même échelle ; sa place dans l'image de Rocky est centrée en x = 264, y = 319).
+La carte de Zaza n'est pas une image : le jeu pose un dessin de page sur un carton blanc.
+
 Rocky est **dessiné en grand** dans son image : c'est sa taille en studs qui le rend minuscule, et son portrait reste net.
-Zaza flotte : son ourlet ne touche pas le sol. Tailles en studs non mesurées en jeu.
+Zaza flotte : son ourlet ne touche pas le sol. En jeu (`Cast`) : 8 × 10 studs pour elle, 4,4 × 5,5 pour lui.
 
 ## Butin (`png/butin/`, 128 × 128, `src/butin.mjs`)
 
@@ -290,8 +294,8 @@ Chaque dessin existe en `_trait` et `_rempli`. La couleur est celle du crayon du
 Toutes ces images sont à 64 pixels par stud : le trait de crayon a donc la même épaisseur d'un dessin à l'autre.
 
 **Dessins des nouvelles zones** (`src/dessins3.mjs`, `lieu` dans le manifeste) : 4 rouges, 5 bleus, 4 jaunes. Petits : 384 × 384,
-6 × 6 studs ; moyens : 512 × 512, 8 × 8 studs. Aucun n'est encore tracé par le jeu : il faut les inscrire dans `Drawings.KINDS`
-(leurs masques sont déjà dans `ArtMasks`).
+6 × 6 studs ; moyens : 512 × 512, 8 × 8 studs. Le jeu les trace sur les pages de leur zone (`kinds` de `Fields`), mêlés à deux ou
+trois dessins de la ville.
 
 | Zone | Nom | Taille | Couleur | Ce qu'on voit |
 |---|---|---|---|---|
@@ -357,9 +361,9 @@ gueule grande ouverte, la langue au vent, ses petits bras ne servent à rien.
 | 05 | corps | jaune | 11,4 × 9,6 | | 10 | skate | jaune | 22,6 × 5,7 |
 
 Il suit les règles ci-dessous (`controle.mjs tyranno` : 0 trou, 0 chevauchement, 13 paires voisines, aucune de même couleur ;
-`controle_recouvre.mjs tyranno` : 0 px). **Le jeu ne le propose pas encore** : il est dans `EN_ATTENTE` de `tools/art/import.mjs`,
-donc absent d'`ArtBigs`, tant que sa page n'existe pas. Ses identifiants et ses masques sont prêts. Mesuré une fois activé : le
-test `Coverage` passe pour ses 10 zones ; restent à écrire son moment (`BigMoves`) et, au besoin, son nom et son visage (`Drawings`).
+`controle_recouvre.mjs tyranno` : 0 px). Le jeu ne le propose que sur la Grande Prairie (`bigs` et `star` de `Fields`). Son moment (`BigMoves`) :
+il pousse, glisse et rugit. Ses zones étant découpées au pixel près, une gueule qui s'ouvre laisse voir le ciel : une copie de la
+mâchoire, réduite à une ombre d'encre, comble le vide derrière la tête.
 
 Règles du Roi Rat, du Gorille DJ et du tyrannosaure :
 

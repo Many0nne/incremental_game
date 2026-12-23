@@ -1,5 +1,5 @@
 -- L'onglet des quêtes : un panneau de papier à gauche, qui ne s'ouvre que si le joueur le demande. Une ligne par quête acceptée : qui la
--- demande, ce qu'elle rapporte, et une barre où sont écrits la phrase d'action et l'avancée ; celles à rendre en haut (QuestLog).
+-- demande, ce qu'elle rapporte, l'image de ce qu'il faut peindre ou battre, et une barre où sont écrits la phrase d'action et l'avancée ; celles à rendre en haut (QuestLog).
 -- Fermé, il ne montre rien : ni carte, ni rappel (le bouton porte seulement une pastille fixe, voir Hud).
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Art = require(Shared:WaitForChild("Art"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local QuestLog = require(Shared:WaitForChild("QuestLog"))
@@ -19,7 +20,7 @@ local QuestPanel = { isOpen = false }
 local INK, PAPER, GOLD = ModelKit.INK, ModelKit.PAPER, ModelKit.GOLD
 local GREEN, SOFT = Color3.fromRGB(86, 214, 110), Color3.fromRGB(110, 100, 145)
 -- Largeur du panneau et marge intérieure, en unités de l'interface
-local WIDE, PAD = 430, 14
+local WIDE, PAD = 494, 14
 -- Portrait de celui qui demande
 local FACE = 56
 
@@ -65,9 +66,15 @@ local function newRow(index: number)
 		Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true }, bar)
 	local fill = Ui.new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD, BorderSizePixel = 0 }, clip)
 	Ui.new("UICorner", { CornerRadius = UDim.new(0, 12) }, fill)
+	-- Immobile, posée sur la barre comme un autocollant
+	local icon = Paper.image(bar, "", 4)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, 3, 0.5, 0)
+	icon.Size = UDim2.fromOffset(QuestLog.ICON, QuestLog.ICON)
+	icon.ScaleType = Enum.ScaleType.Fit
 	local words = Ui.text({
-		Position = UDim2.fromOffset(10, 3),
-		Size = UDim2.new(1, -86, 1, -6),
+		Position = UDim2.fromOffset(QuestLog.ICON + 8, 3),
+		Size = UDim2.new(1, -QuestLog.ICON - 81, 1, -6),
 		TextSize = 20,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -81,7 +88,16 @@ local function newRow(index: number)
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 3,
 	}, bar)
-	return { frame = frame, face = face, name = name, reward = reward, fill = fill, words = words, tally = tally }
+	return {
+		frame = frame,
+		face = face,
+		name = name,
+		reward = reward,
+		fill = fill,
+		icon = icon,
+		words = words,
+		tally = tally,
+	}
 end
 
 -- Cette méthode permet d'écrire la liste lorsque les quêtes ou leur avancée ont changé.
@@ -98,6 +114,13 @@ local function draw(entries)
 			local rect = face.rect
 			row.face.ImageRectOffset, row.face.ImageRectSize =
 				Vector2.new(rect[1], rect[2]), Vector2.new(rect[3], rect[4])
+		end
+		if row.icon.Name ~= entry.icon then
+			Paper.setImage(row.icon, entry.icon)
+			-- Sans ses marges, le dessin remplit sa place
+			local pixels, box = Art.size(entry.icon), Art.box(entry.icon)
+			row.icon.ImageRectOffset = Vector2.new(box.x * pixels.X, box.y * pixels.Y)
+			row.icon.ImageRectSize = Vector2.new(box.width * pixels.X, box.height * pixels.Y)
 		end
 		row.name.Text = entry.npc
 		row.reward.Text = entry.reward

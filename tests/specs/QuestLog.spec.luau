@@ -37,6 +37,7 @@ return function(T, Loader)
 				T.expectEqual(row.tally, "1 / 3")
 				T.expectNear(row.part, 1 / 3, 0.001)
 				T.expectEqual(row.reward, `{250 * Balance.testCoinMultiplier} coins`)
+				T.expectEqual(row.icon, "page/skate_rempli", "ce qu'il faut peindre")
 				T.expect(not row.isReady)
 			end
 		)
@@ -60,6 +61,15 @@ return function(T, Loader)
 			-- Les autres gardent l'ordre où elles ont été prises
 			T.expectEqual(rows[2].id, "sketRamp")
 			T.expectEqual(rows[3].id, "sketSkates")
+		end)
+
+		T.it("son image dit ce qu'elle demande ; un monstre battu s'y voit assommé", function()
+			T.expectEqual(QuestLog.icon(quest("mamieReds"), false), "page/ancre_rempli")
+			T.expectEqual(QuestLog.icon(quest("zazaClowns"), false), "monstres/clown_repos")
+			T.expectEqual(QuestLog.icon(quest("zazaClowns"), true), "monstres/clown_touche")
+			-- 40 px sur un Galaxy A06, sans mordre sur la ligne voisine
+			T.expect(QuestLog.ICON * 0.58 >= 40, `{QuestLog.ICON * 0.58} px`)
+			T.expect(QuestLog.ICON <= QuestLog.ROW - 36 + QuestLog.GAP)
 		end)
 
 		T.it("une quête qui rapporte une boulette le dit, sans pièces", function()

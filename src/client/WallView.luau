@@ -13,12 +13,13 @@ local Paper = require(Shared:WaitForChild("Paper"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
-local WIDTH, HEIGHT, GAP = 13, 6.9, 0.8
+-- Quatre affiches entre l'arbre du parc et Pigeon : plus larges, elles passeraient derrière l'un ou l'autre
+local WIDTH, HEIGHT, GAP = 11, 5.84, 0.8
 local BASE = 3.2
 local BOARD = Color3.fromRGB(255, 226, 170)
 local TAPE = Color3.fromRGB(255, 214, 51)
 local FLY_SECONDS, SLAP_SECONDS = 1.1, 0.35
-local TILTS = { -2.5, 1.5, -1 }
+local TILTS = { -2.5, 1.5, -1, 2 }
 
 -- `origin` : d'où s'arrache une affiche, le grand dessin de la dernière page tournée
 local WallView = { origin = Vector3.zero }

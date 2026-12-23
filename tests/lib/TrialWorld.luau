@@ -5,9 +5,23 @@ local TrialWorld = {}
 -- Cette méthode permet de lister les pages d'essai ; la première est celle du jeu.
 function TrialWorld.fields(loader)
 	local Fields = loader:require("src/shared/Fields")
+	-- Les dessins du Parc : un genre de plus dans le jeu ne change pas ces mesures
+	local town = Fields.LIST[1].kinds
 	return {
 		Fields.LIST[1],
-		{ id = "small", x = 200, z = 10, halfX = 20, halfZ = 15, y = 6, small = 4, medium = 0, work = 1, gain = 1 },
+		{
+			id = "small",
+			x = 200,
+			z = 10,
+			halfX = 20,
+			halfZ = 15,
+			y = 6,
+			small = 4,
+			medium = 0,
+			kinds = town,
+			work = 1,
+			gain = 1,
+		},
 		{
 			id = "neighbour",
 			x = 242,
@@ -31,6 +45,8 @@ function TrialWorld.fields(loader)
 			small = 24,
 			medium = 13,
 			big = { x = 10, z = -26 },
+			bigs = Fields.LIST[1].bigs,
+			kinds = town,
 			work = 2,
 			gain = 1.5,
 		},

@@ -207,7 +207,9 @@ function Sim:newPage(player, field: Fields.Field)
 		for _, other in player.pages do
 			seen[other.big] = seen[other.big] or other.field.big ~= nil
 		end
-		page.big = saved and saved.big or Page.pickBig(seen, player.page.big, self.random)
+		page.big = if saved and Page.offers(field, saved.big)
+			then saved.big
+			else Page.pickBig(seen, player.page.big, self.random, field)
 	end
 	return page
 end
@@ -416,7 +418,7 @@ function Sim:turnPage(player)
 	local coins = ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 	player.wallet.Coins += coins
 	table.insert(player.stats.pageTurns, self.now)
-	self:emit({ type = "turn", playerId = player.id, pages = player.pagesTurned, coins = coins, big = big })
+	self:emit({ type = "turn", playerId = player.id, coins = coins, big = big })
 	if isNew then
 		self:emit({ type = "poster", playerId = player.id, id = big })
 	end

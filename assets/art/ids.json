@@ -1310,5 +1310,13 @@
 	"ciel/jour_bas": {
 		"id": "120941009162489",
 		"empreinte": "38982dce8d9a"
+	},
+	"personnages/rocky_bouche": {
+		"id": "140412928757022",
+		"empreinte": "1b4a188cd7d0"
+	},
+	"personnages/rocky_dentier": {
+		"id": "107056257954966",
+		"empreinte": "447280c1aea5"
 	}
 }

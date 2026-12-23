@@ -278,6 +278,36 @@ return function(T, _Loader)
 			end
 		end)
 
+		T.it("dans l'allée des fantômes et devant Zaza, rien ne se dessine entre la caméra et le joueur", function()
+			-- Solide ou non : un poteau ou un arbre mort cachait le joueur sans faire bondir la caméra. Caméra de l'arrivée, au sud
+			local ghosts, zaza = Fields.find("ghosts"), Layout.CHARACTERS.zaza
+			local spots = {}
+			for x = ghosts.x - ghosts.halfX + 3, ghosts.x + ghosts.halfX - 3, 7 do
+				for z = ghosts.z - ghosts.halfZ + 1, ghosts.z + ghosts.halfZ - 1, 7.6 do
+					table.insert(spots, { x = x, z = z, y = ghosts.y, name = "ghosts" })
+				end
+			end
+			for x = zaza.x - 6, zaza.x + 6, 3 do
+				for z = zaza.z + 4, zaza.z + zaza.radius + 5, 3 do
+					table.insert(spots, { x = x, z = z, y = Layout.groundAt(x, z), name = "Zaza" })
+				end
+			end
+			for _, spot in spots do
+				local eye = V(spot.x, spot.y + 16.3, spot.z + 24.5)
+				-- Ses pieds, puis sa tête
+				for _, high in { 1, 5 } do
+					local cut = {}
+					for _, name in Built.between(folder, eye, V(spot.x, spot.y + high, spot.z)) do
+						-- Le Prize Booth, au coin sud-ouest : une boutique où l'on entre, pas un décor qu'on peut écarter
+						if not string.find(name, "^Shop_prize") then
+							table.insert(cut, name)
+						end
+					end
+					T.expect(#cut == 0, `{spot.name}, en {spot.x}, {spot.z} : {table.concat(cut, ", ")}`)
+				end
+			end
+		end)
+
 		T.it("la roue fait un tour complet, et chaque nacelle reste droite, à la même distance de l'axe", function()
 			local Motion = loader:require("src/shared/Motion")
 			local count = { spin = 0, ride = 0, sail = 0, smoke = 0 }

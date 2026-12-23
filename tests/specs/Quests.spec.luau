@@ -11,6 +11,7 @@ return function(T, Loader)
 	local Layout = loader:require("src/shared/Layout")
 	local Rarity = loader:require("src/shared/Rarity")
 	local QuestList = loader:require("src/shared/QuestList")
+	local QuestLog = loader:require("src/shared/QuestLog")
 	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
 	local Quests = loader:require("src/server/Quests")
@@ -114,10 +115,9 @@ return function(T, Loader)
 					local gift = Balance.quests.boulettes[quest.id]
 					T.expect(Balance.quests.coins[quest.id] or gift, `{quest.id} : sans récompense`)
 					T.expect(not gift or gift == "any" or Rarity.BY_ID[gift], `{quest.id} : rareté inconnue`)
-					-- Une image au trait et en couleur, ou une affiche par grand dessin à finir
-					T.expect((quest.icon == nil) == (quest.posters == true), `{quest.id} : une image, ou des affiches`)
-					for _, version in if quest.icon then { "_trait", "_rempli" } else {} do
-						local name = quest.icon .. version
+					-- Une image à montrer dans l'onglet, à faire comme faite
+					local icons = { QuestLog.icon(quest, false), QuestLog.icon(quest, true) }
+					for _, name in icons do
 						T.expect(ArtIds[name] ~= nil and Art.id(name) ~= "", `{quest.id} : image {name}`)
 					end
 					local goal, forms = quest.goal, 0
@@ -129,6 +129,16 @@ return function(T, Loader)
 					for _, kind in quest.needs or {} do
 						T.expect(Drawings.KINDS[kind] ~= nil, `{quest.id} : dessin inconnu`)
 					end
+					-- Une page au moins, dans la zone de celui qui demande, a de quoi la remplir
+					local home = Layout.CHARACTERS[quest.npc]
+					local zone = Layout.zoneAt(home.x, home.z)
+					local isDoable = quest.needs == nil
+					for _, field in Fields.LIST do
+						for _, kind in if field.zone == zone then quest.needs or {} else {} do
+							isDoable = isDoable or table.find(field.kinds, kind) ~= nil
+						end
+					end
+					T.expect(isDoable, `{quest.id} : aucun dessin demandé dans {zone}`)
 				end
 			end
 		)

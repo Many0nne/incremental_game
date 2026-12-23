@@ -124,10 +124,20 @@ local function kindsOf(field: Fields.Field, class: string): { string }
 	return list
 end
 
+-- Cette méthode permet de garder partout la même part de dessins à effet, quel que soit le nombre de genres (`kinds`) d'une page.
+local function effectWeightOf(kinds: { string }): number
+	local plain = 0
+	for _, kind in kinds do
+		plain += if Drawings.KINDS[kind].effect then 0 else 1
+	end
+	return settings.effectWeight * settings.effectPlain / math.max(plain, 1)
+end
+
 -- Cette méthode permet d'ouvrir une page encore vide lorsqu'un joueur y entre pour la première fois ; `layout` y pose les dessins.
 -- `random` renvoie un nombre dans [0, 1[ (injecté pour rendre les tests reproductibles).
 function Page.open(random: () -> number, field: Fields.Field)
 	local slots = field.small + field.medium
+	local small, medium = kindsOf(field, "small"), kindsOf(field, "medium")
 	return setmetatable({
 		field = field,
 		-- Les zones du grand dessin suivent les emplacements ; puis viennent les griffonnages, à mesure qu'elle se peint
@@ -136,7 +146,8 @@ function Page.open(random: () -> number, field: Fields.Field)
 		-- Centre du grand dessin
 		bigX = field.x + (if field.big then field.big.x else 0),
 		bigZ = field.z + (if field.big then field.big.z else 0),
-		kinds = { small = kindsOf(field, "small"), medium = kindsOf(field, "medium") },
+		kinds = { small = small, medium = medium },
+		effectWeight = { small = effectWeightOf(small), medium = effectWeightOf(medium) },
 		inkPerWork = settings.inkPerWork * field.gain,
 		-- Moins de dessins que sur la première : le crayon s'y presse, sinon ils sont tous finis avant qu'il en ait retracé un
 		tempo = math.max(math.sqrt(Page.SLOTS / slots), 1),
@@ -157,7 +168,7 @@ function Page.open(random: () -> number, field: Fields.Field)
 		changed = {},
 		zonesDone = 0,
 		-- Grand dessin de cette page, et celui de la suivante, choisi dès que la page se tourne
-		big = Drawings.FIRST_BIG,
+		big = field.star or Drawings.FIRST_BIG,
 		nextBig = nil,
 		-- Ce que demandent les quêtes acceptées : liste de { kinds, count }, combien de dessins de ces genres elle doit contenir (Page:want)
 		demands = {},
@@ -202,10 +213,21 @@ function Page:turned(): number
 end
 
 -- Cette méthode permet de choisir le grand dessin d'une page lorsque la précédente est finie : jamais le même deux fois de
--- suite, et d'abord un que le joueur n'a jamais fini (`finished[nom]`), dans l'ordre du catalogue ; ensuite, la surprise.
-function Page.pickBig(finished: { [string]: boolean }, previous: string?, random: () -> number): string
+-- suite, et d'abord un que le joueur n'a jamais fini (`finished[nom]`), dans l'ordre du catalogue ; ensuite, la surprise. Une page qui a le
+-- sien (`star`) le remet presque toujours, même deux fois de suite : les autres n'y passent qu'à l'occasion.
+function Page.pickBig(
+	finished: { [string]: boolean },
+	previous: string?,
+	random: () -> number,
+	field: Fields.Field?
+): string
+	local star = if field then field.star else nil
+	if star and (previous ~= star or random() >= settings.guestBig) then
+		return star
+	end
+	local offered = (if field and field.bigs then field.bigs else Drawings.BIGS) :: { string }
 	local others = {}
-	for _, id in Drawings.BIGS do
+	for _, id in offered do
 		if id ~= previous then
 			if not finished[id] then
 				return id
@@ -214,6 +236,11 @@ function Page.pickBig(finished: { [string]: boolean }, previous: string?, random
 		end
 	end
 	return others[math.floor(random() * #others) + 1] or Drawings.FIRST_BIG
+end
+
+-- Cette méthode permet de savoir si une page propose un grand dessin, lorsqu'une sauvegarde en cite un.
+function Page.offers(field: Fields.Field, id: string?): boolean
+	return id ~= nil and table.find(field.bigs or Drawings.BIGS, id) ~= nil
 end
 
 -- Cette méthode permet de compter les dessins présents par genre, tracés ou en train de l'être, griffonnages à part.
@@ -299,7 +326,7 @@ function Page:pickKind(class: string, previous: string?): string
 			local score = (count[kind] or 0) + self.random() * 0.9
 			if Drawings.KINDS[kind].effect then
 				local present = count[kind] or 0
-				score -= present * (1 - settings.effectWeight) + (if present == 0 then 0.5 else 0)
+				score -= present * (1 - self.effectWeight[class]) + (if present == 0 then 0.5 else 0)
 			end
 			if score < bestScore then
 				best, bestScore = kind, score
@@ -504,7 +531,7 @@ end
 -- la suivante, dont le grand dessin est choisi ici selon ceux déjà finis. Renvoie l'encre des dessins en cours, pour que le
 -- travail commencé ne soit pas perdu.
 function Page:startTurn(now: number, finished: { [string]: boolean }): number
-	self.nextBig = Page.pickBig(finished, self.big, self.random)
+	self.nextBig = Page.pickBig(finished, self.big, self.random, self.field)
 	local refund = 0
 	for index, item in self.items do
 		if item.state == "alive" then

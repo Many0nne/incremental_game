@@ -52,4 +52,21 @@ return {
 			{ image = "gorille/gorille_zone_10", ink = 2 },
 		},
 	},
+	{
+		id = "tyranno",
+		line = "tyranno/tyranno_trait",
+		fill = "tyranno/tyranno_rempli",
+		zones = {
+			{ image = "tyranno/tyranno_zone_01", ink = 1 },
+			{ image = "tyranno/tyranno_zone_02", ink = 3 },
+			{ image = "tyranno/tyranno_zone_03", ink = 2 },
+			{ image = "tyranno/tyranno_zone_04", ink = 2 },
+			{ image = "tyranno/tyranno_zone_05", ink = 3 },
+			{ image = "tyranno/tyranno_zone_06", ink = 1 },
+			{ image = "tyranno/tyranno_zone_07", ink = 1 },
+			{ image = "tyranno/tyranno_zone_08", ink = 2 },
+			{ image = "tyranno/tyranno_zone_09", ink = 1 },
+			{ image = "tyranno/tyranno_zone_10", ink = 3 },
+		},
+	},
 }

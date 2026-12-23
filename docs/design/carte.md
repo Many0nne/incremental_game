@@ -146,7 +146,8 @@ Les trois zones hautes ont en plus `Scenes` :
   (`Build.object`). Ce qui doit se voir de loin va dans `ground`.
 - **Rien de visible et solide entre le joueur et sa caméra** : Roblox la ferait bondir vers lui. Une carte s'arrête par un cylindre invisible.
 - **La caméra est à 24,5 studs derrière le joueur et 16,5 au-dessus du sol** (zoom d'arrivée). Au bord d'une page, un décor plein reste donc sous 5 studs plus 0,46 par stud de
-  distance ; ce qui pend (guirlande, toile) passe au-dessus de 20 studs. Le chapiteau est relevé au nord, car la caméra de qui monte vers la colline est encore dessous.
+  distance ; ce qui pend (guirlande, toile) passe au-dessus de 20 studs. Même règle pour ce qui n'est pas solide (poteau, arbre mort, auvent) au sud d'une page ou d'un
+  personnage : la caméra ne bondit pas, mais il cache le joueur. `Built.between` le vérifie dans l'allée des fantômes et devant Zaza. Le chapiteau est relevé au nord, car la caméra de qui monte vers la colline est encore dessous.
 - **Un grand repère plat vu de profil n'est qu'un trait** : la grue et le volcan se tournent vers le joueur ; la roue, qui doit rester en place, est plus grande que son image conseillée
   (72 studs au lieu de 59) et sur une estrade, sinon le chapiteau la cache depuis les ateliers.
 - **Un stand est ouvert dans son dos** (image d'un seul côté, comptoir, auvent mince) : la caméra placée derrière lui voit encore le joueur.
@@ -190,7 +191,9 @@ Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et
 - **Page sans grand dessin** : ses bombes ne lâchent que 40 % de leurs gouttes (`Balance.rain.bigless`). Les zones du grand dessin en boivent d'ordinaire la moitié ; sans
   elles, chaque bombe en finissait une autre, et le skatepark était vide 40 à 55 % du temps (9 à 18 % depuis, 1,8 s d'affilée au plus).
 - Attributs publics de chaque joueur : `Workshop` (numéro), `Team` (son équipe), `Found`, `Zones`.
-- Ajouter un genre de dessin à une page : son nom dans `kinds` (`Fields`), et le dessin dans `Drawings.KINDS`.
+- Ajouter un genre de dessin à une page : son nom dans `kinds` (`Fields`), et le dessin dans `Drawings.KINDS`. Ceux du lieu dominent (50 à 64 %), deux ou trois de la ville
+  apportent bombe, boombox et la couleur qui manque. Grands dessins : `bigs`, et `star` pour celui qui n'est qu'à elle.
+- Une quête qui demande un genre (`needs`) doit pouvoir se faire dans la zone de celui qui la donne (test `Quests`). Mamie accepte tous les rouges : ancres et poulpes aux docks.
 - **Boutiques** : chaque article porte la sienne (`shop`, dans `Balance`) ; `Upgrades.next` la donne, `Upgrades.shelf(boutique, …)` garnit une étagère avec l'état de chaque
   article, `Shelves` dit où il se pose et où va la caméra, `ShopCard` ce que disent sa ligne d'effet et son bouton. À l'écran : `ShelfView` (meubles et articles), `ShopCamera`, `ShopPanel`
   (fiche et boutons), `ShopView` (la visite). Le client envoie le palier qu'il montre : le serveur refuse (`order`) si ce n'est pas le suivant, un double appui n'achète donc rien de plus. Les cases 2 et 3 coûtent 320 et 440 pièces (400 et 620 avant) : ce sont elles qui ouvrent les quais.
@@ -209,6 +212,7 @@ Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et
 | Porte « 8 » | 28 min | 22,7 | **24,1** | 17,8 à 27,5 |
 | Part du temps à marcher, 30 premières min | un tiers au plus | 19 à 28 % | **25 à 27 %** | |
 
+- **Avec les dessins de chaque zone** (9 parties de 32 min) : portes à 4,6, 13,5 et 28,0 min en médiane (étendue 4,2 à 4,9, 12,7 à 14,4, 21,6 à 29,1), marche 24 à 28 %.
 - Avant réglage, la porte « 8 » dépendait de la chance : 17 min, ou jamais en 45 min dans deux parties sur neuf. Les boulettes offertes par Sket, Mamie (2) et Zaza suffisent
   maintenant : huit gribouillis sans en acheter une seule.
 - **Une seule boutique par retour** : jamais deux dans la même visite, sur 9 parties.

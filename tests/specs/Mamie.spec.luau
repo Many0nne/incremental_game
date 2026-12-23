@@ -377,6 +377,25 @@ return function(T, Loader)
 		end)
 	end)
 
+	T.describe("Les rouges, où qu'on aille", function()
+		T.it("aux docks, à deux pas de Mamie, il y a toujours trois rouges à finir", function()
+			for _, id in { "quay", "deck" } do
+				for seed = 1, 12 do
+					local value = seed
+					local page = Page.new(function()
+						value = (value * 1103515245 + 12345) % 2147483648
+						return value / 2147483648
+					end, Fields.find(id))
+					page:finishDrawing(0)
+					page:want({ { kinds = Story.find("mamieReds").needs, count = 3 } }, 0, page.field.x, page.field.z)
+					local count = page:countKinds()
+					local reds = (count.anchor or 0) + (count.octopus or 0)
+					T.expect(reds >= 3, `{id}, graine {seed} : {reds}`)
+				end
+			end
+		end)
+	end)
+
 	T.describe("Quêtes 8 et 9", function()
 		T.it("8 : payés double, sur une même page ; une page tournée remet à zéro, puis une boulette", function()
 			local sim, player = setup("mamieDoubles")
