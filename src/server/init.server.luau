@@ -60,6 +60,11 @@ local function publish(player: Player, state)
 		ShoeTier = wallet.ShoeTier,
 		BeatStacks = state.beatStacks,
 		BeatLeft = math.max(0, math.ceil(state.beatUntil - sim.now)),
+		-- Calme après une fête, le temps que les boombox reviennent
+		BeatRest = math.max(0, math.ceil(state.beatRestUntil - sim.now)),
+		HasteLeft = math.max(0, math.ceil(state.hasteUntil - sim.now)),
+		-- Feuilles de Buvard sur ses pots : `Capacity` les compte déjà
+		BuvardSheets = wallet.Sheets,
 		PagesTurned = state.pagesTurned,
 		-- Son atelier (Layout.WORKSHOPS ; 0 : la place commune) : tous le lisent, avec son équipe (Team)
 		Workshop = state.workshop,

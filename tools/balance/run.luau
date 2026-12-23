@@ -168,7 +168,7 @@ local function reportCalage()
 			local measured = row[2] == "moyen"
 			local gear = { brush = row[3], pot = if measured then 3 else huge, page = 1, team = row[4] }
 			local _, g = career.rate(field, settings, row[2], gear, minutes, seed)
-			table.insert(inks, (g.stats.ink + g.stats.sent) / (g.now / 60))
+			table.insert(inks, g.stats.ink / (g.now / 60))
 			table.insert(lengths, 60 * minutes / math.max(g.stats.pages, 1))
 		end
 		print(row[1], string.format("%.0f", mean(inks)), string.format("%.0f s", mean(lengths)), row[5])

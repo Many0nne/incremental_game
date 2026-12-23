@@ -51,8 +51,9 @@ local Balance = {
 	},
 
 	-- Effets déclenchés par un dessin terminé
-	-- La boombox accélère la troupe ; la bombe de peinture arrose les dessins autour d'elle
-	beat = { seconds = 15, speedPerStack = 0.6, maxStacks = 3 },
+	-- La boombox accélère la troupe : la première lance une fête de `seconds`, les suivantes ajoutent un cran sans la rallonger ; puis
+	-- un calme sans boombox sur les pages : `rest` secondes, selon les crans atteints (le plus court tant qu'une quête en demande). La bombe de peinture arrose les dessins autour d'elle
+	beat = { seconds = 15, rest = { 25, 40, 60 }, speedPerStack = 0.6, maxStacks = 3 },
 	-- `rain.work` : encre d'une goutte, en S, pour peser autant à la page 40 qu'à la première
 	-- `lead` : le temps que la bombe se lève ; `bigless` : part des gouttes sur une page sans grand dessin
 	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6, bigless = 0.4 },
@@ -148,6 +149,9 @@ local Balance = {
 		},
 		sure = "aquarelle",
 		sureAfter = 12,
+		-- Contre la malchance : après tant de doublons de suite, la boulette suivante donne un nouveau, tant qu'il en manque un jusqu'à la
+		-- rareté `sure`. Jamais un néon promis : son 1 % resterait écrit, et serait faux
+		newAfter = 1,
 	},
 	-- Doublons qu'il faut pour chaque étoile, et vitesse de peinture gagnée par étoile
 	stars = { at = { 1, 3, 7, 15 }, gain = 0.1 },
@@ -176,8 +180,8 @@ local Balance = {
 		blot = { count = 2, work = 1.1 },
 		zippy = { seconds = 5, pace = 0.85 },
 		grumpf = { work = 3 },
-		-- `gain` : pièces par encre envoyée (1 : autant qu'à la cuve). À 1, son coup ne valait plus rien à 3 h de jeu
-		plume = { gain = 1.2 },
+		-- Un seul avion ne valait rien à 40 min de jeu : la troupe finissait le dessin sans lui
+		plume = { count = 2 },
 		mine = { work = 1.8 },
 		krok = { count = 4 },
 		skwiz = { work = 2, width = 4 },
@@ -185,7 +189,8 @@ local Balance = {
 		radin = { extra = 1 },
 		boucan = { count = 5, work = 0.7 },
 		tako = { count = 7, seconds = 12, work = 0.3 },
-		buvard = { share = 0.5, gain = 1.03 },
+		-- `share` : ce que boit une feuille, en part de la contenance des pots ; `most` : feuilles au plus, jusqu'au prochain versement
+		buvard = { share = 0.12, most = 6 },
 		piko = { radius = 20, work = 1.2 },
 		volt = { count = 6 },
 		megalo = { seconds = 5, radius = 6, speed = 30, work = 0.8 },

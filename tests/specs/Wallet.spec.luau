@@ -5,6 +5,29 @@ return function(T, Loader)
 	local Wallet = loader:require("src/server/Wallet")
 
 	T.describe("Wallet", function()
+		T.it("les feuilles de Buvard se vident les premières, et repartent toutes avec l'encre", function()
+			local wallet = Wallet.new()
+			wallet.PotTier = 3
+			for _ = 1, 3 do
+				Wallet.addSheet(wallet)
+			end
+			local share = Balance.moves.buvard.share
+			T.expectEqual(Wallet.addInk(wallet, 1e6), math.round(1000 * (1 + 3 * share)))
+			local coins = 0
+			for _ = 1, 200 do
+				coins += Wallet.pour(wallet, 1 / 60)
+				local over = math.max(wallet.Ink - 1000, 0)
+				T.expect(
+					wallet.Sheets <= math.ceil(over / (1000 * share)),
+					`{wallet.Sheets} feuilles pour {wallet.Ink}`
+				)
+				T.expect(wallet.Ink <= Wallet.capacity(wallet), "jamais plus d'encre que de place")
+			end
+			T.expectEqual(wallet.Sheets, 0)
+			T.expectEqual(wallet.Ink, 0)
+			T.expectEqual(coins, math.round(1000 * (1 + 3 * share)))
+		end)
+
 		T.it("remplit les pots sans dépasser leur contenance", function()
 			local wallet = Wallet.new()
 			local capacity = Balance.pots[1].capacity

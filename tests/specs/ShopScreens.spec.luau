@@ -119,7 +119,14 @@ return function(T)
 				end, function() end)
 				local function pass(seconds: number)
 					for _ = 1, math.ceil(seconds * 60) do
-						ShopView.step(1 / 60, { pity = 3 }, stage.player:GetAttribute("Coins"), 0, false, 60)
+						ShopView.step(
+							1 / 60,
+							{ pity = 3, doubles = 1, copies = {} },
+							stage.player:GetAttribute("Coins"),
+							0,
+							false,
+							60
+						)
 					end
 				end
 				pass(1)

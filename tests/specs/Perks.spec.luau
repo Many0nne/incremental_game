@@ -164,6 +164,19 @@ return function(T, Loader)
 			T.expectEqual(player.beatStacks, 0)
 		end)
 
+		T.it("pendant le calme, ou à x3 déjà : les parts attendent au comptoir", function()
+			local sim, player = setup({ "truck" })
+			sim:addBeat(player, 0, 0, 3)
+			sim:drainEvents()
+			player.slices = 1
+			player.x, player.z = truck.x, truck.z + 14
+			T.expectEqual(#run(sim, 1, "beat"), 0, "déjà au plus vite")
+			T.expectEqual(#run(sim, Balance.beat.seconds, "beat"), 0, "puis au calme")
+			T.expectEqual(player.slices, 1)
+			T.expectEqual(#run(sim, Balance.beat.rest[3], "beat"), 1)
+			T.expectEqual(player.slices, 0)
+		end)
+
 		T.it("refuse de loin, ou un comptoir vide", function()
 			local sim, player = setup({ "truck" })
 			player.slices = 1

@@ -752,7 +752,8 @@ return function(T, Loader)
 			for _, game in result do
 				T.expect(game.share <= game.most, `{game.id} : {game.share * 100} % sans rien à peindre`)
 				T.expect(game.longest <= game.limit, `{game.id} : {game.longest} s d'affilée`)
-				T.expect(game.pops > 40, `{game.id} : {game.pops} dessins`)
+				-- La preuve qu'il a joué ; 35 au moins depuis que les boombox ne s'enchaînent plus (#101)
+				T.expect(game.pops > 30, `{game.id} : {game.pops} dessins`)
 			end
 		end
 	end)

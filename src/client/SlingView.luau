@@ -21,6 +21,8 @@ local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
 
 -- Largeur de la fourche (studs), et recul du disque où l'on monte
 local WIDTH = 9
+-- Largeur d'un chiffre de la porte, planté derrière
+local DIGIT = 3.6
 local BACK = 2.6
 -- Du sol au milieu du corps d'un joueur debout
 local WAIST = 3
@@ -92,14 +94,18 @@ local function newSling(spot, ask: (string) -> ())
 	band.Name = "Band"
 	band.Parent = kit.model
 	if zone.need > 0 then
-		-- Son chiffre, planté derrière : le même que sur la porte
-		CardModel.build({
-			image = "porte/chiffre_" .. zone.need,
-			at = foot * CFrame.new(0, WIDTH * 1.2, 0),
-			width = 3.6,
-			hangs = true,
-		}).Parent =
-			kit.model
+		-- Son nombre, planté derrière : le même que sur la porte
+		local text = tostring(zone.need)
+		for index = 1, #text do
+			local side = (index - (#text + 1) / 2) * DIGIT * 0.84
+			local card = CardModel.build({
+				image = "porte/chiffre_" .. string.sub(text, index, index),
+				at = foot * CFrame.new(side, WIDTH * 1.2, 0),
+				width = DIGIT,
+				hangs = true,
+			})
+			card.Parent = kit.model
+		end
 	end
 	local seat = Instance.new("Part")
 	seat.Name = "Seat"

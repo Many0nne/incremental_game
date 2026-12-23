@@ -63,13 +63,16 @@ function Perks.onPage(sim, player)
 	sim:addRain(player, x, z, settings.tower.delay, "tower")
 end
 
--- Cette méthode permet de donner à la troupe les parts qui attendent lorsque le joueur passe au camion.
+-- Cette méthode permet de donner à la troupe les parts qui attendent lorsque le joueur passe au camion. Troupe déjà au plus vite, ou au
+-- calme après une fête : elles restent au comptoir.
 function Perks.step(sim, player)
 	local count = player.slices
-	if count > 0 and isNear(TRUCK, player.x, player.z, settings.truck.radius) and Perks.has(player, "truck") then
-		player.slices = 0
-		player.stats.effects.pizza += count
-		sim:addBeat(player, player.x, player.z, count, "truck")
+	local isWaiting = count > 0 and player.beatStacks < Balance.beat.maxStacks and Perks.has(player, "truck")
+	if isWaiting and isNear(TRUCK, player.x, player.z, settings.truck.radius) then
+		if sim:addBeat(player, player.x, player.z, count, "truck") then
+			player.slices = 0
+			player.stats.effects.pizza += count
+		end
 	end
 end
 

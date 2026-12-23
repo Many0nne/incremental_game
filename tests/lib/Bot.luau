@@ -45,7 +45,8 @@ local NOTICE, DETOUR = 0.8, 30
 -- ni quête, trajets compris : compare des gains), `monsters` (par défaut, il continue de peindre et va ramasser jetons et flaques ;
 -- "ignore" : il ne ramasse que ce qu'il traverse ; "none" : aucun monstre), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
 -- `fields` (d'autres pages que celles du jeu : il reste sur la première), `tune(loader)` (change des réglages avant la partie), `stays` (il ne
--- quitte jamais la première page du jeu). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
+-- quitte jamais la première page du jeu), `seeks` (genre de dessin qu'il cherche avant tout ; il le finit lui-même, sauf `shares` : il en commence plusieurs, la troupe finit), `rests` ({ every, lasts } : sur
+-- la page, il lâche tout pendant `lasts` secondes toutes les `every` ; `onStep` reçoit alors l'activité "rest"). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
 -- ([page] = secondes à y peindre), `log.zones` ([zone] = instant de son ouverture).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
@@ -155,6 +156,8 @@ function Bot.play(loader, minutes: number, options)
 	local purse, coinsBefore, gifted = 0, 0, 0
 	-- Il finit de lire ce qu'on lui dit, ou d'ouvrir sa boulette, avant d'aller ramasser quoi que ce soit
 	local readUntil = 0
+	-- Pauses de `rests` : fin de celle en cours, et début de la prochaine
+	local restUntil, nextRest = 0, if options.rests then options.rests.every else math.huge
 
 	-- Cette méthode permet de compter les gribouillis trouvés, et de trouver le premier qui attend une case.
 	local function album(): (number, string?)
@@ -373,7 +376,9 @@ function Bot.play(loader, minutes: number, options)
 				then
 					score += 60
 				end
-				if wantsBig and not item.zone then
+				if options.seeks and item.kind == options.seeks then
+					score -= if options.shares and Page.isFresh(item, sim.now) then 1000 else 2000
+				elseif wantsBig and not item.zone then
 					score += 1000
 				elseif hasQuests and player.page:isWanted(item.kind) then
 					score -= 60
@@ -424,7 +429,14 @@ function Bot.play(loader, minutes: number, options)
 
 	for _ = 1, minutes * 60 / dt do
 		local beforeX, beforeZ = player.x, player.z
-		if options.idle then
+		if sim.now >= nextRest and mode == "paint" and player.page:covers(player.x, player.z) then
+			restUntil = sim.now + options.rests.lasts
+			nextRest = restUntil + options.rests.every
+		end
+		local isResting = sim.now < restUntil
+		if isResting then
+			-- les bras ballants : seul ce qui est déjà lancé continue
+		elseif options.idle then
 			player.x, player.z = 0, 6
 		elseif sim.now < flyUntil then
 			-- en l'air : il ne fait rien d'autre
@@ -456,6 +468,7 @@ function Bot.play(loader, minutes: number, options)
 			elseif not target and sim.now >= waitUntil then
 				startedAt = sim.now
 				target = choose()
+				share = if target and target.kind == options.seeks and not options.shares then 1 else share
 				leaveAt = if target then target.painted + (target.work - target.painted) * share else 0
 			end
 			local dirX, dirZ = 0, heading
@@ -568,7 +581,7 @@ function Bot.play(loader, minutes: number, options)
 					tripShop = Upgrades.KIOSK
 					open(false)
 				end
-			elseif player.slices > 0 then
+			elseif player.slices > 0 and player.beatStacks == 0 and sim.now >= player.beatRestUntil then
 				-- Une pizza l'attend : il rentre à pied, en passant par le camion
 				local truck = Layout.SCENERY[Layout.SCENERY_INDEX.truck]
 				walk(truck.x, truck.z)
@@ -618,7 +631,7 @@ function Bot.play(loader, minutes: number, options)
 		sim:drainEvents()
 		player.page:drainChanges()
 		if options.onStep then
-			options.onStep(sim, player, mode, dt)
+			options.onStep(sim, player, if isResting then "rest" else mode, dt)
 		end
 	end
 

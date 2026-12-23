@@ -8,6 +8,7 @@ return function(T, Loader)
 	local Moves = loader:require("src/server/Moves")
 	local Page = loader:require("src/server/Page")
 	local Sim = loader:require("src/server/Sim")
+	local Wallet = loader:require("src/server/Wallet")
 
 	local settings = Balance.moves
 	local DOUBLE = Balance.page.freshMultiplier
@@ -187,7 +188,22 @@ return function(T, Loader)
 			T.expect(player.stats.pops > 10, "la troupe n'a rien peint : le test ne prouve rien")
 		end)
 
-		T.it("le dessin fini annonce qui fait son coup, et l'encre partie à l'atelier ; sans coup, rien", function()
+		T.it("toute l'encre passe par les pots : aucun coup ne donne de pièces, pour aucun d'eux", function()
+			for _, character in Characters.LIST do
+				local sim, player, scribble, item = setup(character.id)
+				player.wallet.Ink = 1000
+				-- De quoi viser pour chacun : tous commencés
+				for index = 1, Page.SLOTS do
+					sim:paint(player, index, 1, "brush")
+				end
+				finish(sim, player, scribble, item, true)
+				run(sim, 8)
+				T.expectEqual(player.wallet.Coins, 0, character.id)
+				T.expect(player.wallet.Ink >= 1000 + item.work * DOUBLE, `{character.id} vide les pots`)
+			end
+		end)
+
+		T.it("le dessin fini annonce qui fait son coup ; sans coup, rien", function()
 			for _, isTouched in { true, false } do
 				local sim, player, scribble, item = setup("plume")
 				if isTouched then
@@ -199,7 +215,6 @@ return function(T, Loader)
 					pop = if event.type == "pop" then event else pop
 				end
 				T.expectEqual(pop.move, if isTouched then "plume" else nil)
-				T.expectEqual(pop.sent, if isTouched then player.wallet.Coins else nil)
 			end
 		end)
 
@@ -254,18 +269,19 @@ return function(T, Loader)
 			T.expectNear(earned(player, "krok") - before, player.wallet.Ink - ink)
 		end)
 
-		T.it("Radin compte son supplément, Plume ce que paie l'avion, Buvard seulement ce qu'il ajoute", function()
+		T.it("Radin compte son supplément, Plume ce que finissent ses avions, Buvard ce qu'il peint", function()
 			local sim, player, scribble, item = setup("radin")
 			finish(sim, player, scribble, item, true)
 			T.expectNear(earned(player, "radin"), item.work * (DOUBLE + settings.radin.extra) - 1)
 			sim, player, scribble, item = setup("plume")
+			local far = player.page.items[1]
+			sim:paint(player, far.index, 2, "brush")
 			finish(sim, player, scribble, item, true)
-			T.expectNear(earned(player, "plume"), player.wallet.Coins - 1)
+			run(sim, settings.lands + 0.05)
+			T.expectNear(earned(player, "plume"), item.work * DOUBLE - 1 + far.work * DOUBLE - 2)
 			sim, player, scribble, item = setup("buvard")
-			player.wallet.Ink = 1000
-			local event = finish(sim, player, scribble, item, true)
-			local taken = math.floor((1000 + item.work * DOUBLE) * settings.buvard.share)
-			T.expectNear(earned(player, "buvard"), item.work * DOUBLE - 1 + event.sent - taken)
+			finish(sim, player, scribble, item, true)
+			T.expectNear(earned(player, "buvard"), item.work * DOUBLE - 1)
 		end)
 
 		T.it("le double d'un dessin mouillé par Tako revient à Tako, même fini par un autre", function()
@@ -340,17 +356,45 @@ return function(T, Loader)
 			T.expect(list[1].zone ~= nil)
 		end)
 
-		T.it("Plume envoie l'encre à l'atelier : des pièces, et rien dans les pots, même pleins", function()
+		T.it("Plume finit les dessins commencés les plus loin de la troupe, payés double même secs", function()
 			local sim, player, scribble, item = setup("plume")
-			player.wallet.PotTier = 1
-			player.wallet.Ink = Balance.pots[1].capacity
+			local started = {}
+			for index = 1, Page.SLOTS do
+				local other = player.page.items[index]
+				if other ~= item and other.kind ~= "spray" and #started < 5 then
+					sim:paint(player, index, 1, "brush")
+					table.insert(started, other)
+				end
+			end
+			run(sim, Balance.page.freshSeconds + 0.2)
+			table.sort(started, function(a, b)
+				return Page.distance(a, scribble.x, scribble.z) > Page.distance(b, scribble.x, scribble.z)
+			end)
 			local event = finish(sim, player, scribble, item, true)
-			local coins = math.round(item.work * DOUBLE * settings.plume.gain)
-			T.expectEqual(player.wallet.Coins, coins)
-			T.expectEqual(event.sent, coins)
-			T.expectEqual(player.wallet.Ink, Balance.pots[1].capacity)
-			T.expectEqual(player.stats.lost, 0)
+			T.expectEqual(#event.targets, settings.plume.count)
+			local ink = player.wallet.Ink
+			run(sim, settings.lands + 0.05)
+			local worth = 0
+			for at, other in started do
+				T.expectEqual(other.state, if at <= settings.plume.count then "rest" else "alive", `le {at}e plus loin`)
+				worth += if at <= settings.plume.count then other.work * DOUBLE else 0
+			end
+			T.expectEqual(player.wallet.Ink - ink, worth)
 		end)
+
+		T.it(
+			"Plume sans rien de commencé : une zone commencée avance, d'un dessin moyen au plus ; sinon rien",
+			function()
+				local sim, player, scribble, item = setup("plume")
+				T.expectEqual(#finish(sim, player, scribble, item, true).targets, 0)
+				sim, player, scribble, item = setup("plume")
+				local zone = player.page.items[Page.SLOTS + 3]
+				sim:paint(player, zone.index, 1, "brush")
+				finish(sim, player, scribble, item, true)
+				run(sim, settings.lands + 0.05)
+				T.expectEqual(zone.painted, 1 + player.page:workOf("medium"))
+			end
+		)
 
 		T.it("Mine finit les dessins identiques, payés double", function()
 			local sim, player, scribble, item = setup("mine")
@@ -439,16 +483,15 @@ return function(T, Loader)
 			T.expectEqual(player.wallet.Ink - before, wet.work * DOUBLE)
 		end)
 
-		T.it("Buvard livre la moitié des pots à l'atelier", function()
-			local sim, player, scribble, item = setup("buvard")
-			player.wallet.Ink = 1000
-			finish(sim, player, scribble, item, true)
-			local ink = 1000 + item.work * DOUBLE
-			T.expectEqual(player.wallet.Ink, ink - math.floor(ink * settings.buvard.share))
-			T.expectEqual(
-				player.wallet.Coins,
-				math.round(math.floor(ink * settings.buvard.share) * settings.buvard.gain)
-			)
+		T.it("Buvard ajoute une feuille aux pots, jusqu'à son maximum : ils tiennent plus d'encre", function()
+			local sim, player, scribble = setup("buvard")
+			local pot = Balance.pots[player.wallet.PotTier].capacity
+			for count = 1, settings.buvard.most + 2 do
+				Moves.start(sim, player, scribble, player.page.items[1])
+				local sheets = math.min(count, settings.buvard.most)
+				T.expectEqual(player.wallet.Sheets, sheets)
+				T.expectEqual(Wallet.capacity(player.wallet), math.round(pot * (1 + sheets * settings.buvard.share)))
+			end
 		end)
 
 		T.it("Piko touche tous les dessins autour, et aucun plus loin", function()

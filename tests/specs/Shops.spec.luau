@@ -249,7 +249,7 @@ return function(T, Loader)
 			T.expectEqual(art[Shelves.first(art)].name, "Twin Jars")
 			local kiosk = Shelves.sort("kiosk", Upgrades.shelf("kiosk", reader({})))
 			T.expectEqual(kiosk[1].kind, "ball")
-			T.expectEqual(kiosk[#kiosk].name, "Crew slot 5")
+			T.expectEqual(kiosk[#kiosk].name, "Empty slot 5")
 			T.expectEqual(Shelves.first(kiosk), 1)
 		end)
 	end)
@@ -300,8 +300,27 @@ return function(T, Loader)
 			T.expectEqual(card("prize", "Paint Roller", { brush = 2 }), "2 drawings → a whole band")
 			T.expectEqual(card("art", "Brush Speed +2", { notch = 1 }), "+12% → +24% paint speed")
 			T.expectEqual(card("prize", "Roller Skates", { shoes = 1 }), "+12% → +25% walk speed")
-			T.expectEqual(card("kiosk", "Crew slot 6", { scribble = 5 }), "5 → 6 in your crew")
+			T.expectEqual(card("kiosk", "Empty slot 6", { scribble = 5 }), "5 → 6 in your crew")
 		end)
+
+		T.it(
+			"une case dit ce qu'elle apporte avant l'achat, et après : son gribouillis, ou une étoile s'il est déjà là",
+			function()
+				for copies, words in
+					{
+						[0] = { "Slot + Plume", "Plume joins you!" },
+						[1] = { "Slot + star for Plume", "+1 star for Plume!" },
+						[2] = { "Slot + 1 more Plume", "+1 Plume!" },
+					}
+				do
+					local article =
+						byName(Upgrades.shelf("kiosk", reader({ scribble = 3 }), 0, { plume = copies }))["Slot 4: Plume"]
+					T.expectEqual(ShopCard.effect(article, reader({ scribble = 3 })), words[1])
+					T.expectEqual(ShopCard.slotNews(article.gift, "plume"), words[2])
+				end
+				T.expectEqual(ShopCard.slotNews(Upgrades.slotGift(5, 0), nil), "Empty slot: fill it!")
+			end
+		)
 
 		T.it("un bouton dit l'état, et rien d'autre", function()
 			local function button(...)
@@ -315,7 +334,7 @@ return function(T, Loader)
 			T.expectEqual(button("art", "Triple Jars", {}, 1e6), "Twin Jars first, wait")
 			T.expectEqual(button("kiosk", "Paper Ball", {}, 1e6), "Open one, buy")
 			T.expectEqual(button("kiosk", "Slot 3: Grumpf", {}, 1e6), "Slot 2 first, wait")
-			T.expectEqual(button("kiosk", "Crew slot 14", { scribble = 14 }, 1e9), "Yours, mine")
+			T.expectEqual(button("kiosk", "Empty slot 14", { scribble = 14 }, 1e9), "Yours, mine")
 		end)
 
 		T.it("tout ce qu'affiche une fiche reste court", function()

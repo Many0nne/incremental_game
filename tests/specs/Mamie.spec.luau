@@ -4,6 +4,7 @@ return function(T, Loader)
 	local loader = Loader.new()
 	local Album = loader:require("src/shared/Album")
 	local Balance = loader:require("src/shared/Balance")
+	local Characters = loader:require("src/shared/Characters")
 	local Boost = loader:require("src/shared/Boost")
 	local Drawings = loader:require("src/shared/Drawings")
 	local Fields = loader:require("src/shared/Fields")
@@ -161,8 +162,8 @@ return function(T, Loader)
 					sim:paint(player, find(player, kind), 1e6, "scribble", GRUMPF)
 				end
 				turnPage(sim, player)
-				for _, id in { "krok", "volt", "tako", "zippy" } do
-					player.collection.copies[id] = 1
+				for index = 1, 9 do
+					player.collection.copies[Characters.LIST[index].id] = 1
 				end
 				run(sim, 0.1)
 				T.expectEqual(#Quests.wanted(player.quests), 0)
@@ -421,6 +422,8 @@ return function(T, Loader)
 			T.expectEqual(of(player).count, 2)
 			run(sim, Balance.beat.seconds + 0.1)
 			T.expectEqual(of(player).count, 0, "le silence les décoche")
+			T.expect(not sim:addBeat(player, 0, 0, 2, "truck"), "le calme : on souffle")
+			run(sim, Balance.beat.rest[1])
 			sim:addBeat(player, 0, 0, 2, "truck")
 			sim:paint(player, find(player, "boombox"), 1e6, "brush")
 			run(sim, 0.1)
