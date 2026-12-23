@@ -1,5 +1,5 @@
 -- La première heure et la suite, avec et sans trombones (#77), joueur moyen simulé (tests/lib/Bot), depuis la racine :
---   lune run tools/clips.luau <minutes> <with|without> <graine> [graine…]
+--   lune run tools/clips.luau <minutes> <with|without> <graine> [graine…] [sheet=<prix du calque>] [work=<fois plus de dessins par calque>]
 -- `without` : il ignore Smudge, les trombones et les quêtes d'ExploreQuests. `with` : il connaît une cachette sur deux, se détourne de 90 studs au plus pour
 -- la vérifier, prend les commandes, colle ses calques. Par partie : portes, achats et quêtes à 60 min et à la fin, trombones par source, commandes, calques.
 -- Trois processus de trois graines à la fois : 60 min de jeu prennent environ 10 s.
@@ -10,8 +10,17 @@ local Loader = require("../tests/lib/Loader")
 
 local minutes, isWith = tonumber(process.args[1]) or 60, process.args[2] ~= "without"
 
+local price: number?, harder = nil, 1
+for _, word in process.args do
+	price = tonumber(string.match(word, "^sheet=(%d+)$")) or price
+	harder = tonumber(string.match(word, "^work=([%d%.]+)$")) or harder
+end
+
 for at = 3, #process.args do
 	local seed = tonumber(process.args[at]) :: number
+	if not seed then
+		continue
+	end
 	local loader = Loader.new()
 	local sources = { spot = 0, monster = 0, order = 0, quest = 0 }
 	local orders, traced, marks, paid = 0, 0, {}, 0
@@ -25,6 +34,11 @@ for at = 3, #process.args do
 		collect = true,
 		explores = isWith,
 		tune = function(own)
+			local sheet = own:require("src/shared/Clips").sheet
+			sheet.price = price or sheet.price
+			for rarity, count in sheet.work do
+				sheet.work[rarity] = math.round(count * harder)
+			end
 			local Sim = own:require("src/server/Sim")
 			local emit = Sim.emit
 			Sim.emit = function(sim, event)

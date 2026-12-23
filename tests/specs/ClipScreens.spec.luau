@@ -150,6 +150,7 @@ return function(T)
 					local Layout = stage.loader:require("src/shared/Layout")
 					local ShopView = stage.loader:require("src/client/ShopView")
 					local CoatView = stage.loader:require("src/client/CoatView")
+					local price = stage.loader:require("src/shared/Clips").sheet.price
 					local asked, shops = {}, {}
 					local function ask(...)
 						table.insert(asked, table.concat({ ... }, " "))
@@ -175,14 +176,14 @@ return function(T)
 					T.expect(panel.Enabled)
 					local text = words(panel)
 					T.expect(
-						string.find(text, "Tracing Paper", 1, true) and string.find(text, "4 / 10 clips", 1, true),
+						string.find(text, "Tracing Paper", 1, true) and string.find(text, `4 / {price} clips`, 1, true),
 						text
 					)
 					T.expect(find(panel, "Next").Visible, "quatre objets : les flèches passent de l'un à l'autre")
 					T.expect(find(panel, "butin/trombone"), "payé en trombones")
 					find(panel, "Buy").Activated.fire()
 					T.expectEqual(#asked, 0, "il lui en manque")
-					stage.player:SetAttribute("Clips", 12)
+					stage.player:SetAttribute("Clips", price + 2)
 					pass(0.1)
 					find(panel, "Buy").Activated.fire()
 					T.expectEqual(asked[1], "clips buy sheet")

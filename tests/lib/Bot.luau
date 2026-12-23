@@ -48,7 +48,7 @@ local NOTICE, DETOUR = 0.8, 30
 -- "ignore" : il ne ramasse que ce qu'il traverse ; "none" : aucun monstre), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
 -- `fields` (d'autres pages que celles du jeu : il reste sur la première), `tune(loader)` (change des réglages avant la partie), `stays` (il ne
 -- quitte jamais la première page du jeu), `explores` (il cherche les trombones, voit Smudge, fait ses commandes et les quêtes d'ExploreQuests, sauf celle de
--- la rampe des quais : il ne saute pas ; sinon, il ignore tout cela). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
+-- la rampe des quais : il ne saute pas ; sinon, il ignore tout cela), `bias(dessin)` (studs de détour en plus ou en moins pour ce dessin : tools/pocket). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
 -- ([page] = secondes à y peindre), `log.zones` ([zone] = instant de son ouverture).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
@@ -422,6 +422,7 @@ function Bot.play(loader, minutes: number, options)
 				then
 					score += 60
 				end
+				score += if options.bias then options.bias(item) else 0
 				if wantsBig and not item.zone then
 					score += 1000
 				elseif hasQuests and player.page:isWanted(item.kind) then

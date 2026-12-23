@@ -35,7 +35,7 @@ local Clips = {
 	-- Chance qu'un monstre battu en laisse un
 	loot = 0.04,
 	-- Papier calque : son prix en trombones, et combien de dessins commencés par le joueur son gribouillis doit finir, selon sa rareté
-	sheet = { price = 10, work = { crayon = 40, feutre = 50, aquarelle = 60, neon = 80 } :: { [string]: number } },
+	sheet = { price = 18, work = { crayon = 40, feutre = 50, aquarelle = 60, neon = 80 } :: { [string]: number } },
 	SPOTS = {} :: { Spot },
 	BY_ID = {} :: { [string]: Spot },
 }

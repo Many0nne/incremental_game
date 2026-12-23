@@ -81,15 +81,16 @@ Faire le tour d'une zone prend 33 s (quais, fête), 35 s (colline) ou 49 s (vill
 Il montre ses quatre objets dès le début, prix compris. On garde **3 exemplaires au plus** de chaque objet de poche : on les utilise, on ne les stocke pas. La poche est un seul bouton, à côté du
 carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur PC, les touches 1, 2, 3 s'en servent sans l'ouvrir. Un refus garde l'objet et dit pourquoi.
 
-### 1. Tracing paper (papier calque), 10 trombones : fait progresser un gribouillis choisi
+### 1. Tracing paper (papier calque), 18 trombones : fait progresser un gribouillis choisi
 
 - **À l'écran** : « Stick it on a scribble. It traces itself, and you get one more copy! »
 - On le colle depuis l'écran d'équipe, chez soi. Le gribouillis doit ensuite **finir des dessins que tu as commencés** : 40 (crayon), 50 (feutre),
   60 (aquarelle), 80 (néon). Au bout, un exemplaire de plus, donc une avancée vers son étoile. Son compte se lit sur sa carte.
-- **Durée**, mesurée (6 parties de 2 h 30) : le premier calque est fini entre 29 et 35 min, puis un toutes les 21 min environ. C'est le travail du gribouillis qui dure, plus que les trombones.
+- **Durée**, mesurée (6 parties de 2 h 30 par réglage), écart médian entre deux feuilles après 1 h : 19,5 min à 15 trombones, 23 à 18, 27 à 25. Visé : 30 à 40. Le prix seul n'y mène pas ; avec 1,5 fois plus de
+  dessins par feuille (60, 75, 90, 120) et 18 trombones : 29 min, la première finie à 39 min au lieu de 30. Proposé, pas appliqué.
 - **Limites** : une seule feuille à la fois, toutes équipes confondues. Rangé au carnet, le gribouillis garde son compte. Refusé à qui a déjà ses 4 étoiles.
 - **Pourquoi il vaut son prix** : après la collection complète, une boulette donne un doublon au hasard. Ici, on choisit.
-- **Pire combinaison** : le coller toujours sur Mégalo. Il faut 15 doublons pour 4 étoiles, donc 150 trombones, et cela donne + 40 % de vitesse à **un** gribouillis sur treize. Les dessins
+- **Pire combinaison** : le coller toujours sur Mégalo. Il faut 15 doublons pour 4 étoiles, donc 270 trombones, et cela donne + 40 % de vitesse à **un** gribouillis sur treize. Les dessins
   finis par la pluie, un coup ou le joueur ne comptent pas : rester immobile ne trace rien.
 
 ### 2. Wet paint sign (panneau « peinture fraîche »), 2 trombones : on le pose sur la page
@@ -115,7 +116,21 @@ carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur
 - Il faut un monstre réveillé, à moins de 20 studs. Il gagne 2 niveaux (+ 70 % de vie) et frappe 30 % plus fort (aujourd'hui : plus d'encre lâchée ; avec le lot C : plus de dégâts). Battu : **double de jetons**, et une boulette dans **15 %** des cas (1 à 3 % sinon).
 - **Limites** : une par monstre et par apparition ; il revient au bout de 100 à 240 s comme d'habitude. S'il rentre chez lui, la moustache est rendue.
 - **Pire combinaison** : quatre Bagarreurs (Grumpf, Krok, Piko, Mégalo) sur la colline. Un taille-crayosaure de niveau 9 rapporte alors 2 340 de plus, soit 15 à 20 s de revenu à 2 h. Il y en a trois, qui
-  reviennent toutes les 4 min : 45 combats par heure demanderaient 135 trombones. Avec 10 trombones par heure, cela fait une boulette toutes les deux heures.
+  reviennent toutes les 4 min : 45 combats par heure demanderaient 135 trombones. Mesuré : une boulette toutes les 8 moustaches environ, soit 24 trombones.
+
+### Ce que vaut chacun, bien et mal utilisé
+
+`lune run tools/pocket.luau`, 8 parties de 20 min par ligne, sans puis avec l'objet, équipement fixe, **avant les lots A et C : à relancer après eux**. « Travail » : le temps qu'il faut pour gagner autant sans lui.
+
+| Objet | Bien utilisé | Mal utilisé | Par trombone, au mieux |
+|---|---|---|---:|
+| Panneau, 2 | pots vides, en restant dans le cercle : 12 à 16 s de travail (parc, fantômes, nid) | pots aux trois quarts pleins : 1 à 12 s ; en sortant du cercle : 5 à 11 s | 6 à 8 s |
+| Pochoir, 1 | pour finir une quête : 12 trains 21 à 26 s plus tôt avec 2 pochoirs, 25 poulpes 24 à 31 s plus tôt avec 4 | sans raison : 3 à 5 s de perdues | 6 à 13 s |
+| Moustache, 3 | jetons en plus : 5 s de travail à la fête, 15 s sur la colline, et une boulette toutes les 8 environ | équipe trop faible (4 gribouillis sur la colline) : combat de 31 s au lieu de 22, 6,8 coups reçus au lieu de 4,7 | 2 à 5 s, plus la boulette |
+
+- **Non concluant** : le revenu total sur la prairie, avec panneau ou moustache. Une page tournée de plus ou de moins y pèse plus que l'objet (erreur de 5 000 à 34 000 pièces).
+- **Essayé, sans effet net** : un cercle de 35 studs au lieu de 25 (7 à 18 s).
+- **Proposé, pas appliqué** : le panneau à **1** trombone (12 à 16 s chacun, comme un pochoir bien placé) ; la moustache à **2**, soit une boulette au hasard pour 16 trombones environ, à côté d'un calque choisi pour 18.
 
 ### Trois idées écartées
 
@@ -224,4 +239,4 @@ quêtes sans moustache, la sauvegarde. Il y a déjà de quoi chercher, dépenser
 **Lot 2.** La poche et ses trois objets, leurs carrés en haut à droite (`shared/Buffs`, lot B), `rockyMustache`. Reste à faire **après l'intégration du lot A** : chaque objet dans son banc des combinaisons, et les chiffres
 de ce document refaits.
 
-**À juger en jouant.** Un panneau ou une moustache ne vaut que 15 à 25 s de travail en encre : leur prix est le chiffre le moins sûr. Les commandes donnent une direction, pas une surprise.
+**À juger en jouant.** Panneau et moustache valent peu en pièces, même bien utilisés (tableau des objets) : leur prix est le chiffre le moins sûr. Les commandes donnent une direction, pas une surprise.
