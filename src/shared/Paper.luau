@@ -126,6 +126,7 @@ end
 -- Cette méthode permet de tapisser une face d'un papier qui se répète ; `tile` : côté du motif en studs.
 function Paper.tile(part: BasePart, face: Enum.NormalId, name: string, tile: number): Texture
 	local texture = Instance.new("Texture")
+	texture.Name = name
 	texture.Face = face
 	texture.Texture = Art.id(name)
 	texture.StudsPerTileU = tile

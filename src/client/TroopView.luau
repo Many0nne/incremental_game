@@ -11,6 +11,7 @@ local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local Sling = require(Shared:WaitForChild("Sling"))
 local StickerModel = require(Shared:WaitForChild("Models"):WaitForChild("StickerModel"))
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -177,6 +178,21 @@ function TroopView.leap(playerId: number, seconds: number)
 	end
 end
 
+-- Cette méthode permet d'emporter une troupe dans le vol de son joueur au lance-pierres, de `from` à `to` (au sol) : ceux qui le suivaient partent
+-- l'un après l'autre par la même courbe.
+function TroopView.ride(playerId: number, from: Vector3, to: Vector3)
+	for _, scribble in TroopView.troops[playerId] or {} do
+		scribble.act = nil
+		scribble.ride = { from = from, to = to, at = clock + Sling.PULL + 0.09 * scribble.index }
+	end
+end
+
+-- Cette méthode permet de savoir où en est le vol d'un gribouillis au lance-pierres : 0 à 1 ; négatif, il attend son tour. nil : il ne vole pas.
+local function rideOf(scribble): number?
+	local ride = scribble.ride
+	return if ride then (clock - ride.at) / Sling.FLIGHT else nil
+end
+
 -- Cette méthode permet de connaître la place affichée d'un gribouillis, à ses pieds, lorsqu'un effet part de lui ; nil s'il n'est pas là.
 function TroopView.place(playerId: number, id: string): Vector3?
 	local scribble = (TroopView.troops[playerId] or {})[id]
@@ -325,7 +341,8 @@ local function pose(
 	if act and clock >= act.from + act.seconds then
 		scribble.act, act = nil, nil
 	end
-	local leap = leapOf(scribble)
+	local ride = rideOf(scribble)
+	local leap = if ride and ride >= 0 then ride else leapOf(scribble)
 	if act then
 		activity = "act"
 		local move = act.gesture((clock - act.from) / act.seconds)
@@ -338,7 +355,8 @@ local function pose(
 		scribble.turn = scribble.facing
 	elseif leap then
 		activity = "leap"
-		hop = Balance.boost.height * 0.8 * 4 * leap * (1 - leap)
+		-- Au lance-pierres, sa hauteur est déjà celle de la courbe
+		hop = if ride then 0 else Balance.boost.height * 0.8 * 4 * leap * (1 - leap)
 		roll = leap * leap * (3 - 2 * leap) * math.pi * 2
 	elseif scribble.mode == "point" and not moving then
 		-- Il montre le dessin : de grands bonds penchés vers lui
@@ -486,6 +504,24 @@ local function advance(scribble, root: BasePart, dt: number, isOurs: boolean): b
 	scribble.isBrawling = false
 	-- Il fait son coup sur place
 	if scribble.act then
+		Gait.stay(scribble)
+		return false
+	end
+	local ride = rideOf(scribble)
+	if ride and ride >= 0 then
+		local course = scribble.ride
+		local at = Sling.at(course.from, course.to, ride)
+		if ride >= 1 then
+			scribble.ride = nil
+			local x, z = Layout.followSpot(scribble.index, course.to.X, course.to.Z)
+			Gait.place(scribble, x, z, Layout.groundAt)
+			return false
+		end
+		Gait.place(scribble, at.X, at.Z, function()
+			return at.Y
+		end)
+		return false
+	elseif ride then
 		Gait.stay(scribble)
 		return false
 	end

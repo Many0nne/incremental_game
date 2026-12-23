@@ -19,7 +19,6 @@ local Quests = require(script:WaitForChild("Quests"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
 local Wallet = require(script:WaitForChild("Wallet"))
-local Workshops = require(script:WaitForChild("Workshops"))
 local World = require(script:WaitForChild("World"))
 
 local STEP = 1 / 30
@@ -28,7 +27,7 @@ local EARNED_EVERY = 1
 -- Du milieu du corps aux pieds, en studs : la taille d'un avatar ordinaire
 local FEET = 3
 -- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
-local PUBLIC = { scribble = true, boost = true }
+local PUBLIC = { scribble = true, boost = true, sling = true }
 
 local stands = World.build()
 Doodles.prepare()
@@ -124,7 +123,8 @@ end
 local function settle(player: Player, index: number)
 	local spawn = workspace.World:FindFirstChild("Spawn" .. index) :: SpawnLocation
 	player.RespawnLocation = spawn
-	World.setOwner(index, player.DisplayName)
+	-- Tout de suite : tous voient à qui est l'atelier, sans attendre sa sauvegarde (client/WorkshopView)
+	player:SetAttribute("Workshop", index)
 	-- Déjà apparu ailleurs, avant que son atelier soit connu
 	local character = player.Character
 	if character then
@@ -147,7 +147,6 @@ end
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
 	ready[player] = nil
-	local index = Workshops.of(sim.workshops, player.UserId)
 	saves:leave(player)
 	-- Le même compte vient de se reconnecter : l'atelier reste le sien
 	for _, other in Players:GetPlayers() do
@@ -157,7 +156,6 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	-- Parti avant la fin de son chargement, il n'est jamais entré dans la partie
 	sim:release(player.UserId)
-	World.setOwner(index, "")
 end)
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
@@ -206,8 +204,7 @@ for _, stand in stands:GetChildren() do
 	local prompt = stand:FindFirstChildOfClass("ProximityPrompt")
 	if prompt then
 		prompt.Triggered:Connect(function(player)
-			local sling = prompt:GetAttribute("Sling")
-			sim:request(player.UserId, if sling then "sling" else "buy", sling or prompt:GetAttribute("Kind"))
+			sim:request(player.UserId, "buy", prompt:GetAttribute("Kind"))
 		end)
 	end
 end
@@ -257,6 +254,10 @@ local function flush()
 	for _, player in Players:GetPlayers() do
 		local list = {}
 		for _, event in events do
+			if event.type == "sling" and event.ok and event.playerId == player.UserId then
+				-- Le lieu d'arrivée se charge pendant le vol
+				task.spawn(player.RequestStreamAroundAsync, player, Vector3.new(event.toX, event.toY, event.toZ))
+			end
 			if PUBLIC[event.type] or event.playerId == player.UserId then
 				table.insert(list, event)
 			end

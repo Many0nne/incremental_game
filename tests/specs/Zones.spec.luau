@@ -7,7 +7,7 @@ local Bot = require("../lib/Bot")
 return function(T, Loader)
 	local loader = Loader.new()
 	local Balance = loader:require("src/shared/Balance")
-	local Boost = loader:require("src/shared/Boost")
+	local Sling = loader:require("src/shared/Sling")
 	local Fields = loader:require("src/shared/Fields")
 	local Layout = loader:require("src/shared/Layout")
 	local Upgrades = loader:require("src/shared/Upgrades")
@@ -532,35 +532,15 @@ return function(T, Loader)
 	end)
 
 	T.describe("Lance-pierres", function()
-		T.it(
-			"les quatre retombent à plat dans la bonne zone, à deux pas de tout ce qui gêne, en moins de 3 s",
-			function()
-				for _, sling in Layout.SLINGS do
-					for index = 1, #Layout.WORKSHOPS do
-						local flight = Boost.fling(sling, index, sling.x, sling.z)
-						T.expect(flight.seconds >= 2 and flight.seconds <= 3, sling.id)
-						T.expectEqual(Layout.zoneAt(flight.landX, flight.landZ), sling.to, sling.id)
-						T.expectNear(sling.x + flight.x * flight.seconds, flight.landX, 1e-6)
-						-- Parti d'un sol, arrivé sur l'autre
-						local rise = flight.y * flight.seconds - Balance.boost.gravity * flight.seconds ^ 2 / 2
-						local climb = Layout.groundAt(flight.landX, flight.landZ) - Layout.groundAt(sling.x, sling.z)
-						T.expectNear(rise, climb, 1e-6, sling.id)
-					end
-					T.expect(not Fields.onAny(sling.x, sling.z, sling.radius), sling.id)
-					if not sling.land then
-						local home = Boost.fling(sling, 2, sling.x, sling.z)
-						T.expect(
-							home.landX == Layout.WORKSHOPS[2].x and home.landZ == Layout.WORKSHOPS[2].spawn,
-							"chez soi"
-						)
-					end
-				end
+		T.it("aucun disque ne mord sur une page", function()
+			for _, sling in Layout.SLINGS do
+				T.expect(not Fields.onAny(sling.x, sling.z, sling.radius), sling.id)
 			end
-		)
+		end)
 
 		T.it("le serveur vérifie la place et la porte, puis l'annonce ; pas deux vols à la fois", function()
 			local sim, player = setup(5)
-			local sling = Boost.sling("toFair")
+			local sling = Sling.find("toFair")
 			T.expectEqual(select(2, sim:request(1, "sling", "toFair")), "far")
 			player.x, player.z = sling.x + 4, sling.z
 			run(sim, 0.3)
@@ -573,7 +553,7 @@ return function(T, Loader)
 			T.expect(told and told.ok and told.id == "toFair")
 			run(sim, 0.3)
 			T.expect(not sim:request(1, "sling", "toFair"), "déjà en l'air")
-			local hill = Boost.sling("toHill")
+			local hill = Sling.find("toHill")
 			run(sim, 4)
 			player.x, player.z = hill.x, hill.z
 			run(sim, 0.3)

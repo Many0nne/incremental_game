@@ -10,6 +10,8 @@ local Paper = require(Shared:WaitForChild("Paper"))
 -- Vitesse à laquelle elle rattrape son retard, et angle trop petit pour la bouger
 local TURN_SPEED = 7
 local STILL = math.rad(0.5)
+-- Au-delà de tant de studs, un si petit décor ne se dessine plus : chaque découpe coûte huit toiles
+local SEEN = 170
 
 local PropView = {}
 local props = {}
@@ -22,6 +24,11 @@ function PropView.start()
 	for _, spot in Layout.PROPS do
 		local layers = Paper.cutout("ambiance/" .. spot.image, spot.scale)
 		for _, layer in layers do
+			for _, canvas in layer.part:GetChildren() do
+				if canvas:IsA("SurfaceGui") then
+					canvas.MaxDistance = SEEN
+				end
+			end
 			layer.part.Parent = folder
 		end
 		table.insert(props, { spot = spot, layers = layers, home = math.rad(spot.turn), turn = nil })

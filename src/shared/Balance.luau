@@ -314,8 +314,6 @@ local Balance = {
 		longestStep = 12,
 		-- La gueule du panier de taille 1 : son centre par rapport au pied du décor (`x` à droite, `z` vers la façade), et son rayon
 		mouth = { x = -3.4, z = 3.4, radius = 3 },
-		-- Lance-pierres (Layout.SLINGS) : durée du vol, la même pour tous
-		slingSeconds = 2.4,
 		-- Vitesse de la troupe pendant le saut (1 = normale) : elle vole avec le joueur
 		troopPace = 2.4,
 		-- Ce que le joueur peut ajouter à sa trajectoire en se dirigeant, en studs par seconde
