@@ -1,12 +1,11 @@
--- Bouton du pinceau (Input Action System) : on peint tant qu'il est maintenu, pinceau en main (règles : PaintHold).
+-- Bouton du pinceau (Input Action System) : on peint tant qu'il est maintenu (règles : PaintHold).
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local PaintHold = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PaintHold"))
 
--- `refusedAt` : dernier appui sans pinceau en main, pour dire comment le ressortir
-local PaintInput = { refusedAt = -math.huge }
+local PaintInput = {}
 local hold = PaintHold.new()
 local action: InputAction
 
@@ -16,8 +15,8 @@ local function cancel()
 end
 
 -- Cette méthode permet de déclarer l'action et ses commandes (souris, clavier, manette, bouton tactile) lorsque
--- l'interface est prête ; `isHolding` dit si le pinceau est en main.
-function PaintInput.start(touchButton: GuiButton, isHolding: () -> boolean)
+-- l'interface est prête ; `canPaint` : joueur debout et aucun écran ouvert.
+function PaintInput.start(touchButton: GuiButton, canPaint: () -> boolean)
 	local folder = Instance.new("Folder")
 	folder.Name = "Inputs"
 	local context = Instance.new("InputContext")
@@ -42,11 +41,7 @@ function PaintInput.start(touchButton: GuiButton, isHolding: () -> boolean)
 	folder.Parent = ReplicatedStorage
 
 	action.Pressed:Connect(function()
-		local canPaint = isHolding()
-		PaintHold.press(hold, os.clock(), canPaint)
-		if not canPaint then
-			PaintInput.refusedAt = os.clock()
-		end
+		PaintHold.press(hold, os.clock(), canPaint())
 	end)
 	action.Released:Connect(function()
 		PaintHold.release(hold)
@@ -77,7 +72,7 @@ function PaintInput.start(touchButton: GuiButton, isHolding: () -> boolean)
 	end)
 end
 
--- Cette méthode permet de savoir, à chaque image, si un coup de pinceau part ; `canPaint` : pinceau en main et aucun écran ouvert ;
+-- Cette méthode permet de savoir, à chaque image, si un coup de pinceau part ; `canPaint` : joueur debout et aucun écran ouvert ;
 -- `isReady` : la cadence le permet.
 function PaintInput.step(canPaint: boolean, isReady: boolean): boolean
 	return PaintHold.step(hold, os.clock(), canPaint, isReady)

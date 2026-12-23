@@ -89,7 +89,7 @@ local views = {}
 local asker: any, asked: any = nil, nil
 -- Il a déjà rempli sa demande en arrivant : rien à fêter
 local isFirstLook = false
--- Sa quête n'est pas encore ouverte : il appellera à ce moment-là
+-- Sa quête n'est pas encore ouverte : son signe apparaîtra à ce moment-là
 local isPending = false
 -- Le joueur a accepté la quête en cours
 local isAccepted = false
@@ -164,19 +164,11 @@ local function dress(quest, isReady: boolean)
 	isFirstLook = false
 end
 
--- Cette méthode permet de savoir si le joueur est devant celui qui demande : l'interface n'a pas à l'y envoyer.
-function Cast.isNear(): boolean
-	return asker ~= nil and asker.isNear
-end
-
 -- Cette méthode permet d'animer tout le monde à chaque image. `view` : l'avancée du joueur (Dialogue) ; `from` : sa position ; `speaker` :
 -- celui qui parle, `isFree` : le joueur peut parler à quelqu'un ; `roof` : bas de l'interface du haut, en pixels.
 function Cast.step(dt: number, view, from: Vector3?, speaker: string?, isFree: boolean, roof: number)
 	TalkView.tick(dt)
 	local quest = if view.isOpen then asked else nil
-	if quest and isPending and asker.shownPose then
-		asker:call()
-	end
 	isPending, isAccepted = asked ~= nil and not view.isOpen, view.isAccepted
 	if quest and asker.shownPose then
 		dress(quest, view.isReady)

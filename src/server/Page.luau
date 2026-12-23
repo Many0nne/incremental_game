@@ -17,16 +17,10 @@ local FIRST = Fields.LIST[1]
 local WELCOME_SLOT = FIRST.medium + 1
 -- Attente avant de rechercher une place quand il n'y en a pas
 local DOODLE_RETRY = 0.25
--- La gomme : un dessin de plus, hors de la suite des emplacements, que pinceau, troupe, pluie et coups trouvent donc comme les autres
-local GUM = Drawings.GUM
--- Un coup qui tombe à moins de ces studs d'elle est pour elle, pas pour le dessin sous ses pieds
-local GUM_GRIP = 1.5
 -- Tours pour écarter les dessins d'une page neuve ; moins sur une page qui en a plus que la première, pour ne pas figer le serveur
 local ROUNDS = 260
 -- Un joueur ne voit pas tracer ce qui se redessine loin de lui : au moins tant de secondes par dessin, pour que son client l'anime
 local SHOWN_SECONDS = 0.3
--- Ses instants (voir Gum), décalés d'autant quand le joueur a quitté la page un moment
-local GUM_CLOCKS = { "readyAt", "leavesAt", "biteAt", "dashAt", "toldAt", "pokedAt", "heardAt", "soakedAt" }
 
 local Page = {}
 Page.__index = Page
@@ -35,7 +29,6 @@ Page.__index = Page
 Page.SLOTS = FIRST.small + FIRST.medium
 Page.WELCOME_SLOT = WELCOME_SLOT
 Page.FIRST_DOODLE = Page.SLOTS + Drawings.BIG_ZONES + 1
-Page.GUM = GUM
 
 -- Cette méthode permet de jeter au hasard les emplacements d'une page qui commence ; `settle` les écarte ensuite.
 -- `isWelcome` : première page d'un nouveau joueur, un petit dessin est cloué devant lui et rien d'autre à portée de pinceau.
@@ -425,7 +418,7 @@ function Page:reset(item)
 end
 
 -- Cette méthode permet de connaître la couleur d'un dessin ou d'une zone (numéro de ModelKit.PAINTS) lorsqu'un gribouillis
--- cherche la sienne ; la gomme n'en a pas.
+-- cherche la sienne.
 function Page.inkOf(item): number?
 	return if item.zone then Drawings.BIG_ART[item.kind].zones[item.zone].ink else Drawings.KINDS[item.kind].ink
 end
@@ -438,18 +431,6 @@ end
 -- Cette méthode permet de savoir si un dessin porte de la peinture fraîche lorsqu'un gribouillis cherche du travail.
 function Page.isFresh(item, now: number): boolean
 	return item.state == "alive" and now < item.freshUntil
-end
-
--- Cette méthode permet de savoir si troupe, pluie et coups épargnent un dessin : la gomme, tant que son joueur ne l'a pas attaquée et
--- qu'elle ne clignote pas. C'est lui qui choisit le moment ; une troupe de sept l'achevait sinon en quatre secondes, sans lui.
-function Page.isSpared(item, now: number): boolean
-	return item.index == GUM and not Page.isFresh(item, now) and item.leavesAt - now > Balance.gum.warn
-end
-
--- Cette méthode permet de savoir si un gribouillis est un Bagarreur face à la gomme que son joueur vient d'attaquer : elle passe avant
--- tout autre dessin.
-function Page.isRival(scribble, item, now: number): boolean
-	return scribble.isFighter == true and item.index == GUM and Page.isFresh(item, now)
 end
 
 -- Cette méthode permet de garder un dessin frais lorsqu'un gribouillis est déjà en train de le peindre :
@@ -472,32 +453,6 @@ function Page:wet(index: number, seconds: number, now: number, who: string?)
 	self.changed[index] = true
 end
 
--- Cette méthode permet de distinguer, d'un coup de pinceau sur la gomme, qui la frôle de qui l'attaque : le premier la fait bondir
--- (`pokedAt`, voir Gum) ; insister quand elle s'est écartée engage le combat, et la troupe accourt.
-function Page.isChallenge(item, now: number): boolean
-	if Page.isFresh(item, now) then
-		return true
-	end
-	local since = now - (item.pokedAt or -math.huge)
-	if since > Balance.gum.pokeMemory then
-		item.pokedAt = now
-		return false
-	end
-	return since >= Balance.gum.poke
-end
-
--- Cette méthode permet de limiter ce que la gomme encaisse : une réserve, qui se remplit avec le temps, borne les couches qu'elle prend.
--- Renvoie celles qui passent, entières ; plus son ventre est plein, plus le combat dure.
-function Page.soak(item, work: number, now: number): number
-	local gum = Balance.gum
-	local most = math.max(item.work * gum.gulp, 2)
-	local pace = item.work / (gum.lean + (gum.full - gum.lean) * item.belly)
-	local room = math.min((item.room or most) + (now - (item.soakedAt or now)) * pace, most)
-	local taken = math.min(work, math.floor(room))
-	item.room, item.soakedAt = room - taken, now
-	return taken
-end
-
 -- Cette méthode permet de passer des couches sur un dessin lorsque le joueur ("brush"), sa troupe ("scribble"), une bombe de
 -- peinture ("rain") ou un coup ("move") le touche. Renvoie, s'il vient d'être fini (sinon nil), l'encre gagnée et si elle est doublée.
 function Page:paint(index: number, work: number, source: string, now: number): (number?, boolean)
@@ -507,13 +462,13 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 	end
 	local byTroop = source ~= "brush"
 	local double = byTroop and Page.isFresh(item, now)
-	local added = math.min(if index == GUM then Page.soak(item, work, now) else work, item.work - item.painted)
+	local added = math.min(work, item.work - item.painted)
 	item.painted += added
 	item.by[source] += added
 	self.changed[index] = true
 
 	if item.painted < item.work then
-		if not byTroop and (index ~= GUM or Page.isChallenge(item, now)) then
+		if not byTroop then
 			item.wetBy = nil
 			item.freshUntil = math.max(item.freshUntil, now + settings.freshSeconds)
 			item.wasFresh = true
@@ -530,38 +485,12 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 		item.state = "rest"
 		item.readyAt = now + settings.restSeconds / self.tempo
 	end
-	-- Le double porte sur le travail, comme partout ; ce que rend la gomme, lui, ne dépend pas de qui la finit
-	local ink = self:worth(item)
-	local extra = if double then math.round(item.work * self.inkPerWork) * (settings.freshMultiplier - 1) else 0
-	return ink + extra, double
+	return self:worth(item) * (if double then settings.freshMultiplier else 1), double
 end
 
--- Cette méthode permet de connaître l'encre que rapporte un dessin fini, sans le double : son travail, et pour la gomme ce qu'elle
--- rend (`bonus`, en couches). Toujours une encre entière.
+-- Cette méthode permet de connaître l'encre que rapporte un dessin fini, sans le double : son travail, toujours en encre entière.
 function Page:worth(item): number
-	return math.round((item.work + (item.bonus or 0)) * self.inkPerWork)
-end
-
--- Cette méthode permet à la gomme d'avaler jusqu'à `work` couches d'un dessin commencé ; renvoie ce qu'elle a pris. Chacun de ceux
--- qui l'ont peint en perd sa part ; entièrement effacé, le dessin redevient neuf.
-function Page:erase(index: number, work: number): number
-	local item = self.items[index]
-	if not Page.isAlive(item) or item.painted <= 0 then
-		return 0
-	end
-	local taken = math.min(work, item.painted)
-	local kept = (item.painted - taken) / item.painted
-	item.painted -= taken
-	for _, shares in { item.by, item.crew } do
-		for name, painted in shares do
-			shares[name] = painted * kept
-		end
-	end
-	if item.painted <= 0 then
-		item.freshUntil, item.wetBy = 0, nil
-	end
-	self.changed[index] = true
-	return taken
+	return math.round(item.work * self.inkPerWork)
 end
 
 -- Cette méthode permet de savoir si le grand dessin est fini lorsqu'une zone vient de l'être ; sans grand dessin, jamais.
@@ -577,8 +506,7 @@ function Page:startTurn(now: number, finished: { [string]: boolean }): number
 	local refund = 0
 	for index, item in self.items do
 		if item.state == "alive" then
-			-- La gomme recrache aussi ce qu'elle avait dans le ventre
-			refund += math.round((item.painted + (item.eaten or 0)) * self.inkPerWork)
+			refund += math.round(item.painted * self.inkPerWork)
 		end
 		item.state = "gone"
 		item.wasFresh = false
@@ -718,22 +646,12 @@ function Page:drift(now: number, troopSize: number, x: number, z: number)
 	self.isStill = self:catchUp(now, troopSize)
 end
 
--- Cette méthode permet de rendre la page au joueur qui revient, telle qu'il l'a laissée : peinture fraîche, gomme, coups et pluies
--- reprennent où ils en étaient ; seul le crayon a continué, au rythme qu'il aurait eu. Le client a déjà tout, sauf le temps de la gomme.
+-- Cette méthode permet de rendre la page au joueur qui revient, telle qu'il l'a laissée : peinture fraîche, coups et pluies reprennent où ils
+-- en étaient ; seul le crayon a continué, au rythme qu'il aurait eu. Le client a déjà tout.
 function Page:resume(now: number, troopSize: number)
 	local away = now - self.pausedAt
 	for _, item in self.items do
 		item.freshUntil += if item.wasFresh then away else 0
-	end
-	local gum = self.items[GUM]
-	for _, name in GUM_CLOCKS do
-		if gum and gum[name] then
-			gum[name] += away
-		end
-	end
-	if gum then
-		gum.seconds = math.max(gum.leavesAt - now, 0)
-		self.changed[GUM] = true
 	end
 	for _, strike in self.strikes do
 		strike.at += away
@@ -832,12 +750,12 @@ end
 -- plus lointain, lorsqu'un pinceau ou la pluie cherche ses cibles.
 function Page:near(x: number, z: number, reach: number): { { index: number, distance: number } }
 	local found = {}
-	-- On peint ce qu'on voit : la zone dessinée sous ce point, le griffonnage, ou la gomme debout devant, passe devant ses voisines
+	-- On peint ce qu'on voit : la zone dessinée sous ce point, ou le griffonnage, passe devant ses voisines
 	local seen = if self.field.big then Drawings.zoneAt(self.big, x - self.bigX, z - self.bigZ) else nil
 	for index, item in self.items do
 		if Page.isAlive(item) then
 			local distance = Page.distance(item, x, z)
-			local isOnTop = item.class == "doodle" and distance <= 0 or index == GUM and distance <= GUM_GRIP
+			local isOnTop = item.class == "doodle" and distance <= 0
 			if item.zone and item.zone == seen or isOnTop then
 				distance = -math.huge
 			end
@@ -856,7 +774,7 @@ function Page:near(x: number, z: number, reach: number): { { index: number, dist
 end
 
 -- Cette méthode permet de résumer un dessin pour le client lorsqu'il change : { numéro, état, genre (ou grand dessin), x, z, angle,
--- couches à passer, couches passées, peinture fraîche, durée du tracé (pour la gomme : temps qu'elle reste), ventre de la gomme (0 à 1) }.
+-- couches à passer, couches passées, peinture fraîche, durée du tracé }.
 function Page:describe(index: number)
 	local item = self.items[index]
 	return {
@@ -870,7 +788,6 @@ function Page:describe(index: number)
 		item.painted,
 		item.wasFresh == true,
 		item.seconds or 0,
-		item.belly,
 	}
 end
 

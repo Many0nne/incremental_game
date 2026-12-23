@@ -146,8 +146,8 @@ vierge), tenue à pleine main.
 
 Gomme rose à dents et petites pattes, en autocollant, sol au bas de l'image, centrée. Deux corps, chacun en deux
 versions qui s'empilent exactement. Contrairement aux autres dessins, son `_trait` est déjà à l'encre et en couleur : elle doit se
-voir de loin dès sa chute. En jeu, le dessin (pas l'image) mesure 8 studs de haut à
-jeun et 13,5 le ventre plein (`GumPoses.height`) ; le corps change à un quart de ventre.
+voir de loin dès sa chute. Seul le corps gonflé sert en jeu, en attendant
+l'affichage des monstres (`docs/design/monstres.md`).
 
 | Nom | Ce qu'on voit |
 |---|---|
@@ -219,7 +219,7 @@ Le jeu pose dans la bulle le `_trait` du dessin demandé et autant de cases qu'i
 | `signe_tous` | tache des trois couleurs : les violets, qui vont partout |
 | `etoile`, `etoile_vide` | étoile gagnée, étoile à gagner, même cadrage |
 | `carnet` | bouton qui ouvre le carnet |
-| `pinceau` | case du pinceau dans la barre d'inventaire de Roblox, au fond sombre ; le même pour tous les paliers |
+| `pinceau` | plus utilisé (#68 : le pinceau n'est plus un objet d'inventaire) ; `import.mjs` ne le donne pas au jeu |
 
 Lisibles jusqu'à 20 px : une seule forme, un gros contour.
 

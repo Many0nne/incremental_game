@@ -38,19 +38,16 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   attend son tour) ; les effets sont dans `client/Moves/`, un fichier par famille (`Painters`, `Supporters`, `Fighters`, `Carriers`), les
   gestes dans `Gestures`, les objets lancés dans `MoveModels`, et de quoi les faire voler dans `MoveKit`. `MarkView` : ce qu'un coup laisse
   sur un dessin (hachures, morsure). Ajouter un effet : une entrée dans sa famille et une dans `Gestures` ; sans elles, une goutte.
-- **Gomme** (#60) : un dessin de plus de la page, au numéro 0 (`Drawings.GUM`), hors de la suite des emplacements : pinceau, troupe, pluie et
-  coups la trouvent et la peignent par `Sim:paint`. `server/Gum` ne tient que ce qu'elle décide (venir, manger, détaler, partir), ses réglages
-  sont dans `Balance.gum`. À l'écran, `GumView` et ses gestes `GumPoses` (calcul pur) ; `PigeonHead`, la tête qu'elle recrache pour la
-  quête 5. Elle n'a pas de couleur (`Page.inkOf` : nil) : ce n'est pas un dessin rouge. L'essayer dans Studio : `gum`, `belly`, `gumLeft` et
-  `gumPaint` du banc d'essai. La mesurer : `lune run tools/moves.luau gomme quart` (ou `heure`, `3h`), et `partie 20 gomme` ; contre l'équipe la
-  plus forte : `gomme heure 20 now,wait rares`.
+- **Monstres** (#84) : `docs/design/monstres.md`. La Gomme est l'un d'eux ; `PigeonHead`, la tête qu'elle recrache pour la quête 5.
 - **Encre de chaque gribouillis** (`Collection.earned`, attribut `Earned`) : ses propres couches, le double de ce qu'il finit, et ce que
   peint ou ajoute son coup. Zippy compte ce que la troupe peint de plus pendant son cri ; Tako, Boucan et Mine, le double des dessins qu'ils
   ont mouillés ; Buvard, seulement son supplément, car l'encre qu'il livre est déjà au nom de qui l'a peinte. L'encre perdue, pots
   pleins, ne compte pour personne.
-- **Pinceau** (#68) : un `Tool` de l'inventaire (`BrushTool`), sans pièce, donné par `BrushGiver` à chaque apparition. `GearView` montre le pinceau de
-  son palier tant qu'il est en main. `PaintHold` (calcul pur) dit quand un coup part, `PaintInput` lui donne les commandes ; le serveur refuse
-  un coup sans outil en main.
+- **Pinceau** (#68) : toujours en main, sans outil ni inventaire. `GearView` montre à tous celui de son palier. `PaintHold` (calcul pur) dit quand un
+  coup part, `PaintInput` lui donne les commandes ; le serveur refuse seulement un joueur à terre (`PaintHold.isUp`).
+- **Démarche de la troupe** (#69) : `Gait` (calcul pur, testé), que `TroopView` affiche. Le mesurer sans Studio : `lune run tools/troop.luau`, et
+  `lune run tools/troop.luau avant` pour l'ancienne.
+- **Étiquettes du monde** (#69) : toutes passent par `NearTag`, qui ne les montre que tout près, en fondu.
 - **Sons** (#67) : fichiers, niveaux et densité dans `AudioMix` (calcul pur), joués par `Audio` ; tableau et mesures dans [sons.md](sons.md).
 - **Textes flottants** (`Words`, calcul pur) : deux grands mots à la fois au plus, pas deux fois le même en 3 s, et les gains d'un même
   instant (0,4 s) en un seul chiffre. Le « x2 » reste en grand pour les 40 premiers doubles : le joueur moyen simulé en voit 25 à 36 en
@@ -68,7 +65,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   taille et son côté). Le client ne décide de rien : `Remotes.Talk` porte « accept » ou « finish », `Sim:talk` vérifie la distance
   (`Story.canTalk`) et le moment, et la boîte attend les attributs avant d'enchaîner. Un merci rend la quête dès sa première réplique : partir
   au milieu ne perd rien. Pendant un dialogue, `canPaint` refuse et oublie l'appui en cours ; les touches du pinceau ne sont
-  pas gardées par le dialogue, sinon leur relâchement se perdrait et l'appui suivant serait avalé. La barre d'inventaire se cache, et toutes les invites s'éteignent (`CollectionInput.show`) : E ne passe pas à la suite et n'achète pas en même temps.
+  pas gardées par le dialogue, sinon leur relâchement se perdrait et l'appui suivant serait avalé. Toutes les invites s'éteignent (`CollectionInput.show`) : E ne passe pas à la suite et n'achète pas en même temps.
 - **Dessins demandés** (#70) : `QuestMarks` entoure ceux dont le genre est dans `needs`, tels que `DrawingView` les affiche.
 - **Quai** (#55) : `QuayView` (planches, bassin, barrage), `SluiceView` (la vanne) et ses calculs dans `Sluice` ; plan dans `Layout`
   (`QUAY`, `JETTY`, `SLUICE`), murs invisibles dans `World`.
@@ -91,7 +88,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   tools/art/masks.luau`, puis `lune run tools/art/coverage.luau` pour relire le tableau de couverture.
 - **Interface** : `HudLayout` range les jauges dans la place libre du bandeau de Roblox (calcul pur, testé aux tailles relevées sur
   appareil) ; `Objective.pick` choisit la consigne, `Objective.settle` l'empêche de clignoter.
-  Un essai se relit avec `tools/studio/journal.luau` : consignes et flèches affichées, leur durée, et part de l'écran couverte ; les sons, avec
+  Un essai se relit avec `tools/studio/journal.luau` : consignes et flèches affichées, leur durée, chaque signe vu dans le monde et de quelle distance, et part de l'écran couverte ; les sons, avec
   `tools/studio/audio.luau`.
 - **Images** : sources et rendus dans `assets/art/`. Pour en changer : `node tools/art/import.mjs serve`, puis `todo`,
   envoi des adresses listées par l'outil `upload_image` du MCP Studio, `record`, `build`. `Drawings.luau` relie chaque
@@ -136,20 +133,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   - Rejeté : le papier crème carré (on croit voir un trou dans la page, et ses coins cachent la tête du dragon) ; le visage
     toujours interdit (attentes jusqu'à 12 s à côté de la tête du dragon) ; une troupe qui laisse les griffonnages au joueur
     (aucun effet mesurable).
-- **C'est le joueur qui choisit le moment du combat** (#60, `Page.isSpared`, `Page.isChallenge`). Tant qu'il n'a pas attaqué la gomme, troupe,
-  pluie et coups l'épargnent ; quand elle clignote, la troupe désœuvrée s'y met seule. La frôler la fait seulement bondir ; insister
-  engage le combat. Trois versions plus simples ont échoué : visée d'office par les Bagarreurs, elle détournait Grumpf du grand
-  dessin (pages plus longues même pour qui l'ignorait) ; laissée à la troupe, sept gribouillis l'achevaient en quatre secondes, toute maigre ; attaquée au
-  premier contact, une gomme sur deux l'était sans que le joueur l'ait voulu. Sa zone de touche est aussi plus petite que son image.
-- **Ce qu'une gomme rend ne déborde jamais** : pots pleins, le surplus file à l'atelier. Gagner le combat et lire « FULL! » serait injuste.
-- **Joueur hors de la page** : la gomme l'attend, sans manger ni voir le temps passer. Elle ne vole rien dans son dos.
-- **Joueur qui ne peint plus** (`Balance.gum.idle`) : elle ne vient pas, ne mange plus. On compte les couches vraiment posées, pas les coups :
-  le pinceau est allumé d'office et frappe aussi dans le vide.
-- **Elle encaisse à son rythme** (`Page.soak`) : une réserve qui se remplit avec le temps borne les couches qu'elle prend. Plus de travail
-  aurait fait durer le combat pour un débutant sans gêner sept rares, qui l'achevaient en une ou deux secondes. Conséquence : au-delà de
-  quatre gribouillis, un de plus perdait son temps, et attendre ne rapportait plus rien à 40 min. Les autres continuent donc la page (`crowd`).
-- **Quête 5** : la première gomme arrive en 12 s, quelle que soit la page ; ratée, la suivante vient 12 s après son départ. La tête de Pigeon
-  revient dès que la gomme éclate (`early` dans `QuestList`), pas en rendant la quête : elle arrive en volant, on n'attend pas pour la voir.
+- **Quête 5** : la tête de Pigeon revient dès que la gomme éclate (`early` dans `QuestList`), pas en rendant la quête : elle arrive en volant, on
+  n'attend pas pour la voir.
 - **La couleur appelle** (`Troop.callColors`). Un petit dessin frais prend d'abord un gribouillis libre de sa couleur, à 20 studs de
   détour au plus ; ceux d'une autre couleur le lui laissent et restent libres pour le suivant. Personne de sa couleur : un autre
   vient. Une zone du grand dessin, trop longue pour un seul, appelle toute la troupe.
@@ -162,10 +147,10 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **« Touché » veut dire touché**, même séché depuis : la règle se dit en une phrase. Immobile, la troupe n'a plus de dessin touché à finir.
 - **Accueil.** Tant qu'un nouveau joueur n'a rien touché, Blot ne peint pas : il finirait le crâne à sa place. Aucun dessin n'est posé à
   portée du point d'apparition : le premier se gagne en marchant jusqu'à lui.
-- **On peint bouton maintenu, pinceau en main** (#68). Allumé d'office, puis basculé par un clic, il peignait sans fin : rejeté par le
-  bêta-testeur. Un appui commencé pinceau rangé, ou coupé (menu, fenêtre quittée, mort), ne reprend jamais seul : il faut rappuyer. Un clic donné
-  pendant que le pinceau revient compte encore 0,15 s, sinon un enfant qui clique vite perdrait des coups. À la réapparition, le pinceau est
-  comme le joueur l'avait laissé, en main ou rangé.
+- **On peint bouton maintenu, pinceau toujours en main** (#68). Allumé d'office, puis basculé par un clic, il peignait sans fin : rejeté par le
+  bêta-testeur. En objet d'inventaire, à sortir et à ranger : essayé, puis rejeté par lui aussi. Un appui coupé (menu, fenêtre quittée, mort) ne
+  reprend jamais seul : il faut rappuyer. Un clic donné
+  pendant que le pinceau revient compte encore 0,15 s, sinon un enfant qui clique vite perdrait des coups.
 - **Élan : le serveur accepte les coups de pinceau de plus loin** pendant un saut. À 54 studs/s et 0,5 s de retard, il voit le
   joueur jusqu'à 27 studs derrière sa vraie place, pour 16 tolérés d'ordinaire. Vers la rivière, le saut garde sa hauteur mais
   se raccourcit : 11 studs pour la rampe de Sket, contre 44 vers la page.
@@ -194,24 +179,27 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Quête 3** : une boulette au lieu de 400 pièces. Joueur moyen simulé, 12 parties de 60 min : quêtes aux mêmes instants (4,7, 6,2 et
   8,7 min), encre par minute - 2,2 %, achat suivant 4 s plus tard. S'il colorie aussi tous les grands décors : encre - 4,1 % (1 152 à
   1 105), pinceau large à 17,9 min au lieu de 16,8.
-- **Une consigne, la bonne** (#52, #69). Elle apprend un geste la première fois ou répond à un blocage (pinceau rangé, dessin rouge qui ne
-  compte pas), et se tait quand autre chose le dit déjà : un dialogue, la page qui tourne, l'encre qui coule. Rejeté :
-  rappeler le quotidien (pots pleins, quête à rendre, boulette offerte), « trop assisté ». Une consigne de la page ne s'affiche que sur la page. Le carnet ne réclame
+- **Trois consignes dans la vie du joueur, puis plus rien** (#52, #69) : peindre, verser, acheter. Elles se taisent quand autre chose le dit déjà : un
+  dialogue, la page qui tourne, l'encre qui coule. Rejeté par le bêta-testeur : rappeler le quotidien (pots pleins, quête à rendre), « trop
+  assisté » ; donner un but ou un conseil (« Finish the big dragon », « Keep moving », « Paint the eraser », « The bridge is ready ») : « si ce n'est pas
+  une quête, ça ne sert à rien, et même si c'était une quête, elle ne devrait pas s'afficher là ». Une quête s'explique dans son dialogue. Le carnet ne réclame
   une case que si elle est vide ou que le joueur peut la payer (`Album.call`) : avant, sa pastille restait allumée des dizaines de minutes.
 - **Une boîte de dialogue, plus de bulle** (#70). Rejetée par le bêta-testeur : la bulle collée au personnage revenait au bord de l'écran quand on se
   tournait, et on croyait devoir y retourner ; il ne comprenait ni que c'était un dialogue, ni où trouver les skates. La boîte passe en haut
   de l'écran si celui qui parle est derrière elle ; elle laisse les pouces libres, on marche en lisant.
 - **Signe et invite dessinés à l'écran**, pas dans le monde : sous les jauges ou derrière un décor, un « ! » de quelques pixels ne se voyait pas. Sans
   place au-dessus de la tête, le signe se met à côté.
-- **Le pont mérité se comprend de la page** (#55) : tapis rouge qui se déroule jusqu'à elle, silhouette qui sautille, « PAINT! » (avant tout
-  décor payé en encre), une ligne en bas de l'écran. Relevé en
-  jeu, de la quatrième page tournée au bout de la jetée : 21 s, dont 10 pour rejoindre le pont et 3 pour le peindre.
+- **Le monde n'appelle pas** (#69). « Le jeu cherche trop à prendre l'attention du joueur » : il doit pouvoir jouer sans jamais faire une quête. Rien
+  ne bat, ne clignote, ne sautille ni ne s'étiquette de loin pour l'attirer ; un signe (« ! ») se pose et ne bouge pas. Retirés : silhouette du pont qui
+  sautille, prix du décor vus de la page, anneaux dorés du premier dessin, de la gomme et du camion, balancement du distributeur, bonds du
+  personnage dont la quête s'ouvre ou est à rendre, confettis du tapis. Restent les réponses à ce qu'il vient de faire (peinture fraîche, encre, achat)
+  et ce qui vit sans rien demander (tics, ondes des enceintes).
+- **Le pont mérité** (#55) : le tapis rouge se déroule en silence jusqu'à la page ; « PAINT! » se lit devant le pont.
 - **La vanne change de taille selon le joueur** (#55) : 50 studs de large vue de la page, 27,5 du quai. La borne du haut est le bas des jauges
   vu du quai (19 studs de haut sur Galaxy A06), celle du bas le mur des affiches vu de l'arrivée (9 studs). Une taille fixe tiendrait dans ces
   dix studs, à 20 de large : ses cases feraient 3 pixels.
 - **Un personnage se tient à la hauteur de ce qui l'entoure, jamais derrière** (#55) : posé au pied du pont, Pigeon était mangé par le mur des
-  affiches, qui a aussi reculé de 7 studs vers l'ouest. Une étiquette vue de loin se pose au pied du tapis : à 34 pixels de haut, elle couvre
-  vingt studs de décor sur un téléphone.
+  affiches, qui a aussi reculé de 7 studs vers l'ouest.
 - **La carte de quête sous les boutons** (#62). En haut à gauche, elle cachait la moitié du silo sur un Galaxy A06,
   et y serait restée des minutes avec la promesse de la quête suivante.
 - **La méga rampe est à côté de celle de Sket** (#62), et non plus à l'ouest de la carte : de là-bas, le quai était à 130 studs, et on ne la voyait pas se
@@ -294,12 +282,13 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   vraiment entre la caméra et lui.
 - **Un moment à suivre des yeux reste bas** : à plus de dix studs du sol, il passe derrière les jauges, surtout sur téléphone. La tête de
   Pigeon volait trop haut et trop petite (7 studs) : personne ne la voyait. Les grands mots aussi se posent à côté de la gomme, pas au-dessus.
-- **La bulle d'un personnage couvre ce qui passe devant lui** : lui donner la place de ce qu'elle doit éviter (`GumView.avoid`).
+- **La bulle d'un personnage couvre ce qui passe devant lui** : lui donner la place de ce qu'elle doit éviter.
 - **Tache au sol** : entre le dessus du papier et la feuille du grand dessin, 0,03 stud à peine. Sa face du haut tient à 0,045.
 - **Clic sur un bouton** : le contexte de l'écran ouvert doit garder le clic (`Sink`), sinon il peint aussi.
-- **Un `Tool` est aussi un `Model`** : dans un personnage, le chercher par classe, pas par nom (le modèle du pinceau s'appelle aussi « Brush »).
-- **Barre d'inventaire de Roblox** : 70 px en bas au milieu, sur PC comme sur téléphone, absente des captures du MCP. `HudLayout.aboveInventory`
-  pose la consigne dessus ; elle est masquée sous le carnet et l'ouverture d'une boulette, car elle passe devant toute interface.
+- **Suivre un joueur sans trembler** (#69) : courir un peu plus vite que lui, s'arrêter à sa place, puis repartir quand il s'éloigne donnait 4 à 6 arrêts
+  par seconde et par gribouillis dès que les images étaient irrégulières, plus rapides que 80 par seconde, ou que le joueur marchait lentement. À 60 images/s
+  parfaites, on ne voyait rien : mesurer à plusieurs cadences. La vitesse suit donc le retard (`Gait.walk`), et un bond commencé se finit.
+- **`x += (but - x) * 0.3` à chaque image** va deux fois plus vite à 120 images/s qu'à 60 : écrire `1 - math.exp(-dt * vitesse)`.
 - **`sed -i` ou un outil à fichier temporaire dans `src/` fait planter `rojo serve`** (7.7.1, « NotFound » dans `change_processor`) : le fichier créé
   puis supprimé n'existe déjà plus quand Rojo le lit. Écrire sur place, et relancer `game-worktree.ps1 <branche>` si le serveur ne répond plus.
 
