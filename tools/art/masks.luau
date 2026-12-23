@@ -1,6 +1,7 @@
 -- Relève où chaque dessin à peindre est vraiment dessiné, pour que sa couleur suive son avancement (voir Coverage.luau).
 -- Depuis la racine, après `node tools/art/import.mjs build` : `lune run tools/art/masks.luau`, puis check.sh --fix.
 local fs = require("@lune/fs")
+local serde = require("@lune/serde")
 
 local Loader = require("../../tests/lib/Loader")
 local Png = require("./png")
@@ -11,14 +12,36 @@ local loader = Loader.new()
 local ArtIds = loader:require("src/shared/ArtIds")
 local Drawings = loader:require("src/shared/Drawings")
 
-local names = {}
+local names, listed = {}, {}
+-- Cette méthode permet d'inscrire une image à relever, une seule fois.
+local function list(name: string)
+	if not listed[name] then
+		listed[name] = true
+		table.insert(names, name)
+	end
+end
 for _, kind in Drawings.KINDS do
-	table.insert(names, kind.fill)
+	list(kind.fill)
 end
 for _, big in Drawings.BIG_ART do
-	table.insert(names, big.fill)
+	list(big.fill)
 	for _, zone in big.zones do
-		table.insert(names, zone.image)
+		list(zone.image)
+	end
+end
+-- Les dessins du manifeste que le jeu ne trace pas encore (dessins de page des nouvelles zones, grand dessin en attente dans
+-- import.mjs) : relevés d'avance, pour qu'il suffise de les inscrire dans le jeu
+local manifest = serde.decode("json", fs.readFile("assets/art/manifest.json")).images
+local zoned = {}
+for _, image in manifest do
+	if image.version == "zone" then
+		zoned[image.famille] = true
+	end
+end
+for name, image in manifest do
+	local isFill = image.version == "rempli" and (image.taille or zoned[image.famille])
+	if isFill or image.version == "zone" then
+		list(name)
 	end
 end
 table.sort(names)
