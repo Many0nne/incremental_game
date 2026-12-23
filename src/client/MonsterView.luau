@@ -30,6 +30,8 @@ local FIGHTING = 5
 -- Zone de danger : pixels de sa toile, hauteur au-dessus du sol, temps pour s'ouvrir et se refermer
 local ZONE_PIXELS, ZONE_LIFT, ZONE_FADE = 512, 0.34, 0.12
 local DANGER = ModelKit.PAINTS[1]
+-- Son coup annoncé, il attend au plus ce temps la nouvelle du serveur, prêt à frapper : un message en retard ne le fait pas retomber
+local LATE = 0.3
 -- Débris d'un coup reçu, au plus un petit tas toutes les tant de secondes
 local CHIP_EVERY = 0.35
 
@@ -90,6 +92,11 @@ local function newZone(radius: number)
 	rim.BorderStrokePosition = Enum.BorderStrokePosition.Inner
 	rim.Parent = discs[1]
 	return { part = part, whole = discs[1], fill = discs[2], open = 0 }
+end
+
+-- Cette méthode permet de savoir si un monstre arme son coup.
+local function isArming(monster): boolean
+	return clock < monster.armedUntil + LATE
 end
 
 -- Cette méthode permet de lancer un geste d'un monstre ; `seconds` : sa durée, sinon celle du geste.
@@ -168,7 +175,7 @@ local function appear(event)
 		chipAt = -10,
 		-- Dernier coup donné ou reçu
 		foughtAt = -math.huge,
-		armedUntil = -1,
+		armedUntil = -math.huge,
 		act = nil :: any,
 	}
 	monsters[event.id] = monster
@@ -179,7 +186,7 @@ end
 -- Cette méthode permet de détacher un monstre de la page : il finit son geste, et ne compte plus.
 local function dismiss(monster, name: string)
 	monsters[monster.id] = nil
-	monster.armedUntil, monster.foughtAt = -1, -math.huge
+	monster.armedUntil, monster.foughtAt = -math.huge, -math.huge
 	act(monster, name)
 	table.insert(leaving, monster)
 end
@@ -242,7 +249,7 @@ function MonsterView.onEvent(event, onBurst: (Vector3) -> ())
 		act(monster, "windup", event.seconds)
 		Audio.play("swish", 0.75)
 	elseif event.act == "strike" then
-		monster.armedUntil, monster.foughtAt = -1, clock
+		monster.armedUntil, monster.foughtAt = -math.huge, clock
 		act(monster, if event.isHit then "hit" else "miss")
 		Audio.play(if event.isHit then "bass" else "swish", if event.isHit then 0.9 else 1.3)
 	elseif event.act == "left" then
@@ -271,9 +278,8 @@ function MonsterView.place(id: number): (Vector3?, number)
 	if not monster then
 		return nil, 0
 	end
-	local isArmed = clock < monster.armedUntil
 	return feet(monster),
-		if isArmed
+		if isArming(monster)
 			then monster.species.radius + settings.reach + settings.slack + 1.5
 			else monster.style.side * 0.5 + 0.6
 end
@@ -330,7 +336,7 @@ end
 
 -- Cette méthode permet d'ouvrir, de remplir puis de refermer la zone de danger d'un monstre qui arme son coup.
 local function stepZone(monster, dt: number)
-	local isArmed = clock < monster.armedUntil
+	local isArmed = isArming(monster)
 	local zone = monster.zone
 	if not isArmed and (not zone or zone.open <= 0) then
 		return
@@ -345,7 +351,7 @@ local function stepZone(monster, dt: number)
 	zone.whole.Size = UDim2.fromScale(size, size)
 	if isArmed then
 		-- Elle grandit d'un pas égal : pleine, le coup part
-		local full = 1 - (monster.armedUntil - clock) / monster.armedFor
+		local full = math.min(1 - (monster.armedUntil - clock) / monster.armedFor, 1)
 		zone.fill.Size = UDim2.fromScale(full, full)
 		local ground = Layout.groundAt(monster.x, monster.z)
 		zone.part.CFrame = CFrame.new(monster.x, ground + ZONE_LIFT, monster.z)
@@ -359,7 +365,8 @@ local function poseOf(monster): (any, string)
 	local playing = monster.act
 	if playing then
 		local t = (clock - playing.from) / playing.seconds
-		if t < 1 then
+		if t < 1 or playing.name == "windup" and isArming(monster) then
+			t = math.min(t, 1)
 			return playing.move.move(t), playing.move.look(t)
 		elseif playing.move.isLast then
 			return nil, "repos"
