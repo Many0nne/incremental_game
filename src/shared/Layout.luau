@@ -17,6 +17,8 @@ local Layout = {
 	WORKSHOP = { x = 0, z = 96, radius = 30 },
 	POUR = { x = 0, z = 95, radius = 8 },
 	VAT = { x = 0, z = 114 },
+	-- Devant le vieux bus : une fois colorié, on y verse aussi son encre (Layout.vatAt). Tout près de la page, sans y toucher
+	BUS_POUR = { x = -55.5, z = -62.8, radius = 7 },
 	BOOKMARK = { x = 21, z = 82, radius = 4 },
 	STANDS = {
 		pot = { x = -21, z = 85 },
@@ -48,7 +50,18 @@ local Layout = {
 				head = { x = -1.9, z = -63.6, radius = 9 },
 			},
 		},
+		-- Entre son bus et son silo, à la hauteur de leurs façades
+		mamie = {
+			name = "Mamie Bombe",
+			x = -70.5,
+			z = -63.5,
+			radius = 8.5,
+			-- Jusque devant le bus : qui le colorie, ou y verse son encre, est déjà chez elle, où qu'il soit sur le rond
+			desk = { x = -60, z = -69.2, radius = 15 },
+		},
 	},
+	-- Le silo de Mamie Bombe, à l'ouest du bus : sa fresque se voit de la page. `width` : largeur du dessin en studs
+	SILO = { x = -92, z = -77, turn = 26, width = 34 },
 	-- Le mur des grands dessins, entre la page et la rivière, à gauche du chemin du pont
 	WALL = { x = -25.5, z = -66, slots = 3 },
 
@@ -63,12 +76,24 @@ local Layout = {
 	SLUICE = { x = 8, y = 6.2, z = -150, width = 50 },
 
 	-- Décor à colorier : `radius` est la distance à laquelle le pinceau le touche, `turn` son orientation en degrés ; `reach` : de
-	-- combien la peinture l'atteint au-delà (Balance.sceneryReach sinon) ; `leap` : saut hors norme vers sa façade, par-dessus la
-	-- rivière ; `spill` : rayon de sa tache de couleur
+	-- combien la peinture l'atteint au-delà (Balance.sceneryReach sinon) ; `leap` : saut hors norme par-dessus la rivière, vers sa façade
+	-- (`side` = -1 : vers son dos), qui retombe toujours au même endroit ; `spill` : rayon de sa tache de couleur
 	SCENERY = {
 		{ id = "ramp1", kind = "ramp", x = 48, z = -74, radius = 10, turn = 0, scale = 1 },
 		{ id = "ramp2", kind = "ramp", x = 98, z = -18, radius = 11, turn = -60, scale = 1.1 },
-		{ id = "ramp3", kind = "ramp", x = -100, z = 10, radius = 13, turn = 65, scale = 1.35 },
+		-- La méga rampe de Sket, à côté de la sienne : prise depuis la page, elle lance jusque sur les planches du quai, à droite de ramp4.
+		-- Courte portée : elle ne se peint pas
+		{
+			id = "ramp3",
+			kind = "ramp",
+			x = 77,
+			z = -68,
+			radius = 10,
+			turn = 0,
+			scale = 1.35,
+			reach = 1,
+			leap = { distance = 48, height = 38, side = -1 },
+		},
 		{ id = "bus", kind = "bus", x = -54, z = -74, radius = 12, turn = 14, scale = 1 },
 		{ id = "bridge", kind = "bridge", x = 8, z = -96, radius = 12, turn = 0, scale = 1 },
 		-- Entre l'atelier et la page : à courte portée, pour ne pas boire l'encre de qui passe
@@ -76,14 +101,14 @@ local Layout = {
 		{ id = "hoop", kind = "hoop", x = -97, z = -38, radius = 11, turn = 60, scale = 1.2 },
 		{ id = "speakers", kind = "speakers", x = 95, z = 26, radius = 12, turn = -62, scale = 1 },
 		{ id = "tower", kind = "tower", x = 104, z = -68, radius = 9, turn = -24, scale = 1 },
-		-- Le raccourci du quai : elle renvoie le joueur sur la page
+		-- Le raccourci du quai : elle renvoie le joueur sur la page, à deux pas de la méga rampe
 		{
 			id = "ramp4",
 			kind = "ramp",
-			x = 72,
+			x = 50,
 			z = -117.5,
 			radius = 10,
-			turn = -10,
+			turn = 0,
 			scale = 1,
 			leap = { distance = 72, height = 24 },
 			spill = 12.5,
@@ -106,9 +131,9 @@ local Layout = {
 		-- La borne qui fuit arrose la botte, à côté de l'atelier
 		{ image = "borne", x = 38, z = 100, turn = -30, scale = 1.3 },
 		{ image = "botte", x = 45, z = 103, turn = -36, scale = 1.2 },
-		-- Le ménage de Sket, derrière le vieux bus
-		{ image = "poubelle", x = -84, z = -72, turn = 42, scale = 1.4 },
-		{ image = "caddie", x = -93, z = -68, turn = 48, scale = 1.3 },
+		-- Le ménage de Sket, à l'ouest du silo
+		{ image = "poubelle", x = -112, z = -64, turn = 48, scale = 1.4 },
+		{ image = "caddie", x = -120, z = -58, turn = 54, scale = 1.3 },
 		-- Au pied du son
 		{ image = "cone", x = 84, z = 47, turn = -108, scale = 1.2 },
 		{ image = "pneus", x = 91, z = 51, turn = -102, scale = 1.3 },
@@ -135,6 +160,22 @@ end
 function Layout.inside(zone: { x: number, z: number, radius: number }, x: number, z: number): boolean
 	local dx, dz = x - zone.x, z - zone.z
 	return dx * dx + dz * dz <= zone.radius * zone.radius
+end
+
+-- Cette méthode permet de savoir dans quelle cuve verse un joueur en (x, z) : "pour" (l'atelier), "bus" s'il l'a colorié
+-- (`hasBus`), ou nil.
+function Layout.vatAt(x: number, z: number, hasBus: boolean): string?
+	if Layout.inside(Layout.POUR, x, z) then
+		return "pour"
+	end
+	return if hasBus and Layout.inside(Layout.BUS_POUR, x, z) then "bus" else nil
+end
+
+-- Cette méthode permet de trouver la cuve la plus proche de (x, z), mêmes noms que `vatAt`, lorsque les pots sont pleins.
+function Layout.nearestVat(x: number, z: number, hasBus: boolean): string
+	local shop, bus = Layout.POUR, Layout.BUS_POUR
+	local isBusNearer = (x - bus.x) ^ 2 + (z - bus.z) ^ 2 < (x - shop.x) ^ 2 + (z - shop.z) ^ 2
+	return if hasBus and isBusNearer then "bus" else "pour"
 end
 
 -- Cette méthode permet de savoir si un point est sur la page, à une marge près, lorsque le joueur ou sa pointe bouge.

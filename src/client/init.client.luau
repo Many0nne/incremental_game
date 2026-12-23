@@ -8,7 +8,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
-local Boost = require(Shared:WaitForChild("Boost"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Framing = require(Shared:WaitForChild("Framing"))
@@ -22,6 +21,7 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
+local BusView = require(script:WaitForChild("BusView"))
 local Cast = require(script:WaitForChild("Cast"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
 local DispenserView = require(script:WaitForChild("DispenserView"))
@@ -43,9 +43,11 @@ local PigeonHead = require(script:WaitForChild("PigeonHead"))
 local PropView = require(script:WaitForChild("PropView"))
 local PuffView = require(script:WaitForChild("PuffView"))
 local QuayView = require(script:WaitForChild("QuayView"))
+local QuestCard = require(script:WaitForChild("QuestCard"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
 local ShopView = require(script:WaitForChild("ShopView"))
+local SiloView = require(script:WaitForChild("SiloView"))
 local SluiceView = require(script:WaitForChild("SluiceView"))
 local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
@@ -65,6 +67,8 @@ local LESSON = 40
 local SENT_SECONDS = 0.2
 -- Fini par un coup : ils sont plusieurs à la fois, ils restent debout moins longtemps
 local STRUCK_SECONDS = 0.6
+-- Pourquoi un dessin demandé n'a pas compté : la consigne le dit pendant ce temps
+local MISSED_SECONDS = 6
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
 
@@ -73,6 +77,7 @@ local ASK_SECONDS = 1.5
 local progress = { strokes = 0, pops = 0, doubles = 0, hasBought = false, newQuay = false }
 local said, isOnPage = Objective.memory(), false
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
+local missedUntil = 0
 -- Aides déjà données à un nouveau joueur (voir Balance.welcome), et prochain rappel du premier dessin
 local help, helpIndex, nextHelp = 0, nil, 0
 local startedAt = os.clock()
@@ -87,6 +92,11 @@ local albumKey, knownAlbum = "", album
 -- Cette méthode permet de connaître la quête en cours ("" : plus aucune, ou sauvegarde pas encore là).
 local function questId(): string
 	return player:GetAttribute("Quest") or ""
+end
+
+-- Cette méthode permet de connaître la quête que quelqu'un demande vraiment ; nil tant que la suivante attend ses pages (`opensAt`).
+local function openQuest()
+	return if player:GetAttribute("QuestOpen") == true then Story.find(questId()) else nil
 end
 
 -- Cette méthode permet de connaître la position du joueur lorsqu'un effet part de lui ou va vers lui.
@@ -135,6 +145,11 @@ local function onPop(event)
 	end
 	local at, color = DrawingView.position(event.index), DrawingView.color(event.index)
 	progress.pops += 1
+	local quest = openQuest()
+	if quest and quest.crew and event.color == quest.crew and event.by ~= quest.crew then
+		missedUntil = os.clock() + MISSED_SECONDS
+		QuestCard.miss()
+	end
 	progress.doubles += if event.double then 1 else 0
 	GearView.tint(player, color)
 	Hud.tint(color)
@@ -170,8 +185,8 @@ local function onPop(event)
 	-- Celui dont le gribouillis fait un coup lui laisse la place
 	local isStruck = event.source == "move"
 	local size = DrawingView.sizeOf(drawing) * (if event.move or isStruck then 0.6 else 0.85)
-	if not kind.effect and MoveView.isEaten(event.index) then
-		-- Krok l'a avalé : il ne se lève pas
+	if not kind.effect and MoveView.isEaten(event.index) or SiloView.isWatched(rootPosition()) then
+		-- Krok l'a avalé, ou il cacherait la fresque que Mamie peint : il ne se lève pas
 		sendInk(at + Vector3.new(0, 1, 0), event, color, 6)
 		return
 	end
@@ -378,7 +393,7 @@ local HANDLERS = {
 	-- Le client de celui qui saute l'a déjà fait décoller : ceci ne sert qu'aux autres
 	boost = function(event)
 		if event.playerId ~= player.UserId then
-			TroopView.leap(event.playerId, Boost.launch(Layout.SCENERY[event.index], event.side).seconds)
+			TroopView.leap(event.playerId, event.seconds)
 		end
 	end,
 	quest = function(event)
@@ -405,9 +420,13 @@ local HANDLERS = {
 		end
 		TroopView.cheer(player.UserId, 1.8)
 	end,
-	poured = function()
+	poured = function(event)
 		Audio.play("buy", 1.2)
-		Effects.burst(VAT_TOP, { ModelKit.GOLD, WHITE }, 18, 7)
+		if event.vat == "bus" then
+			BusView.burp()
+		else
+			Effects.burst(VAT_TOP, { ModelKit.GOLD, WHITE }, 18, 7)
+		end
 		TroopView.cheer(player.UserId, 1)
 	end,
 }
@@ -431,16 +450,17 @@ local function paint(root: BasePart)
 	end
 end
 
--- Cette méthode permet de faire couler l'encre des bocaux vers la cuve lorsque le joueur verse.
-local function pourDrops(root: BasePart)
+-- Cette méthode permet de faire couler l'encre des bocaux vers la cuve lorsque le joueur verse ; `vat` : laquelle (Layout.vatAt).
+local function pourDrops(root: BasePart, vat: string)
 	if os.clock() < nextPourDrop then
 		return
 	end
 	nextPourDrop = os.clock() + 0.06
+	local top = if vat == "bus" then BusView.top() else VAT_TOP
 	Effects.drop(GearView.potTop(player), function()
-		return VAT_TOP
+		return top
 	end, ModelKit.PAINTS[math.random(1, 3)], 0.5, 5, 0.8)
-	Effects.drop(VAT_TOP, function()
+	Effects.drop(top, function()
 		return root.Position
 	end, ModelKit.GOLD, 0.55, 4, 0.55)
 	Audio.play("coin", 0.9 + math.random() * 0.3)
@@ -466,11 +486,18 @@ local function describe(root: BasePart?)
 	end
 	local kind, item = Upgrades.cheapest(tierOf)
 	local ink, pages = player:GetAttribute("Ink") or 0, player:GetAttribute("PagesTurned") or 0
-	local quest = Story.find(questId())
+	local quest = openQuest()
 	local wanted = quest and quest.goal.scenery
 	local cost = wanted and Balance.scenery[wanted]
 	local level = if wanted then SceneryView.level(wanted) else 0
-	local nearAsker = Cast.isNear()
+	local nearAsker = quest ~= nil and Cast.isNear()
+	local coins, hasBus = player:GetAttribute("Coins") or 0, SceneryView.level("bus") >= 1
+	local vatIn = Layout.vatAt(x, z, hasBus)
+	local crew = nil
+	if quest and quest.crew then
+		local id, isOwned = Album.missing(album, quest.crew)
+		crew = if id then { name = Characters.BY_ID[id].name, isOwned = isOwned } else nil
+	end
 	if progress.newQuay and z < Layout.QUAY.south - 8 then
 		progress.newQuay = false
 	end
@@ -498,13 +525,18 @@ local function describe(root: BasePart?)
 		onPage = isOnPage,
 		ink = ink,
 		capacity = player:GetAttribute("Capacity") or 1,
-		coins = player:GetAttribute("Coins") or 0,
+		coins = coins,
+		worth = coins + ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier,
+		vat = Layout.nearestVat(x, z, hasBus),
+		crew = crew,
+		missed = os.clock() < missedUntil,
 		nextKind = kind,
 		nextName = item and item.name,
 		nextPrice = item and item.price,
 		hasBought = progress.hasBought,
 		inWorkshop = Layout.inside(Layout.WORKSHOP, x, z),
-		inPour = Layout.inside(Layout.POUR, x, z),
+		inPour = vatIn ~= nil,
+		vatIn = vatIn,
 		pops = progress.pops,
 		doubles = progress.doubles,
 		pages = pages,
@@ -536,6 +568,7 @@ end
 local function onQuest(isFirst: boolean)
 	Cast.setQuest(questId(), isFirst)
 	SketCorner.setQuest(questId(), isFirst)
+	SiloView.setQuest(questId(), isFirst)
 end
 
 -- Cette méthode permet de rappeler le premier dessin à un nouveau joueur qui ne peint pas : le crayon repasse dessus.
@@ -613,6 +646,7 @@ PropView.start()
 QuayView.start()
 SluiceView.start()
 PigeonCorner.start()
+SiloView.start()
 SketCorner.start()
 Cast.start()
 WallView.start()
@@ -650,6 +684,8 @@ SceneryView.onFinish = function(id: string, silent: boolean)
 	if id == "bridge" then
 		QuayView.color(silent)
 		progress.newQuay = not silent
+	elseif id == "bus" then
+		BusView.open()
 	end
 end
 local sceneryKnown = false
@@ -677,6 +713,16 @@ Players.PlayerRemoving:Connect(function(leaving)
 end)
 Remotes.Ready:FireServer()
 
+-- Cette méthode permet de situer la bombe de Mamie, au bout de son bras levé.
+local function sprayFrom(): Vector3
+	return Cast.position("mamie") + Vector3.new(2.4, 2, 0)
+end
+
+-- Cette méthode permet de faire jouer à Mamie ses gestes de peintre.
+local function actMamie(name: string)
+	Cast.act("mamie", name)
+end
+
 local onBookmark = false
 RunService.RenderStepped:Connect(function(dt)
 	local character = player.Character
@@ -691,8 +737,8 @@ RunService.RenderStepped:Connect(function(dt)
 	local objective, goal = Objective.settle(said, text, wanted, os.clock())
 	if root then
 		paint(root)
-		if state.inPour and state.ink > 0 then
-			pourDrops(root)
+		if state.vatIn and state.ink > 0 then
+			pourDrops(root, state.vatIn)
 		end
 		-- Marcher sur le marque-page suffit ; un seul envoi par passage
 		local standing = Layout.inside(Layout.BOOKMARK, root.Position.X, root.Position.Z)
@@ -712,6 +758,7 @@ RunService.RenderStepped:Connect(function(dt)
 	PuffView.step(dt, view)
 	PageView.step(dt)
 	SceneryView.step(dt, root and root.Position, Hud.bottom())
+	BusView.step(dt, state.ink, state.vatIn == "bus" and state.ink > 0)
 	PerkView.step(dt, root and root.Position)
 	PropView.step(dt)
 	TroopView.step(dt)
@@ -727,6 +774,7 @@ RunService.RenderStepped:Connect(function(dt)
 	remind()
 	WallView.step(dt)
 	SketCorner.step(dt)
+	SiloView.step(dt, sprayFrom, actMamie)
 	if sceneryKnown and read("PagesTurned") then
 		PigeonCorner.set(state.bridgeReady, SceneryView.level("bridge") >= 1)
 	end
@@ -734,15 +782,26 @@ RunService.RenderStepped:Connect(function(dt)
 	PigeonHead.step(dt)
 	QuayView.step(dt, root and root.Position)
 	SluiceView.step(dt, root and root.Position)
-	local quest = Story.find(questId())
+	local quest, coming = openQuest(), Story.find(questId())
+	-- La quête s'est ouverte avec la page : il appelle une fois la nouvelle feuille posée
+	if quest and Cast.isPending() and state.turning then
+		quest = nil
+	end
+	local waits = coming ~= nil and quest == nil
 	local count = player:GetAttribute("QuestCount") or 0
 	local place = { roof = Hud.top(), boxes = GumView.avoid(Hud.boxes()) }
-	Cast.step(dt, quest, count, state.questReady, root and root.Position, place, state.pages)
-	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée. Devant celui qui demande, sa bulle suffit
-	local isTold = (state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0) and not Cast.isNear()
+	Cast.step(dt, quest, count, state.questReady, root and root.Position, place, state.pages, waits)
+	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée. Il se tait quand la bulle de celui qui
+	-- demande se lit, et pendant que Mamie peint
+	local isTold = (state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0)
+		and not Cast.isShown()
+		and not SiloView.isBusy()
+	local face = if isTold and waits then Cast.face(coming.npc) else nil
 	Hud.step(dt, {
 		loading = if player:GetAttribute("Coins") == nil then os.clock() - startedAt else nil,
 		quest = if isTold then quest else nil,
+		-- Le numéro qu'aura la page, celui de la jauge du haut
+		promise = if face then { face = face, page = coming.opensAt + 1 } else nil,
 		questCount = count,
 		questReady = state.questReady,
 		objective = objective,

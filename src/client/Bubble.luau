@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
@@ -11,6 +12,7 @@ local Paper = require(Shared:WaitForChild("Paper"))
 
 local QuestCard = require(script.Parent:WaitForChild("QuestCard"))
 local SceneryView = require(script.Parent:WaitForChild("SceneryView"))
+local SiloView = require(script.Parent:WaitForChild("SiloView"))
 local WallView = require(script.Parent:WaitForChild("WallView"))
 
 -- Place que prend le joueur, son pinceau et ses bocaux, que la bulle ne couvre pas
@@ -20,6 +22,10 @@ local Bubble = {}
 local anchor: BasePart
 local gui, fill, card, words, tail
 local bubblePlace: number? = nil
+-- Vrai quand la bulle se lit à l'écran : la carte de quête, qui dit la même chose, s'efface
+local isSeen = false
+-- Part de la bulle dans l'écran pour qu'elle se lise, et celle sous laquelle elle ne se lit plus : la carte ne clignote pas entre les deux
+local READ, LOST = 0.95, 0.7
 
 -- Cette méthode permet de fabriquer la bulle : un fond étirable, sa pointe, la demande et la réplique.
 function Bubble.start()
@@ -50,6 +56,12 @@ end
 -- Cette méthode permet de cacher la bulle lorsque personne ne demande rien.
 function Bubble.hide()
 	gui.Enabled = false
+	isSeen = false
+end
+
+-- Cette méthode permet de savoir si la bulle se lit à l'écran.
+function Bubble.isSeen(): boolean
+	return isSeen
 end
 
 -- Cette méthode permet de connaître le rectangle qu'un volume occupe à l'écran, en pixels ; nil derrière la caméra.
@@ -77,7 +89,7 @@ local function rectOfBody(body)
 	return rectOf(CFrame.new(body.x, body.size.Y / 2, body.z), body.size)
 end
 
--- Cette méthode permet de lister ce que la bulle ne doit pas couvrir : ce qui est demandé, les autres personnages (`others`), le
+-- Cette méthode permet de lister ce que la bulle ne doit pas couvrir : ce qui est demandé, la fresque du silo, le bus-cuve, les autres personnages (`others`), le
 -- joueur, puis les boutons.
 local function kept(quest, from: Vector3?, boxes, others)
 	local list = table.clone(boxes)
@@ -97,6 +109,26 @@ local function kept(quest, from: Vector3?, boxes, others)
 	if wanted then
 		wanted.weight = 3
 		table.insert(list, wanted)
+	end
+	-- Ce que cette quête fera gagner : la méga rampe de Sket
+	for id, cost in Balance.scenery do
+		local prize = cost.quest and cost.quest == quest.id and rectOf(SceneryView.box(id))
+		if prize then
+			prize.weight = 2
+			table.insert(list, prize)
+		end
+	end
+	-- La fresque de Mamie, qui se regarde de la page
+	local mural = rectOf(SiloView.box())
+	if mural then
+		mural.weight = 3
+		table.insert(list, mural)
+	end
+	-- Les vitres du bus, où l'on voit monter l'encre qu'on verse
+	local bus = SceneryView.level("bus") >= 1 and rectOf(SceneryView.box("bus"))
+	if bus then
+		bus.weight = 2
+		table.insert(list, bus)
 	end
 	local player = from and rectOf(CFrame.new(from), PLAYER_SIZE)
 	if player then
@@ -125,6 +157,7 @@ local function place(
 	if not rect then
 		-- Derrière la caméra : rien à montrer
 		anchor.CFrame = CFrame.new(x, -50, z)
+		isSeen = false
 		return "above", wide / 2
 	end
 	local screen = camera.ViewportSize
@@ -132,6 +165,10 @@ local function place(
 	local avoid = kept(quest, from, view.boxes, others)
 	local centerX, centerY, side, index = Framing.bubble(rect, wide, tall, area, avoid, bubblePlace)
 	bubblePlace = index
+	local shownX = math.min(centerX + wide / 2, screen.X) - math.max(centerX - wide / 2, 0)
+	local shownY = math.min(centerY + tall / 2, screen.Y) - math.max(centerY - tall / 2, 0)
+	local share = math.max(shownX, 0) * math.max(shownY, 0) / (wide * tall)
+	isSeen = share > (if isSeen then LOST else READ)
 	-- Le saut vient après le choix : il ne fait pas changer de côté
 	centerY -= hop * tall * 0.12
 	-- Accrochée assez près de la caméra pour que ni le sol, ni la rampe ne la coupent, comme les étiquettes du décor

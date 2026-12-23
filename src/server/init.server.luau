@@ -56,8 +56,9 @@ local function publish(player: Player, state)
 		-- Parts de pizza au comptoir du camion
 		Slices = state.slices,
 		ZonesDone = state.page.zonesDone,
-		-- Quête en cours ("" : plus aucune), cases cochées, prête à rendre ; affiches du mur, séparées par des virgules
+		-- Quête en cours ("" : plus aucune), demandée ou pas encore (`opensAt`), cases cochées, prête à rendre ; affiches du mur, séparées par des virgules
 		Quest = if quests.quest then quests.quest.id else "",
+		QuestOpen = quests.isOpen,
 		QuestCount = quests.count,
 		QuestReady = quests.isReady,
 		Posters = table.concat(posters, ","),

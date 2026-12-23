@@ -25,7 +25,8 @@ local TRICKS = {
 	{ x = -2, y = 0, z = 0, cry = "DOUBLE FLIP!" },
 	{ x = 0, y = 0, z = 1, cry = "BARREL ROLL!" },
 }
--- Le panier, lui, recrache toujours pareil
+-- La méga rampe et le panier ont chacun la leur
+local MEGA = { x = -3, y = 1, z = 0, cry = "MEGA AIR!" }
 local SPIT = { x = -3, y = 0, z = 0, cry = "PTOOEY!" }
 -- Deux sauts à moins de tant de secondes s'enchaînent
 local CHAIN_SECONDS = 9
@@ -81,7 +82,9 @@ end
 
 -- Cette méthode permet de faire décoller le personnage lorsqu'il franchit un décor dans le sens `side`.
 local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
-	local jump = Boost.launch(spot, side)
+	local hasBridge = SceneryView.level("bridge") >= 1
+	local jump = Boost.launch(spot, side, hasBridge, root.Position.X, root.Position.Z)
+	local isOver = Boost.leap(spot, side, hasBridge) ~= nil
 	jumps = if os.clock() - landedAt < CHAIN_SECONDS then jumps + 1 else 1
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "BoostAttachment"
@@ -100,8 +103,14 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 	root.AssemblyLinearVelocity = Vector3.new(jump.x, jump.y, jump.z)
 
 	local isHoop = spot.kind == "hoop"
-	local trick = if isHoop then SPIT else TRICKS[(jumps - 1) % #TRICKS + 1]
-	local isOver = spot.leap ~= nil and side > 0
+	local trick = TRICKS[(jumps - 1) % #TRICKS + 1]
+	if isHoop then
+		trick = SPIT
+	elseif isOver and spot.id == "ramp3" then
+		trick = MEGA
+		Audio.play("bass", 1.2)
+		Effects.ring(Vector3.new(root.Position.X, 0.4, root.Position.Z), ModelKit.PAINTS[1], 22)
+	end
 	if isOver then
 		openBanks(true)
 	end

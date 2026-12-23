@@ -15,7 +15,9 @@ local SketRide = require(script.Parent:WaitForChild("SketRide"))
 -- `pose`), `first` : celle d'avant toute quête ; `heads` : haut de la tête dans l'image, en part de sa hauteur (la bulle s'y pose) ;
 -- `front` : de combien le décor avance devant lui ; `beat`, `sway` : rythme et ampleur de son balancement au repos.
 -- Facultatifs : `ride`, `ridePose` : l'allure où il ne tient plus en place, et son trajet ; `refuses` : il fait « non » de tout le corps
--- à qui s'approche, tant qu'on ne lui a rien rendu ; `speaksUp` : il parle dès que son tour vient, même si le joueur était déjà là ;
+-- à qui s'approche, tant qu'on ne lui a rien rendu ; `rattles` : il secoue sa bombe en attendant son heure ; `faces` : cadre de sa tête dans
+-- chaque image { gauche, haut, largeur, hauteur } en pixels, pour la carte qui annonce sa quête ; `speaksUp` : il parle dès
+-- que son tour vient, même si le joueur était déjà là ;
 -- `greets`, `greeting` : l'allure où il salue qui passe, et ce qu'il dit
 local SPECS = {
 	{
@@ -32,9 +34,10 @@ local SPECS = {
 		},
 		first = "sitting",
 		heads = { sitting = 0.7, legs = 0.88, skating = 0.94 },
+		faces = { skating = { 108, 44, 252, 268 } },
 		shadow = 5,
-		-- La façade de la rampe
-		front = 5,
+		-- La façade de la rampe, et son enseigne : vue de biais, elle est plus près de la caméra que lui
+		front = 18,
 		beat = 3,
 		sway = 0.045,
 		ride = SketRide,
@@ -66,6 +69,25 @@ local SPECS = {
 		greeting = "Hmpf.",
 		speaksUp = true,
 	},
+	{
+		npc = "mamie",
+		-- Petite et teigneuse : à 9 studs de haut, on ne la voyait pas de la page. La caisse où elle se perche (SiloView) fait le reste
+		width = 9.2,
+		height = 11.5,
+		pedestal = 2.4,
+		images = { bossy = "personnages/mamie_un_bras", armed = "personnages/mamie_deux_bras" },
+		first = "bossy",
+		heads = { bossy = 0.86, armed = 0.86 },
+		faces = { bossy = { 146, 92, 222, 262 }, armed = { 146, 92, 222, 262 } },
+		rattles = true,
+		shadow = 5,
+		-- La spirale du carnet, à deux pas d'elle : sa bulle passe devant
+		front = 13,
+		-- Nerveuse : elle tape du pied
+		beat = 4.4,
+		sway = 0.03,
+		speaksUp = true,
+	},
 }
 
 local Cast = {}
@@ -77,6 +99,8 @@ local isFirstLook = false
 -- Merci de celui à qui on vient de rendre une quête (QuestList, `thanks`) : { view, quest, untilAt }
 local thanks: any = nil
 local THANKS_SECONDS = 6
+-- Sa quête n'est pas encore ouverte : il appellera à ce moment-là
+local isPending = false
 
 -- Cette méthode permet d'installer tous les personnages lorsque le client démarre.
 function Cast.start()
@@ -95,6 +119,7 @@ function Cast.setQuest(id: string, silent: boolean)
 	end
 	local quest = Story.find(id)
 	asker, asked, isFirstLook = quest and views[quest.npc], quest, silent
+	isPending = false
 	for _, view in views do
 		view:setQuest(id, silent, view == before)
 	end
@@ -103,6 +128,29 @@ end
 -- Cette méthode permet de connaître la poitrine d'un personnage lorsque des pièces en jaillissent.
 function Cast.position(npc: string): Vector3
 	return views[npc].part.Position
+end
+
+-- Cette méthode permet de faire jouer un geste à un personnage (CharacterView.act).
+function Cast.act(npc: string, name: string)
+	views[npc]:act(name)
+end
+
+-- Cette méthode permet de connaître la tête d'un personnage pour la carte qui annonce sa quête : image et cadre ; nil s'il n'en a pas.
+function Cast.face(npc: string)
+	local view = views[npc]
+	local rect = view.spec.faces and view.spec.faces[view.pose]
+	return if rect then { image = view.spec.images[view.pose], rect = rect } else nil
+end
+
+-- Cette méthode permet de savoir si quelqu'un attend encore son heure pour demander.
+function Cast.isPending(): boolean
+	return isPending
+end
+
+-- Cette méthode permet de savoir si la bulle de celui qui demande se lit à l'écran, ou si un merci arrive : l'interface n'a pas à la
+-- répéter, ni à annoncer déjà la suite.
+function Cast.isShown(): boolean
+	return thanks ~= nil or Bubble.isSeen()
 end
 
 -- Cette méthode permet de situer la tête d'un personnage lorsque quelque chose vole jusqu'à elle.
@@ -139,15 +187,29 @@ function Cast.isNear(): boolean
 	return asker ~= nil and asker.isNear
 end
 
--- Cette méthode permet d'animer tout le monde à chaque image. `quest` : la quête en cours (nil : plus aucune), `count` ses cases cochées,
--- `isReady` : à rendre ; `from` : position du joueur ; `view` : roof (bas de l'interface du haut, en pixels) et boxes (rectangles de ses
+-- Cette méthode permet d'animer tout le monde à chaque image. `quest` : la quête en cours (nil : plus aucune, ou pas encore ouverte, `waits`),
+-- `count` ses cases cochées, `isReady` : à rendre ; `from` : position du joueur ; `view` : roof (bas de l'interface du haut, en pixels) et boxes (rectangles de ses
 -- boutons à l'écran) ; `pages` : pages tournées.
-function Cast.step(dt: number, quest, count: number, isReady: boolean, from: Vector3?, view, pages: number)
+function Cast.step(
+	dt: number,
+	quest,
+	count: number,
+	isReady: boolean,
+	from: Vector3?,
+	view,
+	pages: number,
+	waits: boolean
+)
+	if quest and isPending and asker and asker.shownPose then
+		asker:call(quest)
+	end
+	isPending = waits
 	if quest and quest == asked and asker.shownPose then
 		dress(quest, isReady)
 	end
 	for _, character in views do
 		local isHis = character == asker
+		character.isWaiting = isHis and waits
 		character:step(dt, if isHis then quest else nil, isHis and isReady, from)
 	end
 	-- Son décor est mérité et l'appelle de loin (étiquette, tapis, points au sol) : sa bulle ne parle plus que de près

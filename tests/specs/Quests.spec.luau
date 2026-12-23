@@ -191,7 +191,8 @@ return function(T, Loader)
 				T.expectEqual(#player.stats.quests, 5)
 				turnPage(sim, player)
 				visit(sim, player)
-				T.expectEqual(#player.stats.quests, 5, "plus rien à rendre, et rien ne plante")
+				T.expectEqual(#player.stats.quests, 5, "rien de plus à rendre")
+				T.expectEqual(quests.quest.id, "mamieBus", "la suite : Mamie.spec")
 			end
 		)
 
@@ -349,7 +350,7 @@ return function(T, Loader)
 		end)
 	end)
 
-	T.describe("Moteur : les quêtes 4 à 10 ne sont que des données", function()
+	T.describe("Moteur : une quête n'est que des données", function()
 		-- Cette méthode permet de jouer une seule quête, celle dont on donne le but.
 		local function play(goal, needs)
 			local sim, player = setup(7, { { id = "test", npc = "sket", goal = goal, needs = needs } })
@@ -420,17 +421,33 @@ return function(T, Loader)
 	end)
 
 	T.describe("Rythme des quêtes (robot, 4 s d'hésitation)", function()
-		T.it("rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen", function()
-			-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds
-			local limits = { sketRamp = 5, sketSkates = 6, sketPages = 8, pigeonBridge = 13, pigeonGum = 15 }
-			for seed = 1, 3 do
-				local quests = Bot.play(Loader.new(), 15, { seed = seed, hesitation = 4 }).stats.quests
-				T.expectEqual(#quests, #QuestList, `graine {seed}`)
-				for index, quest in quests do
-					T.expectEqual(quest.id, QuestList[index].id)
-					T.expect(quest.at < limits[quest.id] * 60, `graine {seed}, {quest.id} : {quest.at} s`)
+		-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds
+		T.itSplit(
+			"rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen",
+			{ 1, 2, 3 },
+			function(seed)
+				return Bot.play(Loader.new(), 38, { seed = seed, hesitation = 4 }).stats.quests
+			end,
+			function(games)
+				local limits = {
+					sketRamp = 5,
+					sketSkates = 6,
+					sketPages = 8,
+					pigeonBridge = 13,
+					pigeonGum = 15,
+					mamieBus = 19,
+					mamieReds = 25,
+					mamieDoubles = 29,
+					sketBoombox = 36,
+				}
+				for seed, quests in games do
+					T.expectEqual(#quests, #QuestList, `graine {seed}`)
+					for index, quest in quests do
+						T.expectEqual(quest.id, QuestList[index].id)
+						T.expect(quest.at < limits[quest.id] * 60, `graine {seed}, {quest.id} : {quest.at} s`)
+					end
 				end
 			end
-		end)
+		)
 	end)
 end

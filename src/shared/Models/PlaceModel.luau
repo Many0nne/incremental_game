@@ -39,7 +39,7 @@ function PlaceModel.frame(name: string, width: number)
 end
 
 -- Cette méthode permet de poser une boîte sur le rectangle { gauche, haut, droite, bas } du dessin, à la profondeur `z`.
-local function block(kit, frame, rect: { number }, z: number, depth: number, spec)
+function PlaceModel.block(kit, frame, rect: { number }, z: number, depth: number, spec)
 	local left, top, right, bottom = frame.x(rect[1]), frame.y(rect[2]), frame.x(rect[3]), frame.y(rect[4])
 	spec.shape = "box"
 	spec.size = Vector3.new(right - left, top - bottom, depth)
@@ -47,11 +47,12 @@ local function block(kit, frame, rect: { number }, z: number, depth: number, spe
 	spec.outline = spec.outline or LINE
 	kit:add(spec)
 end
+local block = PlaceModel.block
 
 -- Cette méthode permet de coller un morceau du dessin { gauche, haut, droite, bas } sur une façade, à la profondeur `z` ;
 -- `isBack` : sur l'arrière, retourné pour tomber juste sur les mêmes volumes. Pas de tranches empilées comme pour un dessin levé :
--- vues au bord de l'écran, elles passeraient devant la couleur.
-local function panel(kit, frame, rect: { number }, z: number, isBack: boolean?)
+-- vues au bord de l'écran, elles passeraient devant la couleur. Renvoie sa toile, en pixels du dessin.
+function PlaceModel.panel(kit, frame, rect: { number }, z: number, isBack: boolean?): SurfaceGui
 	local width, height = rect[3] - rect[1], rect[4] - rect[2]
 	local size = Vector3.new(width * frame.unit, height * frame.unit, 0.05)
 	local part = Paper.part("Panel", size)
@@ -63,7 +64,9 @@ local function panel(kit, frame, rect: { number }, z: number, isBack: boolean?)
 	part.Parent = kit.model
 	local at = CFrame.new(frame.x((rect[1] + rect[3]) / 2), frame.y((rect[2] + rect[4]) / 2), z)
 	table.insert(kit.pieces, { part = part, offset = at, size = size, group = "body" })
+	return canvas
 end
+local panel = PlaceModel.panel
 
 -- Cette méthode permet de donner une épaisseur à une découpe : une bande pleine qui suit les points `points` (pixels) de son contour.
 local function rim(kit, frame, points: { { number } }, depth: number, color: Color3)

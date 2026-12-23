@@ -69,7 +69,7 @@ local function room(x: number, z: number, dirX: number, dirZ: number, isOver: bo
 	local edge, river = Layout.EDGE, Layout.RIVER
 	-- La rivière coupe la carte en deux : on reste sur la rive d'où l'on part
 	local isPageSide = z > river.z
-	local minZ = if isPageSide then river.z + river.halfWidth else Layout.QUAY.north
+	local minZ = if isPageSide and not isOver then river.z + river.halfWidth else Layout.QUAY.north
 	local maxZ = if isPageSide or isOver then edge.maxZ else river.z - river.halfWidth
 	local free = math.huge
 	if math.abs(dirX) > 1e-6 then
@@ -81,26 +81,41 @@ local function room(x: number, z: number, dirX: number, dirZ: number, isOver: bo
 	return math.max(free - settings.margin, 0)
 end
 
+-- Cette méthode permet de savoir si un décor franchi dans le sens `side` lance par-dessus la rivière ; renvoie son `leap`. Tant que le pont
+-- n'est pas colorié (`hasBridge` faux), on ne quitte pas la rive de la page : on ne pourrait pas revenir.
+function Boost.leap(spot, side: number, hasBridge: boolean?)
+	local leap = spot.leap
+	if not leap or side ~= (leap.side or 1) or (hasBridge == false and spot.z > Layout.RIVER.z) then
+		return nil
+	end
+	return leap
+end
+
 -- Cette méthode permet de calculer le saut d'un décor franchi dans le sens `side` : vitesse de départ (studs/s), durée du
 -- vol et point de chute. La hauteur est toujours la même, sauf pour un décor à `leap` ; la longueur se réduit quand la place manque.
-function Boost.launch(spot, side: number)
+-- `hasBridge` : voir Boost.leap ; `fromX`, `fromZ` : d'où il part vraiment. Un grand saut vise toujours le même point de chute.
+function Boost.launch(spot, side: number, hasBridge: boolean?, fromX: number?, fromZ: number?)
 	local dirX, dirZ = axis(spot)
 	dirX, dirZ = dirX * side, dirZ * side
-	local leap = if side > 0 then spot.leap else nil
+	local leap = Boost.leap(spot, side, hasBridge)
 	local up = math.sqrt(2 * settings.gravity * (if leap then leap.height else settings.height))
 	local seconds = 2 * up / settings.gravity
-	local fromX, fromZ = Boost.origin(spot)
+	local originX, originZ = Boost.origin(spot)
 	local longest = if leap then leap.distance else settings.distance
-	local distance = math.min(longest, room(fromX, fromZ, dirX, dirZ, leap ~= nil))
-	local speed = distance / seconds
+	local distance = math.min(longest, room(originX, originZ, dirX, dirZ, leap ~= nil))
+	local landX, landZ = originX + dirX * distance, originZ + dirZ * distance
+	local speedX, speedZ = dirX * distance / seconds, dirZ * distance / seconds
+	if leap and fromX and fromZ then
+		speedX, speedZ = (landX - fromX) / seconds, (landZ - fromZ) / seconds
+	end
 	return {
-		x = dirX * speed,
+		x = speedX,
 		y = up,
-		z = dirZ * speed,
-		speed = speed,
+		z = speedZ,
+		speed = math.sqrt(speedX * speedX + speedZ * speedZ),
 		seconds = seconds,
-		landX = fromX + dirX * distance,
-		landZ = fromZ + dirZ * distance,
+		landX = landX,
+		landZ = landZ,
 	}
 end
 
