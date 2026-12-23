@@ -351,4 +351,7 @@ return {
 	["objets/baskets"] = { id = "92471475996329", width = 512, height = 430, box = { 19, 106, 454, 271 } },
 	["objets/patins"] = { id = "97919505100917", width = 512, height = 430, box = { 27, 46, 447, 359 } },
 	["objets/bottes_fusees"] = { id = "86998254834982", width = 512, height = 490, box = { 56, 48, 413, 422 } },
+	["ciel/jour_cote"] = { id = "", width = 512, height = 512, box = { 0, 0, 512, 512 } },
+	["ciel/jour_haut"] = { id = "", width = 512, height = 512, box = { 0, 0, 512, 512 } },
+	["ciel/jour_bas"] = { id = "", width = 512, height = 512, box = { 0, 0, 512, 512 } },
 }

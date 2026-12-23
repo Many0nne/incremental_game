@@ -4,9 +4,14 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Art = require(Shared:WaitForChild("Art"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Zones = require(Shared:WaitForChild("Zones"))
 
+-- De jour, la brume ne commence qu'à tant de studs : de près, les couleurs restent franches
+local CLEAR = 130
+-- Passé cette heure, le ciel et les effets d'origine de la place reviennent : la nuit se règle avec eux
+local DUSK = 19
 -- Part du chemin faite par seconde (en exponentielle) ; écart sous lequel on y est
 local PACE, CLOSE = 1.5, 0.002
 -- `clock` : l'heure (la nuit : 23,9, pour avancer vers le soir et non reculer) ; `light` : ce qui éclaire tout ; `haze`, `density` : la brume, qui
@@ -15,9 +20,9 @@ local SKIES = {
 	downtown = {
 		clock = 13.2,
 		brightness = 0.85,
-		light = Color3.fromRGB(226, 221, 214),
-		haze = Color3.fromRGB(190, 220, 242),
-		density = 0.24,
+		light = Color3.fromRGB(240, 236, 230),
+		haze = Color3.fromRGB(214, 234, 247),
+		density = 0.26,
 	},
 	docks = {
 		clock = 12,
@@ -47,12 +52,58 @@ local goal = SKIES.downtown
 local now = table.clone(goal)
 local air: Atmosphere
 local isMoving = true
+-- Le ciel peint du jour, celui d'origine, et les effets d'une place neuve (halo, flou, rayons), qui délavent les aplats en plein jour
+local painted: Sky?
+local original: Sky?
+local effects: { PostEffect } = {}
+local wasNight: boolean?
+
+-- Cette méthode permet de monter le ciel peint du jour (assets/art, groupe « ciel ») ; nil tant que ses images ne sont pas envoyées.
+local function newSky(): Sky?
+	local side, up, down = Art.id("ciel/jour_cote"), Art.id("ciel/jour_haut"), Art.id("ciel/jour_bas")
+	if side == "" or up == "" or down == "" then
+		return nil
+	end
+	local sky = Instance.new("Sky")
+	sky.Name = "PaintedSky"
+	sky.SkyboxBk, sky.SkyboxFt, sky.SkyboxLf, sky.SkyboxRt = side, side, side, side
+	sky.SkyboxUp, sky.SkyboxDn = up, down
+	sky.CelestialBodiesShown = false
+	return sky
+end
 
 -- Cette méthode permet de préparer la brume lorsque le client démarre.
 function SkyView.start()
 	air = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	air.Offset, air.Glare, air.Haze = 0, 0, 0
 	air.Parent = Lighting
+	for _, item in Lighting:GetChildren() do
+		if item:IsA("PostEffect") then
+			table.insert(effects, item)
+		end
+	end
+	original = Lighting:FindFirstChildOfClass("Sky")
+	painted = newSky()
+end
+
+-- Cette méthode permet de passer du ciel peint du jour à celui de la nuit, et retour.
+local function turnSky(isNight: boolean)
+	if wasNight == isNight then
+		return
+	end
+	wasNight = isNight
+	-- (`any` : plus récent que nos définitions de types)
+	local own = air :: any
+	own.StartDistance = if isNight then 0 else CLEAR
+	for _, effect in effects do
+		effect.Enabled = isNight
+	end
+	if painted then
+		painted.Parent = if isNight then nil else Lighting
+		if original then
+			original.Parent = if isNight then Lighting else nil
+		end
+	end
 end
 
 -- Cette méthode permet de donner au monde la lumière du moment.
@@ -63,6 +114,7 @@ local function apply()
 	Lighting.OutdoorAmbient = now.light
 	air.Color, air.Decay = now.haze, now.haze
 	air.Density = now.density
+	turnSky(now.clock > DUSK)
 end
 
 -- Cette méthode permet de glisser vers le ciel de la zone où est le joueur, si elle lui est ouverte ; `from` : sa position.

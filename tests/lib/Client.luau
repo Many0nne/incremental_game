@@ -100,6 +100,9 @@ function Client.world(players)
 		FindFirstChildOfClass = function()
 			return {}
 		end,
+		GetChildren = function()
+			return {}
+		end,
 	}
 	local loader = Loader.new({
 		Players = {
