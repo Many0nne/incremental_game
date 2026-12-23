@@ -94,18 +94,18 @@ local QuestList = {
 	{
 		id = "pigeonGum",
 		npc = "pigeon",
-		goal = { on = "pop", where = { kind = "gum" } },
+		goal = { on = "pop", where = { monster = "eraser" } },
 		icon = "gommes/gomme_maigre",
 		pose = "head",
 		early = true,
 		offer = {
 			"Notice anything? MY HEAD. A pink eraser ate it!",
-			"It crawls on your page and eats your paint. Go paint there: it will come.",
-			"Then stay on it and paint IT until it pops. I get my head, you get {coins} coins.",
+			"They live on the big page, on both sides. Go paint there: one will come for you.",
+			"Your crew will fight it, and your brush hurts it too. I get my head, you get {coins} coins.",
 		},
 		deal = "Let's get it!",
-		task = "Paint the pink eraser on the page",
-		remind = "The eraser comes when you paint on the page. See pink? Paint it till it pops!",
+		task = "Beat a pink eraser on the page",
+		remind = "Erasers live on both sides of the big page. Get close, and let your crew fight!",
 		thanks = {
 			"I see you now. Still no.",
 			"Go say hi to Mamie Bombe, by the old bus. She bites.",

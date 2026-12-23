@@ -188,7 +188,9 @@ return function(T, Loader)
 				earned()
 				visit(sim, player)
 				T.expectEqual(earned(), 0, "il lui faut sa tête")
-				sim:emit({ type = "pop", playerId = 1, kind = "gum" })
+				sim:emit({ type = "pop", playerId = 1, monster = "crab" })
+				T.expect(not quests.isReady, "une gomme, pas un crabe")
+				sim:emit({ type = "pop", playerId = 1, monster = "eraser" })
 				T.expect(quests.isReady)
 				visit(sim, player)
 				T.expectEqual(earned(), 600)
@@ -453,9 +455,9 @@ return function(T, Loader)
 	end)
 
 	T.describe("Rythme des quêtes (robot, 4 s d'hésitation)", function()
-		-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds. Elles datent d'avant les dialogues : aller
-		-- accepter, lire et rendre à la main prend 0,4 min de plus par quête (mesuré, 9 parties)
-		local TALK = 0.4
+		-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds. Elles datent d'avant les dialogues et de la carte à
+		-- une page : aller accepter, lire et rendre à la main, puis traverser le monde, prend 1,1 min de plus par quête
+		local TALK = 1.1
 		T.itSplit(
 			"rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen",
 			{ 1, 2, 3 },

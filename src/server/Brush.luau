@@ -11,6 +11,25 @@ function Brush.tip(x: number, z: number, dirX: number, dirZ: number): (number, n
 	return x + dirX * Balance.stroke.offset, z + dirZ * Balance.stroke.offset
 end
 
+-- Cette méthode permet de savoir si une bande posée devant la pointe mord sur un disque { x, z, radius }.
+local function isInBand(brush, tipX: number, tipZ: number, dirX: number, dirZ: number, disk): boolean
+	local forward = (disk.x - tipX) * dirX + (disk.z - tipZ) * dirZ
+	local side = (disk.x - tipX) * -dirZ + (disk.z - tipZ) * dirX
+	local gapForward = math.max(math.abs(forward) - brush.depth / 2, 0)
+	local gapSide = math.max(math.abs(side) - brush.width / 2, 0)
+	return gapForward ^ 2 + gapSide ^ 2 <= disk.radius ^ 2
+end
+
+-- Cette méthode permet de savoir si un coup touche un monstre : debout sur la page, il ne prend la place d'aucun dessin.
+function Brush.touches(tier: number, x: number, z: number, dirX: number, dirZ: number, monster): boolean
+	local brush = Balance.brushes[tier]
+	local tipX, tipZ = Brush.tip(x, z, dirX, dirZ)
+	if brush.shape == "nearest" then
+		return (monster.x - tipX) ^ 2 + (monster.z - tipZ) ^ 2 <= (monster.radius + brush.reach) ^ 2
+	end
+	return isInBand(brush, tipX, tipZ, dirX, dirZ, monster)
+end
+
 -- Cette méthode permet de lister les dessins touchés par un coup, direction normalisée. Seuls les dessins à peindre
 -- comptent : un coup ne se perd pas sur un dessin fini.
 function Brush.targets(page, tier: number, x: number, z: number, dirX: number, dirZ: number): { number }
@@ -28,11 +47,7 @@ function Brush.targets(page, tier: number, x: number, z: number, dirX: number, d
 		for _, near in page:near(tipX, tipZ, brush.width) do
 			-- Une bande touche un dessin dès qu'elle mord sur un de ses disques
 			for _, disk in page.disks(page.items[near.index]) do
-				local forward = (disk.x - tipX) * dirX + (disk.z - tipZ) * dirZ
-				local side = (disk.x - tipX) * -dirZ + (disk.z - tipZ) * dirX
-				local gapForward = math.max(math.abs(forward) - brush.depth / 2, 0)
-				local gapSide = math.max(math.abs(side) - brush.width / 2, 0)
-				if gapForward ^ 2 + gapSide ^ 2 <= disk.radius ^ 2 then
+				if isInBand(brush, tipX, tipZ, dirX, dirZ, disk) then
 					table.insert(targets, near.index)
 					break
 				end

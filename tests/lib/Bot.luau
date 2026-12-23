@@ -14,6 +14,8 @@ local QUESTS_FROM_PAGE = 1
 local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
 -- Secondes pour lire une réplique et appuyer : une douzaine de mots, un enfant en lit deux à trois par seconde
 local READ_SECONDS = 4
+-- Secondes pour remarquer ce qui tombe au sol, et studs jusqu'où il se détourne pour le prendre
+local NOTICE, DETOUR = 0.8, 30
 
 -- Cette méthode permet de jouer `minutes` minutes et de renvoyer les mesures de la partie ;
 -- options : `idle` (reste immobile sans peindre), `seed`, `hesitation` (secondes perdues par trajet et achat), `maxed`
@@ -25,9 +27,9 @@ local READ_SECONDS = 4
 -- l'ordre : une fois les quêtes rendues, un au plus entre deux achats, quand il allait rentrer et que son encre paie le suivant),
 -- `loud` (peint du côté du mur d'enceintes tant qu'il y a de quoi), `given` (décors déjà coloriés, sans
 -- rien payer : mesure ce que rend chacun), `gear` ({ brush, notch, pot, page, team } : équipement et équipe fixes, page toujours aussi dure, sans achat
--- ni quête, trajets compris : compare des gains), `gum` (face à la gomme : "wait", par défaut, la laisse s'engraisser puis l'attaque ; "now" :
--- tout de suite ; "late" : à ses 4 dernières secondes ; "ignore" ; "none" : elle ne vient jamais), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
--- `fields` (d'autres pages que celles du jeu : il reste sur la première).
+-- ni quête, trajets compris : compare des gains), `monsters` (par défaut, il continue de peindre et va ramasser jetons et flaques ;
+-- "ignore" : il ne ramasse que ce qu'il traverse ; "none" : aucun monstre), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
+-- `fields` (d'autres pages que celles du jeu : il reste sur la première), `tune(loader)` (change des réglages avant la partie).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
@@ -50,9 +52,12 @@ function Bot.play(loader, minutes: number, options)
 		return seed / 2147483648
 	end
 
-	if options.gum == "none" then
-		-- Même la quête 5 l'attend en vain
-		Balance.gum.fromPage, Balance.gum.first, Balance.gum.hunt = math.huge, math.huge, math.huge
+	if options.monsters == "none" then
+		-- Même la quête 5 les attend en vain
+		table.clear(loader:require("src/shared/Species").PAGES)
+	end
+	if options.tune then
+		options.tune(loader)
 	end
 	if options.noColors then
 		Balance.scribble.colorPenalty = 0
@@ -119,6 +124,8 @@ function Bot.play(loader, minutes: number, options)
 	local coloring: string?, nextDecor, boughtBefore = nil, 1, 0
 	-- Pièces mises de côté pour les boulettes, et boulettes de `gifts` déjà reçues
 	local purse, coinsBefore, gifted = 0, 0, 0
+	-- Il finit de lire ce qu'on lui dit, ou d'ouvrir sa boulette, avant d'aller ramasser quoi que ce soit
+	local readUntil = 0
 
 	-- Cette méthode permet de compter les gribouillis trouvés, et de trouver le premier qui attend une case.
 	local function album(): (number, string?)
@@ -176,6 +183,7 @@ function Bot.play(loader, minutes: number, options)
 		end
 		table.insert(log.boulettes, { at = sim.now, isNew = album() > count, isGift = isGift })
 		waitUntil = sim.now + OPEN_SECONDS + (options.hesitation or 0)
+		readUntil = waitUntil
 	end
 
 	-- Cette méthode permet d'avancer le joueur simulé vers un point ; renvoie vrai à l'arrivée, et sa direction.
@@ -192,31 +200,30 @@ function Bot.play(loader, minutes: number, options)
 		return false, dx / length, dz / length
 	end
 
-	-- Cette méthode permet de savoir si le joueur s'en prend maintenant à la gomme, selon son caractère (`options.gum`).
-	local function rival()
-		local gum, plan = player.page.items[Page.GUM], options.gum or "wait"
-		if not gum or not Page.isAlive(gum) or plan == "ignore" then
-			return nil
+	-- Cette méthode permet de trouver le jeton ou la flaque qu'il va ramasser : le plus proche de ceux qu'il a remarqués ; l'encre seulement
+	-- s'il a de la place.
+	local function litter()
+		local best, bestDistance = nil, DETOUR
+		for _, drop in if options.monsters == "ignore" then {} else player.drops do
+			local lasts = if drop.kind == "spill" then Balance.monsters.spillSeconds else Balance.monsters.lootSeconds
+			local isInk = drop.kind == "spill" or drop.kind == "ink"
+			local isWanted = not isInk or wallet.Ink < Wallet.capacity(wallet)
+			local distance = math.sqrt((drop.x - player.x) ^ 2 + (drop.z - player.z) ^ 2)
+			if isWanted and drop.untilAt - sim.now <= lasts - NOTICE and distance < bestDistance then
+				best, bestDistance = drop, distance
+			end
 		end
-		local left = gum.leavesAt - sim.now
-		local isTime = plan == "now"
-			or left <= (if plan == "late" then 4 else 14)
-			or plan == "wait" and gum.belly >= 0.9
-		return if isTime then gum else nil
+		return best
 	end
 
-	-- Cette méthode permet de choisir le dessin suivant : la gomme si c'est le moment, sinon le plus proche que personne n'a commencé, sinon le plus proche ;
+	-- Cette méthode permet de choisir le dessin suivant : le plus proche que personne n'a commencé, sinon le plus proche ;
 	-- une fois sur trois, une zone du grand dessin.
 	local function choose()
-		local gum = rival()
-		if gum then
-			return gum
-		end
 		choices += 1
 		local wantsBig = choices % 3 == 0
 		local best, bestScore = nil, math.huge
 		for _, item in player.page.items do
-			if Page.isAlive(item) and item.index ~= Page.GUM then
+			if Page.isAlive(item) then
 				local score = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2)
 				if Page.isFresh(item, sim.now) then
 					score += 40
@@ -270,6 +277,9 @@ function Bot.play(loader, minutes: number, options)
 	for _ = 1, minutes * 60 / dt do
 		if options.idle then
 			player.x, player.z = 0, 6
+		elseif mode == "paint" and sim.now >= readUntil and litter() then
+			local drop = litter()
+			walk(drop.x, drop.z)
 		elseif sim.now < waitUntil then
 			-- hésitation simulée : le joueur regarde sans rien faire
 		elseif mode == "paint" then
@@ -280,11 +290,6 @@ function Bot.play(loader, minutes: number, options)
 				local lost = options.lost or 0
 				waitUntil = sim.now + (sim.now - startedAt) * lost / (1 - lost)
 			end
-			local gum = rival()
-			if gum and target ~= gum and mode == "paint" then
-				-- C'est le moment : il lâche ce qu'il faisait
-				target, startedAt, waitUntil, leaveAt = gum, sim.now, sim.now, math.huge
-			end
 			local leaving = errand()
 			if leaving then
 				mode, target = leaving, nil
@@ -293,10 +298,6 @@ function Bot.play(loader, minutes: number, options)
 				startedAt = sim.now
 				target = choose()
 				leaveAt = if target then target.painted + (target.work - target.painted) * share else 0
-				if target and target.index == Page.GUM then
-					-- Un combat se mène jusqu'au bout
-					leaveAt = math.huge
-				end
 			end
 			local dirX, dirZ = 0, heading
 			if target then
@@ -354,6 +355,7 @@ function Bot.play(loader, minutes: number, options)
 				local isReady = player.quests.isReady
 				sim:talk(1, if isReady then "finish" else "accept", quest.id)
 				waitUntil = sim.now + READ_SECONDS * #(if isReady then quest.thanks else quest.offer)
+				readUntil = waitUntil
 			end
 		elseif mode == "return" then
 			local spot = if vat == "bus" then Layout.BUS_POUR else Layout.workshop(player.workshop)

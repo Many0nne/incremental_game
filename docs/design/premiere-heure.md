@@ -148,26 +148,13 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x
 | Encre | la verser en pièces, ou colorier un décor qui servira | un achat retardé |
 | Boutique | plus fort (pinceau, cran), plus longtemps (pots), plus nombreux (case), surprise (boulette) | du temps |
 | Équipe | qui met-on dans les cases : une couleur, ou un mélange | gratuit à changer |
-| Gomme | la taper tout de suite, ou la laisser s'engraisser | elle repart le ventre plein |
+| Monstre | peindre près de son repaire ou ailleurs ; esquiver, ou l'aider à tomber | un peu d'encre au sol |
 | Zone | ma page facile, ou la zone riche et sombre | un revenu plus faible |
 
 ## 5. Gommes
 
-- **Entrée** : page 5, une gomme rose à dents et petites pattes saute sur la page avec un « pop » et avance vers un dessin
-  **commencé**. Une seule à la fois, toutes les 3 min environ, seulement si le joueur est sur la page.
-- **Règle** : elle avale la peinture des dessins commencés et **grossit**. Attaque-la : elle se colorie comme un dessin et la
-  troupe accourt (frôlée, elle ne fait que bondir). Coloriée, elle éclate et rend **le triple** de ce qu'elle a mangé, au prix de la
-  peinture fraîche.
-- **La décision** : plus elle est grosse, plus elle rapporte et plus elle demande de coups ; au bout de 40 s, elle s'en va
-  en rotant. Tout se lit sur sa taille et sur son trait, qui clignote les 10 dernières secondes.
-- **Personne ne l'attaque à la place du joueur** : troupe et coups l'épargnent, sauf quand elle clignote. Sans joueur, pas de gomme :
-  s'il n'a rien peint depuis 20 s, elle ne vient pas et ne mange plus.
-- **Un vrai combat** : elle encaisse à son rythme, 4 s le ventre plein quelle que soit la troupe. On la voit se remplir et paniquer.
-- **Le farm n'en dépend pas** : elle ne touche ni dessins neufs, ni zones finies, ni décor, et mange au plus 3 petits dessins.
-  L'ignorer coûte quelques secondes de travail ; la battre est un bonus, jamais une condition pour peindre.
-- **Elle ne blesse pas.** Seule la **Grosse Gomme** (page 10, puis une page sur quatre) attaque : bande rouge au sol pendant
-  1,2 s, puis charge. Touché, on roule par terre et un cinquième des pots se répand ; marcher dans la flaque avant 6 s
-  récupère tout. Une charge évitée la laisse sonnée 3 s : c'est là qu'on la colorie. Ni mort, ni retour forcé.
+Remplacé le 23 décembre 2026 par les monstres des pages : `docs/design/monstres.md`. La gomme ne mange plus les dessins ; elle vit en ville, vient au joueur, et la
+troupe se bat seule. La Grosse Gomme n'est plus prévue.
 
 ## 6. Deuxième zone : Les Abysses
 

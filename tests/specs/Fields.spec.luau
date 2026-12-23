@@ -205,108 +205,97 @@ return function(T, Loader)
 	end)
 
 	T.describe("Changer de page", function()
-		T.it(
-			"avec la troupe, une gomme, un coup, une pluie et un grand dessin à moitié fait : tout attend le retour",
-			function()
-				local sim, player = setup()
-				visit(sim, player, LARGE)
-				local large = player.page
-				T.expectEqual(large.field.id, "large")
-				run(sim, 3)
-				for zone = 1, 5 do
-					sim:paint(player, large.slots + zone, 1e6, "brush")
-				end
-				-- Un dessin commencé, pour la gomme ; un fini, à redessiner
-				local begun, finished
-				for index = 1, large.slots do
-					local item = large.items[index]
-					if Page.isAlive(item) and item.painted == 0 and not Drawings.KINDS[item.kind].effect then
-						if not begun then
-							begun = item
-						else
-							finished = finished or item
-						end
+		T.it("avec la troupe, un coup, une pluie et un grand dessin à moitié fait : tout attend le retour", function()
+			local sim, player = setup()
+			visit(sim, player, LARGE)
+			local large = player.page
+			T.expectEqual(large.field.id, "large")
+			run(sim, 3)
+			for zone = 1, 5 do
+				sim:paint(player, large.slots + zone, 1e6, "brush")
+			end
+			-- Un dessin commencé ; un fini, à redessiner
+			local begun, finished
+			for index = 1, large.slots do
+				local item = large.items[index]
+				if Page.isAlive(item) and item.painted == 0 and not Drawings.KINDS[item.kind].effect then
+					if not begun then
+						begun = item
+					else
+						finished = finished or item
 					end
 				end
-				dismiss(player)
-				player.x, player.z = begun.x + 8, begun.z + 8
-				sim:paint(player, begun.index, 6, "brush")
-				player.pagesTurned, player.gumAt, player.lastPaintAt = 9, 0, math.huge
-				run(sim, Balance.gum.fall + 0.5)
-				local gum = large.items[Page.GUM]
-				T.expect(gum and Page.isAlive(gum), "la gomme est là")
-				sim:syncTroop(player)
-				run(sim, 0.5)
-
-				-- Un coup vient de partir, une pluie tombe
-				local victim = large.items[large.slots + 7]
-				sim:paint(player, finished.index, 1e6, "brush")
-				table.clear(player.strikes)
-				table.clear(player.rains)
-				local author = player.scribbles[1]
-				table.insert(
-					player.strikes,
-					{ at = sim.now + 0.3, hits = { { item = victim, work = 11 } }, scribble = author }
-				)
-				sim:addRain(player, victim.x, victim.z, 0.5)
-				local rain = player.rains[1]
-				local paintedBefore, left = victim.painted, gum.leavesAt - sim.now
-				local wet = large.items[large.slots + 8]
-				sim:paint(player, wet.index, 2, "brush")
-				local freshLeft = wet.freshUntil - sim.now
-				T.expect(freshLeft > 5)
-
-				player.x, player.z = SMALL.x, SMALL.z
-				sim:step(1 / 30)
-				local small = player.page
-				T.expectEqual(small.field.id, "small")
-				T.expectEqual(#player.strikes, 0, "le coup reste sur sa page")
-				T.expectEqual(#player.rains, 0)
-				-- Le crayon, lui, finit : son dessin ne fait pas partie de ce qui se fige
-				local photographed = table.clone(finished)
-				local before = photo(large)
-				for _, item in large.items do
-					T.expectEqual(item.claims, 0, "la troupe a lâché ses dessins")
-				end
-				run(sim, 60)
-				T.expectEqual(finished.state, "alive", "le crayon a fini sans lui")
-				T.expect(finished.kind ~= nil and large.isStill, "plus rien à calculer")
-				large.items[finished.index] = photographed
-				T.expectEqual(photo(large), before, "figée")
-				large.items[finished.index] = finished
-				T.expectEqual(large.zonesDone, 5)
-				T.expect(player.stats.pops > 10, "la troupe peint ici")
-				for _, scribble in player.scribbles do
-					T.expect(
-						not scribble.target or table.find(small.items, scribble.target),
-						"elle ne vise que cette page"
-					)
-					T.expect(small:covers(scribble.x, scribble.z, 12), "elle a suivi")
-				end
-
-				-- Retour, sans troupe pour ne juger que la page
-				dismiss(player)
-				player.x, player.z = LARGE.x, LARGE.z + 60
-				sim:step(1 / 30)
-				T.expectEqual(player.page, large)
-				T.expectNear(gum.leavesAt - sim.now, left, 0.1, "la gomme n'a pas vu le temps passer")
-				T.expectNear(wet.freshUntil - sim.now, freshLeft, 0.1, "la peinture n'a pas séché")
-				T.expectEqual(finished.state, "alive", "ce qui devait être redessiné l'est")
-				T.expectEqual(finished.painted, 0)
-				T.expectEqual(victim.painted, paintedBefore)
-				T.expectEqual(#player.strikes, 1)
-				T.expectEqual(player.rains[1], rain)
-				run(sim, 0.4)
-				T.expectEqual(#player.strikes, 0, "le coup arrive")
-				T.expect(victim.painted >= paintedBefore + 11)
-				run(sim, Balance.rain.seconds + 1)
-				T.expect(not table.find(player.rains, rain), "la pluie finit")
-				for zone = 6, Drawings.BIG_ZONES do
-					sim:paint(player, large.slots + zone, 1e6, "brush")
-				end
-				T.expect(large.turnAt ~= nil, "le grand dessin se finit comme prévu")
 			end
-		)
+			dismiss(player)
+			player.x, player.z = begun.x + 8, begun.z + 8
+			sim:paint(player, begun.index, 6, "brush")
+			sim:syncTroop(player)
+			run(sim, 0.5)
+
+			-- Un coup vient de partir, une pluie tombe
+			local victim = large.items[large.slots + 7]
+			sim:paint(player, finished.index, 1e6, "brush")
+			table.clear(player.strikes)
+			table.clear(player.rains)
+			local author = player.scribbles[1]
+			table.insert(
+				player.strikes,
+				{ at = sim.now + 0.3, hits = { { item = victim, work = 11 } }, scribble = author }
+			)
+			sim:addRain(player, victim.x, victim.z, 0.5)
+			local rain = player.rains[1]
+			local paintedBefore = victim.painted
+			local wet = large.items[large.slots + 8]
+			sim:paint(player, wet.index, 2, "brush")
+			local freshLeft = wet.freshUntil - sim.now
+			T.expect(freshLeft > 5)
+
+			player.x, player.z = SMALL.x, SMALL.z
+			sim:step(1 / 30)
+			local small = player.page
+			T.expectEqual(small.field.id, "small")
+			T.expectEqual(#player.strikes, 0, "le coup reste sur sa page")
+			T.expectEqual(#player.rains, 0)
+			-- Le crayon, lui, finit : son dessin ne fait pas partie de ce qui se fige
+			local photographed = table.clone(finished)
+			local before = photo(large)
+			for _, item in large.items do
+				T.expectEqual(item.claims, 0, "la troupe a lâché ses dessins")
+			end
+			run(sim, 60)
+			T.expectEqual(finished.state, "alive", "le crayon a fini sans lui")
+			T.expect(finished.kind ~= nil and large.isStill, "plus rien à calculer")
+			large.items[finished.index] = photographed
+			T.expectEqual(photo(large), before, "figée")
+			large.items[finished.index] = finished
+			T.expectEqual(large.zonesDone, 5)
+			T.expect(player.stats.pops > 10, "la troupe peint ici")
+			for _, scribble in player.scribbles do
+				T.expect(not scribble.target or table.find(small.items, scribble.target), "elle ne vise que cette page")
+				T.expect(small:covers(scribble.x, scribble.z, 12), "elle a suivi")
+			end
+
+			-- Retour, sans troupe pour ne juger que la page
+			dismiss(player)
+			player.x, player.z = LARGE.x, LARGE.z + 60
+			sim:step(1 / 30)
+			T.expectEqual(player.page, large)
+			T.expectNear(wet.freshUntil - sim.now, freshLeft, 0.1, "la peinture n'a pas séché")
+			T.expectEqual(finished.state, "alive", "ce qui devait être redessiné l'est")
+			T.expectEqual(finished.painted, 0)
+			T.expectEqual(victim.painted, paintedBefore)
+			T.expectEqual(#player.strikes, 1)
+			T.expectEqual(player.rains[1], rain)
+			run(sim, 0.4)
+			T.expectEqual(#player.strikes, 0, "le coup arrive")
+			T.expect(victim.painted >= paintedBefore + 11)
+			run(sim, Balance.rain.seconds + 1)
+			T.expect(not table.find(player.rains, rain), "la pluie finit")
+			for zone = 6, Drawings.BIG_ZONES do
+				sim:paint(player, large.slots + zone, 1e6, "brush")
+			end
+			T.expect(large.turnAt ~= nil, "le grand dessin se finit comme prévu")
+		end)
 
 		T.it(
 			"parti pendant que la page se tourne : la suivante arrive sans lui, et il la découvre au retour",

@@ -293,7 +293,7 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 	end
 	print(
 		string.format(
-			"graine=%d;encre=%.1f;pages=%d;cases=%d;gribouillis=%d;rouleau=%s;atelier=%s;bus=%s;gommes=%d/%d;pages_doubles=%d;doubles=%s;tournees=%s;%s",
+			"graine=%d;encre=%.1f;pages=%d;cases=%d;gribouillis=%d;rouleau=%s;atelier=%s;bus=%s;monstres=%d/%d;pages_doubles=%d;doubles=%s;tournees=%s;%s",
 			seed,
 			log.total / minutes,
 			#log.stats.pageTurns,
@@ -302,8 +302,8 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 			roller,
 			mean(trips.atelier),
 			mean(trips.bus),
-			log.stats.gums.beaten,
-			log.stats.gums.came,
+			log.stats.monsters.beaten,
+			log.stats.monsters.came,
 			pagesOfDoubles,
 			table.concat(perPage, ","),
 			table.concat(turns, ","),

@@ -37,4 +37,17 @@ function TrialWorld.fields(loader)
 	}
 end
 
+-- Cette méthode permet de lister les pages du jeu où vivent des monstres (shared/Species) ; la première est celle où l'on arrive.
+function TrialWorld.planned(loader)
+	local Fields = loader:require("src/shared/Fields")
+	local Species = loader:require("src/shared/Species")
+	local list = {}
+	for _, field in Fields.LIST do
+		if Species.PAGES[field.id] then
+			table.insert(list, field)
+		end
+	end
+	return list
+end
+
 return TrialWorld

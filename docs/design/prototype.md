@@ -38,12 +38,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   attend son tour) ; les effets sont dans `client/Moves/`, un fichier par famille (`Painters`, `Supporters`, `Fighters`, `Carriers`), les
   gestes dans `Gestures`, les objets lancés dans `MoveModels`, et de quoi les faire voler dans `MoveKit`. `MarkView` : ce qu'un coup laisse
   sur un dessin (hachures, morsure). Ajouter un effet : une entrée dans sa famille et une dans `Gestures` ; sans elles, une goutte.
-- **Gomme** (#60) : un dessin de plus de la page, au numéro 0 (`Drawings.GUM`), hors de la suite des emplacements : pinceau, troupe, pluie et
-  coups la trouvent et la peignent par `Sim:paint`. `server/Gum` ne tient que ce qu'elle décide (venir, manger, détaler, partir), ses réglages
-  sont dans `Balance.gum`. À l'écran, `GumView` et ses gestes `GumPoses` (calcul pur) ; `PigeonHead`, la tête qu'elle recrache pour la
-  quête 5. Elle n'a pas de couleur (`Page.inkOf` : nil) : ce n'est pas un dessin rouge. L'essayer dans Studio : `gum`, `belly`, `gumLeft` et
-  `gumPaint` du banc d'essai. La mesurer : `lune run tools/moves.luau gomme quart` (ou `heure`, `3h`), et `partie 20 gomme` ; contre l'équipe la
-  plus forte : `gomme heure 20 now,wait rares`.
+- **Monstres** (#84) : `docs/design/monstres.md`. La Gomme est l'un d'eux ; `PigeonHead`, la tête qu'elle recrache pour la quête 5.
 - **Encre de chaque gribouillis** (`Collection.earned`, attribut `Earned`) : ses propres couches, le double de ce qu'il finit, et ce que
   peint ou ajoute son coup. Zippy compte ce que la troupe peint de plus pendant son cri ; Tako, Boucan et Mine, le double des dessins qu'ils
   ont mouillés ; Buvard, seulement son supplément, car l'encre qu'il livre est déjà au nom de qui l'a peinte. L'encre perdue, pots
@@ -134,20 +129,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   - Rejeté : le papier crème carré (on croit voir un trou dans la page, et ses coins cachent la tête du dragon) ; le visage
     toujours interdit (attentes jusqu'à 12 s à côté de la tête du dragon) ; une troupe qui laisse les griffonnages au joueur
     (aucun effet mesurable).
-- **C'est le joueur qui choisit le moment du combat** (#60, `Page.isSpared`, `Page.isChallenge`). Tant qu'il n'a pas attaqué la gomme, troupe,
-  pluie et coups l'épargnent ; quand elle clignote, la troupe désœuvrée s'y met seule. La frôler la fait seulement bondir ; insister
-  engage le combat. Trois versions plus simples ont échoué : visée d'office par les Bagarreurs, elle détournait Grumpf du grand
-  dessin (pages plus longues même pour qui l'ignorait) ; laissée à la troupe, sept gribouillis l'achevaient en quatre secondes, toute maigre ; attaquée au
-  premier contact, une gomme sur deux l'était sans que le joueur l'ait voulu. Sa zone de touche est aussi plus petite que son image.
-- **Ce qu'une gomme rend ne déborde jamais** : pots pleins, le surplus file à l'atelier. Gagner le combat et lire « FULL! » serait injuste.
-- **Joueur hors de la page** : la gomme l'attend, sans manger ni voir le temps passer. Elle ne vole rien dans son dos.
-- **Joueur qui ne peint plus** (`Balance.gum.idle`) : elle ne vient pas, ne mange plus. On compte les couches vraiment posées, pas les coups :
-  le pinceau est allumé d'office et frappe aussi dans le vide.
-- **Elle encaisse à son rythme** (`Page.soak`) : une réserve qui se remplit avec le temps borne les couches qu'elle prend. Plus de travail
-  aurait fait durer le combat pour un débutant sans gêner sept rares, qui l'achevaient en une ou deux secondes. Conséquence : au-delà de
-  quatre gribouillis, un de plus perdait son temps, et attendre ne rapportait plus rien à 40 min. Les autres continuent donc la page (`crowd`).
-- **Quête 5** : la première gomme arrive en 12 s, quelle que soit la page ; ratée, la suivante vient 12 s après son départ. La tête de Pigeon
-  revient dès que la gomme éclate (`early` dans `QuestList`), pas en rendant la quête : elle arrive en volant, on n'attend pas pour la voir.
+- **Quête 5** : la tête de Pigeon revient dès que la gomme éclate (`early` dans `QuestList`), pas en rendant la quête : elle arrive en volant, on
+  n'attend pas pour la voir.
 - **La couleur appelle** (`Troop.callColors`). Un petit dessin frais prend d'abord un gribouillis libre de sa couleur, à 20 studs de
   détour au plus ; ceux d'une autre couleur le lui laissent et restent libres pour le suivant. Personne de sa couleur : un autre
   vient. Une zone du grand dessin, trop longue pour un seul, appelle toute la troupe.
@@ -292,7 +275,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   vraiment entre la caméra et lui.
 - **Un moment à suivre des yeux reste bas** : à plus de dix studs du sol, il passe derrière les jauges, surtout sur téléphone. La tête de
   Pigeon volait trop haut et trop petite (7 studs) : personne ne la voyait. Les grands mots aussi se posent à côté de la gomme, pas au-dessus.
-- **La bulle d'un personnage couvre ce qui passe devant lui** : lui donner la place de ce qu'elle doit éviter (`GumView.avoid`).
+- **La bulle d'un personnage couvre ce qui passe devant lui** : lui donner la place de ce qu'elle doit éviter.
 - **Tache au sol** : entre le dessus du papier et la feuille du grand dessin, 0,03 stud à peine. Sa face du haut tient à 0,045.
 - **Clic sur un bouton** : le contexte de l'écran ouvert doit garder le clic (`Sink`), sinon il peint aussi.
 - **Un `Tool` est aussi un `Model`** : dans un personnage, le chercher par classe, pas par nom (le modèle du pinceau s'appelle aussi « Brush »).
