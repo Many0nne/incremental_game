@@ -1,9 +1,10 @@
 -- Le distributeur de boulettes, au kiosque : l'image de assets/art posée sur de vrais volumes, vue de son seul joueur. C'est un article comme un autre :
 -- son prix et son bouton sont dans la fiche (ShopView).
--- Ses chances viennent de Balance ; ses douze pastilles montrent où en est la boulette garantie.
+-- Ses chances viennent de Balance ; ses douze pastilles montrent où en est la boulette garantie, une ligne sous les chances la suite d'un doublon.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
@@ -38,6 +39,7 @@ local front: BasePart
 local body: Model
 local home: CFrame
 local dots = {}
+local promise: TextLabel
 local clock, shakeUntil, shownPity, popAt = 0, 0, -1, -10
 local isGhost = false
 
@@ -121,9 +123,15 @@ local function setGhost(ghost: boolean)
 	end
 end
 
--- Cette méthode permet d'écrire les quatre chances dans le panneau blanc de la machine.
+-- Cette méthode permet d'écrire les quatre chances dans le panneau blanc de la machine, et sous elles ce que promet un doublon.
 local function buildOdds(face: SurfaceGui)
-	local rows = #Rarity.LIST
+	local rows = #Rarity.LIST + 1
+	promise = Ui.text({
+		Position = UDim2.fromOffset(PANEL.x + 8, PANEL.y + 8 + (rows - 1) * (PANEL.height - 18) / rows),
+		Size = UDim2.fromOffset(PANEL.width - 16, (PANEL.height - 18) / rows),
+		TextSize = 17,
+		ZIndex = 3,
+	}, face)
 	for index, rarity in Rarity.LIST do
 		local row = Ui.new("Frame", {
 			Position = UDim2.fromOffset(PANEL.x + 12, PANEL.y + 8 + (index - 1) * (PANEL.height - 18) / rows),
@@ -134,7 +142,7 @@ local function buildOdds(face: SurfaceGui)
 		local mark = Ui.new("Frame", {
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.fromScale(0, 0.5),
-			Size = UDim2.fromOffset(18, 18),
+			Size = UDim2.fromOffset(16, 16),
 			BackgroundColor3 = rarity.color,
 		}, row)
 		Ui.felt(mark, 9, 2)
@@ -143,7 +151,7 @@ local function buildOdds(face: SurfaceGui)
 				Position = UDim2.fromOffset(26, 0),
 				Size = UDim2.new(1, -26, 1, 0),
 				Text = if side == Enum.TextXAlignment.Left then rarity.name else rarity.chance,
-				TextSize = 21,
+				TextSize = 19,
 				TextXAlignment = side,
 			}, row)
 		end
@@ -218,6 +226,7 @@ function DispenserView.step(dt: number, album, from: Vector3?)
 		shownPity = album.pity
 	end
 	fillDots(dots, album.pity)
+	promise.Text = Album.promise(album)
 	-- Elle tremble quand on s'en sert ; le reste du temps, elle ne bouge pas, même quand on peut se l'offrir
 	local lean = if clock < shakeUntil then math.sin(clock * 70) * 0.03 else 0
 	if isGhost then

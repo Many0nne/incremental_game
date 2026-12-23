@@ -157,6 +157,7 @@ function CoatView.step(dt: number, clips, root: BasePart?)
 		button = words,
 		mood = mood,
 		pity = 0,
+		promise = "",
 		isAlone = #WARES == 1,
 		picture = function()
 			return nil, nil, nil

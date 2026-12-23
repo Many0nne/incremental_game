@@ -262,7 +262,7 @@ return function(T, Loader)
 
 		T.it("une zone qui s'ouvre en a deux ; d'en bas d'une falaise, on ne prend pas celui d'en haut", function()
 			local sim, player = setup(5)
-			for index = 1, 3 do
+			for index = 1, Zones.BY_ID.docks.need do
 				player.collection.copies[Characters.LIST[index].id] = 1
 			end
 			sim:step(STEP)

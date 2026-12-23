@@ -3,7 +3,7 @@
 -- Règles pures, sans service Roblox. Un coup peint avec la source "move", qui n'en déclenche jamais un autre (Sim:paint).
 --
 -- Une entrée a au moins une de ces fonctions ; `turn` = { sim, player, scribble, item (le dessin fini), set (ses réglages) } :
---   pay(turn, ink)   change ce que rapporte le dessin fini ; renvoie l'encre des pots, puis celle livrée tout droit à l'atelier
+--   pay(turn, ink)   change ce que rapporte le dessin fini ; renvoie son encre, qui va toujours dans les pots
 --   start(turn)      le coup part ; renvoie les dessins à toucher, { item, work (en couches), wet (secondes de peinture fraîche) }, et
 --                    les monstres, { item, hurt (vie enlevée) } ; `item` du tour est alors parfois un monstre
 --   step(turn, act, dt)   suite d'un coup qui dure, tant que `scribble.act` existe ; vrai s'il conduit lui-même le gribouillis
@@ -13,7 +13,6 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Server = ServerScriptService:WaitForChild("Server")
-local Collection = require(Server:WaitForChild("Collection"))
 local Monsters = require(Server:WaitForChild("Monsters"))
 local Page = require(Server:WaitForChild("Page"))
 local Stride = require(Server:WaitForChild("Stride"))
@@ -138,10 +137,32 @@ LIST.grumpf = {
 	end,
 }
 
--- Plume envoie l'encre de ce dessin en avion à l'atelier : elle ne remplit pas les pots, et y gagne au passage
+-- Plume lance ses avions vers les dessins commencés les plus loin de toute la troupe, et les finit, payés double même secs : à qui en
+-- commence beaucoup et avance. Faute de dessins commencés, des zones commencées ; face à un monstre, le monstre
 LIST.plume = {
-	pay = function(turn, ink: number): (number, number)
-		return 0, math.round(ink * turn.set.gain)
+	start = function(turn)
+		if turn.item.species then
+			return hitAll(turn, { turn.item })
+		end
+		local found = {}
+		for index, item in turn.player.page.items do
+			if Page.isAlive(item) and item.painted > 0 then
+				local score = math.huge
+				for _, scribble in turn.player.scribbles do
+					score = math.min(score, Page.distance(item, scribble.x, scribble.z))
+				end
+				score -= if item.zone then 1e6 else 0
+				table.insert(found, { item = item, score = score, index = index })
+			end
+		end
+		table.sort(found, function(a, b)
+			return if a.score == b.score then a.index < b.index else a.score > b.score
+		end)
+		local list = {}
+		for at = 1, math.min(turn.set.count, #found) do
+			list[at] = found[at].item
+		end
+		return hitAll(turn, list, nil, DOUBLE_SECONDS)
 	end,
 }
 
@@ -164,17 +185,17 @@ LIST.krok = {
 	end,
 }
 
--- Skwiz fuit : sa prochaine course peint tout ce qu'elle traverse
+-- Skwiz fuit : sa prochaine course, si elle part bientôt, peint tout ce qu'elle traverse
 LIST.skwiz = {
 	start = function(turn)
-		turn.scribble.act = { done = {} }
+		turn.scribble.act = { done = {}, untilAt = turn.sim.now + settings.seconds + turn.set.waits }
 		return nil
 	end,
 	step = function(turn, act)
 		if turn.scribble.mode == "run" then
 			act.hasRun = true
 			sweep(turn, act, turn.set.width)
-		elseif act.hasRun then
+		elseif act.hasRun or turn.sim.now >= act.untilAt then
 			turn.scribble.act = nil
 		end
 		return false
@@ -183,8 +204,8 @@ LIST.skwiz = {
 
 -- Radin fait payer ce dessin plus cher
 LIST.radin = {
-	pay = function(turn, ink: number): (number, number)
-		return ink + math.round(turn.item.work * turn.player.page.inkPerWork * turn.set.extra), 0
+	pay = function(turn, ink: number): number
+		return ink + math.round(turn.item.work * turn.player.page.inkPerWork * turn.set.extra)
 	end,
 }
 
@@ -208,18 +229,10 @@ LIST.tako = {
 	end,
 }
 
--- Buvard boit une part des pots et la rend à l'atelier
+-- Buvard pose une feuille de plus sur les pots : elle boit l'encre qui déborde, et la sortie dure plus longtemps
 LIST.buvard = {
 	start = function(turn)
-		local wallet = turn.player.wallet
-		local taken = math.floor(wallet.Ink * turn.set.share)
-		wallet.Ink -= taken
-		-- Déjà comptée quand elle est entrée dans les pots : seul le supplément est un gain
-		local sent = math.round(taken * turn.set.gain)
-		Wallet.deliver(wallet, sent)
-		turn.player.stats.ink.move += sent - taken
-		Collection.earn(turn.player.collection, turn.scribble.id, sent - taken)
-		turn.sent = sent
+		Wallet.addSheet(turn.player.wallet)
 		return nil
 	end,
 }
@@ -297,34 +310,35 @@ local function turnOf(sim, player, scribble, item)
 	return move, { sim = sim, player = player, scribble = scribble, item = item, set = settings[scribble.id] }
 end
 
--- Cette méthode permet de savoir si un dessin fini donne droit à un coup : un gribouillis le finit, et son joueur l'a touché.
-function Moves.isEarned(item, source: string, scribble): boolean
-	return source == "scribble" and scribble ~= nil and LIST[scribble.id] ~= nil and item.by.brush > 0
+-- Cette méthode permet de savoir si un dessin fini donne droit à un coup : un gribouillis le finit, et son joueur vient de le toucher.
+function Moves.isEarned(item, source: string, scribble, now: number): boolean
+	return source == "scribble" and scribble ~= nil and LIST[scribble.id] ~= nil and Page.isInHand(item, now)
 end
 
--- Cette méthode permet de changer ce que rapporte le dessin qui donne un coup ; renvoie l'encre des pots, puis l'encre livrée.
-function Moves.pay(sim, player, scribble, item, ink: number): (number, number)
+-- Cette méthode permet de changer ce que rapporte le dessin qui donne un coup ; renvoie son encre.
+function Moves.pay(sim, player, scribble, item, ink: number): number
 	local move, turn = turnOf(sim, player, scribble, item)
 	if move and move.pay then
 		return move.pay(turn, ink)
 	end
-	return ink, 0
+	return ink
 end
 
 -- Cette méthode permet de lancer un coup : le gribouillis s'arrête le temps de son geste, et ses effets touchent les dessins un peu
 -- après, quand on les voit arriver. Événement "move" : `x`, `z` d'où il part, `index` du dessin fini, `targets` les dessins
--- touchés, `monsters` les monstres touchés, `sent` l'encre partie à l'atelier, `seconds` la durée d'un coup qui se prolonge. Face à un
--- monstre, `index` est absent.
-function Moves.start(sim, player, scribble, item, sent: number)
+-- touchés, `monsters` les monstres touchés, `seconds` la durée d'un coup qui se prolonge. Face à un monstre, `index` est absent.
+function Moves.start(sim, player, scribble, item)
 	local move, turn = turnOf(sim, player, scribble, item)
 	if not move or player.page.turnAt then
 		return
 	end
-	turn.sent = sent
 	local hits = if move.start then move.start(turn) or {} else {}
 	scribble.busyUntil = sim.now + settings.seconds
 	if #hits > 0 then
-		table.insert(player.strikes, { at = sim.now + settings.lands, hits = hits, scribble = scribble })
+		table.insert(
+			player.strikes,
+			{ at = sim.now + (turn.set.lands or settings.lands), hits = hits, scribble = scribble }
+		)
 	end
 	local targets = {}
 	local struck = {}
@@ -345,7 +359,6 @@ function Moves.start(sim, player, scribble, item, sent: number)
 		index = item.index,
 		targets = targets,
 		monsters = if #struck > 0 then struck else nil,
-		sent = if turn.sent > 0 then turn.sent else nil,
 		seconds = turn.seconds,
 	})
 end
@@ -354,7 +367,7 @@ end
 function Moves.fight(sim, player, scribble, foe)
 	local move = LIST[scribble.id]
 	if move and move.start then
-		Moves.start(sim, player, scribble, foe, 0)
+		Moves.start(sim, player, scribble, foe)
 	end
 end
 

@@ -50,7 +50,7 @@ return function(T, Loader)
 	end
 
 	T.describe("Quête 4 : Pigeon et la porte des quais", function()
-		T.it("suit celles de Sket ; trois gribouillis différents, et 500 pièces une seule fois", function()
+		T.it("suit celles de Sket ; quatre gribouillis différents, et 500 pièces une seule fois", function()
 			local sim, player = load(oldSave(3, { ramp1 = { fill = 1 } }))
 			T.expectEqual(Talk.of(player, "pigeon").id, "pigeonThree")
 			T.expect(sim:talk(1, "accept", "pigeonThree") == false, "trop loin")
@@ -61,7 +61,9 @@ return function(T, Loader)
 			player.collection.copies.blot = 9
 			run(sim, 0.1)
 			T.expectEqual(Talk.of(player, "pigeon").count, 1, "neuf fois le même n'en font pas deux")
-			player.collection.copies.krok, player.collection.copies.volt = 1, 1
+			for _, id in { "krok", "volt", "tako" } do
+				player.collection.copies[id] = 1
+			end
 			T.expect(not player.zones.docks)
 			run(sim, 0.1)
 			T.expect(Talk.of(player, "pigeon").isReady and player.zones.docks, "la porte s'ouvre en même temps")

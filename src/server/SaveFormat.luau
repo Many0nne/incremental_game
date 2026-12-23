@@ -18,6 +18,7 @@ local Collection = require(Server:WaitForChild("Collection"))
 local Guide = require(Server:WaitForChild("Guide"))
 local Page = require(Server:WaitForChild("Page"))
 local Quests = require(Server:WaitForChild("Quests"))
+local Wallet = require(Server:WaitForChild("Wallet"))
 
 local SaveFormat = {}
 
@@ -264,6 +265,7 @@ local function readCollection(data, slots: number, repairs: { string })
 	collection.copies, collection.earned = readOwned(saved, repairs)
 	collection.team, collection.hidden = readTeam(saved, slots, collection.copies, repairs)
 	collection.pity = readCount(saved, "pity", 0, 0, Balance.boulettes.sureAfter - 1, wrong)
+	collection.doubles = readCount(saved, "doubles", 0, 0, Balance.boulettes.newAfter, wrong)
 	collection.bought = readCount(saved, "bought", 0, 0, MAX_COUNT, wrong)
 	for _, name in wrong do
 		table.insert(repairs, "collection." .. name)
@@ -299,7 +301,8 @@ local function writeCollection(saved, collection)
 		local hidden = collection.hidden[slot]
 		saved.team[slot] = if hidden and hidden.stand == id then hidden.id else id
 	end
-	saved.pity, saved.bought, saved.gifts = collection.pity, collection.bought, table.clone(collection.gifts)
+	saved.pity, saved.doubles, saved.bought = collection.pity, collection.doubles, collection.bought
+	saved.gifts = table.clone(collection.gifts)
 	return saved
 end
 
@@ -370,7 +373,9 @@ function SaveFormat.read(raw): (any, any, { string }?)
 		table.insert(repairs, "scribbles")
 	end
 	progress.collection = readCollection(data, progress.scribbles, repairs)
-	progress.ink = readCount(data, "ink", 0, 0, Balance.pots[progress.potTier].capacity, repairs)
+	progress.sheets = readCount(data, "sheets", 0, 0, Balance.moves.buvard.most, repairs)
+	local capacity = Wallet.capacity({ PotTier = progress.potTier, Sheets = progress.sheets })
+	progress.ink = readCount(data, "ink", 0, 0, capacity, repairs)
 	progress.coins = readCount(data, "coins", 0, 0, MAX_COUNT, repairs)
 	progress.pagesTurned = readCount(data, "pagesTurned", 0, 0, MAX_COUNT, repairs)
 	progress.slices = readCount(data, "slices", 0, 0, Balance.perks.truck.most, repairs)
@@ -402,7 +407,7 @@ end
 -- mais au niveau où il en était : leurs dessins et leur récompense vont ensemble. Les autres que la première : voir Sim:openPage.
 function SaveFormat.restore(sim, state, progress)
 	local wallet = state.wallet
-	wallet.Ink, wallet.Coins = progress.ink, progress.coins
+	wallet.Ink, wallet.Coins, wallet.Sheets = progress.ink, progress.coins, progress.sheets
 	for name, tier in TIERS do
 		wallet[Upgrades.FIELDS[tier.kind]] = progress[name]
 	end
@@ -450,7 +455,7 @@ function SaveFormat.write(data, state)
 	local wallet = state.wallet
 	result.version = SaveFormat.VERSION
 	result.ink, result.coins, result.pagesTurned = wallet.Ink, wallet.Coins, state.pagesTurned
-	result.slices = state.slices
+	result.slices, result.sheets = state.slices, wallet.Sheets
 	Clips.write(result, state)
 	for name, tier in TIERS do
 		local owned = wallet[Upgrades.FIELDS[tier.kind]]

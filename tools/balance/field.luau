@@ -92,6 +92,8 @@ function field.new(config, profile, seed: number)
 		x = 0,
 		z = 46,
 		ink = 0,
+		-- Ce que boivent les feuilles de Buvard, en part des pots
+		sheets = 0,
 		coins = 0,
 		-- Pièces arrivées sans passer par les pots : à encaisser par career.luau
 		direct = 0,
@@ -116,7 +118,6 @@ function field.new(config, profile, seed: number)
 		stats = {
 			ink = 0,
 			lost = 0,
-			sent = 0,
 			brush = 0,
 			troop = 0,
 			coup = 0,
@@ -136,6 +137,11 @@ function field.new(config, profile, seed: number)
 	end
 	field.layout(g)
 	return g
+end
+
+-- Cette méthode permet de connaître la contenance des pots, feuilles de Buvard comprises.
+function field.capacity(g): number
+	return g.config.pots[g.pot].cap * (1 + g.sheets)
 end
 
 -- Cette méthode permet d'ajouter un gribouillis à la troupe lorsqu'il entre dans une case ; `stars` : ses étoiles.
@@ -272,17 +278,11 @@ end
 
 -- Cette méthode permet de ranger de l'encre dans les pots lorsqu'un dessin est fini ; le trop-plein est perdu.
 local function store(g, amount: number)
-	local room = math.max(g.config.pots[g.pot].cap - g.ink, 0)
+	local room = math.max(field.capacity(g) - g.ink, 0)
 	local kept = math.min(room, amount)
 	g.ink += kept
 	g.stats.ink += kept
 	g.stats.lost += amount - kept
-end
-
--- Cette méthode permet d'envoyer de l'encre directement à l'atelier lorsqu'un Porteur fait son coup.
-local function send(g, amount: number)
-	g.direct += amount * g.config.zones[g.zone].value
-	g.stats.sent += amount
 end
 
 -- Cette méthode permet de trouver les dessins les plus proches d'un point lorsqu'un coup cherche ses cibles.
@@ -372,11 +372,29 @@ local function strike(g, scribble, item)
 				other.wet = true
 			end
 		end
-	elseif kind == "drain" then
-		local amount = g.ink * coup.share
-		g.ink -= amount
-		g.stats.ink -= amount
-		send(g, amount * (1 + (coup.gain or 0)))
+	elseif kind == "sheet" then
+		-- Une feuille de plus sur les pots, jusqu'au prochain versement
+		g.sheets = math.min(g.sheets + coup.share, coup.share * coup.most)
+	elseif kind == "far" then
+		-- Les dessins commencés les plus loin de toute la troupe, finis et payés double
+		local started = {}
+		for _, other in g.items do
+			if other.state == "alive" and other.class ~= "eraser" and other.class ~= "zone" and other.painted > 0 then
+				local distance = math.huge
+				for _, one in g.troop do
+					distance = math.min(distance, (other.x - one.x) ^ 2 + (other.z - one.z) ^ 2)
+				end
+				table.insert(started, { item = other, distance = distance })
+			end
+		end
+		table.sort(started, function(a, b)
+			return if a.distance == b.distance then a.item.index < b.item.index else a.distance > b.distance
+		end)
+		for at = 1, math.min(coup.count, #started) do
+			local other = started[at].item
+			other.freshUntil = math.max(other.freshUntil, g.now + 1)
+			field.paint(g, other, other.work, "coup")
+		end
 	elseif kind == "twins" then
 		-- Une zone du grand dessin n'a pas de jumeau : la zone voisine avance à la place
 		local zone = item.class == "zone"
@@ -460,12 +478,7 @@ function field.paint(g, item, work: number, source: string, scribble)
 		store(g, if coup.cap then math.min(extra, coup.cap * g.small) else extra)
 		stats.coups += 1
 	end
-	if coup and coup.kind == "send" then
-		send(g, item.work * pays * (1 + (coup.gain or 0)))
-		stats.coups += 1
-	else
-		store(g, item.work * pays)
-	end
+	store(g, item.work * pays)
 	stats.pops += 1
 	if double then
 		stats.doubles += 1

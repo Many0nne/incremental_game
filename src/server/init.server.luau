@@ -80,6 +80,8 @@ local function publish(player: Player, state)
 		SignWait = signWait,
 		StencilLeft = stencilLeft,
 		StencilKind = stencilKind,
+		-- Feuilles de Buvard sur ses pots : `Capacity` les compte déjà
+		BuvardSheets = wallet.Sheets,
 		PagesTurned = state.pagesTurned,
 		-- Son atelier (Layout.WORKSHOPS ; 0 : la place commune) : tous le lisent, avec son équipe (Team)
 		Workshop = state.workshop,

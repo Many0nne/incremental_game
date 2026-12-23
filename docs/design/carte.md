@@ -52,7 +52,7 @@ plus (`work`, `gain` de `Fields`).
   verse son encre et on y change son équipe. **On n'y achète rien.** On ne verse que chez soi. Rien n'est partagé, rien ne se vole.
 - **Art Shop** : bâtiment à l'est de la place, (115 ; 96), ouvert vers l'ouest et sans toit, sinon la caméra du joueur ne voit ni les étagères ni lui. **Kiosque aux boulettes** à l'ouest, (-115 ; 96) : boulettes et cases d'équipe.
 - Rues entre le parc et les immeubles, trottoirs, passages piétons, un mur des grands dessins, un arrêt de bus. Le canapé, la borne, le caddie servent une scène (un vide-grenier devant le kiosque), ou disparaissent.
-- **La rivière** (z = -96) reste infranchissable, sauf par le pont (x = 8). La porte « 3 » est au bout, gardée par Pigeon.
+- **La rivière** (z = -96) reste infranchissable, sauf par le pont (x = 8). La porte des quais est au bout, gardée par Pigeon.
 
 ## Monter et redescendre
 
@@ -107,7 +107,7 @@ chaque lot, même poste, même endroit.
 ## Écarts au plan, écrits dans `Layout`
 
 - **Nid** : la prairie commence à 7 studs de sa page, trop peu pour une passerelle. Son socle avance donc vers le sud, et la passerelle y arrive depuis le bas de la
-  prairie, à deux pas de la porte « 8 ».
+  prairie, à deux pas de la porte de la colline.
 - **Rampe du quai** (`ramp4`) : son ancienne place est sous la page du quai. Elle est au bord de l'eau, face au parc, et lance par-dessus la page et la rivière.
 - **Méga rampe et rampe du quai** se suivent : moins de 70 studs à pied de l'une à l'autre (40 du temps du petit quai).
 - **Rampe de la colline** : elle part de z = -60, le bord de la fête, et non de -58.
@@ -200,12 +200,14 @@ Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et
 - Une quête qui demande un genre (`needs`) doit pouvoir se faire dans la zone de celui qui la donne (test `Quests`). Mamie accepte tous les rouges : ancres et poulpes aux docks.
 - **Boutiques** : chaque article porte la sienne (`shop`, dans `Balance`) ; `Upgrades.next` la donne, `Upgrades.shelf(boutique, …)` garnit une étagère avec l'état de chaque
   article, `Shelves` dit où il se pose et où va la caméra, `ShopCard` ce que disent sa ligne d'effet et son bouton. À l'écran : `ShelfView` (meubles et articles), `ShopCamera`, `ShopPanel`
-  (fiche et boutons), `ShopView` (la visite). Le client envoie le palier qu'il montre : le serveur refuse (`order`) si ce n'est pas le suivant, un double appui n'achète donc rien de plus. Les cases 2 et 3 coûtent 320 et 440 pièces (400 et 620 avant) : ce sont elles qui ouvrent les quais.
+  (fiche et boutons), `ShopView` (la visite). Le client envoie le palier qu'il montre : le serveur refuse (`order`) si ce n'est pas le suivant, un double appui n'achète donc rien de plus. Les cases 2 et 3 coûtent 320 et 440 pièces (400 et 620 avant) : avec la 4e, ce sont elles qui ouvrent les quais.
 - **Chaussures** : 22,4, 25 et 28 studs/s au lieu de 20. Le serveur seul règle la marche ; la troupe presse le pas d'autant, et la tolérance des coups de pinceau suit.
 - **Quêtes** : une suite par personnage, toutes de front. L'attribut `Quests` donne tout le carnet ; `QuestBook.accepted(QuestBook.read(…))` est ce que l'onglet doit lister,
-  celles à rendre en haut. Zaza : 5 ballons clowns, 40 dessins sur l'allée des fantômes, 8 gribouillis. Rocky : 15 dessins dans le nid, 2 taille-crayosaures, le grand dessin de la prairie.
+  celles à rendre en haut. Zaza : 5 ballons clowns, 40 dessins sur l'allée des fantômes, 11 gribouillis. Rocky : 15 dessins dans le nid, 2 taille-crayosaures, le grand dessin de la prairie.
 
 ## Rythme
+
+**Portes à 4, 8 et 11 depuis #101** : 11, 21 et 45 min au milieu ([equilibrage.md](equilibrage.md), « Le jeu n'avance pas tout seul »). Les mesures ci-dessous datent des portes à 3, 5 et 8.
 
 `lune run tools/monde.luau 40 <graines>`, joueur moyen, 9 parties. Il passe par les vrais passages, prend les lance-pierres à l'aller une fois la zone visitée, et fait les quêtes de ceux qu'il croise.
 

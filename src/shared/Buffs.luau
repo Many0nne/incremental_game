@@ -86,6 +86,14 @@ Buffs.LIST = {
 		from = "StencilKind",
 		looks = stencils,
 	},
+	{
+		id = "sheets",
+		icon = "gribouillis/buvard_peinture",
+		name = "Buvard's paper",
+		words = "Your jars hold more ink until you pour it.",
+		on = "BuvardSheets",
+		stacks = "BuvardSheets",
+	},
 	-- Après un KO (server/Health)
 	{
 		id = "rest",

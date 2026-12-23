@@ -161,6 +161,8 @@ function Page.open(random: () -> number, field: Fields.Field)
 		-- Emplacements préparés d'avance (Page:prepare), et une feuille neuve est arrivée sans que son joueur soit là pour la voir
 		cast = nil,
 		isUnseen = false,
+		-- Calme qui suit une fête (voir Sim:stepBeat) : le crayon ne trace pas de boombox
+		isQuiet = false,
 		random = random,
 		-- Rang de la page en cours sur ce carnet-ci : une de plus que celles qu'on y a tournées
 		number = 1,
@@ -255,13 +257,19 @@ function Page:countKinds(): { [string]: number }
 	return count
 end
 
+-- Cette méthode permet de savoir si le crayon peut tracer ce genre en ce moment : pas de boombox pendant le calme qui suit une fête.
+function Page:canDraw(kind: string): boolean
+	return not (self.isQuiet and Drawings.KINDS[kind].effect == "beat")
+end
+
 -- Cette méthode permet de savoir quel dessin demandé par une quête manque à la page dans cette taille ; nil si elle en a assez pour toutes.
 function Page:missingKind(class: string, count: { [string]: number }): string?
 	for _, demand in self.demands do
 		local present, best = 0, nil
 		for _, kind in demand.kinds do
 			present += count[kind] or 0
-			if table.find(self.kinds[class], kind) and (not best or (count[kind] or 0) < (count[best] or 0)) then
+			local isOffered = table.find(self.kinds[class], kind) ~= nil and self:canDraw(kind)
+			if isOffered and (not best or (count[kind] or 0) < (count[best] or 0)) then
 				best = kind
 			end
 		end
@@ -322,7 +330,7 @@ function Page:pickKind(class: string, previous: string?): string
 	end
 	local best, bestScore = nil, math.huge
 	for _, kind in self.kinds[class] do
-		if kind ~= previous then
+		if kind ~= previous and self:canDraw(kind) then
 			local score = (count[kind] or 0) + self.random() * 0.9
 			if Drawings.KINDS[kind].effect then
 				local present = count[kind] or 0
@@ -453,6 +461,13 @@ function Page:reset(item)
 	item.freshUntil = 0
 	item.wasFresh = false
 	item.claims = 0
+	-- Dernier coup de pinceau du joueur
+	item.handAt = -math.huge
+end
+
+-- Cette méthode permet de savoir si le joueur vient de toucher ce dessin : alors seulement, le finir donne droit à un coup ou à un effet.
+function Page.isInHand(item, now: number): boolean
+	return now - item.handAt <= settings.handSeconds
 end
 
 -- Cette méthode permet de connaître la couleur d'un dessin ou d'une zone (numéro de ModelKit.PAINTS) lorsqu'un gribouillis
@@ -503,6 +518,7 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 	local added = math.min(work, item.work - item.painted)
 	item.painted += added
 	item.by[source] += added
+	item.handAt = if byTroop then item.handAt else now
 	self.changed[index] = true
 
 	if item.painted < item.work then
@@ -564,6 +580,22 @@ function Page:redraw(item, kind: string, now: number, seconds: number)
 	item.seconds = seconds
 	item.readyAt = now + seconds
 	self.changed[item.index] = true
+end
+
+-- Cette méthode permet de faire partir les boombox avec la musique lorsque la fête finit : le crayon met un autre dessin à leur place, et
+-- celui que le joueur avait commencé garde sa peinture. `isHere` : le joueur est sur cette page, elles s'y retracent sous ses yeux.
+function Page:hush(now: number, isHere: boolean)
+	for index = 1, self.slots do
+		local item = self.items[index]
+		if item and item.kind and not self:canDraw(item.kind) and item.state ~= "rest" and item.state ~= "gone" then
+			item.kind = self:pickKind(item.class, item.kind)
+			if isHere and item.state == "alive" then
+				item.state, item.seconds = "draw", settings.drawSeconds
+				item.readyAt = now + item.seconds
+			end
+			self.changed[index] = true
+		end
+	end
 end
 
 -- Cette méthode permet de préparer un griffonnage lorsque le grand dessin a assez de zones peintes et un vide à remplir près
@@ -690,6 +722,7 @@ function Page:resume(now: number, troopSize: number)
 	local away = now - self.pausedAt
 	for _, item in self.items do
 		item.freshUntil += if item.wasFresh then away else 0
+		item.handAt += away
 	end
 	for _, strike in self.strikes do
 		strike.at += away

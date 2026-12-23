@@ -12,6 +12,8 @@ return function(T, Loader)
 		local log = Bot.play(loader, 40, {
 			seed = 2,
 			hesitation = 4,
+			-- Le Rouleau se vend à la fête, qui demande neuf gribouillis : il ouvre des boulettes
+			collect = true,
 			onStep = function(_, player, mode, dt)
 				local page = player.pagesTurned + 1
 				-- Sur une page qui se tourne : au retour des quais, il peint un moment sur le quai, qui ne se tourne pas
@@ -23,7 +25,9 @@ return function(T, Loader)
 		-- Les mêmes joueurs sur cinq graines, pour ce qu'une seule partie ne dit pas
 		local games = {}
 		for seed = 1, 5 do
-			games[seed] = if seed == 2 then log else Bot.play(Loader.new(), 26, { seed = seed, hesitation = 4 })
+			games[seed] = if seed == 2
+				then log
+				else Bot.play(Loader.new(), 26, { seed = seed, hesitation = 4, collect = true })
 		end
 
 		T.it("le vrai jeu : aucun multiplicateur de test", function()

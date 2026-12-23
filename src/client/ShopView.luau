@@ -35,6 +35,7 @@ local ask: any = nil
 local shop, list, at = "", {} :: { any }, 1
 local clock, openedAt, closedAt = 0, 0, -10
 local knownBought = 0
+local knownCopies: { [string]: number } = {}
 local knownScreen = Vector2.zero
 -- [pièce ou toile] = vrai : ce que la visite a caché chez les joueurs qui gênent
 local veiled: { [Instance]: boolean } = {}
@@ -48,7 +49,7 @@ end
 
 -- Cette méthode permet de relire l'état des étagères du joueur.
 local function restock()
-	list = Shelves.sort(shop, Upgrades.shelf(shop, tierOf, knownBought))
+	list = Shelves.sort(shop, Upgrades.shelf(shop, tierOf, knownBought, knownCopies))
 end
 
 -- Cette méthode permet de calculer la place de la caméra devant l'article regardé, à l'écran du moment.
@@ -167,8 +168,9 @@ function ShopView.buy()
 	end
 end
 
--- Cette méthode permet de fêter un achat accepté par le serveur : l'article saute vers son joueur, qui le porte déjà. `kind`, `tier` : lequel.
-function ShopView.confirm(kind: string, tier: number)
+-- Cette méthode permet de fêter un achat accepté par le serveur : l'article saute vers son joueur, qui le porte déjà. `kind`, `tier` : lequel ;
+-- `words` : ce que le bouton en dit un instant.
+function ShopView.confirm(kind: string, tier: number, words: string?)
 	Audio.play("buy")
 	TroopView.cheer(player.UserId, 1.8)
 	if not ShopView.isOpen then
@@ -180,7 +182,7 @@ function ShopView.confirm(kind: string, tier: number)
 		-- Juste sous la caméra : c'est de là que le joueur regarde
 		return (workspace.CurrentCamera.CFrame * CFrame.new(0, -4.5, 1)).Position
 	end)
-	ShopPanel.cheer()
+	ShopPanel.cheer(words)
 end
 
 -- Cette méthode permet d'expliquer un refus du serveur, sur le bouton.
@@ -248,7 +250,7 @@ function ShopView.step(dt: number, album, coins: number, bought: number, isCover
 		ShopView.close()
 	end
 	if ShopView.isOpen then
-		knownBought = bought
+		knownBought, knownCopies = bought, album.copies
 		local key = keyOf(list[at])
 		restock()
 		for index, article in list do
@@ -271,6 +273,7 @@ function ShopView.step(dt: number, album, coins: number, bought: number, isCover
 			button = words,
 			mood = mood,
 			pity = album.pity,
+			promise = Album.promise(album),
 			picture = function()
 				return Shelves.place(shop, article.kind, article.tier),
 					ShelfView.copy(shop, article.kind, article.tier),

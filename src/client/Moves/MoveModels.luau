@@ -74,6 +74,21 @@ function MoveModels.plane(color: Color3)
 	return kit
 end
 
+-- Feuille de buvard, de face le long de Z : du papier, et la tache d'encre qu'elle a déjà bue
+function MoveModels.sheet(color: Color3)
+	local kit = ModelKit.new("Sheet")
+	kit:add({ shape = "box", size = Vector3.new(2.6, 3.3, 0.2), color = ModelKit.PAPER, outline = 0.2 })
+	for _, spot in { { 0.2, 0.2, 1.5 }, { -0.6, -0.7, 0.8 }, { 0.6, -1, 0.5 } } do
+		kit:add({
+			shape = "tube",
+			size = Vector3.new(0.3, spot[3], spot[3]),
+			at = CFrame.new(spot[1], spot[2], 0) * ModelKit.FORWARD,
+			color = color,
+		})
+	end
+	return kit
+end
+
 -- La tête de Krok : une agrafeuse, charnière à l'origine, gueule vers +X ; les groupes `upper` et `lower` s'ouvrent
 function MoveModels.jaws(color: Color3)
 	local kit = ModelKit.new("Jaws")

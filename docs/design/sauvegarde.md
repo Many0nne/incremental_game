@@ -39,6 +39,8 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
 - **Chaussures** : `shoeTier`, 0 à 3 ; absent, pieds nus.
 - **Trombones** (#77) : `clips`, `clipsFound`, `clipWait`, `clipSpots`, `items`, `signWait`, `trace`, `traced`, `order`, `orderTurn`, décrits dans [explorer.md](explorer.md) et lus par `server/Clips`. `clipSpots` absent : les
   trombones du départ, et quatre par zone déjà ouverte.
+- **Feuilles de Buvard** (#101) : `sheets`, absent : 0. L'encre peut donc dépasser les pots ; un serveur d'avant la ramène à leur contenance. **Doublons de suite** :
+  `collection.doubles`, absent : 0.
 - **Un serveur en version 1 renvoie un joueur déjà passé en version 2** (« older version »). Vaut aussi dans Studio, dont les sauvegardes
   (`PlayerDataStudio`) sont communes à tous les worktrees : une branche d'avant #74 n'ouvre plus une sauvegarde jouée depuis.
 - **Collection** : `collection` = `{ owned = { [id] = { copies, ink } }, team = { id ou "" par case }, pity, bought, gifts }`. Les étoiles se

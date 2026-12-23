@@ -23,6 +23,7 @@ function Album.read(get: (name: string) -> any)
 		empty = nil :: number?,
 		gifts = get("BoulettesGifted") or 0,
 		pity = get("Pity") or 0,
+		doubles = get("Doubles") or 0,
 		price = Upgrades.boulettePrice(get("BoulettesBought") or 0),
 		slotPrice = Upgrades.slotPrice(slots + 1),
 	}
@@ -75,6 +76,17 @@ function Album.call(album, coins: number): string?
 	end
 	local isFree = album.slots >= Balance.slots.onStand
 	return if isFree and album.slotPrice and coins >= album.slotPrice then "buy" else nil
+end
+
+-- Cette méthode permet d'annoncer la garantie contre les doublons (Balance.boulettes.newAfter) ; "" quand elle n'a plus rien à promettre.
+function Album.promise(album): string
+	local left = Balance.boulettes.newAfter - album.doubles
+	if not Upgrades.promisesNew(album.copies) then
+		return ""
+	elseif left <= 0 then
+		return "Next one is NEW!"
+	end
+	return if left == 1 then "Double? Next is NEW!" else `{left} doubles? Next is NEW!`
 end
 
 -- Cette méthode permet de situer un gribouillis entre deux étoiles : étoiles gagnées, doublons depuis la dernière, et doublons à

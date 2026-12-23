@@ -157,6 +157,23 @@ return function(T, Loader)
 	end)
 
 	T.describe("Format de sauvegarde", function()
+		T.it("feuilles de Buvard et doublon en attente : l'encre au-dessus des pots n'est pas perdue", function()
+			local _, player = newPlayer()
+			player.wallet.PotTier, player.wallet.Sheets = 3, 2
+			player.wallet.Ink = Wallet.capacity(player.wallet)
+			player.collection.doubles = 1
+			local progress, _, repairs = SaveFormat.read(SaveFormat.write({ scenery = {} }, player))
+			T.expectEqual(#repairs, 0, repairs[1])
+			local other, after = newPlayer()
+			SaveFormat.restore(other, after, progress)
+			T.expectEqual(after.wallet.Sheets, 2)
+			T.expectEqual(after.wallet.Ink, player.wallet.Ink)
+			T.expectEqual(after.collection.doubles, 1)
+			-- Sans feuilles, une encre trop haute reste corrigée
+			local _, _, wrong = SaveFormat.read({ version = 3, potTier = 3, ink = 1240 })
+			T.expect(table.find(wrong, "ink"))
+		end)
+
 		T.it("aller-retour : tout ce qui est acquis revient, la page repart à neuf au même niveau", function()
 			local _, before = newPlayer()
 			local wallet = before.wallet
@@ -462,7 +479,11 @@ return function(T, Loader)
 				T.expectEqual(#player.collection.gifts, 1)
 				T.expectEqual(player.home.number, 15)
 				T.expectEqual(player.home.big, "gorille")
-				T.expectEqual(Zones.describe(player.zones), "downtown,docks,fair", "six gribouillis : la porte 5 aussi")
+				T.expectEqual(
+					Zones.describe(player.zones),
+					"downtown,docks",
+					"six gribouillis : la fête en demande huit"
+				)
 				for _, id in { "ramp1", "ramp3", "ramp4", "bus" } do
 					T.expectEqual(find(player, id).fill, 1, id)
 				end

@@ -37,7 +37,7 @@ local TOLD = 1.6
 local gui: ScreenGui, scale: UIScale, frame: Frame, swipe: TextButton
 local ui: any = {}
 local clock, shakeUntil, toldUntil, bumpAt = 0, 0, 0, -10
-local told = ""
+local told, toldMood = "", "poor"
 local shownKey = ""
 local portrait: Model? = nil
 -- Celui à qui la fiche est prêtée (CoatView) : ses boutons passent avant ceux des boutiques
@@ -186,7 +186,7 @@ local function buildCard()
 	ui.effect = line(3, 30, 25)
 	ui.odds = Ui.new(
 		"Frame",
-		{ LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 58), BackgroundTransparency = 1, ZIndex = 5 },
+		{ LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 84), BackgroundTransparency = 1, ZIndex = 5 },
 		list
 	)
 	for index, rarity in Rarity.LIST do
@@ -204,6 +204,10 @@ local function buildCard()
 	end
 	ui.sure = Ui.text(
 		{ Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 24), TextSize = 19, ZIndex = 6 },
+		ui.odds
+	)
+	ui.promise = Ui.text(
+		{ Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 24), TextSize = 19, ZIndex = 6 },
 		ui.odds
 	)
 	ui.price = Ui.new(
@@ -368,14 +372,14 @@ end
 function ShopPanel.refuse(words: string?)
 	shakeUntil = clock + 0.35
 	if words then
-		told, toldUntil, shownKey = words, clock + TOLD, ""
+		told, toldMood, toldUntil, shownKey = words, "poor", clock + TOLD, ""
 	end
 end
 
--- Cette méthode permet de fêter un achat : le bouton rebondit une fois.
-function ShopPanel.cheer()
+-- Cette méthode permet de fêter un achat : le bouton rebondit une fois, et dit un instant ce qu'il apporte (`words`), s'il y a de quoi.
+function ShopPanel.cheer(words: string?)
 	bumpAt = clock
-	toldUntil = 0
+	told, toldMood, toldUntil, shownKey = words or "", "buy", if words then clock + TOLD else 0, ""
 end
 
 -- Cette méthode permet de poser l'image de l'article dans sa fiche : un dessin, ou une vignette de son modèle (`model`, posé en `stand`).
@@ -403,7 +407,7 @@ local function drawPicture(article, place, model: Model?, stand: CFrame)
 end
 
 -- Cette méthode permet de rafraîchir l'écran à chaque image. `view` : article (Upgrades.shelf), key (change quand la fiche doit être refaite),
--- effect, button et mood (ShopCard), pity, et `picture()` : le modèle, sa place et son pied. `isAlone` : un seul article, donc pas de flèches.
+-- effect, button et mood (ShopCard), pity, promise (Album.promise), et `picture()` : le modèle, sa place et son pied. `isAlone` : un seul article, donc pas de flèches.
 -- Un article peut porter son image (`image`) et celle de sa monnaie (`coin`).
 function ShopPanel.step(dt: number, view)
 	clock += dt
@@ -414,7 +418,7 @@ function ShopPanel.step(dt: number, view)
 		toldUntil, shownKey = 0, ""
 	end
 	local article = view.article
-	local key = `{view.key}|{view.button}|{view.effect}|{view.pity}`
+	local key = `{view.key}|{view.button}|{view.effect}|{view.pity}|{view.promise}`
 	if shownKey ~= key then
 		local isNewItem = string.split(shownKey, "|")[1] ~= view.key
 		shownKey = key
@@ -426,12 +430,13 @@ function ShopPanel.step(dt: number, view)
 		ui.name.Text, ui.effect.Text = article.name, view.effect
 		local isTold = toldUntil > 0
 		ui.buyText.Text = if isTold then told else view.button
-		ui.buy.BackgroundColor3 = if isTold then TINTS.poor else TINTS[view.mood]
+		ui.buy.BackgroundColor3 = TINTS[if isTold then toldMood else view.mood]
 		-- À lui : le prix ne le regarde plus
 		ui.price.Visible = view.mood ~= "mine"
 		ui.priceText.Text = Format.number(article.price or 0)
 		ui.priceText.TextColor3 = if view.mood == "poor" then RED else INK
 		ui.odds.Visible = article.kind == "ball"
+		ui.promise.Text = view.promise
 		local left = Balance.boulettes.sureAfter - view.pity
 		ui.sure.Text = if left <= 1
 			then `{Rarity.BY_ID[Balance.boulettes.sure].name} for sure!`

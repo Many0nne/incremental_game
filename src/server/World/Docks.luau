@@ -1,4 +1,4 @@
--- The Docks, le port : la porte « 3 », la grue qui suit le joueur du regard, les conteneurs (la page haute est posée sur leur toit), le bateau amarré et
+-- The Docks, le port : sa porte, la grue qui suit le joueur du regard, les conteneurs (la page haute est posée sur leur toit), le bateau amarré et
 -- la vanne des Abysses, avec son chiffre. Les planches en couleur, les bittes et l'eau, propres à chaque joueur, sont au client (QuayView).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
