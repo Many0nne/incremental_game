@@ -121,11 +121,32 @@ outils de `Build` ; les coordonnées des lieux viennent de `Layout`.
 | `gate` | l'arche d'une zone ; la vitre et le chiffre sont au client (`ZoneView`), les mesures dans `shared/Gate` |
 | `slab`, `disc`, `fence`, `signpost`, `write` | dalle au sol, disque de ce qui s'utilise, clôture basse, panneau dont chaque pancarte pointe vers son lieu, texte |
 
+Les trois zones hautes ont en plus `Scenes` :
+
+| Outil de `Scenes` | Ce qu'il fait |
+|---|---|
+| `landmark` | grand repère d'une seule image, qui se tourne vers le joueur (grue, volcan) |
+| `shop` | boutique où l'on entre : murs pleins, porte percée, 24 × 20 studs vides, sans toit |
+| `hills`, `plain` | collines d'horizon et couleur du terrain hors du monde |
+| `triangle` | toile tendue entre trois points (deux cales), pour le chapiteau |
+
+- **Ce qui bouge** passe par `shared/Motion` : le serveur pose et étiquette la pièce, `client/MotionView` l'anime. Quatre mouvements lents : la roue (48 s par tour), ses
+  nacelles, le bateau, la fumée.
+- **La nuit de la fête est peinte** (`client/SkyView`) : l'heure reste celle du jour et le ciel change d'images, derrière un voile de brume, au passage de la porte.
+  La vraie nuit de Roblox (`ClockTime` 23,9) noircit le ciel, et la page avec.
+- **Ce qui coûte est surtout le nombre d'images** : un conteneur n'imprime que les faces qu'on peut voir, à plus de 100 studs, les dessins d'une
+  page sont aplatis en une seule image (`CanvasGroup`, `DrawingView`), à 2,5 pixels par stud : plus fine, elle hache les traits ; les cacher laissait des feuilles vides, guirlandes et enseignes ont une distance (`MaxDistance`). Un cylindre cerné pèse 336 triangles, une boîte 24 : ce qui est petit est carré.
 - **Deux paquets par zone** (`Build.stage`) : `ground`, persistant (sols, falaises, portes, grands repères), et `decor`, un modèle atomique par immeuble ou objet
   (`Build.object`). Ce qui doit se voir de loin va dans `ground`.
 - **Rien de visible et solide entre le joueur et sa caméra** : Roblox la ferait bondir vers lui. Une carte s'arrête par un cylindre invisible.
+- **La caméra est à 24,5 studs derrière le joueur et 16,5 au-dessus du sol** (zoom d'arrivée). Au bord d'une page, un décor plein reste donc sous 5 studs plus 0,46 par stud de
+  distance ; ce qui pend (guirlande, toile) passe au-dessus de 20 studs. Le chapiteau est relevé au nord, car la caméra de qui monte vers la colline est encore dessous.
+- **Un grand repère plat vu de profil n'est qu'un trait** : la grue et le volcan se tournent vers le joueur ; la roue, qui doit rester en place, est plus grande que son image conseillée
+  (72 studs au lieu de 59) et sur une estrade, sinon le chapiteau la cache depuis les ateliers.
+- **Un stand est ouvert dans son dos** (image d'un seul côté, comptoir, auvent mince) : la caméra placée derrière lui voit encore le joueur.
 - **`tests/specs/World.spec.luau` bâtit tout le décor** et vérifie que le sol solide est là où `Layout.groundAt` le dit, que rien ne flotte, et que rien de solide ne
-  dépasse sur une page, un disque, une porte, une rampe ou la route d'un lance-pierres : `lune run tests/run.luau World` (2 s).
+  dépasse sur une page, un disque, une porte, une rampe ou la route d'un lance-pierres : `lune run tests/run.luau World` (6 s). Dans les zones hautes, il compte
+  aussi les vues du joueur que le décor coupe (moins de 5 % par page).
 
 ### Ce que le premier regard doit montrer
 

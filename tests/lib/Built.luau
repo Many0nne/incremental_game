@@ -70,6 +70,7 @@ function Built.solids(folder: any)
 			local size = part.Size
 			table.insert(list, {
 				name = part.Name,
+				isSeen = part.Transparency < 0.25,
 				model = part.Parent.Name,
 				at = part.CFrame,
 				inverse = part.CFrame:Inverse(),

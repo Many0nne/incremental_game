@@ -332,7 +332,7 @@ return {
 		height = 880,
 		box = { 39, 55, 948, 820 },
 	},
-	["docks/grue"] = { id = "132380240204098", width = 1024, height = 1024, box = { 117, 96, 864, 914 } },
+	["docks/grue"] = { id = "138674837349084", width = 1024, height = 1024, box = { 117, 96, 864, 914 } },
 	["docks/conteneur_teinte"] = { id = "134983099961977", width = 1024, height = 410, box = { 3, 9, 1020, 394 } },
 	["docks/conteneur_fixe"] = { id = "103517822195519", width = 1024, height = 410, box = { 5, 11, 1016, 393 } },
 	["docks/conteneur_bout_teinte"] = { id = "111658567793062", width = 410, height = 410, box = { 5, 11, 400, 389 } },
@@ -409,4 +409,7 @@ return {
 	["ciel/jour_cote"] = { id = "90909894712985", width = 512, height = 512, box = { 0, 0, 512, 512 } },
 	["ciel/jour_haut"] = { id = "93365753539174", width = 512, height = 512, box = { 0, 0, 512, 512 } },
 	["ciel/jour_bas"] = { id = "120941009162489", width = 512, height = 512, box = { 0, 0, 512, 512 } },
+	["ciel/nuit_cote"] = { id = "128666750653358", width = 512, height = 512, box = { 0, 0, 512, 512 } },
+	["ciel/nuit_haut"] = { id = "114450772095709", width = 512, height = 512, box = { 0, 0, 512, 512 } },
+	["ciel/nuit_bas"] = { id = "75800091111743", width = 512, height = 512, box = { 0, 0, 512, 512 } },
 }

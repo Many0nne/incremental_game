@@ -1232,8 +1232,8 @@
 		"empreinte": "f416b458db44"
 	},
 	"docks/grue": {
-		"id": "132380240204098",
-		"empreinte": "2f5bb5cb7cc6"
+		"id": "138674837349084",
+		"empreinte": "fd8fccecabd6"
 	},
 	"docks/conteneur_teinte": {
 		"id": "134983099961977",
@@ -1286,6 +1286,18 @@
 	"objets/bottes_fusees": {
 		"id": "86998254834982",
 		"empreinte": "6894d565591d"
+	},
+	"ciel/nuit_cote": {
+		"id": "128666750653358",
+		"empreinte": "d8800426caa7"
+	},
+	"ciel/nuit_haut": {
+		"id": "114450772095709",
+		"empreinte": "fa3667fb75e9"
+	},
+	"ciel/nuit_bas": {
+		"id": "75800091111743",
+		"empreinte": "d936ed7baf5c"
 	},
 	"ciel/jour_cote": {
 		"id": "90909894712985",
