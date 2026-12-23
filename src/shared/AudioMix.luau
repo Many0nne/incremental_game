@@ -1,5 +1,5 @@
 -- Les sons du jeu et leur dosage : quel fichier, à quel niveau, et combien par seconde. Calcul pur, testé hors Roblox ; Audio les joue.
--- Tous publiés par le compte officiel Roblox (docs/design/sons.md : titres, mesures, raisons).
+-- Sons du compte officiel Roblox ; musique : lui, ou APMOfficial, son catalogue sous licence (docs/design/sons.md : titres, mesures, raisons).
 local AudioMix = {
 	-- Volume général : 0 = muet, 1 = normal
 	MASTER = 1,
@@ -39,6 +39,38 @@ AudioMix.SOUNDS = {
 
 -- L'encre qui coule, en boucle tant qu'on verse ; `rise`, `fall` : secondes pour s'installer et se taire
 AudioMix.POUR = { id = 75232856473344, loud = 0.189, level = 0.03, rise = 0.12, fall = 0.2 }
+
+-- La musique, une ambiance par zone (MusicBox). `level` : niveau moyen voulu, sous celui de tous les sons ; `mean` : niveau moyen du fichier (RMS sur toute
+-- sa durée). `fade` : secondes d'un fondu, `hush` : quand on la coupe ; `settle` : temps passé dans une zone avant d'en changer ; `rest` : silence entre deux
+-- morceaux. Changer un morceau : sa ligne dans TRACKS, avec son `mean` (remplaçants prêts : docs/design/sons.md)
+AudioMix.MUSIC = {
+	level = 0.007,
+	fade = 2,
+	hush = 0.4,
+	settle = 2.5,
+	rest = 20,
+	TRACKS = {
+		-- Lakefront Days (ukulélé) ; Roblox_UI_Loop_Calm_Music (marimba, glockenspiel)
+		lakefront = { id = 9038622066, mean = 0.1049 },
+		calm = { id = 15675069601, mean = 0.0457 },
+		-- Lonely Cruiser (sifflement, ukulélé) ; Paris Accordion
+		cruiser = { id = 1843278556, mean = 0.1787 },
+		accordion = { id = 1835965718, mean = 0.115 },
+		-- The Toy Maker ; Sneaky Schemes (cordes pincées)
+		toymaker = { id = 9044773664, mean = 0.0665 },
+		schemes = { id = 9045117617, mean = 0.1437 },
+		-- Exploration (cordes pincées, clochettes) ; Calm Marimba
+		exploration = { id = 9043326195, mean = 0.1003 },
+		marimba = { id = 111140654260285, mean = 0.1559 },
+	},
+	-- Zones de Layout.ZONES -> leurs morceaux, à tour de rôle
+	ZONES = {
+		downtown = { "lakefront", "calm" },
+		docks = { "cruiser", "accordion" },
+		fair = { "toymaker", "schemes" },
+		hill = { "exploration", "marimba" },
+	},
+}
 
 -- Cette méthode permet de connaître le volume à donner au lecteur d'un son.
 function AudioMix.volume(sound): number

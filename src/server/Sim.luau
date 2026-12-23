@@ -778,6 +778,11 @@ local REQUESTS = {
 -- événement qu'une réussite : l'écran qui attend n'est jamais laissé sans nouvelles.
 function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?)
 	local player = self.players[id]
+	-- Un simple réglage : sans réponse, et sans retarder l'achat qui suivrait
+	if player and action == "music" and type(a) == "boolean" then
+		player.isMusicOff = a
+		return true
+	end
 	local handler = if type(action) == "string" then REQUESTS[action] else nil
 	if not player or not handler then
 		return false, "unknown"
