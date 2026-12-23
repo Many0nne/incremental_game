@@ -175,7 +175,8 @@ export function planche(manifeste) {
 	}
 // 4. dessins de page
 	{
-		const fam = [...new Set(noms('page').filter((k) => /_(trait|rempli)$/.test(k)).map((k) => k.replace('page/', '').replace(/_(trait|rempli)$/, '')))];
+		// les dessins des nouvelles zones (« lieu » dans le manifeste) ont leur planche : planche_vivants.mjs
+		const fam = [...new Set(noms('page').filter((k) => /_(trait|rempli)$/.test(k) && !a(k).lieu).map((k) => k.replace('page/', '').replace(/_(trait|rempli)$/, '')))];
 		let s = '';
 		const pas = Math.floor(2140 / Math.max(fam.length, 1));
 		const ech = Math.min(250, pas - 8);
