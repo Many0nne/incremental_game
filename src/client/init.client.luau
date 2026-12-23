@@ -87,6 +87,8 @@ local SPARK = 0.7
 local LESSON = 40
 -- Fini à moins de tant de studs d'un monstre, un dessin se lève bien plus petit et éclate vite : c'est le monstre qu'on doit voir
 local FOE_NEAR, FOE_SIZE, FOE_SECONDS = 15, 0.42, 0.32
+-- Ce que paie un dessin dont Radin s'occupe : une zone, qui n'a pas de couleur, garde son x2
+local RICH = Balance.page.freshMultiplier + Balance.moves.radin.extra
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
 
@@ -167,7 +169,12 @@ local function sendInk(at: Vector3, event, color: Color3, count: number)
 		-- Un coup part, ou arrive : le gain s'allège pour le laisser voir
 		local isLight = event.move ~= nil or event.source == "move"
 		Effects.burst(at, { ModelKit.GOLD, color, WHITE }, if isLight then 3 else 7, 4.2, SPARK)
-		Effects.gain(at, event.ink, if event.move == "radin" then 3 else 2, not isLight and progress.doubles <= LESSON)
+		Effects.gain(
+			at,
+			event.ink,
+			if event.move == "radin" and event.color then RICH else 2,
+			not isLight and progress.doubles <= LESSON
+		)
 	else
 		Audio.play("pop", 1 + combo * 0.04)
 		Effects.burst(at, { color, WHITE }, 4, 3.5, SPARK)

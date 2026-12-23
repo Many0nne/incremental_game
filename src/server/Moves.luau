@@ -7,6 +7,9 @@
 --   start(turn)      le coup part ; renvoie les dessins à toucher, { item, work (en couches), wet (secondes de peinture fraîche) }, et
 --                    les monstres, { item, hurt (vie enlevée) } ; `item` du tour est alors parfois un monstre
 --   step(turn, act, dt)   suite d'un coup qui dure, tant que `scribble.act` existe ; vrai s'il conduit lui-même le gribouillis
+--   isReady(sim, player)  faux tant que ce coup ne peut pas repartir
+-- `hurtsNone` : ce coup ne blesse aucun monstre ; face à l'un d'eux, il ne part que si le joueur peint. `turn.isBlunt` : le joueur ne peint pas, le coup
+-- blesse les monstres sans toucher aux dessins
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -93,7 +96,7 @@ end
 -- Cette méthode permet de peindre ou de blesser ce que touche un gribouillis en mouvement (traînée, géant), une seule fois chacun.
 local function sweep(turn, act, width: number)
 	local player, scribble = turn.player, turn.scribble
-	for _, item in player.page.items do
+	for _, item in if act.isBlunt then {} else player.page.items do
 		if Page.isAlive(item) and not act.done[item] and Page.distance(item, scribble.x, scribble.z) <= width then
 			act.done[item] = true
 			turn.sim:paint(player, item.index, layers(turn, turn.set.work), "move", scribble)
@@ -114,8 +117,12 @@ LIST.blot = {
 	end,
 }
 
--- Zippy hurle : toute la troupe accélère
+-- Zippy hurle : toute la troupe accélère. Un cri en cours ne se prolonge pas ; le suivant attend la fin du premier, puis un temps de souffle
 LIST.zippy = {
+	hurtsNone = true,
+	isReady = function(sim, player): boolean
+		return sim.now >= player.hasteUntil + settings.zippy.rest
+	end,
 	start = function(turn)
 		turn.player.hasteUntil = turn.sim.now + turn.set.seconds
 		turn.player.hastePace = turn.set.pace
@@ -205,7 +212,7 @@ LIST.skwiz = {
 -- Radin fait payer ce dessin plus cher
 LIST.radin = {
 	pay = function(turn, ink: number): number
-		return ink + math.round(turn.item.work * turn.player.page.inkPerWork * turn.set.extra)
+		return ink + math.round(most(turn, turn.item) * turn.player.page.inkPerWork * turn.set.extra)
 	end,
 }
 
@@ -231,6 +238,7 @@ LIST.tako = {
 
 -- Buvard pose une feuille de plus sur les pots : elle boit l'encre qui déborde, et la sortie dure plus longtemps
 LIST.buvard = {
+	hurtsNone = true,
 	start = function(turn)
 		Wallet.addSheet(turn.player.wallet)
 		return nil
@@ -310,9 +318,19 @@ local function turnOf(sim, player, scribble, item)
 	return move, { sim = sim, player = player, scribble = scribble, item = item, set = settings[scribble.id] }
 end
 
+-- Cette méthode permet de savoir si un gribouillis peut refaire son coup : celui de Zippy a un temps de souffle.
+local function isReady(sim, player, scribble): boolean
+	local ready = LIST[scribble.id].isReady
+	return ready == nil or ready(sim, player)
+end
+
 -- Cette méthode permet de savoir si un dessin fini donne droit à un coup : un gribouillis le finit, son joueur l'a touché, et il peint encore.
-function Moves.isEarned(item, source: string, scribble, now: number, lastPaintAt: number): boolean
-	return source == "scribble" and scribble ~= nil and LIST[scribble.id] ~= nil and Page.isInHand(item, now, lastPaintAt)
+function Moves.isEarned(sim, player, item, source: string, scribble): boolean
+	return source == "scribble"
+		and scribble ~= nil
+		and LIST[scribble.id] ~= nil
+		and Page.isInHand(item, player, sim.now)
+		and isReady(sim, player, scribble)
 end
 
 -- Cette méthode permet de changer ce que rapporte le dessin qui donne un coup ; renvoie son encre.
@@ -327,12 +345,24 @@ end
 -- Cette méthode permet de lancer un coup : le gribouillis s'arrête le temps de son geste, et ses effets touchent les dessins un peu
 -- après, quand on les voit arriver. Événement "move" : `x`, `z` d'où il part, `index` du dessin fini, `targets` les dessins
 -- touchés, `monsters` les monstres touchés, `seconds` la durée d'un coup qui se prolonge. Face à un monstre, `index` est absent.
-function Moves.start(sim, player, scribble, item)
+-- `isBlunt` : le joueur ne peint pas, rien ne se peint non plus.
+function Moves.start(sim, player, scribble, item, isBlunt: boolean?)
 	local move, turn = turnOf(sim, player, scribble, item)
 	if not move or player.page.turnAt then
 		return
 	end
+	turn.isBlunt = isBlunt
 	local hits = if move.start then move.start(turn) or {} else {}
+	if isBlunt then
+		for at = #hits, 1, -1 do
+			if not hits[at].hurt then
+				table.remove(hits, at)
+			end
+		end
+		if scribble.act then
+			scribble.act.isBlunt = true
+		end
+	end
 	scribble.busyUntil = sim.now + settings.seconds
 	if #hits > 0 then
 		table.insert(
@@ -363,11 +393,13 @@ function Moves.start(sim, player, scribble, item)
 	})
 end
 
--- Cette méthode permet à un combattant de faire son coup face au monstre `foe` ; ceux qui ne changent que le gain d'un dessin n'en ont pas.
+-- Cette méthode permet à un combattant de faire son coup face au monstre `foe` ; ceux qui ne changent que le gain d'un dessin n'en ont pas. Si le
+-- joueur ne peint plus, il blesse le monstre sans rien peindre : on se bat sans peindre, on ne peint pas sans jouer.
 function Moves.fight(sim, player, scribble, foe)
 	local move = LIST[scribble.id]
-	if move and move.start then
-		Moves.start(sim, player, scribble, foe)
+	local isBlunt = not Page.isPainting(player, sim.now)
+	if move and move.start and isReady(sim, player, scribble) and not (isBlunt and move.hurtsNone) then
+		Moves.start(sim, player, scribble, foe, isBlunt)
 	end
 end
 
@@ -404,6 +436,8 @@ function Moves.step(sim, player, scribble, dt: number): boolean
 	if not scribble.act then
 		return false
 	end
+	-- Un coup qui dure cesse de peindre quand le joueur s'arrête
+	scribble.act.isBlunt = scribble.act.isBlunt or not Page.isPainting(player, sim.now)
 	local move, turn = turnOf(sim, player, scribble, nil)
 	return move ~= nil and move.step(turn, scribble.act, dt)
 end

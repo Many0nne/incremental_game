@@ -139,7 +139,7 @@ function Sim:addPlayer(id: number)
 		beatSource = "",
 		-- Coups partis qui n'ont pas encore touché leurs dessins (ceux de la page courante), et cri de Zippy (voir Moves)
 		strikes = home.strikes,
-		hasteUntil = 0,
+		hasteUntil = -math.huge,
 		hastePace = 0,
 		hasteBy = nil,
 		-- Nouvelle page à qui le château d'eau doit son averse (voir Perks.onPage)
@@ -507,12 +507,14 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	if not ink then
 		return false
 	end
-	local hasMove = Moves.isEarned(item, source, scribble, self.now, player.lastPaintAt)
+	local hasMove = Moves.isEarned(self, player, item, source, scribble)
 	-- `due` : ce que vaut le dessin, coup compris ; `gained` : ce qui n'a pas débordé
 	local due = if hasMove then Moves.pay(self, player, scribble, item, ink) else ink
 	local gained = Wallet.addInk(player.wallet, due)
 	-- La main du joueur d'abord : sans lui, une boombox ou une bombe éclate et paie, rien de plus
-	local effect = if not item.zone and Page.isInHand(item, self.now, player.lastPaintAt) then Drawings.KINDS[item.kind].effect else nil
+	local effect = if not item.zone and Page.isInHand(item, player, self.now)
+		then Drawings.KINDS[item.kind].effect
+		else nil
 	local stats = player.stats
 	-- Répartition mesurée par couches peintes ; le bonus de peinture fraîche revient à qui finit le dessin
 	local kept = gained / due

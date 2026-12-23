@@ -625,7 +625,7 @@ return function(T, Loader)
 			visit(sim, player, LARGE)
 			run(sim, 3)
 			local item = player.page.items[1]
-			Moves.start(sim, player, player.scribbles[1], item, 0)
+			Moves.start(sim, player, player.scribbles[1], item)
 			T.expect(#player.strikes > 0)
 			for _, hit in player.strikes[1].hits do
 				T.expect(table.find(player.page.items, hit.item), "un dessin d'ici")

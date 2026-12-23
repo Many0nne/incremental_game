@@ -94,8 +94,8 @@ local function stepShower(sim, player)
 	if player.showerOn ~= player.page then
 		return
 	end
-	local turning = Balance.page.riseSeconds + Balance.page.turnSeconds
-	if sim.now - player.lastPaintAt <= turning + Balance.page.handSeconds then
+	-- Elle met un moment à tomber : elle ne doit pas finir plus tard que celle d'une bombe
+	if sim.now - player.lastPaintAt <= Balance.page.handSeconds - settings.tower.delay then
 		player.showerOn = nil
 		shower(sim, player, settings.tower.delay)
 	end

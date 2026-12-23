@@ -35,7 +35,7 @@ function Words.allow(memory, text: string, now: number, seconds: number, isForce
 end
 
 -- Cette méthode permet d'ajouter un gain au groupe en cours, ou d'en ouvrir un autre s'il est passé ; `times` : 1, 2 (peinture
--- fraîche) ou 3 (Radin) ; `isFull` : trop de nombres à l'écran, il s'ajoute à ce groupe même passé. Renvoie le groupe et s'il est nouveau.
+-- fraîche) ou 7 (Radin) ; `isFull` : trop de nombres à l'écran, il s'ajoute à ce groupe même passé. Renvoie le groupe et s'il est nouveau.
 function Words.gain(group, ink: number, times: number, now: number, isFull: boolean?): (any, boolean)
 	if not group or now - group.from >= Words.TOGETHER and not isFull then
 		return { from = now, ink = ink, times = times, most = times }, true

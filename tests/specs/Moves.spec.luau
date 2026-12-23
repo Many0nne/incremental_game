@@ -143,22 +143,38 @@ return function(T, Loader)
 			end
 		end)
 
-		T.it("la main du joueur doit être récente : touché il y a trop longtemps, ni coup, ni effet", function()
-			for _, isLate in { true, false } do
-				local sim, player, scribble, item = setup("krok")
-				local boombox = nil
-				for index = 1, Page.SLOTS do
-					local other = player.page.items[index]
-					boombox = if other.kind == "boombox" then other else boombox
+		T.it(
+			"le joueur ne peint plus depuis trop longtemps : ni coup, ni effet, même sur un dessin qu'il a touché",
+			function()
+				for _, isLate in { true, false } do
+					local sim, player, scribble, item = setup("krok")
+					local boombox = nil
+					for index = 1, Page.SLOTS do
+						local other = player.page.items[index]
+						boombox = if other.kind == "boombox" then other else boombox
+					end
+					sim:paint(player, item.index, 1, "brush")
+					sim:paint(player, boombox.index, 1, "brush")
+					run(sim, Balance.page.handSeconds + (if isLate then 0.2 else -0.5))
+					T.expectEqual(finish(sim, player, scribble, item, false) == nil, isLate)
+					sim:paint(player, boombox.index, 1e6, "scribble", scribble)
+					T.expectEqual(player.beatStacks, if isLate then 0 else 1)
 				end
-				sim:paint(player, item.index, 1, "brush")
-				sim:paint(player, boombox.index, 1, "brush")
-				run(sim, Balance.page.handSeconds + (if isLate then 0.2 else -0.5))
-				T.expectEqual(finish(sim, player, scribble, item, false) == nil, isLate)
-				sim:paint(player, boombox.index, 1e6, "scribble", scribble)
-				T.expectEqual(player.beatStacks, if isLate then 0 else 1)
 			end
-		end)
+		)
+
+		T.it(
+			"il peint encore, ailleurs : le dessin qu'il a commencé il y a longtemps donne toujours son coup",
+			function()
+				local sim, player, scribble, item = setup("krok")
+				sim:paint(player, item.index, 1, "brush")
+				run(sim, Balance.page.handSeconds)
+				local other = player.page.items[1]
+				sim:paint(player, other.index, 1, "brush")
+				run(sim, Balance.page.handSeconds - 1)
+				T.expect(finish(sim, player, scribble, item, false) ~= nil)
+			end
+		)
 
 		T.it("fini par le joueur ou par la pluie : pas de coup non plus", function()
 			for _, source in { "brush", "rain" } do
@@ -367,6 +383,27 @@ return function(T, Loader)
 			T.expectEqual(sim:troopPace(player), 1)
 		end)
 
+		T.it("un cri de Zippy ne se prolonge pas : le suivant attend sa fin, puis un temps de souffle", function()
+			local sim, player, scribble = setup("zippy")
+			local fresh = {}
+			for index = 1, Page.SLOTS do
+				local other = player.page.items[index]
+				if Page.isAlive(other) and not (other.kind == "spray" or other.kind == "boombox") then
+					table.insert(fresh, other)
+				end
+			end
+			T.expect(finish(sim, player, scribble, fresh[1], true) ~= nil)
+			local untilAt = player.hasteUntil
+			run(sim, settings.zippy.seconds / 2)
+			T.expectEqual(finish(sim, player, scribble, fresh[2], true), nil, "pendant le cri")
+			T.expectEqual(player.hasteUntil, untilAt)
+			run(sim, settings.zippy.seconds / 2 + settings.zippy.rest - 1)
+			T.expectEqual(sim:troopPace(player), 1, "il souffle")
+			T.expectEqual(finish(sim, player, scribble, fresh[3], true), nil, "pendant le souffle")
+			run(sim, 1.1)
+			T.expect(finish(sim, player, scribble, fresh[4], true) ~= nil)
+		end)
+
 		T.it("Grumpf cogne une seule zone du grand dessin", function()
 			local list = strike("grumpf")
 			T.expectEqual(#list, 1)
@@ -478,7 +515,34 @@ return function(T, Loader)
 			end
 		)
 
-		T.it("Radin fait payer trois fois au lieu de deux", function()
+		T.it("Mégalo cesse de peindre quand le joueur s'arrête, même en plein coup", function()
+			local sim, player, scribble, item = setup("megalo", true)
+			finish(sim, player, scribble, item, true)
+			player.lastPaintAt = sim.now - Balance.page.handSeconds + settings.seconds + 1
+			run(sim, settings.seconds + 1.1)
+			local before = player.stats.ink.move
+			for _, other in player.page.items do
+				before += other.by.move
+			end
+			T.expect(scribble.act ~= nil, "il est encore géant")
+			run(sim, 3)
+			local after = player.stats.ink.move
+			for _, other in player.page.items do
+				after += other.by.move
+			end
+			T.expect(after <= before, `{before} puis {after}`)
+		end)
+
+		T.it("Radin : une zone du grand dessin ne gagne que la mesure d'un dessin moyen", function()
+			local sim, player, scribble = setup("radin")
+			local zone = player.page.items[Page.SLOTS + 1]
+			sim:paint(player, zone.index, 1, "brush")
+			sim:paint(player, zone.index, 1e6, "scribble", scribble)
+			local medium = player.page:workOf("medium")
+			T.expectEqual(player.wallet.Ink, zone.work * DOUBLE + medium * settings.radin.extra)
+		end)
+
+		T.it("Radin fait payer un dessin bien plus que le double", function()
 			local sim, player, scribble, item = setup("radin")
 			finish(sim, player, scribble, item, true)
 			T.expectEqual(player.wallet.Ink, item.work * (DOUBLE + settings.radin.extra))
@@ -554,11 +618,14 @@ return function(T, Loader)
 			local sim, player, scribble, item = setup("megalo", true)
 			local event = finish(sim, player, scribble, item, true)
 			T.expectEqual(event.seconds, settings.megalo.seconds)
+			-- Le crayon retrace les premiers piétinés avant la fin : on garde le plus grand nombre vu
+			local most = 0
 			for _ = 1, (settings.seconds + settings.megalo.seconds + 0.2) * 30 do
 				sim:step(1 / 30)
+				most = math.max(most, #touched(player, item))
 				T.expect(Layout.onPage(scribble.x, scribble.z, 8), `{scribble.x}, {scribble.z}`)
 			end
-			T.expect(#touched(player, item) >= 4, `{#touched(player, item)} dessins`)
+			T.expect(most >= 4, `{most} dessins`)
 			T.expectEqual(scribble.act, nil)
 		end)
 	end)

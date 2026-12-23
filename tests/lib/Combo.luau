@@ -22,25 +22,29 @@ Combo.STAGES = {
 Combo.FIELDS = { "first", "skatepark", "quay", "bigtop", "ghosts", "hill" }
 
 -- CE QUI S'AJOUTE À UNE ÉQUIPE. Un objet de plus dans le jeu = une entrée ici, puis `lune run tools/combos.luau paires 3h first <nom>`.
---   given : décors déjà coloriés ;
+--   given : décors déjà coloriés ; hasMonsters : les monstres de la page sont là ;
 --   step(sim, player, isPlaying, dt) : appelée à chaque pas ; c'est là qu'on pose ou lance l'objet, comme le ferait un joueur qui en abuse. `isPlaying` :
 --   faux pendant les pauses, où il ne touche à rien.
 Combo.EXTRAS = {
 	rien = {},
 	decor = { given = { "truck", "speakers", "tower" } },
+	-- Les mêmes, avec les monstres de la page : la troupe se bat, et fait ses coups, même pendant les pauses du joueur
+	monstre = { given = { "truck", "speakers", "tower" }, hasMonsters = true },
 } :: { [string]: any }
 
 -- LIMITES. Au-delà de l'une d'elles, la combinaison joue à la place du joueur, ou écrase les autres
 Combo.LIMITS = {
-	-- Secondes après son dernier geste où un coup ou une averse peut encore finir un dessin : la main du joueur (Balance.page.handSeconds), puis le
-	-- plus long des effets
-	tail = 20,
-	-- Entre 20 et 30 s après ce geste, dessins finis face à la troupe au repos : on en compte si peu qu'un ou deux de plus doublent la valeur
+	-- Secondes après son dernier geste où un coup ou une averse peut encore finir un dessin : la main du joueur (Balance.page.handSeconds), puis une
+	-- averse entière
+	tail = 15,
+	-- Entre 15 et 30 s après ce geste, dessins finis face à la troupe au repos : on en compte si peu qu'un ou deux de plus doublent la valeur
 	rush = 3,
 	-- Part du temps sous boombox, et à x3, en % : 35 et 20 visés dans une partie sans arrêt (tools/seul.luau). Ici, chaque pause efface un calme
 	party = 38,
 	full = 25,
-	-- Pièces qui ne viennent ni de la cuve, ni d'une page tournée
+	-- Part du temps sous le cri de Zippy : 6 s, puis autant de souffle au moins
+	hasty = 50,
+	-- Pièces qui ne viennent ni de la cuve, ni d'une page tournée, ni d'un monstre
 	outside = 0,
 	-- Ce que gagne en dix minutes un joueur qui ne bouge plus, face au même joueur actif. Il ne va pas verser : ses pots pleins l'arrêtent.
 	-- Se juge sur une équipe entière : les compagnons d'une paire n'ont pas de coup, le joueur actif y gagne moins qu'en vrai
@@ -84,7 +88,8 @@ function Combo.play(job)
 	options.gear.team = job.team
 	-- Sans grand dessin, une page ne se tourne pas : elle reste au premier niveau
 	options.gear.page = if field.big then options.gear.page else 1
-	options.fields, options.monsters, options.seed = { field }, "none", (job.seed or 1) * 97
+	options.fields, options.seed = { field }, (job.seed or 1) * 97
+	options.monsters = if extra.hasMonsters then nil else "none"
 	options.given, options.rests = extra.given, { every = EVERY, lasts = LASTS }
 	-- Le pire cas : il cherche les boombox
 	options.seeks, options.shares = "boombox", true
@@ -106,9 +111,11 @@ function Combo.play(job)
 	local tail, last, rests = 0, 0, 0
 	-- Qui a fini le dernier dessin trop tard, pour le retrouver
 	local tailBy, lastBy = "", ""
-	-- Dessins finis de 20 à 30 s après le dernier geste, puis de 30 s à la fin de la pause
+	-- Dessins finis de 15 à 30 s après le dernier geste, puis de 30 s à la fin de la pause
 	local rush, calm = 0, 0
 	local onPage, party, full = 0, 0, 0
+	-- Part du temps sous le cri de Zippy
+	local hasty = 0
 	local activeSeconds, activeInk, stillSeconds, stillInk = 0, 0, 0, 0
 	local laidBefore = 0
 	local bonus, paid, bonusBefore = 0, 0, 0
@@ -155,6 +162,7 @@ function Combo.play(job)
 				onPage += dt
 				party += if player.beatStacks > 0 then dt else 0
 				full += if player.beatStacks >= 3 then dt else 0
+				hasty += if sim.now < player.hasteUntil then dt else 0
 			end
 		else
 			rests += if since == 0 then 1 else 0
@@ -178,10 +186,12 @@ function Combo.play(job)
 		tail = math.max(tail, last),
 		tailBy = if last > tail then lastBy else tailBy,
 		-- Par pause et par tranche de 10 s, une de plus au repos : sur une grande page, la troupe n'en finit parfois aucun
-		rush = rush / (math.max(calm / 3, 0) + math.max(rests, 1) * 0.5),
+		rush = rush / ((CALM_AFTER - Combo.LIMITS.tail) / 10) / (math.max(calm / 3, 0) + math.max(rests, 1) * 0.5),
 		party = party / onPage * 100,
 		full = full / onPage * 100,
-		outside = math.round(log.player.wallet.Coins - known),
+		hasty = hasty / onPage * 100,
+		-- Les jetons des monstres sont des pièces, et c'est voulu
+		outside = math.round(log.player.wallet.Coins - known - log.stats.monsters.coins),
 		still = math.min(stillInk / math.max(stillSeconds, 1) * 60, room / STILL_MINUTES) / income,
 		isWhole = job.movers == nil or #job.movers == #job.team,
 		moves = log.stats.moves,
@@ -191,7 +201,7 @@ end
 -- Cette méthode permet de juger le relevé d'une partie seule ; renvoie ce qui dépasse, en clair. `power` se juge entre équipes (Combo.powers).
 function Combo.judge(row): { string }
 	local limits, wrong = Combo.LIMITS, {}
-	for _, name in { "tail", "rush", "party", "full", "outside", "still" } do
+	for _, name in { "tail", "rush", "party", "full", "hasty", "outside", "still" } do
 		if row[name] > limits[name] and (name ~= "still" or row.isWhole) then
 			local by = if name == "tail" then ` ({row.tailBy})` else ""
 			table.insert(wrong, string.format("%s %.2f > %.2f%s", name, row[name], limits[name], by))

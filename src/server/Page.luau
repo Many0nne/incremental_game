@@ -454,10 +454,14 @@ function Page:reset(item)
 	item.claims = 0
 end
 
--- Cette méthode permet de savoir si finir ce dessin donne droit à un coup ou à un effet : le joueur l'a touché, et il peint encore ; `lastPaintAt` :
--- son dernier coup de pinceau, où que ce soit.
-function Page.isInHand(item, now: number, lastPaintAt: number): boolean
-	return item.by.brush > 0 and now - lastPaintAt <= settings.handSeconds
+-- Cette méthode permet de savoir si le joueur peint encore, où que ce soit : sans lui, rien ne se peint par un coup ou un effet.
+function Page.isPainting(player, now: number): boolean
+	return now - player.lastPaintAt <= settings.handSeconds
+end
+
+-- Cette méthode permet de savoir si finir ce dessin donne droit à un coup ou à un effet : son joueur l'a touché, et il peint encore.
+function Page.isInHand(item, player, now: number): boolean
+	return item.by.brush > 0 and Page.isPainting(player, now)
 end
 
 -- Cette méthode permet de connaître la couleur d'un dessin ou d'une zone (numéro de ModelKit.PAINTS) lorsqu'un gribouillis
