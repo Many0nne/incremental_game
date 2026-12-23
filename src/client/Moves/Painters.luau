@@ -8,11 +8,11 @@ local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
 local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
-local DrawingView = require(Client:WaitForChild("DrawingView"))
 local Effects = require(Client:WaitForChild("Effects"))
 local MarkView = require(Client:WaitForChild("MarkView"))
 local TroopView = require(Client:WaitForChild("TroopView"))
 local MoveKit = require(script.Parent:WaitForChild("MoveKit"))
+local Target = require(script.Parent:WaitForChild("Target"))
 
 local LANDS = Balance.moves.lands
 -- Copeaux de Mine
@@ -45,7 +45,7 @@ Painters.blot = {
 				height = 3.5,
 				stretch = 1.35,
 				onLand = function()
-					DrawingView.splash(index, show.color)
+					Target.splash(index, show.color)
 					Audio.play("splash", 1.1)
 				end,
 			})
@@ -63,10 +63,10 @@ Painters.mine = {
 			end)
 		end
 		for _, index in show.hits do
-			MarkView.put(index, "hatch", show.color, 0.22)
+			Target.mark(index, "hatch", show.color, 0.22)
 			local kit = MoveKit.take("pencil", show.color)
 			MoveKit.run(function(age): boolean
-				local side = MarkView.sideOf(index)
+				local side = Target.sideOf(index)
 				if age > 0.72 or not side then
 					MoveKit.give(kit)
 					return false
@@ -170,7 +170,7 @@ Painters.tako = {
 				end
 				if own >= 0.3 and not wet[arm] then
 					wet[arm] = true
-					DrawingView.splash(index, show.color)
+					Target.splash(index, show.color)
 					Audio.play("splash", 1.3 + arm * 0.06)
 				end
 			end

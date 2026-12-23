@@ -28,8 +28,6 @@ local random = Random.new()
 local KEYS = 1000
 -- Distance au bord d'une page (studs) où ses dessins prennent chacun leur feuille, puis où ils la rendent ; et combien en changent par image
 local NEAR, LEAVE, MOVED = 40, 60, 4
--- Plus loin que ça de son bord, une page n'est plus qu'une feuille : ses dessins, à peine visibles, coûteraient chacun un appel de rendu
-local FAINT = 130
 -- Pixels par stud de la toile d'une page lointaine
 local FAR_DENSITY = 8
 -- Chaque feuille est un rien plus haute que la précédente, sinon deux images au même niveau scintilleraient : ce pas, et la hauteur de toutes
@@ -150,15 +148,38 @@ local function complete(drawing)
 	end
 end
 
+-- Cette méthode permet d'ajouter à une toile un groupe que Roblox aplatit en une seule image : un appel de rendu au lieu d'un par dessin.
+local function newGroup(canvas: SurfaceGui): CanvasGroup
+	local group = Instance.new("CanvasGroup")
+	group.Name = "Flat"
+	group.Size = UDim2.fromScale(1, 1)
+	group.BackgroundTransparency = 1
+	group.Parent = canvas
+	return group
+end
+
+-- Cette méthode permet d'aplatir le grand dessin d'une page lointaine, ou de lui rendre toute sa finesse quand on approche (`isNear`).
+local function flattenBig(page, isNear: boolean)
+	local canvas = page.big.canvas
+	local group = page.big.group or newGroup(canvas)
+	page.big.group = group
+	for _, item in (if isNear then group else canvas):GetChildren() do
+		if item:IsA("GuiObject") and item ~= group then
+			item.Parent = if isNear then canvas else group
+		end
+	end
+end
+
 -- Cette méthode permet d'ouvrir la toile unique où une page montre tous ses dessins de loin.
-local function farCanvas(page): SurfaceGui
+local function farCanvas(page): CanvasGroup
 	if not page.far then
 		local field = page.field
 		local width, depth = field.halfX * 2, field.halfZ * 2
 		local part = Paper.part("FarDrawings", Vector3.new(depth, 0.05, width))
 		part.CFrame = Paper.flat(field.x, field.y + 0.04, field.z, 0)
-		page.far = Paper.canvas(part, Enum.NormalId.Top, width, depth)
-		page.far.CanvasSize = Vector2.new(width, depth) * FAR_DENSITY
+		local canvas = Paper.canvas(part, Enum.NormalId.Top, width, depth)
+		canvas.CanvasSize = Vector2.new(width, depth) * FAR_DENSITY
+		page.far = newGroup(canvas)
 		part.Parent = DrawingView.folder
 	end
 	return page.far
@@ -694,10 +715,9 @@ local function watch(from: Vector3)
 	for _, page in DrawingView.pages do
 		local gap = Fields.distance(page.field, from.X, from.Z)
 		local isNear = page.isTurning or gap <= (if page.isNear then LEAVE else NEAR)
-		for _, canvas in { page.far, page.big and page.big.canvas } do
-			if canvas.Enabled ~= (gap <= FAINT) then
-				canvas.Enabled = gap <= FAINT
-			end
+		if page.big and page.big.isNear ~= isNear then
+			page.big.isNear = isNear
+			flattenBig(page, isNear)
 		end
 		if isNear ~= page.isNear then
 			page.isNear = isNear

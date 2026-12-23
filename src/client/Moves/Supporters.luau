@@ -9,10 +9,10 @@ local Paper = require(Shared:WaitForChild("Paper"))
 
 local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
-local DrawingView = require(Client:WaitForChild("DrawingView"))
 local Effects = require(Client:WaitForChild("Effects"))
 local TroopView = require(Client:WaitForChild("TroopView"))
 local MoveKit = require(script.Parent:WaitForChild("MoveKit"))
+local Target = require(script.Parent:WaitForChild("Target"))
 
 local LANDS = Balance.moves.lands
 -- Arcs de son de Zippy : pixels de toile, taille au départ et à l'arrivée, distance parcourue (studs)
@@ -124,8 +124,8 @@ Supporters.boucan = {
 				spin = 0.12 * (if order % 2 == 0 then 1 else -1),
 				stay = 0.12,
 				onLand = function()
-					DrawingView.jolt(index)
-					DrawingView.splash(index, show.color)
+					Target.jolt(index)
+					Target.splash(index, show.color)
 				end,
 			})
 		end
@@ -216,8 +216,8 @@ Supporters.volt = {
 		end)
 		for order, index in show.hits do
 			MoveKit.after(0.1 + (LANDS - 0.1) * order / #show.hits, function()
-				DrawingView.jolt(index)
-				DrawingView.splash(index, show.color)
+				Target.jolt(index)
+				Target.splash(index, show.color)
 			end)
 		end
 	end,

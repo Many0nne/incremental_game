@@ -24,8 +24,11 @@ local clock = 0
 -- Grands mots déjà dits (voir Words), et gains de l'instant : { group, label }
 local memory = Words.new()
 local gains = nil :: any
--- Durée d'un grand mot, et d'un petit
+-- Petits comptes en cours, par sorte : { group, label }
+local tallies: { [string]: any } = {}
+-- Durée d'un grand mot, et d'un petit ; taille du texte dans son cadre : grand mot, petit mot, compte
 local LONG, SHORT = 1.05, 0.75
+local BIG, SMALL, TINY = 0.78, 0.5, 0.36
 -- Une goutte de pluie qui manque la page tombe jusqu'au sol, s'il est au moins à tant de studs plus bas ou plus haut
 local DROP_OFF = 1
 
@@ -122,6 +125,7 @@ local function float(at: Vector3, message: string, color: Color3, big: boolean?)
 	local height = math.max(workspace.CurrentCamera.ViewportSize.Y * 0.15, 64)
 	label.gui.Size = UDim2.fromOffset(height * 3.4, height)
 	label.life, label.age, label.big = if big then LONG else SHORT, 0, big == true
+	label.size = if big then BIG else SMALL
 	label.from = at + Vector3.new(random:NextNumber(-0.7, 0.7), 2, random:NextNumber(-0.7, 0.7))
 	label.text.Text = message
 	label.text.TextColor3 = color
@@ -165,10 +169,27 @@ function Effects.gain(at: Vector3, ink: number, times: number, big: boolean?)
 	label.text.Text, label.text.TextColor3 = Words.write(group), color
 	-- Le chiffre regonfle à chaque gain
 	label.big = label.big or isBig
+	label.size = if label.big then BIG else SMALL
 	label.life, label.age = if label.big then LONG else SHORT, 0
 	if not isSeen(label.from) and isSeen(at) then
 		label.from = at + Vector3.new(0, 2, 0)
 	end
+end
+
+-- Cette méthode permet de compter en tout petit ce qui revient sans cesse (coups portés à un monstre, pièces ramassées) : les nombres d'une même
+-- sorte (`key`) et d'un même instant n'en font qu'un, deux au plus se croisent. `sign` : « + », ou rien.
+function Effects.tally(key: string, at: Vector3, amount: number, sign: string, color: Color3)
+	local tally = tallies[key]
+	local group, isNew = Words.gain(tally and tally.group, amount, 1, clock)
+	-- Les coups comptent des fractions : au moins 1
+	local text = sign .. math.max(math.round(group.ink), 1)
+	if not isNew then
+		tally.label.text.Text = text
+		return
+	end
+	local label = float(at, text, color)
+	label.size = TINY
+	tallies[key] = { group = group, label = label }
 end
 
 -- Cette méthode permet de faire grandir un anneau de couleur au sol lorsqu'un effet se déclenche ; `veil` : sa transparence au
@@ -255,7 +276,7 @@ function Effects.step(dt: number)
 			local rise = 1 - math.exp(-label.age * 5)
 			label.anchor.CFrame = CFrame.new(label.from + Vector3.new(0, rise * (if label.big then 3 else 2), 0))
 			local pop = math.min(label.age / 0.12, 1)
-			local scale = (if label.big then 0.78 else 0.5) * (pop + 0.35 * math.sin(pop * math.pi))
+			local scale = label.size * (pop + 0.35 * math.sin(pop * math.pi))
 			label.text.Size = UDim2.fromScale(scale, scale)
 			local fade = math.clamp(1 - label.life / 0.25, 0, 1)
 			label.text.TextTransparency = fade

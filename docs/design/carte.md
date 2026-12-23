@@ -134,8 +134,8 @@ Les trois zones hautes ont en plus `Scenes` :
   nacelles, le bateau, la fumée.
 - **La nuit de la fête est peinte** (`client/SkyView`) : l'heure reste celle du jour et le ciel change d'images, derrière un voile de brume, au passage de la porte.
   La vraie nuit de Roblox (`ClockTime` 23,9) noircit le ciel, et la page avec.
-- **Ce qui coûte est surtout le nombre d'images** : un conteneur n'imprime que les faces qu'on peut voir, une page à plus de 130 studs n'affiche plus ses dessins
-  (`DrawingView`), guirlandes et enseignes ont une distance (`MaxDistance`). Un cylindre cerné pèse 336 triangles, une boîte 24 : ce qui est petit est carré.
+- **Ce qui coûte est surtout le nombre d'images** : un conteneur n'imprime que les faces qu'on peut voir, les dessins d'une page lointaine sont
+  aplatis en une seule image (`CanvasGroup`, `DrawingView`), guirlandes et enseignes ont une distance (`MaxDistance`). Un cylindre cerné pèse 336 triangles, une boîte 24 : ce qui est petit est carré.
 - **Deux paquets par zone** (`Build.stage`) : `ground`, persistant (sols, falaises, portes, grands repères), et `decor`, un modèle atomique par immeuble ou objet
   (`Build.object`). Ce qui doit se voir de loin va dans `ground`.
 - **Rien de visible et solide entre le joueur et sa caméra** : Roblox la ferait bondir vers lui. Une carte s'arrête par un cylindre invisible.
