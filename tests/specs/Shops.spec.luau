@@ -175,6 +175,20 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it("le panneau encadre la vedette, sans passer derrière les bocaux ni toucher le plafond", function()
+			for shop, panel in Shelves.PANELS do
+				for _, article in Upgrades.shelf(shop, reader({})) do
+					local place = Shelves.place(shop, article.kind, article.tier)
+					if article.kind == Shelves.STARS[shop] then
+						T.expect(panel.wide > place.wide and panel.high > place.y + place.tall, article.name)
+					elseif article.kind == "pot" then
+						T.expect(math.abs(place.x) - place.wide / 2 >= panel.wide / 2, article.name)
+					end
+				end
+				T.expect(panel.high < Shelves.ROOM.tall, shop)
+			end
+		end)
+
 		T.it("chaque article repose sur une planche", function()
 			for shop in Layout.SHOPS do
 				for _, article in Upgrades.shelf(shop, reader({})) do

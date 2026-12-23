@@ -204,6 +204,18 @@ local function furnish(shop: string)
 			name = "Blocker",
 		})
 	end
+	local panel = (Shelves.PANELS :: any)[shop]
+	if panel then
+		-- Assez loin du mur pour que son contour n'y entre pas : le mur se verrait entre les deux
+		kit:add({
+			shape = "box",
+			size = Vector3.new(panel.wide, panel.high - panel.low, 0.15),
+			at = frame * CFrame.new(0, (panel.high + panel.low) / 2, 0.24 - Shelves.ROOM.halfZ),
+			color = panel.color,
+			outline = 0.14,
+			name = "Panel",
+		})
+	end
 	kit.model.Parent = folder
 end
 

@@ -50,6 +50,8 @@ local Shelves = {
 	},
 	-- Famille de l'article vedette, au milieu du fond, face à la porte
 	STARS = { prize = "brush", fossil = "shoes" },
+	-- Panneau contre le mur du fond, derrière la vedette, quand sa couleur se perdrait dans celle du mur : largeur, bas et haut
+	PANELS = { prize = { wide = 7, low = 2.2, high = 9.9, color = Color3.fromRGB(70, 38, 120) } },
 }
 
 -- Milieu de chaque bocal sur la planche du fond, par palier : deux ou trois par boutique
@@ -96,7 +98,7 @@ function Shelves.place(shop: string, kind: string, tier: number): Place
 	elseif kind == "brush" then
 		local size = BRUSHES[tier]
 		if Shelves.STARS[shop] == kind then
-			return { x = 0, y = boards[1].top, z = -8.9, turn = 0, wide = size.wide, tall = size.tall }
+			return { x = 0, y = boards[1].top, z = -8.7, turn = 0, wide = size.wide, tall = size.tall }
 		end
 		return { x = -9.3, y = boards[2].top, z = -4, turn = 50, wide = size.wide, tall = size.tall }
 	elseif kind == "notch" then
