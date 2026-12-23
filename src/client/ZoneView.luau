@@ -211,4 +211,13 @@ function ZoneView.step(dt: number, root: BasePart?)
 	end
 end
 
+-- Cette méthode permet de résumer les portes, pour les tests : ce qui arrête encore, les vitres debout, les éclats en l'air.
+function ZoneView.state(): any
+	local state: any = { shards = #shards }
+	for _, zone in Zones.LIST do
+		state[zone.id] = { isSolid = walls[zone.id] ~= nil, hasPane = panes[zone.id] ~= nil }
+	end
+	return state
+end
+
 return ZoneView

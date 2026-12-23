@@ -51,6 +51,7 @@ local QuayView = require(script:WaitForChild("QuayView"))
 local QuestCard = require(script:WaitForChild("QuestCard"))
 local QuestMarks = require(script:WaitForChild("QuestMarks"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
+local SkyView = require(script:WaitForChild("SkyView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
 local ShopView = require(script:WaitForChild("ShopView"))
 local SiloView = require(script:WaitForChild("SiloView"))
@@ -60,6 +61,7 @@ local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
 local WaitingView = require(script:WaitForChild("WaitingView"))
 local WallView = require(script:WaitForChild("WallView"))
+local WorkshopView = require(script:WaitForChild("WorkshopView"))
 local ZoneView = require(script:WaitForChild("ZoneView"))
 
 local player = Players.LocalPlayer
@@ -125,8 +127,7 @@ end
 
 -- Cette méthode permet de situer le haut de la cuve du joueur, dans son atelier.
 local function vatTop(): Vector3
-	local shop = Layout.workshop(player:GetAttribute("Workshop"))
-	return Vector3.new(shop.x, 8.2, shop.door)
+	return WorkshopView.vatTop(player:GetAttribute("Workshop"))
 end
 
 -- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate.
@@ -466,6 +467,7 @@ local HANDLERS = {
 		if event.vat == "bus" then
 			BusView.burp()
 		else
+			WorkshopView.burp(player:GetAttribute("Workshop"))
 			Effects.burst(vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
 		end
 		TroopView.cheer(player.UserId, 1)
@@ -613,15 +615,18 @@ local function remind()
 	PencilView.retrace(drawing, 1.2)
 end
 
--- Cette méthode permet de cadrer la page de haut lorsque le personnage apparaît : on voit son chemin, les dessins, la troupe,
--- et au fond, sous l'interface, Sket et le mur. Le joueur garde ensuite la main sur la caméra.
+-- À l'arrivée, la caméra regarde un peu à droite du parc (degrés) : on y voit la page, la porte 3, la rampe et la porte 5, la grande roue et le volcan
+local ARRIVAL_TURN = 32
+
+-- Cette méthode permet de cadrer le monde de haut lorsque le personnage apparaît devant son atelier : le parc à gauche, et au fond tout ce qui
+-- l'attend. Le joueur garde ensuite la main sur la caméra.
 local function frameCamera(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	player.CameraMaxZoomDistance = 60
 	player.CameraMinZoomDistance = 27
 	task.wait(0.3)
 	local camera = workspace.CurrentCamera
-	local look = root.CFrame.LookVector
+	local look = CFrame.Angles(0, -math.rad(ARRIVAL_TURN), 0) * root.CFrame.LookVector
 	camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + Vector3.new(look.X, -0.46, look.Z))
 	task.wait(0.3)
 	player.CameraMinZoomDistance = 8
@@ -667,6 +672,8 @@ WaitingView.start()
 PencilView.start()
 SceneryView.start()
 PerkView.start()
+WorkshopView.start()
+SkyView.start()
 PropView.start()
 CardView.start()
 QuayView.start()
@@ -810,6 +817,8 @@ RunService.RenderStepped:Connect(function(dt)
 	SceneryView.step(dt, root and root.Position, Hud.bottom())
 	BusView.step(dt, state.ink, state.vatIn == "bus" and state.ink > 0)
 	PerkView.step(dt, root and root.Position)
+	WorkshopView.step(dt)
+	SkyView.step(dt, root and root.Position, ZoneView.open())
 	PropView.step(dt)
 	CardView.step(dt)
 	TroopView.step(dt)

@@ -59,6 +59,9 @@ function Built.world()
 	return loader, workspace:FindFirstChild("World") :: any, World
 end
 
+-- Côté des cases où l'on range les pièces, pour ne regarder que celles qui sont près du fil à plomb
+local BUCKET = 16
+
 -- Cette méthode permet de relever les pièces solides d'un dossier, sauf les murs invisibles du monde : { name, model, at, half, shape, reach }.
 function Built.solids(folder: any)
 	local list = {}
@@ -78,7 +81,18 @@ function Built.solids(folder: any)
 			})
 		end
 	end
-	return list
+	-- Rangées par case : la recherche ne dépend plus de la taille du monde
+	local buckets = {}
+	for _, solid in list do
+		for column = math.floor((solid.x - solid.reach) / BUCKET), math.floor((solid.x + solid.reach) / BUCKET) do
+			for row = math.floor((solid.z - solid.reach) / BUCKET), math.floor((solid.z + solid.reach) / BUCKET) do
+				local key = column * 10000 + row
+				buckets[key] = buckets[key] or {}
+				table.insert(buckets[key], solid)
+			end
+		end
+	end
+	return { list = list, buckets = buckets }
 end
 
 -- Cette méthode permet de couper une pièce par une verticale ; renvoie le haut et le bas de ce qu'elle y occupe, ou nil.
@@ -128,7 +142,7 @@ end
 -- Cette méthode permet de trouver ce que le fil à plomb traverse en (x, z) : { top, low, solid }, du plus haut au plus bas.
 function Built.drill(solids, x: number, z: number)
 	local hits = {}
-	for _, solid in solids do
+	for _, solid in solids.buckets[math.floor(x / BUCKET) * 10000 + math.floor(z / BUCKET)] or {} do
 		local top, low = pierce(solid, x, z)
 		if top then
 			table.insert(hits, { top = top, low = low, solid = solid })

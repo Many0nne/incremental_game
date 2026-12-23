@@ -135,11 +135,6 @@ local function buildWalls(folder: Folder)
 	walls.Parent = folder
 end
 
--- Cette méthode permet d'écrire le nom d'un joueur sur son atelier, ou de l'effacer (`name` vide) quand il part.
-function World.setOwner(index: number, name: string)
-	Downtown.setOwner(index, name)
-end
-
 -- Cette méthode permet de poser le point d'apparition d'un atelier (0 : la place commune), face au parc.
 local function addSpawn(index: number, folder: Folder)
 	local shop = Layout.workshop(index)
