@@ -137,7 +137,9 @@ local function follow(sim, player, scribble, dt: number)
 	if (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 > 70 ^ 2 then
 		scribble.x, scribble.z = goalX, goalZ
 	end
-	moveTo(scribble, goalX, goalZ, settings.speed * sim:troopPace(player) * dt)
+	-- Un saut de rampe emporte aussi la troupe
+	local leap = if sim.now < player.boostUntil then Balance.boost.troopPace else 1
+	moveTo(scribble, goalX, goalZ, settings.speed * sim:troopPace(player) * leap * dt)
 	setMode(sim, player, scribble, "follow")
 end
 

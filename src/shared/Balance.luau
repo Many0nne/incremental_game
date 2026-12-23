@@ -161,6 +161,10 @@ local Balance = {
 		halfWidth = 6,
 		margin = 4,
 		longestStep = 12,
+		-- Vitesse de la troupe pendant le saut (1 = normale) : elle vole avec le joueur
+		troopPace = 2.4,
+		-- Ce que le joueur peut ajouter à sa trajectoire en se dirigeant, en studs par seconde
+		steer = 6,
 		-- Pendant le vol et juste après, le serveur voit le joueur en retard : on accepte ses coups de pinceau d'autant plus
 		-- loin qu'il va vite (retard toléré, en secondes)
 		lagSeconds = 0.35,

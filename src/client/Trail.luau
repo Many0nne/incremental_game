@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Story = require(Shared:WaitForChild("Story"))
 
 local DOTS, SPACING = 26, 3.6
 
@@ -42,11 +43,15 @@ for _, side in { -1, 1 } do
 end
 
 -- Cette méthode permet de trouver le point visé lorsqu'une consigne a une destination.
-local function goalOf(name: string)
+local function goalOf(name: string, questId: string)
 	if name == "pour" then
 		return Layout.POUR
 	elseif name == "big" then
 		return Layout.BIG
+	elseif name == "skull" then
+		return Layout.WELCOME
+	elseif Layout.CHARACTERS[name] then
+		return Story.place(name, questId)
 	elseif Layout.STANDS[name] then
 		return Layout.STANDS[name]
 	end
@@ -59,10 +64,11 @@ local function goalOf(name: string)
 	return nil
 end
 
--- Cette méthode permet de dérouler les points vers la destination (nil : aucun chemin) à chaque image.
-function Trail.step(dt: number, from: Vector3?, goalName: string?)
+-- Cette méthode permet de dérouler les points vers la destination (nil : aucun chemin) à chaque image ; `questId` : la quête en
+-- cours, dont dépend la place des personnages.
+function Trail.step(dt: number, from: Vector3?, goalName: string?, questId: string)
 	clock += dt
-	local goal = goalName and goalOf(goalName)
+	local goal = goalName and goalOf(goalName, questId)
 	local length, dirX, dirZ = 0, 0, 0
 	if goal and from then
 		local dx, dz = goal.x - from.X, goal.z - from.Z

@@ -1,0 +1,42 @@
+-- Ce que l'avancement des quêtes change au monde : allure et place d'un personnage, part de son coin en couleur. Déduit de
+-- la seule quête en cours (`id` ; "" quand tout est rendu), pareil pour le serveur et le client.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Layout = require(Shared:WaitForChild("Layout"))
+local QuestList = require(Shared:WaitForChild("QuestList"))
+
+local Story = {}
+
+-- Cette méthode permet de trouver une quête par son nom ; nil si elle n'existe pas.
+function Story.find(id: string)
+	for _, quest in QuestList do
+		if quest.id == id then
+			return quest
+		end
+	end
+	return nil
+end
+
+-- Cette méthode permet de compter les quêtes déjà rendues à un personnage, et de connaître l'allure qu'il y a gagnée.
+function Story.progress(npc: string, id: string): (number, string?)
+	local done, pose = 0, nil
+	for _, quest in QuestList do
+		if quest.id == id then
+			break
+		elseif quest.npc == npc then
+			done += 1
+			pose = quest.pose or pose
+		end
+	end
+	return done, pose
+end
+
+-- Cette méthode permet de savoir où trouver un personnage : une allure peut le faire changer de place.
+function Story.place(npc: string, id: string): { x: number, z: number, radius: number }
+	local home = Layout.CHARACTERS[npc]
+	local _, pose = Story.progress(npc, id)
+	return pose and home.places and home.places[pose] or home
+end
+
+return table.freeze(Story)

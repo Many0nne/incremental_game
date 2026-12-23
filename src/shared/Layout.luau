@@ -24,10 +24,13 @@ local Layout = {
 		scribble = { x = 21, z = 103 },
 	},
 
-	-- Personnages à compléter : `radius` est la distance à laquelle on leur rend une quête
+	-- Personnages à compléter : `radius` est la distance à laquelle on leur rend une quête ; `places` : là où une allure
+	-- (QuestList, `pose`) les emmène, sur sa rampe pour Sket
 	CHARACTERS = {
-		sket = { x = 30, z = -70, radius = 12 },
+		sket = { x = 28, z = -71, radius = 12, places = { skating = { x = 48, z = -70, radius = 14 } } },
 	},
+	-- Le mur des grands dessins, entre la page et la rivière, à gauche du chemin du pont
+	WALL = { x = -18.5, z = -66, slots = 3 },
 
 	-- Rivière d'est en ouest ; seul le pont la franchit
 	RIVER = { z = -96, halfWidth = 7 },

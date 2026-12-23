@@ -7,15 +7,18 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
+local Boost = require(Shared:WaitForChild("Boost"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Objective = require(Shared:WaitForChild("Objective"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Audio = require(script:WaitForChild("Audio"))
+local BoostView = require(script:WaitForChild("BoostView"))
 local DrawingView = require(script:WaitForChild("DrawingView"))
 local Effects = require(script:WaitForChild("Effects"))
 local GearView = require(script:WaitForChild("GearView"))
@@ -25,9 +28,12 @@ local PaintInput = require(script:WaitForChild("PaintInput"))
 local PencilView = require(script:WaitForChild("PencilView"))
 local PuffView = require(script:WaitForChild("PuffView"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
+local SketCorner = require(script:WaitForChild("SketCorner"))
+local SketView = require(script:WaitForChild("SketView"))
 local ShopView = require(script:WaitForChild("ShopView"))
 local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
+local WallView = require(script:WaitForChild("WallView"))
 
 local player = Players.LocalPlayer
 local tierOf = Upgrades.reader(player)
@@ -40,6 +46,14 @@ local STAND_SECONDS, SKY = 0.95, 17
 -- Ce que le joueur a déjà fait, pour ne lui montrer que la consigne suivante
 local progress = { strokes = 0, pops = 0, doubles = 0, hasBought = false, colored = 0 }
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
+-- Aides déjà données à un nouveau joueur (voir Balance.welcome), et prochain rappel du premier dessin
+local help, helpIndex, nextHelp = 0, nil, 0
+local startedAt = os.clock()
+
+-- Cette méthode permet de connaître la quête en cours ("" : plus aucune, ou sauvegarde pas encore là).
+local function questId(): string
+	return player:GetAttribute("Quest") or ""
+end
 
 -- Cette méthode permet de connaître la position du joueur lorsqu'un effet part de lui ou va vers lui.
 local function rootPosition(): Vector3?
@@ -180,6 +194,29 @@ local HANDLERS = {
 		progress.colored += if event.result == "finish" then 1 else 0
 		SceneryView.onStroke(event, GearView.potTop(player))
 	end,
+	help = function(event)
+		help, helpIndex, nextHelp = event.step, event.index, 0
+	end,
+	-- Le client de celui qui saute l'a déjà fait décoller : ceci ne sert qu'aux autres
+	boost = function(event)
+		if event.playerId ~= player.UserId then
+			TroopView.leap(event.playerId, Boost.launch(Layout.SCENERY[event.index], event.side).seconds)
+		end
+	end,
+	quest = function(event)
+		local at = SketView.position()
+		Audio.play("buy")
+		Audio.play("cheer")
+		Effects.burst(at, { ModelKit.GOLD, WHITE }, 24, 9)
+		Effects.label(at + Vector3.new(0, 5, 0), `+{event.coins} coins`, ModelKit.GOLD, true)
+		for _ = 1, 16 do
+			local spread = Vector3.new(math.random() * 5 - 2.5, math.random() * 4, 0)
+			Effects.drop(at + spread, function()
+				return rootPosition() or at
+			end, ModelKit.GOLD, 0.6 + math.random() * 0.5, 5 + math.random() * 4, 0.8)
+		end
+		TroopView.cheer(player.UserId, 1.8)
+	end,
 	poured = function()
 		Audio.play("buy", 1.2)
 		Effects.burst(VAT_TOP, { ModelKit.GOLD, WHITE }, 18, 7)
@@ -227,7 +264,15 @@ local function describe(root: BasePart?)
 	local kind, item = Upgrades.cheapest(tierOf)
 	local ink, pages = player:GetAttribute("Ink") or 0, player:GetAttribute("PagesTurned") or 0
 	local colorable = SceneryView.affordable(ink, pages)
+	local quest = Story.find(questId())
+	local wanted = quest and quest.goal.scenery
+	local cost = wanted and Balance.scenery[wanted]
 	return {
+		isNew = player:GetAttribute("Welcomed") == false,
+		help = help,
+		questReady = player:GetAttribute("QuestReady") == true,
+		-- Demandé seulement après une première page : avant, l'encre sert à découvrir l'atelier
+		questColor = if cost and cost.ink and pages >= 1 and ink >= cost.ink then wanted else nil,
 		ink = ink,
 		capacity = player:GetAttribute("Capacity") or 1,
 		coins = player:GetAttribute("Coins") or 0,
@@ -246,6 +291,34 @@ local function describe(root: BasePart?)
 		canColor = colorable and Layout.SCENERY[colorable].id,
 		bridgeReady = SceneryView.isReady("bridge", pages),
 	}
+end
+
+-- Cette méthode permet de sauter les consignes du début lorsque la sauvegarde dit que le joueur les connaît déjà.
+local function skipLessons()
+	if player:GetAttribute("Welcomed") ~= true then
+		return
+	end
+	progress.strokes, progress.pops, progress.doubles = 99, 99, 99
+	for _, kind in Upgrades.KINDS do
+		progress.hasBought = progress.hasBought or tierOf(kind) > Upgrades.START[kind]
+	end
+end
+
+-- Cette méthode permet de réagir à l'arrivée de la sauvegarde, puis à chaque quête rendue : le monde se complète.
+local function onQuest(isFirst: boolean)
+	SketView.setQuest(questId(), isFirst)
+	SketCorner.setQuest(questId(), isFirst)
+end
+
+-- Cette méthode permet de rappeler le premier dessin à un nouveau joueur qui ne peint pas : le crayon repasse dessus.
+local function remind()
+	local drawing = helpIndex and DrawingView.drawings[helpIndex]
+	if help == 0 or not drawing or player:GetAttribute("Welcomed") ~= false or os.clock() < nextHelp then
+		return
+	end
+	nextHelp = os.clock() + 3
+	PencilView.retrace(drawing, 1.2)
+	Effects.ring(DrawingView.position(drawing.index), ModelKit.GOLD, 9)
 end
 
 -- Cette méthode permet de cadrer la page de haut lorsque le personnage apparaît : on voit son chemin, les dessins et la
@@ -273,6 +346,9 @@ PaintInput.start(Hud.start(function()
 end))
 PencilView.start()
 SceneryView.start()
+SketCorner.start()
+SketView.start()
+WallView.start()
 -- En parallèle : la page n'attend ni l'atelier, ni les images
 task.spawn(ShopView.start)
 task.spawn(function()
@@ -285,6 +361,20 @@ task.spawn(function()
 		table.insert(labels, label)
 	end
 	ContentProvider:PreloadAsync(labels)
+end)
+
+-- Les attributs arrivent avec la sauvegarde : avant, rien n'est montré comme gagné à l'instant
+task.spawn(function()
+	while player:GetAttribute("Quest") == nil or player:GetAttribute("Posters") == nil do
+		task.wait()
+	end
+	skipLessons()
+	onQuest(true)
+	WallView.refresh()
+	player:GetAttributeChangedSignal("Quest"):Connect(function()
+		onQuest(false)
+	end)
+	player:GetAttributeChangedSignal("Posters"):Connect(WallView.refresh)
 end)
 
 local sceneryKnown = false
@@ -327,6 +417,8 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		onBookmark = standing
 	end
+	-- Avant l'affichage : il règle le champ de vision dont dépend le cadrage
+	BoostView.step(dt, root)
 	local camera = workspace.CurrentCamera
 	local screen = camera.ViewportSize
 	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
@@ -339,11 +431,24 @@ RunService.RenderStepped:Connect(function(dt)
 	GearView.step(dt)
 	ShopView.step(dt)
 	Effects.step(dt)
-	Trail.step(dt, root and root.Position, goal)
+	Trail.step(dt, root and root.Position, goal, questId())
+	remind()
+	WallView.step(dt)
+	SketCorner.step(dt)
+	local quest = Story.find(questId())
+	local count = player:GetAttribute("QuestCount") or 0
+	SketView.step(dt, quest, count, state.questReady, root and root.Position)
+	-- Le rappel attend que Sket devienne le sujet : une page tournée, ou une quête déjà commencée
+	local isTold = state.pages >= 1 or count > 0 or Story.progress("sket", questId()) > 0
 	Hud.step(dt, {
+		loading = if player:GetAttribute("Coins") == nil then os.clock() - startedAt else nil,
+		quest = if isTold then quest else nil,
+		questCount = count,
+		questReady = state.questReady,
 		objective = objective,
 		inWorkshop = state.inWorkshop,
-		showHint = progress.strokes < 4,
+		-- Pinceau allumé d'office : la commande ne s'explique qu'à qui l'a éteint, ou à qui reste bloqué
+		showHint = (state.isNew and help >= 3) or (progress.strokes < 40 and not PaintInput.active),
 		painting = PaintInput.active,
 	})
 end)

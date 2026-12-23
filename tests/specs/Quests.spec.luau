@@ -8,6 +8,7 @@ return function(T, Loader)
 	local Drawings = loader:require("src/shared/Drawings")
 	local Layout = loader:require("src/shared/Layout")
 	local QuestList = loader:require("src/shared/QuestList")
+	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
 	local Quests = loader:require("src/server/Quests")
 	local Sim = loader:require("src/server/Sim")
@@ -54,7 +55,9 @@ return function(T, Loader)
 
 	-- Cette méthode permet d'aller voir Sket, assez longtemps pour lui rendre une quête, puis de revenir au loin.
 	local function visit(sim, player)
-		player.x, player.z = SKET.x, SKET.z
+		local quest = player.quests.quest
+		local spot = if quest then Story.place("sket", quest.id) else SKET
+		player.x, player.z = spot.x, spot.z
 		run(sim, 0.1)
 		player.x, player.z = Layout.SPAWN.x, Layout.SPAWN.z
 		run(sim, PAUSE + 0.1)
@@ -95,7 +98,10 @@ return function(T, Loader)
 					seen[quest.id] = true
 					T.expect(Layout.CHARACTERS[quest.npc] ~= nil, `{quest.id} : personnage sans place`)
 					T.expect(Balance.quests.coins[quest.id] ~= nil, `{quest.id} : sans récompense`)
-					T.expect(ArtIds[quest.icon] ~= nil and Art.id(quest.icon) ~= "", `{quest.id} : image`)
+					for _, version in { "_trait", "_rempli" } do
+						local name = quest.icon .. version
+						T.expect(ArtIds[name] ~= nil and Art.id(name) ~= "", `{quest.id} : image {name}`)
+					end
 					local goal, forms = quest.goal, 0
 					for _, form in { "scenery", "stat", "on" } do
 						forms += if goal[form] then 1 else 0
@@ -166,7 +172,8 @@ return function(T, Loader)
 			player.pagesTurned = 6
 			color(player, "ramp1")
 			player.quests.done.sketSkates = true
-			player.x, player.z = SKET.x, SKET.z
+			-- Entre sa place et sa rampe, à portée des deux
+			player.x, player.z = 38, SKET.z
 			run(sim, 0.1)
 			T.expectEqual(#player.stats.quests, 1)
 			T.expectEqual(player.quests.quest.id, "sketPages")
@@ -175,6 +182,31 @@ return function(T, Loader)
 			T.expectEqual(#player.stats.quests, 1, "le temps de voir la première récompense")
 			run(sim, 0.4)
 			T.expectEqual(#player.stats.quests, 2)
+		end)
+
+		T.it("une fois sur son skate, on lui rend la suite sur sa rampe, plus à son ancienne place", function()
+			T.expectEqual(Story.place("sket", "sketRamp"), SKET)
+			T.expectEqual(Story.place("sket", "sketSkates"), SKET)
+			local ramp = Story.place("sket", "sketPages")
+			T.expect(ramp ~= SKET)
+			T.expectEqual(Story.place("sket", ""), ramp, "pour toujours")
+			local done, pose = Story.progress("sket", "sketPages")
+			T.expectEqual(done, 2)
+			T.expectEqual(pose, "skating")
+			-- Aucune des deux places ne se touche depuis la page : on ne rend rien par accident
+			for _, spot in { SKET, ramp } do
+				T.expect(spot.z + spot.radius < -Layout.PAGE.halfZ, "depuis la page")
+			end
+			local sim, player = setup()
+			player.quests.done.sketRamp, player.quests.done.sketSkates = true, true
+			Quests.restore(player.quests, {})
+			player.pagesTurned = 2
+			player.x, player.z = SKET.x - 5, SKET.z
+			run(sim, 0.2)
+			T.expectEqual(#player.stats.quests, 0)
+			player.x, player.z = ramp.x, ramp.z
+			run(sim, 0.2)
+			T.expectEqual(#player.stats.quests, 1)
 		end)
 
 		T.it("chaque joueur a les siennes", function()

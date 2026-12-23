@@ -20,7 +20,14 @@ local PencilView = {}
 local kit
 local tip, lean = REST, 0
 local clock = 0
+-- Dessin sur lequel il repasse : { drawing, seconds, age }
+local retraced
 local body, side, fade = Vector3.new(0.64, 0.77, 0), nil, 0
+
+-- Cette méthode permet de repasser sur un dessin déjà tracé, pour le montrer à un nouveau joueur qui ne peint pas.
+function PencilView.retrace(drawing, seconds: number)
+	retraced = { drawing = drawing, seconds = seconds, age = 0 }
+end
 
 -- Cette méthode permet de fabriquer le crayon lorsque le client démarre.
 function PencilView.start()
@@ -46,6 +53,14 @@ end
 function PencilView.step(dt: number, view)
 	clock += dt
 	local drawing, progress = DrawingView.drawingNow()
+	if retraced then
+		retraced.age += dt
+		if drawing or retraced.age > retraced.seconds then
+			retraced = nil
+		else
+			drawing, progress = retraced.drawing, retraced.age / retraced.seconds
+		end
+	end
 	local goal, tilt
 	if drawing then
 		local size = Drawings.CLASS_SIZE[Drawings.KINDS[drawing.kind].class] * 0.42

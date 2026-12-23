@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
+local Story = require(Shared:WaitForChild("Story"))
 
 local Quests = {}
 
@@ -99,7 +100,7 @@ function Quests.step(state, player, now: number)
 	if not quest.goal.on then
 		setCount(state, measure(quest.goal, player))
 	end
-	local npc = Layout.CHARACTERS[quest.npc]
+	local npc = Story.place(quest.npc, quest.id)
 	if not state.isReady or now < state.restUntil or not Layout.inside(npc, player.x, player.z) then
 		return nil
 	end

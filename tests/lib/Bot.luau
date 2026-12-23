@@ -19,6 +19,7 @@ function Bot.play(loader, minutes: number, options)
 	local Balance = loader:require("src/shared/Balance")
 	local Layout = loader:require("src/shared/Layout")
 	local Upgrades = loader:require("src/shared/Upgrades")
+	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
 	local Wallet = loader:require("src/server/Wallet")
 	local Sim = loader:require("src/server/Sim")
@@ -162,7 +163,7 @@ function Bot.play(loader, minutes: number, options)
 			end
 		elseif mode == "visit" then
 			local quest = player.quests.quest
-			local npc = quest and Layout.CHARACTERS[quest.npc]
+			local npc = quest and Story.place(quest.npc, quest.id)
 			if not player.quests.isReady then
 				mode = "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
