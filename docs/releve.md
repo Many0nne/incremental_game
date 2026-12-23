@@ -34,29 +34,58 @@ de rétrospective de sprint.
 - Rejetés : chaussettes, récolte en fermant des boucles, changement d'outil selon le champ.
 - Conception en vigueur : `docs/design/monde.md` (prime), puis `gribouillis.md`, `equilibrage.md`.
 
-## État au passage de relais
+## État (23 décembre 2026, 1 h 45)
 
-- `main` : socle, recherches, conception, plugin de connexion automatique.
-- Worktree `feature/3-prototype` : prototype v1 (fleurs, abandonné) et v2 en cours par le thread
-  `mcp:d48703f5-ed34-43ee-884c-cc2bb1652c18` (pages de dessins, monde à colorier). Ne pas lancer un second
-  implémenteur dans ce worktree tant qu'il tourne (`t3_thread_wait`).
-- `assets/art/` de ce worktree : dessins du Terrain vague, faits par Fable 5.2, à garder à ce niveau (le même auteur
-  peut être relancé : thread `thread:delegated-task:command%3Amcp%3Aa34ea3a4-dbaf-4fc3-b03a-3f3d400d3d62%3Adelegate-task%3A60525f3d-5c3f-4964-85ef-01bb12510d22`).
-- Issues ouvertes : #1 (tests de scripts), #3 (prototype), #7 (cadence d'images).
+**Dans `main`, jouable** : prototype v2 (pages, dragon, décor à colorier, quatre gribouillis), sauvegarde, lisibilité, prix du
+vrai jeu. Conception de la première heure et équilibrage : `docs/design/premiere-heure.md` et `equilibrage.md`.
 
-## Feuille de route proposée (le pilote l'ajuste)
+| Issue | Quoi | Où |
+|---|---|---|
+| #25 | Lot 1 : accueil et Sket. Étape 1 (règles), puis étape 2 (rendu, Studio) après relecture | `feature/25-accueil-sket` |
+| #17 | Dessins des lots 1, 2 et 3a. Étape 1 validée, étape 2 en cours (sept gribouillis, boulettes, raretés) | `feature/17-dessins` |
 
-1. Relire la v2 en jouant : est-ce beau, fluide, y a-t-il toujours quelque chose à peindre ? Corriger, merger.
-2. Sauvegarde du joueur.
-3. Rejouer l'équilibrage sur la nouvelle boucle (simulateur `tools/balance/`), avec les mesures réelles.
-4. Première heure complète : accueil sans texte, quêtes du monde à colorier, raretés et collection de gribouillis.
-5. Gommes (combat), puis un boss.
-6. Deuxième zone à thème, puis les suivantes ; dessins, sons, effets.
-7. Passes de qualité : téléphone, manette, plusieurs joueurs, revue de code, triche.
+Briefs et captures : `worktrees/.briefs/<sujet>/` (non versionné). Les threads se retrouvent par leur titre, « Gribouillis #n ».
 
-Ne pas empiler du contenu sur un geste décevant : après chaque étape, se demander si l'on a envie de continuer à jouer,
-et demander un avis extérieur à un agent (conception, équilibrage, rendu) quand le doute persiste. Quand il n'y a plus
-rien d'utile à faire sans son avis, s'arrêter.
+**Jugement du pilote sur la v2, en y jouant** : geste immédiat, dessins superbes, on a envie du suivant. Plus gros défaut
+restant : la carte est vide hors de la page. Chaque lot doit remplir un coin.
+
+## Décidé à la place du bêta-testeur (à lui dire dans le bilan)
+
+- Paillettes supprimées : un doublon donne une étoile. Cases et boulettes s'achètent séparément.
+- Celui qui finit un dessin fait son « coup », différent pour chaque gribouillis.
+- Pas de choix de la page suivante : simulé, il ne rapporte rien.
+- 28 gribouillis au plus dans la troupe, et non 40. Un pinceau de plus vers 2 h de jeu (l'Aérographe).
+- Pont à 4 pages tournées, Les Abysses à 12.
+
+## À vérifier par lui, ou plus tard
+
+- **Sauvegarde avec les vrais DataStores** : il doit activer File > Experience Settings > Security > Enable Studio Access to
+  API Services. Scénario dans la PR #21. Interdit au pilote : c'est un réglage du jeu.
+- Vrai téléphone, manette, plusieurs joueurs, sons à l'oreille.
+- Joueur immobile : 7 % de l'actif avec quatre gribouillis, pour un quart visé. À remesurer après le lot 2.
+- Coup de Plume presque nul à 3 h de jeu : à revoir en faisant le lot 2.
+
+## Feuille de route
+
+1. Lot 1 : accueil et Sket (#25).
+2. Lot 3a : le Roi Rat et le Gorille DJ alternent avec le dragon.
+3. Lot 2 : collection (coups, couleurs, cases, boulettes, carnet).
+4. Lots 4 à 8 de `premiere-heure.md` : pont et gomme, Mamie Bombe, Les Abysses, Grosse Gomme, Aérographe.
+5. Passes de qualité : téléphone, manette, plusieurs joueurs, sons, triche, revue de code, fluidité (#7).
+
+Ne pas empiler du contenu sur un geste décevant : après chaque étape, jouer, se demander si l'on a envie de continuer, et
+demander un avis extérieur à un agent quand le doute persiste. Quand il n'y a plus rien d'utile à faire sans l'avis du
+bêta-testeur, s'arrêter.
+
+## Pièges du pilotage
+
+- `notifyOnCompletion` ne réveille que pour le **premier** tour d'un thread. Après un `t3_thread_send`, relire soi-même le
+  thread à la prochaine occasion.
+- Une branche créée avec `-Base origin/…` suit cette branche distante : `git branch --unset-upstream` avant de déléguer, sinon
+  un `git push` peut viser la mauvaise branche.
+- Une PR mergée fait supprimer son worktree, même si un délégué y travaille : ne pas merger une étape intermédiaire.
+- La session du pilote ne peut pas écrire dans `%TEMP%` : utiliser `worktrees/.briefs/`.
+- Juger un rendu en jouant : `tools/studio/pilot.luau` joue seul, les captures se font à la caméra du joueur.
 
 ## Ce qu'il doit trouver à son réveil
 
