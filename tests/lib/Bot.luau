@@ -26,7 +26,8 @@ local READ_SECONDS = 4
 -- `loud` (peint du côté du mur d'enceintes tant qu'il y a de quoi), `given` (décors déjà coloriés, sans
 -- rien payer : mesure ce que rend chacun), `gear` ({ brush, notch, pot, page, team } : équipement et équipe fixes, page toujours aussi dure, sans achat
 -- ni quête, trajets compris : compare des gains), `gum` (face à la gomme : "wait", par défaut, la laisse s'engraisser puis l'attaque ; "now" :
--- tout de suite ; "late" : à ses 4 dernières secondes ; "ignore" ; "none" : elle ne vient jamais), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
+-- tout de suite ; "late" : à ses 4 dernières secondes ; "ignore" ; "none" : elle ne vient jamais), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
+-- `fields` (d'autres pages que celles du jeu : il reste sur la première).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
@@ -55,7 +56,7 @@ function Bot.play(loader, minutes: number, options)
 	if options.noColors then
 		Balance.scribble.colorPenalty = 0
 	end
-	local sim = Sim.new(random)
+	local sim = Sim.new(random, options.fields)
 	local player = sim:addPlayer(1)
 	local wallet = player.wallet
 	if options.big and options.big ~= "mix" then
@@ -330,7 +331,8 @@ function Bot.play(loader, minutes: number, options)
 			if not quest or not player.quests.isOpen or (player.quests.isAccepted and not player.quests.isReady) then
 				mode = "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
-			elseif not Story.canTalk(quest.npc, quest.id, player.x, player.z) then
+			elseif not Story.canTalk(quest.npc, quest.id, player.x, player.z, -4) then
+				-- Jusque devant lui, comme un joueur : l'invite apparaît un peu avant
 				walk(npc.x, npc.z)
 			else
 				local isReady = player.quests.isReady

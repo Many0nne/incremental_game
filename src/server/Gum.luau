@@ -10,7 +10,6 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
-local Layout = require(Shared:WaitForChild("Layout"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Page = require(Server:WaitForChild("Page"))
 local Stride = require(Server:WaitForChild("Stride"))
@@ -35,9 +34,10 @@ local function layers(page, work: number): number
 end
 
 -- Cette méthode permet de garder un point sur la page.
-local function clampToPage(x: number, z: number): (number, number)
-	return math.clamp(x, -Layout.PAGE.halfX + MARGIN, Layout.PAGE.halfX - MARGIN),
-		math.clamp(z, -Layout.PAGE.halfZ + MARGIN, Layout.PAGE.halfZ - MARGIN)
+local function clampToPage(page, x: number, z: number): (number, number)
+	local field = page.field
+	local reachX, reachZ = field.halfX - MARGIN, field.halfZ - MARGIN
+	return math.clamp(x, field.x - reachX, field.x + reachX), math.clamp(z, field.z - reachZ, field.z + reachZ)
 end
 
 -- Cette méthode permet de prévenir le client : sa place, son ventre et le temps qui lui reste.
@@ -115,6 +115,7 @@ local function arrive(sim, player, prey)
 	-- D'un côté ou de l'autre du dessin ; contre un bord de la page, celui qui la laisse à distance du joueur
 	for _, turn in { side * 0.7, -side * 0.7, side * 1.5 } do
 		local tryX, tryZ = clampToPage(
+			page,
 			player.x + math.cos(toward + turn) * settings.landing,
 			player.z + math.sin(toward + turn) * settings.landing
 		)
@@ -152,7 +153,8 @@ local function flee(item, player)
 	local away = math.atan2(item.z - player.z, item.x - player.x)
 	local bestDistance = -1
 	for _, turn in { 0, 0.7, -0.7, 1.4, -1.4 } do
-		local x, z = clampToPage(item.x + math.cos(away + turn) * reach, item.z + math.sin(away + turn) * reach)
+		local x, z =
+			clampToPage(player.page, item.x + math.cos(away + turn) * reach, item.z + math.sin(away + turn) * reach)
 		local distance = (x - player.x) ^ 2 + (z - player.z) ^ 2
 		if distance > bestDistance + 1 then
 			item.goalX, item.goalZ, bestDistance = x, z, distance
@@ -178,7 +180,7 @@ local function feed(sim, player, item, dt: number)
 	-- Au bord du dessin, à l'opposé du joueur : qui défend son dessin ne la touche pas sans le vouloir
 	local away = math.atan2(prey.z - player.z, prey.x - player.x)
 	local reach = prey.radius * 0.9 + item.radius + settings.elbow
-	local goalX, goalZ = clampToPage(prey.x + math.cos(away) * reach, prey.z + math.sin(away) * reach)
+	local goalX, goalZ = clampToPage(page, prey.x + math.cos(away) * reach, prey.z + math.sin(away) * reach)
 	-- Installée, elle n'en fait pas le tour à chaque pas du joueur
 	local isServed = item.table == prey and Page.distance(prey, item.x, item.z) <= item.radius + settings.elbow + 1
 	if not isServed and Stride.moveTo(item, goalX, goalZ, settings.speed * dt) > 0.5 then
@@ -238,7 +240,7 @@ end
 -- Cette méthode permet de faire venir la gomme quand son heure est là, puis de la faire vivre ; une seule à la fois.
 function Gum.step(sim, player, dt: number)
 	local page = player.page
-	local isHere = Layout.onPage(player.x, player.z, 6)
+	local isHere = page:covers(player.x, player.z, 6)
 	local item = page.items[Page.GUM]
 	local isWanted = isHunted(player)
 	if player.gumWanted and not isWanted then
@@ -246,6 +248,8 @@ function Gum.step(sim, player, dt: number)
 		player.gumAt = sim.now + pause(sim)
 	end
 	player.gumWanted = isWanted
+	-- Ce que le joueur a tourné partout compte : une petite page, qui ne se tourne jamais, a aussi ses gommes
+	local isDue = isWanted or math.max(page.number, player.pagesTurned + 1) >= settings.fromPage
 	if item and item.state == "fall" then
 		if sim.now >= item.readyAt then
 			item.state = "alive"
@@ -253,7 +257,7 @@ function Gum.step(sim, player, dt: number)
 		end
 	elseif item and Page.isAlive(item) then
 		live(sim, player, item, dt, isHere)
-	elseif (isWanted or page.number >= settings.fromPage) and not page.turnAt and not player.welcome then
+	elseif isDue and not page.turnAt and not player.welcome then
 		player.gumAt = player.gumAt or sim.now + settings.first
 		if isWanted then
 			-- La quête commence, ou la précédente est repartie, ou la page l'a emportée : elle se presse

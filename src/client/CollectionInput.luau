@@ -60,7 +60,8 @@ function CollectionInput.start(run: { [string]: () -> () })
 	folder.Parent = ReplicatedStorage
 end
 
--- Cette méthode permet de suivre l'écran affiché : "Notebook", "Opening", ou nil quand on joue.
+-- Cette méthode permet de suivre l'écran affiché : "Notebook", "Opening", "Dialogue", ou nil quand on joue. Toute invite se tait tant
+-- qu'il y en a un.
 function CollectionInput.show(screen: string?)
 	if shown == (screen or "Play") then
 		return

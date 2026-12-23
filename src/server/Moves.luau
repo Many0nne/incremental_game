@@ -11,7 +11,6 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
-local Layout = require(Shared:WaitForChild("Layout"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Collection = require(Server:WaitForChild("Collection"))
 local Page = require(Server:WaitForChild("Page"))
@@ -166,7 +165,7 @@ LIST.skwiz = {
 -- Radin fait payer ce dessin plus cher
 LIST.radin = {
 	pay = function(turn, ink: number): (number, number)
-		return ink + math.round(turn.item.work * Balance.page.inkPerWork * turn.set.extra), 0
+		return ink + math.round(turn.item.work * turn.player.page.inkPerWork * turn.set.extra), 0
 	end,
 }
 
@@ -240,7 +239,7 @@ LIST.megalo = {
 	end,
 	step = function(turn, act, dt: number)
 		local sim, player, scribble = turn.sim, turn.player, turn.scribble
-		if sim.now >= act.untilAt or player.page.turnAt or not Layout.onPage(player.x, player.z, 6) then
+		if sim.now >= act.untilAt or player.page.turnAt or not player.page:covers(player.x, player.z, 6) then
 			scribble.act = nil
 			Stride.release(scribble)
 			scribble.mode = "done"

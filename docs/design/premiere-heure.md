@@ -73,13 +73,13 @@ il le fera (« Page 9 », le numéro de la jauge du haut). Mamie secoue sa bombe
 - **Le mur** : chaque nouveau grand dessin fini s'y affiche. **Ton** : Sket se vante, Pigeon refuse l'entrée à tous, Mamie
   insulte les gommes. Deux à quatre répliques courtes, comprises à 9 ans par qui découvre le jeu ; les nombres viennent de `Balance`.
 - **Écarts avec le prototype**, médianes de 9 parties simulées. Accepter et rendre à la main prend 3,2 min en 48 (4 s par réplique, trajets
-  compris) ; les achats en sont retardés, et l'encre par minute baisse de 14 %. Pages d'ouverture non recalées : la carte va changer.
+  compris) ; les achats en sont retardés, et l'encre par minute baisse de 11 %. Pages d'ouverture non recalées : la carte va changer.
 
   | Quête | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
   |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
   | Visée (min) | 5 | 6 | 8 | 13 | 15 | 19 | 25 | 29 | 36 |
   | Rendue en passant (avant #70) | 3,6 | 4,9 | 6,9 | 12,3 | 13,3 | 19,3 | 25,2 | 29,1 | 35,9 |
-  | Acceptée et rendue à la main | 4,0 | 5,3 | 7,7 | 13,8 | 15,6 | 21,6 | 28,2 | 33,2 | 41,4 |
+  | Acceptée et rendue à la main | 4,1 | 5,3 | 7,6 | 13,9 | 15,0 | 21,2 | 28,8 | 32,6 | 39,6 |
 
 - À 5 pages, la quête 6 tomberait 3 min plus tôt. 10 doubles tombaient seuls dès la
   première page ; 15 en demandent deux. La 2e petite rampe reste libre, à 140 encre, avec le même élan. Une quête déjà remplie se valide dès l'accord.

@@ -2,8 +2,8 @@
 
 Un joueur qui revient retrouve encre, pièces, pots, pinceau et crans, collection (exemplaires, cases, équipe, compteur
 garanti, boulettes achetées et offertes, encre rapportée par chacun), pages tournées, décor (fini ou en
-cours), parts de pizza qui attendent au camion (`slices`), quêtes (rendues, en cours, acceptée ou non, cases cochées) et affiches du mur ; il ne revoit pas l'accueil. La page en cours repart à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
-toutes deux des pages tournées, une page 1 payée comme une page 8 se rejouerait en boucle. Son grand dessin (`big`) est le
+cours), parts de pizza qui attendent au camion (`slices`), quêtes (rendues, en cours, acceptée ou non, cases cochées) et affiches du mur ; il ne revoit pas l'accueil. Ses pages repartent à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
+toutes deux des pages qu'on y a tournées, une page 1 payée comme une page 8 se rejouerait en boucle. Le grand dessin de chacune (`big`) est le
 même qu'au départ ; absent ou inconnu, `Page.pickBig` en choisit un.
 
 ## Où est quoi
@@ -28,6 +28,11 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
 - Ce qu'un serveur ne connaît pas (champ, décor, quête, affiche, palier plus haut, gribouillis) est conservé tel quel. Un
   gribouillis inconnu garde même sa case : un autre l'y remplace à l'écran, et sa place lui est rendue à l'écriture, sauf si le
   joueur y a mis quelqu'un.
+- **Pages** (version 2, #74) : `pages` = `{ [id de shared/Fields] = { turned, big } }`, une entrée par page visitée. `pagesTurned` reste le total du
+  joueur : quêtes, pont et vanne le lisent. La version 1 n'avait qu'une page : son compte et son `big` sont passés à `first`. Une page que
+  ce serveur ne connaît pas est conservée. Ajouter une page : rien à faire, mais ne jamais changer ni réutiliser un `id`.
+- **Un serveur en version 1 renvoie un joueur déjà passé en version 2** (« older version »). Vaut aussi dans Studio, dont les sauvegardes
+  (`PlayerDataStudio`) sont communes à tous les worktrees : une branche d'avant #74 n'ouvre plus une sauvegarde jouée depuis.
 - **Collection** : `collection` = `{ owned = { [id] = { copies, ink } }, team = { id ou "" par case }, pity, bought, gifts }`. Les étoiles se
   déduisent des exemplaires. `ink` : l'encre que ce gribouillis a rapportée depuis toujours ; absente (avant #43), il repart de zéro. Le nombre de cases reste dans `scribbles`, son nom d'avant la collection : le sens est le même de 1 à
   4, donc ni nouvelle version, ni refus sur un ancien serveur encore ouvert.

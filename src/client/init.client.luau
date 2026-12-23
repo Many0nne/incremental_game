@@ -282,7 +282,14 @@ end
 
 -- Cette méthode permet de suivre l'écran ouvert : les commandes changent avec lui.
 local function showScreen()
-	CollectionInput.show(if OpeningView.isBusy() then "Opening" elseif NotebookView.isOpen then "Notebook" else nil)
+	CollectionInput.show(if OpeningView.isBusy()
+		then "Opening"
+		elseif
+			NotebookView.isOpen
+		then "Notebook" -- Ses touches sont dans DialogueView ; une invite voisine ne répond pas au même appui que lui
+
+		elseif DialogueView.isOpen() then "Dialogue"
+		else nil)
 end
 
 -- Cette méthode permet d'expliquer un refus au bon endroit : dans le carnet s'il est ouvert, sinon au-dessus du lieu concerné.
@@ -533,7 +540,6 @@ local function describe(root: BasePart?)
 		nearAsker = nearAsker,
 		asker = quest and quest.npc,
 		askerName = quest and Layout.CHARACTERS[quest.npc].name,
-		wish = quest and quest.wish,
 		wantsBridge = wanted == "bridge",
 		newQuay = progress.newQuay,
 		onPage = isOnPage,

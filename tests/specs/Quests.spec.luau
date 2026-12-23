@@ -450,7 +450,9 @@ return function(T, Loader)
 	end)
 
 	T.describe("Rythme des quêtes (robot, 4 s d'hésitation)", function()
-		-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds
+		-- Le robot ne rate rien : les minutes de premiere-heure.md sont pour lui des plafonds. Elles datent d'avant les dialogues : aller
+		-- accepter, lire et rendre à la main prend 0,4 min de plus par quête (mesuré, 9 parties)
+		local TALK = 0.4
 		T.itSplit(
 			"rendues dans l'ordre, chacune plus tôt que la minute visée pour un joueur moyen",
 			{ 1, 2, 3 },
@@ -473,7 +475,7 @@ return function(T, Loader)
 					T.expectEqual(#quests, #QuestList, `graine {seed}`)
 					for index, quest in quests do
 						T.expectEqual(quest.id, QuestList[index].id)
-						T.expect(quest.at < limits[quest.id] * 60, `graine {seed}, {quest.id} : {quest.at} s`)
+						T.expect(quest.at < (limits[quest.id] + TALK * index) * 60, `graine {seed}, {quest.id} : {quest.at} s`)
 					end
 				end
 			end

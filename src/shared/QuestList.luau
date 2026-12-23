@@ -15,7 +15,6 @@
 -- `icon` : dessin montré sur la carte, au trait (comme sur la page) puis en couleur une fois la demande remplie.
 -- `badge` : mot collé sur ce dessin (« x2 »).
 -- `posters`, à la place d'`icon` : une petite affiche par grand dessin à finir, un « ? » tant qu'il ne l'est pas, comme sur le mur.
--- `wish` : la consigne en bas de l'écran quand le joueur a l'encre qu'il faut.
 -- `pose` : allure du personnage une fois la quête rendue, pour toujours ; `early` : il la prend dès que la demande est remplie, sans
 -- attendre qu'on la lui rende.
 --
@@ -29,7 +28,6 @@ local QuestList = {
 		npc = "sket",
 		goal = { scenery = "ramp1" },
 		icon = "decor/rampe",
-		wish = "Sket wants his ramp in color!",
 		pose = "legs",
 		offer = {
 			"Yo! I'm Sket, best skater in town. No legs? No problem.",
@@ -118,7 +116,6 @@ local QuestList = {
 		opensAt = 6,
 		goal = { scenery = "bus" },
 		icon = "decor/bus",
-		wish = "Mamie Bombe wants her bus in color!",
 		wait = "Not now, kid! Finish giant drawings. On page {page}, I'll have a job for you.",
 		offer = {
 			"I'm Mamie Bombe, queen of graffiti! Those pink erasers ate my arm!",

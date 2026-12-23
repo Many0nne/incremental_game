@@ -49,7 +49,7 @@ return function(T, Loader)
 			local wallet = before.wallet
 			wallet.Ink, wallet.Coins = 321, 98765
 			wallet.PotTier, wallet.BrushTier, wallet.BrushNotch, wallet.Slots = 3, 2, 3, 4
-			before.pagesTurned = 6
+			before.pagesTurned, before.page.number = 6, 7
 			Collection.fill(before.collection, wallet.Slots)
 			before.page.items[1].painted = 5
 			local bus, bridge = find(before, "bus"), find(before, "bridge")
@@ -344,16 +344,25 @@ return function(T, Loader)
 					{ quests = { sketRamp = { done = true } }, id = "sketSkates", count = 0, isNew = true },
 				}
 			do
-				local raw = { version = 1, coins = 700, pagesTurned = 1, welcomed = true, quests = case.quests }
-				local progress, _, repairs = SaveFormat.read(raw)
-				T.expectEqual(#repairs, 0, "rien à réparer")
-				local sim, state = newPlayer()
-				SaveFormat.restore(sim, state, progress)
-				T.expectEqual(state.quests.quest.id, case.id)
-				T.expectEqual(state.quests.isAccepted, not case.isNew, case.id)
-				T.expectEqual(state.quests.count, case.count)
-				T.expectEqual(state.quests.isReady, case.isReady == true)
-				T.expectEqual(state.wallet.Coins, 700)
+				-- D'avant les pages multiples (1), ou juste après elles (2) : ni l'une ni l'autre ne connaît `accepted`
+				for version = 1, SaveFormat.VERSION do
+					local raw =
+						{ version = version, coins = 700, pagesTurned = 1, welcomed = true, quests = case.quests }
+					local progress, data, repairs = SaveFormat.read(raw)
+					T.expectEqual(#repairs, 0, "rien à réparer")
+					local sim, state = newPlayer()
+					SaveFormat.restore(sim, state, progress)
+					T.expectEqual(state.quests.quest.id, case.id)
+					T.expectEqual(state.quests.isAccepted, not case.isNew, `{case.id}, version {version}`)
+					T.expectEqual(state.quests.count, case.count)
+					T.expectEqual(state.quests.isReady, case.isReady == true)
+					T.expectEqual(state.wallet.Coins, 700)
+					T.expectEqual(state.pagesTurned, 1)
+					-- Réécrite, elle le reste
+					local again = SaveFormat.read(SaveFormat.write(data, state))
+					local entry = again.quests[case.id]
+					T.expectEqual(entry ~= nil and entry.accepted, not case.isNew, `{case.id}, réécrite`)
+				end
 			end
 			local progress, _, repairs =
 				SaveFormat.read({ version = 1, quests = { sketRamp = { count = 0, accepted = 3 } } })
@@ -506,11 +515,11 @@ return function(T, Loader)
 						T.expectEqual(scribble.id, state.collection.team[slot])
 						T.expectEqual(scribble.power, 1)
 					end
-					for _, name in
-						{ "ink", "coins", "pagesTurned", "potTier", "brushTier", "brushNotch", "scribbles", "big" }
-					do
+					for _, name in { "ink", "coins", "pagesTurned", "potTier", "brushTier", "brushNotch", "scribbles" } do
 						T.expectEqual(saved[name], raw[name], name)
 					end
+					T.expectEqual(saved.pages.first.turned, 2)
+					T.expectEqual(saved.pages.first.big, "roirat")
 					T.expectEqual(saved.scenery.ramp1.fill, 1)
 					T.expectEqual(saved.scenery.bus.spent, 60)
 					T.expectEqual(saved.quests.sketSkates.count, 1)
