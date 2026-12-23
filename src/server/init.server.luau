@@ -27,7 +27,7 @@ local EARNED_EVERY = 1
 -- Du milieu du corps aux pieds, en studs : la taille d'un avatar ordinaire
 local FEET = 3
 -- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
-local PUBLIC = { scribble = true, boost = true }
+local PUBLIC = { scribble = true, boost = true, sling = true }
 
 local stands = World.build()
 Doodles.prepare()
@@ -252,6 +252,10 @@ local function flush()
 	for _, player in Players:GetPlayers() do
 		local list = {}
 		for _, event in events do
+			if event.type == "sling" and event.ok and event.playerId == player.UserId then
+				-- Le lieu d'arrivée se charge pendant le vol
+				task.spawn(player.RequestStreamAroundAsync, player, Vector3.new(event.toX, event.toY, event.toZ))
+			end
 			if PUBLIC[event.type] or event.playerId == player.UserId then
 				table.insert(list, event)
 			end

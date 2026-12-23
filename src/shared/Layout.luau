@@ -399,6 +399,20 @@ function Layout.floorAt(x: number, z: number): number
 	return topOf(Layout.TERRACES, x, z) or if Layout.onQuay(x, z) then Layout.QUAY.y else Layout.GROUND_Y
 end
 
+-- Cette méthode permet de situer le haut de la pente d'un raccourci (SCENERY, `flat`) : là où commence le sol d'en haut, pas un pas plus loin, sinon on
+-- buterait sur le bord. Renvoie x, z et la hauteur.
+function Layout.slopeTop(spot): (number, number, number)
+	local top = spot.top
+	local high = Layout.floorAt(top.x, top.z)
+	for step = 1, 200 do
+		local x, z = spot.x + (top.x - spot.x) * step / 200, spot.z + (top.z - spot.z) * step / 200
+		if Layout.floorAt(x, z) >= high - 0.01 then
+			return x, z, high
+		end
+	end
+	return top.x, top.z, high
+end
+
 -- Cette méthode permet de connaître la hauteur du sol sous un point (page, terrasse, pont, quai ou terrain) lorsqu'on y pose une ombre
 -- ou un gribouillis.
 function Layout.groundAt(x: number, z: number): number

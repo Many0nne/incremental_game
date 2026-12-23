@@ -47,17 +47,9 @@ local function add(spec)
 	return part
 end
 
--- Cette méthode permet de poser un plancher, d'un coin à l'autre : une dalle sombre, qui fait les fentes, et ses planches. De vraies pièces :
--- peintes sur une toile, elles passeraient devant les décors en carton posés dessus.
+-- Cette méthode permet de poser les planches d'un plancher, d'un coin à l'autre, sur la dalle sombre du décor commun (server/World/Docks), qui les
+-- porte et fait les fentes. De vraies pièces : peintes sur une toile, elles passeraient devant les décors en carton posés dessus.
 local function addDeck(x1: number, x2: number, z1: number, z2: number, random: Random)
-	kit:add({
-		shape = "box",
-		size = Vector3.new(x2 - x1, QUAY.y - 0.06, z2 - z1),
-		at = CFrame.new((x1 + x2) / 2, (QUAY.y - 0.06) / 2, (z1 + z2) / 2),
-		color = ModelKit.INK,
-		name = "Deck",
-		collide = true,
-	})
 	local rows = math.round((x2 - x1) / PITCH)
 	local pitch, depth = (x2 - x1) / rows, z2 - z1
 	for row = 1, rows do

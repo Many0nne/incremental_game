@@ -214,7 +214,8 @@ end
 -- Cette méthode permet de lever un raccourci une fois peint : une pente pleine, de son pied à son sommet, où l'on monte en marchant.
 local function raise(spot): any
 	local from = Vector3.new(spot.x, Layout.floorAt(spot.x, spot.z), spot.z)
-	local top = Vector3.new(spot.top.x, Layout.floorAt(spot.top.x, spot.top.z), spot.top.z)
+	local topX, topZ, high = Layout.slopeTop(spot)
+	local top = Vector3.new(topX, high, topZ)
 	local kit = ModelKit.new(spot.id)
 	kit:add({
 		shape = "box",

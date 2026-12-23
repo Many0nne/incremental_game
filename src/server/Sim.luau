@@ -9,6 +9,7 @@ local Boost = require(Shared:WaitForChild("Boost"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Sling = require(Shared:WaitForChild("Sling"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -123,6 +124,8 @@ function Sim:addPlayer(id: number)
 		lastZ = shop.spawn,
 		boostUntil = 0,
 		boostSpeed = 0,
+		-- Fin de son vol au lance-pierres : les pages qu'il survole ne deviennent pas la sienne
+		flyingUntil = 0,
 		scribbles = {},
 		-- Pluies de la page courante
 		rains = home.rains,
@@ -246,6 +249,9 @@ end
 -- Cette méthode permet de changer la page courante lorsque le joueur entre sur une autre : celle qu'il quitte se fige avec ses coups
 -- et ses pluies, la troupe lâche ses dessins et le suit.
 function Sim:stepField(player)
+	if self.now < player.flyingUntil then
+		return
+	end
 	local field = Fields.current(self.fields, player.page.field, player.x, player.z, Sim.feet(player), function(one)
 		return one.zone == nil or player.zones[one.zone] == true
 	end)
@@ -689,6 +695,42 @@ function Sim:equip(id: number, slot: any, scribbleId: any): (boolean, string?)
 	return ok, reason
 end
 
+-- Cette méthode permet de lancer un joueur au lance-pierres `slingId` : il est sur son disque, et la zone où il retombe lui est ouverte. Événement
+-- "sling", vu de tous : `x`, `y`, `z` d'où il part, `toX`, `toY`, `toZ` où il arrive, pieds au sol.
+function Sim:sling(id: number, slingId: any): (boolean, string?)
+	local player, sling = self.players[id], Sling.find(slingId)
+	if not player or not sling or self.now < player.flyingUntil then
+		return false, "unknown"
+	end
+	local reach = { x = sling.x, z = sling.z, radius = sling.radius + Sling.LAG }
+	local isUp = math.abs(Sim.feet(player) - Layout.floorAt(sling.x, sling.z)) < Sling.LAG
+	if not isUp or not Layout.inside(reach, player.x, player.z) then
+		return false, "far"
+	elseif not player.zones[sling.zone] or not player.zones[sling.to] then
+		return false, "closed"
+	end
+	local from = Vector3.new(player.x, Sim.feet(player), player.z)
+	local to = Sling.landing(sling, player.workshop)
+	local seconds = Sling.PULL + Sling.FLIGHT
+	player.flyingUntil = self.now + seconds + Balance.boost.graceSeconds
+	-- Ses coups de pinceau restent acceptés malgré la vitesse, et aucune rampe ne le relance en route
+	player.boostUntil = player.flyingUntil
+	player.boostSpeed = math.sqrt((to.X - from.X) ^ 2 + (to.Z - from.Z) ^ 2) / Sling.FLIGHT
+	self:emit({
+		type = "sling",
+		playerId = id,
+		ok = true,
+		id = sling.id,
+		x = from.X,
+		y = from.Y,
+		z = from.Z,
+		toX = to.X,
+		toY = to.Y,
+		toZ = to.Z,
+	})
+	return true, nil
+end
+
 -- Ce qu'un client peut demander, et qui y répond
 local REQUESTS = {
 	buy = Sim.buy,
@@ -696,6 +738,7 @@ local REQUESTS = {
 	boulette = Sim.buyBoulette,
 	gift = Sim.openGift,
 	equip = Sim.equip,
+	sling = Sim.sling,
 }
 
 -- Cette méthode permet de traiter une demande d'un client (`action` de REQUESTS) au rythme où un joueur peut cliquer ; rien de

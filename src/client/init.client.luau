@@ -24,6 +24,7 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
+local CardView = require(script:WaitForChild("CardView"))
 local BusView = require(script:WaitForChild("BusView"))
 local Cast = require(script:WaitForChild("Cast"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
@@ -53,6 +54,7 @@ local SceneryView = require(script:WaitForChild("SceneryView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
 local ShopView = require(script:WaitForChild("ShopView"))
 local SiloView = require(script:WaitForChild("SiloView"))
+local SlingView = require(script:WaitForChild("SlingView"))
 local SluiceView = require(script:WaitForChild("SluiceView"))
 local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
@@ -416,6 +418,13 @@ local HANDLERS = {
 			PerkView.spit(at + Vector3.new(0, SKY + 1, 0), event.delay)
 		end
 	end,
+	sling = function(event)
+		askedUntil = 0
+		if event.ok ~= false then
+			local character = player.Character
+			SlingView.onEvent(event, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
+		end
+	end,
 	scenery = function(event)
 		SceneryView.onStroke(event, GearView.potTop(player))
 	end,
@@ -659,6 +668,7 @@ PencilView.start()
 SceneryView.start()
 PerkView.start()
 PropView.start()
+CardView.start()
 QuayView.start()
 SluiceView.start()
 PigeonCorner.start()
@@ -677,6 +687,9 @@ Cast.start(function(npc: string)
 end)
 WallView.start()
 ZoneView.start()
+SlingView.start(function(id: string)
+	ask("sling", id)
+end)
 -- En parallèle : la page n'attend ni l'atelier, ni les images
 task.spawn(ShopView.start, NotebookView.open)
 task.spawn(function()
@@ -783,7 +796,9 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	Audio.pour(dt, if isPouring then state.ink / state.capacity else nil)
 	-- Avant l'affichage : il règle le champ de vision dont dépend le cadrage
-	BoostView.step(dt, root)
+	BoostView.step(dt, if SlingView.isFlying() then nil else root)
+	SlingView.step(dt, root and root.Position)
+	ZoneView.step(dt, root)
 	local camera = workspace.CurrentCamera
 	local screen = camera.ViewportSize
 	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
@@ -796,6 +811,7 @@ RunService.RenderStepped:Connect(function(dt)
 	BusView.step(dt, state.ink, state.vatIn == "bus" and state.ink > 0)
 	PerkView.step(dt, root and root.Position)
 	PropView.step(dt)
+	CardView.step(dt)
 	TroopView.step(dt)
 	MoveView.step(dt, view)
 	MarkView.step(dt)

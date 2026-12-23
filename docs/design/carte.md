@@ -107,10 +107,45 @@ chaque lot, même poste, même endroit.
 - **Mur d'enceintes** : à la fête, entre ses deux pages. **Château d'eau, camion, panier** : en ville. **Coin de Sket** : entre le parc et le skatepark.
 - **Place commune de secours**, en (0 ; 78) : seulement quand les six ateliers sont pris.
 
+## Construire une zone
+
+Un module par zone, dans `server/World` : `Downtown`, `Docks`, `Fair`, `Hill`. `init` est le sommaire. **Un décor = une ligne de données**, posée avec les
+outils de `Build` ; les coordonnées des lieux viennent de `Layout`.
+
+| Outil de `Build` | Ce qu'il fait |
+|---|---|
+| `terrace`, `ramp`, `stairs`, `cliff` | socle plein, rampe pleine, marches (on monte sur une pente invisible), pans de roche avec les passages à laisser libres (`gaps`) |
+| `tower` | immeuble : une boîte par suite d'étages pareils, calques de `ville/`, toit dressé |
+| `card`, `cards` | image dressée (`CardModel`) : une pièce, une face, que `client/CardView` tourne vers la caméra ; `fixed` : elle garde sa façade ; `solid` : rayon qui arrête le joueur |
+| `landmark` | grand repère, en images fixes imprimées des deux côtés |
+| `gate` | l'arche d'une zone ; la vitre et le chiffre sont au client (`ZoneView`), les mesures dans `shared/Gate` |
+| `slab`, `disc`, `fence`, `signpost`, `write` | dalle au sol, disque de ce qui s'utilise, clôture basse, panneau dont chaque pancarte pointe vers son lieu, texte |
+
+- **Deux paquets par zone** (`Build.stage`) : `ground`, persistant (sols, falaises, portes, grands repères), et `decor`, un modèle atomique par immeuble ou objet
+  (`Build.object`). Ce qui doit se voir de loin va dans `ground`.
+- **Rien de visible et solide entre le joueur et sa caméra** : Roblox la ferait bondir vers lui. Une carte s'arrête par un cylindre invisible.
+- **`tests/specs/World.spec.luau` bâtit tout le décor** et vérifie que le sol solide est là où `Layout.groundAt` le dit, que rien ne flotte, et que rien de solide ne
+  dépasse sur une page, un disque, une porte, une rampe ou la route d'un lance-pierres : `lune run tests/run.luau World` (2 s).
+
+### Chargement par morceaux
+
+Décidé le 23 décembre 2026, d'après la documentation de Roblox ; mémoire et délais **non mesurés**.
+
+- Le monde fait 610 × 490 studs : il tient en entier dans le rayon de chargement par défaut (1 024). `StreamingEnabled` reste donc allumé avec ses réglages par défaut
+  (64 / 1 024) : le plus proche arrive d'abord, et un téléphone à court de mémoire peut rendre le décor lointain.
+- **Persistants**, jamais retirés : pages, sols, falaises, arches, grands repères, pont, murs invisibles, présentoirs. Le reste est atomique.
+- **Le client n'attend que** `World.Stands` et `World.Walls`. Les cartes arrivent par leur étiquette (`CollectionService`), quand elles veulent. Tout ce que le client
+  bâtit lui-même (dessins, vitres, lance-pierres, quai, décor à colorier) n'est pas concerné.
+- Au lance-pierres, le serveur demande le lieu d'arrivée dès le départ (`RequestStreamAroundAsync`).
+- **SLIM** (doublures lointaines de Roblox) : écarté, il ne traite que des modèles présents à l'édition, et tout le nôtre est bâti au lancement.
+
 ## Règles, et où elles sont
 
 - `Zones` : le chiffre des portes et la boutique de chaque zone. `Sim` refuse page, peinture, décor, versement, achat et parole dans une zone fermée ; la vitre
   (`ZoneView`) n'est qu'un affichage. Une zone ouverte est notée dans la sauvegarde (`zones`) : baisser ou monter un chiffre ne met personne dehors.
+- **Vitre d'une zone ouverte en cours de partie** : elle n'arrête plus, mais reste debout jusqu'à ce que son joueur la traverse ; elle se brise alors, une seule fois.
+- **Lance-pierres** : `Sim:sling` accepte (sur le disque, zone d'arrivée ouverte), `shared/Sling` donne la courbe, `client/SlingView` fait voler. 2,7 s, élastique
+  compris, quelle que soit la distance. Les pages survolées ne deviennent pas la sienne.
 - `Workshops` : l'atelier est réservé dès la connexion, avant la sauvegarde, car on apparaît devant. Ceux du milieu partent les premiers.
 - **Une page perchée ne se peint pas depuis son pied** (`Fields.isInReach`) : le serveur relève la hauteur des pieds du joueur.
 - **Page sans grand dessin** : ses bombes ne lâchent que 40 % de leurs gouttes (`Balance.rain.bigless`). Les zones du grand dessin en boivent d'ordinaire la moitié ; sans
