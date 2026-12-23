@@ -126,7 +126,7 @@ return function(T, _Loader)
 					end)
 				end
 				for _, sling in Layout.SLINGS do
-					local spots = { sling, Sling.landing(sling, 1), Sling.landing(sling, 6) }
+					local spots = { sling, Sling.landing(sling) }
 					for _, spot in spots do
 						local cx, cz = (spot :: any).x or (spot :: any).X, (spot :: any).z or (spot :: any).Z
 						sweep(cx - 3, cx + 3, cz - 3, cz + 3, function(x, z)
@@ -347,7 +347,7 @@ return function(T, _Loader)
 				local home = Walk.cellAt(map, 15, 92)
 				local lifts = {}
 				for _, sling in Layout.SLINGS do
-					local to = Sling.landing(sling, 4)
+					local to = Sling.landing(sling)
 					table.insert(lifts, { Walk.cellAt(map, sling.x, sling.z), Walk.cellAt(map, to.X, to.Z) })
 				end
 				local there, count = Walk.flood(map, { home }, false, lifts)
@@ -510,34 +510,31 @@ return function(T, _Loader)
 			return sim, player
 		end
 
-		T.it("part de chez soi et arrive exactement où il le dit, au sol, dans la bonne zone", function()
+		T.it("ne ramène jamais en ville : il arrive exactement où il le dit, au sol, dans la bonne zone", function()
 			for _, sling in Layout.SLINGS do
-				for index = 1, #Layout.WORKSHOPS do
-					local to = Sling.landing(sling, index)
-					T.expectEqual(Layout.zoneAt(to.X, to.Z), sling.to, sling.id)
-					T.expectNear(to.Y, Layout.groundAt(to.X, to.Z), 1e-6)
-					local from = V(sling.x, Layout.groundAt(sling.x, sling.z), sling.z)
-					T.expect((Sling.at(from, to, 0) - from).Magnitude < 1e-3)
-					T.expect((Sling.at(from, to, 1) - to).Magnitude < 1e-3)
-					T.expect((Sling.at(from, to, 3) - to).Magnitude < 1e-3, "jamais plus loin")
-				end
+				local to = Sling.landing(sling)
+				T.expect(sling.zone == "downtown" and sling.to ~= "downtown", `{sling.id} : on rentre à pied`)
+				T.expectEqual(Layout.zoneAt(to.X, to.Z), sling.to, sling.id)
+				T.expectNear(to.Y, Layout.groundAt(to.X, to.Z), 1e-6)
+				local from = V(sling.x, Layout.groundAt(sling.x, sling.z), sling.z)
+				T.expect((Sling.at(from, to, 0) - from).Magnitude < 1e-3)
+				T.expect((Sling.at(from, to, 1) - to).Magnitude < 1e-3)
+				T.expect((Sling.at(from, to, 3) - to).Magnitude < 1e-3, "jamais plus loin")
 			end
 			T.expect(Sling.PULL + Sling.FLIGHT >= 2 and Sling.PULL + Sling.FLIGHT <= 3)
 		end)
 
 		T.it("en vol, rien de solide sur sa route : ni arche, ni immeuble, ni falaise", function()
 			for _, sling in Layout.SLINGS do
-				for index = 1, #Layout.WORKSHOPS do
-					local from = V(sling.x, Layout.groundAt(sling.x, sling.z), sling.z)
-					local to = Sling.landing(sling, index)
-					for step = 1, 59 do
-						local at = Sling.at(from, to, step / 60)
-						for _, hit in Built.drill(solids, at.X, at.Z) do
-							T.expect(
-								hit.top < at.Y + STEP_UP or hit.low > at.Y + 6,
-								`{sling.id} vers {index} : {hit.solid.model}/{hit.solid.name} à {step / 60}`
-							)
-						end
+				local from = V(sling.x, Layout.groundAt(sling.x, sling.z), sling.z)
+				local to = Sling.landing(sling)
+				for step = 1, 59 do
+					local at = Sling.at(from, to, step / 60)
+					for _, hit in Built.drill(solids, at.X, at.Z) do
+						T.expect(
+							hit.top < at.Y + STEP_UP or hit.low > at.Y + 6,
+							`{sling.id} : {hit.solid.model}/{hit.solid.name} à {step / 60}`
+						)
 					end
 				end
 			end
@@ -558,32 +555,31 @@ return function(T, _Loader)
 			T.expectEqual(event.type, "sling")
 			T.expect(event.toX == sling.land.x and event.toZ == sling.land.z)
 			T.expectEqual(select(2, sim:sling(1, "toFair")), "unknown", "pas deux vols à la fois")
-			-- Du bas de la falaise, on n'atteint pas le disque d'en haut
+			-- En plein saut au-dessus du disque, trop haut pour s'y asseoir
 			sim, player = setup({ "fair" })
-			local home = Sling.find("fairHome")
-			player.x, player.z, player.y = home.x, home.z, 0
-			T.expectEqual(select(2, sim:sling(1, "fairHome")), "far")
-			player.y = 16
-			T.expect(sim:sling(1, "fairHome"))
+			player.x, player.z, player.y = sling.x, sling.z, 16
+			T.expectEqual(select(2, sim:sling(1, "toFair")), "far")
+			player.y = 0
+			T.expect(sim:sling(1, "toFair"))
 		end)
 
 		T.it(
 			"les pages survolées ne deviennent pas la sienne ; il la reprend à l'arrivée, et la troupe est là",
 			function()
-				local sim, player = setup({ "fair" })
-				local home = Sling.find("fairHome")
-				player.x, player.z = 320, 0
+				local sim, player = setup({ "fair", "hill" })
+				local sling = Sling.find("toHill")
+				player.x, player.z = 0, 30
 				sim:step(1 / 30)
-				T.expectEqual(player.page.field.id, "bigtop")
-				player.x, player.z = home.x, home.z
+				T.expectEqual(player.page.field.id, "first")
+				player.x, player.z = sling.x, sling.z
 				sim:step(1 / 30)
-				T.expect(sim:sling(1, "fairHome"))
-				local from, to = V(home.x, 16, home.z), Sling.landing(home, player.workshop)
+				T.expect(sim:sling(1, "toHill"))
+				local from, to = V(sling.x, 0, sling.z), Sling.landing(sling)
 				for step = 1, 90 do
 					local at = Sling.at(from, to, step / 81)
 					player.x, player.z, player.y = at.X, at.Z, at.Y
 					sim:step(1 / 30)
-					T.expectEqual(player.page.field.id, "bigtop", "en vol")
+					T.expectEqual(player.page.field.id, "first", "en vol")
 				end
 				player.y = nil
 				for _ = 1, 60 do

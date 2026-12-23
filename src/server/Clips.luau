@@ -20,6 +20,7 @@ local PocketData = require(Shared:WaitForChild("Pocket"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
+local Health = require(Server:WaitForChild("Health"))
 local Pocket = require(Server:WaitForChild("Pocket"))
 local Quests = require(Server:WaitForChild("Quests"))
 
@@ -226,7 +227,8 @@ function Clips.step(sim, player, dt: number)
 		local isDone = if waiting(clips) < Data.most then hide(sim, player, Data.away) else move(sim, player)
 		clips.wait = if isDone then Data.every else RETRY
 	end
-	if sim.now >= player.flyingUntil then
+	-- Ni en vol, ni à terre, ni pendant que sa troupe dort après un KO
+	if sim.now >= player.flyingUntil and Health.isCrewUp(player, sim.now) then
 		gather(sim, player)
 	end
 	Pocket.step(player, dt)

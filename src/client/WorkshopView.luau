@@ -1,4 +1,4 @@
--- Les six ateliers, en rang au sud du parc : façade à la couleur du rang, nom, panneau où sont collés les gribouillis de l'équipe (une case par
+-- Les quatre ateliers, en rang au sud du parc : façade à la couleur du rang, nom, panneau où sont collés les gribouillis de l'équipe (une case par
 -- place) et cuve à visage. Tout se déduit des attributs de chaque joueur (Workshop, Team, Slots, Ink) : chacun voit ceux de tous, en direct.
 -- Libre : une façade pâle, un panneau blanc, pas de cuve. Le disque et ce qui arrête le joueur sont dans le décor commun (server/World/Downtown).
 local Players = game:GetService("Players")

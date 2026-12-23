@@ -14,6 +14,7 @@ local Data = require(Shared:WaitForChild("Pocket"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Drops = require(Server:WaitForChild("Drops"))
+local Health = require(Server:WaitForChild("Health"))
 local Monsters = require(Server:WaitForChild("Monsters"))
 
 local Pocket = {}
@@ -159,7 +160,7 @@ local USES = {
 		local species = best.species
 		best.angry = { species = species, most = best.most }
 		-- Le même monstre, qui frappe plus fort ; tout le reste de son espèce se lit dans l'original
-		best.species = setmetatable({ spill = species.spill * Data.mustache.hit }, { __index = species })
+		best.species = setmetatable({ hit = math.round(species.hit * Data.mustache.hit) }, { __index = species })
 		local more = math.round(species.health * Balance.monsters.perLevel.health * Data.mustache.levels)
 		best.most += more
 		best.health += more
@@ -178,7 +179,9 @@ function Pocket.request(sim, id: number, item: any): (boolean, string?)
 	end
 	local items = player.pocket.items
 	local event: any = { type = "pocket", playerId = id, item = item }
-	local reason = if items[item] < 1 then "empty" else use(sim, player, event)
+	-- À terre, ou sa troupe endormie après un KO : il attend
+	local isUp = Health.isCrewUp(player, sim.now)
+	local reason = if items[item] < 1 then "empty" elseif not isUp then "rest" else use(sim, player, event)
 	if not reason then
 		items[item] -= 1
 	end

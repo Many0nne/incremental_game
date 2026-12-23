@@ -79,7 +79,7 @@ Faire le tour d'une zone prend 33 s (quais, fête), 35 s (colline) ou 49 s (vill
 ## Les objets
 
 Il montre ses quatre objets dès le début, prix compris. On garde **3 exemplaires au plus** de chaque objet de poche : on les utilise, on ne les stocke pas. La poche est un seul bouton, à côté du
-carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur PC, les touches 1, 2, 3 s'en servent sans l'ouvrir. Un refus garde l'objet et dit pourquoi.
+carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur PC, les touches 1, 2, 3 s'en servent sans l'ouvrir. À la manette, L1 (la flèche du bas est à la musique). Un refus garde l'objet et dit pourquoi. À terre, ou tant que la troupe dort après un KO : ni objet, ni trombone ramassé ; un panneau déjà posé continue de compter son temps.
 
 ### 1. Tracing paper (papier calque), 18 trombones : fait progresser un gribouillis choisi
 
@@ -112,14 +112,14 @@ carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur
 ### 4. Fake mustache (fausse moustache), 2 trombones : on la colle sur un monstre
 
 - **À l'écran** : « Stick it on a monster. It gets SO angry, and drops double! »
-- Il faut un monstre réveillé, à moins de 20 studs. Il gagne 2 niveaux (+ 70 % de vie) et frappe 30 % plus fort (aujourd'hui : plus d'encre lâchée ; avec le lot C : plus de dégâts). Battu : **double de jetons**, et une boulette dans **15 %** des cas (1 à 3 % sinon).
-- **Limites** : une par monstre et par apparition ; il revient au bout de 100 à 240 s comme d'habitude. S'il rentre chez lui, la moustache est rendue.
+- Il faut un monstre réveillé, à moins de 20 studs. Il gagne 2 niveaux (+ 70 % de vie) et enlève 30 % de vie en plus (`hit`, `Species`). Battu : **double de jetons**, et une boulette dans **15 %** des cas (1 à 3 % sinon).
+- **Limites** : une par monstre et par apparition ; il revient au bout de 100 à 240 s comme d'habitude. S'il rentre chez lui ou nous met KO, la moustache est rendue.
 - **Pire combinaison** : quatre Bagarreurs (Grumpf, Krok, Piko, Mégalo) sur la colline. Un taille-crayosaure de niveau 9 rapporte alors 2 340 de plus, soit 15 à 20 s de revenu à 2 h. Il y en a trois, qui
   reviennent toutes les 4 min : 45 combats par heure demanderaient 90 trombones. Mesuré : une boulette toutes les 8 moustaches environ, soit 16 trombones.
 
 ### Ce que vaut chacun, bien et mal utilisé
 
-`lune run tools/pocket.luau`, 8 parties de 20 min par ligne, sans puis avec l'objet, équipement fixe, **avant les lots A et C : à relancer après eux**. « Travail » : le temps qu'il faut pour gagner autant sans lui.
+`lune run tools/pocket.luau`, 8 parties de 20 min par ligne, sans puis avec l'objet, équipement fixe, **avant les lots A et C, donc à relancer après le lot A**. « Travail » : le temps qu'il faut pour gagner autant sans lui.
 
 | Objet | Bien utilisé | Mal utilisé | Par trombone, au mieux |
 |---|---|---|---:|

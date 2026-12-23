@@ -7,6 +7,7 @@ local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Server = ServerScriptService:WaitForChild("Server")
+local Health = require(Server:WaitForChild("Health"))
 local Monsters = require(Server:WaitForChild("Monsters"))
 local Moves = require(Server:WaitForChild("Moves"))
 local Page = require(Server:WaitForChild("Page"))
@@ -287,10 +288,17 @@ local function fight(sim, player, scribble, dt: number)
 	end
 end
 
--- Cette méthode permet de faire vivre un gribouillis pendant `dt` secondes : choisir, courir, peindre ou combattre.
+-- Cette méthode permet de faire vivre un gribouillis pendant `dt` secondes : choisir, courir, peindre ou combattre ; ou dormir à l'atelier après
+-- le KO de son joueur (`mode` "rest"), là où il s'est couché.
 function Troop.step(sim, player, scribble, dt: number)
 	if player.welcome then
 		guide(sim, player, scribble, dt)
+		return
+	elseif Health.isDown(player) then
+		follow(sim, player, scribble, dt)
+		return
+	elseif not Health.isCrewUp(player, sim.now) then
+		Stride.setMode(sim, player, scribble, "rest", 1, scribble.x, scribble.z)
 		return
 	end
 	if Moves.step(sim, player, scribble, dt) then

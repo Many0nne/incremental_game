@@ -2,7 +2,7 @@
 
 Un joueur qui revient retrouve encre, pièces, pots, pinceau et crans, collection (exemplaires, cases, équipe, compteur
 garanti, boulettes achetées et offertes, encre rapportée par chacun), pages tournées, décor (fini ou en
-cours), parts de pizza qui attendent au camion (`slices`), quêtes (rendues, en cours, acceptée ou non, cases cochées) et affiches du mur ; il ne revoit pas l'accueil. Ses pages repartent à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
+cours), parts de pizza qui attendent au camion (`slices`), quêtes (rendues, en cours, acceptée ou non, cases cochées), affiches du mur et musique coupée ou non (`musicOff`) ; il ne revoit pas l'accueil. Ses pages repartent à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
 toutes deux des pages qu'on y a tournées, une page 1 payée comme une page 8 se rejouerait en boucle. Le grand dessin de chacune (`big`) est le
 même qu'au départ ; absent ou inconnu, `Page.pickBig` en choisit un.
 

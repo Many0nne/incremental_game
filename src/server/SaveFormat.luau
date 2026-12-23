@@ -393,6 +393,8 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.poured = readPoured(data, progress)
 	-- Trombones, calque et commande : lus et bornés par server/Clips
 	progress.clips = data
+	-- Coupée seulement si c'est écrit : une sauvegarde d'avant la musique l'entend
+	progress.isMusicOff = data.musicOff == true
 	return progress, data, repairs
 end
 
@@ -422,6 +424,7 @@ function SaveFormat.restore(sim, state, progress)
 		state.welcome = nil
 	end
 	state.hasPoured = progress.poured
+	state.isMusicOff = progress.isMusicOff
 	Quests.restore(state.quests, progress.quests)
 	Clips.restore(sim, state, progress.clips)
 	state.pagesTurned = progress.pagesTurned
@@ -466,6 +469,7 @@ function SaveFormat.write(data, state)
 	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
 	result.poured = Guide.hasPoured(state)
+	result.musicOff = state.isMusicOff == true
 	result.pages = result.pages or {}
 	for id, page in state.pages do
 		local entry = result.pages[id] or {}

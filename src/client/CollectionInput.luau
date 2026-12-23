@@ -36,7 +36,7 @@ local function build(parent: Instance, name: string, priority: number, isScreen:
 end
 
 -- Cette méthode permet de déclarer les commandes ; `run` : toggle (carnet), quests (panneau des quêtes), gift (boulette offerte), pocket (la poche, à la
--- manette), item1 à item3 (se servir d'un objet), close
+-- manette), item1 à item3 (se servir d'un objet), music (la couper), close
 -- (le panneau ouvert, quel qu'il soit), strike (frapper la boulette) ; en boutique, comme devant le manteau de Smudge : previous, next, buy, leaveShop.
 function CollectionInput.start(run: { [string]: () -> () })
 	local folder = Instance.new("Folder")
@@ -45,11 +45,12 @@ function CollectionInput.start(run: { [string]: () -> () })
 		Notebook = { keys = { Key.N, Key.ButtonY }, run = run.toggle },
 		Quests = { keys = { Key.J, Key.DPadLeft }, run = run.quests },
 		Gift = { keys = { Key.G, Key.DPadUp }, run = run.gift },
-		Pocket = { keys = { Key.DPadDown }, run = run.pocket },
+		Pocket = { keys = { Key.ButtonL1 }, run = run.pocket },
 		-- Les objets de poche, dans l'ordre de shared/Pocket
 		Item1 = { keys = { Key.One }, run = run.item1 },
 		Item2 = { keys = { Key.Two }, run = run.item2 },
 		Item3 = { keys = { Key.Three }, run = run.item3 },
+		Music = { keys = { Key.M, Key.DPadDown }, run = run.music },
 	})
 	-- Un panneau ouvert garde pour lui sa touche, celle qui ferme, et celles du pinceau et du saut
 	local held = { keys = { Key.MouseLeftButton, Key.F, Key.ButtonR2, Key.Space } }

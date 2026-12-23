@@ -41,6 +41,8 @@ local DASH_WIDE, DASH_TALL = 4.6, 3.6
 local SHADOW = 2.7
 -- Sa vitesse la plus grande, en part de celle que lui donne le serveur ; plus loin que `LOST` studs, il est téléporté
 local HASTE, LOST = 1.25, 70
+-- « Zzz » d'un gribouillis qui dort : taille en studs, transparence ; un sur deux seulement en a un
+local DOZE_WIDE, DOZE_TALL, DOZE_FADE = 2.4, 1.3, 0.2
 -- Il se bat dès qu'il est à tant de studs de sa place contre le monstre, même si celui-ci bouge
 local GRIPS = 2.6
 
@@ -66,6 +68,7 @@ local function spawnScribble(id: string, index: number, at: Vector3)
 		size = 1,
 		onStep = nil,
 		dashes = nil :: any,
+		doze = nil :: any,
 	}
 	-- Chacun son rythme : la troupe ne sautille pas d'un seul bloc
 	scribble.tempo = random:NextNumber(0.85, 1.15)
@@ -91,12 +94,48 @@ local function newDashes()
 	return { part = part, marks = marks }
 end
 
+-- Cette méthode permet d'écrire le « Zzz » d'un gribouillis, la première fois qu'il dort.
+local function newDoze(): Part
+	local part = Paper.part("Doze", Vector3.new(DOZE_WIDE, DOZE_TALL, 0.05))
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.Text = "Zzz"
+	label.TextScaled = true
+	label.TextColor3 = ModelKit.PAPER
+	label.TextTransparency = DOZE_FADE
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness, stroke.Color, stroke.Transparency = 3, ModelKit.INK, DOZE_FADE
+	stroke.Parent = label
+	label.Parent = Paper.canvas(part, Enum.NormalId.Front, DOZE_WIDE, DOZE_TALL)
+	return part
+end
+
+-- Cette méthode permet de poser le « Zzz » au-dessus d'un gribouillis qui dort, où il monte et descend lentement ; sinon il disparaît.
+local function poseDoze(scribble, isAsleep: boolean, facingCamera: CFrame)
+	if not isAsleep or scribble.index % 2 == 0 then
+		if scribble.doze then
+			scribble.doze.Parent = nil
+		end
+		return
+	end
+	scribble.doze = scribble.doze or newDoze()
+	scribble.doze.Parent = folder
+	table.insert(parts, scribble.doze)
+	local rise = scribble.sticker.size.X * 0.5 + 1.6 + 0.35 * math.sin(clock * 1.6 + scribble.index)
+	table.insert(frames, CFrame.new(scribble.x, scribble.y + rise, scribble.z) * facingCamera)
+end
+
 -- Cette méthode permet de retirer un gribouillis de l'écran lorsqu'il quitte la troupe.
 local function despawn(scribble)
 	scribble.sticker.part:Destroy()
 	scribble.shadow:Destroy()
 	if scribble.dashes then
 		scribble.dashes.part:Destroy()
+	end
+	if scribble.doze then
+		scribble.doze:Destroy()
 	end
 end
 
@@ -328,6 +367,7 @@ local function pose(
 	isLoud: boolean
 )
 	local joyful = clock < scribble.joyUntil
+	local isAsleep = false
 	local ground = scribble.y
 	local slide, hop, roll, squash, poke = 0, 0, 0, 0, 0
 	local offsetX, offsetZ = 0, 0
@@ -365,6 +405,16 @@ local function pose(
 		hop = math.abs(math.sin(clock * 6)) * 1.8
 		roll = 0.35 + 0.15 * math.sin(clock * 12)
 		squash = 0.1 - hop * 0.1
+	elseif scribble.mode == "rest" and not moving then
+		-- Couché sur le côté, il respire ; un sur deux regarde de l'autre côté
+		activity, isAsleep = "sleep", true
+		scribble.facing = if scribble.index % 2 == 0 then 1 else -1
+		scribble.turn = scribble.facing
+		roll = math.pi / 2 + 0.05
+		hop = scribble.sticker.size.X * 0.36
+		-- Il bascule vers l'arrière : on le recentre sur sa place
+		slide = scribble.sticker.size.Y * 0.45
+		squash = 0.035 * math.sin(clock * 2 + scribble.index)
 	elseif startle and startle >= 0 and startle < 1 then
 		-- Le cri l'atteint : il décolle, tout étiré
 		activity = "startle"
@@ -466,11 +516,14 @@ local function pose(
 			* CFrame.new(0, tall / 2, 0)
 	)
 	table.insert(parts, scribble.shadow)
-	table.insert(frames, CFrame.new(feet.X, ground + 0.12, feet.Z) * ModelKit.UPRIGHT)
+	-- Couché, son ombre est sous son corps, pas sous ses pieds
+	local under = if isAsleep then Vector3.new(scribble.x, 0, scribble.z) else feet
+	table.insert(frames, CFrame.new(under.X, ground + 0.12, under.Z) * ModelKit.UPRIGHT)
 	local round = SHADOW * scribble.size
 	if math.abs(scribble.shadow.Size.Y - round) > 0.05 then
 		scribble.shadow.Size = Vector3.new(0.05, round, round)
 	end
+	poseDoze(scribble, isAsleep, facingCamera)
 	poseDashes(
 		scribble,
 		isHurried and moving and not scribble.isBrawling and not act and not leap,

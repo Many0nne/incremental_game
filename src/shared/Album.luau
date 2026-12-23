@@ -136,6 +136,7 @@ local REFUSALS = {
 	-- Objets de poche (server/Pocket)
 	full = "Your pocket is full!",
 	empty = "You have none left",
+	rest = "Wait for your crew!",
 	page = "Put it on a page!",
 	wait = "The last one is still drying",
 	last = "Finish a drawing here first!",

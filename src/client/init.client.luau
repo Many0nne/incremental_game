@@ -46,8 +46,10 @@ local Effects = require(script:WaitForChild("Effects"))
 local GearView = require(script:WaitForChild("GearView"))
 local Hud = require(script:WaitForChild("Hud"))
 local HurtView = require(script:WaitForChild("HurtView"))
+local KoView = require(script:WaitForChild("KoView"))
 local MarkView = require(script:WaitForChild("MarkView"))
 local MotionView = require(script:WaitForChild("MotionView"))
+local MusicView = require(script:WaitForChild("MusicView"))
 local MonsterView = require(script:WaitForChild("MonsterView"))
 local MoveView = require(script:WaitForChild("MoveView"))
 local NotebookView = require(script:WaitForChild("NotebookView"))
@@ -205,7 +207,8 @@ local function onPop(event)
 	-- Celui dont le gribouillis fait un coup lui laisse la place
 	local isStruck = event.source == "move"
 	local size = DrawingView.sizeOf(drawing) * (if event.move or isStruck then PuffView.STRUCK_SIZE else PuffView.SIZE)
-	local isByFoe = #MonsterView.around(at, FOE_NEAR) > 0
+	-- Ni le monstre, ni les jetons qu'il vient de laisser ne se cachent derrière un dessin levé
+	local isByFoe = #MonsterView.around(at, FOE_NEAR) > 0 or DropView.isNear(at, FOE_NEAR)
 	size *= if isByFoe then FOE_SIZE else 1
 	local view = MoveView.view
 	local isInWay = isByFoe
@@ -458,6 +461,26 @@ local function onPocket(event)
 	end
 end
 
+-- Cette méthode permet de faire tomber notre joueur : tout ce qu'il regardait se ferme, tout vol s'arrête, et la caméra lui revient.
+local function onKo(event)
+	closePanels()
+	PocketView.close()
+	ShopView.close(true)
+	DialogueView.close()
+	SlingView.cancel()
+	BoostView.cancel()
+	local character = player.Character
+	KoView.onKo(event, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
+end
+
+-- Cette méthode permet de le relever devant son atelier.
+local function onWake(event)
+	-- Une étagère ouverte entre-temps n'est plus devant lui
+	ShopView.close(true)
+	local character = player.Character
+	KoView.onWake(event, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
+end
+
 local HANDLERS = {
 	clips = onClips,
 	pocket = onPocket,
@@ -482,6 +505,8 @@ local HANDLERS = {
 		ClipView.pay(Cast.position(Orders.NPC), event.clips, nil, toPlayer)
 	end,
 	pop = onPop,
+	ko = onKo,
+	wake = onWake,
 	turn = onTurn,
 	scribble = TroopView.onEvent,
 	move = MoveView.onEvent,
@@ -640,6 +665,7 @@ local DONE = { buy = true, slot = true, equip = true, boulette = true, quest = t
 -- oublié (PaintHold), il faudra appuyer de nouveau.
 local function canPaint(): boolean
 	return PaintHold.isUp(player.Character)
+		and not KoView.isDown()
 		and not openPanel()
 		and not OpeningView.isBusy()
 		and not DialogueView.isOpen()
@@ -866,6 +892,11 @@ local function useItem(id: string)
 	ask("pocket", id)
 end
 
+-- Cette méthode permet de garder dans la sauvegarde que la musique est coupée, ou non.
+local function saveMusic(isOff: boolean)
+	Remotes.Collection:FireServer("music", isOff)
+end
+
 PaintInput.start(
 	Hud.start({
 		notebook = toggleNotebook,
@@ -873,7 +904,7 @@ PaintInput.start(
 		gift = openGift,
 		pocket = PocketView.toggle,
 		use = useItem,
-	}),
+	}, saveMusic),
 	canPaint
 )
 OpeningView.start(onReveal)
@@ -897,6 +928,7 @@ CollectionInput.start({
 	item3 = function()
 		PocketView.use(Pocket.LIST[3].id)
 	end,
+	music = MusicView.toggle,
 	close = closePanels,
 	strike = OpeningView.press,
 	-- Une étagère ou le manteau de Smudge : celui des deux qui est fermé ne fait rien
@@ -1079,9 +1111,11 @@ RunService.RenderStepped:Connect(function(dt)
 		pourDrops(root, state.vatIn)
 	end
 	Audio.pour(dt, if isPouring then state.ink / state.capacity else nil)
+	Audio.music(dt, root and Layout.zoneAt(root.Position.X, root.Position.Z), MusicView.isOn())
 	-- Avant l'affichage : ils règlent le champ de vision et la place de la caméra, dont dépend le cadrage
-	BoostView.step(dt, if SlingView.isFlying() then nil else root)
-	SlingView.step(dt, root and root.Position)
+	BoostView.step(dt, if SlingView.isFlying() or KoView.isDown() then nil else root)
+	SlingView.step(dt, if root and not KoView.isDown() then root.Position else nil)
+	KoView.step(dt)
 	ZoneView.step(dt, root)
 	TalkView.hush(ShopView.isOpen)
 	ShopView.step(dt, album, state.coins, read("BoulettesBought") or 0, OpeningView.isBusy())

@@ -273,6 +273,57 @@ return function(T)
 			end
 		)
 
+		T.it(
+			"sa liste ne couvre ni le carnet, ni la musique, et tient dans l'écran, sur PC comme sur Galaxy A06",
+			function()
+				for _, case in
+					{ { 1280, 720, "KeyboardAndMouse" }, { 1920, 1080, "KeyboardAndMouse" }, { 839, 378, "Touch" } }
+				do
+					local stage = setup({ Pocket = "sign=1,stencil=1,mustache=1", Health = 100 }, case[1], case[2])
+					stage.input.PreferredInput = stage.enum.PreferredInput[case[3]]
+					local starter = Stage.instance("StarterGui")
+					starter.SetCoreGuiEnabled = function() end
+					stage.loader.services.StarterGui = starter
+					local screen = stage.loader.services.GuiService
+					screen.TopbarInset = { Min = { X = 200, Y = 0 }, Width = case[1] - 400, Height = 58 }
+					screen.GetGuiInset = function()
+						return roblox.Vector2.new(0, 36)
+					end
+					local Hud = stage.loader:require("src/client/Hud")
+					Hud.start({
+						notebook = function() end,
+						quests = function() end,
+						gift = function() end,
+						pocket = function() end,
+						use = function() end,
+					}, function() end)
+					-- Cette méthode permet de lire le rectangle d'un élément, en unités de l'interface.
+					local function box(name: string)
+						local item = find(stage.gui, name)
+						T.expect(item, name)
+						local at, size = item.Position, item.Size
+						return {
+							left = at.X.Offset,
+							top = at.Y.Offset,
+							right = at.X.Offset + size.X.Offset,
+							bottom = at.Y.Offset + size.Y.Offset,
+						}
+					end
+					local tray = box("Pocket")
+					for _, name in { "NotebookButton", "QuestsButton", "PocketButton", "MusicButton" } do
+						local other = box(name)
+						local isApart = tray.left >= other.right
+							or tray.right <= other.left
+							or tray.top >= other.bottom
+							or tray.bottom <= other.top
+						T.expect(isApart, `{case[1]} : la liste couvre {name}`)
+					end
+					local scale = math.clamp(math.min(case[2] / 720, case[1] / 1060), 0.58, 1.25)
+					T.expect(tray.right * scale < case[1] * 0.6 and tray.bottom * scale < case[2] - 40, "dans l'écran")
+				end
+			end
+		)
+
 		T.it("le panneau se plante au sol avec son cercle, puis s'en va avec son temps", function()
 			local stage = setup()
 			local SignView = stage.loader:require("src/client/SignView")

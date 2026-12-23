@@ -36,23 +36,19 @@ local Layout = {
 	-- Ateliers : un par joueur, en rang au sud, façade à `door`. `x`, `z`, `radius` : le disque où l'on verse ; `spawn` : là où l'on arrive,
 	-- face au parc ; `room` : rayon, autour du seuil, où l'on change son équipe
 	WORKSHOPS = {
-		{ x = -75, z = 104, radius = 8, door = 118, spawn = 92, room = 14 },
 		{ x = -45, z = 104, radius = 8, door = 118, spawn = 92, room = 14 },
 		{ x = -15, z = 104, radius = 8, door = 118, spawn = 92, room = 14 },
 		{ x = 15, z = 104, radius = 8, door = 118, spawn = 92, room = 14 },
 		{ x = 45, z = 104, radius = 8, door = 118, spawn = 92, room = 14 },
-		{ x = 75, z = 104, radius = 8, door = 118, spawn = 92, room = 14 },
 	},
 	-- Couleur de chaque atelier, dans l'ordre du rang : un arc-en-ciel
 	WORKSHOP_TINTS = {
-		Color3.fromRGB(255, 51, 85),
 		Color3.fromRGB(255, 138, 31),
 		Color3.fromRGB(255, 214, 10),
 		Color3.fromRGB(75, 224, 75),
 		Color3.fromRGB(31, 143, 255),
-		Color3.fromRGB(143, 91, 255),
 	},
-	-- Place commune de secours, pour qui arrive quand les six sont pris : à montrer seulement ce jour-là
+	-- Place commune de secours, pour qui arrive quand les quatre sont pris : à montrer seulement ce jour-là
 	SPARE = { x = 0, z = 78, radius = 7, door = 84, spawn = 66, room = 10 },
 
 	-- Boutiques : `x`, `z`, `turn` : le bâtiment et sa façade ; `counter` : là où « E » montre les étagères, et jusqu'où l'on achète. Dans une
@@ -69,11 +65,9 @@ local Layout = {
 	-- Devant le vieux bus de Mamie, sur les quais : une fois colorié, on y verse aussi son encre (Layout.vatAt)
 	BUS_POUR = { x = -119.5, z = -122.8, radius = 7 },
 
-	-- Lance-pierres : on y monte (`x`, `z`, `radius`), et l'on retombe en (`land`). Ceux des zones hautes ramènent devant son atelier (sans
-	-- `land`) ; ceux de la place, près de l'Art Shop, y retournent, et portent le chiffre de leur zone `to`
+	-- Lance-pierres : on y monte (`x`, `z`, `radius`), et l'on retombe en (`land`). Ils sont sur la place, près de l'Art Shop, mènent aux zones hautes, et
+	-- portent le chiffre de leur zone `to`. Aucun ne ramène : on rentre à pied
 	SLINGS = {
-		{ id = "fairHome", zone = "fair", to = "downtown", x = 261, z = 32, radius = 5 },
-		{ id = "hillHome", zone = "hill", to = "downtown", x = 350, z = -146, radius = 5 },
 		{ id = "toFair", zone = "downtown", to = "fair", x = 100, z = 62, radius = 5, land = { x = 262, z = 60 } },
 		{ id = "toHill", zone = "downtown", to = "hill", x = 116, z = 62, radius = 5, land = { x = 320, z = -144 } },
 	},

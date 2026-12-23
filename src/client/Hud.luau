@@ -1,6 +1,6 @@
--- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces, rien d'autre (HudLayout) ; à gauche, trois petits boutons dessinés
--- (carnet, quêtes, boulette offerte s'il y en a une) ; à droite, ce qui agit sur le joueur (BuffView) ; la consigne en bas, et le bouton de
--- peinture au pouce. Le milieu reste libre : aucun texte ne s'y pose.
+-- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces (HudLayout), et la vie dessous quand il en manque (LifeGauge) ; à gauche, trois
+-- petits boutons dessinés (carnet, quêtes, boulette offerte s'il y en a une) et celui de la musique, plus petit (MusicView) ; à droite, ce qui agit sur le
+-- joueur (BuffView) ; la consigne en bas, et le bouton de peinture au pouce. Le milieu reste libre : aucun texte ne s'y pose.
 -- Rien ne bat ni ne réclame : le joueur doit pouvoir jouer sans qu'on lui demande rien.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
@@ -10,6 +10,7 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
 local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
@@ -18,6 +19,8 @@ local QuestLog = require(Shared:WaitForChild("QuestLog"))
 local BuffView = require(script.Parent:WaitForChild("BuffView"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local InkGauge = require(script.Parent:WaitForChild("InkGauge"))
+local LifeGauge = require(script.Parent:WaitForChild("LifeGauge"))
+local MusicView = require(script.Parent:WaitForChild("MusicView"))
 local PocketView = require(script.Parent:WaitForChild("PocketView"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
@@ -26,6 +29,8 @@ local new, felt, text = Ui.new, Ui.felt, Ui.text
 local PAPER, GOLD = ModelKit.PAPER, ModelKit.GOLD
 -- Côté d'un bouton de gauche, écart entre deux, et leur haut : sous les boutons de Roblox, l'horizon reste libre
 local BUTTON, BUTTON_GAP, BUTTONS_TOP = 76, 10, 118
+-- Côté du bouton de la musique, et écart avec la rangée du dessus quand la touche du carnet y dépasse ; au doigt, l'écart ordinaire
+local MUSIC, MUSIC_GAP = 50, 22
 -- Une avancée de quête s'annonce pendant tant de secondes, puis plus rien
 local TOAST = 1.1
 
@@ -49,6 +54,7 @@ local function buildInk(row: Instance)
 	ui.gauge = InkGauge.new(row)
 	ui.bar = ui.gauge.frame
 	ui.barScale = new("UIScale", {}, ui.bar)
+	ui.life = LifeGauge.new(row)
 
 	local coins = new("Frame", { Name = "Coins", Size = UDim2.fromOffset(170, 48), BackgroundTransparency = 1 }, row)
 	local coin = Paper.image(coins, "interface/piece", 1)
@@ -196,6 +202,7 @@ local function layoutBand(scale: number)
 	ui.bandScale.Scale = size
 	ui.band.Position = UDim2.fromOffset(0, band.top)
 	ui.bar.Position = UDim2.fromOffset(band.ink.x / size, 0)
+	LifeGauge.place(ui.life, band.ink.x / size)
 	ui.coinsFrame.Position = UDim2.fromOffset(band.coins.x / size, HudLayout.INK_TOP + HudLayout.INK_BODY / 2 - 24)
 	ui.coinsFrame.Size = UDim2.fromOffset(band.coins.width / size, 48)
 	-- Sous une ligne descendue, le reste descend aussi
@@ -226,13 +233,21 @@ local function layout(scale: UIScale)
 	ui.quests.key.Text = if isPad then "←" else "J"
 	ui.gift.key.Text = if isPad then "↑" else "G"
 	-- Au clavier, 1, 2 et 3 s'en servent directement
-	ui.pocket.key.Text = if isPad then "↓" else "1-3"
-	PocketView.layout(12, BUTTONS_TOP + side + 22)
+	ui.pocket.key.Text = if isPad then "L1" else "1-3"
+	-- Sous son bouton : à gauche, celui de la musique reste découvert
+	PocketView.layout(ui.pocket.button.Position.X.Offset, BUTTONS_TOP + side + 22)
+	local lesser = HudLayout.thumb(MUSIC, scale.Scale)
+	MusicView.layout(
+		12 + (side - lesser) / 2,
+		BUTTONS_TOP + side + (if touch then BUTTON_GAP else MUSIC_GAP),
+		lesser,
+		if touch then nil elseif isPad then "↓" else "M"
+	)
 end
 
 -- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, quests, gift, pocket, les fonctions de ses
--- boutons, et use, qui reçoit l'objet de poche choisi. Renvoie le bouton tactile du pinceau.
-function Hud.start(on: { [string]: (...any) -> () }): GuiButton
+-- boutons, et use, qui reçoit l'objet de poche choisi ; `saveMusic` : garde le choix de la musique. Renvoie le bouton tactile du pinceau.
+function Hud.start(on: { [string]: (...any) -> () }, saveMusic: (boolean) -> ()): GuiButton
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	-- Le pinceau est toujours en main : rien à ranger
@@ -263,6 +278,7 @@ function Hud.start(on: { [string]: (...any) -> () }): GuiButton
 	buildButtons(scaled, on)
 	BuffView.start(scaled)
 	PocketView.start(scaled, on.use)
+	MusicView.start(scaled, saveMusic)
 
 	-- Cette méthode permet de garder le cadre à la taille de l'écran malgré son échelle.
 	local function relayout()
@@ -280,9 +296,9 @@ function Hud.start(on: { [string]: (...any) -> () }): GuiButton
 	return ui.paint
 end
 
--- Cette méthode permet de connaître le bas de la traînée d'encre à l'écran, sans la marge vide de son image.
+-- Cette méthode permet de connaître le bas de la traînée d'encre à l'écran, ou de celle de la vie si on la voit, sans la marge vide de son image.
 local function inkBottom(): number
-	local frame = ui.bar
+	local frame = if ui.life.frame.Visible then ui.life.frame else ui.bar
 	local body = (HudLayout.INK_TOP + HudLayout.INK_BODY) / HudLayout.INK_TALL
 	return frame.AbsolutePosition.Y + frame.AbsoluteSize.Y * body
 end
@@ -422,10 +438,12 @@ function Hud.step(dt: number, view)
 	ui.paintText.Text = if view.painting then "PAINTING" else "PAINT"
 	ui.paintDot.BackgroundColor3 = shown.color
 
+	LifeGauge.set(ui.life, player:GetAttribute("Health") or Balance.health.most, Balance.health.most, dt)
 	BuffView.step(dt, readAttribute, view.isReading or view.isOpening)
 	local pocket = PocketView.step(readAttribute, view.isReading or view.isOpening)
 	ui.pocket.button.Visible = pocket > 0
 	ui.pocketCount.Visible, ui.pocketCount.Text = pocket > 0, tostring(pocket)
+	MusicView.step(dt, view.isReading)
 end
 
 return Hud
