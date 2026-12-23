@@ -94,7 +94,7 @@ export function planche(manifeste) {
 		s += etiquette(30, y + 190, 'réduits à 60 px, puis en ombre : les 13 nouveaux, puis les 10 de la ville', 2130);
 		y += 230;
 		// meles aux anciens a la meme echelle (32 px par stud), au trait puis en couleur
-		const mele = ['crane', 'ancre', 'requin', 'poulpe', 'fantome', 'rat', 'train', 'oeuf', 'chat', 'mammouth', 'banane', 'ptero'];
+		const mele = ['crane', 'ancre', 'requin', 'poulpe', 'fantome', 'rat', 'train', 'oeuf', 'chat', 'mammouth'];
 		let x = 30;
 		for (const n of mele) {
 			const t = (a(`page/${n}_trait`)?.px[0] || 512) / 2;

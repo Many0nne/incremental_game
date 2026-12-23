@@ -22,12 +22,17 @@ const RETIREES = new Set(['interface/pinceau']);
 // Couleur d'une zone : numéro de ModelKit.PAINTS
 const ENCRES = { rouge: 1, bleu: 2, jaune: 3 };
 
+// Grands dessins livrés que le jeu ne propose pas encore : leur page n'existe pas. Images, identifiants et masques sont prêts.
+// En activer un : le retirer d'ici, relancer `build`, puis lui donner son moment (client/BigMoves) et, au besoin, son nom et
+// son visage (Drawings.BIG_NAMES, BIG_FACES) ; les tests Bigs, Coverage et Doodles le prennent alors en compte.
+const EN_ATTENTE = ['tyranno'];
+
 // Cette méthode permet de décrire au jeu chaque famille du manifeste découpée en zones, dans l'ordre du manifeste : un grand
 // dessin de plus n'a besoin que de ses images.
 function ecrireGrands() {
 	const grands = new Map();
 	for (const [nom, image] of Object.entries(manifest)) {
-		if (image.version !== 'zone') continue;
+		if (image.version !== 'zone' || EN_ATTENTE.includes(image.famille)) continue;
 		if (!ENCRES[image.couleur]) throw new Error('couleur inconnue : ' + nom);
 		if (!grands.has(image.famille)) grands.set(image.famille, []);
 		grands.get(image.famille)[image.zone - 1] = '\t\t\t{ image = "' + nom + '", ink = ' + ENCRES[image.couleur] + ' },\n';
