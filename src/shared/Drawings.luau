@@ -10,10 +10,13 @@ local Balance = require(Shared:WaitForChild("Balance"))
 
 -- Nom des grands dessins dans les consignes ; sans entrée ici, un nouveau s'appelle « the big drawing »
 local BIG_NAMES = { dragon = "the big dragon", roirat = "the Rat King", gorille = "DJ Gorilla" }
+-- Zone de leur visage : un griffonnage ne s'y pose que si le joueur n'a rien d'autre à portée ; sans entrée ici, partout
+local BIG_FACES = { dragon = 1, roirat = 2, gorille = 1 }
 
 local Drawings = {
 	-- Côté du carré de papier qu'occupe un dessin, en studs
-	CLASS_SIZE = { small = 14, medium = 20 },
+	-- `doodle` : un petit dessin griffonné sur une vignette, par-dessus le grand dessin déjà peint
+	CLASS_SIZE = { small = 14, medium = 20, doodle = 9 },
 	-- Rayon où le pinceau touche un dessin, en part de ce côté : un dessin ne remplit pas tout son carré
 	TOUCH_RATIO = 0.4,
 
@@ -43,7 +46,7 @@ local Drawings = {
 	-- Encombrement et nombre de zones, les mêmes pour tous : même travail, même récompense
 	BIG_SIZE = { x = 62, z = 31 },
 	BIG_ZONES = 10,
-	-- [nom] = { name, line, fill, zones } : nom dans les consignes, images, et pour chaque zone son centre par rapport à celui du
+	-- [nom] = { name, face, line, fill, zones } : nom dans les consignes, zone du visage, images, et pour chaque zone son centre par rapport à celui du
 	-- dessin, son rayon, sa taille, son encre, son image et les disques où elle se touche (`touch`). Tout vient du manifeste (ArtBigs) : rien à écrire pour un de plus
 	BIG_ART = {},
 }
@@ -154,8 +157,13 @@ for index, source in ArtBigs do
 		zones[zone] = zoneOf(entry)
 	end
 	Drawings.BIGS[index] = source.id
-	Drawings.BIG_ART[source.id] =
-		{ name = BIG_NAMES[source.id] or "the big drawing", line = source.line, fill = source.fill, zones = zones }
+	Drawings.BIG_ART[source.id] = {
+		name = BIG_NAMES[source.id] or "the big drawing",
+		face = BIG_FACES[source.id],
+		line = source.line,
+		fill = source.fill,
+		zones = zones,
+	}
 end
 
 -- Cette méthode permet de savoir quelle zone d'un grand dessin est dessinée en (x, z), en studs depuis son centre, lorsqu'un

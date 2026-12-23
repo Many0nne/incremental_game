@@ -1,22 +1,29 @@
 -- La page d'un joueur (chacun a la sienne, au même endroit) : ses dessins, le grand dessin en zones, la peinture fraîche,
 -- le grand crayon qui redessine, et la page qui se tourne. Règles pures, sans service Roblox.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Doodles = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Doodles"))
 
 local settings = Balance.page
 local SLOTS = settings.small + settings.medium
 -- Premier dessin d'un nouveau joueur : le premier des petits
 local WELCOME_SLOT = settings.medium + 1
+-- Les griffonnages suivent les zones du grand dessin : ils s'ajoutent à la page à mesure qu'elle se peint
+local FIRST_DOODLE = SLOTS + Drawings.BIG_ZONES + 1
+-- Attente avant de rechercher une place quand il n'y en a pas
+local DOODLE_RETRY = 0.25
 
 local Page = {}
 Page.__index = Page
 
 Page.SLOTS = SLOTS
 Page.WELCOME_SLOT = WELCOME_SLOT
+Page.FIRST_DOODLE = FIRST_DOODLE
 
 -- Cette méthode permet de disposer les emplacements en vrac, sans chevauchement, lorsqu'une page commence : des points
 -- tirés au hasard se repoussent jusqu'à laisser la place à chacun et au grand dessin.
@@ -123,11 +130,12 @@ function Page.pickBig(finished: { [string]: boolean }, previous: string?, random
 	return others[math.floor(random() * #others) + 1] or Drawings.FIRST_BIG
 end
 
--- Cette méthode permet de compter les dessins présents par genre, tracés ou en train de l'être.
+-- Cette méthode permet de compter les dessins présents par genre, tracés ou en train de l'être, griffonnages à part.
 function Page:countKinds(): { [string]: number }
 	local count = {}
-	for _, item in self.items do
-		if item.kind and item.state ~= "rest" then
+	for index = 1, SLOTS do
+		local item = self.items[index]
+		if item and item.kind and item.state ~= "rest" then
 			count[item.kind] = (count[item.kind] or 0) + 1
 		end
 	end
@@ -201,7 +209,26 @@ function Page:pickKind(class: string, previous: string?): string
 	return best or Drawings.byClass(class)[1]
 end
 
--- Cette méthode permet de connaître le travail d'un dessin ("small", "medium") ou d'une zone ("zone") sur cette page.
+-- Cette méthode permet de choisir ce que montre un griffonnage : un petit dessin sans effet, ni demandé par la quête en
+-- cours, et le moins présent parmi les autres griffonnages.
+function Page:pickDoodle(previous: string?): string
+	local best, bestScore = "skull", math.huge
+	for _, kind in Drawings.byClass("small") do
+		local isWanted = self.wantedKinds and table.find(self.wantedKinds, kind)
+		if kind ~= previous and not isWanted and not Drawings.KINDS[kind].effect then
+			local score = self.random() * 0.9
+			for index = FIRST_DOODLE, #self.items do
+				score += if self.items[index].kind == kind then 1 else 0
+			end
+			if score < bestScore then
+				best, bestScore = kind, score
+			end
+		end
+	end
+	return best
+end
+
+-- Cette méthode permet de connaître le travail d'un dessin ("small", "medium", "doodle") ou d'une zone ("zone") sur cette page.
 function Page:workOf(class: string): number
 	local rate = if class == "zone" then settings.growth.zone else settings.growth.drawing
 	return math.round(settings.work[class] * math.min(1 + rate * (self.number - 1), settings.growth.max))
@@ -214,6 +241,7 @@ function Page:layout(now: number, x: number, z: number, isWelcome: boolean?)
 	self.zonesDone = 0
 	self.pencil = nil
 	self.turnAt = nil
+	self.doodleAt = 0
 	for index, spot in scatter(self.random, isWelcome) do
 		local item = {
 			index = index,
@@ -359,10 +387,56 @@ function Page:redraw(item, kind: string, now: number, seconds: number)
 	self:reset(item)
 	item.kind = kind
 	item.state = "draw"
-	item.angle = (self.random() * 2 - 1) * 16
+	item.angle = (self.random() * 2 - 1) * (if item.class == "doodle" then settings.doodle.lean else 16)
 	item.seconds = seconds
 	item.readyAt = now + seconds
 	self.changed[item.index] = true
+end
+
+-- Cette méthode permet de préparer un griffonnage lorsque le grand dessin a assez de zones peintes et un vide à remplir près
+-- du joueur (`x`, `z`) ; renvoie son emplacement, neuf ou libéré par un griffonnage fini, et la place trouvée.
+function Page:nextDoodle(now: number, x: number, z: number)
+	if now < self.doodleAt then
+		return nil
+	end
+	local allowed = math.min(math.floor(self.zonesDone * settings.doodle.perZone), settings.doodle.most)
+	-- Les autres sont loin et le joueur n'a rien sous la main : un de plus, pour lui
+	local isAlone = #self:near(x, z, settings.handyDistance) == 0
+	if isAlone then
+		allowed = settings.doodle.most + 1
+	end
+	local free, present = nil, 0
+	for index = FIRST_DOODLE, #self.items do
+		local item = self.items[index]
+		if item.state ~= "rest" then
+			present += 1
+		elseif now >= item.readyAt then
+			free = free or item
+		end
+	end
+	-- Un griffonnage qui vient d'éclater garde sa place dans le compte : il ne renaît pas aussitôt ailleurs
+	if present >= allowed or not free and #self.items - FIRST_DOODLE + 1 >= allowed then
+		return nil
+	end
+	local spotX, spotZ = Doodles.find(self.big, self.items, SLOTS + 1, Page.distance, x, z, isAlone)
+	if not spotX then
+		self.doodleAt = now + DOODLE_RETRY
+		return nil
+	end
+	if not free then
+		free = {
+			index = #self.items + 1,
+			class = "doodle",
+			radius = Drawings.CLASS_SIZE.doodle * Drawings.TOUCH_RATIO,
+			work = self:workOf("doodle"),
+			state = "rest",
+			readyAt = now,
+			x = spotX,
+			z = spotZ,
+		}
+		self:reset(free)
+	end
+	return free, spotX, spotZ
 end
 
 -- Cette méthode permet de faire avancer le grand crayon : il trace un dessin à la fois, plutôt près du joueur (`x`, `z`) ou
@@ -389,10 +463,22 @@ function Page:stepPencil(now: number, troopSize: number, x: number, z: number)
 			end
 		end
 	end
+	-- Un vide au milieu du grand dessin passe comme les autres : au plus près du joueur
+	local doodle, doodleX, doodleZ = self:nextDoodle(now, x, z)
+	if doodle then
+		waiting += 1
+		if math.sqrt((doodleX - x) ^ 2 + (doodleZ - z) ^ 2) < bestScore then
+			chosen = doodle
+			doodle.x, doodle.z = doodleX, doodleZ
+			self.items[doodle.index] = doodle
+		end
+	end
 	if not chosen then
 		return
 	end
-	local kind = self:pickKind(chosen.class, chosen.kind)
+	local kind = if chosen.class == "doodle"
+		then self:pickDoodle(chosen.kind)
+		else self:pickKind(chosen.class, chosen.kind)
 	local speed = 1 + settings.drawPerScribble * math.max(troopSize - 1, 0)
 	self:redraw(chosen, kind, now, settings.drawSeconds / speed / math.max(1, waiting / 2))
 	self.pencil = chosen.index
@@ -453,11 +539,14 @@ end
 -- plus lointain, lorsqu'un pinceau ou la pluie cherche ses cibles.
 function Page:near(x: number, z: number, reach: number): { { index: number, distance: number } }
 	local found = {}
-	-- On peint ce qu'on voit : la zone dessinée sous ce point passe devant ses voisines
+	-- On peint ce qu'on voit : la zone dessinée sous ce point, ou le griffonnage, passe devant ses voisines
 	local seen = Drawings.zoneAt(self.big, x - Layout.BIG.x, z - Layout.BIG.z)
 	for index, item in self.items do
 		if Page.isAlive(item) then
-			local distance = if item.zone and item.zone == seen then -math.huge else Page.distance(item, x, z)
+			local distance = Page.distance(item, x, z)
+			if item.zone and item.zone == seen or item.class == "doodle" and distance <= 0 then
+				distance = -math.huge
+			end
 			if distance <= reach then
 				table.insert(found, { index = index, distance = distance })
 			end

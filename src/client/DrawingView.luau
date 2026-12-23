@@ -1,5 +1,5 @@
 -- Dessins du joueur sur la page : trait au crayon, taches de peinture qui s'étalent, halo de la peinture fraîche, tache
--- laissée au sol. L'état vient du serveur (canal Drawings) ; ce module ne décide de rien.
+-- laissée au sol. Les griffonnages, sur leur autocollant, vivent sur la toile du grand dessin. L'état vient du serveur (canal Drawings) ; ce module ne décide de rien.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -18,6 +18,12 @@ DrawingView.folder.Parent = workspace
 local random = Random.new()
 -- Les zones du grand dessin sont numérotées à la suite des petits dessins
 local SLOTS = Balance.page.small + Balance.page.medium
+-- Puis viennent les griffonnages, sur les zones déjà peintes
+local FIRST_DOODLE = SLOTS + Drawings.BIG_ZONES + 1
+-- Pixels par stud de la toile du grand dessin
+local BIG_DENSITY = 12
+-- Secondes que met une vignette à se poser, puis à s'envoler quand le grand dessin se lève
+local DOODLE_LAND, DOODLE_LEAVE = 0.22, 0.2
 local clock = 0
 -- Dessins dont l'image change en ce moment : les seuls recalculés à chaque image
 local active = {}
@@ -33,6 +39,11 @@ function DrawingView.color(index: number): Color3
 		then Drawings.BIG_ART[drawing.kind].zones[drawing.zone]
 		else Drawings.KINDS[drawing.kind]
 	return ModelKit.PAINTS[source.ink]
+end
+
+-- Cette méthode permet de connaître le côté d'un dessin, en studs, lorsqu'on le pose, le trace ou le fait se lever.
+function DrawingView.sizeOf(drawing): number
+	return Drawings.CLASS_SIZE[if drawing.index >= FIRST_DOODLE then "doodle" else Drawings.KINDS[drawing.kind].class]
 end
 
 -- Cette méthode permet de connaître le centre d'un dessin au sol lorsqu'un effet doit partir de là.
@@ -70,8 +81,9 @@ local function newBig()
 	local part = Paper.part("BigDrawing", Vector3.new(size.z, 0.05, size.x))
 	part.CFrame = Paper.flat(Layout.BIG.x, Layout.PAGE_Y + 0.03, Layout.BIG.z, 0)
 	local canvas = Paper.canvas(part, Enum.NormalId.Top, size.x, size.z)
-	canvas.CanvasSize = Vector2.new(size.x, size.z) * 12
-	local sheet = { part = part, y = Layout.PAGE_Y + 0.03, line = Paper.image(canvas, "", 2), zones = {} }
+	canvas.CanvasSize = Vector2.new(size.x, size.z) * BIG_DENSITY
+	local sheet =
+		{ part = part, canvas = canvas, y = Layout.PAGE_Y + 0.03, line = Paper.image(canvas, "", 2), zones = {} }
 	for zone = 1, Drawings.BIG_ZONES do
 		local glow = Paper.disc(canvas, "Glow", ModelKit.GOLD, 1)
 		local fill = Paper.image(canvas, "", 3)
@@ -79,6 +91,76 @@ local function newBig()
 	end
 	part.Parent = DrawingView.folder
 	return sheet
+end
+
+-- Cette méthode permet d'ajouter un rond uni à une vignette : son autocollant, puis son ombre.
+local function addRound(parent: Instance, name: string, color: Color3, zIndex: number): Frame
+	local round = Instance.new("Frame")
+	round.Name = name
+	round.Size = UDim2.fromScale(1, 1)
+	round.BackgroundColor3 = color
+	round.BorderSizePixel = 0
+	round.ZIndex = zIndex
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = round
+	round.Parent = parent
+	return round
+end
+
+-- Cette méthode permet de fabriquer la vignette d'un griffonnage lorsque sa place apparaît : un autocollant rond, plus blanc que
+-- la page pour ne pas ressembler à un trou, son trait et sa peinture. Sur la toile du grand dessin, et non sur sa propre
+-- pièce : deux images transparentes superposées se trient selon leur distance à la caméra, et le grand dessin la couvrirait.
+local function newDoodle(index: number)
+	local frame = Instance.new("Frame")
+	frame.Name = `Doodle{index}`
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.BackgroundTransparency = 1
+	frame.ZIndex = 4
+	local glow = Paper.disc(frame, "Glow", ModelKit.GOLD, 1)
+	-- Le halo déborde de l'autocollant, sinon on ne verrait pas que la peinture est fraîche
+	glow.Size = UDim2.fromScale(1.8, 1.8)
+	local shadow = addRound(frame, "Shadow", ModelKit.INK, 2)
+	shadow.BackgroundTransparency = 0.6
+	shadow.Position = UDim2.fromScale(0.05, 0.07)
+	local edge = Instance.new("UIStroke")
+	edge.Color = ModelKit.INK
+	edge.Thickness = 3
+	edge.Parent = addRound(frame, "Sticker", Color3.new(1, 1, 1), 3)
+	-- Un dessin remplit son carré : il rentre dans le rond un peu réduit
+	local art = Instance.new("Frame")
+	art.Name = "Art"
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.5)
+	art.Size = UDim2.fromScale(0.84, 0.84)
+	art.BackgroundTransparency = 1
+	art.ZIndex = 4
+	art.Parent = frame
+	local sheet = { frame = frame, glow = glow, line = Paper.image(art, "", 1), blots = {} }
+	sheet.pen = Paper.gradient(sheet.line, "wipe")
+	for at = 1, BLOTS do
+		local fill = Paper.image(art, "", 1 + at)
+		sheet.blots[at] = { fill = fill, gradient = Paper.gradient(fill, "blot") }
+	end
+	frame.Parent = big.canvas
+	return sheet
+end
+
+-- Cette méthode permet de poser la feuille d'un petit dessin, ou la vignette d'un griffonnage, à sa place ; `scale` : 1 à sa
+-- taille normale.
+local function place(drawing, scale: number)
+	local sheet, size = drawing.sheet, DrawingView.sizeOf(drawing) * scale
+	if sheet.frame then
+		local bigSize = Drawings.BIG_SIZE
+		sheet.frame.Visible = scale > 0
+		sheet.frame.Size = UDim2.fromOffset(size * BIG_DENSITY, size * BIG_DENSITY)
+		sheet.frame.Position =
+			UDim2.fromScale(0.5 + (drawing.x - Layout.BIG.x) / bigSize.x, 0.5 + (drawing.z - Layout.BIG.z) / bigSize.z)
+		sheet.frame.Rotation = -drawing.angle
+	else
+		sheet.part.Size = Vector3.new(size, 0.05, size)
+		sheet.part.CFrame = Paper.flat(drawing.x, sheet.y, drawing.z, drawing.angle)
+	end
 end
 
 -- Cette méthode permet de mettre un autre grand dessin sur sa feuille lorsqu'une page arrive.
@@ -89,7 +171,7 @@ local function dressBig(id: string)
 	for zone, spot in art.zones do
 		local sheet = big.zones[zone]
 		sheet.glow.Position = UDim2.fromScale(0.5 + spot.x / size.x, 0.5 + spot.z / size.z)
-		sheet.glow.Size = UDim2.fromOffset(spot.radius * 2.9 * 12, spot.radius * 2.9 * 12)
+		sheet.glow.Size = UDim2.fromOffset(spot.radius * 2.9 * BIG_DENSITY, spot.radius * 2.9 * BIG_DENSITY)
 		Paper.setImage(sheet.fill, spot.image)
 	end
 end
@@ -157,14 +239,14 @@ end
 -- Cette méthode permet de poser un petit dessin à sa place, avec ses images, lorsqu'il va être tracé.
 local function dress(drawing)
 	local sheet = drawing.sheet
-	local size = Drawings.CLASS_SIZE[Drawings.KINDS[drawing.kind].class]
-	sheet.part.Size = Vector3.new(size, 0.05, size)
-	sheet.part.CFrame = Paper.flat(drawing.x, sheet.y, drawing.z, drawing.angle)
+	place(drawing, if sheet.frame then 0 else 1)
 	Paper.setImage(sheet.line, Drawings.KINDS[drawing.kind].line)
 	for _, blot in sheet.blots do
 		Paper.setImage(blot.fill, Drawings.KINDS[drawing.kind].fill)
 	end
-	sheet.stain.BackgroundColor3 = DrawingView.color(drawing.index)
+	if sheet.stain then
+		sheet.stain.BackgroundColor3 = DrawingView.color(drawing.index)
+	end
 end
 
 -- Cette méthode permet d'appliquer les dessins reçus du serveur (voir Page:describe) ; `from` : position du joueur.
@@ -178,6 +260,8 @@ function DrawingView.apply(list, from: Vector3?)
 			DrawingView.drawings[index] = drawing
 			if index <= SLOTS then
 				drawing.sheet = newSheet(index)
+			elseif index >= FIRST_DOODLE then
+				drawing.sheet = newDoodle(index)
 			else
 				drawing.zone = index - SLOTS
 			end
@@ -209,7 +293,12 @@ function DrawingView.apply(list, from: Vector3?)
 			drawing.sheet.line.Visible = true
 		elseif drawing.state == "rest" and previous ~= "rest" then
 			drawing.poppedAt = clock
-			drawing.sheet.stain.BackgroundColor3 = DrawingView.color(index)
+			if drawing.sheet.stain then
+				drawing.sheet.stain.BackgroundColor3 = DrawingView.color(index)
+			end
+		end
+		if drawing.state == "gone" and previous ~= "gone" then
+			drawing.goneAt = clock
 		end
 		if drawing.level > 0 and not drawing.plan then
 			aimBlots(drawing, from)
@@ -237,10 +326,34 @@ local function stepZone(drawing, dt: number): boolean
 	return drawing.fresh or drawing.shown ~= goal
 end
 
+-- Cette méthode permet de montrer la tache que laisse un dessin fini ; un griffonnage n'en laisse pas : il change de place.
+local function stainWith(sheet, isVisible: boolean, transparency: number)
+	if sheet.stain then
+		sheet.stain.Visible = isVisible
+		sheet.stain.BackgroundTransparency = transparency
+	end
+end
+
+-- Cette méthode permet d'animer la vignette d'un griffonnage : elle se pose d'un coup sec, puis s'envole dès que le grand
+-- dessin se lève, sans quoi elle flotterait sur la page nue. Renvoie vrai tant qu'elle bouge.
+local function stepDoodle(drawing): boolean
+	if drawing.state == "gone" then
+		local left = 1 - (clock - (drawing.goneAt or 0)) / DOODLE_LEAVE
+		place(drawing, math.max(left, 0))
+		return left > 0
+	elseif drawing.state == "rest" then
+		place(drawing, 0)
+		return false
+	end
+	local landed = math.clamp((clock - drawing.drawnAt) / DOODLE_LAND, 0, 1)
+	place(drawing, landed + 0.25 * math.sin(landed * math.pi))
+	return landed < 1
+end
+
 -- Cette méthode permet d'animer un petit dessin (tracé, peinture, halo, tache) ; renvoie vrai tant qu'il bouge.
 local function stepDrawing(drawing, dt: number): boolean
 	local sheet = drawing.sheet
-	local busy = false
+	local busy = sheet.frame ~= nil and stepDoodle(drawing)
 	local goal = if drawing.state == "alive" then Coverage.visible(drawing.level) else drawing.shown
 	if drawing.state == "draw" or drawing.state == "alive" then
 		local drawn = math.clamp((clock - drawing.drawnAt) / math.max(drawing.seconds, 0.01), 0, 1)
@@ -250,8 +363,7 @@ local function stepDrawing(drawing, dt: number): boolean
 			busy = true
 		end
 		-- La tache du dessin d'avant s'efface à mesure que le crayon passe
-		sheet.stain.Visible = drawing.poppedAt ~= nil and drawn < 1
-		sheet.stain.BackgroundTransparency = 0.35 + 0.65 * drawn
+		stainWith(sheet, drawing.poppedAt ~= nil and drawn < 1, 0.35 + 0.65 * drawn)
 		if drawn >= 1 then
 			drawing.poppedAt = nil
 		end
@@ -265,8 +377,7 @@ local function stepDrawing(drawing, dt: number): boolean
 		spread(drawing, 0)
 		drawing.shown = 0
 		goal = 0
-		sheet.stain.Visible = drawing.state == "rest"
-		sheet.stain.BackgroundTransparency = 0.35
+		stainWith(sheet, drawing.state == "rest", 0.35)
 	end
 	if goal ~= drawing.shown then
 		drawing.shown += (goal - drawing.shown) * math.min(dt * 9, 1)
@@ -280,13 +391,14 @@ local function stepDrawing(drawing, dt: number): boolean
 	local bump = (clock - drawing.bumpAt) / 0.22
 	if bump < 1 then
 		local lift = math.sin(math.max(bump, 0) * math.pi)
-		local scale = 1 + 0.07 * lift
-		local size = Drawings.CLASS_SIZE[Drawings.KINDS[drawing.kind].class] * scale
-		sheet.part.Size = Vector3.new(size, 0.05, size)
+		if drawing.state == "alive" or not sheet.frame then
+			place(drawing, 1 + 0.07 * lift)
+		end
 		busy = true
 	elseif drawing.bumpAt > 0 then
-		local size = Drawings.CLASS_SIZE[Drawings.KINDS[drawing.kind].class]
-		sheet.part.Size = Vector3.new(size, 0.05, size)
+		if drawing.state == "alive" or not sheet.frame then
+			place(drawing, 1)
+		end
 		drawing.bumpAt = -10
 	end
 	sheet.glow.Visible = drawing.fresh
@@ -330,7 +442,7 @@ end
 function DrawingView.visibleSheets(): { BasePart }
 	local list = {}
 	for _, drawing in DrawingView.drawings do
-		if drawing.sheet and drawing.sheet.line.Visible then
+		if drawing.sheet and drawing.sheet.part and drawing.sheet.line.Visible then
 			table.insert(list, drawing.sheet.part)
 		end
 	end
@@ -342,7 +454,7 @@ function DrawingView.clear()
 	for _, drawing in DrawingView.drawings do
 		if drawing.sheet and drawing.state == "gone" then
 			drawing.sheet.line.Visible = false
-			drawing.sheet.stain.Visible = false
+			stainWith(drawing.sheet, false, 1)
 			drawing.shown = 0
 			drawing.poppedAt = nil
 			spread(drawing, 0)

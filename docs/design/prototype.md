@@ -9,7 +9,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Équilibrage** : `src/shared/Balance.luau`, et lui seul. `testCoinMultiplier` accélère le prototype sans toucher aux
   prix ; le vrai jeu vaut 1, sa valeur actuelle. Les travaux « en S » (récompense de page, goutte de pluie) se comptent
   en petits dessins de la page en cours.
-- **Règles** : `src/server/Sim.luau` et ses modules (`Page`, `Troop`, `Brush`, `Scenery`, `Wallet`), sans service Roblox.
+- **Règles** : `src/server/Sim.luau` et ses modules (`Page`, `Doodles`, `Troop`, `Brush`, `Scenery`, `Wallet`), sans service Roblox.
   Le serveur y verse positions et coups de pinceau ; les tests y font jouer un joueur simulé.
 - **Quêtes** : `QuestList` (les données : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
   n'en connaît aucune). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
@@ -36,8 +36,23 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   21 à 25 % avec le joueur simulé. Ce qui l'a fait tomber à 7 %, dont plus de la moitié est la page qui tourne : le crayon
   redessine d'abord **près du joueur** et accélère avec la troupe, chaque page demande plus de couches que la précédente
   (sinon un joueur bien équipé vide la page plus vite que le crayon ne la remplit), et le grand dessin reste modeste : une
-  fois peint, son milieu est une surface vide. Dans une vraie partie Studio menée par `tools/studio/pilot.luau`, 12 à 13 %,
-  et 2,8 s d'affilée au plus.
+  fois peint, son milieu serait une surface vide.
+- **Griffonnages** (#16, `Doodles`). Sur les zones déjà peintes du grand dessin, le crayon colle des autocollants blancs avec un
+  petit dessin à peindre : un pour deux zones finies, cinq au plus, et un de plus si le joueur n'a rien à portée. Jamais sur une
+  zone à peindre ; sur le visage du grand dessin (`BIG_FACES`) seulement si le joueur n'a rien d'autre à portée. Ni dessin à
+  effet, ni dessin demandé par la quête. Ils retiennent un peu le joueur : une zone passe de 42 à 40 couches pour qu'une page
+  dure autant.
+  - Joueur moyen simulé (48 parties), hors page qui tourne : vide sur le grand dessin de 0,95 à 0,19 % du temps, passages de
+    plus de 3 s de 58 à 1, encre par minute - 1,4 %, temps par page + 2,0 %. Il reste de rares attentes entre deux zones trop
+    serrées pour un autocollant (8,3 s au pire, pour un joueur qui ne bouge plus).
+  - Vraie partie Studio, page qui tourne comprise : pilote en `play` 4 min, 3,4 et 6,5 % avant, 4,4 % après, soit la variation
+    d'une partie à l'autre ; en `wander` 2 min 30, 9,7 et 4,7 % avant, 4,7 % après, et 2,8 et 2,5 s d'affilée au pire avant, 1,1 s
+    après. Le gain est là où était le défaut : au milieu d'un grand dessin presque fini.
+  - Les 16,7 % relevés avant ce lot venaient d'un robot qui errait sur le grand dessin, pas d'une partie normale. Pour
+    chercher une cause : `lune run tools/blank.luau` en simulation, `tools/studio/blank.luau` en jeu.
+  - Rejeté : le papier crème carré (on croit voir un trou dans la page, et ses coins cachent la tête du dragon) ; le visage
+    toujours interdit (attentes jusqu'à 12 s à côté de la tête du dragon) ; une troupe qui laisse les griffonnages au joueur
+    (aucun effet mesurable).
 - **Accueil.** Tant qu'un nouveau joueur n'a rien touché, Blot ne peint pas : il finirait le crâne à sa place. Et comme le
   pinceau est allumé dès l'arrivée, aucun dessin n'est posé à portée du point d'apparition : sinon il se peindrait tout seul.
 - **Élan : le serveur accepte les coups de pinceau de plus loin** pendant un saut. À 54 studs/s et 0,5 s de retard, il voit le
@@ -62,6 +77,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 
 ## Pièges de rendu
 
+- **Une image posée à plat sur une autre** se met sur la même toile, avec un `ZIndex` plus haut (les griffonnages sur celle du
+  grand dessin) : deux pièces transparentes superposées se trient selon leur distance à la caméra.
 - **Caméra qui bondit** : celle de Roblox se rapproche d'un coup quand une pièce visible, solide (`CanCollide`) passe entre elle et
   le joueur. Ce qu'on traverse ou contourne souvent (les rampes) sépare donc ses volumes visibles de ses collisions
   invisibles (`SceneryView`, `splitColliders`).

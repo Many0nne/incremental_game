@@ -13,7 +13,7 @@ local QUESTS_FROM_PAGE = 1
 -- options : `idle` (reste immobile sans peindre), `seed`, `hesitation` (secondes perdues par trajet et achat), `maxed`
 -- (tout l'équipement dès le départ, pots vidés sur place : compare des gains sans les trajets), `drain` (pots vidés sur
 -- place seulement), `finisher` (finit tout lui-même, sans jamais compter sur sa troupe), `walkSpeed`, `lost` (part du temps
--- de peinture perdue : marche ratée, coup dans le vide), `noQuests`, `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
+-- de peinture perdue : marche ratée, coup dans le vide), `onStep` (appelée après chaque pas : partie, joueur, activité, durée), `noQuests`, `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
@@ -206,6 +206,9 @@ function Bot.play(loader, minutes: number, options)
 		sim:step(dt)
 		sim:drainEvents()
 		player.page:drainChanges()
+		if options.onStep then
+			options.onStep(sim, player, mode, dt)
+		end
 	end
 
 	local ink = player.stats.ink
