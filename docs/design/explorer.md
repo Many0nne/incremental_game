@@ -1,6 +1,6 @@
 # Se balader, et continuer après deux heures
 
-23 décembre 2026, issue #77. **Conception, rien n'est construit.** « Mesuré » : simulé avec les vraies règles de 361febe, **avant** les changements du lot A
+23 décembre 2026, issue #77. **Lot 1 construit** (trombones, Smudge, calque, commandes, douze quêtes), pas encore vu dans Studio ; lot 2 à venir. « Mesuré » : simulé avec les vraies règles de 361febe, **avant** les changements du lot A
 (boombox, bombes, Buvard, Plume), donc à refaire après lui. « Estimé » : calculé à partir de ces mesures. Le reste est un choix.
 
 ## Où en est le joueur moyen, et ce qu'il lui reste
@@ -20,12 +20,12 @@ Mesuré sur 3 parties de 4 h, portes à 3, 6 et 10 comme le prévoit le lot A.
 - **Alerte pour le lot A** : à 10 gribouillis, la porte de la colline s'est ouverte à 24, 70 et 107 min. La chance des boulettes décide.
   Deux des quêtes ci-dessous donnent donc une boulette, à portée de qui n'a pas encore la colline.
 
-## Smudge, au fond de la ruelle
+## Smudge, au bord de la ruelle
 
 - **Allure** : une grosse tache d'encre noire qui goutte, deux yeux méfiants, un chapeau mou, un long imperméable beige **tenu par des trombones**, sa marchandise dans la doublure. Blot, lui, est bleu.
 - **Caractère** : il nie tout, y compris être là. Il se croit discret et laisse des traces partout. Louche pour rire : il ne vend que de la papeterie.
 - **Pourquoi des trombones** : sans eux, son manteau s'ouvre. La raison tient en une phrase et se voit sur lui.
-- **Place** : (-145 ; 14), rayon 7, contre les immeubles, à 3 studs de la page `alley` et 9 s de l'atelier. Aucun monstre n'y vient jamais. On y passe en rentrant verser.
+- **Place** : (-113,5 ; 33), rayon 7 : adossé à l'angle de l'immeuble vert, à 5 studs de la page `alley`. Au fond, il ne tenait pas entre la page et les immeubles (`World.spec`). Aucun monstre n'y vient jamais.
 
 > « You didn't see me. I'm a stain. Stains don't talk. »
 > « My coat is held by paper clips. No clips, no coat. Nobody wants that. »
@@ -34,7 +34,7 @@ Mesuré sur 3 parties de 4 h, portes à 3, 6 et 10 comme le prévoit le lot A.
 On lui parle comme aux autres. Son dialogue a un bouton de plus, « Show me » : il ouvre son manteau, et la fiche des boutiques sert telle quelle, avec un trombone à la place de la pièce.
 
 **Comment on le découvre** : le premier trombone attend près de l'arrêt de bus, à 3 s des ateliers. Une fois ramassé, l'onglet des quêtes (J) gagne une ligne, « Paper clips: someone in the
-alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs. Le panneau « ALLEY » de la rue porte un petit trombone dessiné.
+alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs.
 
 ## Les trombones
 
@@ -50,7 +50,7 @@ alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs. Le pan
 | Zone | Place (x ; z) | Pourquoi on le trouve | Place (x ; z) | Pourquoi on le trouve |
 |---|---|---|---|---|
 | Downtown | `busStop` (67 ; 66) | derrière l'arrêt de bus, sur le chemin du parc : le premier | `couch` (-125 ; 58) | derrière le canapé du vide-grenier : on fouille toujours un canapé |
-|  | `alleyBin` (-145 ; -8) | derrière la poubelle qui a des yeux, à deux pas de Smudge | `kioskBack` (-125 ; 90) | dans le dos du kiosque |
+|  | `alleyBin` (-145 ; -8) | derrière la poubelle qui a des yeux, au fond de la ruelle | `kioskBack` (-125 ; 90) | dans le dos du kiosque |
 |  | `artBack` (131 ; 100) | derrière l'Art Shop, au pied de l'arbre | `hoop` (-103 ; -42) | sous le panier de basket |
 |  | `tower` (161 ; -72) | derrière le château d'eau | `riverCorner` (-145 ; -78) | le bout du trottoir, au bord de l'eau |
 |  | `cliffTrees` (241 ; 22) | entre les deux arbres et la falaise | `ladderFoot` (245 ; -34) | au pied de la falaise, plus loin que l'échelle |
@@ -70,9 +70,9 @@ alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs. Le pan
 
 | Source | Trombones par heure | D'où vient le chiffre |
 |---|---:|---|
-| Cachettes | 20 au plus, environ 10 pour qui se détourne parfois | un toutes les 3 min ; la moitié : estimé |
-| Monstres | 1 à 2 | 33 à 42 battus par heure, mesuré, à 4 % |
-| Commandes | environ 8 | estimé : quatre par heure, 2 chacune |
+| Cachettes, devinettes comprises | 20 au plus ; 7 à 15 la première heure, 3 à 5 en moyenne sur 4 h | mesuré : il connaît une place sur deux et ne se détourne que de 90 studs |
+| Monstres | 0 à 2 | mesuré |
+| Commandes | 12 à 18 la première heure, 10 à 12 ensuite | mesuré : 6 à 9 commandes, puis 5 ou 6 par heure |
 
 Faire le tour d'une zone prend 33 s (quais, fête), 35 s (colline) ou 49 s (ville), mesuré avec les baskets. Tout ramasser coûte donc 5 à 8 min par heure : une promenade, pas un second métier.
 
@@ -126,7 +126,11 @@ carnet, qui n'apparaît qu'avec le premier objet ; sur PC, touches 1, 2, 3.
 ## Les commandes de Smudge, sans fin
 
 Une à la fois, tirée au sort parmi ce que le joueur peut faire (zone ouverte, couleur présente dans l'équipe), jamais deux fois de suite la même page. **2 trombones** chacune, sans pièces. On peut y renoncer
-gratuitement en lui parlant. Elle se suit dans l'onglet J comme une quête. Deux tailles : jusqu'à 6 cases, puis 7 et plus.
+gratuitement en lui parlant (« Another one »). Elle se suit dans l'onglet J comme une quête. Deux tailles : jusqu'à 6 cases, puis 7 et plus. Les commandes commencent une fois `smudgeClips` rendue,
+et n'appellent jamais : pas de « ! » au-dessus de lui, seulement le « ? » de celle qui est à rendre.
+
+**La devinette, une commande sur trois.** Il décrit une cachette vide par ce qui l'entoure, sans zone ni flèche : « Behind the biggest nest you ever saw. » Un trombone y est posé pour l'occasion, au-delà du
+plafond de 8 ; on le garde, en plus des 2 de la commande. Y renoncer le fait repartir. Une phrase par place (`Clips.SPOTS`), dans les zones ouvertes seulement. Elle apprend les cachettes et fait marcher.
 
 | Tâche à l'écran | But, petite puis grande | Temps sur place, d'après les mesures |
 |---|---|---|
@@ -140,7 +144,7 @@ gratuitement en lui parlant. Elle se suit dans l'onglet J comme une quête. Deux
 | Get {count} x2 on one page | 15 ; 25 | non mesuré |
 | Let your {color}s finish {count} drawings | 8 ; 20 de leur couleur | non mesuré |
 
-Six phrases d'introduction suffisent, tirées au sort : « Somebody needs this painted. Who? Nobody. Stop asking. »
+Six phrases d'introduction suffisent, à tour de rôle : « Somebody needs this painted. Who? Nobody. Stop asking. »
 
 ## Les quêtes de plus
 
@@ -158,17 +162,29 @@ Six phrases d'introduction suffisent, tirées au sort : « Somebody needs this p
 | `zazaClips` | Find {count} paper clips | `clip`, 6 | 15 000 + 4 | partout | ses cartes ne tiennent plus ensemble |
 | `rockyPark` | Finish {count} giant drawings in the park | `turn`, `field = first`, 5 | 30 000 + 4 | Downtown | de son temps, le parc était une flaque |
 | `rockyMustache` (lot 2) | Beat {count} monsters with mustaches | `pop`, `angry = true`, 3 | 40 000 + 1 calque | partout | de son temps, les monstres étaient élégants |
-| `smudgeClips` | Find {count} paper clips | `clip`, 3 | 1 calque | Downtown | son manteau bâille |
+| `smudgeClips` | Find {count} paper clips | trouvés depuis toujours, 3 | 1 calque | Downtown | son manteau bâille |
 | `smudgeCopy` | Trace {count} scribble | `traced`, 1 | 5 trombones | chez soi | vérifier que sa marchandise marche |
 | `smudgeCoat` | Find {count} paper clips | `clip`, 10 | **boulette** | partout | un manteau neuf. Enfin, plus vieux |
 
 - **Les deux boulettes peuvent se gagner avant la colline**, avec un gribouillis nouveau garanti tant qu'il en manque.
-- **Durée** : environ 1 h 10 pour les treize, trajets compris. Estimé d'après les cadences mesurées ; `zazaClips` et `smudgeCoat` se font en passant.
+- **Durée**, mesurée (3 parties de 4 h, joueur qui explore) : la dernière quête, hors trombones à trouver, est rendue entre 81 et 101 min, au lieu de 37 à 47 min. `zazaClips` vient entre 105 et 232 min, `smudgeCoat` à 187 min ou après.
 - `sketTrains` et `zazaOctopus` n'ont pas de `needs` : le test `Quests` exige qu'un genre demandé existe dans la zone de celui qui le demande. Les dessins sont assez fréquents sans cela.
 
 ## La première heure ne bouge pas
 
-Qui n'y touche pas ne perd rien : aucun prix, aucune porte, aucun gain ne dépend des trombones. Qui s'y met tôt gagne au mieux un calque (`smudgeClips`) et deux boulettes, au prix de ses détours : la colline peut alors s'ouvrir plus tôt. À vérifier au lot 1 : `tools/monde.luau`, avec et sans trombones, portes et achats à 60 min.
+Qui n'y touche pas ne perd rien : aucun prix, aucune porte, aucun gain ne dépend des trombones. Qui s'y met tôt gagne au mieux un calque (`smudgeClips`) et deux boulettes, au prix de ses détours : la colline peut alors s'ouvrir plus tôt.
+
+Mesuré par `tools/clips.luau`, 9 parties de 60 min de chaque, portes d'aujourd'hui (3, 5, 8), médianes :
+
+| | Il ignore les trombones | Il explore à fond |
+|---|---:|---:|
+| Portes des quais, de la fête, de la colline | 4,8 ; 13,2 ; 27,0 min | 5,3 ; 14,2 ; 32,4 min |
+| Cases ; crans du rouleau | 7 ; 4 | 7 ; 3 |
+| Quêtes rendues | 15 | 19 |
+| Encre, pièces des quêtes comprises | 225 k | 185 k |
+| Calques finis | 0 | 2 |
+
+La partie de qui les ignore est la même qu'avant, à la minute près. Explorer à fond dès la première heure coûte 18 % de gains : c'est un détour, pas un raccourci.
 
 ## Ce qui s'enregistre
 
@@ -176,13 +192,21 @@ Des champs en plus, absents par défaut : ni nouvelle version, ni migration ([sa
 
 | Champ | Contenu |
 |---|---|
-| `clips`, `clipWait` | trombones en poche ; secondes de jeu avant le prochain. Quitter et revenir ne regarnit rien |
+| `clips`, `clipsFound`, `clipWait` | trombones en poche ; trouvés depuis toujours ; secondes de jeu avant le prochain. Quitter et revenir ne regarnit rien |
 | `clipSpots` | `{ [id] = 0 }` : garnie ; au-dessus de 0 : secondes à rester vide ; absente : vide, peut être tirée. Les `id` ne changent jamais |
-| `items` | `{ sheet, sign, stencil, mustache }`, bornés à 3, sauf le calque |
+| `items` | `{ sheet }` ; au lot 2, `sign`, `stencil`, `mustache`, bornés à 3 |
 | `trace` | `{ id, count }` : le gribouillis calqué et son compte |
-| `order` | `{ kind, field, target, count }` : la commande en cours |
+| `order`, `orderTurn` | `{ kind, target, spot, count }` : la commande en cours, `spot` pour une devinette ; combien il en a donné |
 
 Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quitte dans les 30 s.
+
+## Où est quoi
+
+- `shared/Clips` : places, devinettes, délais, prix. **Ajouter une cachette = une ligne** ; `Clips.spec` vérifie qu'on y va à pied. `shared/Orders` : les commandes. `shared/ExploreQuests` : les quêtes, ajoutées à `QuestList`.
+- `server/Clips` : toutes les règles, branchées dans `Sim` par `join`, `step`, `notify`, `talk` et `request`. Son hasard est à part (`sim.luck`) : cacher un trombone ne change aucun dessin.
+- `client/ClipView` : les trombones du monde. `CoatView` : le manteau, qui emprunte la fiche des boutiques (`ShopPanel.lend`). `TraceTag` : le calque dans l'écran de l'équipe.
+- `shared/ClipArt` : le nom définitif des images, et ce qui les remplace tant qu'elles ne sont pas sur Roblox.
+- `lune run tools/clips.luau 60 with 1 2 3` (ou `without`) : la même partie, avec et sans trombones.
 
 ## Les images : 7
 

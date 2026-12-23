@@ -36,7 +36,7 @@ local function build(parent: Instance, name: string, priority: number, isScreen:
 end
 
 -- Cette méthode permet de déclarer les commandes ; `run` : toggle (carnet), quests (panneau des quêtes), gift (boulette offerte), close
--- (le panneau ouvert, quel qu'il soit), strike (frapper la boulette) ; en boutique : previous, next, buy, leaveShop.
+-- (le panneau ouvert, quel qu'il soit), strike (frapper la boulette) ; en boutique, comme devant le manteau de Smudge : previous, next, buy, leaveShop.
 function CollectionInput.start(run: { [string]: () -> () })
 	local folder = Instance.new("Folder")
 	folder.Name = "CollectionInputs"
@@ -79,7 +79,7 @@ function CollectionInput.start(run: { [string]: () -> () })
 	folder.Parent = ReplicatedStorage
 end
 
--- Cette méthode permet de suivre l'écran affiché : "Notebook", "Quests", "Crew", "Shop", "Opening", "Dialogue", ou nil quand on joue. Toute invite se tait tant
+-- Cette méthode permet de suivre l'écran affiché : "Notebook", "Quests", "Crew", "Shop" (le manteau de Smudge aussi), "Opening", "Dialogue", ou nil quand on joue. Toute invite se tait tant
 -- qu'il y en a un.
 function CollectionInput.show(screen: string?)
 	if shown == (screen or "Play") then

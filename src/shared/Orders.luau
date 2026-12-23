@@ -307,4 +307,21 @@ function Orders.join(text: string?, book, accepted: { any })
 	end
 end
 
+-- Le premier trombone trouvé dit où aller : une ligne de l'onglet, tant qu'on n'a pas parlé à Smudge. Rien ailleurs
+local HINT = {
+	id = "clipHint",
+	npc = Orders.NPC,
+	goal = { stat = "clipsFound", count = 3 },
+	icon = { ClipArt.clip, ClipArt.clip },
+	task = "Paper clips: someone in the alley wants these",
+}
+
+-- Cette méthode permet d'ajouter cette ligne à la liste du joueur ; `found` : les trombones trouvés depuis toujours.
+function Orders.hint(found: number?, book, accepted: { any })
+	local entry = book.smudgeClips
+	if (found or 0) > 0 and entry and entry.state == "offer" then
+		table.insert(accepted, { quest = HINT, count = math.min(found :: number, 3), target = 3, isReady = false })
+	end
+end
+
 return table.freeze(Orders)

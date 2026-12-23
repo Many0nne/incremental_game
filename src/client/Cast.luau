@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local Story = require(Shared:WaitForChild("Story"))
 
@@ -11,6 +12,10 @@ local CharacterView = require(script.Parent:WaitForChild("CharacterView"))
 local PigeonHead = require(script.Parent:WaitForChild("PigeonHead"))
 local SketRide = require(script.Parent:WaitForChild("SketRide"))
 local TalkView = require(script.Parent:WaitForChild("TalkView"))
+
+-- Les images de Smudge sont-elles arrivées ; sinon Blot, carré, le remplace (ClipArt)
+local HAS_SMUDGE = ClipArt.smudge == "personnages/smudge"
+local SMUDGE_FACE = if HAS_SMUDGE then { 96, 40, 330, 330 } else { 87, 75, 347, 350 }
 
 -- `width`, `height` : taille de l'image en studs ; `pedestal` : hauteur de ce qui le porte ; `images` : une par allure (QuestList,
 -- `pose`), `first` : celle d'avant toute quête ; `heads` : haut de la tête dans l'image, en part de sa hauteur (son signe s'y pose) ;
@@ -111,6 +116,21 @@ local SPECS = {
 		sway = 0.02,
 		tic = "lostTeeth",
 	},
+	{
+		npc = "smudge",
+		width = 6.4,
+		height = if HAS_SMUDGE then 8 else 6.4,
+		pedestal = 0,
+		-- `open` : le temps de montrer sa marchandise (CoatView)
+		images = { start = ClipArt.smudge, open = ClipArt.smudgeOpen },
+		first = "start",
+		heads = { start = 0.92, open = 0.92 },
+		faces = { start = SMUDGE_FACE, open = SMUDGE_FACE },
+		shadow = 5,
+		-- Il s'étale et se ramasse, comme une tache
+		beat = 1.4,
+		sway = 0.03,
+	},
 }
 
 local Cast = {}
@@ -150,6 +170,15 @@ end
 -- Cette méthode permet de faire jouer un geste à un personnage (CharacterView.act).
 function Cast.act(npc: string, name: string)
 	views[npc]:act(name)
+end
+
+-- Cette méthode permet de donner à un personnage une allure d'un moment, hors de ses quêtes ; à redire à chaque image, nil : la sienne.
+function Cast.dress(npc: string, pose: string?)
+	local view = views[npc]
+	local wanted = pose or view.spec.first
+	if view.shownPose and view.shownPose ~= wanted then
+		view.pose, view.shownPose = wanted, wanted
+	end
 end
 
 -- Cette méthode permet de connaître la tête d'un personnage, pour son portrait et la carte qui annonce sa quête : image et cadre.

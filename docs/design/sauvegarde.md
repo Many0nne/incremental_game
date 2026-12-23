@@ -37,6 +37,8 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
   (`pigeonBridge`) est devenue « trouver 3 gribouillis » (`pigeonThree`), et personne ne la refait. Le pont et l'ancienne quête restent notés. Tout le reste passe tel quel.
 - **Quêtes en parallèle** : le format n'a pas changé (`quests[id]` = { done, count, accepted }), il y a seulement plusieurs quêtes acceptées à la fois.
 - **Chaussures** : `shoeTier`, 0 à 3 ; absent, pieds nus.
+- **Trombones** (#77) : `clips`, `clipsFound`, `clipWait`, `clipSpots`, `items`, `trace`, `order`, `orderTurn`, décrits dans [explorer.md](explorer.md) et lus par `server/Clips`. `clipSpots` absent : les
+  trombones du départ, et deux par zone déjà ouverte.
 - **Un serveur en version 1 renvoie un joueur déjà passé en version 2** (« older version »). Vaut aussi dans Studio, dont les sauvegardes
   (`PlayerDataStudio`) sont communes à tous les worktrees : une branche d'avant #74 n'ouvre plus une sauvegarde jouée depuis.
 - **Collection** : `collection` = `{ owned = { [id] = { copies, ink } }, team = { id ou "" par case }, pity, bought, gifts }`. Les étoiles se

@@ -141,7 +141,8 @@ return function(T, Loader)
 				end
 				for other = index + 1, #Clips.SPOTS do
 					local far = Clips.SPOTS[other]
-					local gap = math.sqrt((spot.x - far.x) ^ 2 + (spot.z - far.z) ^ 2)
+					-- Le balcon de la fête est juste au-dessus du pied de l'échelle
+					local gap = math.sqrt((spot.x - far.x) ^ 2 + (spot.y - far.y) ^ 2 + (spot.z - far.z) ^ 2)
 					T.expect(gap > 20, `{spot.id} et {far.id} : {gap}`)
 				end
 			end

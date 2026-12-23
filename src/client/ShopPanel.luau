@@ -40,6 +40,8 @@ local clock, shakeUntil, toldUntil, bumpAt = 0, 0, 0, -10
 local told = ""
 local shownKey = ""
 local portrait: Model? = nil
+-- Celui à qui la fiche est prêtée (CoatView) : ses boutons passent avant ceux des boutiques
+local guest: { [string]: () -> () }? = nil
 
 -- Cette méthode permet de poser le nom de la touche sur un bouton ; rien au doigt.
 local function cap(parent: Instance): TextLabel
@@ -216,7 +218,8 @@ local function buildCard()
 		VerticalAlignment = Enum.VerticalAlignment.Center,
 		Padding = UDim.new(0, 8),
 	}, ui.price)
-	Paper.image(ui.price, "interface/piece", 5).Size = UDim2.fromOffset(40, 40)
+	ui.coin = Paper.image(ui.price, "interface/piece", 5)
+	ui.coin.Size = UDim2.fromOffset(40, 40)
 	ui.priceText = Ui.text({
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
@@ -306,7 +309,18 @@ local function relayout()
 end
 
 -- Cette méthode permet de construire l'écran, caché, lorsque le client démarre ; `on` : previous, next, buy, leave.
-function ShopPanel.start(on: { [string]: () -> () })
+function ShopPanel.start(own: { [string]: () -> () })
+	local on = {}
+	for name, run in own do
+		on[name] = function()
+			local lent = guest and guest[name]
+			if lent then
+				lent()
+			else
+				run()
+			end
+		end
+	end
 	gui = Ui.new("ScreenGui", {
 		Name = "Shop",
 		ResetOnSpawn = false,
@@ -335,6 +349,11 @@ function ShopPanel.start(on: { [string]: () -> () })
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(relayout)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	relayout()
+end
+
+-- Cette méthode permet de prêter la fiche à un autre vendeur, avec ses propres boutons (les mêmes noms) ; nil : elle revient aux boutiques.
+function ShopPanel.lend(on: { [string]: () -> () }?)
+	guest, shownKey = on, ""
 end
 
 -- Cette méthode permet de montrer ou de cacher l'écran.
@@ -374,6 +393,8 @@ local function drawPicture(article, place, model: Model?, stand: CFrame)
 		ui.eye.CFrame = CFrame.lookAt(eye, middle.Position)
 	elseif article.kind == "shoes" then
 		Paper.setImage(ui.image, SHOES[article.tier])
+	elseif article.image then
+		Paper.setImage(ui.image, article.image)
 	elseif article.kind == "ball" then
 		Paper.setImage(ui.image, "boulettes/boulette_froissee")
 	else
@@ -382,7 +403,8 @@ local function drawPicture(article, place, model: Model?, stand: CFrame)
 end
 
 -- Cette méthode permet de rafraîchir l'écran à chaque image. `view` : article (Upgrades.shelf), key (change quand la fiche doit être refaite),
--- effect, button et mood (ShopCard), pity, et `picture()` : le modèle, sa place et son pied.
+-- effect, button et mood (ShopCard), pity, et `picture()` : le modèle, sa place et son pied. `isAlone` : un seul article, donc pas de flèches.
+-- Un article peut porter son image (`image`) et celle de sa monnaie (`coin`).
 function ShopPanel.step(dt: number, view)
 	clock += dt
 	if not gui.Enabled then
@@ -398,6 +420,8 @@ function ShopPanel.step(dt: number, view)
 		shownKey = key
 		if isNewItem then
 			drawPicture(article, view.picture())
+			Paper.setImage(ui.coin, article.coin or "interface/piece")
+			ui.left.button.Visible, ui.right.button.Visible = not view.isAlone, not view.isAlone
 		end
 		ui.name.Text, ui.effect.Text = article.name, view.effect
 		local isTold = toldUntil > 0

@@ -216,6 +216,8 @@ local ExploreQuests: { any } = {
 }
 
 for _, quest in ExploreQuests do
+	-- Le joueur simulé ne les fait que si on le lui demande (tests/lib/Bot, `explores`)
+	quest.isExtra = true
 	Balance.quests.coins[quest.id] = quest.coins
 	Balance.quests.boulettes[quest.id] = quest.gift
 end

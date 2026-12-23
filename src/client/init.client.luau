@@ -9,12 +9,15 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
+local Characters = require(Shared:WaitForChild("Characters"))
+local Clips = require(Shared:WaitForChild("Clips"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Objective = require(Shared:WaitForChild("Objective"))
+local Orders = require(Shared:WaitForChild("Orders"))
 local QuestBook = require(Shared:WaitForChild("QuestBook"))
 local PaintHold = require(Shared:WaitForChild("PaintHold"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
@@ -30,6 +33,8 @@ local BusView = require(script:WaitForChild("BusView"))
 local CameraGuard = require(script:WaitForChild("CameraGuard"))
 local CardView = require(script:WaitForChild("CardView"))
 local Cast = require(script:WaitForChild("Cast"))
+local ClipView = require(script:WaitForChild("ClipView"))
+local CoatView = require(script:WaitForChild("CoatView"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
 local CrewView = require(script:WaitForChild("CrewView"))
 local DialogueView = require(script:WaitForChild("DialogueView"))
@@ -310,7 +315,7 @@ local function openPanel(): string?
 		then "Notebook"
 		elseif QuestPanel.isOpen then "Quests"
 		elseif CrewView.isOpen then "Crew"
-		elseif ShopView.isOpen then "Shop"
+		elseif ShopView.isOpen or CoatView.isOpen then "Shop"
 		else nil
 end
 
@@ -319,6 +324,7 @@ local function closePanels()
 	NotebookView.close()
 	QuestPanel.close()
 	CrewView.close()
+	CoatView.close()
 end
 
 -- Cette méthode permet de commencer à regarder les étagères d'une boutique, si rien d'autre n'est ouvert.
@@ -416,7 +422,45 @@ local function onBuy(event)
 	end
 end
 
+-- Cette méthode permet de savoir vers où vole ce que le joueur reçoit.
+local function toPlayer(): Vector3
+	return rootPosition() or GearView.potTop(player)
+end
+
+-- Cette méthode permet de montrer la réponse du serveur à une demande de papier calque : devant le manteau de Smudge, ou dans l'écran de l'équipe.
+local function onClips(event)
+	askedUntil = 0
+	if CoatView.isOpen then
+		CoatView.answer(event)
+	elseif not event.ok then
+		refuse(event.reason)
+	else
+		Audio.play("double", 1.3)
+	end
+end
+
 local HANDLERS = {
+	clips = onClips,
+	clipDrop = ClipView.onDrop,
+	clip = function(event)
+		ClipView.onTake(event, toPlayer)
+	end,
+	-- Le calque est plein : un exemplaire de plus
+	traced = function(event)
+		local words = `{Characters.BY_ID[event.id].name} copied!`
+		Audio.play("cheer")
+		Effects.label(
+			toPlayer() + Vector3.new(0, 5, 0),
+			if event.hasStar then words .. " NEW STAR!" else words,
+			ModelKit.GOLD,
+			true
+		)
+		TroopView.cheer(player.UserId, 1.8)
+	end,
+	order = function(event)
+		Audio.play("buy")
+		ClipView.pay(Cast.position(Orders.NPC), event.clips, nil, toPlayer)
+	end,
 	pop = onPop,
 	turn = onTurn,
 	scribble = TroopView.onEvent,
@@ -516,12 +560,17 @@ local HANDLERS = {
 		Audio.play("buy")
 		Audio.play("cheer")
 		Effects.burst(at, { ModelKit.GOLD, WHITE }, 24, 9)
+		ClipView.pay(at, event.clips, event.sheets, toPlayer)
 		if event.isGift then
 			-- Une grosse boule de papier vole jusqu'au joueur : elle l'attend dans l'interface
 			Effects.label(at + Vector3.new(0, 5, 0), "A PAPER BALL!", ModelKit.GOLD, true)
 			Effects.drop(at, function()
 				return rootPosition() or at
 			end, ModelKit.PAPER, 0.9, 9, 2.4)
+			TroopView.cheer(player.UserId, 1.8)
+			return
+		end
+		if event.coins <= 0 then
 			TroopView.cheer(player.UserId, 1.8)
 			return
 		end
@@ -616,6 +665,22 @@ local function readAlbum()
 	return knownAlbum
 end
 
+-- Trombones du joueur (Clips.read), relus seulement quand un de leurs attributs a changé
+local clipsKey, knownClips = "", Clips.read(read)
+local CLIP_FIELDS = { "Clips", "ClipsFound", "ClipSpots", "Sheets", "Trace" }
+
+-- Cette méthode permet de relire ses trombones : c'est demandé à chaque image.
+local function readClips()
+	local key = ""
+	for _, name in CLIP_FIELDS do
+		key ..= `{player:GetAttribute(name)};`
+	end
+	if key ~= clipsKey then
+		clipsKey, knownClips = key, Clips.read(read)
+	end
+	return knownClips
+end
+
 -- Cette méthode permet de nommer l'appareil de jeu, dont dépend la commande à écrire.
 local function deviceName(): string
 	local input = UserInputService.PreferredInput
@@ -673,6 +738,8 @@ end
 local function onQuest(isFirst: boolean)
 	book = QuestBook.read(player:GetAttribute("Quests"))
 	accepted = QuestBook.accepted(book)
+	Orders.join(player:GetAttribute("Order"), book, accepted)
+	Orders.hint(player:GetAttribute("ClipsFound"), book, accepted)
 	Cast.setBook(book, isFirst)
 	SketCorner.setQuest(book, isFirst)
 	SiloView.setQuest(book, isFirst)
@@ -776,6 +843,8 @@ OpeningView.start(onReveal)
 NotebookView.start()
 CrewView.start(ask, openCrew)
 ShopView.start(ask, openShop)
+CoatView.start(ask)
+ClipView.start()
 QuestPanel.start(Cast.face)
 CollectionInput.start({
 	toggle = toggleNotebook,
@@ -783,14 +852,23 @@ CollectionInput.start({
 	gift = openGift,
 	close = closePanels,
 	strike = OpeningView.press,
+	-- Une étagère ou le manteau de Smudge : celui des deux qui est fermé ne fait rien
 	previous = function()
 		ShopView.turn(-1)
+		CoatView.turn(-1)
 	end,
 	next = function()
 		ShopView.turn(1)
+		CoatView.turn(1)
 	end,
-	buy = ShopView.buy,
-	leaveShop = ShopView.leave,
+	buy = function()
+		ShopView.buy()
+		CoatView.buy()
+	end,
+	leaveShop = function()
+		ShopView.leave()
+		CoatView.leave()
+	end,
 })
 DispenserView.start()
 WaitingView.start()
@@ -809,6 +887,13 @@ SiloView.start()
 SketCorner.start()
 DialogueView.start(function(order: string, id: string)
 	Remotes.Talk:FireServer(order, id)
+end, function(name: string)
+	-- Smudge ouvre son manteau, ou reprend sa commande
+	if name == "shop" then
+		CoatView.open()
+	else
+		Remotes.Talk:FireServer("drop", Orders.ID)
+	end
 end)
 -- Combien de fois on a parlé à chacun : il ne se répète pas
 local visits: { [string]: number } = {}
@@ -846,9 +931,11 @@ task.spawn(function()
 	skipLessons()
 	onQuest(true)
 	WallView.refresh()
-	player:GetAttributeChangedSignal("Quests"):Connect(function()
-		onQuest(false)
-	end)
+	for _, name in { "Quests", "Order", "ClipsFound" } do
+		player:GetAttributeChangedSignal(name):Connect(function()
+			onQuest(false)
+		end)
+	end
 	player:GetAttributeChangedSignal("Posters"):Connect(WallView.refresh)
 end)
 
@@ -951,6 +1038,10 @@ RunService.RenderStepped:Connect(function(dt)
 	DrawingView.step(dt, root and root.Position)
 	MonsterView.step(dt, view)
 	DropView.step(dt)
+	local clips = readClips()
+	ClipView.step(dt, clips.spots, root and root.Position)
+	CoatView.step(dt, clips, if PaintHold.isUp(character) then root else nil)
+	Cast.dress(Orders.NPC, if CoatView.isOpen then "open" else nil)
 	HurtView.step(dt)
 	PencilView.step(dt, view)
 	PuffView.step(dt, view, function(foot: Vector3, halfWidth: number, height: number): boolean
@@ -997,7 +1088,7 @@ RunService.RenderStepped:Connect(function(dt)
 	stepDialogue(dt, root)
 	Cast.step(dt, root and root.Position, DialogueView.speaker(), DialogueView.isFree(), Hud.top())
 	local quests = listedQuests()
-	QuestPanel.step(quests)
+	QuestPanel.step(quests, if clips.found > 0 then clips.count else nil)
 	Hud.step(dt, {
 		loading = if player:GetAttribute("Coins") == nil then os.clock() - startedAt else nil,
 		quests = quests,
