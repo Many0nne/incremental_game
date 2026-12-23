@@ -55,6 +55,7 @@ local CROSSINGS = {
 	{ x = -84, z = 10, long = 14, isAlongX = false },
 }
 
+-- Un seul regard à la fois dans le cadre : le balcon (étage c), le garage (rez-de-chaussée b) et le chat du toit (a) ont des yeux, d'où leur rareté.
 -- Rangées d'immeubles : `x`, `z` le milieu de la rangée, façade tournée vers `turn`. Chaque immeuble : { couleur, rez-de-chaussée (une lettre par
 -- colonne), étages « lettre + nombre », toit, sa colonne }. Vers le nord-est, rien de haut : la vue va de la place à la fête et au volcan
 local ROWS = {
@@ -66,21 +67,21 @@ local ROWS = {
 		list = {
 			-- Derrière l'Art Shop
 			{ "purple", "ad", "a2", "b", 2 },
-			{ "orange", "bd", "d1c1", "a", 1 },
-			{ "blue", "d", "a2c1", "a", 1 },
-			{ "yellow", "bd", "b3", "b", 2 },
+			{ "orange", "bd", "d1a1", "b", 1 },
+			{ "blue", "d", "a2b1", "a", 1 },
+			{ "yellow", "cd", "b3", nil, 2 },
 			{ "pink", "a", "d2", "b", 1 },
-			{ "green", "dc", "a2d2", "a", 1 },
-			{ "orange", "d", "c1a1", "b", 1 },
-			{ "purple", "cd", "b2", "a", 2 },
-			{ "yellow", "a", "d3c1", "b", 1 },
-			{ "blue", "db", "a3", "a", 1 },
-			{ "pink", "d", "c2", "b", 1 },
+			{ "green", "dc", "a2d2", "b", 1 },
+			{ "orange", "d", "c1a1", nil, 1 },
+			{ "purple", "cd", "b2", "b", 2 },
+			{ "yellow", "a", "d3b1", "b", 1 },
+			{ "blue", "da", "a3", nil, 1 },
+			{ "pink", "d", "a2", "b", 1 },
 			{ "orange", "ad", "d2a2", "b", 2 },
-			{ "green", "c", "b2", "a", 1 },
+			{ "green", "c", "b2", nil, 1 },
 			-- Derrière le kiosque
-			{ "blue", "ad", "c2", "b", 1 },
-			{ "pink", "d", "a1", "a", 1 },
+			{ "blue", "ad", "b2", "b", 1 },
+			{ "pink", "d", "a1", "b", 1 },
 		},
 	},
 	-- Le long de la rue de l'ouest, au fond de la ruelle
@@ -90,13 +91,13 @@ local ROWS = {
 		turn = 90,
 		list = {
 			{ "orange", "dc", "a3", "a", 1 },
-			{ "blue", "b", "b4", "b", 1 },
-			{ "pink", "ad", "d3c1", "a", 2 },
+			{ "blue", "c", "b4", nil, 1 },
+			{ "pink", "ad", "d3a1", "b", 2 },
 			{ "yellow", "d", "a2", "b", 1 },
-			{ "purple", "bd", "c2d1", "b", 1 },
-			{ "green", "c", "b3", "a", 1 },
+			{ "purple", "ad", "b2d1", nil, 1 },
+			{ "green", "c", "b3", "b", 1 },
 			{ "orange", "da", "d3", "b", 2 },
-			{ "blue", "d", "a2c1", "a", 1 },
+			{ "blue", "d", "a3", nil, 1 },
 			{ "pink", "c", "b2", "b", 1 },
 		},
 	},
@@ -106,9 +107,9 @@ local ROWS = {
 		z = 116,
 		turn = 90,
 		list = {
-			{ "yellow", "dc", "a2", "a", 2 },
-			{ "green", "b", "d3", "b", 1 },
-			{ "purple", "ad", "c2", "a", 1 },
+			{ "yellow", "dc", "a2", "b", 2 },
+			{ "green", "c", "d3", nil, 1 },
+			{ "purple", "ad", "b2", "b", 1 },
 		},
 	},
 	-- Les deux murs de la ruelle : bas, on voit la rue par-dessus
@@ -117,26 +118,26 @@ local ROWS = {
 		z = -13,
 		turn = 0,
 		isBoth = true,
-		list = { { "pink", "db", "c1", "a", 1 }, { "blue", "d", "a1", nil, 1 } },
+		list = { { "pink", "da", "a1", "a", 1 }, { "blue", "d", "a1", nil, 1 } },
 	},
-	{ x = -130, z = 33, turn = 180, isBoth = true, list = { { "green", "bd", "d1", "b", 2 } } },
+	{ x = -130, z = 33, turn = 180, isBoth = true, list = { { "green", "cd", "d1", "b", 2 } } },
 	-- Le coin nord-ouest, au bord de l'eau
-	{ x = -127, z = -62, turn = 0, list = { { "purple", "c", "a2", "a", 1 }, { "orange", "db", "b1", "b", 1 } } },
+	{ x = -127, z = -62, turn = 0, list = { { "purple", "c", "a2", nil, 1 }, { "orange", "da", "b1", "b", 1 } } },
 	-- À l'est de l'Art Shop : bas, en retrait, pour ne pas cacher la porte de la fête
-	{ x = 161, z = 104, turn = 180, list = { { "blue", "ad", "a1", "a", 1 }, { "yellow", "dc", "d1", "b", 2 } } },
+	{ x = 161, z = 104, turn = 180, list = { { "blue", "ad", "a1", "b", 1 }, { "yellow", "dc", "d1", nil, 2 } } },
 	-- Au pied de la falaise
 	{
 		x = 213,
 		z = 86,
 		turn = 180,
 		list = {
-			{ "pink", "dc", "c1a1", "b", 1 },
-			{ "purple", "b", "d1", "a", 1 },
-			{ "orange", "d", "a2", "b", 1 },
+			{ "pink", "dc", "b1a1", "b", 1 },
+			{ "purple", "c", "d1", "b", 1 },
+			{ "orange", "d", "a2", nil, 1 },
 		},
 	},
 	{ x = 213, z = -44, turn = 0, list = {
-		{ "green", "ad", "a1", "a", 2 },
+		{ "green", "ad", "a1", "b", 2 },
 		{ "blue", "dc", "b2", "b", 1 },
 	} },
 }
@@ -164,7 +165,7 @@ local FURNITURE = {
 	{ image = "ville/reverbere", x = -92, z = 62, width = 5, solid = 0.6 },
 	{ image = "ville/reverbere", x = -92, z = -20, width = 5, solid = 0.6 },
 	{ image = "ville/reverbere", x = -92, z = -62, width = 5, solid = 0.6 },
-	{ image = "ville/reverbere", x = -15, z = 64, width = 5, solid = 0.6 },
+	{ image = "ville/reverbere", x = -46, z = 64, width = 5, solid = 0.6 },
 	{ image = "ville/reverbere", x = 48, z = 64, width = 5, solid = 0.6 },
 	{ image = "ville/reverbere", x = 90, z = 80, width = 5, solid = 0.6 },
 	{ image = "ville/reverbere", x = -90, z = 81, width = 5, solid = 0.6 },
@@ -222,7 +223,7 @@ local SIGNS = {
 	alley = { text = "ALLEY", x = -118, z = 10, color = Color3.fromRGB(110, 118, 142) },
 }
 local POSTS = {
-	{ x = 0, z = 88, signs = { "docks", "fair" } },
+	{ x = 0, z = 63.6, signs = { "docks", "fair" } },
 	{ x = -76, z = 82, signs = { "balls", "alley" } },
 	{ x = 86, z = 60, signs = { "fair", "skate", "shop" } },
 	{ x = 20, z = -80, signs = { "docks" } },

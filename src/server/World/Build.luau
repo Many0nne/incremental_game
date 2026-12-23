@@ -473,6 +473,15 @@ function Build.gate(stage)
 			collide = true,
 		})
 	end
+	-- La clef de voûte est pleine : le visage dessiné dessus en ajoutait trois au même cadre (un seul regard à la fois)
+	kit:add({
+		shape = "box",
+		size = Vector3.new(262 * stud, 206 * stud, deep + 0.5),
+		at = gate.at * CFrame.new(0, (992 - 231) * stud, 0),
+		color = Color3.fromRGB(255, 233, 184),
+		outline = LINE,
+		name = "Keystone",
+	})
 	local bends, rise = 7, 175 * stud
 	for bend = 1, bends do
 		local a, b = math.pi * (bend - 1) / bends, math.pi * bend / bends

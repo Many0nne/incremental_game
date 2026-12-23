@@ -51,7 +51,7 @@ local parts = {}
 -- Cette méthode permet de relever toutes les pièces d'un dossier.
 local function read(folder: any)
 	for _, part in folder:GetDescendants() do
-		if not part:IsA("BasePart") then
+		if not part:IsA("BasePart") or part:IsA("Terrain") then
 			continue
 		end
 		local marks = {}
