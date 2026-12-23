@@ -1,6 +1,5 @@
 // Se balader (#77) : Smudge, la tache d'encre louche (manteau ferme, manteau ouvert), le trombone, et ses quatre objets de papeterie.
 // Smudge : 512 x 640 comme Sket, sol au bas de l'image. Les deux manteaux partagent flaque, souliers, tete et chapeau, au meme endroit.
-// « variantes » : les versions B, non retenues, dessinees pour la planche seulement (hors manifeste, hors jeu).
 import { autocollant, blob, cadrage, dessin, document_, eclat, rond, ruban, f, ENCRE, TEINTE } from './style.mjs';
 import { encre, plat, colorie, oeil, tube, tr } from './gribouillis.mjs';
 import { goutte } from './collection.mjs';
@@ -83,12 +82,12 @@ const POCHOIR = {
 	lignes: [{ d: 'M 30 34 C 32 28, 36 26, 42 26 L 62 26', clair: true }],
 };
 
-// la moustache A : un guidon de dandy, colle par un bout de ruban adhesif
+// la moustache : un guidon de dandy, colle par un bout de ruban adhesif
 const demiGuidon = (m) => {
 	const X = (x) => (m === 1 ? x : 400 - x);
 	return ruban([[X(208), 92], [X(150), 76], [X(98), 124], [X(42), 126], [X(16), 78], [X(38), 42], [X(62), 62]], 108, 12, 10);
 };
-const MOUSTACHE_A = {
+const MOUSTACHE = {
 	w: 400, h: 190,
 	pieces: [{ d: demiGuidon(1), c: 'brun' }, { d: demiGuidon(-1), c: 'brun' }, { d: tourne(rect(164, 66, 72, 40), -8, 200, 86), c: 'creme', fin: true }],
 	lignes: [
@@ -96,16 +95,6 @@ const MOUSTACHE_A = {
 		{ d: 'M 144 48 C 126 52, 112 66, 98 82', clair: true }, { d: 'M 256 48 C 268 50, 277 56, 285 63', clair: true },
 	],
 };
-// la moustache B : un gros balai noir de morse, l'elastique qui pend
-const MOUSTACHE_B = {
-	w: 400, h: 190,
-	pieces: [
-		{ d: ruban([[70, 90], [36, 70], [12, 34]], 9, 9), c: 'jaune', fin: true }, { d: ruban([[330, 90], [364, 70], [388, 34]], 9, 9), c: 'jaune', fin: true },
-		{ d: 'M 200 44 C 176 10, 110 16, 76 64 C 52 98, 46 134, 50 168 L 74 146 L 84 178 L 106 148 L 120 180 L 140 146 L 156 172 L 174 138 L 188 160 L 200 134 L 212 160 L 226 138 L 244 172 L 260 146 L 280 180 L 294 148 L 316 178 L 326 146 L 350 168 C 354 134, 348 98, 324 64 C 290 16, 224 10, 200 44 Z', c: 'acier' },
-	],
-	lignes: [{ d: 'M 200 48 L 200 100' }, { d: 'M 160 60 L 144 116 M 120 74 L 102 122 M 240 60 L 256 116 M 280 74 L 298 122', fin: true }, { d: 'M 104 54 C 118 40, 134 34, 150 34', clair: true }],
-};
-
 // Cette methode permet de rendre la moustache avec le bord blanc des autocollants : elle se colle sur des gueules noires.
 function moustache(def) {
 	const S = 512, marge = 38, c = cadrage(def, S, S, marge);
@@ -133,8 +122,8 @@ const SOULIER = 'M -30 18 C -36 -6, -22 -22, 0 -20 C 14 -18, 24 -8, 42 -4 C 58 0
 // Cette methode permet de poser les deux souliers de ville, trop grands, les pointes en dehors.
 const souliers = (xg, xd) => [[xg, -1], [xd, 1]].map(([x, m]) => ({ tr: tr(x, 598, 0, 1, m), plein: [SOULIER], art: plat(SOULIER, TEINTE.brun.dark, 6.5) + plat('M 30 -8 C 50 -4, 62 4, 58 18 L 28 18 C 24 8, 24 0, 30 -8 Z', '#fff', 5) + encre('M -30 18 L 58 18', 7) }));
 
-// Cette methode permet de composer Smudge A, trapu, noye dans un impermeable trop large ; « ouvert » : il ecarte les deux pans.
-function smudgeA(ouvert) {
+// Cette methode permet de composer Smudge, trapu, noye dans un impermeable trop large ; « ouvert » : il ecarte les deux pans.
+function dessinerSmudge(ouvert) {
 	const C = [];
 	const FLAQUE = 'M 84 604 C 78 586, 118 582, 150 584 C 210 574, 310 574, 366 584 C 404 580, 440 590, 430 604 C 428 620, 384 616, 356 618 L 150 618 C 118 620, 88 618, 84 604 Z';
 	C.push({ plein: [FLAQUE], art: col([FLAQUE], TACHE) + lueur('M 104 600 C 112 594, 124 592, 136 592', 5) });
@@ -171,7 +160,7 @@ function smudgeA(ouvert) {
 			const SOIE = `M ${X(180)} 384 C ${X(140)} 386, ${X(100)} 392, ${X(64)} 402 C ${X(54)} 456, ${X(48)} 506, ${X(47)} 550 C ${X(84)} 568, ${X(126)} 572, ${X(162)} 564 C ${X(162)} 500, ${X(168)} 436, ${X(180)} 384 Z`;
 			C.push({ plein: [PAN], art: col([PAN], BEIGE) + col([SOIE], { ...DOUBLURE, w: 5 }) + (m === 1
 				? etalage(CALQUE, 116, 438, -6, 0.3) + etalage(POCHOIR, 104, 522, 7, 0.29)
-				: etalage(PANNEAU, 392, 438, 5, 0.3) + etalage(MOUSTACHE_A, 394, 524, -6, 0.22)) });
+				: etalage(PANNEAU, 392, 438, 5, 0.3) + etalage(MOUSTACHE, 394, 524, -6, 0.22)) });
 			// la main d'encre, qui tient le bord du pan
 			const POING = rond(X(50), 396, 23);
 			C.push({ plein: [POING], art: plat(POING, TACHE.fond, 6.5) + lueur(`M ${X(40)} 388 l ${m * 18} 4 M ${X(38)} 400 l ${m * 18} 3`, 4) });
@@ -182,7 +171,7 @@ function smudgeA(ouvert) {
 	C.push({ plein: COLS, art: col(COLS, BEIGE) + encre('M 134 318 L 186 360 M 378 318 L 326 360', 4) });
 	// la tete : une tache qui coule par-dessus son col
 	const TETE = 'M 142 206 C 140 156, 190 128, 256 128 C 322 128, 372 156, 372 208 C 372 238, 386 262, 382 292 C 379 314, 360 314, 356 296 C 350 312, 342 330, 336 352 C 332 376, 310 376, 308 354 C 302 340, 292 342, 288 354 C 288 384, 280 404, 268 404 C 254 404, 250 382, 248 356 C 240 340, 226 342, 220 356 C 217 380, 196 380, 192 356 C 184 336, 168 326, 160 304 C 152 322, 132 314, 134 292 C 132 262, 144 238, 142 206 Z';
-	C.push({ plein: [TETE], art: col([TETE], TACHE) + lueur('M 158 262 C 156 276, 160 290, 168 302', 8) + lueur('M 268 372 L 268 386 M 205 350 L 205 360 M 322 346 L 322 356', 6) + visageA() });
+	C.push({ plein: [TETE], art: col([TETE], TACHE) + lueur('M 158 262 C 156 276, 160 290, 168 302', 8) + lueur('M 268 372 L 268 386 M 205 350 L 205 360 M 322 346 L 322 356', 6) + visage() });
 	C.push(chapeau('translate(0 6) rotate(-4 256 170)', TEINTE.brun.base, ROUGE));
 	// une goutte qui part de travers : il laisse des traces partout
 	const G = [goutte(442, 300, 1), goutte(66, 262, 0.8)];
@@ -191,7 +180,7 @@ function smudgeA(ouvert) {
 }
 
 // Cette methode permet de dessiner son visage : l'oeil qui surveille la rue, les paupieres mefiantes, un sourire crispe de coupable.
-function visageA() {
+function visage() {
 	const paupiere = (x, y, r, a, b) => `<path d="M ${x - r - 3} ${y + a} C ${x - r} ${f(y - r * 1.4)}, ${x + r} ${f(y - r * 1.4)}, ${x + r + 3} ${y + b} Z" fill="${PAUPIERE}" stroke="${ENCRE}" stroke-width="5.5"/>`;
 	const DENTS = 'M 208 306 C 232 296, 284 294, 312 300 C 318 318, 304 328, 262 330 C 224 330, 202 324, 208 306 Z';
 	return oeil(208, 250, 34, 226, 258, 12) + oeil(300, 248, 29, 316, 256, 10) + paupiere(208, 250, 34, -12, 2) + paupiere(300, 248, 29, 3, -9) +
@@ -207,36 +196,6 @@ function chapeau(T, feutrine, ruban_) {
 		plat(BORD, feutrine) + `<path d="M 108 200 C 130 182, 180 174, 226 171" fill="none" stroke="#fff" stroke-width="6" opacity=".5"/>` };
 }
 
-// Cette methode permet de composer Smudge B, le non retenu : long, etroit, le chapeau sur un oeil ; il n'ouvre qu'un seul pan.
-function smudgeB(ouvert) {
-	const C = [];
-	const FLAQUE = 'M 132 604 C 128 588, 170 584, 206 586 C 256 578, 320 582, 356 588 C 388 588, 392 604, 384 612 C 340 620, 170 620, 140 616 C 134 612, 132 608, 132 604 Z';
-	C.push({ plein: [FLAQUE], art: col([FLAQUE], TACHE) }, ...souliers(226, 288));
-	const COLS = ['M 226 372 L 158 322 L 164 262 C 192 276, 218 304, 230 334 Z', 'M 286 372 L 354 322 L 348 262 C 320 276, 294 304, 282 334 Z'];
-	const MANTEAU = 'M 200 326 C 170 338, 160 390, 156 450 L 146 570 C 210 586, 302 586, 366 570 L 356 450 C 352 390, 342 338, 312 326 Z';
-	C.push({ plein: [MANTEAU], art: col([MANTEAU], BEIGE) + encre('M 262 380 C 266 440, 268 520, 270 582', 6) });
-	const G = ruban([[186, 362], [150, 420], [152, 470], [196, 490]], 46, 38);
-	C.push({ plein: [G], art: col([G], BEIGE) + plat('M 178 472 L 232 484 L 228 526 L 176 516 Z', BEIGE.fond, 6) });
-	if (ouvert) {
-		const TRONC = 'M 262 376 C 300 376, 330 392, 340 440 L 352 572 C 324 580, 296 582, 270 582 Z';
-		C.push({ plein: [TRONC], art: plat(TRONC, TACHE.fond, 6) });
-		const M = ruban([[322, 362], [390, 356], [452, 384]], 50, 38), PAN = 'M 318 372 C 370 372, 420 376, 462 386 C 476 440, 482 510, 484 566 C 440 588, 380 588, 338 578 C 336 500, 330 430, 318 372 Z', SOIE = 'M 332 384 C 374 384, 414 388, 450 396 C 460 446, 466 506, 467 556 C 430 572, 386 574, 350 566 C 348 500, 342 436, 332 384 Z';
-		C.push({ plein: [M], art: col([M], BEIGE) });
-		C.push({ plein: [PAN], art: col([PAN], BEIGE) + col([SOIE], { ...DOUBLURE, w: 5 }) + etalage(CALQUE, 368, 424, -6, 0.22) + etalage(PANNEAU, 426, 432, 5, 0.22) + etalage(POCHOIR, 380, 492, 5, 0.22) + etalage(MOUSTACHE_A, 410, 546, -4, 0.2) });
-		C.push({ plein: [rond(464, 390, 20)], art: plat(rond(464, 390, 20), TACHE.fond, 6.5) }, agrafe(476, 446, 80, 0.4), agrafe(480, 496, 98, 0.4), agrafe(482, 542, 82, 0.4));
-	} else {
-		const D = ruban([[326, 362], [362, 420], [360, 470], [316, 490]], 46, 38);
-		C.push({ plein: [D], art: col([D], BEIGE) + plat('M 334 472 L 280 484 L 284 526 L 336 516 Z', BEIGE.fond, 6) });
-		C.push(agrafe(264, 420, 80, 0.46), agrafe(266, 466, 98, 0.46), agrafe(270, 548, 82, 0.46));
-	}
-	C.push({ plein: COLS, art: col(COLS, BEIGE) });
-	const TETE = 'M 172 200 C 172 150, 210 130, 256 130 C 304 130, 342 150, 342 200 C 342 250, 344 290, 326 326 C 322 350, 304 350, 302 332 C 296 324, 288 328, 286 344 C 284 376, 262 376, 260 344 C 254 326, 240 328, 236 344 C 232 360, 214 358, 210 336 C 186 312, 172 260, 172 200 Z';
-	const lid = `<path d="M 188 246 C 192 206, 252 206, 256 250 Z" fill="${PAUPIERE}" stroke="${ENCRE}" stroke-width="5.5"/>`;
-	C.push({ plein: [TETE], art: col([TETE], TACHE) + oeil(222, 250, 31, 238, 258, 11) + lid + oeil(302, 246, 25, 316, 252, 8) + `<path d="M 232 306 C 252 316, 284 314, 306 296" fill="none" stroke="#fff" stroke-width="7"/>` });
-	C.push(chapeau('translate(46 16) rotate(9 256 170) scale(.82 .96)', TEINTE.acier.base, ENCRE));
-	return autocollant(W, H, C);
-}
-
 const TETE = [96, 40, 330, 330];
 
 // Cette methode permet de lister les sept images de l'exploration.
@@ -244,20 +203,12 @@ export function images() {
 	const smudge = (nom, svg, quand) => ({ groupe: 'personnages', nom, W, H, svg, studs: [6.4, 8], famille: 'smudge', meta: { role: 'quete', lieu: 'Downtown', quand, tete: TETE } });
 	const objet = (nom, def, studs, bonus) => couleur('objets', { nom, def, W: 512, H: 512, studs, contour: 11, usage: 'objet', meta: { bonus } });
 	return [
-		smudge('smudge', smudgeA(false), 'la tache louche de la ruelle, manteau fermé par ses trombones'),
-		smudge('smudge_ouvert', smudgeA(true), 'il montre sa marchandise : même cadrage, mêmes pieds, même tête'),
+		smudge('smudge', dessinerSmudge(false), 'la tache louche de la ruelle, manteau fermé par ses trombones'),
+		smudge('smudge_ouvert', dessinerSmudge(true), 'il montre sa marchandise : même cadrage, mêmes pieds, même tête'),
 		{ groupe: 'butin', nom: 'trombone', W: 128, H: 128, svg: trombone(), studs: [2, 2], meta: { usage: 'monnaie de Smudge : à ramasser, et dans l\'interface' } },
 		...objet('calque', CALQUE, [3, 3], 'papier calque : un gribouillis se recopie'),
 		...objet('panneau', PANNEAU, [4, 4], 'panneau « peinture fraîche » : posé sur la page'),
 		...objet('pochoir', POCHOIR, [3, 3], 'pochoir : le crayon redessine le dernier dessin'),
-		{ groupe: 'objets', nom: 'moustache', W: 512, H: 512, svg: moustache(MOUSTACHE_A), studs: [3, 3], famille: 'moustache', meta: { usage: 'objet', bonus: 'fausse moustache : collée sur un monstre', pied: false } },
-	];
-}
-
-// Cette methode permet de rendre les versions B, pour la planche de comparaison seulement.
-export function variantes() {
-	return [
-		{ nom: 'smudge_B', W, H, svg: smudgeB(false) }, { nom: 'smudge_ouvert_B', W, H, svg: smudgeB(true) },
-		{ nom: 'moustache_B', W: 512, H: 512, svg: moustache(MOUSTACHE_B) },
+		{ groupe: 'objets', nom: 'moustache', W: 512, H: 512, svg: moustache(MOUSTACHE), studs: [3, 3], famille: 'moustache', meta: { usage: 'objet', bonus: 'fausse moustache : collée sur un monstre', pied: false } },
 	];
 }

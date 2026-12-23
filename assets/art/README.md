@@ -231,8 +231,8 @@ Une grosse tache d'encre noire qui goutte, chapeau mou et imperméable beige (`d
 - Chapeau, visage, souliers et flaque sont dessinés au même endroit dans les deux images : on passe de l'une à l'autre sans rien recaler.
 - `tete` : `[96, 40, 330, 330]`, le même pour les deux.
 - La marchandise de la doublure est faite des vrais dessins des objets, réduits (`etalage`) : retoucher un objet la retouche aussi.
-- Version B non retenue (long et étroit, chapeau gris, un seul pan ouvert) : `variantes`, visible par `node assets/art/maquettes/explorer.mjs`, qui
-  écrit les planches `planche.png` et `planche_petit.png` dans `retours-3/images/` du dossier des briefs.
+- Comparaison à nos autres dessins : `node assets/art/maquettes/explorer.mjs` écrit `planche.png` et `planche_petit.png` dans `retours-3/images/`
+  du dossier des briefs. Piste écartée : un Smudge long et étroit qui n'ouvre qu'un pan, ses objets étaient trop petits pour se lire.
 
 ## Butin (`png/butin/`, 128 × 128, `src/butin.mjs`)
 
