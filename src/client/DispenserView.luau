@@ -22,7 +22,7 @@ local RED, YELLOW = Color3.fromRGB(255, 51, 85), Color3.fromRGB(255, 214, 10)
 local GLASS, STEEL = Color3.fromRGB(181, 228, 255), Color3.fromRGB(142, 151, 173)
 local GREEN, GREY = Color3.fromRGB(86, 214, 110), Color3.fromRGB(214, 214, 224)
 -- Largeur en studs ; repères de l'image, en pixels (manifest.json, `reperes`) : panneau des chances, pastilles, pied
-local WIDTH = 12
+local WIDTH = 11
 local PANEL = { x = 165, y = 476, width = 189, height = 121 }
 local DOTS = { from = 160, to = 480, y = 413, side = 26 }
 local FOOT = 768
@@ -32,13 +32,17 @@ local TOTAL = Balance.boulettes.sureAfter
 local spot = Layout.DISPENSER
 local pixels = Art.size(IMAGE)
 local STUD = WIDTH / pixels.X
-local front: BasePart, canvas: SurfaceGui, prompt: ProximityPrompt
+local front: BasePart, prompt: ProximityPrompt
 local body: Model
 local home: CFrame
 local tag = {}
 local dots, tagDots = {}, {}
 local clock, shakeUntil, shownPity, popAt = 0, 0, -1, -10
-local isBusy, isGhost = false, false
+local isBusy, isGhost, isRoofless = false, false, false
+-- L'auvent de l'atelier (World), juste derrière : la caméra y entre quand le joueur se sert de la machine
+local roof = {}
+local ROOF_NAMES =
+	{ Awning = true, AwningLine = true, ShopSign = true, ShopSignLine = true, Post = true, PostLine = true }
 
 -- Cette méthode permet de situer un point de l'image dans le monde, à `depth` studs derrière sa façade, tournée vers le nord.
 local function place(x: number, y: number, depth: number): CFrame
@@ -104,10 +108,23 @@ local function setGhost(ghost: boolean)
 		return
 	end
 	isGhost = ghost
-	canvas.Enabled = not ghost
+	-- Sous terre plutôt qu'éteinte : une toile rallumée met un instant à retrouver son image
+	front.CFrame = home - Vector3.new(0, if ghost then 60 else 0, 0)
 	for _, part in body:GetChildren() do
 		if part:IsA("BasePart") and part.Name ~= "Zone" then
-			part.LocalTransparencyModifier = if ghost then 1 else 0
+			part.Transparency = if ghost or part.Name == "Wall" then 1 else 0
+		end
+	end
+end
+
+-- Cette méthode permet d'effacer l'auvent tant que la caméra est dedans ou juste derrière.
+local function clearRoof(camera: Vector3)
+	local at = Layout.VAT
+	local inside = math.abs(camera.X - at.x) < 18 and camera.Z > at.z + 5 and camera.Z < at.z + 26 and camera.Y < 24
+	if isRoofless ~= inside then
+		isRoofless = inside
+		for _, part in roof do
+			part.Transparency = if inside then 1 else 0
 		end
 	end
 end
@@ -158,12 +175,12 @@ end
 -- Cette méthode permet de construire l'étiquette au-dessus de la machine : les mêmes chances, en plus gros, le compteur, le prix.
 local function buildTag()
 	local anchor = Paper.part("DispenserTag", Vector3.new(0.2, 0.2, 0.2))
-	anchor.Position = Vector3.new(spot.x, (FOOT - 60) * STUD + 3.4, spot.z)
+	anchor.Position = Vector3.new(spot.x, (FOOT - 60) * STUD + 1.6, spot.z)
 	anchor.Parent = workspace
 	tag.anchor = anchor
 	tag.gui = Ui.new("BillboardGui", {
 		Name = "DispenserTag",
-		Size = UDim2.fromScale(11.4, 6.2),
+		Size = UDim2.fromScale(10, 5.4),
 		LightInfluence = 0,
 		MaxDistance = 110,
 		Adornee = anchor,
@@ -222,13 +239,18 @@ function DispenserView.start(onBuy: () -> ())
 	front = Paper.part("DispenserFront", Vector3.new(WIDTH, pixels.Y * STUD, 0.05))
 	home = place(pixels.X / 2, pixels.Y / 2, 0)
 	front.CFrame = home
-	canvas = Paper.canvas(front, Enum.NormalId.Front, 1, 1)
+	local canvas = Paper.canvas(front, Enum.NormalId.Front, 1, 1)
 	canvas.CanvasSize = pixels
 	Paper.image(canvas, IMAGE, 1)
 	buildOdds(canvas)
 	buildDots(canvas, dots, DOTS.from, DOTS.to, DOTS.y, DOTS.side)
 	front.Parent = workspace
 	buildTag()
+	for _, part in workspace:WaitForChild("World"):WaitForChild("Map"):GetChildren() do
+		if ROOF_NAMES[part.Name] then
+			table.insert(roof, part)
+		end
+	end
 
 	local handle = Paper.part("DispenserPrompt", Vector3.new(1, 1, 1))
 	handle.CFrame = place(430, 540, -1)
@@ -274,9 +296,13 @@ end
 -- `busy` : une boulette s'ouvre ou une demande est en route ; `from` : position du joueur.
 function DispenserView.step(dt: number, album, coins: number, busy: boolean, from: Vector3?)
 	clock += dt
+	if not prompt then
+		return
+	end
 	local camera = workspace.CurrentCamera.CFrame.Position
 	local distance = (camera - home.Position).Magnitude
 	setGhost(isInTheWay(camera, from))
+	clearRoof(camera)
 	tag.gui.Enabled = distance > 12 and not isGhost
 	if distance > 130 then
 		return
@@ -303,6 +329,9 @@ function DispenserView.step(dt: number, album, coins: number, busy: boolean, fro
 		then math.sin(clock * 70) * 0.03
 		elseif canPay then math.sin(clock * 3) * 0.012
 		else 0
+	if isGhost then
+		return
+	end
 	local pivot = CFrame.new(home.X, 0, home.Z)
 	front.CFrame = pivot * CFrame.Angles(0, 0, lean) * pivot:ToObjectSpace(home)
 end

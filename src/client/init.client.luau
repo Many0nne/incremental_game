@@ -515,7 +515,8 @@ CollectionInput.start({
 	close = NotebookView.close,
 	skip = OpeningView.press,
 })
-DispenserView.start(function()
+-- À part : il attend le décor de l'atelier
+task.spawn(DispenserView.start, function()
 	ask("boulette")
 end)
 WaitingView.start()

@@ -139,7 +139,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   descend, et une `SurfaceGui` la couvre dès que son centre est moins profond (déduit des captures).
 - **Papier blanc** : avec une ambiance bleutée, il vire au gris. L'ambiance est donc chaude (`World`, `setLight`).
 - La caméra reste souvent tournée vers la page quand le joueur rentre à l'atelier : rien de haut entre la zone de
-  versement et 25 studs au sud. Le distributeur s'y trouve : il s'efface quand il est entre la caméra et le joueur.
+  versement et 25 studs au sud. Le distributeur s'y trouve : il s'efface quand il est entre la caméra et le joueur, et l'auvent
+  quand la caméra y entre (`DispenserView`).
 - **Image demandée au moment de la montrer** : elle arrive une fraction de seconde trop tard, même préchargée ailleurs. Pour une
   animation courte, créer toutes les images d'avance et ne changer que `Visible` (`OpeningView`).
 - **Ombre d'un autocollant** : `ImageColor3` multiplie. Seul le noir pur donne une silhouette ; avec l'encre du jeu, on reconnaît tout.
@@ -155,5 +156,7 @@ Sonde : `tools/studio/perf.luau`. Portable à puce Intel, sur batterie, Studio e
   éclairée elle-même.
 - **Version 2** (page de dessins, troupe de 4, décor colorié) : 59 à 66 % du vide en régime bridé, 118 000 triangles, 1 889
   pièces. Retirer les dessins, la troupe ou le décor ne change rien de mesurable.
+- **Collection** (#42), mesures alternées toutes les 0,4 s : trois gribouillis de plus et le distributeur coûtent 5,6 % de temps par
+  image ; le carnet ouvert, 5 %. Le poste changeait de régime pendant l'essai (24 à 75 ms) : seuls ces rapports valent.
 - Rester sous 2 000 pièces et 300 000 triangles affichés suffit sur ce poste. Non mesuré sur téléphone.
 - **Mesurer** : retirer puis remettre des milliers de pièces ralentit les images suivantes. Comparer en tournant la caméra.

@@ -32,6 +32,9 @@ local PARTY = { 18, 30, 46, 60 }
 local RAYS = { 0, 8, 12, 16 }
 local NOTES = { 0.75, 1, 1.3, 1.65 }
 local CONFETTI = 64
+-- Une image cachée n'est pas prête : la première fois, elle arrive en retard. Celles qui vont servir sont donc affichées dès le
+-- début, presque transparentes
+local UNSEEN = 0.99
 -- Temps que l'étiquette reste après l'ouverture
 local NOTE_SECONDS = 3
 
@@ -256,9 +259,9 @@ function OpeningView.images(): { Instance }
 	return list
 end
 
--- Cette méthode permet de savoir si une ouverture occupe l'écran.
+-- Cette méthode permet de savoir si une ouverture occupe l'écran, ou va le faire à l'image suivante.
 function OpeningView.isBusy(): boolean
-	return current ~= nil
+	return current ~= nil or #queue > 0
 end
 
 -- Cette méthode permet de connaître le nouveau gribouillis encore caché dans une boulette, que rien d'autre ne doit montrer.
@@ -331,7 +334,8 @@ local function begin(event)
 	if brushPaint and event.paint then
 		brushPaint.Color = event.paint
 	end
-	Ui.showSticker(sticker, nil)
+	Ui.showSticker(sticker, event.id)
+	sticker.image.ImageTransparency, sticker.border.ImageTransparency = UNSEEN, UNSEEN
 	for _, ray in rays:GetChildren() do
 		local index = tonumber(ray.Name) :: number
 		ray.Visible = index <= RAYS[rarity.rank]
@@ -438,23 +442,22 @@ local function poseBall(event, t: number)
 	local at = UDim2.new(0.5, -14 * kick * event.hits, 0.5, FLOOR + 40 + y - tall / 2)
 	local grow = if event.hits >= 2 then 1 + 0.07 * math.exp(-(t - OpeningTimes.HITS[2]) * 6) else 1
 	for name, set in balls do
-		set.image.Visible = name == shape and gone < 1
+		-- Celle du moment, et celle qui prendra sa place, invisible jusque-là
+		local isUsed = (name == shape or name == "ouverte") and gone < 1
+		set.image.Visible = isUsed
+		set.image.Position, set.image.Size, set.image.Rotation = at, UDim2.fromOffset(wide, tall), roll
+		set.image.ImageTransparency = if name == shape then gone else UNSEEN
 		for rarity, border in set.borders do
-			border.Visible = name == shape and rarity == event.rarity and event.hits >= 2 and gone < 1
+			border.Visible = isUsed and rarity == event.rarity
+			border.Position, border.Rotation = at, roll
+			border.Size = UDim2.fromOffset(wide * 1.25 * grow, tall * 1.25 * grow)
+			border.ImageTransparency = if name == shape and event.hits >= 2 then gone else UNSEEN
 		end
 	end
-	local ball, border = balls[shape].image, balls[shape].borders[event.rarity]
-	ball.Position, ball.Size, ball.Rotation = at, UDim2.fromOffset(wide, tall), roll
-	border.Position, border.Rotation = at, roll
-	border.Size = UDim2.fromOffset(wide * 1.25 * grow, tall * 1.25 * grow)
-	ball.ImageTransparency, border.ImageTransparency = gone, gone
 end
 
 -- Cette méthode permet de placer le gribouillis : il jaillit en vrille, retombe, puis fait son tic.
 local function poseSticker(event, t: number)
-	if not event.isShown then
-		return
-	end
 	if t < OpeningTimes.LAND then
 		local part = math.clamp((t - OpeningTimes.LEAP) / (OpeningTimes.LAND - OpeningTimes.LEAP), 0, 1)
 		local size = STICKER * (0.35 + 0.65 * part)
@@ -467,6 +470,8 @@ local function poseSticker(event, t: number)
 	local landing = math.exp(-since * 9)
 	local part = math.clamp((since - 0.14) / math.min(style.lasts, 0.9), 0, 1)
 	local move: any = if part > 0 and part < 1 then Ui.tic(event.id, part) else {}
+	-- L'écran est plus bas que le ciel
+	move.hop = (move.hop or 0) * 0.35
 	move.squash = (move.squash or 0) + 0.3 * landing * math.cos(since * 24)
 	Ui.poseSticker(sticker, 0, FLOOR, STICKER, move)
 end
