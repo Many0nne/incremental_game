@@ -100,6 +100,9 @@ La première heure et le coût serveur datent d'avant le monde ouvert. Vie et je
 
 L'aller-retour des messages (0,15 à 0,3 s) est à retirer : le ballon est le plus dur à éviter de côté.
 
+**Dans Studio**, un seul monstre, chaque espèce sur sa vraie page, joueur à 20 studs par seconde : sorti de 3 studs quand le disque est plein, touché 0 fois sur 40 ; resté dans la
+zone, 20 fois sur 20. À la limite exacte de la zone, non mesuré avec le délai définitif.
+
 **Fluidité**, dans Studio, sept gribouillis, quatre alternances de 5 s : 29,9 images par seconde sans monstre, 29,1 avec deux en plein combat.
 
 ## Pièges et pistes rejetées
