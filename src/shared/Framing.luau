@@ -1,0 +1,128 @@
+-- Garder le joueur visible : ce qui se dresse sur la page (dessins levés, grand crayon) s'adapte à sa caméra, jamais
+-- l'inverse. Calcul pur, testé hors Roblox. Une `view` décrit la caméra du moment et le joueur qu'elle suit.
+local Framing = {}
+
+-- Part de l'écran visée par un dessin levé. Le rebond, la tranche et l'étirement au bord de l'image la doublent presque
+local SHARE = 0.055
+-- Un écran plus large que celui-ci montre plus de décor, pas des dessins plus gros
+local WIDEST = 16 / 9
+-- Demi-largeur gardée libre autour du joueur : lui, son pinceau et ses bocaux
+local PLAYER_HALF = 2.6
+-- Inclinaison du crayon : assez couché pour rester à côté du joueur, assez droit pour se voir de loin
+local LEAN = math.rad(50)
+
+-- Cette méthode permet de décrire la caméra lorsqu'une image commence ; `fov` vertical en degrés, `aspect` largeur sur
+-- hauteur de l'écran, `player` position du joueur (absente s'il n'est pas apparu).
+function Framing.view(camera: CFrame, fov: number, aspect: number, player: Vector3?)
+	local look = camera.LookVector
+	local right = camera.RightVector
+	return {
+		at = camera.Position,
+		look = look,
+		right = Vector3.new(right.X, 0, right.Z).Unit,
+		-- De combien le haut d'un objet debout est plus près de la caméra que son pied
+		pitch = math.max(-look.Y, 0),
+		tangent = math.tan(math.rad(fov) / 2),
+		aspect = aspect,
+		player = player,
+	}
+end
+
+-- Cette méthode permet de réduire un dessin levé lorsqu'il est près de la caméra : renvoie l'échelle (1 au plus) qui le
+-- garde sous la part d'écran voulue. `foot` : son pied ; `area` : sa surface dessinée ; `height` : sa hauteur.
+function Framing.fit(view, foot: Vector3, area: number, height: number): number
+	local depth = math.max((foot - view.at):Dot(view.look), 0.5)
+	-- Côté du carré qui remplirait cette part d'écran à une unité de profondeur
+	local side = math.sqrt(SHARE * math.min(view.aspect, WIDEST)) * 2 * view.tangent
+	-- Plus il est haut, plus son milieu est près : la profondeur utile dépend de l'échelle cherchée
+	return math.min(1, side * depth / (math.sqrt(area) + side * view.pitch * height * 0.7))
+end
+
+-- Cette méthode permet d'écarter un dessin levé lorsqu'il passe entre la caméra et le joueur : renvoie le déplacement et
+-- le côté choisi, à redonner à l'image suivante (il n'en change pas pour un rien).
+function Framing.aside(view, foot: Vector3, halfWidth: number, side: number?): (Vector3, number)
+	if not view.player then
+		return Vector3.zero, side or 1
+	end
+	local target = view.player - view.at
+	local far = math.max(target:Dot(view.look), 1)
+	local depth = math.max((foot - view.at):Dot(view.look), 0.5)
+	-- Écart avec la ligne caméra-joueur, à la profondeur du dessin
+	local gap = (foot - view.at):Dot(view.right) - target:Dot(view.right) * depth / far
+	local own = side or (if gap >= 0 then 1 else -1)
+	if gap * own < -halfWidth then
+		own = -own
+	end
+	local missing = halfWidth + PLAYER_HALF * math.min(depth / far, 1) - gap * own
+	-- Il s'écarte dès que le joueur est contre lui ou derrière ; plus loin, il reste à sa place
+	local front = math.clamp((far - depth) / 3 + 2, 0, 1)
+	return view.right * (own * math.max(missing, 0) * front), own
+end
+
+-- Cette méthode permet de pencher le crayon du côté de l'écran où se trouve sa mine : son corps s'éloigne de la ligne
+-- caméra-joueur au lieu de la croiser. Renvoie la direction de son corps et le côté choisi.
+function Framing.lean(view, tip: Vector3, side: number?): (Vector3, number)
+	local gap = (tip - view.at):Dot(view.right)
+	if view.player then
+		local target = view.player - view.at
+		local depth = math.max((tip - view.at):Dot(view.look), 0.5)
+		gap -= target:Dot(view.right) * depth / math.max(target:Dot(view.look), 1)
+	end
+	local own = side or (if gap >= 0 then 1 else -1)
+	if gap * own < -1.5 then
+		own = -own
+	end
+	-- Il fuit aussi un peu vers le fond : vu en raccourci, il prend moins de place près de la caméra
+	local ahead = Vector3.new(view.right.Z, 0, -view.right.X)
+	return (view.right * (own * 0.8) + ahead * 0.6) * math.cos(LEAN) + Vector3.new(0, math.sin(LEAN), 0), own
+end
+
+-- Cette méthode permet de savoir à quel point un objet long gêne la vue, de 0 (pas du tout) à 1 : il frôle la ligne
+-- caméra-joueur, ou il est tout contre la caméra. `from`, `to` : ses bouts.
+function Framing.blocks(view, from: Vector3, to: Vector3): number
+	local worst = 0
+	local target = view.player and view.player - view.at
+	for step = 0, 8 do
+		local point = from:Lerp(to, step / 8) - view.at
+		local depth = point:Dot(view.look)
+		if depth > 0 then
+			worst = math.max(worst, math.clamp((22 - point.Magnitude) / 6, 0, 1))
+			if target then
+				local far = target.Magnitude
+				-- Point de la ligne le plus proche, entre la caméra et le joueur
+				local along = math.clamp(point:Dot(target) / far, 0, far)
+				local gap = (point - target * (along / far)).Magnitude
+				-- À mi-chemin de la caméra, le joueur n'occupe que la moitié de la largeur
+				local reach = 1.2 + PLAYER_HALF * along / far
+				if along < far then
+					worst = math.max(worst, math.clamp((reach + 1 - gap) / 1, 0, 1))
+				end
+			end
+		end
+	end
+	return worst
+end
+
+-- Cette méthode permet de savoir à quelle distance de la caméra accrocher une étiquette pour que rien ne la couvre :
+-- devant sa silhouette (`foot` son pied, `middle` son centre) et devant le sol, à la hauteur `floor`. `through` et `low` :
+-- directions du centre et du bord bas de l'étiquette à l'écran.
+function Framing.reach(
+	camera: CFrame,
+	through: Vector3,
+	low: Vector3,
+	foot: Vector3,
+	middle: Vector3,
+	floor: number
+): number
+	local eye, look = camera.Position, camera.LookVector
+	-- Roblox trie deux images transparentes par la profondeur de leur centre : vue de haut, celle du papier est plus près
+	-- que son pied. L'étiquette passe devant les deux
+	local depth = math.min((foot - eye):Dot(look), (middle - eye):Dot(look)) - 2.5
+	local reach = depth / math.max(through:Dot(look), 0.1)
+	if low.Y < -0.01 then
+		reach = math.min(reach, (eye.Y - floor) / -low.Y * 0.97)
+	end
+	return math.max(reach, 1)
+end
+
+return table.freeze(Framing)

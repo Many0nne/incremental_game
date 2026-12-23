@@ -2,7 +2,9 @@
 -- vers +Z (le sud, d'où vient le joueur). Mêmes couleurs que les images de assets/art/decor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ModelKit = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelKit"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Paper = require(Shared:WaitForChild("Paper"))
 
 local SceneryModel = {}
 
@@ -16,7 +18,7 @@ local CREAM = Color3.fromRGB(255, 232, 188)
 local PINK = Color3.fromRGB(255, 130, 180)
 local LINE = 0.26
 
--- Cette méthode permet de coller une étoile ou une éclaboussure de bombe sur une paroi tournée vers le sud.
+-- Cette méthode permet de coller une éclaboussure de bombe sur une paroi tournée vers le sud.
 local function splat(kit, x: number, y: number, z: number, size: number, color: Color3, points: number)
 	for point = 1, points do
 		local spin = CFrame.new(x, y, z) * CFrame.Angles(0, 0, point / points * math.pi * 2)
@@ -36,6 +38,35 @@ local function splat(kit, x: number, y: number, z: number, size: number, color: 
 		color = color,
 		name = "SplatCore",
 	})
+end
+
+-- Tags des tours, découpés dans l'image de la rampe : { x, y, largeur, hauteur } en pixels, et bord gauche de leur tour.
+-- L'étoile et la couronne y touchent la courbe : deux découpes chacune la contournent
+local RAMP_IMAGE = "decor/rampe_rempli"
+local TOWER_TOP, TOWER_WIDTH, TOWER_HEIGHT = 185, 203, 415
+local TAGS = {
+	[-1] = { left = 62, crops = { { 82, 246, 114, 52 }, { 82, 298, 135, 147 }, { 104, 453, 126, 117 } } },
+	[1] = { left = 757, crops = { { 787, 323, 121, 34 }, { 765, 357, 143, 90 }, { 828, 447, 92, 140 } } },
+}
+
+-- Cette méthode permet de coller les tags dessinés sur la façade d'une tour (`side` : -1 à gauche, 1 à droite) : des formes
+-- pointues que des volumes ronds rendaient méconnaissables.
+local function tagTower(kit, side: number, x: number, z: number, size: Vector3)
+	local part = Paper.part("Tags", size)
+	local canvas = Paper.canvas(part, Enum.NormalId.Back, 1, 1)
+	canvas.CanvasSize = Vector2.new(TOWER_WIDTH, TOWER_HEIGHT)
+	-- Éclairés comme la tour, pour que leur fond s'y confonde
+	canvas.LightInfluence = 1
+	local tags = TAGS[side]
+	for _, crop in tags.crops do
+		local image = Paper.image(canvas, RAMP_IMAGE, 1)
+		image.Position = UDim2.fromOffset(crop[1] - tags.left, crop[2] - TOWER_TOP)
+		image.Size = UDim2.fromOffset(crop[3], crop[4])
+		image.ImageRectOffset = Vector2.new(crop[1], crop[2])
+		image.ImageRectSize = Vector2.new(crop[3], crop[4])
+	end
+	part.Parent = kit.model
+	table.insert(kit.pieces, { part = part, offset = CFrame.new(x, size.Y / 2, z), size = size, group = "body" })
 end
 
 -- Cette méthode permet de construire un half-pipe : une cuvette que l'on peut traverser, deux tours et leurs plateformes.
@@ -113,10 +144,9 @@ local function ramp(kit)
 		})
 	end
 	local front = deep / 2 + 0.1
-	splat(kit, -9.6, 6, front, 1.5, YELLOW, 5)
-	splat(kit, -9.4, 2.6, front, 1.3, RED, 8)
-	splat(kit, 9.6, 5.8, front, 1.4, RED, 3)
-	splat(kit, 9.6, 2.4, front, 1.5, GREEN, 4)
+	for _, side in { -1, 1 } do
+		tagTower(kit, side, side * (half + 2), front, Vector3.new(4.4, high, 0.05))
+	end
 	-- La flèche bleue au fond de la cuvette
 	kit:add({
 		shape = "box",
