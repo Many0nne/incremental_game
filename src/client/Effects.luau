@@ -100,8 +100,8 @@ function Effects.drop(
 	drop.part.Parent = folder
 end
 
--- Cette méthode permet de projeter des gouttes tout autour d'un point lorsqu'il faut un éclat franc.
-function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radius: number)
+-- Cette méthode permet de projeter des gouttes tout autour d'un point lorsqu'il faut un éclat franc ; `size` : leur grosseur, 1 sinon.
+function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radius: number, size: number?)
 	for _ = 1, count do
 		local angle, distance = random:NextNumber(0, math.pi * 2), random:NextNumber(0.4, 1) * radius
 		local landing = center + Vector3.new(math.cos(angle) * distance, 0.1, math.sin(angle) * distance)
@@ -113,7 +113,7 @@ function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radiu
 			colors[random:NextInteger(1, #colors)],
 			random:NextNumber(0.35, 0.65),
 			random:NextNumber(2.5, 5.5),
-			random:NextNumber(0.3, 0.7)
+			random:NextNumber(0.3, 0.7) * (size or 1)
 		)
 	end
 end

@@ -15,7 +15,17 @@ local Paper = require(Shared:WaitForChild("Paper"))
 
 local BigMoves = require(script.Parent:WaitForChild("BigMoves"))
 
-local PuffView = {}
+local PuffView = {
+	-- Taille d'un dessin qui se lève, en part de celle qu'il a au sol : fini par le joueur ou sa troupe, ou par un coup (ils sont plusieurs à la fois) ;
+	-- `effect` : une boombox ou une bombe, encore réduite d'autant. Petite : on doit voir le sol à peindre et les monstres (#102)
+	SIZE = 0.6,
+	STRUCK_SIZE = 0.42,
+	EFFECT_SIZE = 0.85,
+	-- Temps qu'il passe debout avant d'éclater, dans les mêmes cas ; `BEAT` : celui où une boombox flotte
+	STAND = 0.7,
+	STRUCK_STAND = 0.45,
+	BEAT = 3.5,
+}
 
 -- Découpes empilées : assez serrées pour ne pas voir le jour entre elles de trois quarts
 local LAYERS = 11
@@ -30,6 +40,8 @@ local MARGIN = 96
 -- Un grand dessin vient jouer son moment à côté du joueur et un peu devant, réduit d'autant : au loin ou au milieu, les jauges
 -- du haut de l'écran le cacheraient
 local BESIDE, AHEAD, SMALLER = 15, 5, 0.85
+-- Côté qu'un petit dessin prend au plus à l'écran, par rapport à un grand
+local MODEST = 0.7
 
 -- Couleur de la tranche : multiplie celle de l'image
 local EDGE = Color3.fromRGB(112, 100, 140)
@@ -200,7 +212,8 @@ local function pose(puff, view)
 	end
 	puff.ground = ground
 	local foot = ground + Vector3.new(0, lift, 0)
-	local fit = 1 + (Framing.fit(view, foot, puff.area, options.height) - 1) * settled
+	local most = Framing.fit(view, foot, puff.area, options.height, if puff.moves then 1 else MODEST)
+	local fit = 1 + (most - 1) * settled
 	if puff.moves then
 		fit *= 1 + (SMALLER - 1) * settled
 	end

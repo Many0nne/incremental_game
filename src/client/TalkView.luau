@@ -1,5 +1,6 @@
 -- Ce qui invite à parler à un personnage : le seul signe au-dessus de lui (« ! » une quête à donner, « ? » une quête à rendre, Dialogue.sign)
--- et, à sa portée, l'invite « Talk » avec la touche de l'appareil. Une quête acceptée et en cours ne montre rien.
+-- et, à sa portée, l'invite « Talk » avec la touche de l'appareil. Une quête acceptée et en cours ne montre rien. Le signe ne se voit que de près, en
+-- fondu : l'onglet des quêtes dit déjà où aller. Seule exception, la toute première rencontre (Story.isFirstMeeting), qui se voit de la première page.
 -- Dessinés à l'écran et non dans le monde : ni le décor, ni les jauges ne les coupent, et ils ne restent jamais au bord sans lui.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,13 +8,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local NearTag = require(script.Parent:WaitForChild("NearTag"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local TalkView = {}
 
 local MARKS = { offer = "!", ready = "?" }
--- Hauteur du signe : en studs, et bornes en part de la hauteur de l'écran ; plus loin que `FAR` studs, rien
-local STUDS, LEAST, MOST, FAR = 4.4, 0.075, 0.15, 150
+-- Hauteur du signe : en studs, et bornes en part de la hauteur de l'écran
+local STUDS, LEAST, MOST = 3, 0.05, 0.1
+-- Distance au joueur (studs) jusqu'où il se voit en entier, puis où il ne se voit plus ; pour la première rencontre : toute la première page
+local NEAR, FAR = 38, 48
+local FIRST_NEAR, FIRST_FAR = 200, 215
 -- Hauteur de l'invite, en part de celle de l'écran, et bornes en pixels : un pouce d'enfant la touche
 local PILL, PILL_LEAST, PILL_MOST = 0.07, 46, 64
 
@@ -48,7 +53,7 @@ local function newMark()
 		}, frame)
 		labels[layer] = { label = label, stroke = Ui.new("UIStroke", { Color = color }, label) }
 	end
-	return { frame = frame, labels = labels, isBeside = false, shown = nil, since = 0 }
+	return { frame = frame, labels = labels, isBeside = false, shown = nil, since = 0, faded = 0 }
 end
 
 -- Cette méthode permet de dessiner l'invite : un bout de papier, la touche dans un carré, et le mot.
@@ -103,19 +108,39 @@ function TalkView.new(onTalk: () -> ())
 	return view
 end
 
+-- Cette méthode permet de savoir combien un signe se voit, de 0 à 1, pour un joueur en `from` ; `isFirst` : c'est la première rencontre.
+function TalkView.opacity(from: Vector3?, at: Vector3, isFirst: boolean): number
+	if not from then
+		return 0
+	end
+	local gap = math.sqrt((from.X - at.X) ^ 2 + (from.Z - at.Z) ^ 2)
+	return NearTag.opacity(gap, if isFirst then FIRST_NEAR else NEAR, if isFirst then FIRST_FAR else FAR)
+end
+
+-- Cette méthode permet de pâlir un signe, par vingtièmes : un pas de plus ne repeint pas tout.
+local function fade(mark, opacity: number)
+	local shown = math.round(opacity * 20) / 20
+	if mark.faded ~= shown then
+		mark.faded = shown
+		for _, item in mark.labels do
+			item.label.TextTransparency, item.stroke.Transparency = 1 - shown, 1 - shown
+		end
+	end
+end
+
 -- Cette méthode permet de poser le signe au-dessus de la tête (`top`), ou à côté quand les jauges (`roof`) prennent la place.
-local function placeMark(view, sign: string?, top: Vector3, width: number, roof: number)
+local function placeMark(view, sign: string?, top: Vector3, width: number, roof: number, opacity: number)
 	local mark = view.mark
 	local camera = workspace.CurrentCamera
-	local seen = camera:WorldToViewportPoint(top)
-	local isVisible = sign ~= nil and seen.Z > 0 and (camera.CFrame.Position - top).Magnitude < FAR
-	mark.frame.Visible = isVisible
-	if not isVisible then
-		mark.shown = nil
-		return
-	end
 	if mark.shown ~= sign then
 		mark.shown, mark.since = sign, clock
+	end
+	local seen = camera:WorldToViewportPoint(top)
+	fade(mark, opacity)
+	local isVisible = sign ~= nil and seen.Z > 0 and mark.faded > 0
+	mark.frame.Visible = isVisible
+	if not isVisible then
+		return
 	end
 	local screen = camera.ViewportSize.Y
 	local stud = screen / (2 * math.tan(math.rad(camera.FieldOfView) / 2) * seen.Z)
@@ -183,7 +208,7 @@ end
 
 -- Cette méthode permet de suivre un personnage à chaque image : `sign` (Dialogue.sign), `canTalk` : à portée et libre de parler, `top` et
 -- `foot` : haut de sa tête et ses pieds, `width` : sa largeur en studs, `from` : position du joueur, `roof` : bas des jauges, depuis le
--- haut de l'écran.
+-- haut de l'écran, `isFirst` : première rencontre, son signe se voit de loin.
 function TalkView.step(
 	view,
 	sign: string?,
@@ -192,13 +217,14 @@ function TalkView.step(
 	foot: Vector3,
 	width: number,
 	from: Vector3?,
-	roof: number
+	roof: number,
+	isFirst: boolean
 )
 	view.handle.Position = foot + Vector3.new(0, 3, 0)
 	if view.prompt.Enabled ~= canTalk then
 		view.prompt.Enabled = canTalk
 	end
-	placeMark(view, sign, top, width, roof)
+	placeMark(view, sign, top, width, roof, TalkView.opacity(from, foot, isFirst))
 	placePill(view, top, foot, width, from)
 end
 

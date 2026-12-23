@@ -17,7 +17,18 @@ local DEFAULTS = {
 	Visible = true,
 	Rotation = 0,
 }
-local SIGNALS = { "Activated", "InputBegan", "InputEnded", "Triggered", "Pressed", "ChildAdded" }
+local SIGNALS = {
+	"Activated",
+	"InputBegan",
+	"InputEnded",
+	"Triggered",
+	"Pressed",
+	"ChildAdded",
+	"MouseEnter",
+	"MouseLeave",
+	"SelectionGained",
+	"SelectionLost",
+}
 local PARTS = { Part = true, WedgePart = true, SpawnLocation = true }
 
 -- Cette méthode permet d'imiter un signal : `fire` prévient ceux qui s'y sont branchés.

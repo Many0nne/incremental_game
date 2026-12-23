@@ -72,6 +72,10 @@ function FakeClient.new(Loader)
 		ViewportSize = roblox.Vector2.new(1280, 720),
 		CFrame = roblox.CFrame.new(0, 20, 30),
 		FieldOfView = 70,
+		-- Tout est derrière elle : une étiquette se montre, mais ne se place pas
+		WorldToScreenPoint = function()
+			return roblox.Vector3.new(0, 0, -1), false
+		end,
 	}
 	local globals: { [string]: any } = {
 		workspace = world,

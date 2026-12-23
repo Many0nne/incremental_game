@@ -1,5 +1,6 @@
 -- Décor à colorier, vu par son seul joueur : une silhouette de papier debout, la peinture qui monte, puis le vrai volume,
 -- pour toujours, avec sa couleur qui déborde sur le sol. L'état vient du serveur (canal Scenery).
+-- Un grand décor dit à quoi il sert (Balance.scenery, `does`) : de près avec son prix tant qu'il est au trait, sans lui une fois fini.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -27,6 +28,8 @@ local GROW_SECONDS, SPILL_SECONDS, BOUNCE_SECONDS = 0.7, 1.6, 0.4
 -- Une étiquette se lit en entier à cette distance du bord de l'élément (studs), et plus du tout à celle-ci : de la page, on n'en voit aucune.
 -- Peindre l'élément la montre aussi, le temps de voir le nombre baisser
 local TAG_NEAR, TAG_FAR, TAG_SECONDS = 4, 10, 2
+-- Une fois fini, il faut être plus près pour relire à quoi il sert ; il le dit de lui-même, juste après avoir surgi, pendant tant de secondes
+local DONE_NEAR, DONE_FAR, DONE_SECONDS = 2, 7, 6
 -- Dessus du papier au pied des silhouettes : une étiquette passe devant lui, d'où que le joueur la regarde
 local FLOOR = 0.4
 -- Le pinceau reste allumé : ce qui manque se redit après ce délai, pas à chaque coup
@@ -124,9 +127,21 @@ local function buildSign(card: Frame, isPage: boolean)
 	return sign
 end
 
+-- Cette méthode permet d'ajouter un texte à gauche d'une étiquette.
+local function newText(card: Frame, words: string): TextLabel
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.FredokaOne
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	text.TextColor3 = ModelKit.INK
+	text.Text = words
+	text.Parent = card
+	return text
+end
+
 -- Cette méthode permet de créer l'étiquette d'une silhouette : une goutte (ou une page) et ce qu'il en manque. Sa taille
 -- est en pixels : elle se lit aussi bien sur un grand écran que sur un téléphone.
-local function buildTag(anchor: BasePart, isPage: boolean)
+local function buildTag(anchor: BasePart, cost)
 	local gui = Instance.new("BillboardGui")
 	gui.LightInfluence = 0
 	gui.Adornee = anchor
@@ -146,23 +161,30 @@ local function buildTag(anchor: BasePart, isPage: boolean)
 	edge.Thickness = 3
 	edge.Color = ModelKit.INK
 	edge.Parent = card
-	local text = Instance.new("TextLabel")
-	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.FredokaOne
-	text.TextXAlignment = Enum.TextXAlignment.Left
-	text.TextColor3 = ModelKit.INK
-	text.Parent = card
+	local tag: any =
+		{ gui = gui, text = newText(card, ""), card = card, corner = corner, sign = buildSign(card, cost.pages ~= nil) }
+	if cost.does then
+		-- Son nom devant le nombre, et dessous, à quoi il sert
+		tag.name, tag.does = newText(card, cost.name), newText(card, table.concat(cost.does, "\n"))
+		tag.does.TextYAlignment = Enum.TextYAlignment.Top
+		tag.widest = 0
+		for _, line in cost.does do
+			tag.widest = math.max(tag.widest, #line)
+		end
+		tag.sign.SizeConstraint = Enum.SizeConstraint.RelativeXY
+	end
 	gui.Parent = player:WaitForChild("PlayerGui")
-	return { gui = gui, text = text, card = card, sign = buildSign(card, isPage) }
+	return tag
 end
 
 -- Cette méthode permet d'accrocher une étiquette au pied de sa silhouette, en avant du papier ; si elle devait passer
--- derrière l'interface du haut de l'écran, qui finit à `roof` pixels, elle descend juste dessous, devant le sol. `style.front` : de
--- combien ce qui se tient devant la silhouette avance vers le sud ; `style.aside` : décalage vers l'est.
-local function hang(tag, sheet: BasePart, roof: number, style)
+-- derrière l'interface du haut de l'écran, qui finit à `roof` pixels, elle descend juste dessous, devant le sol. `thick` : de
+-- combien le volume, une fois surgi, avance vers la caméra.
+local function hang(tag, sheet: BasePart, roof: number, thick: number)
 	local camera = workspace.CurrentCamera
-	local foot = sheet.Position + Vector3.new(style.aside or 0, 2.6 - sheet.Size.Y / 2, 0)
-	local ahead = Vector3.new(0, 0, style.front or 0)
+	local foot = sheet.Position + Vector3.new(0, 2.6 - sheet.Size.Y / 2, 0)
+	local back = (camera.CFrame.Position - sheet.Position) * Vector3.new(1, 0, 1)
+	local ahead = if back.Magnitude > 0.1 then back.Unit * thick else Vector3.zero
 	local spot = camera:WorldToScreenPoint(foot)
 	if spot.Z <= 0 then
 		return
@@ -171,14 +193,43 @@ local function hang(tag, sheet: BasePart, roof: number, style)
 	local y = math.max(spot.Y, roof + 6 + half)
 	local through = camera:ScreenPointToRay(spot.X, y).Direction
 	local low = camera:ScreenPointToRay(spot.X, y + half).Direction
-	local front = Vector3.new(foot.X, foot.Y, sheet.Position.Z + ahead.Z)
-	local reach = Framing.reach(camera.CFrame, through, low, front, sheet.Position + ahead, FLOOR + 0.2)
+	-- `FLOOR` se compte depuis le sol qui porte le décor : la fête et la colline sont en hauteur
+	local floor = sheet.Position.Y - sheet.Size.Y / 2 + FLOOR + 0.2
+	local reach = Framing.reach(camera.CFrame, through, low, foot + ahead, sheet.Position + ahead, floor)
 	local at = camera.CFrame.Position + through * reach
 	-- Malgré son nom, StudsOffsetWorldSpace suit l'orientation de la pièce
 	local offset = sheet.CFrame:PointToObjectSpace(at)
 	if (offset - tag.gui.StudsOffsetWorldSpace).Magnitude > 0.02 then
 		tag.gui.StudsOffsetWorldSpace = offset
 	end
+end
+
+-- Cette méthode permet de ranger l'étiquette d'un grand décor : son nom, ce qu'il en manque s'il n'est pas fini, et à quoi il sert ; `height` : hauteur
+-- d'une ligne, `letter` : celle de ses lettres.
+local function layGrand(tag, message: string, height: number, letter: number)
+	local left, small = height * 0.36, math.max(math.round(letter * 0.74), 15)
+	local after = left + letter * 0.57 * #tag.name.Text
+	local hasPrice = message ~= ""
+	tag.sign.Visible = hasPrice and tag.hasSign
+	tag.name.Position, tag.name.Size = UDim2.fromOffset(left, 0), UDim2.fromOffset(after - left, height)
+	tag.name.TextSize = letter
+	if hasPrice then
+		tag.sign.Position, tag.sign.Size =
+			UDim2.fromOffset(after + height * 0.5, height * 0.56), UDim2.fromOffset(height * 0.4, height * 0.4)
+		tag.text.Position = UDim2.fromOffset(after + height * 0.84, 0)
+		after += height * 0.84 + letter * 0.6 * #message
+		tag.text.Size, tag.text.TextSize = UDim2.fromOffset(letter * 0.6 * #message + 8, height), letter
+	end
+	tag.text.Text = message
+	local _, breaks = string.gsub(tag.does.Text, "\n", "")
+	local tall = small * 1.1 * (breaks + 1)
+	tag.does.Position, tag.does.Size = UDim2.fromOffset(left, height * 0.92), UDim2.new(1, -left, 0, tall)
+	tag.does.TextSize = small
+	tag.corner.CornerRadius = UDim.new(0, height * 0.32)
+	tag.gui.Size = UDim2.fromOffset(
+		math.max(after, left + small * 0.55 * tag.widest) + left + 8,
+		height * 0.92 + tall + height * 0.28 + 8
+	)
 end
 
 -- Cette méthode permet d'écrire une étiquette et de l'ajuster à son texte et à l'écran, seulement lorsqu'ils changent.
@@ -189,6 +240,10 @@ local function writeTag(tag, message: string, screenHeight: number)
 	tag.message, tag.screenHeight = message, screenHeight
 	local height = math.clamp(math.round(screenHeight * 0.06), 34, 64)
 	local letter = height * 0.62
+	if tag.does then
+		layGrand(tag, message, height, letter)
+		return
+	end
 	-- FredokaOne : un caractère fait environ six dixièmes de sa hauteur
 	local width = letter * 0.6 * #message
 	local before = height * (if tag.sign.Visible then 0.78 else 0.36)
@@ -301,7 +356,7 @@ local function newItem(index: number)
 	if spot.flat then
 		local flat = newFlat(spot)
 		flat.Parent = folder
-		local tag = buildTag(flat, false)
+		local tag = buildTag(flat, Balance.scenery[spot.id])
 		return {
 			index = index,
 			spot = spot,
@@ -345,9 +400,10 @@ local function newItem(index: number)
 	end
 	part.Parent = folder
 	local cost = Balance.scenery[spot.id]
-	local tag = buildTag(part, cost.pages ~= nil)
+	local tag = buildTag(part, cost)
 	-- Ni encre ni pages : elle porte le nom de celui qui la donnera
-	tag.sign.Visible = cost.quest == nil
+	tag.hasSign = cost.quest == nil
+	tag.sign.Visible = tag.hasSign
 	return {
 		index = index,
 		spot = spot,
@@ -409,7 +465,18 @@ local function finish(item, silent: boolean)
 	end
 	item.kit.model.Parent = folder
 	item.sheet.Parent = nil
-	item.tag.gui.Enabled = false
+	if not item.cost.does then
+		item.tag.gui.Enabled = false
+	else
+		-- La silhouette partie, ce qu'elle disait reste là, sans prix
+		local anchor = Paper.part("Tag", item.sheet.Size)
+		anchor.CFrame = item.sheet.CFrame
+		anchor.Parent = folder
+		item.tag.gui.Adornee = anchor
+		item.tag.card.BackgroundColor3 = ModelKit.PAPER
+		item.near.near, item.near.far = item.spot.radius + DONE_NEAR, item.spot.radius + DONE_FAR
+		item.toldUntil = if silent then 0 else os.clock() + GROW_SECONDS + DONE_SECONDS
+	end
 	item.age = if silent then SPILL_SECONDS else 0
 	local spill = Instance.new("Part")
 	spill.Name = "Spill"
@@ -563,6 +630,15 @@ local function describe(item, pages: number): (string, boolean)
 	return tostring(left), (player:GetAttribute("Ink") or 0) >= left
 end
 
+-- Cette méthode permet de garder lisible, tout près d'un grand décor fini, à quoi il sert ; il le dit aussi de lui-même juste après avoir surgi.
+local function stepDone(item, dt: number, from: Vector3?, roof: number, screenHeight: number)
+	writeTag(item.tag, "", screenHeight)
+	local isTelling = item.placed and os.clock() < item.toldUntil
+	if NearTag.step(item.near, dt, from, item.sheet.Position, if isTelling then true else nil) then
+		hang(item.tag, item.sheet, roof, item.spot.radius)
+	end
+end
+
 -- Cette méthode permet d'animer le décor à chaque image : peinture qui monte, volume qui surgit, couleur qui déborde.
 -- `from` : position du joueur. Une étiquette ne se montre que tout près, ou quand il peint l'élément. `roof` : bas de l'interface du haut
 -- de l'écran.
@@ -593,7 +669,7 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 				item.tag.card.BackgroundColor3 = if ready then ModelKit.GOLD else ModelKit.PAPER
 				local isPainted = os.clock() - item.strokeAt < TAG_SECONDS
 				if NearTag.step(item.near, dt, from, item.sheet.Position, if isPainted then true else nil) then
-					hang(item.tag, item.sheet, roof, item.style)
+					hang(item.tag, item.sheet, roof, 0)
 				end
 			end
 		elseif item.age >= 0 then
@@ -615,6 +691,9 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 		end
 		if item.bounceAge then
 			stepBounce(item, dt)
+		end
+		if item.kit and item.tag.does then
+			stepDone(item, dt, from, roof, screenHeight)
 		end
 	end
 end
