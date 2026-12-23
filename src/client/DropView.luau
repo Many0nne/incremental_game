@@ -20,8 +20,8 @@ local TOKENS = {
 	ink = { art = "butin/goutte_encre", side = 2.5 },
 	boulette = { art = "butin/mini_boulette", side = 3.1 },
 }
--- Les jetons giclent du monstre dans cet ordre, à tant de secondes l'un de l'autre, en cloche
-local BURST, APART, FLIGHT, ARC = 0.18, 0.05, 0.5, 6
+-- On voit d'abord mourir le monstre ; puis les jetons en giclent, à tant de secondes l'un de l'autre, en cloche
+local BURST, APART, FLIGHT, ARC = 0.6, 0.05, 0.5, 6
 -- Un jeton rapetisse ses dernières secondes, jusqu'à cette taille ; ramassé, il file au joueur
 local SHRINK, SMALLEST, GRAB = 4, 0.35, 0.26
 -- Flaque : ses ronds, { x, z, diamètre }, son bord d'encre, sa hauteur au-dessus du sol (sur les dessins), et sa taille quand son temps finit
