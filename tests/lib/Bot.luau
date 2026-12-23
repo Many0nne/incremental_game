@@ -61,6 +61,7 @@ function Bot.play(loader, minutes: number, options)
 	local Zones = loader:require("src/shared/Zones")
 	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
+	local Health = loader:require("src/server/Health")
 	local Collection = loader:require("src/server/Collection")
 	local Quests = loader:require("src/server/Quests")
 	local Wallet = loader:require("src/server/Wallet")
@@ -452,7 +453,8 @@ function Bot.play(loader, minutes: number, options)
 	for _ = 1, minutes * 60 / dt do
 		local beforeX, beforeZ = player.x, player.z
 		if wasDown and not player.downUntil then
-			-- Réveillé chez lui : il refait son chemin
+			-- Réveillé chez lui, où le serveur le voit aussitôt : il refait son chemin
+			Health.trusts(player, sim.now, player.x, player.z)
 			route, target, waitUntil = nil, nil, sim.now + (options.hesitation or 0)
 		end
 		wasDown = player.downUntil ~= nil

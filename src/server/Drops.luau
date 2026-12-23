@@ -16,6 +16,8 @@ local Collection = require(Server:WaitForChild("Collection"))
 local Wallet = require(Server:WaitForChild("Wallet"))
 
 local settings = Balance.monsters
+-- Une flaque se reprend une fois que son joueur, réveillé chez lui, en a été vu à plus de tant de studs : il doit y revenir
+local AWAY = 6
 
 local Drops = {}
 
@@ -103,13 +105,30 @@ local function take(player, drop): number
 	return ink
 end
 
+-- Cette méthode permet de fermer les flaques d'un joueur qui se réveille : il lui faudra y retourner pour les reprendre.
+function Drops.lockSpills(player)
+	for _, drop in player.drops do
+		drop.isLocked = drop.kind == "spill"
+	end
+end
+
+-- Cette méthode permet de savoir si un jeton attend encore son joueur ; une flaque s'ouvre quand il est arrivé chez lui, et loin d'elle.
+local function isLocked(player, drop): boolean
+	if drop.isLocked and not player.arriving then
+		drop.isLocked = (drop.x - player.x) ^ 2 + (drop.z - player.z) ^ 2 <= AWAY ^ 2
+	end
+	return drop.isLocked == true
+end
+
 -- Cette méthode permet de ramasser ce que le joueur touche, et d'oublier ce qui est resté trop longtemps.
 function Drops.step(sim, player)
 	for at = #player.drops, 1, -1 do
 		local drop = player.drops[at]
 		if sim.now >= drop.untilAt then
 			table.remove(player.drops, at)
-		elseif (drop.x - player.x) ^ 2 + (drop.z - player.z) ^ 2 <= settings.take ^ 2 then
+		elseif
+			not isLocked(player, drop) and (drop.x - player.x) ^ 2 + (drop.z - player.z) ^ 2 <= settings.take ^ 2
+		then
 			local taken = take(player, drop)
 			drop.amount -= taken
 			if drop.amount <= 0 then

@@ -3,7 +3,8 @@
 -- suit le même chemin. Règles pures, sans service Roblox ; réglages dans Balance.health.
 --
 -- Événements, pour son joueur seul : "ko", `x`, `z` là où sera la flaque, `seconds` à terre, `ink` laissée, `isDead` si c'est Roblox qui le fait
--- réapparaître ; "wake", `x`, `y`, `z` où il se relève, pieds au sol, et `seconds` de repos de sa troupe.
+-- réapparaître ; "wake", `x`, `y`, `z` où il se relève, pieds au sol, et `seconds` de repos de sa troupe. Pour le serveur : "home", il faut le reposer
+-- devant son atelier, son client n'y est toujours pas.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -17,8 +18,11 @@ local Stride = require(Server:WaitForChild("Stride"))
 local settings = Balance.health
 -- Pieds à moins de tant de studs du sol : il y est posé
 local STANDING = 2
--- Ramené chez lui, son client envoie encore son ancienne place un instant : on ne la croit pas pendant ce temps, à plus de tant de studs
-local ARRIVE_SECONDS, ARRIVE_NEAR = 1.5, 30
+-- Ramené chez lui, son client envoie encore son ancienne place, parfois longtemps : on ne croit rien tant qu'on ne l'a pas vu arriver. Arrivé : à moins de
+-- `DOORSTEP` studs de l'endroit où il se relève, ou de `NEARBY` s'il est à plus de `APART` de là où il est tombé
+local DOORSTEP, NEARBY, APART = 12, 30, 10
+-- Toujours pas là : on le repose devant chez lui toutes les `RETRY` secondes ; au bout de `GIVE_UP`, on le croit quand même, sinon il resterait bloqué
+local RETRY, GIVE_UP = 1.5, 10
 
 local Health = {}
 
@@ -27,8 +31,8 @@ function Health.setup(player, x: number, z: number)
 	player.health, player.hurtAt = settings.most, -math.huge
 	-- À terre jusqu'à cet instant ; nil : debout. `isDead` : Roblox seul le relèvera, en le faisant réapparaître
 	player.downUntil, player.isDead = nil, false
-	-- Fin du repos de sa troupe, et de l'attente de son arrivée chez lui
-	player.restUntil, player.homeUntil = 0, 0
+	-- Fin du repos de sa troupe ; `arriving` : ce qu'on attend de lui tant qu'on ne l'a pas vu chez lui depuis son réveil, nil sinon (voir `trusts`)
+	player.restUntil, player.arriving = 0, nil
 	-- Dernier endroit où il avait les pieds au sol
 	player.solidX, player.solidZ = x, z
 end
@@ -76,11 +80,12 @@ end
 -- Cette méthode permet de relever un joueur devant son atelier, pleine vie ; sa troupe se couche autour de lui.
 function Health.wake(sim, player)
 	local shop = Layout.workshop(player.workshop)
-	local x, z = shop.x, shop.spawn
+	local x, z, fellX, fellZ = shop.x, shop.spawn, player.x, player.z
 	Health.setup(player, x, z)
+	Drops.lockSpills(player)
 	-- `lastX`, `lastZ` : sinon, il aurait l'air d'avoir traversé les rampes en route
 	player.x, player.z, player.y, player.lastX, player.lastZ = x, z, nil, x, z
-	player.homeUntil = sim.now + ARRIVE_SECONDS
+	player.arriving = { fellX = fellX, fellZ = fellZ, nextAt = sim.now + RETRY, untilAt = sim.now + GIVE_UP }
 	-- Un nouveau joueur a encore besoin que sa troupe lui montre le premier dessin
 	player.restUntil = if player.welcome then 0 else sim.now + settings.rest
 	for _, scribble in player.scribbles do
@@ -109,17 +114,30 @@ function Health.hurt(sim, player, amount: number): boolean
 	return true
 end
 
--- Cette méthode permet de croire, ou non, la place que le serveur relève : juste après un KO, l'ancienne traîne encore en route.
+-- Cette méthode permet de croire, ou non, la place que le serveur relève : après un réveil, seulement une fois le joueur vu chez lui. Passé `GIVE_UP`, on
+-- le croit où qu'il soit, mais `arriving` reste : ses flaques attendent qu'il soit vraiment passé chez lui (Drops.step).
 function Health.trusts(player, now: number, x: number, z: number): boolean
-	if now >= player.homeUntil then
+	local arriving = player.arriving
+	if not arriving then
 		return true
 	end
 	local shop = Layout.workshop(player.workshop)
-	if (x - shop.x) ^ 2 + (z - shop.spawn) ^ 2 > ARRIVE_NEAR ^ 2 then
-		return false
+	local gap = math.sqrt((x - shop.x) ^ 2 + (z - shop.spawn) ^ 2)
+	local isApart = (x - arriving.fellX) ^ 2 + (z - arriving.fellZ) ^ 2 > APART ^ 2
+	if gap <= DOORSTEP or (gap <= NEARBY and isApart) then
+		player.arriving = nil
+		return true
 	end
-	player.homeUntil = 0
-	return true
+	return now >= arriving.untilAt
+end
+
+-- Cette méthode permet de reposer devant son atelier un joueur qu'on n'y a toujours pas vu.
+local function callHome(sim, player)
+	local arriving = player.arriving
+	if arriving and sim.now >= arriving.nextAt and sim.now < arriving.untilAt then
+		arriving.nextAt += RETRY
+		sim:emit({ type = "home", playerId = player.id })
+	end
 end
 
 -- Cette méthode permet de faire vivre un joueur pendant `dt` secondes : se relever, reprendre de la vie au calme. `feet` : hauteur de ses pieds.
@@ -130,6 +148,7 @@ function Health.step(sim, player, dt: number, feet: number)
 		end
 		return
 	end
+	callHome(sim, player)
 	if math.abs(feet - Layout.groundAt(player.x, player.z)) < STANDING then
 		player.solidX, player.solidZ = player.x, player.z
 	end

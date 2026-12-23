@@ -152,7 +152,9 @@ zone, 20 fois sur 20. À la limite exacte de la zone, non mesuré avec le délai
 
 - **La caméra du téléphone après une téléportation** : son mode « Follow » se tourne vers le joueur depuis là où elle était. Ramené au sud, il se réveillait face aux ateliers, et tourner la
   caméra à la main n'y changeait rien. Le serveur la met en « Classic » le temps du KO (`steadyCamera`, `init.server`), puis rend son réglage au joueur. Un client ne peut pas le faire.
-- **Juste après un KO, le serveur voit encore le joueur là où il est tombé** : il reprendrait sa flaque sans y retourner. `Health.trusts` ignore ces places pendant 1,5 s.
+- **Juste après un KO, le serveur voit encore le joueur là où il est tombé** : il reprendrait sa flaque sans y retourner. Une attente de 1,5 s
+  ne suffisait pas : un client plus lent (atelier loin, à charger) la reprenait à distance. `Health.trusts` ne croit donc plus rien tant qu'on ne l'a pas vu chez lui ; le serveur l'y
+  repose toutes les 1,5 s, et le croit de nouveau au bout de 10 s pour ne bloquer personne. Une flaque ne s'ouvre qu'une fois son joueur arrivé, puis vu à plus de 6 studs d'elle.
 - **Une jauge de vie rouge** se confondait avec celle de l'encre quand celle-ci est rouge. Elle est verte : aucune encre ne l'est.
 - **Des jetons en part du revenu du moment** : toujours juste, mais un monstre faible aurait payé autant qu'un fort, et rien n'aurait poussé à monter. Des nombres fixes,
   comme les prix.

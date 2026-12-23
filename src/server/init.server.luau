@@ -319,6 +319,8 @@ local function flush()
 				-- Son atelier se charge pendant qu'il est à terre
 				task.spawn(player.RequestStreamAroundAsync, player, player.RespawnLocation.Position)
 				steadyCamera(player, true)
+			elseif event.type == "home" and event.playerId == player.UserId and player.Character then
+				standAtHome(player.Character, sim.players[player.UserId].workshop)
 			elseif event.type == "wake" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
 				task.spawn(steadyCamera, player, false)

@@ -47,6 +47,34 @@ return function(T, Loader)
 		return list
 	end
 
+	-- Cette méthode permet de faire arriver le client chez lui après un réveil : le serveur l'y voit, et la partie avance d'un pas.
+	local function arrive(sim, player)
+		local shop = Layout.workshop(player.workshop)
+		sim:locate(player, shop.x, 0.1, shop.spawn)
+		player.y = nil
+		run(sim, STEP)
+	end
+
+	-- Cette méthode permet de faire tomber puis réapparaître un joueur là où il est, puis de laisser son client en retard de `late` secondes : le serveur
+	-- ne voit que l'ancienne place. Renvoie combien de fois il a fallu le reposer chez lui.
+	local function lag(sim, player, late: number, isDead: boolean?): number
+		local fellX, fellZ = player.x, player.z
+		if isDead then
+			sim:die(1)
+			sim:respawn(1)
+		else
+			loader:require("src/server/Health").knockOut(sim, player)
+			run(sim, settings.fall + 0.05)
+		end
+		local calls = 0
+		for _ = 1, math.round(late / STEP) do
+			sim:locate(player, fellX, 0.1, fellZ)
+			player.y = nil
+			calls += #run(sim, STEP, "home")
+		end
+		return calls
+	end
+
 	-- Cette méthode permet de laisser le premier monstre de la page mettre KO un joueur qui ne bouge plus.
 	local function fallTo(sim, player)
 		local monster = Monsters.of(player.page)[1]
@@ -118,6 +146,7 @@ return function(T, Loader)
 						id
 					)
 					-- Il retourne chercher sa flaque
+					arrive(sim, player)
 					player.x, player.z = fellX, fellZ
 					local taken = run(sim, STEP, "take")[1]
 					T.expect(taken and taken.kind == "spill" and taken.amount == ko.ink, id)
@@ -246,6 +275,97 @@ return function(T, Loader)
 			-- Arrivé : il va où il veut
 			sim:locate(player, 0, 0.5, 20)
 			T.expectEqual(player.z, 20)
+		end)
+
+		T.it(
+			"client en retard : la flaque l'attend, il est reposé chez lui, puis la reprend en y retournant",
+			function()
+				for _, isDead in { false, true } do
+					for late, wanted in { [0.5] = 0, [2] = 1, [5] = 3 } do
+						local label = `{late} s de retard, mort : {isDead}`
+						local sim, player = setup("ghosts")
+						run(sim, 0.1)
+						local fellX, fellZ = player.x, player.z
+						local calls = lag(sim, player, late, isDead)
+						local kept, shop = player.wallet.Ink, Layout.workshop(player.workshop)
+						T.expect(kept == 500 or kept == 501, `{label} : {kept} d'encre`)
+						T.expect(player.x == shop.x and player.z == shop.spawn, `{label} : son ancienne place est crue`)
+						T.expectEqual(calls, wanted, label)
+						arrive(sim, player)
+						T.expectEqual(#run(sim, 3, "home"), 0, `{label} : arrivé, on ne le déplace plus`)
+						player.x, player.z = fellX, fellZ
+						T.expectEqual(#run(sim, STEP, "take"), 1, label)
+					end
+				end
+			end
+		)
+
+		T.it("client qui n'arrive jamais : cru de nouveau après 10 s, jamais bloqué, mais sans sa flaque", function()
+			local sim, player = setup("ghosts")
+			run(sim, 0.1)
+			local fellX, fellZ = player.x, player.z
+			local calls = lag(sim, player, 9.8)
+			T.expectEqual(calls, 6)
+			local kept = player.wallet.Ink
+			sim:locate(player, fellX, 16.4, fellZ)
+			T.expect(player.x ~= fellX, "cru trop tôt")
+			run(sim, 0.5)
+			sim:locate(player, fellX, 16.4, fellZ)
+			T.expect(player.x == fellX and player.z == fellZ, "bloqué chez lui")
+			T.expectEqual(#run(sim, 2, "home"), 0, "on ne le déplace plus")
+			-- S'éloigner et revenir ne suffit pas : il n'est toujours pas passé chez lui
+			sim:locate(player, fellX + 20, 16.4, fellZ)
+			run(sim, 0.2)
+			sim:locate(player, fellX, 16.4, fellZ)
+			run(sim, 0.2)
+			T.expectEqual(player.wallet.Ink, kept)
+			-- Rentré pour de bon, il peut aller la chercher
+			arrive(sim, player)
+			sim:locate(player, fellX, 16.4, fellZ)
+			T.expectEqual(#run(sim, STEP, "take"), 1)
+		end)
+
+		T.it("tombé tout près de l'atelier, ou devant : la flaque ne revient qu'après un vrai retour", function()
+			for _, gap in { 28, 18, 9, 3, 0 } do
+				for _, late in { 0.2, 2 } do
+					local label = `tombé à {gap} studs, {late} s de retard`
+					local sim, player = setup()
+					local shop = Layout.workshop(player.workshop)
+					player.x, player.z = shop.x, shop.spawn - gap
+					run(sim, 0.1)
+					lag(sim, player, late)
+					arrive(sim, player)
+					run(sim, 1)
+					T.expect(player.wallet.Ink <= 501, `{label} : reprise sans bouger`)
+					T.expectEqual(player.arriving, nil, label)
+					-- Il s'en va, puis revient
+					sim:locate(player, shop.x + 15, 0.1, shop.spawn - gap)
+					run(sim, 0.1)
+					sim:locate(player, shop.x, 0.1, shop.spawn - gap)
+					T.expectEqual(#run(sim, STEP, "take"), 1, label)
+				end
+			end
+		end)
+
+		T.it("deux KO de suite, client en retard : chaque flaque attend son retour", function()
+			local sim, player = setup("ghosts")
+			run(sim, 0.1)
+			local fellX, fellZ = player.x, player.z
+			lag(sim, player, 2)
+			arrive(sim, player)
+			player.x, player.z = fellX + 10, fellZ
+			run(sim, 0.1)
+			lag(sim, player, 5)
+			local kept = player.wallet.Ink
+			T.expect(kept == 250 or kept == 251, `{kept}`)
+			T.expectEqual(#player.drops, 2)
+			arrive(sim, player)
+			for step = 0, 1 do
+				player.x, player.z = fellX + 10 * step, fellZ
+				run(sim, STEP)
+			end
+			T.expectEqual(#player.drops, 0)
+			T.expectEqual(player.wallet.Ink, 1001)
 		end)
 
 		T.it(
