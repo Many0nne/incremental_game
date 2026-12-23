@@ -60,12 +60,13 @@ end
 local function buildSpiral(kit, at: CFrame, width: number, north: number)
 	for ring = 0, 17 do
 		local x = (ring - 8.5) * (width - 10) / 17
-		-- Un anneau : un arc de boudins qui sort du papier et repasse derrière
-		for step = 0, 7 do
-			local angle = math.rad(-20 + step * 32)
+		-- Un anneau : un arc qui sort du papier et repasse derrière. En bâtonnets carrés : ronds, avec leur contour, les 144 pesaient à eux seuls
+		-- les trois quarts des triangles du décor vu de l'arrivée
+		for step = 0, 6 do
+			local angle = math.rad(-18 + step * 36)
 			kit:add({
-				shape = "tube",
-				size = Vector3.new(1.35, 0.62, 0.62),
+				shape = "box",
+				size = Vector3.new(1.5, 0.56, 0.56),
 				at = at
 					* CFrame.new(x, math.sin(angle) * 2 + 0.3, north - 0.4 + math.cos(angle) * 1.8)
 					* CFrame.Angles(-angle, 0, 0)
@@ -76,9 +77,9 @@ local function buildSpiral(kit, at: CFrame, width: number, north: number)
 			})
 		end
 		kit:add({
-			shape = "tube",
-			size = Vector3.new(0.05, 1.7, 1.7),
-			at = at * CFrame.new(x, 0.02, north + 1.8) * ModelKit.UPRIGHT,
+			shape = "box",
+			size = Vector3.new(1.4, 0.05, 1.4),
+			at = at * CFrame.new(x, 0.02, north + 1.8),
 			color = ModelKit.INK,
 			name = "Hole",
 		})
