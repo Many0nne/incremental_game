@@ -7,7 +7,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 ## Où est quoi
 
 - **Équilibrage** : `src/shared/Balance.luau`, et lui seul. `testCoinMultiplier` accélère le prototype sans toucher aux
-  prix ; le vrai jeu vaut 1.
+  prix ; le vrai jeu vaut 1, sa valeur actuelle. Les travaux « en S » (récompense de page, goutte de pluie) se comptent
+  en petits dessins de la page en cours.
 - **Règles** : `src/server/Sim.luau` et ses modules (`Page`, `Troop`, `Brush`, `Scenery`, `Wallet`), sans service Roblox.
   Le serveur y verse positions et coups de pinceau ; les tests y font jouer un joueur simulé.
 - **Rythme** : `lune run tools/pace.luau <scénario> [minutes]`. `tests/specs/Pace.spec.luau` échoue si le premier retour

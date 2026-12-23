@@ -2,19 +2,19 @@
 -- Distances en studs, durées en secondes. Le rythme obtenu se mesure avec `lune run tools/pace.luau`.
 local Balance = {
 	-- MULTIPLICATEUR DE TEST : pièces reçues par pièce normale. Les prix restent ceux du vrai jeu ; ce seul nombre
-	-- accélère le prototype pour voir les 3 pinceaux et les 4 gribouillis en une quinzaine de minutes. Vrai jeu : 1.
-	testCoinMultiplier = 9,
+	-- accélère le jeu le temps d'un essai. Vrai jeu : 1.
+	testCoinMultiplier = 1,
 
 	page = {
 		-- Dessins posés en vrac sur la page, en plus du grand dessin : petits et moyens
 		small = 14,
 		medium = 8,
 		-- Travail d'un dessin, en couches ; chaque couche vaut `inkPerWork` d'encre
-		work = { small = 10, medium = 18, zone = 40 },
+		work = { small = 10, medium = 18, zone = 42 },
 		inkPerWork = 1,
 		-- Chaque page est plus riche que la précédente : ses dessins demandent plus de couches et rapportent autant de plus.
 		-- Sans cela, un joueur bien équipé vide la page plus vite que le crayon ne la remplit
-		growth = { drawing = 0.1, zone = 0.3, max = 8 },
+		growth = { drawing = 0.1, zone = 0.62, max = 8 },
 		-- Peinture fraîche : durée de brillance, et gain si un gribouillis finit le dessin pendant ce temps
 		freshSeconds = 6,
 		freshMultiplier = 2,
@@ -31,8 +31,8 @@ local Balance = {
 		riseSeconds = 1.3,
 		turnSeconds = 1.2,
 		introSeconds = 1.2,
-		-- Récompense de la page, en pièces normales (multipliées comme les autres)
-		turnCoins = 40,
+		-- Récompense de la page, en S (travail d'un petit dessin de cette page) : elle suit sa richesse
+		turnCoins = 6,
 
 		-- « À portée » : bord du dessin à moins d'une demi-seconde de marche. Sert à mesurer les temps morts
 		handyDistance = 10,
@@ -41,7 +41,8 @@ local Balance = {
 	-- Effets déclenchés par un dessin terminé
 	-- La boombox accélère la troupe ; la bombe de peinture arrose les dessins autour d'elle
 	beat = { seconds = 15, speedPerStack = 0.6, maxStacks = 3 },
-	rain = { seconds = 5, radius = 30, interval = 0.25, work = 3 },
+	-- `rain.work` : encre d'une goutte, en S, pour peser autant à la page 40 qu'à la première
+	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3 },
 
 	-- `nearest` : les `count` dessins les plus proches de la pointe ; `band` : tout ce que touche une bande devant le joueur
 	brushes = {
@@ -66,7 +67,7 @@ local Balance = {
 		{
 			name = "Paint Roller",
 			perk = "Paints a whole band",
-			price = 40000,
+			price = 6500,
 			shape = "band",
 			width = 26,
 			depth = 9,
@@ -74,8 +75,9 @@ local Balance = {
 		},
 	},
 	-- Crans : entre deux pinceaux, on accélère celui qu'on tient. Prix en progression régulière du prix du pinceau tenu
-	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier). Ils repartent de zéro au pinceau suivant
-	notches = { count = 4, gain = 0.12, first = 200, after = 800000 },
+	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier : le prix du futur Tampon). Ils repartent de
+	-- zéro au pinceau suivant
+	notches = { count = 4, gain = 0.12, first = 200, after = 250000 },
 	stroke = {
 		interval = 0.45,
 		-- Distance entre le joueur et la pointe du pinceau
@@ -85,12 +87,16 @@ local Balance = {
 		maxDrift = 16,
 	},
 
+	-- Au-delà du cinquième palier, les bocaux gardent l'apparence du cinquième (PotModel)
 	pots = {
 		{ name = "Jam Jar", perk = "Holds 150 ink", price = 0, capacity = 150 },
 		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400 },
-		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 600, capacity = 1000 },
-		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 2500, capacity = 2500 },
-		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 8000, capacity = 5000 },
+		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 450, capacity = 1000 },
+		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 1300, capacity = 2500 },
+		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 4000, capacity = 5000 },
+		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 10000, capacity = 10000 },
+		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 50000, capacity = 18000 },
+		{ name = "Monster Tanks", perk = "Holds 30,000 ink", price = 200000, capacity = 30000 },
 	},
 
 	-- Le gribouillis n°i est possédé quand le joueur en a au moins i
@@ -109,7 +115,7 @@ local Balance = {
 		-- Sans peinture fraîche, il s'occupe seul, lentement, tout près du joueur
 		idleRadius = 18,
 		idleDelay = 1.6,
-		idlePace = 0.3,
+		idlePace = 0.55,
 		-- Détour accepté pour ne pas peindre le même dessin qu'un autre
 		crowdPenalty = 16,
 	},
@@ -120,7 +126,7 @@ local Balance = {
 		ramp2 = { name = "Half-pipe", ink = 140 },
 		ramp3 = { name = "Mega pipe", ink = 300 },
 		bus = { name = "Old bus", ink = 600 },
-		bridge = { name = "Scrap bridge", pages = 2 },
+		bridge = { name = "Scrap bridge", pages = 4 },
 	},
 	-- Coups de pinceau pour colorier un élément du décor, si l'encre suit
 	sceneryStrokes = 8,
