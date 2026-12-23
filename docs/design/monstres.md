@@ -9,7 +9,8 @@
 - **Chaque joueur a ses monstres**, comme ses dessins. Chacun a un **repaire** fixe sur la page : il surgit quand le joueur passe à moins de 34 studs. Qui n'a pas
   envie de se battre peint ailleurs.
 - **Jamais** dans la ruelle (`alley`), ni avant le premier achat (ou deux pages tournées, sinon la quête 5 bloquerait qui n'achète rien), ni à moins de 16 studs du joueur.
-- **Il surgit** (0,8 s, intouchable), **marche** vers le joueur, plus lentement que lui, **s'arrête et arme son coup** (0,75 à 0,9 s), puis frappe. Un pas de côté l'esquive.
+- **Il surgit** (0,8 s, intouchable), **marche** vers le joueur, plus lentement que lui, **s'arrête et arme son coup** (0,75 à 0,9 s), puis frappe. Un pas de côté l'esquive : dehors quand son disque est plein, on n'est pas
+  touché, même si le message met 0,1 s à arriver au serveur (`grace`).
 - **Touché** : 5 à 10 % de l'encre tombe en flaque à 8 studs, à reprendre en marchant dessus pendant 6 s. Pas deux coups en 1,5 s. Ni mort, ni retour forcé.
 - **La troupe se bat seule** : la moitié accourt, quatre au plus, les Bagarreurs d'abord ; les autres peignent. Un combattant fait son coup tous les 12 coups portés. Le
   pinceau blesse aussi, sans rien peindre de moins.
@@ -66,14 +67,14 @@ encre lâchée par minute en part de l'encre gagnée, part du butin dans le reve
 
 | Page | Équipe | Combat | Coups | Encre lâchée | Butin |
 |---|---|---:|---:|---:|---:|
-| `first` | 2, puis 4 | 13,1 s, 8,1 s | 2,7 et 1,3 | 2,6 et 1,2 % | 8 et 4 % |
-| `skatepark` | 2, puis 4 | 8,8 s, 4,6 s | 1,5 et 0,5 | moins de 1 % | 2 et 1 % |
-| `quay` | 4, puis 5 | 7,7 s, 4,9 s | 1,4 et 0,8 | 0,9 et 1,1 % | 6 et 5 % |
-| `deck` | 4, puis 5 | 9,7 s, 6,0 s | 1,9 et 1,1 | 1,2 et 0,9 % | 6 et 4 % |
-| `bigtop` | 5, puis 7 | 10,8 s, 9,9 s | 2,7 et 2,5 | 7,8 et 9,8 % | 10 et 6 % |
-| `ghosts` | 5, puis 7 | 6,4 s, 5,5 s | 1,6 et 1,3 | 1,9 et 2,2 % | 3 et 2 % |
-| `nest` | 7, puis 9 | 5,8 s, 5,5 s | 1,2 et 1,1 | 1,4 et 0,9 % | 3 et 2 % |
-| `hill` | 7, puis 9 | 13,2 s, 11,4 s | 2,7 et 2,3 | 3,1 et 7,7 % | 5 et 4 % |
+| `first` | 2, puis 4 | 12,7 s, 8,3 s | 2,4 et 1,0 | 2,1 et 1,0 % | 8 et 4 % |
+| `skatepark` | 2, puis 4 | 8,8 s, 4,6 s | 1,4 et 0,3 | moins de 1 % | 2 et 1 % |
+| `quay` | 4, puis 5 | 7,7 s, 4,7 s | 1,1 et 0,7 | 0,5 et 0,7 % | 7 et 4 % |
+| `deck` | 4, puis 5 | 9,3 s, 6,4 s | 1,8 et 1,0 | 0,9 et 0,6 % | 7 et 4 % |
+| `bigtop` | 5, puis 7 | 10,4 s, 9,5 s | 2,4 et 2,0 | 8,6 et 7,0 % | 8 et 6 % |
+| `ghosts` | 5, puis 7 | 6,4 s, 8,0 s | 1,1 et 1,1 | 1,0 et 1,9 % | 3 et 2 % |
+| `nest` | 7, puis 9 | 5,3 s, 5,3 s | 1,4 et 1,1 | 1,2 et 0,7 % | 3 et 2 % |
+| `hill` | 7, puis 9 | 13,0 s, 12,2 s | 2,5 et 1,7 | 3,9 et 3,5 % | 6 et 2 % |
 
 - **Un joueur qui ne ramasse jamais ses flaques** perd au pire 11 % de son encre par minute (`bigtop`), pour 25 % tolérés.
 - **Première heure** (`heure`, 9 parties, carte d'aujourd'hui) : peinture 1 803 → 1 752 par minute, butin + 41 (2,3 %) ; les 15 premières minutes, 605 → 568, butin + 33 (5,5 %). Premier monstre à
@@ -87,12 +88,14 @@ encre lâchée par minute en part de l'encre gagnée, part du butin dans le reve
 
 | Espèce | De côté | En reculant |
 |---|---:|---:|
-| Gomme | 0,63 s | 0,83 s |
-| Crabe agrafeuse | 0,50 s | 0,67 s |
-| Ballon clown | 0,47 s | 0,63 s |
-| Taille-crayosaure | 0,57 s | 0,77 s |
+| Gomme | 0,87 s | 1,0 s |
+| Crabe agrafeuse | 0,77 s | 0,93 s |
+| Ballon clown | 0,73 s | 0,90 s |
+| Taille-crayosaure | 0,83 s | 1,0 s |
 
-Le trajet du message (0,05 à 0,15 s) est à retirer : le ballon est le plus dur à éviter de côté.
+L'aller-retour des messages (0,15 à 0,25 s) est à retirer : le ballon est le plus dur à éviter de côté.
+
+**Fluidité**, dans Studio, sept gribouillis, quatre alternances de 5 s : 29,9 images par seconde sans monstre, 29,1 avec deux en plein combat.
 
 ## Pièges et pistes rejetées
 
@@ -100,6 +103,8 @@ Le trajet du message (0,05 à 0,15 s) est à retirer : le ballon est le plus dur
   comme les prix.
 - **Un monstre qui bouge fait parler toute la troupe** : chaque combattant annonçait son but à chaque pas du monstre. Il ne le redit qu'au-delà de 6 studs (`Stride`).
 - **Le robot des mesures ramassait pendant qu'il lisait** un dialogue ou ouvrait une boulette : 8 s « sans rien à peindre » qui n'existaient pas. Il attend maintenant d'avoir fini.
+- **Juger le coup à la seconde où l'annonce finit** : le serveur voit le joueur avec 0,15 à 0,2 s de retard ; sorti de la zone à l'écran, il était touché quand même (8 fois sur 10). Il
+  a maintenant `grace` secondes pour que sa sortie arrive, et le monstre frappe à l'écran sans attendre la réponse.
 - **`AlwaysOnTop` sur une étiquette du monde** : elle ne se voyait plus dans Studio, bien qu'active. `StudsOffset` vers la caméra la garde devant les autocollants.
 - **La troupe collée au monstre** (sa place au serveur) le cachait presque en entier : à l'écran, elle se bat autour de son dessin.
 - **Un seuil de rythme jugé sur une seule partie** (`Pace.spec`, 200 s par page) tenait par chance : 6 graines sur 9 le dépassaient déjà avant les monstres.
