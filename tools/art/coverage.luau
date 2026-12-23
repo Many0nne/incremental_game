@@ -130,18 +130,20 @@ for _, name in kinds do
 		row(pixels, game(3), DRAWS)
 	))
 end
-for zone, spot in Drawings.ZONES do
-	local pixels, image = pixelsOf(spot.image), ArtIds[spot.image]
-	local center = { x = spot.x / Drawings.BIG_SIZE.x, y = spot.z / Drawings.BIG_SIZE.z }
-	local width, depth = spot.width / Drawings.BIG_SIZE.x, spot.depth / Drawings.BIG_SIZE.z
-	-- Avant : une tache au centre, jusqu'au coin de la boîte
-	local old = row(pixels, function(level)
-		local corner = math.sqrt(spot.width ^ 2 + spot.depth ^ 2) / 2
-		local radius = (0.3 + level * 0.75) * corner / Drawings.BIG_SIZE.x * image.width * EDGE
-		return { { (0.5 + center.x) * image.width, (0.5 + center.y) * image.height, radius } }
-	end, 1)
-	local new = row(pixels, function(level)
-		return after(spot.image, level, { Coverage.aimZone(center, width, depth, random() * math.pi * 2) })
-	end, DRAWS)
-	print(string.format("%-22s | %-15s | %-15s | %-15s | %-15s", `dragon zone {zone}`, old, "-", new, "-"))
+for _, id in Drawings.BIGS do
+	for zone, spot in Drawings.BIG_ART[id].zones do
+		local pixels, image = pixelsOf(spot.image), ArtIds[spot.image]
+		local center = { x = spot.x / Drawings.BIG_SIZE.x, y = spot.z / Drawings.BIG_SIZE.z }
+		local width, depth = spot.width / Drawings.BIG_SIZE.x, spot.depth / Drawings.BIG_SIZE.z
+		-- Avant : une tache au centre, jusqu'au coin de la boîte
+		local old = row(pixels, function(level)
+			local corner = math.sqrt(spot.width ^ 2 + spot.depth ^ 2) / 2
+			local radius = (0.3 + level * 0.75) * corner / Drawings.BIG_SIZE.x * image.width * EDGE
+			return { { (0.5 + center.x) * image.width, (0.5 + center.y) * image.height, radius } }
+		end, 1)
+		local new = row(pixels, function(level)
+			return after(spot.image, level, { Coverage.aimZone(center, width, depth, random() * math.pi * 2) })
+		end, DRAWS)
+		print(string.format("%-22s | %-15s | %-15s | %-15s | %-15s", `{id} zone {zone}`, old, "-", new, "-"))
+	end
 end

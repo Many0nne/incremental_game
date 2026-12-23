@@ -10,7 +10,10 @@ local Loader = require("../tests/lib/Loader")
 local AVERAGE = { hesitation = 3, lost = 0.7, walkSpeed = 16 }
 local SCENARIOS = {
 	average = { label = "joueur moyen du document", options = { seed = 1, hesitation = 3, lost = 0.7, walkSpeed = 16 } },
-	noquests = { label = "actif, 4 s d'hésitation, sans les quêtes", options = { seed = 2, hesitation = 4, noQuests = true } },
+	noquests = {
+		label = "actif, 4 s d'hésitation, sans les quêtes",
+		options = { seed = 2, hesitation = 4, noQuests = true },
+	},
 	active = { label = "actif, sans temps mort", options = { seed = 1 } },
 	hesitant = { label = "actif, 4 s d'hésitation à chaque étape", options = { seed = 2, hesitation = 4 } },
 	finisher = { label = "actif, finit tout lui-même", options = { seed = 3, finisher = true } },
@@ -41,7 +44,14 @@ local function compareQuests()
 			end
 		end
 		table.sort(firstPops)
-		print(string.format("%s : premier dessin fini à %.1f s (au plus %.1f s)", player.name, firstPops[5], firstPops[9]))
+		print(
+			string.format(
+				"%s : premier dessin fini à %.1f s (au plus %.1f s)",
+				player.name,
+				firstPops[5],
+				firstPops[9]
+			)
+		)
 		for _, list in times do
 			table.sort(list)
 			print(
@@ -59,6 +69,58 @@ local function compareQuests()
 	end
 end
 
+-- Cette méthode permet de comparer les grands dessins : le même partout, sur `games` parties. À lancer un nom et un scénario par
+-- processus, en parallèle. Affiche par page le temps, l'encre et les pièces, puis le temps sans rien à peindre.
+local function measureBig(id: string, name: string, games: number)
+	local scenario = SCENARIOS[name]
+	local pages, blank, onPage, longest = 0, 0, 0, 0
+	local inks, paces = {}, {}
+	for seed = 1, games do
+		local options = table.clone(scenario.options)
+		options.seed, options.big = seed * 97, id
+		local log = Bot.play(Loader.new(), 15, options)
+		local stats = log.stats
+		-- Les six premières pages de chaque partie : même niveau partout, donc même travail
+		local count = math.min(#stats.pageTurns, 6)
+		pages += count
+		table.insert(inks, log.total / 15)
+		if count > 0 then
+			table.insert(paces, stats.pageTurns[count] / count)
+		end
+		blank += stats.blank - stats.turning
+		onPage += stats.onPage
+		longest = math.max(longest, stats.blankLongest)
+	end
+	-- Cette méthode permet d'écrire une moyenne et son erreur type : un écart plus petit que deux fois celle-ci n'en est pas un.
+	local function mean(list): string
+		local sum, squares = 0, 0
+		for _, value in list do
+			sum += value
+		end
+		for _, value in list do
+			squares += (value - sum / #list) ^ 2
+		end
+		return string.format("%6.1f ± %4.1f", sum / #list, math.sqrt(squares / (#list - 1) / #list))
+	end
+	print(
+		string.format(
+			"%-8s %-9s %s s par page (%d pages) | %s d'encre par min | sans rien à peindre, hors page qui tourne : %.1f %%, au plus %.1f s",
+			id,
+			name,
+			mean(paces),
+			pages,
+			mean(inks),
+			blank / onPage * 100,
+			longest
+		)
+	)
+end
+
+if process.args[1] == "bigs" then
+	measureBig(process.args[2], process.args[3] or "hesitant", tonumber(process.args[4]) or 24)
+	process.exit(0)
+end
+
 if process.args[1] == "quests" then
 	compareQuests()
 	process.exit(0)
@@ -66,7 +128,9 @@ end
 
 local scenario = SCENARIOS[process.args[1]]
 if not scenario then
-	print("Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties)")
+	print(
+		"Scénarios : average, noquests, active, hesitant, finisher, maxed, idle, idlestart ; ou quests (trois quêtes, 9 parties), ou bigs <grand dessin> <scénario> [parties]"
+	)
 	process.exit(1)
 end
 local minutes = tonumber(process.args[2]) or 12

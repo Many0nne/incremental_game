@@ -1,4 +1,5 @@
 -- Point d'entrée des tests : `lune run tests/run.luau` depuis la racine du repo.
+-- `lune run tests/run.luau Sim Page` ne lance que ces specs : de quoi les répartir sur plusieurs processus.
 -- Exécute tous les fichiers tests/specs/*.spec.luau et sort en code 1 si un test échoue.
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -12,7 +13,8 @@ local SPECS_DIR = "tests/specs"
 
 local specs = {}
 for _, name in fs.readDir(SPECS_DIR) do
-	if string.match(name, "%.spec%.luau$") then
+	local own = string.match(name, "^(.*)%.spec%.luau$")
+	if own and (#process.args == 0 or table.find(process.args, own)) then
 		table.insert(specs, name)
 	end
 end

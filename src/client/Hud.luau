@@ -146,7 +146,7 @@ local function buildPage(root: Instance)
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, card)
 	ui.zones = {}
-	for zone = 1, #Drawings.ZONES do
+	for zone = 1, Drawings.BIG_ZONES do
 		local box = new("Frame", {
 			Position = UDim2.fromOffset(14 + (zone - 1) * 19.6, 38),
 			Size = UDim2.fromOffset(16, 16),

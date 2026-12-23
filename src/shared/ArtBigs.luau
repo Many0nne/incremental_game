@@ -1,0 +1,55 @@
+-- Généré par `node tools/art/import.mjs build` : ne pas modifier à la main.
+-- Grands dessins du manifeste, dans son ordre : nom (celui de la sauvegarde), trait, rempli, et image et encre de chaque zone.
+return {
+	{
+		id = "dragon",
+		line = "dragon/dragon_trait",
+		fill = "dragon/dragon_rempli",
+		zones = {
+			{ image = "dragon/dragon_zone_01", ink = 1 },
+			{ image = "dragon/dragon_zone_02", ink = 3 },
+			{ image = "dragon/dragon_zone_03", ink = 2 },
+			{ image = "dragon/dragon_zone_04", ink = 1 },
+			{ image = "dragon/dragon_zone_05", ink = 3 },
+			{ image = "dragon/dragon_zone_06", ink = 2 },
+			{ image = "dragon/dragon_zone_07", ink = 3 },
+			{ image = "dragon/dragon_zone_08", ink = 1 },
+			{ image = "dragon/dragon_zone_09", ink = 3 },
+			{ image = "dragon/dragon_zone_10", ink = 2 },
+		},
+	},
+	{
+		id = "roirat",
+		line = "roirat/roirat_trait",
+		fill = "roirat/roirat_rempli",
+		zones = {
+			{ image = "roirat/roirat_zone_01", ink = 3 },
+			{ image = "roirat/roirat_zone_02", ink = 1 },
+			{ image = "roirat/roirat_zone_03", ink = 2 },
+			{ image = "roirat/roirat_zone_04", ink = 2 },
+			{ image = "roirat/roirat_zone_05", ink = 1 },
+			{ image = "roirat/roirat_zone_06", ink = 1 },
+			{ image = "roirat/roirat_zone_07", ink = 3 },
+			{ image = "roirat/roirat_zone_08", ink = 1 },
+			{ image = "roirat/roirat_zone_09", ink = 2 },
+			{ image = "roirat/roirat_zone_10", ink = 3 },
+		},
+	},
+	{
+		id = "gorille",
+		line = "gorille/gorille_trait",
+		fill = "gorille/gorille_rempli",
+		zones = {
+			{ image = "gorille/gorille_zone_01", ink = 1 },
+			{ image = "gorille/gorille_zone_02", ink = 3 },
+			{ image = "gorille/gorille_zone_03", ink = 2 },
+			{ image = "gorille/gorille_zone_04", ink = 1 },
+			{ image = "gorille/gorille_zone_05", ink = 1 },
+			{ image = "gorille/gorille_zone_06", ink = 3 },
+			{ image = "gorille/gorille_zone_07", ink = 3 },
+			{ image = "gorille/gorille_zone_08", ink = 1 },
+			{ image = "gorille/gorille_zone_09", ink = 2 },
+			{ image = "gorille/gorille_zone_10", ink = 2 },
+		},
+	},
+}

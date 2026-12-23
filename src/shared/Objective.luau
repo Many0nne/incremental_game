@@ -33,7 +33,7 @@ function Objective.pick(state): (string, string?)
 		return "Keep moving! Blot finishes glowing drawings for x2 ink", nil
 	end
 	if state.pages < 1 then
-		return "Finish the big dragon to turn the page!", if state.zones < 2 then "big" else nil
+		return `Finish {state.big or "the big drawing"} to turn the page!`, if state.zones < 2 then "big" else nil
 	end
 	if state.colored < 1 and state.canColor then
 		return "Color the world! The half-pipe wants your ink", state.canColor

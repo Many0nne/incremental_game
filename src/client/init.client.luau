@@ -119,20 +119,30 @@ local function onPop(event)
 	})
 end
 
--- Cette méthode permet de tourner la page à l'écran : le grand dessin se lève, bondit, puis la feuille s'en va.
+-- Cette méthode permet de tourner la page à l'écran : le grand dessin se lève, joue son moment, puis la feuille s'en va.
 local function onTurn(event)
 	local settings = Balance.page
 	turningUntil = os.clock() + settings.riseSeconds + settings.turnSeconds
 	PageView.turn(settings.riseSeconds, settings.turnSeconds, DrawingView.visibleSheets, DrawingView.clear)
 	DrawingView.hideBig()
 	local center = Vector3.new(Layout.BIG.x, Layout.PAGE_Y, Layout.BIG.z)
-	PuffView.rise(Drawings.BIG_FILL, {
+	PuffView.rise(Drawings.BIG_ART[event.big].fill, {
+		big = event.big,
 		at = center,
 		width = Drawings.BIG_SIZE.x * 0.8,
 		height = Drawings.BIG_SIZE.z * 0.8,
 		hold = settings.riseSeconds + 0.25,
-		-- Il dort encore : il s'arrache de la page en bondissant, sans se mettre debout
+		-- Ses propres pattes, son trône ou ses platines suffisent
 		noLegs = true,
+		onCue = function(cue, where)
+			Audio.play(cue.sound, cue.pitch)
+			if cue.burst then
+				Effects.burst(where, ModelKit.PAINTS, cue.burst, 26)
+			end
+			if cue.ring then
+				Effects.ring(center, ModelKit.GOLD, cue.ring)
+			end
+		end,
 		onBurst = function(where)
 			Effects.burst(where, { ModelKit.GOLD, ModelKit.PAINTS[1], ModelKit.PAINTS[2], WHITE }, 40, 24)
 			Effects.label(where, `PAGE {event.pages} DONE!  +{event.coins} coins`, ModelKit.GOLD, true)
@@ -241,6 +251,7 @@ local function describe(root: BasePart?)
 		doubles = progress.doubles,
 		pages = pages,
 		zones = player:GetAttribute("ZonesDone") or 0,
+		big = DrawingView.bigName(),
 		turning = os.clock() < turningUntil,
 		colored = progress.colored,
 		canColor = colorable and Layout.SCENERY[colorable].id,

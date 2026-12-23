@@ -45,11 +45,13 @@ return function(T, Loader)
 			for _, kind in Drawings.KINDS do
 				table.insert(list, { name = kind.fill, blots = Coverage.aim(angle, random) })
 			end
-			for _, zone in Drawings.ZONES do
-				local size = Drawings.BIG_SIZE
-				local center = { x = zone.x / size.x, y = zone.z / size.z }
-				local blot = Coverage.aimZone(center, zone.width / size.x, zone.depth / size.z, angle)
-				table.insert(list, { name = zone.image, blots = { blot } })
+			for _, big in Drawings.BIG_ART do
+				for _, zone in big.zones do
+					local size = Drawings.BIG_SIZE
+					local center = { x = zone.x / size.x, y = zone.z / size.z }
+					local blot = Coverage.aimZone(center, zone.width / size.x, zone.depth / size.z, angle)
+					table.insert(list, { name = zone.image, blots = { blot } })
+				end
 			end
 		end
 		return list

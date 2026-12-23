@@ -144,7 +144,10 @@ function Sim:turnPage(player)
 	for _, scribble in player.scribbles do
 		Troop.release(scribble)
 	end
-	local refund = Wallet.addInk(player.wallet, player.page:startTurn(self.now))
+	local big = player.page.big
+	local isNew = not player.posters[big]
+	player.posters[big] = true
+	local refund = Wallet.addInk(player.wallet, player.page:startTurn(self.now, player.posters))
 	player.stats.ink.brush += refund
 	table.clear(player.rains)
 	player.pagesTurned += 1
@@ -153,10 +156,9 @@ function Sim:turnPage(player)
 	local coins = ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 	player.wallet.Coins += coins
 	table.insert(player.stats.pageTurns, self.now)
-	self:emit({ type = "turn", playerId = player.id, pages = player.pagesTurned, coins = coins })
-	if not player.posters[Drawings.BIG] then
-		player.posters[Drawings.BIG] = true
-		self:emit({ type = "poster", playerId = player.id, id = Drawings.BIG })
+	self:emit({ type = "turn", playerId = player.id, pages = player.pagesTurned, coins = coins, big = big })
+	if isNew then
+		self:emit({ type = "poster", playerId = player.id, id = big })
 	end
 end
 

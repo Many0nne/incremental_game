@@ -69,7 +69,7 @@ return function(T, Loader)
 			for seed = 1, SEEDS do
 				local _, player = newcomer(seed)
 				local items = player.page.items
-				T.expectEqual(#items, Page.SLOTS + #Drawings.ZONES)
+				T.expectEqual(#items, Page.SLOTS + Drawings.BIG_ZONES)
 				for i = 1, Page.SLOTS do
 					local a = items[i]
 					T.expect(Layout.onPage(a.x, a.z, -5), `graine {seed} : {i} hors de la page`)

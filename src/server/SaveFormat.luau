@@ -9,7 +9,9 @@ local Drawings = require(Shared:WaitForChild("Drawings"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
-local Quests = require(ServerScriptService:WaitForChild("Server"):WaitForChild("Quests"))
+local Server = ServerScriptService:WaitForChild("Server")
+local Page = require(Server:WaitForChild("Page"))
+local Quests = require(Server:WaitForChild("Quests"))
 
 local SaveFormat = {}
 
@@ -118,6 +120,17 @@ local function readPosters(data, pagesTurned: number, repairs: { string })
 	return result
 end
 
+-- Cette méthode permet de lire le grand dessin de la page en cours, pour retrouver le même au retour ; nil s'il manque (avant
+-- les trois grands dessins) ou si cette version du jeu ne le connaît pas.
+local function readBig(data, repairs: { string }): string?
+	local big = data.big
+	if big ~= nil and type(big) ~= "string" then
+		table.insert(repairs, "big")
+		return nil
+	end
+	return if big and Drawings.BIG_ART[big] then big else nil
+end
+
 -- Cette méthode permet de savoir si un joueur a déjà peint : écrit dans la sauvegarde, ou déduit de ce qu'il possède si elle
 -- date d'avant l'accueil.
 local function readWelcomed(data, progress): boolean
@@ -184,6 +197,7 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	end
 	progress.quests = readQuests(data, repairs)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
+	progress.big = readBig(data, repairs)
 	progress.welcomed = readWelcomed(data, progress)
 	return progress, data, repairs
 end
@@ -213,6 +227,8 @@ function SaveFormat.restore(sim, state, progress)
 	if progress.pagesTurned > 0 then
 		state.pagesTurned = progress.pagesTurned
 		state.page.number = progress.pagesTurned + 1
+		-- Sans grand dessin enregistré, le dernier vu était le dragon, longtemps le seul
+		state.page.big = progress.big or Page.pickBig(state.posters, Drawings.FIRST_BIG, sim.random)
 		state.page:layout(sim.now, state.x, state.z)
 	end
 	sim:syncTroop(state)
@@ -240,6 +256,8 @@ function SaveFormat.write(data, state)
 		end
 	end
 	result.welcomed = state.welcome == nil
+	-- Pendant que la page se tourne, c'est déjà la suivante qui compte
+	result.big = state.page.nextBig or state.page.big
 	result.posters = result.posters or {}
 	for id in state.posters do
 		result.posters[id] = true

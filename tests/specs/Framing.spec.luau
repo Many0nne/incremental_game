@@ -146,6 +146,10 @@ return function(T, Loader)
 	local Drawings = loader:require("src/shared/Drawings")
 	local Framing = loader:require("src/shared/Framing")
 	local PuffView = loader:require("src/client/PuffView")
+	-- On mesure les couches entières : inutile d'y déplacer les membres des grands dessins, c'est lent
+	for _, move in loader:require("src/client/BigMoves").MOVES do
+		move.pieces = {}
+	end
 
 	-- Cette méthode permet de lever un dessin et de relever, image par image, sa part d'écran et s'il cache le joueur.
 	local function play(name: string, options, player: Vector3, turn: number, aspect: number)
@@ -206,10 +210,12 @@ return function(T, Loader)
 			end
 		end
 		local big = Drawings.BIG_SIZE
-		table.insert(
-			list,
-			{ name = Drawings.BIG_FILL, width = big.x * 0.8, height = big.z * 0.8, hold = 1.55, noLegs = true }
-		)
+		for id, art in Drawings.BIG_ART do
+			table.insert(
+				list,
+				{ name = art.fill, width = big.x * 0.8, height = big.z * 0.8, hold = 1.55, noLegs = true, big = id }
+			)
+		end
 		return list
 	end
 

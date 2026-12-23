@@ -9,6 +9,9 @@ local Balance = {
 		-- Dessins posés en vrac sur la page, en plus du grand dessin : petits et moyens
 		small = 14,
 		medium = 8,
+		-- Boombox et bombe : un quart des dessins posés. Plus ce poids est petit, plus elles reviennent ; à recaler quand on ajoute
+		-- un dessin sans effet (le test « Banane et chat » le dit)
+		effectWeight = 0.65,
 		-- Travail d'un dessin, en couches ; chaque couche vaut `inkPerWork` d'encre
 		work = { small = 10, medium = 18, zone = 42 },
 		inkPerWork = 1,

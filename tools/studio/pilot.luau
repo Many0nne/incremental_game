@@ -52,11 +52,22 @@ local function nearestDrawing(): Vector3?
 	return best
 end
 
+-- Cette méthode permet de connaître les zones du grand dessin affiché, d'après l'image de son trait.
+local function bigZones()
+	local canvas = workspace.Drawings.BigDrawing:FindFirstChildOfClass("SurfaceGui")
+	for _, art in Drawings.BIG_ART do
+		if canvas:FindFirstChild(art.line) then
+			return art.zones
+		end
+	end
+	return {}
+end
+
 -- Cette méthode permet de savoir si une zone du grand dessin reste à peindre : son image garde un dégradé tant qu'elle
 -- n'est pas finie.
 local function openZone(): number?
 	local canvas = workspace.Drawings.BigDrawing:FindFirstChildOfClass("SurfaceGui")
-	for zone, spot in Drawings.ZONES do
+	for zone, spot in bigZones() do
 		local image = canvas:FindFirstChild(spot.image)
 		if not image.Visible or image:FindFirstChildOfClass("UIGradient").Enabled then
 			return zone
@@ -132,9 +143,9 @@ task.spawn(function()
 				shop()
 			else
 				local zone = if turn % 2 == 0 then openZone() else nil
-				local spot = zone and Drawings.ZONES[zone]
+				local spot = zone and bigZones()[zone]
 				local goal = if spot
-					then Vector3.new(Layout.BIG.x + spot.x, 0, Layout.BIG.z + spot.z)
+					then Vector3.new(Layout.BIG.x + spot.touch[1].x, 0, Layout.BIG.z + spot.touch[1].z)
 					else nearestDrawing()
 				if goal then
 					walk(goal.X, goal.Z + Balance.stroke.offset, 8)

@@ -67,8 +67,7 @@ local function search(sim, player, scribble, fresh: boolean)
 	local best, bestScore = nil, math.huge
 	for _, item in player.page.items do
 		if if fresh then Page.isFresh(item, sim.now) else Page.isAlive(item) then
-			local reach = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2) - item.radius
-			if reach <= radius then
+			if Page.distance(item, player.x, player.z) <= radius then
 				local distance = math.sqrt((item.x - scribble.x) ^ 2 + (item.z - scribble.z) ^ 2)
 				local score = distance + item.claims * settings.crowdPenalty
 				if score < bestScore then

@@ -15,9 +15,11 @@ local names = {}
 for _, kind in Drawings.KINDS do
 	table.insert(names, kind.fill)
 end
-table.insert(names, Drawings.BIG_FILL)
-for _, zone in Drawings.ZONES do
-	table.insert(names, zone.image)
+for _, big in Drawings.BIG_ART do
+	table.insert(names, big.fill)
+	for _, zone in big.zones do
+		table.insert(names, zone.image)
+	end
 end
 table.sort(names)
 

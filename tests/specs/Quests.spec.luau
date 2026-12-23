@@ -74,7 +74,7 @@ return function(T, Loader)
 
 	-- Cette méthode permet de finir le grand dessin et d'attendre la page suivante.
 	local function turnPage(sim, player)
-		for index = Page.SLOTS + 1, Page.SLOTS + #Drawings.ZONES do
+		for index = Page.SLOTS + 1, Page.SLOTS + Drawings.BIG_ZONES do
 			sim:paint(player, index, 1e6, "brush")
 		end
 		run(sim, 5)
@@ -208,7 +208,7 @@ return function(T, Loader)
 				T.expectEqual(player.quests.quest.id, "sketSkates")
 				player.x, player.z = 0, 20
 				local turned = false
-				for _ = 1, 400 do
+				for _ = 1, 700 do
 					sim:step(1 / 30)
 					local quests = player.quests
 					if quests.isReady then
@@ -227,7 +227,7 @@ return function(T, Loader)
 						sim:paint(player, index, 1e6, "brush")
 					elseif not turned and sim.now > 9 then
 						turned = true
-						for zone = Page.SLOTS + 1, Page.SLOTS + #Drawings.ZONES do
+						for zone = Page.SLOTS + 1, Page.SLOTS + Drawings.BIG_ZONES do
 							sim:paint(player, zone, 1e6, "brush")
 						end
 					end

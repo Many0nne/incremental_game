@@ -97,12 +97,30 @@ function Page.new(random: () -> number)
 		items = {},
 		changed = {},
 		zonesDone = 0,
+		-- Grand dessin de cette page, et celui de la suivante, choisi dès que la page se tourne
+		big = Drawings.FIRST_BIG,
+		nextBig = nil,
 		-- Genres demandés par la quête en cours, et combien la page doit en contenir (voir Page:want)
 		wantedKinds = nil,
 		wantedCount = 0,
 	}, Page)
 	self:layout(0, Layout.SPAWN.x, Layout.SPAWN.z)
 	return self
+end
+
+-- Cette méthode permet de choisir le grand dessin d'une page lorsque la précédente est finie : jamais le même deux fois de
+-- suite, et d'abord un que le joueur n'a jamais fini (`finished[nom]`), dans l'ordre du catalogue ; ensuite, la surprise.
+function Page.pickBig(finished: { [string]: boolean }, previous: string?, random: () -> number): string
+	local others = {}
+	for _, id in Drawings.BIGS do
+		if id ~= previous then
+			if not finished[id] then
+				return id
+			end
+			table.insert(others, id)
+		end
+	end
+	return others[math.floor(random() * #others) + 1] or Drawings.FIRST_BIG
 end
 
 -- Cette méthode permet de compter les dessins présents par genre, tracés ou en train de l'être.
@@ -171,8 +189,9 @@ function Page:pickKind(class: string, previous: string?): string
 	for _, kind in Drawings.byClass(class) do
 		if kind ~= previous then
 			local score = (count[kind] or 0) + self.random() * 0.9
-			if Drawings.KINDS[kind].effect and not count[kind] then
-				score -= 0.5
+			if Drawings.KINDS[kind].effect then
+				local present = count[kind] or 0
+				score -= present * (1 - settings.effectWeight) + (if present == 0 then 0.5 else 0)
 			end
 			if score < bestScore then
 				best, bestScore = kind, score
@@ -224,16 +243,19 @@ function Page:layout(now: number, x: number, z: number, isWelcome: boolean?)
 			item.readyAt = item.drawAt + item.seconds
 		end
 	end
-	for zone, spot in Drawings.ZONES do
+	for zone, spot in Drawings.BIG_ART[self.big].zones do
 		local index = SLOTS + zone
 		local item = {
 			index = index,
 			zone = zone,
 			class = "zone",
-			kind = "zone",
-			x = Layout.BIG.x + spot.x,
-			z = Layout.BIG.z + spot.z,
-			radius = spot.radius,
+			-- Une zone porte le nom de son grand dessin : le client sait lequel afficher
+			kind = self.big,
+			-- Son disque principal : là où on la voit, donc là où la troupe se place
+			x = Layout.BIG.x + spot.touch[1].x,
+			z = Layout.BIG.z + spot.touch[1].z,
+			radius = spot.touch[1].radius,
+			touch = spot.touch,
 			angle = 0,
 			work = self:workOf("zone"),
 			state = "alive",
@@ -310,12 +332,14 @@ end
 
 -- Cette méthode permet de savoir si le grand dessin est fini lorsqu'une zone vient de l'être.
 function Page:isComplete(): boolean
-	return self.zonesDone == #Drawings.ZONES
+	return self.zonesDone == Drawings.BIG_ZONES
 end
 
 -- Cette méthode permet de commencer à tourner la page lorsque le grand dessin est fini ; plus rien ne se peint jusqu'à
--- la suivante. Renvoie l'encre des dessins en cours, pour que le travail commencé ne soit pas perdu.
-function Page:startTurn(now: number): number
+-- la suivante, dont le grand dessin est choisi ici selon ceux déjà finis. Renvoie l'encre des dessins en cours, pour que le
+-- travail commencé ne soit pas perdu.
+function Page:startTurn(now: number, finished: { [string]: boolean }): number
+	self.nextBig = Page.pickBig(finished, self.big, self.random)
 	local refund = 0
 	for index, item in self.items do
 		if item.state == "alive" then
@@ -382,6 +406,7 @@ function Page:step(now: number, troopSize: number, x: number, z: number): boolea
 			return false
 		end
 		self.number += 1
+		self.big, self.nextBig = self.nextBig, nil
 		self:layout(now, x, z)
 		return true
 	end
@@ -402,13 +427,37 @@ function Page:step(now: number, troopSize: number, x: number, z: number): boolea
 	return false
 end
 
+-- Cette méthode permet de lister les disques où un dessin se touche, { x, z, radius } : un seul, sauf pour une zone étalée.
+function Page.disks(item)
+	if not item.touch then
+		return { item }
+	end
+	local disks = {}
+	for _, spot in item.touch do
+		table.insert(disks, { x = Layout.BIG.x + spot.x, z = Layout.BIG.z + spot.z, radius = spot.radius })
+	end
+	return disks
+end
+
+-- Cette méthode permet de connaître la distance d'un point au bord d'un dessin, négative à l'intérieur.
+function Page.distance(item, x: number, z: number): number
+	local distance = math.sqrt((item.x - x) ^ 2 + (item.z - z) ^ 2) - item.radius
+	for _, spot in item.touch or {} do
+		local own = math.sqrt((Layout.BIG.x + spot.x - x) ^ 2 + (Layout.BIG.z + spot.z - z) ^ 2) - spot.radius
+		distance = math.min(distance, own)
+	end
+	return distance
+end
+
 -- Cette méthode permet de lister les dessins à peindre dont le bord est à moins de `reach` d'un point, du plus proche au
 -- plus lointain, lorsqu'un pinceau ou la pluie cherche ses cibles.
 function Page:near(x: number, z: number, reach: number): { { index: number, distance: number } }
 	local found = {}
+	-- On peint ce qu'on voit : la zone dessinée sous ce point passe devant ses voisines
+	local seen = Drawings.zoneAt(self.big, x - Layout.BIG.x, z - Layout.BIG.z)
 	for index, item in self.items do
 		if Page.isAlive(item) then
-			local distance = math.sqrt((item.x - x) ^ 2 + (item.z - z) ^ 2) - item.radius
+			local distance = if item.zone and item.zone == seen then -math.huge else Page.distance(item, x, z)
 			if distance <= reach then
 				table.insert(found, { index = index, distance = distance })
 			end
@@ -423,7 +472,7 @@ function Page:near(x: number, z: number, reach: number): { { index: number, dist
 	return found
 end
 
--- Cette méthode permet de résumer un dessin pour le client lorsqu'il change : { numéro, état, genre, x, z, angle,
+-- Cette méthode permet de résumer un dessin pour le client lorsqu'il change : { numéro, état, genre (ou grand dessin), x, z, angle,
 -- couches à passer, couches passées, peinture fraîche, durée du tracé }.
 function Page:describe(index: number)
 	local item = self.items[index]
