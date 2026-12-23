@@ -13,7 +13,8 @@ local PlaceModel = {}
 local RED, ORANGE, YELLOW = Color3.fromRGB(255, 51, 85), Color3.fromRGB(255, 140, 34), Color3.fromRGB(255, 212, 13)
 local BLUE, PURPLE = Color3.fromRGB(33, 146, 255), Color3.fromRGB(145, 92, 255)
 local STEEL, STEEL_LIGHT = Color3.fromRGB(145, 152, 176), Color3.fromRGB(196, 202, 218)
-local SKY, CREAM, PINK = Color3.fromRGB(184, 230, 255), Color3.fromRGB(255, 232, 188), Color3.fromRGB(255, 97, 176)
+local SKY, CREAM = Color3.fromRGB(184, 230, 255), Color3.fromRGB(255, 232, 188)
+local CRUST = Color3.fromRGB(192, 118, 66)
 local LINE = 0.24
 -- Ombre de papier sous le pied des dessins, en pixels de leur image
 local SHADOW = 8
@@ -48,8 +49,9 @@ local function block(kit, frame, rect: { number }, z: number, depth: number, spe
 end
 
 -- Cette méthode permet de coller un morceau du dessin { gauche, haut, droite, bas } sur une façade, à la profondeur `z` ;
--- `isBack` : sur l'arrière, retourné pour tomber juste sur les mêmes volumes ; `ink` : en simple ombre, pour l'épaisseur.
-local function panel(kit, frame, rect: { number }, z: number, isBack: boolean?, ink: boolean?)
+-- `isBack` : sur l'arrière, retourné pour tomber juste sur les mêmes volumes. Pas de tranches empilées comme pour un dessin levé :
+-- vues au bord de l'écran, elles passeraient devant la couleur.
+local function panel(kit, frame, rect: { number }, z: number, isBack: boolean?)
 	local width, height = rect[3] - rect[1], rect[4] - rect[2]
 	local size = Vector3.new(width * frame.unit, height * frame.unit, 0.05)
 	local part = Paper.part("Panel", size)
@@ -58,23 +60,23 @@ local function panel(kit, frame, rect: { number }, z: number, isBack: boolean?, 
 	local image = Paper.image(canvas, frame.name, 1)
 	image.ImageRectOffset = Vector2.new(if isBack then rect[3] else rect[1], rect[2])
 	image.ImageRectSize = Vector2.new(if isBack then -width else width, height)
-	if ink then
-		image.ImageColor3 = ModelKit.INK
-	end
 	part.Parent = kit.model
 	local at = CFrame.new(frame.x((rect[1] + rect[3]) / 2), frame.y((rect[2] + rect[4]) / 2), z)
 	table.insert(kit.pieces, { part = part, offset = at, size = size, group = "body" })
 end
 
--- Cette méthode permet de découper un morceau du dessin dans l'épaisseur, comme un jouet en mousse : deux faces en couleur et
--- `layers` tranches sombres entre elles.
-local function slab(kit, frame, rect: { number }, z: number, depth: number, layers: number)
-	panel(kit, frame, rect, z + depth / 2)
-	panel(kit, frame, rect, z - depth / 2, true)
-	for layer = 1, layers do
-		local at = z + depth * (layer / (layers + 1) - 0.5)
-		panel(kit, frame, rect, at, false, true)
-		panel(kit, frame, rect, at, true, true)
+-- Cette méthode permet de donner une épaisseur à une découpe : une bande pleine qui suit les points `points` (pixels) de son contour.
+local function rim(kit, frame, points: { { number } }, depth: number, color: Color3)
+	for index = 1, #points - 1 do
+		local from = Vector3.new(frame.x(points[index][1]), frame.y(points[index][2]), 0)
+		local to = Vector3.new(frame.x(points[index + 1][1]), frame.y(points[index + 1][2]), 0)
+		kit:add({
+			shape = "box",
+			size = Vector3.new((to - from).Magnitude + 0.2, 0.4, depth),
+			at = CFrame.new(from:Lerp(to, 0.5)) * CFrame.Angles(0, 0, math.atan2(to.Y - from.Y, to.X - from.X)),
+			color = color,
+			name = "Rim",
+		})
 	end
 end
 
@@ -90,8 +92,9 @@ local function beam(
 	collide: boolean?
 )
 	local length = (to - from).Magnitude
-	local along =
-		CFrame.lookAt(from:Lerp(to, 0.5), to, if math.abs((to - from).Unit.Y) > 0.95 then Vector3.xAxis else nil)
+	-- Debout, une poutre n'a pas de haut : un axe du sol en tient lieu
+	local up = if math.abs((to - from).Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
+	local along = CFrame.lookAt(from:Lerp(to, 0.5), to, up)
 	kit:add({
 		shape = if isRound then "tube" else "box",
 		size = if isRound then Vector3.new(length, thick, thick) else Vector3.new(thick, thick, length),
@@ -120,7 +123,17 @@ local function speakers(kit, frame)
 		local edge = { rect[1] - 10, rect[2] - 10, rect[3] + 10, math.min(rect[4] + 10, 608) }
 		panel(kit, frame, edge, box.depth / 2 + LINE + 0.04)
 	end
-	slab(kit, frame, { 758, 78, 850, 168 }, 0, 1.6, 2)
+	-- Le cône de chantier oublié dessus
+	for step, y in { 158, 130, 101 } do
+		kit:add({
+			shape = "tube",
+			size = Vector3.new(29 * frame.unit, 2.6 - step * 0.55, 2.6 - step * 0.55),
+			at = CFrame.new(frame.x(804), frame.y(y), 0) * ModelKit.UPRIGHT,
+			color = if step == 2 then Color3.new(1, 1, 1) else ORANGE,
+			outline = 0.16,
+			name = "Cone",
+		})
+	end
 end
 
 -- Cette méthode permet de construire le camion à pizzas : la caisse et sa cabine, les roues, le comptoir, et la part géante du toit.
@@ -165,7 +178,11 @@ local function truck(kit, frame)
 			{ color = CREAM, name = "Counter", outline = 0.16 }
 		)
 	end
-	slab(kit, frame, { 242, 40, 588, 240 }, 0, 2, 3)
+	local pizza, thick = { 242, 40, 588, 240 }, 2
+	panel(kit, frame, pizza, thick / 2)
+	panel(kit, frame, pizza, -thick / 2, true)
+	rim(kit, frame, { { 262, 106 }, { 325, 70 }, { 415, 54 }, { 505, 70 }, { 568, 106 } }, thick - 0.1, CRUST)
+	rim(kit, frame, { { 298, 122 }, { 412, 240 }, { 532, 122 } }, thick - 0.1, YELLOW)
 	kit:add({
 		shape = "tube",
 		size = Vector3.new(44 * frame.unit, 1.6, 1.6),
@@ -174,7 +191,17 @@ local function truck(kit, frame)
 		outline = 0.16,
 		name = "Chimney",
 	})
-	slab(kit, frame, { 76, 120, 206, 208 }, 0, 1.6, 2)
+	-- Sa fumée
+	for _, puff in { { 108, 178, 52 }, { 141, 156, 64 }, { 174, 178, 52 } } do
+		kit:add({
+			shape = "ball",
+			size = Vector3.new(puff[3], puff[3] * 0.9, puff[3]) * frame.unit,
+			at = CFrame.new(frame.x(puff[1]), frame.y(puff[2]), 0),
+			color = Color3.new(1, 1, 1),
+			outline = 0.18,
+			name = "Smoke",
+		})
+	end
 end
 
 -- Cette méthode permet de construire le panier : la tête à cornes, sa gueule qui avance en anneau, sa langue, son filet et son mât.
@@ -206,26 +233,9 @@ local function hoop(kit, frame)
 		local to = center * Vector3.new(math.cos(b) * wide, 0, math.sin(b) * deep)
 		beam(kit, from, to, 0.8, RED, true, "Lip")
 	end
-	-- La langue pend par-dessus la lèvre, à gauche comme sur le dessin
-	local tip = center * Vector3.new(-wide * 0.62, 0, deep * 0.85)
-	kit:add({
-		shape = "box",
-		size = Vector3.new(2.2, 0.6, 3.4),
-		at = CFrame.new(tip + Vector3.new(0.2, 0.5, -1.2)),
-		color = PINK,
-		outline = 0.18,
-		name = "Tongue",
-	})
-	kit:add({
-		shape = "ball",
-		size = Vector3.new(2.5, 2.9, 1.1),
-		at = CFrame.new(tip + Vector3.new(0, -0.7, 0.75)),
-		color = PINK,
-		outline = 0.18,
-		name = "Tongue",
-	})
-	-- Le filet : le dessin, devant et derrière
-	panel(kit, frame, { 148, 532, 402, 606 }, 3.4 + deep * 0.8)
+	-- Ses dents par-dessus le ballon, puis la lèvre, la langue et le filet du dessin sur l'avant de l'anneau
+	panel(kit, frame, { 112, 322, 420, 380 }, front + 2.3)
+	panel(kit, frame, { 62, 484, 438, 606 }, 3.4 + deep + 0.5)
 	panel(kit, frame, { 148, 532, 402, 606 }, 3.4 - deep * 0.8)
 	-- Le mât coudé et son socle
 	local points = { { 458, 208 }, { 520, 212 }, { 560, 250 }, { 572, 310 }, { 573, 530 } }

@@ -52,32 +52,33 @@ local Layout = {
 		{ id = "tower", kind = "tower", x = 104, z = -68, radius = 9, turn = -24, scale = 1 },
 	},
 
-	-- Petits décors en couleur, par petites scènes : `image` de assets/art/ambiance, `turn` en degrés. On passe à travers
+	-- Petits décors en couleur, par petites scènes : `image` de assets/art/ambiance, `turn` en degrés : la
+	-- façade au repos, vers la page et l'atelier (PropView la fait pivoter au besoin). On passe à travers
 	PROPS = {
 		-- Le salon, au coin de la page
-		{ image = "canape", x = 56, z = 71, turn = -14, scale = 1.35 },
-		{ image = "lampadaire", x = 65, z = 67, turn = -14, scale = 1.5 },
-		{ image = "caddie", x = 45, z = 77, turn = 12, scale = 1.2 },
+		{ image = "canape", x = 56, z = 71, turn = -132, scale = 1.35 },
+		{ image = "lampadaire", x = 65, z = 67, turn = -122, scale = 1.5 },
+		{ image = "caddie", x = 45, z = 77, turn = -150, scale = 1.2 },
 		-- Le chantier abandonné, à l'ouest
-		{ image = "pneus", x = -92, z = 48, turn = 30, scale = 1.4 },
-		{ image = "cone", x = -84, z = 52, turn = 20, scale = 1.3 },
-		{ image = "cone", x = -99, z = 41, turn = 40, scale = 1.1 },
-		{ image = "poubelle", x = -103, z = 50, turn = 34, scale = 1.4 },
+		{ image = "pneus", x = -92, z = 48, turn = 100, scale = 1.4 },
+		{ image = "cone", x = -84, z = 52, turn = 112, scale = 1.3 },
+		{ image = "cone", x = -99, z = 41, turn = 96, scale = 1.1 },
+		{ image = "poubelle", x = -103, z = 50, turn = 104, scale = 1.4 },
 		-- La borne qui fuit arrose la botte, à côté de l'atelier
-		{ image = "borne", x = 38, z = 100, turn = -10, scale = 1.3 },
-		{ image = "botte", x = 45, z = 103, turn = -10, scale = 1.2 },
+		{ image = "borne", x = 38, z = 100, turn = -30, scale = 1.3 },
+		{ image = "botte", x = 45, z = 103, turn = -36, scale = 1.2 },
 		-- Le ménage de Sket, derrière le vieux bus
-		{ image = "poubelle", x = -84, z = -72, turn = 24, scale = 1.4 },
-		{ image = "caddie", x = -93, z = -68, turn = 30, scale = 1.3 },
+		{ image = "poubelle", x = -84, z = -72, turn = 42, scale = 1.4 },
+		{ image = "caddie", x = -93, z = -68, turn = 48, scale = 1.3 },
 		-- Au pied du son
-		{ image = "cone", x = 84, z = 47, turn = -40, scale = 1.2 },
-		{ image = "pneus", x = 91, z = 51, turn = -40, scale = 1.3 },
-		-- De l'autre côté de l'atelier
-		{ image = "lampadaire", x = -37, z = 105, turn = 10, scale = 1.5 },
-		{ image = "poubelle", x = -43, z = 108, turn = 16, scale = 1.3 },
+		{ image = "cone", x = 84, z = 47, turn = -108, scale = 1.2 },
+		{ image = "pneus", x = 91, z = 51, turn = -102, scale = 1.3 },
+		-- Derrière le camion, loin de la caméra de qui vient y manger
+		{ image = "lampadaire", x = -72, z = 88, turn = 60, scale = 1.5 },
+		{ image = "poubelle", x = -78, z = 92, turn = 66, scale = 1.3 },
 		-- Le bout du pont
-		{ image = "lampadaire", x = -4, z = -118, turn = 8, scale = 1.5 },
-		{ image = "botte", x = 20, z = -116, turn = -8, scale = 1.3 },
+		{ image = "lampadaire", x = -4, z = -118, turn = 4, scale = 1.5 },
+		{ image = "botte", x = 20, z = -116, turn = -10, scale = 1.3 },
 	},
 }
 

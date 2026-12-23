@@ -550,16 +550,6 @@ local function buildScenery(kit)
 	end
 end
 
--- Cette méthode permet de poser les petits décors d'ambiance, sans collision : on ne se coince nulle part.
-local function buildProps(kit)
-	for _, prop in Layout.PROPS do
-		local foot = CFrame.new(prop.x, Layout.GROUND_Y, prop.z) * CFrame.Angles(0, math.rad(prop.turn), 0)
-		for _, part in Paper.cutout("ambiance/" .. prop.image, foot, prop.scale) do
-			part.Parent = kit.model
-		end
-	end
-end
-
 -- Cette méthode permet de construire toute la carte lorsque le serveur démarre ; renvoie le modèle des présentoirs.
 function World.build(): Model
 	clearTemplate()
@@ -586,7 +576,6 @@ function World.build(): Model
 	buildRiver(kit, folder)
 	buildWorkshop(kit, stands)
 	buildScenery(kit)
-	buildProps(kit)
 	kit.model.Parent = folder
 
 	local spawn = Instance.new("SpawnLocation")
