@@ -102,6 +102,36 @@ export function planche(manifeste) {
 		}
 		section('Boulettes (512 px), bords de rareté (640 px, calculés sur la silhouette, à poser derrière l\'image) et distributeur', 940, s, '#dfe9f5');
 	}
+// 3 ter. personnages des lots 4 et 5 (Pigeon, Mamie Bombe, la gomme) : meles aux anciens, puis a 64 px, puis en ombres
+	if (a('personnages/pigeon_tete')) {
+		let s = '';
+		const court = (cle) => cle.replace(/^.*\//, '');
+		const rang1 = [['personnages/sket_debout', 320], ['personnages/pigeon_sans_tete', 320], ['personnages/pigeon_tete', 320], ['gribouillis/blot_repos', 256], ['personnages/mamie_un_bras', 320], ['personnages/mamie_deux_bras', 320], ['gribouillis/grumpf_repos', 256], ['boulettes/boulette_froissee', 256]].filter(([cle]) => a(cle));
+		rang1.forEach(([cle, h], i) => {
+			s += img(cle, `position:absolute;left:${24 + i * 268}px;top:${334 - h}px;width:256px;height:${h}px`) + etiquette(24 + i * 268, 342, `${court(cle)}${a(cle).quand ? `<br><span style="font-weight:400">${a(cle).quand}</span>` : ''}`, 256);
+		});
+		s += `<div style="position:absolute;left:24px;top:334px;width:2130px;border-top:3px solid #e23a63"></div>`;
+		// la gomme : trait, rempli, puis les deux empiles (rempli devoile de bas en haut, comme le jeu la coloriera)
+		let x = 24;
+		const pose = (cle, extra = '') => img(cle, `position:absolute;left:${x}px;top:420px;width:256px;height:256px${extra}`);
+		for (const corps of ['maigre', 'gonflee']) {
+			for (const v of ['trait', 'rempli']) { s += pose(`gommes/gomme_${corps}_${v}`) + etiquette(x, 684, `gomme_${corps}_${v}`, 256); x += 268; }
+			s += pose(`gommes/gomme_${corps}_trait`) + pose(`gommes/gomme_${corps}_rempli`, ';clip-path:inset(45% 0 0 0)') + etiquette(x, 684, 'empilées, rempli dévoilé à 55 %', 256);
+			x += 268;
+		}
+		for (const cle of ['gribouillis/krok_repos', 'gribouillis/buvard_repos']) { s += pose(cle) + etiquette(x, 684, court(cle), 256); x += 268; }
+		s += `<div style="position:absolute;left:24px;top:676px;width:2130px;border-top:3px solid #e23a63"></div>`;
+		const nouveaux = [...noms('personnages').filter((k) => !k.includes('sket_')), ...noms('gommes')];
+		const tous = [...nouveaux, ...sket, 'boulettes/boulette_froissee', ...persos.map((p) => `gribouillis/${p}_repos`)].filter(a);
+		const pas = Math.floor(2130 / tous.length);
+		tous.forEach((cle, i) => {
+			const x0 = 30 + i * pas;
+			for (const [y, filtre] of [[750, ''], [836, ';filter:brightness(0)']]) s += img(cle, `position:absolute;left:${x0 + (pas - 64) / 2}px;top:${y}px;width:64px;height:64px;object-fit:contain${filtre}`);
+			s += etiquette(x0, 906, court(cle).replace(/_/g, ' '), pas).replace('class="et"', 'class="et petit"');
+		});
+		s += etiquette(24, 952, 'chaque image réduite à 64 px, puis en ombre noire : les ' + nouveaux.length + ' nouvelles d\'abord, puis Sket, une boulette et les 14 gribouillis', 2130);
+		section('Lots 4 et 5 · Pigeon le videur, Mamie Bombe, la gomme (trait et rempli empilables) · mêlés aux anciens, puis à 64 px, puis en ombres', 986, s, '#dfe9f5');
+	}
 // 4. dessins de page
 	{
 		const fam = [...new Set(noms('page').filter((k) => /_(trait|rempli)$/.test(k)).map((k) => k.replace('page/', '').replace(/_(trait|rempli)$/, '')))];

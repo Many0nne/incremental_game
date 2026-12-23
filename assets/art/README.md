@@ -3,9 +3,9 @@
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
-Les images présentes dans `ids.json` sont dans le jeu. Les dix nouveaux gribouillis, les boulettes, le distributeur et les bords de
-rareté ne sont pas envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone et leur poids mémoire sont
-**non mesurés en jeu**.
+Les images présentes dans `ids.json` sont dans le jeu. Les dix nouveaux gribouillis, les boulettes, le distributeur, les bords de
+rareté, Pigeon, Mamie Bombe et la gomme ne sont pas envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone
+et leur poids mémoire sont **non mesurés en jeu**.
 
 ## Fabriquer les images
 
@@ -15,6 +15,7 @@ node assets/art/build.mjs dragon        # seulement les images dont le nom ou le
 node assets/art/build.mjs krok_ sket_   # plusieurs filtres à la fois
 node assets/art/build.mjs planche       # seulement la planche, à partir des PNG déjà rendus
 node assets/art/controle.mjs            # contrôle par pixels des grands dessins (zones empilées, tailles des zones)
+node assets/art/controle_recouvre.mjs gomme   # contrôle par pixels : le rempli recouvre-t-il tout le trait ? (sans filtre : toutes les paires)
 ```
 
 Il faut Node 22 ou plus et Chrome ou Edge (chemin forcé par la variable `CHROME_PATH`). Aucune dépendance npm.
@@ -32,8 +33,13 @@ fin** de la liste `modules` de `build.mjs`, sinon les identifiants internes des 
 ## Superposition
 
 - **Trait et rempli** d'un même dessin ont la même taille d'image et le même cadrage : on les empile sans calcul. Le
-  rempli recouvre entièrement le trait (son contour noir est plus large que la mine). Pour faire monter la peinture,
-  dévoiler le rempli de bas en haut par-dessus le trait.
+  rempli recouvre le trait (son contour noir est plus large que la mine). Pour faire monter la peinture,
+  dévoiler le rempli de bas en haut par-dessus le trait. Mesuré par `controle_recouvre.mjs` (pixels du trait visibles
+  à plus de 50 % là où le rempli l'est à moins de 50 %) : **0 px** pour les deux gommes et le crâne ; 1 à 89 px pour
+  les autres dessins de page et les grands dessins (une frange de mine sur le bord) ; 5 202 à 9 978 px pour le décor,
+  dont l'ombre grise du papier dépasse en bas à droite du rempli.
+- **Gomme** : `_trait` et `_rempli` ont exactement la même silhouette d'autocollant (0 px d'écart d'opacité) et les mêmes
+  formes au même endroit : seuls la mine et les tons changent. Un rempli à moitié dévoilé reste donc un dessin juste.
 - **Grands dessins** (`dragon`, `roirat`, `gorille`) : le trait et les 10 zones sont tous en 1024 × 512, au même cadrage.
   Empiler les zones peintes par-dessus le trait, dans n'importe quel ordre. Les 10 zones empilées donnent le rempli, qui
   ne sert que de référence.
@@ -108,6 +114,41 @@ images ont la même tête et la même échelle. Ce qui lui manque encore est en 
 | `sket_assis` | avant la quête 1 | posé au sol, pouce vers lui ; jambes et chaussures en pointillés |
 | `sket_debout` | après la quête 1 | debout, il gonfle le biceps ; son skate en pointillés devant ses pieds |
 | `sket_skate` | après la quête 2 | en équilibre sur les roues arrière, pouce levé |
+
+## Pigeon et Mamie Bombe, personnages de quête (`png/personnages/`, 512 × 640)
+
+Même méthode que Sket : sol au bas de l'image, personnage centré, même tête et même échelle d'un état à l'autre, ce qui
+manque en papier gris cerné de pointillés. Tailles conseillées **non mesurées en jeu** : Pigeon plus grand que Sket
+(**6,4 × 8 studs**), Mamie plus petite (**4,8 × 6 studs**).
+
+| Nom | Quand | Ce qu'on voit |
+|---|---|---|
+| `pigeon_sans_tete` | avant la quête 5 | pigeon videur, bras croisés ; tête, bec et cou en pointillés ; ses lunettes noires accrochées au col, l'oreillette qui pend, des miettes de gomme roses autour |
+| `pigeon_tete` | après la quête 5 | la tête de profil, menton haut, lunettes noires et oreillette : il ne vous regarde même pas |
+| `mamie_un_bras` | avant la quête 7 | appuyée sur sa canne, elle râle (une seule dent, gribouillis au-dessus d'elle, le pied qui tape) ; second bras et bombe en pointillés |
+| `mamie_deux_bras` | après la quête 7 | elle tague en l'air et ricane, la langue tirée ; la bombe crache du rouge |
+
+Pigeon : gris, plastron vert émeraude à liseré violet (le cou irisé du pigeon), col blanc et nœud papillon, cœur tatoué
+sur une épaule, cicatrice de gomme sur l'autre, deux barres noires sur l'aile. Mamie Bombe : chignon mauve traversé de deux
+aiguilles à tricoter, lunettes papillon rouges, paupières fardées, anneaux dorés, foulard de bandit sous le menton, sweat
+vert taché, jupe à pois, canne rafistolée au ruban adhésif. Sa bombe est un aérosol de peinture (buse, dôme, étiquette
+vierge), tenue à pleine main.
+
+## Gomme (`png/gommes/`, 512 × 512)
+
+Gomme rose à dents et petites pattes, en autocollant, sol au bas de l'image, centrée. Deux corps, chacun en deux
+versions qui s'empilent exactement. Taille conseillée de l'image : 3,4 studs, comme un gribouillis (**non mesurée en
+jeu**) ; c'est le jeu qui la fait grossir.
+
+| Nom | Ce qu'on voit |
+|---|---|
+| `gomme_maigre_trait` | bloc de gomme tout en hauteur au dessus en biseau, taille creusée, gueule ouverte, langue pendante, mains en avant ; rose pâle, mine de crayon |
+| `gomme_maigre_rempli` | la même, coloriée : rose vif, encre noire |
+| `gomme_gonflee_trait` | la même devenue ballon, dents serrées qui fuient, un pansement en croix ; son ventre tendu laisse voir la peinture volée (rouge, jaune, bleu), **en couleur dès le trait** |
+| `gomme_gonflee_rempli` | la même, coloriée, prête à éclater |
+
+Dans le manifeste : `famille` `gomme`, `pose` (`maigre`, `gonflee`), `version` (`trait`, `rempli`). Les deux ont la
+même hauteur dans l'image (boîtes de 349 et 348 px) : la maigre est un bloc étroit, la gonflée un ballon qui remplit la largeur.
 
 ## Bulle de quête (`png/interface/`)
 
@@ -227,8 +268,14 @@ Une entrée par image : `fichier`, `px` (taille de l'image), `studs` (taille con
 - Ton : dents, crânes et cicatrices de gomme, mais ni sang, ni arme, ni alcool, ni marque, ni mot écrit.
 - **Aucun doigt levé seul.** Un poing d'où dépasse un seul doigt se lit comme un geste obscène, même quand c'est un pouce.
   Un pouce levé se dessine court, épais, sur le côté du poing, les autres doigts repliés en travers (`poing`, `sket.mjs`).
-- **Une partie manquante** (jambes puis skate de Sket) : papier gris clair cerné de pointillés au crayon gris, jamais de
-  blanc sur le bord blanc de l'autocollant, où elle disparaît.
+- **La bombe de Mamie se tient à pleine main** : pas d'index posé sur la buse, qui se lirait comme un doigt levé.
+- **Les plumes du plastron de Pigeon sont des chevrons** : trois petits arcs alignés sur un ventre clair dessinent un
+  visage endormi.
+- **Pas d'onomatopée ni de lettre**, même en zigzag : un « Z » à côté de la gomme se lisait comme un mot.
+- **Un trait posé hors de la silhouette dépasse de l'autocollant** au trait (la seconde passe de mine est décalée) :
+  `controle_recouvre.mjs` l'a trouvé sur la gomme gonflée (7 px), d'où des marques de tension ramenées dans le corps.
+- **Une partie manquante** (jambes puis skate de Sket, tête de Pigeon, bras et bombe de Mamie) : papier gris clair
+  cerné de pointillés au crayon gris, jamais de blanc sur le bord blanc de l'autocollant, où elle disparaît.
 - **Les traits d'un grand dessin passent par-dessus toutes les pièces** : un trait posé sur une pièce que d'autres
   recouvrent doit porter `sous: <pièce>`, sinon il ressort sur ce qui la cache.
 - **`placer` ne comprend que les commandes absolues** : un tracé écrit en relatif (`l`, `c`) se convertit d'abord avec

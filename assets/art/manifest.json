@@ -3283,6 +3283,178 @@
 				318,
 				331
 			]
+		},
+		"personnages/pigeon_sans_tete": {
+			"fichier": "png/personnages/pigeon_sans_tete.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				6.4,
+				8
+			],
+			"role": "quete",
+			"quand": "avant la quête 5 : la gomme a mangé sa tête",
+			"famille": "pigeon",
+			"pose": "sans_tete",
+			"boite": [
+				33,
+				101,
+				445,
+				529
+			]
+		},
+		"personnages/pigeon_tete": {
+			"fichier": "png/personnages/pigeon_tete.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				6.4,
+				8
+			],
+			"role": "quete",
+			"quand": "après la quête 5 : sa tête est revenue",
+			"famille": "pigeon",
+			"pose": "tete",
+			"boite": [
+				33,
+				101,
+				454,
+				529
+			]
+		},
+		"personnages/mamie_un_bras": {
+			"fichier": "png/personnages/mamie_un_bras.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				4.8,
+				6
+			],
+			"role": "quete",
+			"quand": "avant la quête 7 : un seul bras, pas de bombe",
+			"famille": "mamie",
+			"pose": "un_bras",
+			"boite": [
+				46,
+				74,
+				402,
+				557
+			]
+		},
+		"personnages/mamie_deux_bras": {
+			"fichier": "png/personnages/mamie_deux_bras.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				4.8,
+				6
+			],
+			"role": "quete",
+			"quand": "après la quête 7 : son bras et sa bombe sont revenus",
+			"famille": "mamie",
+			"pose": "deux_bras",
+			"boite": [
+				92,
+				69,
+				402,
+				562
+			]
+		},
+		"gommes/gomme_maigre_trait": {
+			"fichier": "png/gommes/gomme_maigre_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "gomme",
+			"quand": "à son entrée : elle n'a encore rien avalé",
+			"famille": "gomme",
+			"version": "trait",
+			"pose": "maigre",
+			"boite": [
+				83,
+				155,
+				352,
+				349
+			]
+		},
+		"gommes/gomme_maigre_rempli": {
+			"fichier": "png/gommes/gomme_maigre_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "gomme",
+			"quand": "à son entrée : elle n'a encore rien avalé",
+			"famille": "gomme",
+			"version": "rempli",
+			"pose": "maigre",
+			"boite": [
+				83,
+				155,
+				352,
+				349
+			]
+		},
+		"gommes/gomme_gonflee_trait": {
+			"fichier": "png/gommes/gomme_gonflee_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "gomme",
+			"quand": "le ventre plein de peinture volée",
+			"famille": "gomme",
+			"version": "trait",
+			"pose": "gonflee",
+			"boite": [
+				31,
+				154,
+				452,
+				348
+			]
+		},
+		"gommes/gomme_gonflee_rempli": {
+			"fichier": "png/gommes/gomme_gonflee_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "gomme",
+			"quand": "le ventre plein de peinture volée",
+			"famille": "gomme",
+			"version": "rempli",
+			"pose": "gonflee",
+			"boite": [
+				31,
+				154,
+				452,
+				348
+			]
 		}
 	}
 }
