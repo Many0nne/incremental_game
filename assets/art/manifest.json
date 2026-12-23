@@ -12,6 +12,7 @@
 				3.4
 			],
 			"role": "Peintre",
+			"rarete": "crayon",
 			"famille": "blot",
 			"couleur": "bleu",
 			"pose": "repos",
@@ -33,6 +34,7 @@
 				3.4
 			],
 			"role": "Peintre",
+			"rarete": "crayon",
 			"famille": "blot",
 			"couleur": "bleu",
 			"pose": "peinture",
@@ -54,6 +56,7 @@
 				3.4
 			],
 			"role": "Supporter",
+			"rarete": "crayon",
 			"famille": "zippy",
 			"couleur": "jaune",
 			"pose": "repos",
@@ -75,6 +78,7 @@
 				3.4
 			],
 			"role": "Supporter",
+			"rarete": "crayon",
 			"famille": "zippy",
 			"couleur": "jaune",
 			"pose": "peinture",
@@ -96,6 +100,7 @@
 				3.4
 			],
 			"role": "Bagarreur",
+			"rarete": "crayon",
 			"famille": "grumpf",
 			"couleur": "rouge",
 			"pose": "repos",
@@ -117,6 +122,7 @@
 				3.4
 			],
 			"role": "Bagarreur",
+			"rarete": "crayon",
 			"famille": "grumpf",
 			"couleur": "rouge",
 			"pose": "peinture",
@@ -138,6 +144,7 @@
 				3.4
 			],
 			"role": "Porteur",
+			"rarete": "crayon",
 			"famille": "plume",
 			"couleur": "violet",
 			"pose": "repos",
@@ -159,6 +166,7 @@
 				3.4
 			],
 			"role": "Porteur",
+			"rarete": "crayon",
 			"famille": "plume",
 			"couleur": "violet",
 			"pose": "peinture",
@@ -1164,10 +1172,10 @@
 			"couleur": "rouge",
 			"pose": "peinture",
 			"boite": [
-				63,
-				104,
-				363,
-				403
+				45,
+				126,
+				394,
+				381
 			]
 		},
 		"roirat/roirat_trait": {
@@ -1830,6 +1838,1450 @@
 				0,
 				118,
 				117
+			]
+		},
+		"gribouillis/mine_repos": {
+			"fichier": "png/gribouillis/mine_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "crayon",
+			"famille": "mine",
+			"couleur": "jaune",
+			"pose": "repos",
+			"boite": [
+				139,
+				44,
+				218,
+				458
+			]
+		},
+		"gribouillis/mine_peinture": {
+			"fichier": "png/gribouillis/mine_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "crayon",
+			"famille": "mine",
+			"couleur": "jaune",
+			"pose": "peinture",
+			"boite": [
+				152,
+				102,
+				334,
+				408
+			]
+		},
+		"gribouillis/skwiz_repos": {
+			"fichier": "png/gribouillis/skwiz_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "feutre",
+			"famille": "skwiz",
+			"couleur": "bleu",
+			"pose": "repos",
+			"boite": [
+				33,
+				253,
+				444,
+				247
+			]
+		},
+		"gribouillis/skwiz_peinture": {
+			"fichier": "png/gribouillis/skwiz_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "feutre",
+			"famille": "skwiz",
+			"couleur": "bleu",
+			"pose": "peinture",
+			"boite": [
+				33,
+				262,
+				464,
+				238
+			]
+		},
+		"gribouillis/radin_repos": {
+			"fichier": "png/gribouillis/radin_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Porteur",
+			"rarete": "feutre",
+			"famille": "radin",
+			"couleur": "jaune",
+			"pose": "repos",
+			"boite": [
+				61,
+				159,
+				424,
+				352
+			]
+		},
+		"gribouillis/radin_peinture": {
+			"fichier": "png/gribouillis/radin_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Porteur",
+			"rarete": "feutre",
+			"famille": "radin",
+			"couleur": "jaune",
+			"pose": "peinture",
+			"boite": [
+				74,
+				197,
+				412,
+				307
+			]
+		},
+		"gribouillis/boucan_repos": {
+			"fichier": "png/gribouillis/boucan_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Supporter",
+			"rarete": "feutre",
+			"famille": "boucan",
+			"couleur": "bleu",
+			"pose": "repos",
+			"boite": [
+				60,
+				91,
+				404,
+				413
+			]
+		},
+		"gribouillis/boucan_peinture": {
+			"fichier": "png/gribouillis/boucan_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Supporter",
+			"rarete": "feutre",
+			"famille": "boucan",
+			"couleur": "bleu",
+			"pose": "peinture",
+			"boite": [
+				30,
+				137,
+				463,
+				373
+			]
+		},
+		"gribouillis/buvard_repos": {
+			"fichier": "png/gribouillis/buvard_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Porteur",
+			"rarete": "aquarelle",
+			"famille": "buvard",
+			"couleur": "violet",
+			"pose": "repos",
+			"boite": [
+				71,
+				131,
+				407,
+				362
+			]
+		},
+		"gribouillis/buvard_peinture": {
+			"fichier": "png/gribouillis/buvard_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Porteur",
+			"rarete": "aquarelle",
+			"famille": "buvard",
+			"couleur": "violet",
+			"pose": "peinture",
+			"boite": [
+				51,
+				131,
+				411,
+				354
+			]
+		},
+		"gribouillis/piko_repos": {
+			"fichier": "png/gribouillis/piko_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"rarete": "aquarelle",
+			"famille": "piko",
+			"couleur": "rouge",
+			"pose": "repos",
+			"boite": [
+				21,
+				136,
+				470,
+				367
+			]
+		},
+		"gribouillis/piko_peinture": {
+			"fichier": "png/gribouillis/piko_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"rarete": "aquarelle",
+			"famille": "piko",
+			"couleur": "rouge",
+			"pose": "peinture",
+			"boite": [
+				62,
+				161,
+				388,
+				341
+			]
+		},
+		"gribouillis/volt_repos": {
+			"fichier": "png/gribouillis/volt_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Supporter",
+			"rarete": "neon",
+			"famille": "volt",
+			"couleur": "jaune",
+			"pose": "repos",
+			"boite": [
+				46,
+				69,
+				370,
+				430
+			]
+		},
+		"gribouillis/volt_peinture": {
+			"fichier": "png/gribouillis/volt_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Supporter",
+			"rarete": "neon",
+			"famille": "volt",
+			"couleur": "jaune",
+			"pose": "peinture",
+			"boite": [
+				30,
+				154,
+				472,
+				341
+			]
+		},
+		"boulettes/boulette_froissee": {
+			"fichier": "png/boulettes/boulette_froissee.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3,
+				3
+			],
+			"quand": "la boulette telle qu'on l'achète",
+			"famille": "boulette",
+			"pose": "froissee",
+			"boite": [
+				127,
+				221,
+				260,
+				266
+			]
+		},
+		"boulettes/boulette_ouverte": {
+			"fichier": "png/boulettes/boulette_ouverte.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3,
+				3
+			],
+			"quand": "à moitié ouverte, juste avant que le gribouillis saute dehors",
+			"famille": "boulette",
+			"pose": "ouverte",
+			"boite": [
+				48,
+				126,
+				425,
+				363
+			]
+		},
+		"boulettes/boulette_scotchee": {
+			"fichier": "png/boulettes/boulette_scotchee.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3,
+				3
+			],
+			"quand": "la boulette offerte, qui donne toujours un nouveau gribouillis",
+			"famille": "boulette",
+			"pose": "scotchee",
+			"boite": [
+				127,
+				221,
+				260,
+				273
+			]
+		},
+		"decor/distributeur_trait": {
+			"fichier": "png/decor/distributeur_trait.png",
+			"px": [
+				640,
+				800
+			],
+			"studs": [
+				8,
+				10
+			],
+			"reperes": {
+				"panneau": [
+					165,
+					476,
+					189,
+					121
+				],
+				"pastilles": [
+					[
+						160,
+						413
+					],
+					[
+						189,
+						413
+					],
+					[
+						218,
+						413
+					],
+					[
+						247,
+						413
+					],
+					[
+						276,
+						413
+					],
+					[
+						305,
+						413
+					],
+					[
+						335,
+						413
+					],
+					[
+						364,
+						413
+					],
+					[
+						393,
+						413
+					],
+					[
+						422,
+						413
+					],
+					[
+						451,
+						413
+					],
+					[
+						480,
+						413
+					]
+				],
+				"rayonPastille": 10
+			},
+			"famille": "distributeur",
+			"version": "trait",
+			"boite": [
+				63,
+				57,
+				518,
+				718
+			]
+		},
+		"decor/distributeur_rempli": {
+			"fichier": "png/decor/distributeur_rempli.png",
+			"px": [
+				640,
+				800
+			],
+			"studs": [
+				8,
+				10
+			],
+			"reperes": {
+				"panneau": [
+					165,
+					476,
+					189,
+					121
+				],
+				"pastilles": [
+					[
+						160,
+						413
+					],
+					[
+						189,
+						413
+					],
+					[
+						218,
+						413
+					],
+					[
+						247,
+						413
+					],
+					[
+						276,
+						413
+					],
+					[
+						305,
+						413
+					],
+					[
+						335,
+						413
+					],
+					[
+						364,
+						413
+					],
+					[
+						393,
+						413
+					],
+					[
+						422,
+						413
+					],
+					[
+						451,
+						413
+					],
+					[
+						480,
+						413
+					]
+				],
+				"rayonPastille": 10
+			},
+			"famille": "distributeur",
+			"version": "rempli",
+			"boite": [
+				63,
+				56,
+				518,
+				717
+			]
+		},
+		"bords/blot_repos_bord": {
+			"fichier": "png/bords/blot_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "crayon",
+			"pour": "gribouillis/blot_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "blot",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				137,
+				129,
+				372,
+				455
+			]
+		},
+		"bords/blot_peinture_bord": {
+			"fichier": "png/bords/blot_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "crayon",
+			"pour": "gribouillis/blot_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "blot",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				137,
+				129,
+				441,
+				455
+			]
+		},
+		"bords/zippy_repos_bord": {
+			"fichier": "png/bords/zippy_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "crayon",
+			"pour": "gribouillis/zippy_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "zippy",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				78,
+				125,
+				472,
+				456
+			]
+		},
+		"bords/zippy_peinture_bord": {
+			"fichier": "png/bords/zippy_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "crayon",
+			"pour": "gribouillis/zippy_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "zippy",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				111,
+				105,
+				444,
+				476
+			]
+		},
+		"bords/grumpf_repos_bord": {
+			"fichier": "png/bords/grumpf_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "crayon",
+			"pour": "gribouillis/grumpf_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "grumpf",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				71,
+				145,
+				472,
+				438
+			]
+		},
+		"bords/grumpf_peinture_bord": {
+			"fichier": "png/bords/grumpf_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "crayon",
+			"pour": "gribouillis/grumpf_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "grumpf",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				103,
+				145,
+				467,
+				438
+			]
+		},
+		"bords/plume_repos_bord": {
+			"fichier": "png/bords/plume_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "crayon",
+			"pour": "gribouillis/plume_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "plume",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				69,
+				91,
+				514,
+				492
+			]
+		},
+		"bords/plume_peinture_bord": {
+			"fichier": "png/bords/plume_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "crayon",
+			"pour": "gribouillis/plume_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "plume",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				80,
+				87,
+				476,
+				495
+			]
+		},
+		"bords/krok_repos_bord": {
+			"fichier": "png/bords/krok_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/krok_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "krok",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				80,
+				195,
+				475,
+				385
+			]
+		},
+		"bords/krok_peinture_bord": {
+			"fichier": "png/bords/krok_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/krok_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "krok",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				72,
+				278,
+				485,
+				302
+			]
+		},
+		"bords/tako_repos_bord": {
+			"fichier": "png/bords/tako_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/tako_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "tako",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				64,
+				99,
+				523,
+				501
+			]
+		},
+		"bords/tako_peinture_bord": {
+			"fichier": "png/bords/tako_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/tako_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "tako",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				40,
+				81,
+				556,
+				519
+			]
+		},
+		"bords/megalo_repos_bord": {
+			"fichier": "png/bords/megalo_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "neon",
+			"pour": "gribouillis/megalo_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "megalo",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				79,
+				185,
+				434,
+				411
+			]
+		},
+		"bords/megalo_peinture_bord": {
+			"fichier": "png/bords/megalo_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "neon",
+			"pour": "gribouillis/megalo_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "megalo",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				71,
+				163,
+				460,
+				435
+			]
+		},
+		"bords/mine_repos_bord": {
+			"fichier": "png/bords/mine_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "crayon",
+			"pour": "gribouillis/mine_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "mine",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				189,
+				98,
+				242,
+				483
+			]
+		},
+		"bords/mine_peinture_bord": {
+			"fichier": "png/bords/mine_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "crayon",
+			"pour": "gribouillis/mine_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "mine",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				200,
+				157,
+				361,
+				432
+			]
+		},
+		"bords/skwiz_repos_bord": {
+			"fichier": "png/bords/skwiz_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/skwiz_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "skwiz",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				85,
+				305,
+				469,
+				271
+			]
+		},
+		"bords/skwiz_peinture_bord": {
+			"fichier": "png/bords/skwiz_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/skwiz_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "skwiz",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				85,
+				314,
+				489,
+				262
+			]
+		},
+		"bords/radin_repos_bord": {
+			"fichier": "png/bords/radin_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/radin_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "radin",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				113,
+				210,
+				449,
+				378
+			]
+		},
+		"bords/radin_peinture_bord": {
+			"fichier": "png/bords/radin_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/radin_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "radin",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				124,
+				248,
+				439,
+				333
+			]
+		},
+		"bords/boucan_repos_bord": {
+			"fichier": "png/bords/boucan_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/boucan_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boucan",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				111,
+				142,
+				432,
+				441
+			]
+		},
+		"bords/boucan_peinture_bord": {
+			"fichier": "png/bords/boucan_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/boucan_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boucan",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				81,
+				189,
+				488,
+				401
+			]
+		},
+		"bords/buvard_repos_bord": {
+			"fichier": "png/bords/buvard_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/buvard_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "buvard",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				97,
+				162,
+				476,
+				428
+			]
+		},
+		"bords/buvard_peinture_bord": {
+			"fichier": "png/bords/buvard_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/buvard_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "buvard",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				78,
+				162,
+				485,
+				427
+			]
+		},
+		"bords/piko_repos_bord": {
+			"fichier": "png/bords/piko_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/piko_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "piko",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				52,
+				163,
+				534,
+				446
+			]
+		},
+		"bords/piko_peinture_bord": {
+			"fichier": "png/bords/piko_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/piko_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "piko",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				99,
+				192,
+				450,
+				414
+			]
+		},
+		"bords/volt_repos_bord": {
+			"fichier": "png/bords/volt_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "neon",
+			"pour": "gribouillis/volt_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "volt",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				81,
+				104,
+				429,
+				488
+			]
+		},
+		"bords/volt_peinture_bord": {
+			"fichier": "png/bords/volt_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "neon",
+			"pour": "gribouillis/volt_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "volt",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				64,
+				190,
+				531,
+				399
+			]
+		},
+		"bords/boulette_froissee_bord_crayon": {
+			"fichier": "png/bords/boulette_froissee_bord_crayon.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "crayon",
+			"pour": "boulettes/boulette_froissee",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "froissee",
+			"boite": [
+				178,
+				276,
+				283,
+				289
+			]
+		},
+		"bords/boulette_froissee_bord_feutre": {
+			"fichier": "png/bords/boulette_froissee_bord_feutre.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "feutre",
+			"pour": "boulettes/boulette_froissee",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "froissee",
+			"boite": [
+				179,
+				272,
+				285,
+				292
+			]
+		},
+		"bords/boulette_froissee_bord_aquarelle": {
+			"fichier": "png/bords/boulette_froissee_bord_aquarelle.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "aquarelle",
+			"pour": "boulettes/boulette_froissee",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "froissee",
+			"boite": [
+				158,
+				252,
+				332,
+				336
+			]
+		},
+		"bords/boulette_froissee_bord_neon": {
+			"fichier": "png/bords/boulette_froissee_bord_neon.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "neon",
+			"pour": "boulettes/boulette_froissee",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "froissee",
+			"boite": [
+				162,
+				256,
+				318,
+				324
+			]
+		},
+		"bords/boulette_ouverte_bord_crayon": {
+			"fichier": "png/bords/boulette_ouverte_bord_crayon.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "crayon",
+			"pour": "boulettes/boulette_ouverte",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "ouverte",
+			"boite": [
+				98,
+				181,
+				449,
+				386
+			]
+		},
+		"bords/boulette_ouverte_bord_feutre": {
+			"fichier": "png/bords/boulette_ouverte_bord_feutre.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "feutre",
+			"pour": "boulettes/boulette_ouverte",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "ouverte",
+			"boite": [
+				99,
+				178,
+				450,
+				387
+			]
+		},
+		"bords/boulette_ouverte_bord_aquarelle": {
+			"fichier": "png/bords/boulette_ouverte_bord_aquarelle.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "aquarelle",
+			"pour": "boulettes/boulette_ouverte",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "ouverte",
+			"boite": [
+				75,
+				154,
+				499,
+				436
+			]
+		},
+		"bords/boulette_ouverte_bord_neon": {
+			"fichier": "png/bords/boulette_ouverte_bord_neon.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "neon",
+			"pour": "boulettes/boulette_ouverte",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "ouverte",
+			"boite": [
+				83,
+				161,
+				483,
+				421
+			]
+		},
+		"bords/boulette_scotchee_bord_crayon": {
+			"fichier": "png/bords/boulette_scotchee_bord_crayon.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "crayon",
+			"pour": "boulettes/boulette_scotchee",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "scotchee",
+			"boite": [
+				178,
+				276,
+				283,
+				296
+			]
+		},
+		"bords/boulette_scotchee_bord_feutre": {
+			"fichier": "png/bords/boulette_scotchee_bord_feutre.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "feutre",
+			"pour": "boulettes/boulette_scotchee",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "scotchee",
+			"boite": [
+				179,
+				272,
+				285,
+				298
+			]
+		},
+		"bords/boulette_scotchee_bord_aquarelle": {
+			"fichier": "png/bords/boulette_scotchee_bord_aquarelle.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "aquarelle",
+			"pour": "boulettes/boulette_scotchee",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "scotchee",
+			"boite": [
+				158,
+				252,
+				332,
+				344
+			]
+		},
+		"bords/boulette_scotchee_bord_neon": {
+			"fichier": "png/bords/boulette_scotchee_bord_neon.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				3.75,
+				3.75
+			],
+			"rarete": "neon",
+			"pour": "boulettes/boulette_scotchee",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "boulette",
+			"version": "bord",
+			"pose": "scotchee",
+			"boite": [
+				162,
+				256,
+				318,
+				331
 			]
 		}
 	}

@@ -71,8 +71,8 @@ function roiRat() {
 	L(4, 'M 512 331 l 0 22 M 501 342 l 22 0', { fin: true });
 	// les jambes : deux cuisses courtes, les pattes en l'air, plante des pieds vers nous
 	P(8, blob(446, 416, 60, 46, 62, 0.03, 10)); P(8, blob(578, 416, 60, 46, 63, 0.03, 10));
-	// de longs pieds de rat : trois orteils maigres au bout d'une plante etroite
-	for (const [x, y, rot] of [[390, 410, -20], [416, 402, 0], [442, 410, 20], [582, 410, -20], [608, 402, 0], [634, 410, 20]]) P(8, placer(rond(x, y, 10, 15), { rot, cx: x, cy: y + 15 }), { fin: true });
+	// les pieds : trois orteils courts et ronds au bord d'une plante etroite
+	for (const [x, y] of [[387, 417], [416, 400], [445, 417], [579, 417], [608, 400], [637, 417]]) P(8, rond(x, y, 13), { fin: true });
 	P(8, rond(416, 450, 38, 48)); P(8, rond(608, 450, 38, 48));
 	L(8, 'M 404 440 C 398 456, 402 474, 416 482 M 596 440 C 590 456, 594 474, 608 482', { fin: true });
 	// le bras au sceptre : une ventouse en guise de sceptre

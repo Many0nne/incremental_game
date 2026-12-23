@@ -1,7 +1,7 @@
 // Planche contact : toutes les images livrees, montees depuis les PNG, avec les superpositions verifiables a l'oeil.
 
 const PAPIER = '#fff6dc';
-const PERSOS = ['blot', 'zippy', 'grumpf', 'plume', 'krok', 'tako', 'megalo'];
+const PERSOS = ['blot', 'zippy', 'grumpf', 'plume', 'mine', 'krok', 'skwiz', 'radin', 'boucan', 'tako', 'buvard', 'piko', 'volt', 'megalo'];
 const GRANDS = [['dragon', 'le dragon endormi'], ['roirat', 'le Roi Rat sur son trône de pneus'], ['gorille', 'le Gorille DJ derrière ses platines']];
 
 // Cette methode permet de composer la page HTML de la planche a partir du manifeste, et d'en donner la taille exacte.
@@ -28,23 +28,27 @@ export function planche(manifeste) {
 		for (let r = 0; r < rangees; r++) s += `<div style="position:absolute;left:30px;top:${270 + r * 306}px;width:2130px;border-top:3px solid #e23a63"></div>`;
 		section('Gribouillis (autocollants, 512 px) · le trait rouge = bas de l\'image, où posent les pieds', rangees * 306 + 4, s, '#dfe9f5');
 	}
-	// 2. anciens et nouveaux meles, puis tout le monde a 64 px, puis en ombres
+	// 2. anciens et nouveaux meles (ranges par couleur, pour voir ceux qui pourraient se confondre), puis a 64 px, puis en ombres
 	if (persos.length > 4) {
 		let s = '';
-		const mele = ['blot_repos', 'krok_repos', 'grumpf_repos', 'megalo_repos', 'zippy_repos', 'tako_repos', 'plume_repos'].map((n) => `gribouillis/${n}`);
-		mele.forEach((cle, i) => { s += img(cle, `position:absolute;left:${24 + i * 262}px;top:78px;width:256px;height:256px`); });
-		if (sket[1]) s += img(sket[1], `position:absolute;left:${24 + 7 * 262}px;top:14px;width:256px;height:320px`);
-		s += `<div style="position:absolute;left:24px;top:334px;width:2130px;border-top:3px solid #e23a63"></div>`;
-		s += etiquette(24, 342, 'anciens (Blot, Grumpf, Zippy, Plume) et nouveaux (Krok, Mégalo, Tako, Sket) à la même échelle', 2130);
-		const tous = [...persos.flatMap((p) => [`gribouillis/${p}_repos`, `gribouillis/${p}_peinture`]), ...sket];
-		const pas = Math.floor(2130 / tous.length);
-		tous.forEach((cle, i) => {
-			const x = 30 + i * pas + (pas - 64) / 2;
-			for (const [y, filtre] of [[392, ''], [500, ';filter:brightness(0)']]) s += img(cle, `position:absolute;left:${x}px;top:${y}px;width:64px;height:64px;object-fit:contain${filtre}`);
-			s += etiquette(30 + i * pas, 462, cle.replace(/^.*\//, ''), pas).replace('class="et"', 'class="et petit"');
+		const rangs = [['blot', 'skwiz', 'tako', 'boucan', 'zippy', 'mine', 'radin', 'volt'], ['grumpf', 'krok', 'megalo', 'piko', 'plume', 'buvard']].map((r) => r.filter((p) => persos.includes(p)));
+		rangs.forEach((rang, j) => {
+			rang.forEach((p, i) => { s += img(`gribouillis/${p}_repos`, `position:absolute;left:${24 + i * 262}px;top:${78 + j * 340}px;width:256px;height:256px`); });
+			s += `<div style="position:absolute;left:24px;top:${334 + j * 340}px;width:2130px;border-top:3px solid #e23a63"></div>`;
 		});
-		s += etiquette(24, 574, 'chaque image réduite à 64 px, puis en ombre noire (un gribouillis inconnu s\'affiche ainsi) : les deux poses doivent se distinguer, et aucune ombre se confondre avec une autre', 2130);
-		section('Même main ? · anciens et nouveaux mêlés, puis à 64 px, puis en ombres', 610, s, '#dfe9f5');
+		if (sket[1]) s += img(sket[1], `position:absolute;left:${24 + rangs[1].length * 262}px;top:${14 + 340}px;width:256px;height:320px`);
+		if (a('boulettes/boulette_froissee')) s += img('boulettes/boulette_froissee', `position:absolute;left:${24 + (rangs[1].length + 1) * 262}px;top:${78 + 340}px;width:256px;height:256px`);
+		s += etiquette(24, 342, 'les bleus (Blot, Skwiz, Tako, Boucan) puis les jaunes (Zippy, Mine, Radin, Volt), à la même échelle', 2130);
+		s += etiquette(24, 682, 'les rouges (Grumpf, Krok, Mégalo, Piko), les violets (Plume, Buvard), Sket et une boulette', 2130);
+		const tous = [...persos.flatMap((p) => [`gribouillis/${p}_repos`, `gribouillis/${p}_peinture`]), ...sket];
+		const parLigne = Math.ceil(tous.length / 2), pas = Math.floor(2130 / parLigne);
+		tous.forEach((cle, i) => {
+			const x = 30 + (i % parLigne) * pas + (pas - 64) / 2, y0 = 730 + Math.floor(i / parLigne) * 200;
+			for (const [y, filtre] of [[y0, ''], [y0 + 100, ';filter:brightness(0)']]) s += img(cle, `position:absolute;left:${x}px;top:${y}px;width:64px;height:64px;object-fit:contain${filtre}`);
+			s += etiquette(30 + (i % parLigne) * pas, y0 + 68, cle.replace(/^.*\//, ''), pas).replace('class="et"', 'class="et petit"');
+		});
+		s += etiquette(24, 1136, 'chaque image réduite à 64 px, puis en ombre noire (un gribouillis inconnu s\'affiche ainsi) : les deux poses doivent se distinguer, et aucune ombre se confondre avec une autre', 2130);
+		section('Même main ? · anciens et nouveaux mêlés, puis à 64 px, puis en ombres', 1170, s, '#dfe9f5');
 	}
 	// 3. Sket et la bulle de quete
 	if (sket.length) {
@@ -73,7 +77,32 @@ export function planche(manifeste) {
 		}
 		section('Sket, personnage de quête (512 × 640, mêmes tête et taille sur les trois ; ce qui manque est en pointillés) · bulle de quête étirable et cases à cocher', 420, s, '#dfe9f5');
 	}
-	// 4. dessins de page
+	// 3 bis. boulettes, bords de rarete et distributeur
+	if (a('boulettes/boulette_froissee')) {
+		let s = '';
+		// une image posee sur son bord : le bord (640 px) derriere, meme centre, 1,25 fois plus grand
+		const avecBord = (bord, cle, x, y, t) => img(bord, `position:absolute;left:${x - t * 0.125}px;top:${y - t * 0.125}px;width:${t * 1.25}px;height:${t * 1.25}px`) + img(cle, `position:absolute;left:${x}px;top:${y}px;width:${t}px;height:${t}px`);
+		['froissee', 'ouverte', 'scotchee'].forEach((e, i) => {
+			s += img(`boulettes/boulette_${e}`, `position:absolute;left:${30 + i * 250}px;top:20px;width:240px;height:240px`) + etiquette(30 + i * 250, 262, `boulette_${e}`, 240);
+		});
+		['crayon', 'feutre', 'aquarelle', 'neon'].forEach((r, i) => {
+			s += avecBord(`bords/boulette_ouverte_bord_${r}`, 'boulettes/boulette_ouverte', 820 + i * 262, 20, 240) + etiquette(820 + i * 262, 262, `bord ${r}`, 240);
+		});
+		s += `<div style="position:absolute;left:30px;top:258px;width:1830px;border-top:3px solid #e23a63"></div>`;
+		s += etiquette(30, 286, 'les trois états', 730) + etiquette(820, 286, 'la même boulette sous les quatre bords : gris crayonné, trait épais, halo délavé, tube lumineux', 1040);
+		// chaque gribouillis sous le bord de sa rarete : le bord suit la silhouette, il n'est pas dessine
+		const pas = Math.floor(1830 / Math.max(persos.length / 2, 1));
+		persos.forEach((p, i) => {
+			const x = 40 + (i % 7) * pas, y = 350 + Math.floor(i / 7) * 290;
+			s += avecBord(`bords/${p}_repos_bord`, `gribouillis/${p}_repos`, x, y, 220) + etiquette(x - 10, y + 240, `${p} · ${a(`bords/${p}_repos_bord`)?.rarete || '?'}`, 240);
+		});
+		if (a('decor/distributeur_trait')) {
+			s += img('decor/distributeur_trait', 'position:absolute;left:1890px;top:30px;width:280px') + img('decor/distributeur_rempli', 'position:absolute;left:1890px;top:420px;width:280px');
+			s += etiquette(1880, 384, 'distributeur_trait', 300) + etiquette(1880, 774, 'distributeur_rempli (640 × 800)<br><span style="font-weight:400">panneau vierge pour les chances, 12 pastilles</span>', 300);
+		}
+		section('Boulettes (512 px), bords de rareté (640 px, calculés sur la silhouette, à poser derrière l\'image) et distributeur', 940, s, '#dfe9f5');
+	}
+// 4. dessins de page
 	{
 		const fam = [...new Set(noms('page').filter((k) => /_(trait|rempli)$/.test(k)).map((k) => k.replace('page/', '').replace(/_(trait|rempli)$/, '')))];
 		let s = '';
