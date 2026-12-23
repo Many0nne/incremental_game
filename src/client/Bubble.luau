@@ -84,7 +84,7 @@ local function kept(quest, from: Vector3?, boxes, others)
 	for _, body in others do
 		local rect = rectOfBody(body)
 		if rect then
-			rect.weight = 3
+			rect.isWhole = true
 			table.insert(list, rect)
 		end
 	end

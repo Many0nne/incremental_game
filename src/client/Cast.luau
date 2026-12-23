@@ -55,7 +55,7 @@ local SPECS = {
 		heads = { guard = 0.84, aside = 0.84, head = 0.84 },
 		shadow = 6.5,
 		-- Le mur des affiches, à côté de lui : sa bulle passe devant
-		front = 7,
+		front = 14,
 		-- Lourd et lent : il n'a pas que ça à faire
 		beat = 1.6,
 		sway = 0.025,
