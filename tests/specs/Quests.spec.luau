@@ -475,7 +475,10 @@ return function(T, Loader)
 					T.expectEqual(#quests, #QuestList, `graine {seed}`)
 					for index, quest in quests do
 						T.expectEqual(quest.id, QuestList[index].id)
-						T.expect(quest.at < (limits[quest.id] + TALK * index) * 60, `graine {seed}, {quest.id} : {quest.at} s`)
+						T.expect(
+							quest.at < (limits[quest.id] + TALK * index) * 60,
+							`graine {seed}, {quest.id} : {quest.at} s`
+						)
 					end
 				end
 			end
