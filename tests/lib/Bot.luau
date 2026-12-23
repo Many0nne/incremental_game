@@ -353,7 +353,9 @@ function Bot.play(loader, minutes: number, options)
 				elseif where.kind == "train" then "ghosts"
 				elseif where.kind == "octopus" then "deck"
 				else nil
-			if field and not entry.isReady then
+			-- Une porte fermée l'arrête : la quête attend, il peint ailleurs
+			local page = if field then Fields.find(field) else nil
+			if page and player.zones[page.zone] and not entry.isReady then
 				bound = field
 			end
 		end
