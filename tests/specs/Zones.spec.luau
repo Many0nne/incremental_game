@@ -139,44 +139,6 @@ return function(T, Loader)
 			end
 		end)
 
-		T.it(
-			"devant chaque présentoir, on est au comptoir de sa boutique, et tout ce qui se vend a le sien",
-			function()
-				local Upgrades = loader:require("src/shared/Upgrades")
-				local spots = {}
-				for shop, place in Layout.SHOPS do
-					for _, kind in Upgrades.KINDS do
-						local stand = Layout.standOf(shop, kind)
-						if
-							not stand
-							or shop == "art" and kind == "scribble"
-							or shop == "kiosk" and kind ~= "scribble"
-						then
-							continue
-						end
-						T.expect(Layout.inside(place.counter, stand.x, stand.z), `{shop}, {kind}`)
-						T.expectEqual(Layout.shopAt(stand.x, stand.z), shop)
-						T.expect(not Fields.onAny(stand.x, stand.z, 5), `{shop}, {kind} sur une page`)
-						table.insert(spots, { name = `{shop} {kind}`, x = stand.x, z = stand.z })
-					end
-				end
-				for index, one in spots do
-					for other = index + 1, #spots do
-						local gap = math.sqrt((one.x - spots[other].x) ^ 2 + (one.z - spots[other].z) ^ 2)
-						T.expect(gap >= 10, `{one.name} et {spots[other].name} : {gap}`)
-					end
-				end
-				for _, kind in { "pot", "brush", "shoes" } do
-					for _, item in Upgrades.LISTS[kind] do
-						T.expect(Layout.standOf(item.shop, kind), item.name)
-					end
-				end
-				for _, shop in Balance.notches.shops do
-					T.expect(Layout.standOf(shop, "notch"), `crans, {shop}`)
-				end
-			end
-		)
-
 		T.it("les terrains réservés ne touchent ni page, ni porte, ni rampe", function()
 			for index, block in Layout.BLOCKS do
 				local name = `terrain {index}`
@@ -469,33 +431,6 @@ return function(T, Loader)
 			end
 			T.expect(told and told.reason == "closed", "l'écran sait pourquoi")
 		end)
-
-		T.it(
-			"les étagères montrent tout ce que vend une boutique, et ce qui est à lui, à vendre ou pour plus tard",
-			function()
-				local tiers = { pot = 2, brush = 1, notch = 0, scribble = 1, shoes = 0 }
-				local function tierOf(kind: string): number
-					return tiers[kind]
-				end
-				local states = {}
-				for _, item in Upgrades.shelf("art", tierOf) do
-					states[item.name] = item.state
-				end
-				T.expectEqual(states["Big Jar"], "owned")
-				T.expectEqual(states["Twin Jars"], "next")
-				T.expectEqual(states["Triple Jars"], "later")
-				T.expectEqual(states["Wide Brush"], "next")
-				T.expectEqual(states["Brush Speed +1"], "next")
-				T.expectEqual(states.Sneakers, "next")
-				T.expectEqual(states["Jam Jar"], nil, "ce qu'on a en arrivant ne se vend pas")
-				T.expectEqual(states["Triple Tanks"], nil)
-				local count = 0
-				for _, shop in { "prize", "fossil" } do
-					count += #Upgrades.shelf(shop, tierOf)
-				end
-				T.expectEqual(count, 7, "4 réservoirs, 1 rouleau, 2 paires")
-			end
-		)
 
 		T.it("chaussures : 20, 22,4, 25 puis 28 studs/s ; la troupe ne se fait pas semer", function()
 			local config = fs.readFile("default.project.json")

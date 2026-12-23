@@ -175,11 +175,11 @@ return function(T, Loader)
 			T.expectEqual(#run(sim, 0.3, "beat"), 0)
 		end)
 
-		T.it("ne se déclenche ni depuis la page, ni depuis la cuve ou un présentoir", function()
+		T.it("ne se déclenche ni depuis la page, ni depuis la cuve ou une boutique", function()
 			local reach = perks.truck.radius
 			T.expect(truck.z - reach > Layout.PAGE.halfZ, "depuis la page")
-			for name, stand in Layout.STANDS do
-				local gap = math.sqrt((stand.x - truck.x) ^ 2 + (stand.z - truck.z) ^ 2)
+			for name, shop in Layout.SHOPS do
+				local gap = math.sqrt((shop.counter.x - truck.x) ^ 2 + (shop.counter.z - truck.z) ^ 2)
 				T.expect(gap > reach + 5, name)
 			end
 			for index, shop in Layout.WORKSHOPS do
@@ -289,11 +289,11 @@ return function(T, Loader)
 					end
 				end
 				local stops = table.clone(Layout.WORKSHOPS)
-				for _, stand in Layout.STANDS do
-					table.insert(stops, stand)
+				for _, shop in Layout.SHOPS do
+					table.insert(stops, shop.counter)
 				end
 				for _, stop in stops do
-					-- `extra` : la pointe du pinceau, et le tour du présentoir
+					-- `extra` : la pointe du pinceau, et un pas de côté
 					T.expect(Layout.sceneryAt(stop.x, stop.z, reach, offset + 4) ~= Layout.SCENERY_INDEX[id], id)
 				end
 			end

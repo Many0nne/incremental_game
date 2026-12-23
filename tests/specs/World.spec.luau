@@ -198,7 +198,7 @@ return function(T, _Loader)
 			end
 		end)
 
-		T.it("les deux boutiques : une porte, 24 × 20 studs dégagés, aucun présentoir dans un mur", function()
+		T.it("les deux boutiques : une porte, 24 × 20 studs dégagés, autour de leurs étagères", function()
 			for _, id in { "prize", "fossil" } do
 				local floor = folder:FindFirstChild("Shop_" .. id, true):FindFirstChild("Floor")
 				-- Cette méthode permet de vérifier qu'aucun mur n'est à cette place, comptée depuis le milieu de la boutique.
@@ -219,12 +219,12 @@ return function(T, _Loader)
 						expectNoWall(floor.CFrame * V(x, 0, z), "dans la porte")
 					end
 				end
-				for kind, spot in Layout.STANDS_AWAY[id] do
-					for turn = 0, 11 do
-						local angle = turn * math.pi / 6
-						expectNoWall(V(spot.x + math.sin(angle) * 3.5, 0, spot.z + math.cos(angle) * 3.5), kind)
-					end
-				end
+				-- Les étagères du client (Shelves) se rangent dans le repère de Layout.SHOPS : la salle doit y être au stud près
+				local shop = Layout.SHOPS[id]
+				T.expect(
+					math.abs(floor.CFrame.X - shop.x) < 0.01 and math.abs(floor.CFrame.Z - shop.z) < 0.01,
+					`{id} : la salle est décalée de ses étagères`
+				)
 			end
 		end)
 

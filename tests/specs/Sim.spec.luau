@@ -384,7 +384,7 @@ return function(T, Loader)
 			local ok, reason = sim:buy(1, "scribble")
 			T.expect(not ok)
 			T.expectEqual(reason, "far")
-			player.x, player.z = Layout.STANDS.scribble.x, Layout.STANDS.scribble.z
+			player.x, player.z = Layout.SHOPS.kiosk.counter.x, Layout.SHOPS.kiosk.counter.z
 			T.expect(sim:buy(1, "scribble"))
 			T.expectEqual(#player.scribbles, 2)
 			T.expectEqual(player.wallet.Coins, 0)

@@ -116,13 +116,10 @@ local function shop()
 		if not kind or read("Coins") < item.price then
 			break
 		end
-		local spot = Layout.STANDS[kind]
-		walk(spot.x + (if spot.x < 0 then 6 else -6), spot.z, 12)
-		local prompt = workspace.World.Stands[kind].Buy
-		prompt:InputHoldBegin()
-		task.wait(0.15)
-		prompt:InputHoldEnd()
-		task.wait(0.5)
+		local counter = Layout.SHOPS[item.shop].counter
+		walk(counter.x, counter.z, 12)
+		game.ReplicatedStorage.Remotes.Collection:FireServer(if kind == "scribble" then "slot" else "buy", kind)
+		task.wait(0.6)
 	end
 	walk(0, Layout.PAGE.halfZ - 8, 12)
 end

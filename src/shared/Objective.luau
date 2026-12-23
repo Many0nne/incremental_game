@@ -13,8 +13,7 @@ local HOLD = {
 }
 
 -- Cette méthode permet de choisir la consigne et la destination du chemin de points lorsque l'état du joueur change.
--- Destination : "skull" (premier dessin), "pour" (cuve) ou le présentoir du premier achat ("pot", "brush", "notch", "scribble") ; nil le
--- reste du temps.
+-- Destination : "skull" (premier dessin), "pour" (cuve) ou la boutique du premier achat (`nextShop`, de Layout.SHOPS) ; nil le reste du temps.
 -- `device` : "mouse", "pad" ou "touch" ; `isLearning` : son premier dessin n'est pas encore fini ; `lesson` : ce qui reste à montrer
 -- (server/Guide).
 function Objective.pick(state): (string, string?)
@@ -33,7 +32,7 @@ function Objective.pick(state): (string, string?)
 		return "Pour your ink!", "pour"
 	end
 	if state.lesson ~= "" and state.nextPrice and state.coins >= state.nextPrice then
-		return `Get your {state.nextName}!`, state.nextKind
+		return `Get your {state.nextName}!`, state.nextShop
 	end
 	return "", nil
 end

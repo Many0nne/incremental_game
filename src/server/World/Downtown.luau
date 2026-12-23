@@ -370,13 +370,14 @@ local function buildLowWall(stage, wall)
 	end
 end
 
--- Cette méthode permet de bâtir l'Art Shop : une salle de 24 × 20 studs ouverte sur la place, un auvent rayé et sa palette géante.
+-- Cette méthode permet de bâtir l'Art Shop : une salle de 24 × 20 studs ouverte sur la place, un auvent rayé au-dessus de ses étagères et sa palette géante.
 local function buildArtShop(stage)
 	local kit = Build.object(stage, "ArtShop")
 	local shop = Layout.SHOPS.art
 	local at = Build.place(shop.x, shop.z, shop.turn)
 	local color, wide, deep, tall = Build.WALLS.pink, 24, 20, 11
-	-- Sol en damier large, trois murs pleins, plafond : on y entre à pied par toute la façade
+	-- Sol en damier large, trois murs pleins : on y entre à pied par toute la façade. Pas de toit, comme aux autres boutiques : la caméra du joueur, plus
+	-- haute, ne verrait ni les étagères depuis la rue, ni lui une fois entré
 	Build.slab(kit, shop.x - deep / 2, shop.x + deep / 2, shop.z - wide / 2, shop.z + wide / 2, LAYER.road, WALK)
 	for _, side in { -1, 1 } do
 		kit:add({
@@ -396,16 +397,6 @@ local function buildArtShop(stage)
 		name = "BackWall",
 		collide = true,
 	})
-	-- Un seul niveau : plus haut, elle cacherait la porte de la fête aux ateliers
-	kit:add({
-		shape = "box",
-		size = Vector3.new(wide + 3, 1.2, deep + 2),
-		at = at * CFrame.new(0, tall + 0.6, -0.5),
-		color = color,
-		outline = LINE,
-		name = "Roof",
-		collide = true,
-	})
 	-- La vitrine, sur le flanc que voient les ateliers et sur celui du parc
 	for _, side in { -1, 1 } do
 		Build.card(kit, {
@@ -415,21 +406,21 @@ local function buildArtShop(stage)
 			fixed = true,
 		})
 	end
-	-- L'auvent : des bandes jaunes et blanches, penchées sur la rue
+	-- L'auvent : des bandes jaunes et blanches, penchées sur la salle, contre le mur du fond
 	local bands = 8
 	for band = 1, bands do
 		kit:add({
 			shape = "box",
 			size = Vector3.new((wide + 2) / bands, 0.3, 5),
 			at = at
-				* CFrame.new((band - (bands + 1) / 2) * (wide + 2) / bands, tall - 0.9, deep / 2 + 2.1)
+				* CFrame.new((band - (bands + 1) / 2) * (wide + 2) / bands, tall + 0.3, 2.4 - deep / 2)
 				* CFrame.Angles(math.rad(20), 0, 0),
 			color = if band % 2 == 0 then ModelKit.PAPER else Color3.fromRGB(255, 214, 10),
 			outline = 0.1,
 			name = "Awning",
 		})
 	end
-	-- Le comptoir, au fond ; les étagères viendront le long des murs
+	-- Le comptoir, au fond ; les étagères sont au client (ShelfView)
 	kit:add({
 		shape = "box",
 		size = Vector3.new(12, 3.4, 2.4),
@@ -439,7 +430,7 @@ local function buildArtShop(stage)
 		name = "Till",
 		collide = true,
 	})
-	-- La palette, au bord arrière du toit ; son nom sur la banderole (reperes.texte du manifeste)
+	-- La palette, au-dessus du mur du fond ; son nom sur la banderole (reperes.texte du manifeste)
 	local sign = CardModel.build({
 		image = "ville/artshop_enseigne",
 		at = at * CFrame.new(SIGN_ASIDE, tall + 1.1, -deep / 2 + 1),

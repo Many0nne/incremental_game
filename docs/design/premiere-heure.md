@@ -29,7 +29,7 @@ ou colorie le monde, et **tout ce qui est colorié se met à servir**.
 | 19 | Le vieux bus est colorié | il devient une 2e cuve, près de la page | trajets plus courts |
 | 25 | **Couleurs.** Mamie Bombe veut du rouge fini par des rouges | on dirige la troupe | premier vrai plan |
 | 29 | Mamie Bombe couvre le silo d'une fresque géante, sous ses yeux | un nouveau gribouillis | la rue change de tête |
-| 33 | **L'équipe.** Plus de gribouillis que de cases : il échange deux autocollants au présentoir des gribouillis | sa première équipe à lui | essayer une autre équipe |
+| 33 | **L'équipe.** Plus de gribouillis que de cases : il échange deux autocollants à son atelier | sa première équipe à lui | essayer une autre équipe |
 | 36 | **Grosse Gomme.** Elle vise, une bande rouge s'affiche au sol, elle charge | boulette la première fois | il faut esquiver |
 | 36 | La méga rampe est coloriée : elle le lance par-dessus la rivière, jusque sur le quai ; la rampe du quai le ramène | raccourci spectaculaire | jouer avec le monde |
 | 42 | Rouleau | une bande entière d'un coup | tout s'accélère |
@@ -40,8 +40,8 @@ ou colorie le monde, et **tout ce qui est colorié se met à servir**.
 
 **Accueil.** Ni fenêtre ni tutoriel : une ligne dit le geste (« Hold click (or F) to paint! », selon l'appareil) jusqu'au premier dessin fini.
 Joueur inactif : à 5 s une flèche au sol et le crayon qui repasse sur le dessin, à 10 s Blot le montre du doigt.
-**La flèche ne revient que deux fois dans la vie du joueur** (#69) : au premier réservoir plein, vers la cuve ; au premier achat payable, vers son
-présentoir. Au quotidien, rien ne le guide, et rien ne lui donne d'ordre : il peut jouer sans faire une seule quête.
+**La flèche ne revient que deux fois dans la vie du joueur** (#69) : au premier réservoir plein, vers la cuve ; au premier achat payable, vers sa
+boutique. Au quotidien, rien ne le guide, et rien ne lui donne d'ordre : il peut jouer sans faire une seule quête.
 **Rythme** : pages tournées à 3, 6, 10, 13, 17, 20, 24, 29, 32, 36, 41 et 44 min, puis Les Abysses ; 7 cases à 60 min.
 Les trois grands dessins alternent d'une page à l'autre, sans rien demander.
 

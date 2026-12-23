@@ -29,7 +29,7 @@ local FEET = 3
 -- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
 local PUBLIC = { scribble = true, boost = true, sling = true }
 
-local stands = World.build()
+World.build()
 Doodles.prepare()
 local random = Random.new()
 local sim = Sim.new(function()
@@ -199,15 +199,6 @@ end)
 Remotes.Talk.OnServerEvent:Connect(function(player, action, questId)
 	sim:talk(player.UserId, action, questId)
 end)
-
-for _, stand in stands:GetChildren() do
-	local prompt = stand:FindFirstChildOfClass("ProximityPrompt")
-	if prompt then
-		prompt.Triggered:Connect(function(player)
-			sim:request(player.UserId, "buy", prompt:GetAttribute("Kind"))
-		end)
-	end
-end
 
 -- Cette méthode permet de relever la position des joueurs avant un pas de simulation.
 local function readPositions()
