@@ -7,13 +7,19 @@ return function(T, Loader)
 	local QuestList = loader:require("src/shared/QuestList")
 	local Story = loader:require("src/shared/Story")
 
-	-- Cette méthode permet de décrire l'avancée d'un joueur : quête proposée, sauf ce que change le test.
-	local function at(id: string, changes)
-		local view = { id = id, isOpen = true, isAccepted = false, isReady = false }
-		for name, value in changes or {} do
-			view[name] = value
+	-- Cette méthode permet d'écrire un carnet de quêtes (QuestBook) où la quête `id` est proposée, ou dans l'état `state` ; celles d'avant, du
+	-- même personnage, sont rendues.
+	local function at(id: string, state: string?)
+		local book, asked = {}, Story.find(id)
+		for _, quest in QuestList do
+			if quest == asked then
+				book[id] = { state = state or "offer", count = 0 }
+				break
+			elseif quest.npc == asked.npc then
+				book[quest.id] = { state = "done", count = 0 }
+			end
 		end
-		return view
+		return book
 	end
 
 	-- Cette méthode permet de lire une réplique jusqu'au bout et de passer à la suivante : deux appuis.
@@ -43,16 +49,14 @@ return function(T, Loader)
 		return table.concat(orders, ", ")
 	end
 
-	T.describe("Les mots des neuf quêtes", function()
+	T.describe("Les mots des quêtes", function()
 		T.it("complets et courts : 2 à 4 répliques, un bouton, une phrase d'action, un rappel, un merci", function()
 			for _, quest in QuestList do
 				T.expect(#quest.offer >= 2 and #quest.offer <= 4, `{quest.id} : {#quest.offer} répliques`)
 				T.expect(#quest.thanks >= 1 and #quest.thanks <= 2, `{quest.id} : merci`)
-				T.expect((quest.opensAt == nil) == (quest.wait == nil), `{quest.id} : attente`)
 				local lines = table.clone(quest.offer)
 				table.move(quest.thanks, 1, #quest.thanks, #lines + 1, lines)
 				table.insert(lines, quest.remind)
-				table.insert(lines, quest.wait)
 				for _, line in lines do
 					local text = Dialogue.fill(quest, line)
 					T.expect(#text <= 112, `{quest.id} : {#text} lettres, « {text} »`)
@@ -67,11 +71,8 @@ return function(T, Loader)
 
 		T.it("les nombres viennent de Balance", function()
 			T.expectEqual(Dialogue.fill(Story.find("sketRamp"), "{ink} {coins}"), "50 100")
-			T.expectEqual(Dialogue.fill(Story.find("pigeonBridge"), "{pages}"), "4")
-			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{left}, {count}", 5), "2 more giant drawings, 3")
-			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{left}", 6), "1 more giant drawing")
-			-- La page se tourne : sa quête va s'ouvrir, on ne dit jamais « 0 »
-			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{left}", 7), "1 more giant drawing")
+			T.expectEqual(Dialogue.fill(Story.find("pigeonThree"), "{count} {coins}"), "3 500")
+			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{count}"), "3")
 		end)
 
 		T.it("chacun a au moins deux répliques quand il n'a rien à demander, quelle que soit son allure", function()
@@ -81,7 +82,7 @@ return function(T, Loader)
 				end
 				local seen = {}
 				for visit = 1, 2 do
-					seen[Dialogue.open(npc, at(""), visit).lines[1]] = true
+					seen[Dialogue.open(npc, {}, visit).lines[1]] = true
 				end
 				T.expect(next(seen, (next(seen))) ~= nil, `{npc} se répète`)
 			end
@@ -91,11 +92,11 @@ return function(T, Loader)
 	T.describe("Le signe au-dessus d'un personnage", function()
 		T.it("« ! » à prendre, « ? » à rendre, et strictement rien pendant la quête", function()
 			T.expectEqual(Dialogue.sign("sket", at("sketRamp")), "offer")
-			T.expectEqual(Dialogue.sign("sket", at("sketRamp", { isAccepted = true })), nil)
-			T.expectEqual(Dialogue.sign("sket", at("sketRamp", { isAccepted = true, isReady = true })), "ready")
-			T.expectEqual(Dialogue.sign("pigeon", at("sketRamp")), nil, "ce n'est pas son tour")
-			T.expectEqual(Dialogue.sign("mamie", at("mamieBus", { isOpen = false })), nil, "pas encore ouverte")
-			T.expectEqual(Dialogue.sign("sket", at("")), nil, "tout est rendu")
+			T.expectEqual(Dialogue.sign("sket", at("sketRamp", "going")), nil)
+			T.expectEqual(Dialogue.sign("sket", at("sketRamp", "ready")), "ready")
+			T.expectEqual(Dialogue.sign("pigeon", at("sketRamp")), nil, "le carnet ne dit rien de lui")
+			T.expectEqual(Dialogue.sign("sket", {}), nil, "sauvegarde pas encore là")
+			T.expectEqual(Dialogue.sign("sket", at("sketBoombox", "done")), nil, "tout est rendu")
 		end)
 	end)
 
@@ -111,7 +112,7 @@ return function(T, Loader)
 			Dialogue.press(talk, view)
 			Dialogue.press(talk, view)
 			T.expectEqual(wait(talk, 0.3, view), "accept sketRamp")
-			view.isAccepted = true
+			view.sketRamp.state = "going"
 			T.expectEqual(wait(talk, 0.3, view), "")
 			T.expect(talk.isOver)
 		end)
@@ -123,7 +124,7 @@ return function(T, Loader)
 				local talk = Dialogue.open("sket", view, 1)
 				readAll(talk, view)
 				Dialogue.press(talk, view)
-				view.isAccepted, view.isReady = true, true
+				view.sketSkates.state = "ready"
 				T.expectEqual(wait(talk, 0.3, view), "accept sketSkates, finish sketSkates")
 				T.expectEqual(talk.subject, "thanks")
 				view = at("sketPages")
@@ -136,11 +137,11 @@ return function(T, Loader)
 			end
 		)
 
-		T.it("rendre : payé dès la première réplique ; si la suite est chez un autre, on se quitte", function()
-			local view = at("sketPages", { isAccepted = true, isReady = true })
-			local talk = Dialogue.open("sket", view, 1)
-			T.expectEqual(wait(talk, 0.1, view), "finish sketPages")
-			view = at("pigeonBridge")
+		T.it("rendre : payé dès la première réplique ; s'il n'a plus rien à demander, on se quitte", function()
+			local view = at("pigeonGum", "ready")
+			local talk = Dialogue.open("pigeon", view, 1)
+			T.expectEqual(wait(talk, 0.1, view), "finish pigeonGum")
+			view = at("pigeonGum", "done")
 			readAll(talk, view)
 			Dialogue.press(talk, view)
 			wait(talk, 0.3, view)
@@ -148,31 +149,20 @@ return function(T, Loader)
 		end)
 
 		T.it("quête remplie pendant qu'il la rappelle : il enchaîne sur le merci", function()
-			local view = at("sketSkates", { isAccepted = true })
+			local view = at("sketSkates", "going")
 			local talk = Dialogue.open("sket", view, 1)
 			T.expectEqual(talk.subject, "remind")
-			view.isReady = true
+			view.sketSkates.state = "ready"
 			readAll(talk, view)
 			Dialogue.press(talk, view)
 			T.expectEqual(talk.subject, "thanks")
 			T.expectEqual(wait(talk, 0.1, view), "finish sketSkates")
 		end)
 
-		T.it("quête ouverte pendant qu'il fait attendre : il la propose", function()
-			local view = at("mamieBus", { isOpen = false, pages = 4 })
-			local talk = Dialogue.open("mamie", view, 1)
-			T.expect(string.find(talk.lines[1], "Finish 2 more giant drawings", 1, true), talk.lines[1])
-			view.isOpen = true
-			readAll(talk, view)
-			Dialogue.press(talk, view)
-			T.expectEqual(talk.subject, "offer")
-		end)
-
-		T.it("rappel, attente, bavardage : une fois dit, on se quitte", function()
+		T.it("rappel, bavardage : une fois dit, on se quitte", function()
 			for _, case in
 				{
-					{ "sket", at("sketRamp", { isAccepted = true }) },
-					{ "mamie", at("mamieBus", { isOpen = false }) },
+					{ "sket", at("sketRamp", "going") },
 					{ "pigeon", at("sketRamp") },
 				}
 			do
@@ -184,7 +174,7 @@ return function(T, Loader)
 		end)
 
 		T.it("le serveur ne répond pas : la boîte se ferme seule au bout de 2 s", function()
-			for _, view in { at("sketRamp"), at("sketRamp", { isAccepted = true, isReady = true }) } do
+			for _, view in { at("sketRamp"), at("sketRamp", "ready") } do
 				local talk = Dialogue.open("sket", view, 1)
 				readAll(talk, view)
 				Dialogue.press(talk, view)

@@ -15,11 +15,13 @@ local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Objective = require(Shared:WaitForChild("Objective"))
+local QuestBook = require(Shared:WaitForChild("QuestBook"))
 local PaintHold = require(Shared:WaitForChild("PaintHold"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local Audio = require(script:WaitForChild("Audio"))
 local BoostView = require(script:WaitForChild("BoostView"))
@@ -58,12 +60,12 @@ local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
 local WaitingView = require(script:WaitForChild("WaitingView"))
 local WallView = require(script:WaitForChild("WallView"))
+local ZoneView = require(script:WaitForChild("ZoneView"))
 
 local player = Players.LocalPlayer
 local tierOf = Upgrades.reader(player)
 local WHITE = Color3.new(1, 1, 1)
 local WARNING = Color3.fromRGB(255, 120, 90)
-local VAT_TOP = Vector3.new(Layout.VAT.x, 8.2, Layout.VAT.z)
 -- Temps qu'un dessin fini passe debout avant d'éclater, et altitude où flottent la boombox et la bombe
 local STAND_SECONDS, SKY = 0.95, 17
 -- Le « x2 » reste en grand le temps de l'apprendre : le joueur moyen en voit une trentaine en cinq minutes
@@ -92,53 +94,26 @@ local askedUntil = 0
 local ALBUM_FIELDS = { "Slots", "Team", "Carnet", "Pity", "BoulettesBought", "BoulettesGifted" }
 local albumKey, knownAlbum = "", album
 
--- Cette méthode permet de connaître la quête en cours ("" : plus aucune, ou sauvegarde pas encore là).
-local function questId(): string
-	return player:GetAttribute("Quest") or ""
-end
+-- Carnet de quêtes du joueur (QuestBook), et celles qu'il mène (QuestBook.accepted) ; vides tant que la sauvegarde n'est pas là
+local book: any, accepted: any = {}, {}
+-- Celles que montre le panneau : les mêmes, ou l'essai demandé dans Studio
+local listed: any, previewed: any = {}, nil
 
--- Cette méthode permet de connaître la quête que le joueur a acceptée ; nil tant qu'il n'a pas dit oui.
-local function acceptedQuest()
-	return if player:GetAttribute("QuestAccepted") == true then Story.find(questId()) else nil
-end
-
--- Liste rendue telle quelle tant que rien n'y change : le panneau et le bouton des quêtes la relisent à chaque image
-local questList, questKey = {}, ""
-
--- Cette méthode permet de lister les quêtes acceptées pour le panneau et le bouton des quêtes (QuestLog) : le moteur n'en donne qu'une à la
--- fois aujourd'hui. Dans Studio, l'attribut `QuestPreview` de workspace en montre autant qu'on veut, pour essayer la liste.
-local function acceptedQuests(quest, isReady: boolean)
+-- Cette méthode permet de lister les quêtes acceptées pour le panneau et le bouton des quêtes (QuestLog). Dans Studio, l'attribut
+-- `QuestPreview` de workspace en montre autant qu'on veut, pour essayer la liste.
+local function listedQuests()
 	local preview = if RunService:IsStudio() then workspace:GetAttribute("QuestPreview") else nil
-	local count = player:GetAttribute("QuestCount") or 0
-	local key = `{if quest then quest.id else ""}:{count}:{isReady}:{preview}`
-	if key == questKey then
-		return questList
-	end
-	questKey, questList = key, {}
-	if type(preview) == "number" then
+	if type(preview) ~= "number" then
+		listed, previewed = accepted, nil
+	elseif preview ~= previewed then
+		listed, previewed = {}, preview
 		for index = 1, preview do
 			local sample = Story.list()[(index - 1) % #Story.list() + 1]
-			table.insert(
-				questList,
-				{ quest = sample, count = index % ((sample.goal.count or 1) + 1), isReady = index % 3 == 2 }
-			)
+			local count = index % ((sample.goal.count or 1) + 1)
+			table.insert(listed, { quest = sample, count = count, isReady = index % 3 == 2 })
 		end
-	elseif quest then
-		table.insert(questList, { quest = quest, count = count, isReady = isReady })
 	end
-	return questList
-end
-
--- Cette méthode permet de résumer l'avancée du joueur pour les personnages et leurs dialogues (voir Dialogue).
-local function readQuest()
-	return {
-		id = questId(),
-		-- La quête s'est ouverte avec la page : il appelle une fois la nouvelle feuille posée
-		isOpen = player:GetAttribute("QuestOpen") == true and not (Cast.isPending() and os.clock() < turningUntil),
-		isAccepted = player:GetAttribute("QuestAccepted") == true,
-		isReady = player:GetAttribute("QuestReady") == true,
-		pages = player:GetAttribute("PagesTurned") or 0,
-	}
+	return listed
 end
 
 -- Cette méthode permet de connaître la position du joueur lorsqu'un effet part de lui ou va vers lui.
@@ -146,6 +121,12 @@ local function rootPosition(): Vector3?
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	return root and root.Position
+end
+
+-- Cette méthode permet de situer le haut de la cuve du joueur, dans son atelier.
+local function vatTop(): Vector3
+	local shop = Layout.workshop(player:GetAttribute("Workshop"))
+	return Vector3.new(shop.x, 8.2, shop.door)
 end
 
 -- Cette méthode permet d'envoyer l'encre d'un dessin vers les bocaux, avec son nombre, lorsqu'il éclate.
@@ -371,7 +352,8 @@ end
 local function onCrew(event)
 	askedUntil = 0
 	if not event.ok then
-		refuse(event.reason)
+		-- L'équipe ne se change que chez soi ; au kiosque, on ne fait qu'acheter des cases
+		refuse(if event.type == "equip" and event.reason == "far" then "home" else event.reason)
 		return
 	end
 	album = Album.read(read)
@@ -455,6 +437,25 @@ local HANDLERS = {
 	help = function(event)
 		help, helpIndex, nextHelp = event.step, event.index, 0
 	end,
+	-- Le serveur accepte, ou dit pourquoi pas
+	sling = function(event)
+		if event.ok then
+			local character = player.Character
+			BoostView.fling(event.id, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
+		else
+			refuse(event.reason)
+		end
+	end,
+	-- Une porte vient de s'ouvrir : sa vitre tombe toute seule (ZoneView)
+	zone = function(event)
+		Audio.play("cheer")
+		Effects.label(
+			(rootPosition() or Vector3.zero) + Vector3.new(0, 6, 0),
+			`{Zones.BY_ID[event.id].name} is open!`,
+			ModelKit.GOLD,
+			true
+		)
+	end,
 	-- Le client de celui qui saute l'a déjà fait décoller : ceci ne sert qu'aux autres
 	boost = function(event)
 		if event.playerId ~= player.UserId then
@@ -490,7 +491,7 @@ local HANDLERS = {
 		if event.vat == "bus" then
 			BusView.burp()
 		else
-			Effects.burst(VAT_TOP, { ModelKit.GOLD, WHITE }, 18, 7)
+			Effects.burst(vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
 		end
 		TroopView.cheer(player.UserId, 1)
 	end,
@@ -545,7 +546,7 @@ local function pourDrops(root: BasePart, vat: string)
 		return
 	end
 	nextPourDrop = os.clock() + 0.06
-	local top = if vat == "bus" then BusView.top() else VAT_TOP
+	local top = if vat == "bus" then BusView.top() else vatTop()
 	Effects.drop(GearView.potTop(player), function()
 		return top
 	end, ModelKit.PAINTS[math.random(1, 3)], 0.5, 5, 0.8)
@@ -583,7 +584,8 @@ local function describe(root: BasePart?)
 	end
 	local kind, item = Upgrades.cheapest(tierOf)
 	local pages = player:GetAttribute("PagesTurned") or 0
-	local vatIn = Layout.vatAt(x, z, SceneryView.level("bus") >= 1)
+	local workshop = player:GetAttribute("Workshop")
+	local vatIn = Layout.vatAt(x, z, SceneryView.level("bus") >= 1, workshop)
 	-- On peint les dessins du bord en se tenant juste dehors ; on ne quitte la page qu'un peu plus loin, pour ne pas hésiter
 	isOnPage = Fields.onAny(x, z, if isOnPage then 10 else 5)
 	return {
@@ -593,7 +595,6 @@ local function describe(root: BasePart?)
 		help = help,
 		device = deviceName(),
 		lesson = player:GetAttribute("Lesson") or "",
-		questReady = player:GetAttribute("QuestReady") == true,
 		onPage = isOnPage,
 		ink = player:GetAttribute("Ink") or 0,
 		capacity = player:GetAttribute("Capacity") or 1,
@@ -601,13 +602,13 @@ local function describe(root: BasePart?)
 		nextKind = kind,
 		nextName = item and item.name,
 		nextPrice = item and item.price,
-		inWorkshop = Layout.inside(Layout.WORKSHOP, x, z),
+		-- Le carnet sert encore aux deux : l'équipe se change chez soi, les cases s'achètent au kiosque (le serveur juge)
+		inWorkshop = Layout.atHome(x, z, workshop) or Layout.shopAt(x, z) == "kiosk",
 		inPour = vatIn ~= nil,
 		vatIn = vatIn,
 		pages = pages,
 		bigless = DrawingView.here.field.big == nil,
 		turning = os.clock() < turningUntil and DrawingView.here.field.id == turningField,
-		bridgeReady = SceneryView.isReady("bridge", pages),
 	}
 end
 
@@ -621,9 +622,11 @@ end
 
 -- Cette méthode permet de réagir à l'arrivée de la sauvegarde, puis à chaque quête rendue : le monde se complète.
 local function onQuest(isFirst: boolean)
-	Cast.setQuest(questId(), isFirst)
-	SketCorner.setQuest(questId(), isFirst)
-	SiloView.setQuest(questId(), isFirst)
+	book = QuestBook.read(player:GetAttribute("Quests"))
+	accepted = QuestBook.accepted(book)
+	Cast.setBook(book, isFirst)
+	SketCorner.setQuest(book, isFirst)
+	SiloView.setQuest(book, isFirst)
 end
 
 -- Cette méthode permet de rappeler le premier dessin à un nouveau joueur qui ne peint pas : le crayon repasse dessus.
@@ -725,10 +728,11 @@ local visits: { [string]: number } = {}
 Cast.start(function(npc: string)
 	if DialogueView.isFree() and not OpeningView.isBusy() and not openPanel() then
 		visits[npc] = (visits[npc] or 0) + 1
-		DialogueView.open(npc, readQuest(), visits[npc])
+		DialogueView.open(npc, book, visits[npc])
 	end
 end)
 WallView.start()
+ZoneView.start()
 -- En parallèle : la page n'attend ni l'atelier, ni les images
 task.spawn(ShopView.start, openCrew)
 task.spawn(function()
@@ -746,27 +750,26 @@ end)
 
 -- Les attributs arrivent avec la sauvegarde : avant, rien n'est montré comme gagné à l'instant
 task.spawn(function()
-	while player:GetAttribute("Quest") == nil or player:GetAttribute("Posters") == nil do
+	while player:GetAttribute("Quests") == nil or player:GetAttribute("Posters") == nil do
 		task.wait()
 	end
 	skipLessons()
 	onQuest(true)
 	WallView.refresh()
-	player:GetAttributeChangedSignal("Quest"):Connect(function()
+	player:GetAttributeChangedSignal("Quests"):Connect(function()
 		onQuest(false)
 	end)
 	player:GetAttributeChangedSignal("Posters"):Connect(WallView.refresh)
 end)
 
--- Le pont colorié ouvre l'autre rive : la couleur gagne le quai
-SceneryView.onFinish = function(id: string, silent: boolean)
-	if id == "bridge" then
-		QuayView.color(silent)
-	elseif id == "bus" then
+SceneryView.onFinish = function(id: string)
+	if id == "bus" then
 		BusView.open()
 	end
 end
 local sceneryKnown = false
+-- Les quais sont-ils en couleur ; nil tant que la sauvegarde n'est pas là
+local isQuayColored: boolean? = nil
 Remotes.Drawings.OnClientEvent:Connect(function(list, id)
 	DrawingView.apply(list, id, rootPosition())
 end)
@@ -802,20 +805,31 @@ local function actMamie(name: string)
 	Cast.act("mamie", name)
 end
 
+-- Cette méthode permet de réunir les genres de dessins que demandent les quêtes en cours, pour les entourer ; nil : aucun.
+local function neededKinds(): { string }?
+	local kinds = {}
+	for _, entry in accepted do
+		for _, kind in if entry.isReady then {} else entry.quest.needs or {} do
+			table.insert(kinds, kind)
+		end
+	end
+	return if #kinds > 0 then kinds else nil
+end
+
 -- Cette méthode permet de faire vivre la conversation en cours : elle se ferme si le joueur s'éloigne, meurt ou ouvre un autre écran.
-local function stepDialogue(dt: number, view, root: BasePart?)
-	local npc, firstId = DialogueView.speaker()
+local function stepDialogue(dt: number, root: BasePart?)
+	local npc, firstBook = DialogueView.speaker()
 	local isNear, face, rect = false, nil, nil
-	if npc and firstId and root and not OpeningView.isBusy() and not openPanel() then
+	if npc and root and not OpeningView.isBusy() and not openPanel() then
 		local x, z = root.Position.X, root.Position.Z
 		local humanoid = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
 		-- Une quête rendue peut l'emmener plus loin : on lui parle encore de là où l'on était
-		isNear = (Story.canTalk(npc, view.id, x, z, Story.LEAVE) or Story.canTalk(npc, firstId, x, z, Story.LEAVE))
+		isNear = (Story.canTalk(npc, book, x, z, Story.LEAVE) or Story.canTalk(npc, firstBook, x, z, Story.LEAVE))
 			and humanoid ~= nil
 			and humanoid.Health > 0
 		face, rect = Cast.face(npc), Cast.rect(npc)
 	end
-	DialogueView.step(dt, view, isNear, face, rect, Hud.top())
+	DialogueView.step(dt, book, isNear, face, rect, Hud.top())
 end
 
 RunService.RenderStepped:Connect(function(dt)
@@ -865,18 +879,23 @@ RunService.RenderStepped:Connect(function(dt)
 	WallView.step(dt)
 	SketCorner.step(dt)
 	SiloView.step(dt, sprayFrom, actMamie)
-	if sceneryKnown and read("PagesTurned") then
-		PigeonCorner.set(state.bridgeReady, SceneryView.level("bridge") >= 1)
+	if read("Zones") then
+		local isOpen = ZoneView.open().docks == true
+		PigeonCorner.set(isOpen)
+		-- Les quais ouverts prennent leur couleur : d'un coup s'ils l'étaient déjà au chargement, sinon une vague venue du pont
+		if isOpen and isQuayColored ~= true then
+			QuayView.color(isQuayColored == nil)
+		end
+		isQuayColored = isOpen
 	end
 	PigeonCorner.step(dt)
 	PigeonHead.step(dt)
 	QuayView.step(dt, root and root.Position)
 	SluiceView.step(dt, root and root.Position)
-	local advance, quest = readQuest(), acceptedQuest()
-	QuestMarks.step(dt, if quest and not advance.isReady then quest.needs else nil)
-	stepDialogue(dt, advance, root)
-	Cast.step(dt, advance, root and root.Position, DialogueView.speaker(), DialogueView.isFree(), Hud.top())
-	local quests = acceptedQuests(quest, state.questReady)
+	QuestMarks.step(dt, neededKinds())
+	stepDialogue(dt, root)
+	Cast.step(dt, root and root.Position, DialogueView.speaker(), DialogueView.isFree(), Hud.top())
+	local quests = listedQuests()
 	QuestPanel.step(quests)
 	Hud.step(dt, {
 		loading = if player:GetAttribute("Coins") == nil then os.clock() - startedAt else nil,

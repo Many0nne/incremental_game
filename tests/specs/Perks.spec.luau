@@ -3,6 +3,7 @@ return function(T, Loader)
 	local loader = Loader.new()
 	local Balance = loader:require("src/shared/Balance")
 	local Boost = loader:require("src/shared/Boost")
+	local Fields = loader:require("src/shared/Fields")
 	local Layout = loader:require("src/shared/Layout")
 	local Brush = loader:require("src/server/Brush")
 	local Page = loader:require("src/server/Page")
@@ -63,7 +64,9 @@ return function(T, Loader)
 	end
 
 	T.describe("Mur d'enceintes", function()
-		local near, far = { x = 64, z = 20 }, { x = -40, z = 20 }
+		-- Il est à la fête : tout près de lui, et à l'autre bout du chapiteau
+		local near, far = { x = 356, z = 30 }, { x = 285, z = -30 }
+		local TENT = Fields.find("bigtop")
 
 		T.it("presse qui peint près de lui, pas à l'autre bout de la page", function()
 			local _, player = setup({ "speakers" })
@@ -80,8 +83,8 @@ return function(T, Loader)
 		T.it("couvre une part de la page qui laisse le choix : entre un cinquième et la moitié", function()
 			local _, player = setup({ "speakers" })
 			local loud, total = 0, 0
-			for x = -Layout.PAGE.halfX, Layout.PAGE.halfX, 2 do
-				for z = -Layout.PAGE.halfZ, Layout.PAGE.halfZ, 2 do
+			for x = TENT.x - TENT.halfX, TENT.x + TENT.halfX, 2 do
+				for z = TENT.z - TENT.halfZ, TENT.z + TENT.halfZ, 2 do
 					total += 1
 					loud += if Perks.paintPace(player, x, z) > 1 then 1 else 0
 				end
@@ -93,10 +96,15 @@ return function(T, Loader)
 			-- Cette méthode permet de mesurer le temps que met Blot, seul, à finir un même dessin.
 			local function time(isColored: boolean): number
 				local sim, player = setup(if isColored then { "speakers" } else nil)
+				player.zones.fair = true
+				player.x, player.z = near.x, near.z + 6
+				sim:step(STEP)
+				T.expectEqual(player.page.field, TENT)
+				player.scribbles = {}
 				sim:syncTroop(player)
+				run(sim, 3, "pop")
 				local item = player.page.items[1]
 				item.x, item.z, item.work = near.x, near.z, 60
-				player.x, player.z = near.x, near.z + 6
 				for _, other in player.page.items do
 					if other ~= item then
 						other.state = "gone"
@@ -174,7 +182,10 @@ return function(T, Loader)
 				local gap = math.sqrt((stand.x - truck.x) ^ 2 + (stand.z - truck.z) ^ 2)
 				T.expect(gap > reach + 5, name)
 			end
-			T.expect(math.abs(Layout.POUR.x - truck.x) > reach + Layout.POUR.radius, "depuis la cuve")
+			for index, shop in Layout.WORKSHOPS do
+				local gap = math.sqrt((shop.x - truck.x) ^ 2 + (shop.z - truck.z) ^ 2)
+				T.expect(gap > reach + shop.radius, `depuis l'atelier {index}`)
+			end
 		end)
 	end)
 
@@ -189,18 +200,19 @@ return function(T, Loader)
 			T.expectEqual(rains[1].source, "tower")
 			T.expectEqual(rains[1].x, 20)
 			T.expectEqual(rains[1].z, 10)
-			run(sim, 5, "rain")
+			-- D'autres peuvent tomber : la troupe n'est pas là, mais ses gouttes finissent parfois une bombe
+			local others = run(sim, 5, "rain")
 			local wet = player.stats.ink.rain
 			for _, item in player.page.items do
 				wet += item.by.rain or 0
 			end
 			T.expect(wet > 0, "aucune goutte n'a peint")
-			T.expectEqual(#player.rains, 0, "elle s'arrête")
+			T.expect(#player.rains <= #others, "elle s'arrête")
 		end)
 
 		T.it("pour un joueur à l'atelier, elle tombe sur la page, au plus près de lui", function()
 			local sim, player = setup({ "tower" })
-			player.x, player.z = Layout.POUR.x, Layout.POUR.z
+			player.x, player.z = Layout.WORKSHOPS[4].x, Layout.WORKSHOPS[4].z
 			finishBig(sim, player)
 			sim:drainEvents()
 			local rain = run(sim, 4, "rain")[1]
@@ -276,7 +288,7 @@ return function(T, Loader)
 						T.expect(Layout.sceneryAt(x, z, reach) ~= Layout.SCENERY_INDEX[id], `{id} depuis {x}, {z}`)
 					end
 				end
-				local stops = { Layout.POUR }
+				local stops = table.clone(Layout.WORKSHOPS)
 				for _, stand in Layout.STANDS do
 					table.insert(stops, stand)
 				end
@@ -307,13 +319,16 @@ return function(T, Loader)
 			end
 		end)
 
-		T.it("les petits décors laissent libres la page, la rivière et le distributeur à venir", function()
+		T.it("les petits décors laissent libres les pages, la rivière, les ateliers et le distributeur", function()
 			for _, prop in Layout.PROPS do
 				local name = `{prop.image} en {prop.x}, {prop.z}`
-				T.expect(not Layout.onPage(prop.x, prop.z, 2), name)
+				T.expect(not Fields.onAny(prop.x, prop.z, 2), name)
 				T.expect(math.abs(prop.z - Layout.RIVER.z) > Layout.RIVER.halfWidth + 3, name)
-				T.expect(not Layout.inside(Layout.WORKSHOP, prop.x, prop.z), name)
-				T.expect(not Layout.inside({ x = 12, z = 115, radius = 14 }, prop.x, prop.z), name)
+				for _, shop in Layout.WORKSHOPS do
+					T.expect(not Layout.inside({ x = shop.x, z = shop.z, radius = 14 }, prop.x, prop.z), name)
+				end
+				local machine = Layout.DISPENSER
+				T.expect(not Layout.inside({ x = machine.x, z = machine.z, radius = 14 }, prop.x, prop.z), name)
 			end
 		end)
 

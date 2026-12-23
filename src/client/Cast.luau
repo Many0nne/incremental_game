@@ -1,5 +1,5 @@
--- Les personnages de quête : qui ils sont (des données), à qui l'on peut parler, et qui porte un signe. Un seul demande quelque chose à la
--- fois ; les autres bavardent. En ajouter un : une entrée ici, sa place dans Layout.CHARACTERS, ses quêtes dans QuestList, ses
+-- Les personnages de quête : qui ils sont (des données), à qui l'on peut parler, et qui porte un signe. Chacun a sa suite de quêtes, sans
+-- attendre les autres. En ajouter un : une entrée ici, sa place dans Layout.CHARACTERS, ses quêtes dans QuestList, ses
 -- bavardages dans Chatter.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,7 +17,7 @@ local TalkView = require(script.Parent:WaitForChild("TalkView"))
 -- `faces` : cadre de sa tête dans chaque image { gauche, haut, largeur, hauteur } en pixels, pour son portrait ;
 -- `beat`, `sway` : rythme et ampleur de son balancement au repos.
 -- Facultatifs : `ride`, `ridePose` : l'allure où il ne tient plus en place, et son trajet ; `refuses` : il fait « non » de tout le corps
--- à qui s'approche, tant qu'on ne lui a rien rendu ; `rattles` : il secoue sa bombe en attendant son heure ; `greets` : l'allure où il salue
+-- à qui s'approche, tant qu'on ne lui a rien rendu ; `greets` : l'allure où il salue
 -- qui passe
 local SPECS = {
 	{
@@ -75,24 +75,45 @@ local SPECS = {
 		first = "bossy",
 		heads = { bossy = 0.86, armed = 0.86 },
 		faces = { bossy = { 146, 92, 222, 262 }, armed = { 146, 92, 222, 262 } },
-		rattles = true,
 		shadow = 5,
 		-- Nerveuse : elle tape du pied
 		beat = 4.4,
 		sway = 0.03,
 	},
+	-- Zaza et Rocky : deux gribouillis à nous leur prêtent leur image, en attendant la leur
+	{
+		npc = "zaza",
+		width = 8,
+		height = 8,
+		pedestal = 0,
+		images = { start = "gribouillis/buvard_repos" },
+		first = "start",
+		heads = { start = 0.86 },
+		faces = { start = { 56, 40, 400, 406 } },
+		shadow = 4,
+		beat = 1.8,
+		sway = 0.04,
+	},
+	{
+		npc = "rocky",
+		width = 6,
+		height = 6,
+		pedestal = 0,
+		images = { start = "gribouillis/krok_repos" },
+		first = "start",
+		heads = { start = 0.86 },
+		faces = { start = { 56, 40, 400, 406 } },
+		shadow = 3.4,
+		beat = 1.2,
+		sway = 0.02,
+	},
 }
 
 local Cast = {}
 local views = {}
--- Personnage de la quête en cours, et cette quête
-local asker: any, asked: any = nil, nil
--- Il a déjà rempli sa demande en arrivant : rien à fêter
+-- Le carnet de quêtes du joueur, et vrai tant qu'on n'a pas encore vu où chacun en est : une demande déjà remplie ne se fête pas
+local known: any = {}
 local isFirstLook = false
--- Sa quête n'est pas encore ouverte : son signe apparaîtra à ce moment-là
-local isPending = false
--- Le joueur a accepté la quête en cours
-local isAccepted = false
 -- Signe et invite de chacun (TalkView)
 local signs = {}
 
@@ -107,15 +128,13 @@ function Cast.start(onTalk: (npc: string) -> ())
 	end
 end
 
--- Cette méthode permet de compléter les personnages lorsque la quête en cours change. `silent` : déjà gagné au chargement ; sinon,
+-- Cette méthode permet de compléter les personnages lorsque le carnet de quêtes change. `silent` : déjà gagné au chargement ; sinon,
 -- celui à qui on vient de rendre la sienne saute de joie.
-function Cast.setQuest(id: string, silent: boolean)
-	local before = asker
-	local quest = Story.find(id)
-	asker, asked, isFirstLook = quest and views[quest.npc], quest, silent
-	isPending, isAccepted = false, false
+function Cast.setBook(book, silent: boolean)
+	known = book
+	isFirstLook = isFirstLook or silent
 	for _, view in views do
-		view:setQuest(id, silent, view == before)
+		view:setQuest(book, silent)
 	end
 end
 
@@ -141,49 +160,43 @@ function Cast.rect(npc: string)
 	return views[npc]:rect()
 end
 
--- Cette méthode permet de savoir si quelqu'un attend encore son heure pour demander.
-function Cast.isPending(): boolean
-	return isPending
-end
-
 -- Cette méthode permet de situer la tête d'un personnage lorsque quelque chose vole jusqu'à elle.
 function Cast.crown(npc: string): Vector3
 	return views[npc]:crown()
 end
 
--- Cette méthode permet de savoir si celui qui demande attend encore ce qui lui manque, rendu dès que sa demande est remplie.
+-- Cette méthode permet de savoir si une quête acceptée attend encore ce que son personnage prend dès que sa demande est remplie (`early`).
 function Cast.isWaiting(id: string): boolean
-	return isAccepted and asked ~= nil and asked.id == id and asked.early == true and asker.pose ~= asked.pose
+	local quest, entry = Story.find(id), known[id]
+	return quest ~= nil
+		and quest.early == true
+		and entry ~= nil
+		and (entry.state == "going" or entry.state == "ready")
+		and views[quest.npc].pose ~= quest.pose
 end
 
--- Cette méthode permet de lui donner sa nouvelle allure dès que la demande est remplie, une fois arrivé ce qui vole vers lui.
-local function dress(quest, isReady: boolean)
-	if isReady and quest.early and not PigeonHead.isFlying() then
-		asker:wear(quest.pose, isFirstLook)
-	end
-	isFirstLook = false
-end
-
--- Cette méthode permet d'animer tout le monde à chaque image. `view` : l'avancée du joueur (Dialogue) ; `from` : sa position ; `speaker` :
--- celui qui parle, `isFree` : le joueur peut parler à quelqu'un ; `roof` : bas de l'interface du haut, en pixels.
-function Cast.step(dt: number, view, from: Vector3?, speaker: string?, isFree: boolean, roof: number)
+-- Cette méthode permet d'animer tout le monde à chaque image. `from` : la position du joueur ; `speaker` : celui qui parle, `isFree` : le joueur
+-- peut parler à quelqu'un ; `roof` : bas de l'interface du haut, en pixels.
+function Cast.step(dt: number, from: Vector3?, speaker: string?, isFree: boolean, roof: number)
 	TalkView.tick(dt)
-	local quest = if view.isOpen then asked else nil
-	isPending, isAccepted = asked ~= nil and not view.isOpen, view.isAccepted
-	if quest and asker.shownPose then
-		dress(quest, view.isReady)
-	end
 	for npc, character in views do
-		local isHis = character == asker
-		character.isWaiting, character.isSpeaking = isHis and isPending, npc == speaker
-		character:step(dt, if isHis then quest else nil, isHis and view.isReady, from)
+		local quest, state = Story.current(npc, known)
+		character.isSpeaking = npc == speaker
+		if quest and character.shownPose and state == "ready" and quest.early and not PigeonHead.isFlying() then
+			-- Sa nouvelle allure dès que la demande est remplie, une fois arrivé ce qui vole vers lui
+			character:wear(quest.pose, isFirstLook)
+		end
+		character:step(dt, quest, state == "ready", from)
 		if character.shownPose then
 			local top, foot = character:ends()
-			local canTalk = isFree and from ~= nil and Story.canTalk(npc, view.id, from.X, from.Z)
+			local canTalk = isFree and from ~= nil and Story.canTalk(npc, known, from.X, from.Z)
 			-- Rien au-dessus de celui qui parle : sa boîte le dit déjà
-			local sign = if npc == speaker then nil else Dialogue.sign(npc, view)
+			local sign = if npc == speaker then nil else Dialogue.sign(npc, known)
 			TalkView.step(signs[npc], sign, canTalk, top, foot, character.spec.width, from, roof)
 		end
+	end
+	if next(known) then
+		isFirstLook = false
 	end
 end
 

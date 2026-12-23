@@ -17,8 +17,6 @@ local NEAR, FAR = 24, 29
 local STROLL = 7
 -- « Non » de tout le corps : durée, et tous les combien il recommence
 local NO_SECONDS, NO_EVERY = 0.7, 3.2
--- En attendant son heure, il secoue sa bombe : durée, et tous les combien
-local SHAKE_SECONDS, SHAKE_EVERY = 0.9, 3.6
 -- Un jet de bombe ; le lancer, élan compris, et l'instant où la bombe quitte sa main
 local SPRAY_SECONDS, THROW_SECONDS, THROW_AT = 0.45, 1.1, 0.3
 -- Son salut à qui passe : durée, et temps au moins entre deux
@@ -41,12 +39,11 @@ function CharacterView.new(spec)
 		thrownAt = -10,
 		-- Sa quête n'est pas encore ouverte (Cast.step)
 		isWaiting = false,
-		rattledAt = 0,
 		morphAt = -10,
 		-- Il parle au joueur (Cast.step)
 		isSpeaking = false,
 		-- Où sont ses pieds en ce moment
-		feet = Vector3.new(home.x, Layout.GROUND_Y + spec.pedestal, home.z),
+		feet = Vector3.new(home.x, Layout.floorAt(home.x, home.z) + spec.pedestal, home.z),
 		isNear = false,
 		nearAt = 0,
 		greetAt = -10,
@@ -73,13 +70,15 @@ function CharacterView:rides(): boolean
 	return self.spec.ride ~= nil and self.shownPose == self.spec.ridePose
 end
 
--- Cette méthode permet de le compléter d'après la quête en cours : nouvelle allure, nouvelle place. `silent` : il l'avait déjà quand le
+-- Cette méthode permet de le compléter d'après le carnet de quêtes (QuestBook) : nouvelle allure, nouvelle place. `silent` : il l'avait déjà quand le
 -- joueur a chargé ; sinon, il saute de joie si c'est à lui qu'on vient de rendre une quête (`isHis`).
-function CharacterView:setQuest(id: string, silent: boolean, isHis: boolean)
-	local done, gained = Story.progress(self.spec.npc, id)
+function CharacterView:setQuest(book, silent: boolean)
+	local done, gained = Story.progress(self.spec.npc, book)
+	-- C'est à lui qu'on vient de rendre une quête
+	local isHis = done > self.done
 	self.done = done
 	self.pose = gained or self.spec.first
-	self.place = Story.place(self.spec.npc, id)
+	self.place = Story.place(self.spec.npc, book)
 	if silent then
 		self.shownPose = self.pose
 		self.x, self.z = self.place.x, self.place.z
@@ -115,19 +114,6 @@ function CharacterView:gesture(): (number?, number, number)
 		return math.abs(math.sin(clock * 15)) * 1.5, 0.2 * math.sin(clock * 15), 0.05 * math.sin(clock * 40)
 	end
 	return nil, 0, 0
-end
-
--- Cette méthode permet de le faire secouer sa bombe tant qu'il attend son heure ; de près, on entend la bille. Renvoie son penché.
-function CharacterView:rattle(): number
-	local t = (self.clock % SHAKE_EVERY) / SHAKE_SECONDS
-	if not self.isWaiting or not self.spec.rattles or t >= 1 then
-		return 0
-	end
-	if self.isNear and self.clock - self.rattledAt > 0.11 then
-		self.rattledAt = self.clock
-		Audio.play("spray", 1.2 + math.random() * 0.2)
-	end
-	return 0.075 * math.sin(self.clock * 46) * math.sin(t * math.pi)
 end
 
 -- Cette méthode permet de lui donner une allure avant même qu'on lui rende sa quête (QuestList, `early`). `silent` : il l'avait déjà
@@ -248,7 +234,8 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 
 	local joyful = clock < self.joyUntil
 	local feet, lean, squash = nil, 0, 0
-	local ground = Layout.GROUND_Y + 0.12
+	local floor = Layout.floorAt(self.x, self.z)
+	local ground = floor + 0.12
 	if self:rides() and morph >= 1 then
 		feet, lean = spec.ride.at(clock)
 		self.feet = feet
@@ -259,10 +246,10 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 		end
 	else
 		local isWalking = self:stroll(dt)
-		self.feet = Vector3.new(self.x, Layout.GROUND_Y + spec.pedestal, self.z)
+		self.feet = Vector3.new(self.x, floor + spec.pedestal, self.z)
 		local beat = if joyful or isWalking then 9 else spec.beat
 		local hop = if joyful then 2.4 elseif isWalking then 0.5 else 0
-		feet = Vector3.new(self.x, Layout.GROUND_Y + spec.pedestal + math.abs(math.sin(clock * beat)) * hop, self.z)
+		feet = Vector3.new(self.x, floor + spec.pedestal + math.abs(math.sin(clock * beat)) * hop, self.z)
 		squash = 0.035 * math.sin(clock * beat * 2)
 		-- Il hoche la tête en rythme : sûr de lui, même incomplet
 		lean = math.sin(clock * beat) * (if hop > 0 then 0.12 else spec.sway)
@@ -271,10 +258,9 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 		-- Il se redresse, puis pique du bec vers le visiteur
 		lean += 0.16 * math.sin(hail * math.pi) * (if from and from.X < self.x then -1 else 1)
 		squash += 0.16 * math.sin(hail * math.pi * 3) * (1 - hail)
-		lean += self:rattle()
 		local jump, tilt, crouch = self:gesture()
 		if jump then
-			feet = Vector3.new(self.x, Layout.GROUND_Y + spec.pedestal + jump, self.z)
+			feet = Vector3.new(self.x, floor + spec.pedestal + jump, self.z)
 			lean, squash = tilt, crouch
 		end
 		local no = (clock - self.nearAt) % NO_EVERY

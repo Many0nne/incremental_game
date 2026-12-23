@@ -1,8 +1,7 @@
 -- Une conversation avec un personnage : ce qu'il dit selon l'avancée du joueur, et comment elle s'enchaîne. Calcul pur : DialogueView
 -- l'affiche, et le serveur seul (Sim:talk) accepte ou rend une quête ; ici, on attend sa réponse avant de passer à la suite.
 --
--- `view`, l'avancée du joueur telle que publiée par le serveur : `id` de la quête en cours ("" : aucune), `isOpen`, `isAccepted`, `isReady`,
--- `pages` tournées.
+-- `book` : le carnet de quêtes du joueur tel que publié par le serveur (QuestBook).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19,24 +18,14 @@ local SETTLE, PATIENCE = 0.1, 2
 -- Ce qui s'enchaîne sans que le joueur ait à reparler ; le reste se dit une fois par visite
 local CHAINED = { offer = true, thanks = true }
 
--- Cette méthode permet de dire ce qu'il reste à finir avant qu'une quête ne s'ouvre (`opensAt`), pour `pages` tournées : en grands dessins, que
--- le joueur voit, et non en numéro de page.
-function Dialogue.left(quest, pages: number): string
-	local count = math.max((quest.opensAt or 0) - pages, 1)
-	return `{count} more giant drawing{if count > 1 then "s" else ""}`
-end
-
 -- Cette méthode permet de mettre dans une réplique les nombres du jeu à la place des accolades : `{count}` cases, `{coins}` pièces,
--- `{ink}` et `{pages}` ce que coûte le décor demandé, `{left}` ce qu'il reste à finir avant qu'elle ne s'ouvre, `{seconds}` la durée d'une boombox ; `turned` :
--- pages tournées par le joueur.
-function Dialogue.fill(quest, line: string, turned: number?): string
+-- `{ink}` ce que coûte le décor demandé, `{seconds}` la durée d'une boombox.
+function Dialogue.fill(quest, line: string): string
 	local cost = Balance.scenery[quest.goal.scenery or ""] or {}
 	local values = {
 		count = quest.goal.count or 1,
 		coins = (Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier,
 		ink = cost.ink,
-		pages = cost.pages,
-		left = Dialogue.left(quest, turned or 0),
 		seconds = Balance.beat.seconds,
 	}
 	return (string.gsub(line, "{(%a+)}", function(name)
@@ -46,38 +35,28 @@ end
 
 -- Cette méthode permet de choisir le signe au-dessus d'un personnage : "offer" (« ! », une quête à donner), "ready" (« ? », une quête à
 -- rendre) ou nil. Quête acceptée et en cours : strictement rien.
-function Dialogue.sign(npc: string, view): string?
-	local quest = Story.find(view.id)
-	if not quest or quest.npc ~= npc or not view.isOpen then
-		return nil
-	elseif not view.isAccepted then
-		return "offer"
-	end
-	return if view.isReady then "ready" else nil
+function Dialogue.sign(npc: string, book): string?
+	local _, state = Story.current(npc, book)
+	return if state == "offer" or state == "ready" then state else nil
 end
 
--- Cette méthode permet de savoir de quoi un personnage va parler : "offer", "thanks", "remind" (la quête est en cours), "wait" (pas encore
--- ouverte) ou "chat" (rien à demander).
-function Dialogue.subject(npc: string, view): string
-	local quest = Story.find(view.id)
-	if not quest or quest.npc ~= npc then
-		return "chat"
-	elseif not view.isOpen then
-		return "wait"
-	elseif not view.isAccepted then
-		return "offer"
-	end
-	return if view.isReady then "thanks" else "remind"
+-- Ce dont on parle selon où en est sa quête
+local SUBJECTS = { offer = "offer", going = "remind", ready = "thanks" }
+
+-- Cette méthode permet de savoir de quoi un personnage va parler : "offer", "thanks", "remind" (la quête est en cours) ou "chat" (rien à
+-- demander). Renvoie aussi la quête en question.
+function Dialogue.subject(npc: string, book): (string, any)
+	local quest, state = Story.current(npc, book)
+	return if quest then SUBJECTS[state :: string] else "chat", quest
 end
 
 -- Cette méthode permet de lui faire commencer un sujet : ses répliques, le bouton de la dernière, et l'ordre à donner au serveur.
 -- Un merci rend la quête aussitôt : partir au milieu ne perd rien.
-local function begin(talk, subject: string, view)
-	local quest = Story.find(view.id)
-	talk.subject, talk.questId, talk.at, talk.typed, talk.waiting = subject, view.id, 1, 0, nil
+local function begin(talk, subject: string, quest, book)
+	talk.subject, talk.questId, talk.at, talk.typed, talk.waiting = subject, quest and quest.id or "", 1, 0, nil
 	talk.button = nil
 	if subject == "chat" then
-		local _, pose = Story.progress(talk.npc, view.id)
+		local _, pose = Story.progress(talk.npc, book)
 		local own = Chatter[talk.npc]
 		local list = own[pose or "start"] or own.start
 		talk.lines = { list[(talk.visit - 1) % #list + 1] }
@@ -86,7 +65,7 @@ local function begin(talk, subject: string, view)
 	local said = (quest :: any)[subject]
 	talk.lines = {}
 	for index, line in if type(said) == "table" then said else { said } do
-		talk.lines[index] = Dialogue.fill(quest, line, view.pages)
+		talk.lines[index] = Dialogue.fill(quest, line)
 	end
 	if subject == "offer" then
 		talk.button = (quest :: any).deal
@@ -97,9 +76,10 @@ end
 
 -- Cette méthode permet de commencer une conversation ; `visit` : combien de fois on lui a parlé, celle-ci comprise. Champs à lire :
 -- `lines`, `at` (la réplique dite), `typed` (lettres écrites), `button` (celui de la dernière réplique), `isOver`.
-function Dialogue.open(npc: string, view, visit: number)
+function Dialogue.open(npc: string, book, visit: number)
 	local talk: any = { npc = npc, visit = visit, isOver = false }
-	begin(talk, Dialogue.subject(npc, view), view)
+	local subject, quest = Dialogue.subject(npc, book)
+	begin(talk, subject, quest, book)
 	return talk
 end
 
@@ -114,10 +94,10 @@ function Dialogue.canAccept(talk): boolean
 end
 
 -- Cette méthode permet de poursuivre une fois un sujet épuisé : une quête à rendre ou à proposer s'enchaîne, sinon on se quitte.
-local function conclude(talk, view)
-	local subject = Dialogue.subject(talk.npc, view)
-	if CHAINED[subject] and not (subject == talk.subject and view.id == talk.questId) then
-		begin(talk, subject, view)
+local function conclude(talk, book)
+	local subject, quest = Dialogue.subject(talk.npc, book)
+	if CHAINED[subject] and not (subject == talk.subject and quest.id == talk.questId) then
+		begin(talk, subject, quest, book)
 	else
 		talk.isOver = true
 	end
@@ -125,7 +105,7 @@ end
 
 -- Cette méthode permet de répondre à un appui : il complète la réplique, puis passe à la suivante ; sur la dernière, il accepte la
 -- quête ou termine.
-function Dialogue.press(talk, view)
+function Dialogue.press(talk, book)
 	if talk.isOver or talk.waiting then
 		return
 	elseif not Dialogue.isWritten(talk) then
@@ -137,22 +117,24 @@ function Dialogue.press(talk, view)
 	elseif talk.subject == "thanks" then
 		talk.waiting = { since = 0, heard = 0 }
 	else
-		conclude(talk, view)
+		conclude(talk, book)
 	end
 end
 
 -- Cette méthode permet de faire avancer la conversation à chaque image : le texte s'écrit, et la réponse du serveur ouvre la suite. Renvoie
 -- l'ordre à lui envoyer ("accept" ou "finish") et la quête concernée, une seule fois ; sinon nil.
-function Dialogue.step(talk, dt: number, view): (string?, string?)
+function Dialogue.step(talk, dt: number, book): (string?, string?)
 	talk.typed += dt * SPEED
 	local waiting = talk.waiting
 	if waiting then
 		waiting.since += dt
-		local hasAnswer = view.id ~= talk.questId or (talk.subject == "offer" and view.isAccepted)
+		-- La quête proposée n'est plus à proposer, ou celle qu'on rend est rendue
+		local entry = book[talk.questId]
+		local hasAnswer = entry ~= nil and entry.state ~= (if talk.subject == "offer" then "offer" else "ready")
 		waiting.heard += if hasAnswer then dt else 0
 		if waiting.heard >= SETTLE then
 			talk.waiting = nil
-			conclude(talk, view)
+			conclude(talk, book)
 		elseif waiting.since >= PATIENCE then
 			talk.isOver = true
 		end

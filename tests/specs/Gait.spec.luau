@@ -203,7 +203,7 @@ return function(T, Loader)
 				table.insert(places, spot)
 			end
 			for _, spot in places do
-				local gap = math.sqrt((spot.x - Layout.POUR.x) ^ 2 + (spot.z - Layout.POUR.z) ^ 2)
+				local gap = math.sqrt((spot.x - Layout.WORKSHOPS[4].x) ^ 2 + (spot.z - Layout.WORKSHOPS[4].z) ^ 2)
 				T.expect(NearTag.opacity(gap, 11, 17) == 0, `{gap} studs`)
 			end
 		end)

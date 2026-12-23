@@ -11,6 +11,7 @@ local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Collection = require(Server:WaitForChild("Collection"))
 local Guide = require(Server:WaitForChild("Guide"))
@@ -19,13 +20,27 @@ local Quests = require(Server:WaitForChild("Quests"))
 
 local SaveFormat = {}
 
-SaveFormat.VERSION = 2
+SaveFormat.VERSION = 3
 -- [n] fait passer une sauvegarde de la version n à la version n + 1, en la modifiant sur place
 SaveFormat.MIGRATIONS = {
 	-- Il n'y avait qu'une page : ses pages tournées (`pagesTurned` reste le total du joueur) et son grand dessin vont à la première
 	function(data)
 		data.pages = { [Fields.LIST[1].id] = { turned = data.pagesTurned, big = data.big } }
 		data.big = nil
+	end,
+	-- Monde ouvert : le pont est là d'office. Qui l'avait colorié passait déjà sur l'autre rive, il garde les quais ; et « colorier le pont »
+	-- est devenue « trouver 3 gribouillis », que personne ne refait
+	function(data)
+		local scenery = if type(data.scenery) == "table" then data.scenery else {}
+		local quests = if type(data.quests) == "table" then data.quests else {}
+		local bridge, old = scenery.bridge, quests.pigeonBridge
+		if type(bridge) == "table" and type(bridge.fill) == "number" and bridge.fill >= 1 then
+			data.zones = if type(data.zones) == "table" then data.zones else {}
+			data.zones.docks = true
+		end
+		if type(old) == "table" and quests.pigeonThree == nil then
+			quests.pigeonThree = { done = old.done, accepted = old.accepted }
+		end
 	end,
 }
 
@@ -38,6 +53,7 @@ local TIERS = {
 	potTier = { kind = "pot", last = #Balance.pots },
 	brushTier = { kind = "brush", last = #Balance.brushes },
 	brushNotch = { kind = "notch", last = Balance.notches.count },
+	shoeTier = { kind = "shoes", last = #Balance.shoes },
 	-- Le nombre de cases : une par gribouillis, du temps où ils s'achetaient dans l'ordre
 	scribbles = { kind = "scribble", last = Upgrades.MAX_SLOTS },
 }
@@ -150,6 +166,17 @@ local function readPosters(data, pagesTurned: number, repairs: { string })
 	local result, saved = {}, readTable(data, "posters", repairs)
 	for _, id in Drawings.BIGS do
 		result[id] = saved[id] == true or nil
+	end
+	return result
+end
+
+-- Cette méthode permet de lire les zones déjà ouvertes : si le chiffre d'une porte monte un jour, personne n'est mis dehors.
+local function readZones(data, repairs: { string })
+	local result = Zones.new()
+	for id, isOpen in keepKeys(readTable(data, "zones", repairs), "string", "zones", repairs) do
+		if Zones.BY_ID[id] and isOpen == true then
+			result[id] = true
+		end
 	end
 	return result
 end
@@ -360,6 +387,7 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.quests = readQuests(data, repairs)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
 	progress.pages = readPages(data, repairs)
+	progress.zones = readZones(data, repairs)
 	progress.welcomed = readWelcomed(data, progress)
 	progress.poured = readPoured(data, progress)
 	return progress, data, repairs
@@ -374,6 +402,9 @@ function SaveFormat.restore(sim, state, progress)
 		wallet[Upgrades.FIELDS[tier.kind]] = progress[name]
 	end
 	state.collection = progress.collection
+	-- Ouvertes en silence : ce qu'il a déjà trouvé ne se fête pas à chaque retour
+	state.zones, state.found = progress.zones, Collection.found(state.collection)
+	Zones.open(state.zones, state.found)
 	state.slices = progress.slices
 	for _, item in state.scenery do
 		local saved = progress.scenery[item.id]
@@ -388,11 +419,11 @@ function SaveFormat.restore(sim, state, progress)
 		state.welcome = nil
 	end
 	state.hasPoured = progress.poured
-	Quests.restore(state.quests, progress.quests, progress.pagesTurned)
+	Quests.restore(state.quests, progress.quests)
 	state.pagesTurned = progress.pagesTurned
 	state.savedPages = progress.pages
 	local home = state.home
-	home.wantedKinds, home.wantedCount = Quests.wanted(state.quests)
+	home.demands = Quests.wanted(state.quests)
 	local saved = progress.pages[home.field.id]
 	if saved and saved.turned > 0 then
 		home.number = saved.turned + 1
@@ -436,22 +467,24 @@ function SaveFormat.write(data, state)
 		entry.big = if page.field.big then page.nextBig or page.big else nil
 		result.pages[id] = entry
 	end
+	result.zones = result.zones or {}
+	for id in state.zones do
+		result.zones[id] = true
+	end
 	result.posters = result.posters or {}
 	for id in state.posters do
 		result.posters[id] = true
 	end
 	result.quests = result.quests or {}
-	local quests = state.quests
-	for id in quests.done do
+	for id in state.quests.done do
 		local entry = result.quests[id] or {}
 		entry.done, entry.count, entry.accepted = true, nil, nil
 		result.quests[id] = entry
 	end
-	local current = quests.quest
-	if current and (quests.isAccepted or result.quests[current.id]) then
-		local entry = result.quests[current.id] or {}
-		entry.count, entry.accepted = quests.count, quests.isAccepted
-		result.quests[current.id] = entry
+	for id, active in state.quests.active do
+		local entry = result.quests[id] or {}
+		entry.count, entry.accepted = active.count, true
+		result.quests[id] = entry
 	end
 	return result
 end

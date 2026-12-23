@@ -50,13 +50,14 @@ local Balance = {
 	-- La boombox accélère la troupe ; la bombe de peinture arrose les dessins autour d'elle
 	beat = { seconds = 15, speedPerStack = 0.6, maxStacks = 3 },
 	-- `rain.work` : encre d'une goutte, en S, pour peser autant à la page 40 qu'à la première
-	-- `lead` : le temps que la bombe se lève
-	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6 },
+	-- `lead` : le temps que la bombe se lève ; `bigless` : part des gouttes sur une page sans grand dessin
+	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6, bigless = 0.4 },
 
 	-- `nearest` : les `count` dessins les plus proches de la pointe ; `band` : tout ce que touche une bande devant le joueur
 	brushes = {
 		{
 			name = "Small Brush",
+			shop = "art",
 			perk = "Paints 1 drawing",
 			price = 0,
 			shape = "nearest",
@@ -66,6 +67,7 @@ local Balance = {
 		},
 		{
 			name = "Wide Brush",
+			shop = "art",
 			perk = "Paints 2 drawings, faster",
 			price = 1500,
 			shape = "nearest",
@@ -75,6 +77,7 @@ local Balance = {
 		},
 		{
 			name = "Paint Roller",
+			shop = "prize",
 			perk = "Paints a whole band",
 			price = 7500,
 			shape = "band",
@@ -85,8 +88,15 @@ local Balance = {
 	},
 	-- Crans : entre deux pinceaux, on accélère celui qu'on tient. Prix en progression régulière du prix du pinceau tenu
 	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier : le prix du futur Aérographe). Ils repartent de
-	-- zéro au pinceau suivant
-	notches = { count = 4, gain = 0.12, first = 200, after = 60000 },
+	-- zéro au pinceau suivant. `shops` : où ils se vendent, selon le pinceau tenu
+	notches = { count = 4, gain = 0.12, first = 200, after = 60000, shops = { "art", "prize", "fossil" } },
+	-- Chaussures : elles font marcher plus vite que `walk` (studs/s, celle de default.project.json), de la part `gain`
+	walk = 20,
+	shoes = {
+		{ name = "Sneakers", perk = "Walk 12% faster", price = 700, gain = 0.12, shop = "art" },
+		{ name = "Roller Skates", perk = "Walk 25% faster", price = 9000, gain = 0.25, shop = "prize" },
+		{ name = "Rocket Boots", perk = "Walk 40% faster", price = 70000, gain = 0.4, shop = "fossil" },
+	},
 	stroke = {
 		interval = 0.45,
 		-- Distance entre le joueur et la pointe du pinceau
@@ -96,16 +106,16 @@ local Balance = {
 		maxDrift = 16,
 	},
 
-	-- Au-delà du cinquième palier, les bocaux gardent l'apparence du cinquième (PotModel)
+	-- `shop` : la boutique qui le vend (Layout.SHOPS). Au-delà du cinquième palier, les bocaux gardent l'apparence du cinquième (PotModel)
 	pots = {
-		{ name = "Jam Jar", perk = "Holds 150 ink", price = 0, capacity = 150 },
-		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400 },
-		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 450, capacity = 1000 },
-		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 1300, capacity = 2500 },
-		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 4000, capacity = 5000 },
-		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 10000, capacity = 10000 },
-		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 50000, capacity = 18000 },
-		{ name = "Monster Tanks", perk = "Holds 30,000 ink", price = 200000, capacity = 30000 },
+		{ name = "Jam Jar", perk = "Holds 150 ink", price = 0, capacity = 150, shop = "art" },
+		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400, shop = "art" },
+		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 450, capacity = 1000, shop = "art" },
+		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 1300, capacity = 2500, shop = "art" },
+		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 4000, capacity = 5000, shop = "prize" },
+		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 10000, capacity = 10000, shop = "prize" },
+		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 50000, capacity = 18000, shop = "fossil" },
+		{ name = "Monster Tanks", perk = "Holds 30,000 ink", price = 200000, capacity = 30000, shop = "fossil" },
 	},
 
 	-- COLLECTION (premiere-heure.md, section 3) ; les gribouillis eux-mêmes sont dans Characters
@@ -114,7 +124,7 @@ local Balance = {
 	-- `starters` : qui arrive toujours avec les premières (`id` de Characters) ; les suivantes sont vides à l'achat.
 	-- `onStand` : le présentoir de l'atelier s'arrête à cette case, tant que le carnet ne permet pas de remplir les suivantes
 	slots = {
-		prices = { 0, 400, 620, 960, 2400, 6000, 15000, 45000 },
+		prices = { 0, 320, 440, 960, 2400, 6000, 15000, 45000 },
 		ratio = 1.5,
 		max = 28,
 		starters = { "blot", "zippy", "grumpf", "plume" },
@@ -223,19 +233,20 @@ local Balance = {
 		tellEvery = 0.25,
 	},
 
-	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées ; `quest` : il ne se peint pas, il
+	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau ; `quest` : il ne se peint pas, il
 	-- prend sa couleur quand cette quête est rendue
 	scenery = {
 		ramp1 = { name = "Half-pipe", ink = 50 },
 		ramp2 = { name = "Half-pipe", ink = 140 },
 		ramp3 = { name = "Mega pipe", quest = "sketBoombox" },
 		bus = { name = "Old bus", ink = 600 },
-		bridge = { name = "Scrap bridge", pages = 4 },
 		truck = { name = "Pizza truck", ink = 1800 },
 		hoop = { name = "Hungry hoop", ink = 2200 },
 		speakers = { name = "Wall of sound", ink = 2600 },
 		tower = { name = "Water tower", ink = 3500 },
 		ramp4 = { name = "Dock pipe", ink = 400 },
+		planks = { name = "Plank walk", ink = 700 },
+		ladder = { name = "Cliff ladder", ink = 1200 },
 	},
 	-- La vanne du quai : une case par page tournée
 	sluice = { pages = 12 },
@@ -271,13 +282,23 @@ local Balance = {
 		coins = {
 			sketRamp = 100,
 			sketSkates = 250,
-			pigeonBridge = 500,
+			pigeonThree = 500,
 			pigeonGum = 600,
 			mamieReds = 1000,
 			sketBoombox = 1500,
+			zazaClowns = 4000,
+			rockyNest = 12000,
+			rockySharp = 15000,
 		},
 		-- Boulettes offertes, par `id` de QuestList : la rareté promise, ou "any"
-		boulettes = { sketPages = "feutre", mamieBus = "any", mamieDoubles = "any" },
+		boulettes = {
+			sketPages = "feutre",
+			mamieBus = "any",
+			mamieDoubles = "any",
+			zazaGhosts = "any",
+			zazaFriends = "aquarelle",
+			rockyPage = "aquarelle",
+		},
 	},
 
 	-- Saut d'une rampe coloriée : hauteur et longueur en studs. `gravity` est celle de Roblox (Workspace.Gravity)
@@ -291,6 +312,8 @@ local Balance = {
 		longestStep = 12,
 		-- La gueule du panier de taille 1 : son centre par rapport au pied du décor (`x` à droite, `z` vers la façade), et son rayon
 		mouth = { x = -3.4, z = 3.4, radius = 3 },
+		-- Lance-pierres (Layout.SLINGS) : durée du vol, la même pour tous
+		slingSeconds = 2.4,
 		-- Vitesse de la troupe pendant le saut (1 = normale) : elle vole avec le joueur
 		troopPace = 2.4,
 		-- Ce que le joueur peut ajouter à sa trajectoire en se dirigeant, en studs par seconde

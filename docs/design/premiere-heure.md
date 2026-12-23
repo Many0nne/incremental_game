@@ -1,5 +1,8 @@
 # Gribouillis : la première heure
 
+**[carte.md](carte.md) prime sur ce document** (23 décembre 2026) : monde ouvert, zones à portes, ateliers personnels, boutiques et quêtes en parallèle. Les minutes ci-dessous datent
+de la carte à une page.
+
 23 décembre 2026, issue #14. Précise [monde.md](monde.md), qui prime. Les minutes sont celles du **joueur moyen simulé** ;
 prix, forces et limites de ce calcul dans [equilibrage.md](equilibrage.md). Rien n'a encore été joué par un humain.
 
@@ -55,7 +58,7 @@ Rien ne se compte avant. Pour rendre une quête, on revient lui parler, et il en
 - La page contient toujours assez de dessins demandés ; ils y sont **entourés au feutre vert**, sans flèche ni chemin.
 - Un personnage sans quête répond quand même, dans son ton ; si la sienne attend des pages, il dit combien de grands dessins finir.
 
-**Une quête s'ouvre en tournant des pages** (`opensAt` dans `QuestList`), à partir de la 6e : sans cela, les quêtes 6 à 9 tombaient toutes entre
+**Dépassé (carte.md) : chaque personnage a sa suite, sans pages à tourner.** Avant : une quête s'ouvre en tournant des pages (`opensAt` dans `QuestList`), à partir de la 6e : sans cela, les quêtes 6 à 9 tombaient toutes entre
 13 et 21 min. En attendant, rien ne se compte et personne ne propose ; la carte de quête montre la tête de celui qui appellera et ce qu'il
 reste à finir (« Finish 2 more giant drawings »), jamais un numéro de page. Mamie secoue sa bombe, Sket roule ; quand la page tourne, son « ! » apparaît, sans bond ni bruit.
 
@@ -64,7 +67,7 @@ reste à finir (« Finish 2 more giant drawings »), jamais un numéro de page. 
 | 1 | 5 | **Sket**, squelette skateur sans jambes | colorier sa rampe (50 encre) | 100 pièces | la rampe, qui donne de l'élan ; ses jambes |
 | 2 | 6 | Sket | 3 skates | 250 pièces | Sket roule sur la rampe |
 | 3 | 8 | Sket | 2 pages tournées en tout | **boulette** (feutre, nouveau) | son affiche du dragon sur le mur |
-| 4 | 13 | **Pigeon**, videur sans tête | colorier le pont (4 pages tournées) | 500 pièces | le pont et la rue du quai |
+| 4 | 13 | **Pigeon**, videur sans tête | trouver 3 gribouillis différents : la porte des quais | 500 pièces | le pont et la rue du quai |
 | 5 | 15 | Pigeon | battre la gomme qui a mangé sa tête | 600 pièces | sa tête ; il salue à chaque passage |
 | 6 | 19 | **Mamie Bombe**, graffeuse à un seul bras | colorier son bus (600 encre), dès 6 pages tournées | **boulette** (nouveau) | le bus, 2e cuve |
 | 7 | 25 | Mamie Bombe | 3 dessins rouges finis par des rouges, dès 7 pages | 1 000 pièces | son bras, avec la bombe |

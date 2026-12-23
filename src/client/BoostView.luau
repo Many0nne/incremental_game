@@ -16,6 +16,7 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 local GearView = require(script.Parent:WaitForChild("GearView"))
 local SceneryView = require(script.Parent:WaitForChild("SceneryView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
+local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
 
 local settings = Balance.boost
 -- Figures, l'une après l'autre : tours en avant (X), sur soi (Y), sur le côté (Z), et le cri qui va avec
@@ -71,21 +72,18 @@ RunService.PreSimulation:Connect(function()
 	end
 end)
 
--- Cette méthode permet d'ouvrir ou de refermer les murs invisibles de la rivière, le temps d'un saut qui la franchit.
-local function openBanks(isOpen: boolean)
+-- Cette méthode permet d'ouvrir ou de refermer les murs invisibles : ceux de la rivière le temps d'un saut qui la franchit, tous (`isAll`) le
+-- temps d'un vol de lance-pierres.
+local function openWalls(isOpen: boolean, isAll: boolean)
 	for _, wall in workspace.World.Walls:GetChildren() do
-		if wall.Name == "Bank" then
+		if isAll or wall.Name == "Bank" then
 			wall.CanCollide = not isOpen
 		end
 	end
 end
 
--- Cette méthode permet de faire décoller le personnage lorsqu'il franchit un décor dans le sens `side`.
-local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
-	local hasBridge = SceneryView.level("bridge") >= 1
-	local jump = Boost.launch(spot, side, hasBridge, root.Position.X, root.Position.Z)
-	local isOver = Boost.leap(spot, side, hasBridge) ~= nil
-	jumps = if os.clock() - landedAt < CHAIN_SECONDS then jumps + 1 else 1
+-- Cette méthode permet de lancer le personnage à la vitesse `jump` (Boost.launch ou Boost.fling) ; renvoie de quoi suivre son vol.
+local function takeOff(root: BasePart, humanoid: Humanoid, jump)
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "BoostAttachment"
 	attachment.Parent = root
@@ -101,6 +99,16 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 	push.Parent = root
 	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 	root.AssemblyLinearVelocity = Vector3.new(jump.x, jump.y, jump.z)
+	return attachment, push
+end
+
+-- Cette méthode permet de faire décoller le personnage lorsqu'il franchit un décor dans le sens `side`.
+local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
+	local open = ZoneView.open()
+	local jump = Boost.launch(spot, side, open, root.Position.X, root.Position.Z)
+	local isOver = Boost.leap(spot, side, open) ~= nil
+	jumps = if os.clock() - landedAt < CHAIN_SECONDS then jumps + 1 else 1
+	local attachment, push = takeOff(root, humanoid, jump)
 
 	local isHoop = spot.kind == "hoop"
 	local trick = TRICKS[(jumps - 1) % #TRICKS + 1]
@@ -112,7 +120,7 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 		Effects.ring(Vector3.new(root.Position.X, 0.4, root.Position.Z), ModelKit.PAINTS[1], 22)
 	end
 	if isOver then
-		openBanks(true)
+		openWalls(true, false)
 	end
 	if isHoop then
 		SceneryView.bounce(spot.id, 0.16)
@@ -143,13 +151,39 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 	TroopView.leap(player.UserId, jump.seconds)
 end
 
+-- Cette méthode permet de catapulter le personnage lorsque le serveur accepte un lance-pierres ; `id` : lequel (Layout.SLINGS).
+function BoostView.fling(id: string, root: BasePart?)
+	local humanoid = root and root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+	local sling = Boost.sling(id)
+	if not root or not humanoid or not sling or flight then
+		return
+	end
+	local jump = Boost.fling(sling, player:GetAttribute("Workshop"), root.Position.X, root.Position.Z)
+	openWalls(true, true)
+	local attachment, push = takeOff(root, humanoid, jump)
+	flight = {
+		root = root,
+		humanoid = humanoid,
+		attachment = attachment,
+		push = push,
+		jump = jump,
+		trick = MEGA,
+		isOver = true,
+		age = 0,
+		nextDrop = 0,
+	}
+	Audio.play("bass", 1.2)
+	Effects.burst(root.Position, ModelKit.PAINTS, 16, 8)
+	TroopView.leap(player.UserId, jump.seconds)
+end
+
 -- Cette méthode permet de rendre la main au joueur lorsqu'il touche le sol, dans une gerbe de peinture.
 local function land()
 	local at = flight.root.Position
 	flight.push:Destroy()
 	flight.attachment:Destroy()
 	if flight.isOver then
-		openBanks(false)
+		openWalls(false, true)
 	end
 	flight = nil
 	landedAt = os.clock()
@@ -165,7 +199,7 @@ local function fly(dt: number)
 	local root, jump = flight.root, flight.jump
 	if not root.Parent then
 		if flight.isOver then
-			openBanks(false)
+			openWalls(false, true)
 		end
 		flight = nil
 		return

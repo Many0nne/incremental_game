@@ -1,5 +1,5 @@
 -- Le quai, derrière le pont : des planches, des bittes d'amarrage et leurs cordages, un coin pêche, des barils d'encre, le bassin et le
--- barrage de la vanne. Tout est en papier blanc ; quand le pont est colorié, la couleur le traverse et gagne le quai. Vu par son seul
+-- barrage de la vanne. Tout est en papier blanc ; quand la zone s'ouvre, la couleur traverse le pont et gagne le quai. Vu par son seul
 -- joueur, comme le reste du décor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,7 +9,7 @@ local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
-local QUAY, JETTY, SLUICE, EDGE = Layout.QUAY, Layout.JETTY, Layout.SLUICE, Layout.EDGE
+local QUAY, JETTY, SLUICE = Layout.QUAY, Layout.JETTY, Layout.SLUICE
 local WOODS = {
 	Color3.fromRGB(236, 180, 116),
 	Color3.fromRGB(222, 160, 98),
@@ -126,11 +126,11 @@ end
 local function buildEdge()
 	local z = QUAY.north + 1.5
 	local west, east = JETTY.x - JETTY.halfWidth - 1.6, JETTY.x + JETTY.halfWidth + 1.6
-	for _, list in { { -44, -30, -14, west }, { east, 27, 44, 58, 73, 90 } } do
+	for _, list in { { -160, -130, -100, -60, -34, west }, { east, 27, 44, 58, 73, 90, 120, 142 } } do
 		for index, x in list do
 			addBollard(x, z)
 			-- Pas de cordage devant le canapé : on y pêche
-			if list[index + 1] and x ~= -30 then
+			if list[index + 1] and x ~= -60 then
 				addRope(Vector3.new(x, 2.5, z), Vector3.new(list[index + 1], 2.5, z))
 			end
 		end
@@ -164,7 +164,7 @@ end
 -- Cette méthode permet de meubler le quai : la canne à pêche du canapé, les barils empilés, et ceux qui dérivent.
 local function buildScenes()
 	-- La canne sort de derrière l'accoudoir ; au bout de la ligne, une botte (Layout.PROPS)
-	local grip, tip = Vector3.new(-20.6, 2.2, -127), Vector3.new(-15, 10.6, -136.8)
+	local grip, tip = Vector3.new(-43.6, 2.2, -168), Vector3.new(-38, 10.6, -177.8)
 	add({
 		shape = "tube",
 		size = Vector3.new((tip - grip).Magnitude, 0.42, 0.42),
@@ -181,10 +181,10 @@ local function buildScenes()
 		name = "Line",
 	})
 	local floor = QUAY.y + 2.1
-	addBarrel(CFrame.new(24, floor, -109.5), ModelKit.PAINTS[1])
-	addBarrel(CFrame.new(28.6, floor, -111), ModelKit.PAINTS[2])
-	addBarrel(CFrame.new(26.2, floor + 4.3, -110.4) * CFrame.Angles(0, 0.4, 0), ModelKit.PAINTS[3])
-	for index, spot in { { -30, -139.5, 3 }, { 25, -138, 1 }, { 62, -140, 2 } } do
+	addBarrel(CFrame.new(-92, floor, -160), ModelKit.PAINTS[1])
+	addBarrel(CFrame.new(-87.4, floor, -161.5), ModelKit.PAINTS[2])
+	addBarrel(CFrame.new(-89.8, floor + 4.3, -160.9) * CFrame.Angles(0, 0.4, 0), ModelKit.PAINTS[3])
+	for index, spot in { { -30, -181, 3 }, { 45, -180, 1 }, { 92, -182, 2 } } do
 		local at = CFrame.new(spot[1], 0.5, spot[2]) * CFrame.Angles(0, index * 1.7, 0)
 		local list =
 			addBarrel(at * CFrame.Angles(0, 0, math.pi / 2), if index == 1 then GREEN else ModelKit.PAINTS[spot[3]])
@@ -194,11 +194,12 @@ end
 
 -- Cette méthode permet de poser l'eau du bassin, le barrage et la mer d'encre qu'il retient.
 local function buildBasin()
-	local wide, front = EDGE.maxX - EDGE.minX + 120, SLUICE.z + 3
+	local wide, front = QUAY.maxX - QUAY.minX, SLUICE.z + 3
+	local middle = (QUAY.minX + QUAY.maxX) / 2
 	add({
 		shape = "box",
 		size = Vector3.new(wide, 0.06, QUAY.north - front + 2),
-		at = CFrame.new(0, 0.05, (QUAY.north + front) / 2),
+		at = CFrame.new(middle, 0.05, (QUAY.north + front) / 2),
 		color = ModelKit.RIVER,
 		paper = ModelKit.RIVER_PAPER,
 		name = "Basin",
@@ -218,7 +219,7 @@ local function buildBasin()
 	add({
 		shape = "box",
 		size = Vector3.new(wide, SLUICE.y - 0.8, 4),
-		at = CFrame.new(0, (SLUICE.y - 0.8) / 2, SLUICE.z),
+		at = CFrame.new(middle, (SLUICE.y - 0.8) / 2, SLUICE.z),
 		color = CONCRETE,
 		outline = 0.3,
 		name = "Dam",
@@ -245,7 +246,7 @@ local function buildBasin()
 	kit:add({
 		shape = "box",
 		size = Vector3.new(wide, 0.1, 66),
-		at = CFrame.new(0, SLUICE.y - 1.6, SLUICE.z - 34),
+		at = CFrame.new(middle, SLUICE.y - 1.6, SLUICE.z - 34),
 		color = INK_SEA,
 		name = "InkSea",
 	})
@@ -263,7 +264,7 @@ function QuayView.start()
 	kit.model.Parent = workspace
 end
 
--- Cette méthode permet de colorier le quai lorsque le pont est fini. `silent` : il l'était déjà quand le joueur a chargé.
+-- Cette méthode permet de colorier le quai lorsque sa zone s'ouvre. `silent` : elle l'était déjà quand le joueur a chargé.
 function QuayView.color(silent: boolean)
 	if silent then
 		for _, piece in pieces do

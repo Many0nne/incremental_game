@@ -20,7 +20,7 @@
 | Espèce | Pages | Niveau | Vie | Encre lâchée | Retour | Jetons (pièces + encre) | Boulette |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Gomme `eraser` | `first` (2), `skatepark` | 1 à 3 | 26 | 5 % | 100 s | 45 + 20 | 1 % |
-| Crabe agrafeuse `crab` | `quay` (2), `deck` | 3 et 4 | 72 | 6 % | 130 s | 200 + 100 | 1,5 % |
+| Crabe agrafeuse `crab` | `quay` (2), `deck` | 3 et 4 | 72 | 6 % | 130 s | 100 + 50 | 1,5 % |
 | Ballon clown `clown` | `bigtop` (2), `ghosts` | 5 et 6 | 76 | 7,5 % | 170 s | 270 + 135 | 2 % |
 | Taille-crayosaure `sharpener` | `nest`, `hill` (2) | 8 et 9 | 112 | 10 % | 240 s | 1 200 + 600 | 3 % |
 
@@ -56,19 +56,21 @@ En attendant, `client/GumView` donne à tous le corps de la gomme, qui se rempli
 
 ## Mesures
 
-`lune run tools/monsters.luau zones`, joueur moyen, pages du plan (difficultés et gains provisoires), 2 parties de 20 min par ligne : combat médian, coups reçus par combat,
+`lune run tools/monsters.luau zones`, joueur moyen, pages du jeu avec leurs vrais `work` et `gain` (#73), 2 parties de 20 min par ligne : combat médian, coups reçus par combat,
 encre lâchée par minute en part de l'encre gagnée, part du butin dans le revenu.
 
 | Page | Équipe | Combat | Coups | Encre lâchée | Butin |
 |---|---|---:|---:|---:|---:|
-| `first` | 2, puis 4 | 13,1 s, 8,1 s | 2,7 et 1,3 | 2,6 et 1,2 % | 8 et 4 % |
-| `skatepark` | 2, puis 4 | 8,8 s, 4,6 s | 1,5 et 0,5 | moins de 1 % | 2 et 1 % |
-| `quay` | 4, puis 5 | 7,7 s, 4,9 s | 1,4 et 0,8 | 0,9 et 1,1 % | 6 et 5 % |
-| `deck` | 4, puis 5 | 9,7 s, 6,0 s | 1,9 et 1,1 | 1,2 et 0,9 % | 6 et 4 % |
-| `bigtop` | 5, puis 7 | 10,8 s, 9,9 s | 2,7 et 2,5 | 7,8 et 9,8 % | 10 et 6 % |
-| `ghosts` | 5, puis 7 | 6,4 s, 5,5 s | 1,6 et 1,3 | 1,9 et 2,2 % | 3 et 2 % |
-| `nest` | 7, puis 9 | 5,8 s, 5,5 s | 1,2 et 1,1 | 1,4 et 0,9 % | 3 et 2 % |
-| `hill` | 7, puis 9 | 13,2 s, 11,4 s | 2,7 et 2,3 | 3,1 et 7,7 % | 5 et 4 % |
+| `first` | 2, puis 4 | 12,7 s, 8,1 s | 2,6 et 1,1 | 3,2 et 1,2 % | 8 et 4 % |
+| `skatepark` | 2, puis 4 | 8,6 s, 4,8 s | 1,5 et 0,4 | moins de 1 % | 5 et 3 % |
+| `quay` | 4, puis 5 | 9,1 s, 4,8 s | 1,8 et 0,7 | 2,0 et 0,8 % | 6 et 3 % |
+| `deck` | 4, puis 5 | 12,4 s, 6,2 s | 2,4 et 1,1 | 1,2 et 0,7 % | 4 et 3 % |
+| `bigtop` | 5, puis 7 | 10,8 s, 9,0 s | 2,6 et 2,2 | 6,6 et 8,9 % | 7 et 5 % |
+| `ghosts` | 5, puis 7 | 7,5 s, 10,1 s | 1,6 et 2,1 | 1,2 et 5,6 % | 3 et 4 % |
+| `nest` | 7, puis 9 | 7,5 s, 5,3 s | 1,4 et 1,3 | 2,9 et 1,2 % | 6 et 2 % |
+| `hill` | 7, puis 9 | 12,9 s, 13,2 s | 2,8 et 2,3 | 4,3 et 5,3 % | 3 et 3 % |
+
+Le crabe lâchait 200 + 100 : sur le quai, 17 à 22 % du revenu d'un joueur actif qui ramasse tout, pour 15 % permis. Il en lâche la moitié.
 
 - **Un joueur qui ne ramasse jamais ses flaques** perd au pire 11 % de son encre par minute (`bigtop`), pour 25 % tolérés.
 - **Première heure** (`heure`, 9 parties, carte d'aujourd'hui) : peinture 1 803 → 1 752 par minute, butin + 41 (2,3 %) ; les 15 premières minutes, 605 → 568, butin + 33 (5,5 %). Premier monstre à
@@ -76,7 +78,7 @@ encre lâchée par minute en part de l'encre gagnée, part du butin dans le reve
 - **Serveur** (`cout`, 6 joueurs, 7 gribouillis chacun) : 0,48 ms par pas sans, 0,51 avec, 0,55 si tous se battent sans arrêt.
 - **Réseau** : 0,1 à 0,7 message par seconde en moyenne, 9 dans la pire seconde ; la troupe qui se bat, vue de tous, 12 dans la pire seconde à sept.
 
-À refaire quand les pages, leurs gains et les prix définitifs arriveront : vie et jetons sont des nombres fixes, réglés pour l'équipe qu'on a en arrivant dans la zone.
+La première heure et le coût serveur datent d'avant le monde ouvert. Vie et jetons sont des nombres fixes, réglés pour l'équipe qu'on a en arrivant dans la zone.
 
 ## Pièges et pistes rejetées
 

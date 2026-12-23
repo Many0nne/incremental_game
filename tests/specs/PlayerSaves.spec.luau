@@ -1,3 +1,4 @@
+local Talk = require("../lib/Talk")
 local Cloud = require("../lib/Cloud")
 
 -- Sauvegardes de bout en bout : vrai PlayerSaves, vrai SaveFormat, vraie partie et vrai ProfileStore, sur un faux
@@ -69,7 +70,7 @@ return function(T, Loader)
 			end
 			T.expectEqual(back.state.pagesTurned, 2)
 			T.expectEqual(back.state.scenery[1].spent, 25)
-			T.expectEqual(back.state.quests.quest.id, "sketSkates")
+			T.expectEqual(Talk.of(back.state, "sket").id, "sketSkates")
 			T.expectEqual(back.state.posters.dragon, true)
 			T.expectEqual(back.state.welcome, nil)
 			T.expectEqual(#back.state.scribbles, 3)

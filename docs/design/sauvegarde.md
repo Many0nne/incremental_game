@@ -31,6 +31,12 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
 - **Pages** (version 2, #74) : `pages` = `{ [id de shared/Fields] = { turned, big } }`, une entrée par page visitée. `pagesTurned` reste le total du
   joueur : quêtes, pont et vanne le lisent. La version 1 n'avait qu'une page : son compte et son `big` sont passés à `first`. Une page que
   ce serveur ne connaît pas est conservée. Ajouter une page : rien à faire, mais ne jamais changer ni réutiliser un `id`.
+- **Zones** (#73) : `zones` = `{ [id de shared/Zones] = true }`, celles qu'il a ouvertes. Absent : elles s'ouvrent selon les gribouillis trouvés, sans rien annoncer. Une
+  zone inconnue est conservée.
+- **Version 3, monde ouvert** (#73) : le pont ne se colorie plus. Qui l'avait colorié garde les quais ouverts, même avec un seul gribouillis ; « colorier le pont »
+  (`pigeonBridge`) est devenue « trouver 3 gribouillis » (`pigeonThree`), et personne ne la refait. Le pont et l'ancienne quête restent notés. Tout le reste passe tel quel.
+- **Quêtes en parallèle** : le format n'a pas changé (`quests[id]` = { done, count, accepted }), il y a seulement plusieurs quêtes acceptées à la fois.
+- **Chaussures** : `shoeTier`, 0 à 3 ; absent, pieds nus.
 - **Un serveur en version 1 renvoie un joueur déjà passé en version 2** (« older version »). Vaut aussi dans Studio, dont les sauvegardes
   (`PlayerDataStudio`) sont communes à tous les worktrees : une branche d'avant #74 n'ouvre plus une sauvegarde jouée depuis.
 - **Collection** : `collection` = `{ owned = { [id] = { copies, ink } }, team = { id ou "" par case }, pity, bought, gifts }`. Les étoiles se

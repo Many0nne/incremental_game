@@ -1,5 +1,6 @@
--- Décor commun à tous : un terrain vague de papier blanc, la page de carnet géante et sa spirale, l'atelier au sud, la rivière
--- au nord. Les silhouettes à colorier, propres à chaque joueur, sont affichées par le client (SceneryView).
+-- Décor commun à tous, posé d'après Layout : le sol, les terrasses et leurs rampes, les pages, les ateliers en rang, les boutiques, la rivière et
+-- son pont. Volontairement nu : le constructeur de la carte l'habillera. Les silhouettes à colorier, propres à chaque joueur, et les vitres des
+-- zones fermées sont affichées par le client (SceneryView, ZoneView).
 -- Tout est construit au lancement ; rien n'est enregistré dans la place.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +11,8 @@ local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local PencilModel = require(Shared:WaitForChild("Models"):WaitForChild("PencilModel"))
+local SceneryModel = require(Shared:WaitForChild("Models"):WaitForChild("SceneryModel"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local World = {}
 
@@ -17,6 +20,15 @@ local GROUND = Color3.fromRGB(253, 251, 245)
 local PENCIL_GREY = Color3.fromRGB(196, 194, 206)
 local WOOD = Color3.fromRGB(235, 178, 112)
 local LINE = 0.3
+-- Couleur du sol de chaque terrasse, selon sa zone
+local GROUNDS = {
+	docks = Color3.fromRGB(150, 190, 214),
+	fair = Color3.fromRGB(196, 172, 226),
+	hill = Color3.fromRGB(176, 214, 150),
+}
+-- Les murs invisibles montent plus haut que le plus haut des sauts, du nid compris
+local WALL_TOP = 110
+local RAMP = Color3.fromRGB(255, 226, 150)
 -- Pixels par stud des fenêtres d'immeuble : des rectangles vus à plus de 100 studs
 local PANE_DENSITY = 5
 
@@ -54,8 +66,8 @@ local function setLight()
 	end
 end
 
--- Cette méthode permet d'écrire à plat sur une face d'une pièce lorsqu'un lieu doit être nommé.
-local function write(part: BasePart, face: Enum.NormalId, text: string, color: Color3, font: Enum.Font?)
+-- Cette méthode permet d'écrire à plat sur une face d'une pièce lorsqu'un lieu doit être nommé ; renvoie le texte, pour le changer.
+local function write(part: BasePart, face: Enum.NormalId, text: string, color: Color3, font: Enum.Font?): TextLabel
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -70,6 +82,7 @@ local function write(part: BasePart, face: Enum.NormalId, text: string, color: C
 	label.Text = text
 	label.Parent = gui
 	gui.Parent = part
+	return label
 end
 
 -- Cette méthode permet de tracer un trait de crayon au sol, d'un point à un autre.
@@ -142,52 +155,114 @@ local function buildPage(kit, field: Fields.Field)
 	end
 end
 
--- Cette méthode permet de poser trois crayons oubliés autour de la première page, comme sur un bureau.
+-- Cette méthode permet de poser deux crayons oubliés autour de la première page, comme sur un bureau.
 local function buildPencils(kit)
-	PencilModel.build(30, ModelKit.PAINTS[1], kit, CFrame.new(-104, 1.3, 58) * CFrame.Angles(0, 0.9, 0), true)
-	PencilModel.build(26, Color3.fromRGB(40, 184, 132), kit, CFrame.new(128, 1.3, 56) * CFrame.Angles(0, 2.2, 0), true)
-	PencilModel.build(28, ModelKit.PAINTS[3], kit, CFrame.new(94, 1.3, 78) * CFrame.Angles(0, -0.4, 0), true)
+	PencilModel.build(30, ModelKit.PAINTS[1], kit, CFrame.new(-90, 1.3, 46) * CFrame.Angles(0, 0.9, 0), true)
+	PencilModel.build(26, Color3.fromRGB(40, 184, 132), kit, CFrame.new(150, 1.3, 40) * CFrame.Angles(0, 2.2, 0), true)
 end
 
--- Cette méthode permet de creuser la rivière, de poser ses murs invisibles, et le portillon du pont que chaque client
--- ouvre pour lui-même une fois le pont colorié.
+-- Cette méthode permet de monter les terrasses et leurs rampes : un bloc plein du sol à leur dessus, ou une planche épaisse en pente.
+local function buildTerraces(kit)
+	for _, ground in Layout.TERRACES do
+		local slope = math.atan2(ground.climbX or ground.climbZ or 0, 1)
+		local isRamp = slope ~= 0
+		local width, depth = ground.halfX * 2, ground.halfZ * 2
+		local thick = if isRamp then 1.5 else ground.y + 0.5
+		local at = CFrame.new(ground.x, ground.y, ground.z)
+		if ground.climbX then
+			at *= CFrame.Angles(0, 0, slope)
+			width /= math.cos(slope)
+		elseif ground.climbZ then
+			at *= CFrame.Angles(-slope, 0, 0)
+			depth /= math.cos(slope)
+		end
+		kit:add({
+			shape = "box",
+			size = Vector3.new(width, thick, depth),
+			at = at * CFrame.new(0, -thick / 2, 0),
+			color = if isRamp then RAMP else GROUNDS[ground.zone or ""] or GROUND,
+			name = "Terrace",
+			collide = true,
+		})
+	end
+end
+
+-- Cette méthode permet de marquer d'un chiffre au sol la porte de chaque zone ; la vitre, propre à chaque joueur, est au client (ZoneView).
+local function buildGates(kit)
+	for id, area in Layout.ZONES do
+		local gate = (area :: any).gate
+		if gate then
+			local out = CFrame.new(gate.x, Layout.floorAt(gate.x, gate.z), gate.z)
+				* CFrame.Angles(0, math.rad(gate.turn), 0)
+			for _, side in { -1, 1 } do
+				kit:add({
+					shape = "tube",
+					size = Vector3.new(14, 1.6, 1.6),
+					at = out * CFrame.new(side * (gate.width / 2 + 0.8), 7, 0) * ModelKit.UPRIGHT,
+					color = ModelKit.PAINTS[2],
+					outline = LINE,
+					name = "GatePost",
+					collide = true,
+				})
+			end
+			local board = kit:add({
+				shape = "box",
+				size = Vector3.new(gate.width + 3, 5, 0.6),
+				at = out * CFrame.new(0, 14, 0) * CFrame.Angles(0, math.pi, 0),
+				color = ModelKit.PAPER,
+				outline = LINE,
+				name = "GateSign",
+			})
+			write(board, Enum.NormalId.Front, tostring(Zones.BY_ID[id].need), ModelKit.INK, Enum.Font.LuckiestGuy)
+		end
+	end
+end
+
+-- Cette méthode permet de creuser la rivière, d'y jeter le pont et de poser les murs invisibles du monde.
 local function buildRiver(kit, folder: Folder)
 	local z, half = Layout.RIVER.z, Layout.RIVER.halfWidth
-	local span = Layout.EDGE.maxX - Layout.EDGE.minX + 120
+	local land = Layout.ZONES.downtown
+	local span, middle = land.maxX - land.minX + 60, (land.minX + land.maxX) / 2
 	kit:add({
 		shape = "box",
 		size = Vector3.new(span, 0.06, half * 2),
-		at = CFrame.new(0, 0.04, z),
+		at = CFrame.new(middle, 0.04, z),
 		color = ModelKit.RIVER_PAPER,
 		name = "River",
 	})
 	local random = Random.new(3)
 	for _, bank in { -1, 1 } do
 		-- Berges au trait, un peu tremblées
-		local x, y = -span / 2, z + bank * half
-		while x < span / 2 do
+		local x, y = middle - span / 2, z + bank * half
+		while x < middle + span / 2 do
 			local nextX, nextY = x + 9, z + bank * half + random:NextNumber(-0.6, 0.6)
 			groundLine(kit, x, y, nextX, nextY, 0.45, Color3.fromRGB(47, 134, 221))
 			x, y = nextX, nextY
 		end
 	end
 	for _ = 1, 46 do
-		local x, waveZ = random:NextNumber(-span / 2, span / 2), z + random:NextNumber(-half + 1.5, half - 1.5)
+		local x, waveZ = middle + random:NextNumber(-span / 2, span / 2), z + random:NextNumber(-half + 1.5, half - 1.5)
 		groundLine(kit, x, waveZ, x + 2, waveZ + 0.5, 0.25, Color3.fromRGB(110, 180, 240))
 		groundLine(kit, x + 2, waveZ + 0.5, x + 4, waveZ, 0.25, Color3.fromRGB(110, 180, 240))
 	end
 
-	local bridge = Layout.SCENERY[Layout.SCENERY_INDEX.bridge]
-	-- Persistants : un mur déchargé puis rechargé refermerait le passage que le client vient d'ouvrir
+	local bridge = Layout.BRIDGE
+	local model = SceneryModel.build("bridge")
+	model.model.Name = "Bridge"
+	for _, piece in model.pieces do
+		piece.part.CFrame += Vector3.new(bridge.x, 0, bridge.z)
+	end
+	model.model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	model.model.Parent = folder
+	-- Persistants : un mur déchargé puis rechargé se refermerait en plein saut (BoostView)
 	local walls = Instance.new("Model")
 	walls.Name = "Walls"
 	walls.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	-- Cette méthode permet de poser un mur invisible lorsqu'un passage est fermé.
-	local function wall(name: string, x1: number, x2: number, z1: number, z2: number)
+	for _, wall in Layout.WALLS do
 		local part = Instance.new("Part")
-		part.Name = name
-		part.Size = Vector3.new(x2 - x1, 40, z2 - z1)
-		part.Position = Vector3.new((x1 + x2) / 2, 20, (z1 + z2) / 2)
+		part.Name = wall.name
+		part.Size = Vector3.new(wall.maxX - wall.minX, WALL_TOP, wall.maxZ - wall.minZ)
+		part.Position = Vector3.new((wall.minX + wall.maxX) / 2, WALL_TOP / 2, (wall.minZ + wall.maxZ) / 2)
 		part.Transparency = 1
 		part.Anchored = true
 		part.CanQuery = false
@@ -195,18 +270,6 @@ local function buildRiver(kit, folder: Folder)
 		part.CastShadow = false
 		part.Parent = walls
 	end
-	local edge = Layout.EDGE
-	wall("Bank", edge.minX - 5, bridge.x - 5, z - half, z + half)
-	wall("Bank", bridge.x + 5, edge.maxX + 5, z - half, z + half)
-	wall("BridgeGate", bridge.x - 5, bridge.x + 5, z - half, z + half)
-	-- Le bassin du quai : on ne marche pas sur l'eau, sauf le long de la jetée
-	local quay, jetty = Layout.QUAY, Layout.JETTY
-	wall("Basin", edge.minX - 5, jetty.x - jetty.halfWidth, jetty.north, quay.north)
-	wall("Basin", jetty.x + jetty.halfWidth, edge.maxX + 5, jetty.north, quay.north)
-	wall("Basin", edge.minX - 5, edge.maxX + 5, jetty.north - 5, jetty.north)
-	wall("Edge", edge.minX - 5, edge.minX, edge.minZ, edge.maxZ)
-	wall("Edge", edge.maxX, edge.maxX + 5, edge.minZ, edge.maxZ)
-	wall("Edge", edge.minX, edge.maxX, edge.maxZ, edge.maxZ + 5)
 	walls.Parent = folder
 
 	-- Le chemin du pont ; l'autre rive est au client, qui la colorie (QuayView)
@@ -301,107 +364,92 @@ local function floorDisc(kit, x: number, z: number, radius: number, top: number,
 	})
 end
 
--- Cette méthode permet de construire l'atelier : la cuve souriante, son auvent et les présentoirs.
-local function buildWorkshop(kit, stands: Model)
-	local shop, pour, vat = Layout.WORKSHOP, Layout.POUR, Layout.VAT
-	floorDisc(kit, shop.x, shop.z, shop.radius, 0.14, Color3.fromRGB(255, 244, 214), "ShopFloor")
-	floorDisc(kit, pour.x, pour.z, pour.radius - 1, 0.24, Color3.fromRGB(150, 216, 255), "PourZone")
-	floorDisc(kit, pour.x, pour.z, pour.radius - 2.4, 0.32, Color3.fromRGB(196, 234, 255), "PourInner")
+-- Cette méthode permet de construire l'atelier numéro `index` : le disque où l'on verse, la cuve souriante et la plaque au nom de son joueur,
+-- que renvoie cette méthode. 0 : la place commune, un simple disque.
+local function buildWorkshop(kit, index: number): TextLabel?
+	local shop = Layout.workshop(index)
+	floorDisc(kit, shop.x, shop.z, shop.radius - 1, 0.24, Color3.fromRGB(150, 216, 255), "PourZone")
+	floorDisc(kit, shop.x, shop.z, shop.radius - 2.4, 0.32, Color3.fromRGB(196, 234, 255), "PourInner")
 	local sign = kit:add({
 		shape = "box",
 		size = Vector3.new(3, 0.06, 9),
-		at = CFrame.new(pour.x, 0.37, pour.z - 2) * CFrame.Angles(0, math.pi / 2, 0),
+		at = CFrame.new(shop.x, 0.37, shop.z - 2) * CFrame.Angles(0, math.pi / 2, 0),
 		color = Color3.fromRGB(196, 234, 255),
 		transparency = 1,
 		name = "PourText",
 	})
 	write(sign, Enum.NormalId.Top, "POUR INK", Color3.fromRGB(30, 92, 180))
+	if index == 0 then
+		return nil
+	end
 
 	-- La cuve
-	local base = CFrame.new(vat.x, 0, vat.z)
-	kit:add({
-		shape = "tube",
-		size = Vector3.new(7.5, 11, 11),
-		at = base * CFrame.new(0, 3.75, 0) * ModelKit.UPRIGHT,
-		color = Color3.fromRGB(255, 255, 255),
-		outline = LINE,
-		name = "Vat",
-		collide = true,
-		shadow = true,
-	})
-	kit:add({
-		shape = "tube",
-		size = Vector3.new(1.4, 11.3, 11.3),
-		at = base * CFrame.new(0, 1.4, 0) * ModelKit.UPRIGHT,
-		color = ModelKit.PAINTS[1],
-		outline = LINE,
-		name = "VatBand",
-	})
-	kit:add({
-		shape = "tube",
-		size = Vector3.new(1, 11.9, 11.9),
-		at = base * CFrame.new(0, 7.4, 0) * ModelKit.UPRIGHT,
-		color = ModelKit.PAINTS[3],
-		outline = LINE,
-		name = "VatRim",
-	})
-	kit:add({
-		shape = "tube",
-		size = Vector3.new(0.3, 10.4, 10.4),
-		at = base * CFrame.new(0, 7.85, 0) * ModelKit.UPRIGHT,
-		color = ModelKit.PAINTS[2],
-		name = "VatInk",
-	})
-	addFace(kit, base * CFrame.new(0, 4.6, -5.5), 1.15)
-
-	-- L'auvent rayé, tenu par deux crayons : loin derrière la cuve, pour ne jamais passer entre la caméra et le joueur
-	local back = vat.z + 13
-	for _, side in { -1, 1 } do
+	local tint = ModelKit.PAINTS[index % #ModelKit.PAINTS + 1]
+	local base = CFrame.new(shop.x, 0, shop.door)
+	for _, ring in
+		{
+			{ name = "Vat", tall = 7.5, wide = 9, y = 3.75, color = Color3.new(1, 1, 1) },
+			{ name = "VatBand", tall = 1.4, wide = 9.3, y = 1.4, color = tint },
+			{ name = "VatRim", tall = 1, wide = 9.9, y = 7.4, color = tint },
+			{ name = "VatInk", tall = 0.3, wide = 8.4, y = 7.85, color = ModelKit.PAINTS[2] },
+		}
+	do
 		kit:add({
 			shape = "tube",
-			size = Vector3.new(15, 1.3, 1.3),
-			at = CFrame.new(vat.x + side * 11, 7.5, back + 1) * ModelKit.UPRIGHT,
-			color = if side < 0 then ModelKit.PAINTS[2] else Color3.fromRGB(40, 184, 132),
-			outline = LINE,
-			name = "Post",
-			collide = true,
+			size = Vector3.new(ring.tall, ring.wide, ring.wide),
+			at = base * CFrame.new(0, ring.y, 0) * ModelKit.UPRIGHT,
+			color = ring.color,
+			outline = if ring.name ~= "VatInk" then LINE else nil,
+			name = ring.name,
+			collide = ring.name == "Vat",
 		})
 	end
-	for stripe = 0, 6 do
-		local color = if stripe % 2 == 0 then ModelKit.PAINTS[1] else ModelKit.PAPER
-		kit:add({
-			shape = "box",
-			size = Vector3.new(3.2, 0.5, 9),
-			at = CFrame.new(vat.x + (stripe - 3) * 3.2, 14.6, back - 1) * CFrame.Angles(math.rad(-16), 0, 0),
-			color = color,
-			outline = LINE,
-			name = "Awning",
-			shadow = true,
-		})
-	end
-	local board = kit:add({
+	addFace(kit, base * CFrame.new(0, 4.6, -4.5), 0.95)
+	local plate = kit:add({
 		shape = "box",
-		size = Vector3.new(16, 3.4, 0.5),
-		at = CFrame.new(vat.x, 17.6, back - 3),
+		size = Vector3.new(14, 3, 0.5),
+		at = base * CFrame.new(0, 13, 5),
 		color = WOOD,
 		outline = LINE,
-		name = "ShopSign",
+		name = "NamePlate",
 	})
-	write(board, Enum.NormalId.Front, "THE WORKSHOP", ModelKit.INK, Enum.Font.LuckiestGuy)
+	return write(plate, Enum.NormalId.Front, "", ModelKit.INK, Enum.Font.LuckiestGuy)
+end
 
+-- Cette méthode permet de poser les boutiques, un mur et une enseigne chacune, et les présentoirs d'aujourd'hui.
+local function buildShops(kit, stands: Model)
+	local names = { art = "ART SHOP", kiosk = "PAPER BALLS", prize = "PRIZE BOOTH", fossil = "FOSSIL SHOP" }
+	for id, shop in Layout.SHOPS do
+		local floor = Layout.floorAt(shop.x, shop.z)
+		local at = CFrame.new(shop.x, floor, shop.z) * CFrame.Angles(0, math.rad(shop.turn) + math.pi, 0)
+		local wall = kit:add({
+			shape = "box",
+			size = Vector3.new(26, 14, 1),
+			at = at * CFrame.new(0, 7, 4),
+			color = WOOD,
+			outline = LINE,
+			name = "Shop",
+			collide = true,
+		})
+		write(wall, Enum.NormalId.Front, names[id], ModelKit.INK, Enum.Font.LuckiestGuy)
+		floorDisc(kit, shop.counter.x, shop.counter.z, 6, floor + 0.2, ModelKit.PAPER, "Counter")
+	end
 	-- Les présentoirs : le client y pose l'article suivant et son prix
 	local tints = {
 		notch = Color3.fromRGB(255, 190, 60),
 		pot = Color3.fromRGB(96, 206, 160),
 		brush = Color3.fromRGB(255, 120, 120),
 		scribble = Color3.fromRGB(176, 134, 255),
+		shoes = Color3.fromRGB(120, 190, 255),
 	}
-	for kind, spot in Layout.STANDS do
-		floorDisc(kit, spot.x, spot.z, 5, 0.24, Color3.fromRGB(255, 226, 150), "StandZone")
+	-- Cette méthode permet de poser le présentoir d'une famille d'achats dans une boutique ; son nom dit laquelle : « prize_pot ».
+	local function addStand(shop: string, kind: string, spot)
+		local floor = Layout.floorAt(spot.x, spot.z)
+		floorDisc(kit, spot.x, spot.z, 5, floor + 0.24, Color3.fromRGB(255, 226, 150), "StandZone")
 		kit:add({
 			shape = "tube",
 			size = Vector3.new(2, 6, 6),
-			at = CFrame.new(spot.x, 1, spot.z) * ModelKit.UPRIGHT,
+			at = CFrame.new(spot.x, floor + 1, spot.z) * ModelKit.UPRIGHT,
 			color = tints[kind],
 			outline = LINE,
 			name = "Stand",
@@ -411,10 +459,10 @@ local function buildWorkshop(kit, stands: Model)
 		local top = kit:add({
 			shape = "tube",
 			size = Vector3.new(0.4, 6.6, 6.6),
-			at = CFrame.new(spot.x, 2.1, spot.z) * ModelKit.UPRIGHT,
+			at = CFrame.new(spot.x, floor + 2.1, spot.z) * ModelKit.UPRIGHT,
 			color = ModelKit.PAPER,
 			outline = LINE,
-			name = kind,
+			name = `{shop}_{kind}`,
 			collide = true,
 		})
 
@@ -429,6 +477,54 @@ local function buildWorkshop(kit, stands: Model)
 		prompt:SetAttribute("Kind", kind)
 		prompt.Parent = top
 		top.Parent = stands
+	end
+	for kind, spot in Layout.STANDS do
+		addStand(if kind == "scribble" then "kiosk" else "art", kind, spot)
+	end
+	for shop, list in Layout.STANDS_AWAY do
+		for kind, spot in list do
+			addStand(shop, kind, spot)
+		end
+	end
+end
+
+-- Cette méthode permet de poser les lance-pierres : un disque, un pieu, et l'invite « E » ; le chiffre de la zone où il mène, s'il en a un.
+local function buildSlings(kit, stands: Model)
+	for _, sling in Layout.SLINGS do
+		local floor = Layout.floorAt(sling.x, sling.z)
+		floorDisc(kit, sling.x, sling.z, sling.radius, floor + 0.24, ModelKit.PAPER, "Sling")
+		local need = Zones.BY_ID[sling.to].need
+		local board = kit:add({
+			shape = "box",
+			size = Vector3.new(6, 4, 0.5),
+			at = CFrame.new(sling.x, floor + 8, sling.z - 4),
+			color = WOOD,
+			outline = LINE,
+			name = "SlingSign_" .. sling.id,
+		})
+		-- Lisible en arrivant du sud comme du nord
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			write(board, face, if need > 0 then tostring(need) else "HOME", ModelKit.INK, Enum.Font.LuckiestGuy)
+		end
+		local pad = kit:add({
+			shape = "tube",
+			size = Vector3.new(1, 4, 4),
+			at = CFrame.new(sling.x, floor + 0.6, sling.z) * ModelKit.UPRIGHT,
+			color = ModelKit.PAINTS[1],
+			outline = LINE,
+			name = "SlingPad",
+		})
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "Launch"
+		prompt.ObjectText = Zones.BY_ID[sling.to].name
+		prompt.ActionText = "Launch!"
+		prompt.MaxActivationDistance = 9
+		prompt.RequiresLineOfSight = false
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+		prompt:SetAttribute("Sling", sling.id)
+		prompt.Parent = pad
+		pad.Parent = stands
 	end
 end
 
@@ -445,9 +541,13 @@ local function buildScenery(kit)
 	local center = -10
 	for index = 1, 34 do
 		local angle = index / 34 * math.pi * 2 + random:NextNumber(-0.04, 0.04)
-		local distance = random:NextNumber(222, 262)
+		-- Autour de la ville seulement : à l'est et au nord-est, les terrasses ferment déjà l'horizon
+		local distance = random:NextNumber(232, 272)
 		local width, height = random:NextNumber(28, 46), random:NextNumber(26, 92)
 		local at = Vector3.new(math.cos(angle) * distance, 0, math.sin(angle) * distance + center)
+		if at.X > 60 and at.Z < 190 or at.X > 170 then
+			continue
+		end
 		-- La face avant (-Z) regarde le terrain
 		local base = CFrame.lookAt(at, Vector3.new(0, 0, center))
 		local line = lines[index % #lines + 1]
@@ -509,19 +609,40 @@ local function buildScenery(kit)
 		end
 	end
 	for _ = 1, 60 do
-		local x = random:NextNumber(Layout.EDGE.minX, Layout.EDGE.maxX)
-		local z = random:NextNumber(Layout.EDGE.minZ, Layout.EDGE.maxZ)
-		local free = not Fields.onAny(x, z, 5)
-			and not Layout.inside(Layout.WORKSHOP, x, z)
-			and math.abs(z - Layout.RIVER.z) > Layout.RIVER.halfWidth + 3
-			and not Layout.onQuay(x, z)
-			and z > Layout.QUAY.north + 2
-		if free then
+		local land = Layout.ZONES.downtown
+		local x, z = random:NextNumber(land.minX, land.maxX), random:NextNumber(land.minZ, 84)
+		if not Fields.onAny(x, z, 5) then
 			for blade = -1, 1 do
 				groundLine(kit, x, z, x + blade * 0.9, z - 1.6 + math.abs(blade) * 0.5, 0.2, PENCIL_GREY)
 			end
 		end
 	end
+end
+
+-- Plaque de chaque atelier
+local plates: { [number]: TextLabel? } = {}
+
+-- Cette méthode permet d'écrire le nom d'un joueur sur son atelier, ou de l'effacer (`name` vide) quand il part.
+function World.setOwner(index: number, name: string)
+	local plate = plates[index]
+	if plate and plate.Text ~= name then
+		plate.Text = name
+	end
+end
+
+-- Cette méthode permet de poser le point d'apparition d'un atelier (0 : la place commune), face au parc.
+local function addSpawn(index: number, folder: Folder)
+	local shop = Layout.workshop(index)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn" .. index
+	spawn.Size = Vector3.new(6, 0.2, 6)
+	spawn.CFrame = CFrame.new(shop.x, Layout.groundAt(shop.x, shop.spawn) - 0.05, shop.spawn)
+	spawn.Transparency = 1
+	spawn.Anchored = true
+	spawn.CanCollide = false
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Parent = folder
 end
 
 -- Cette méthode permet de construire toute la carte lorsque le serveur démarre ; renvoie le modèle des présentoirs.
@@ -540,8 +661,8 @@ function World.build(): Model
 	kit.model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	kit:add({
 		shape = "box",
-		size = Vector3.new(900, 4, 900),
-		at = CFrame.new(0, -2, 0),
+		size = Vector3.new(1300, 4, 1200),
+		at = CFrame.new(135, -2, -90),
 		color = GROUND,
 		name = "Ground",
 		collide = true,
@@ -549,22 +670,20 @@ function World.build(): Model
 	for _, field in Fields.LIST do
 		buildPage(kit, field)
 	end
+	buildTerraces(kit)
+	buildGates(kit)
 	buildPencils(kit)
 	buildRiver(kit, folder)
-	buildWorkshop(kit, stands)
+	buildWorkshop(kit, 0)
+	addSpawn(0, folder)
+	for index in Layout.WORKSHOPS do
+		plates[index] = buildWorkshop(kit, index)
+		addSpawn(index, folder)
+	end
+	buildShops(kit, stands)
+	buildSlings(kit, stands)
 	buildScenery(kit)
 	kit.model.Parent = folder
-
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "PageSpawn"
-	spawn.Size = Vector3.new(6, 0.2, 6)
-	spawn.CFrame = CFrame.new(Layout.SPAWN.x, Layout.groundAt(Layout.SPAWN.x, Layout.SPAWN.z) - 0.05, Layout.SPAWN.z)
-	spawn.Transparency = 1
-	spawn.Anchored = true
-	spawn.CanCollide = false
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.Parent = folder
 
 	folder.Parent = workspace
 	return stands

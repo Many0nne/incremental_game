@@ -66,7 +66,7 @@ local function isWanted(drawing, needs): boolean
 		and table.find(needs, drawing.kind) ~= nil
 end
 
--- Cette méthode permet d'entourer les dessins demandés à chaque image ; `needs` : leurs genres, nil quand la quête n'en attend pas ou plus.
+-- Cette méthode permet d'entourer les dessins demandés à chaque image ; `needs` : leurs genres, nil quand aucune quête n'en attend plus.
 function QuestMarks.step(dt: number, needs: { string }?)
 	clock += dt
 	for index, drawing in DrawingView.drawings do

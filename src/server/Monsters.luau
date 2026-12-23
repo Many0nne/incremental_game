@@ -16,7 +16,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Fields = require(Shared:WaitForChild("Fields"))
 local Species = require(Shared:WaitForChild("Species"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Drops = require(Server:WaitForChild("Drops"))
 local Stride = require(Server:WaitForChild("Stride"))
@@ -320,7 +322,10 @@ function Monsters.step(sim, player, dt: number)
 	if #list == 0 or not Monsters.areOpen(player) then
 		return
 	end
-	local isHere = isPlaying(sim, player) and player.page:covers(player.x, player.z, settings.margin)
+	-- Ni à travers la vitre d'une zone fermée, ni depuis le pied d'une page perchée
+	local isAllowed = Zones.allows(player.zones, player.x, player.z)
+		and Fields.isInReach(player.page.field, sim.feet(player))
+	local isHere = isAllowed and isPlaying(sim, player) and player.page:covers(player.x, player.z, settings.margin)
 	for _, monster in list do
 		if monster.state == "absent" then
 			local isNear = isHere and distance(monster.homeX, monster.homeZ, player.x, player.z) <= settings.sight

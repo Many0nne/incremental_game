@@ -236,7 +236,7 @@ end
 
 -- Cette méthode permet de suivre le joueur : la vanne prend la taille qui se lit d'où il est.
 local function fit(from: Vector3?)
-	local wanted, y = Sluice.pose(if from then from.Z else Layout.SPAWN.z)
+	local wanted, y = Sluice.pose(if from then from.Z else Layout.WORKSHOPS[1].spawn)
 	if math.abs(wanted - scale) > 0.001 then
 		scale, home = wanted, CFrame.new(SPOT.x, y, SPOT.z + AHEAD)
 		arrange(CFrame.identity, true)
