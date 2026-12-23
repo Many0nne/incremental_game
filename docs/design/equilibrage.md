@@ -50,7 +50,7 @@ Médianes de 9 parties. L'attente compte achats, boulettes, quêtes et nouveaut�
 Le joueur moyen passe un quart de l'heure hors de la page (trajets, quêtes, boulettes) et sort 1 à 2 min à la fois.
 
 **Dans le jeu, collection sans les coups (#41)** : `lune run tools/pace.luau collection gifts`, joueur moyen, 9 parties, 4 boulettes
-offertes aux minutes du document. À 60 min : 6 cases, 11 boulettes et 10 gribouillis, contre 7, 14 et 12 ici. L'écart vient de ce
+offertes : celle de la quête 3, et trois aux minutes du document. À 60 min : 6 cases, 11 boulettes et 10 gribouillis, contre 7, 14 et 12 ici. L'écart vient de ce
 qui manque encore au jeu : sans coups, ni gommes, ni quêtes 4 à 10, ce simulateur donne lui aussi 6 cases, et 9 boulettes dont 1
 offerte (7 achetées dans le jeu). Les prix n'ont pas à bouger.
 

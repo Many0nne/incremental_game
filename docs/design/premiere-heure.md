@@ -155,7 +155,7 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 5. Radin : x2,5, ou x4, au lieu de x
 
 | Lot | Contenu | Dépend de | Dessins à produire | À sauvegarder |
 |---|---|---|---|---|
-| **1. Accueil et Sket** | minutes 0 à 8, quêtes 1 à 3 (la 3 paie 400 pièces d'ici au lot 2), décor utile, mur | #3, #13 | Sket : sans jambes, avec jambes, sur son skate ; bulle de quête | numéro de quête et avancée, affiches du mur |
+| **1. Accueil et Sket** | minutes 0 à 8, quêtes 1 à 3, décor utile, mur | #3, #13 | Sket : sans jambes, avec jambes, sur son skate ; bulle de quête | numéro de quête et avancée, affiches du mur |
 | **3. Trois grands dessins** | ils alternent d'une page à l'autre, avec leur affiche | 1 | Roi Rat sur son trône de pneus et Gorille DJ (trait, rempli, 10 zones chacun) | grands dessins déjà finis |
 | **2. Collection** | coups, couleurs, cases, boulettes, carnet, étoiles | 1 | 10 gribouillis x 2 poses ; boulette froissée, à moitié ouverte, scotchée ; distributeur ; 4 bords de rareté ; banane punk (petit, jaune) et chat de gouttière (moyen, jaune), car il manque du jaune | exemplaires de chacun, équipe, cases, compteur garanti, boulettes offertes non ouvertes |
 | **4. Pont et gomme** | quêtes 4 et 5, quai, vanne qui se remplit | 1 | Pigeon sans et avec tête ; gomme maigre, gonflée, coloriée ; vanne (trait, rempli) | première gomme battue |

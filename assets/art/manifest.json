@@ -3993,6 +3993,104 @@
 				369,
 				257
 			]
+		},
+		"interface/signe_rouge": {
+			"fichier": "png/interface/signe_rouge.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "gribouillis qui court d'abord au rouge",
+			"boite": [
+				17,
+				3,
+				94,
+				121
+			]
+		},
+		"interface/signe_bleu": {
+			"fichier": "png/interface/signe_bleu.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "gribouillis qui court d'abord au bleu",
+			"boite": [
+				18,
+				2,
+				92,
+				123
+			]
+		},
+		"interface/signe_jaune": {
+			"fichier": "png/interface/signe_jaune.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "gribouillis qui court d'abord au jaune",
+			"boite": [
+				17,
+				1,
+				94,
+				126
+			]
+		},
+		"interface/signe_tous": {
+			"fichier": "png/interface/signe_tous.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "gribouillis violet : il va partout",
+			"boite": [
+				6,
+				5,
+				121,
+				115
+			]
+		},
+		"interface/etoile": {
+			"fichier": "png/interface/etoile.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "etoile gagnee par des doublons",
+			"boite": [
+				3,
+				4,
+				122,
+				117
+			]
+		},
+		"interface/etoile_vide": {
+			"fichier": "png/interface/etoile_vide.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "etoile a gagner, meme cadrage",
+			"boite": [
+				3,
+				4,
+				122,
+				117
+			]
+		},
+		"interface/carnet": {
+			"fichier": "png/interface/carnet.png",
+			"px": [
+				128,
+				128
+			],
+			"usage": "bouton qui ouvre le carnet",
+			"boite": [
+				14,
+				7,
+				104,
+				112
+			]
 		}
 	}
 }

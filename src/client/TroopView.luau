@@ -12,9 +12,11 @@ local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local StickerModel = require(Shared:WaitForChild("Models"):WaitForChild("StickerModel"))
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local Tics = require(script.Parent:WaitForChild("Tics"))
 
--- `troops[joueur][id]` : gribouillis affichés ; `teams[joueur]` : l'équipe (attribut `Team`) qu'ils représentent
-local TroopView = { troops = {}, teams = {} }
+-- `troops[joueur][id]` : gribouillis affichés ; `teams[joueur]` : l'équipe (attribut `Team`) qu'ils représentent ; `hidden` :
+-- celui que notre joueur découvre dans une boulette, et qui ne doit pas se montrer avant
+local TroopView = { troops = {}, teams = {}, hidden = nil :: string? }
 
 local folder = Instance.new("Folder")
 folder.Name = "Scribbles"
@@ -60,12 +62,14 @@ end
 local function sync(player: Player, at: Vector3)
 	local old = TroopView.troops[player.UserId] or {}
 	local team = (player:GetAttribute("Team") :: string?) or ""
-	if TroopView.teams[player.UserId] == team then
+	local hidden = if player == Players.LocalPlayer then TroopView.hidden else nil
+	local shown = if hidden then `{team}|{hidden}` else team
+	if TroopView.teams[player.UserId] == shown then
 		return old
 	end
 	local troop = {}
 	for slot, id in string.split(team, ",") do
-		if Characters.BY_ID[id] then
+		if Characters.BY_ID[id] and id ~= hidden then
 			troop[id] = old[id] or spawnScribble(id, slot, at)
 			troop[id].index = slot
 		end
@@ -75,7 +79,7 @@ local function sync(player: Player, at: Vector3)
 			despawn(scribble)
 		end
 	end
-	TroopView.troops[player.UserId], TroopView.teams[player.UserId] = troop, team
+	TroopView.troops[player.UserId], TroopView.teams[player.UserId] = troop, shown
 	return troop
 end
 
@@ -116,50 +120,6 @@ end
 local function leapOf(scribble): number?
 	local t = scribble.leapAt and (clock - scribble.leapAt) / scribble.leapSeconds
 	return if t and t >= 0 and t <= 1 and scribble.mode == "follow" then t else nil
-end
-
--- Un tic déforme l'autocollant : `slide` (à droite), `hop`, `roll` (penche dans son plan), `squash` (tasse), `poke` (vers
--- la caméra). `t` va de 0 à 1 pendant le tic.
-local TICS = {
-	-- Blot se baisse et lèche la peinture à grands coups de langue
-	lick = function(t: number)
-		local dip = math.sin(math.clamp(t * 1.15, 0, 1) * math.pi)
-		return { slide = 0.5 * dip, roll = -0.5 * dip, squash = 0.2 * dip + 0.07 * dip * math.sin(t * 34) }
-	end,
-	-- Zippy court en rond (le déplacement est fait par `orbit`)
-	circle = function(t: number)
-		return { hop = math.abs(math.sin(t * 40)) * 0.6, roll = math.sin(t * 40) * 0.14 }
-	end,
-	-- Grumpf boxe le vide : gauche, droite, gauche, puis un grand coup
-	box = function(t: number)
-		local jab = math.sin(t * math.pi * 7)
-		local fade = math.sin(t * math.pi)
-		return {
-			slide = jab * 0.7 * fade,
-			roll = -jab * 0.26 * fade,
-			squash = -0.12 * math.abs(jab) * fade,
-			poke = math.max(jab, 0) * 0.6,
-		}
-	end,
-	-- Plume trébuche, reste le nez par terre, puis se relève d'un bond
-	trip = function(t: number)
-		if t < 0.2 then
-			local fall = t / 0.2
-			return { roll = -1.45 * fall * fall, slide = 0.8 * fall }
-		elseif t < 0.72 then
-			return { roll = -1.45 + 0.05 * math.sin(t * 60), slide = 0.8 }
-		end
-		local up = (t - 0.72) / 0.28
-		return { roll = -1.45 * (1 - up), slide = 0.8 * (1 - up), hop = math.sin(up * math.pi) * 1.8 }
-	end,
-}
-
--- Cette méthode permet de faire courir en rond un gribouillis qui ne tient pas en place ; renvoie son décalage au sol.
-local function orbit(scribble, t: number): (number, number)
-	local angle = t * math.pi * 6
-	local radius = 2.6 * math.sin(math.clamp(t * 1.4, 0, 1) * math.pi) ^ 0.5
-	scribble.facing = if math.cos(angle + math.pi / 2) > 0 then 1 else -1
-	return math.cos(angle) * radius, math.sin(angle) * radius
 end
 
 -- Cette méthode permet de savoir où en est le tic d'un gribouillis à l'arrêt : 0 à 1 pendant le tic, sinon nil.
@@ -212,10 +172,10 @@ local function pose(scribble, moving: boolean, painting: boolean, facingCamera: 
 		squash = 0.03 * math.sin(clock * 3.2 + scribble.index)
 		local t = ticProgress(scribble)
 		if t then
-			local tic = TICS[scribble.style.tic](t)
+			local tic = Tics.MOVES[scribble.style.tic](t)
 			slide, hop, roll, squash, poke = tic.slide or 0, tic.hop or 0, tic.roll or 0, tic.squash or 0, tic.poke or 0
 			if scribble.style.tic == "circle" then
-				offsetX, offsetZ = orbit(scribble, t)
+				offsetX, offsetZ, scribble.facing = Tics.orbit(t)
 			elseif scribble.style.tic == "trip" and t > 0.2 and not scribble.spilled then
 				-- Ses pots se renversent
 				scribble.spilled = true

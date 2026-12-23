@@ -24,6 +24,8 @@ Sim.__index = Sim
 
 -- Temps au moins entre deux demandes d'un client : aucun joueur ne clique plus vite, un client modifié si
 local ASK_SECONDS = 0.15
+-- Événement qui répond à une demande, quand il n'a pas le nom de l'action
+local ANSWERS = { gift = "boulette" }
 
 -- Cette méthode permet de démarrer une partie vide lorsque le serveur (ou un test) se lance.
 function Sim.new(random: () -> number)
@@ -75,6 +77,7 @@ function Sim:addPlayer(id: number)
 		beatUntil = 0,
 		nextStrokeAt = 0,
 		nextAskAt = 0,
+		toldFastAt = -1,
 		lastStrokeAt = -math.huge,
 		-- Mesures de rythme : premier coup, premier retour, premier achat, encre par origine, temps sans rien à peindre
 		stats = {
@@ -395,17 +398,33 @@ local REQUESTS = {
 }
 
 -- Cette méthode permet de traiter une demande d'un client (`action` de REQUESTS) au rythme où un joueur peut cliquer ; rien de
--- ce qu'il envoie n'est cru. Raisons propres à cette porte : "unknown", "fast".
+-- ce qu'il envoie n'est cru. Raisons propres à cette porte : "unknown", "fast". Un refus "far" ou "fast" répond par le même
+-- événement qu'une réussite : l'écran qui attend n'est jamais laissé sans nouvelles.
 function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?)
 	local player = self.players[id]
 	local handler = if type(action) == "string" then REQUESTS[action] else nil
 	if not player or not handler then
 		return false, "unknown"
-	elseif self.now < player.nextAskAt then
+	end
+	local answer: any = { type = ANSWERS[action] or action, playerId = id, ok = false, reason = "fast" }
+	if action == "buy" and type(a) == "string" and Upgrades.FIELDS[a] then
+		answer.kind = a
+	end
+	if self.now < player.nextAskAt then
+		-- Une seule réponse par rafale : un client modifié ne fait pas travailler le réseau
+		if player.toldFastAt ~= player.nextAskAt then
+			player.toldFastAt = player.nextAskAt
+			self:emit(answer)
+		end
 		return false, "fast"
 	end
 	player.nextAskAt = self.now + ASK_SECONDS
-	return handler(self, id, a, b)
+	local ok, reason = handler(self, id, a, b)
+	if reason == "far" then
+		answer.reason = "far"
+		self:emit(answer)
+	end
+	return ok, reason
 end
 
 -- Cette méthode permet de faire tomber la pluie d'une bombe de peinture : elle arrose au hasard les dessins autour, et
@@ -485,8 +504,13 @@ function Sim:stepQuest(player)
 	if quest then
 		local coins = (Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier
 		player.wallet.Coins += coins
+		-- Une boulette offerte s'ouvre quand et où le joueur veut
+		local gift = Balance.quests.boulettes[quest.id]
+		if gift then
+			Collection.give(player.collection, gift)
+		end
 		table.insert(player.stats.quests, { id = quest.id, at = self.now })
-		self:emit({ type = "quest", playerId = player.id, id = quest.id, coins = coins })
+		self:emit({ type = "quest", playerId = player.id, id = quest.id, coins = coins, isGift = gift ~= nil })
 	end
 end
 

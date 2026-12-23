@@ -13,12 +13,19 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   Le serveur y verse positions et coups de pinceau ; les tests y font jouer un joueur simulé.
 - **Collection** : `Characters` (les données : ajouter un gribouillis se fait là), `Collection` (possession, équipe, tirage), prix et
   étoiles dans `Upgrades`. Un gribouillis est désigné partout par son `id` ; sa case ne sert qu'à le placer autour du joueur.
-  Tout ce qu'un client demande passe par `Sim:request`. Boulettes, cases vides et échange n'ont pas encore d'écran (#42).
+  Tout ce qu'un client demande passe par `Sim:request`, qui répond toujours par un événement, même pour refuser (`far`, `fast`).
+- **Collection à l'écran** : `Album` (lecture des attributs, effet d'un appui sur une case ou un autocollant : calculs purs, testés),
+  `NotebookView` (carnet), `OpeningView` et `OpeningTimes` (ouverture d'une boulette), `DispenserView` (distributeur), `WaitingView`
+  (qui attend une case), `CollectionInput` (touches). Nom, couleur et chance écrite d'une rareté : `Rarity`. Le bas de la fiche du
+  carnet (`Move`) est vide : c'est la place du coup (#43). Les tics sont dans `Tics`, joués dans le monde comme à l'écran.
+- **Récompense d'une quête** : pièces dans `Balance.quests.coins`, boulette offerte dans `Balance.quests.boulettes`.
+- **Essayer un état précis dans Studio** (pièces, équipe, prochain tirage) : `tools/studio/bench.luau`, à copier le temps de l'essai.
 - **Quêtes** : `QuestList` (les données : ajouter une quête se fait là, et ses pièces dans `Balance`), `Quests` (le moteur, qui
   n'en connaît aucune). La page reçoit de la quête en cours les dessins qu'elle doit toujours contenir (`Page:want`).
 - **Élan** : `Boost`, mêmes calculs pour le client, qui fait sauter le personnage, et le serveur, qui vérifie la traversée.
 - **Rythme** : `lune run tools/pace.luau <scénario> [minutes]` ; `quests` compare les quêtes aux cibles de la première heure, `colors` les mêmes parties avec et sans la
-  couleur des dessins, `collection` les cases et boulettes d'une heure de jeu. `tests/specs/Pace.spec.luau` échoue si le premier retour
+  couleur des dessins, `collection` les cases et boulettes d'une heure de jeu, `seed <n>` une partie en une ligne (une
+  par processus, pour comparer deux versions en parallèle). `tests/specs/Pace.spec.luau` échoue si le premier retour
   dépasse 1 min, le premier achat 2 min, ou si le joueur manque de dessins à peindre.
 - **Client** : ne décide de rien. Un module par sujet affiché (`DrawingView`, `PuffView`, `PageView`, `PencilView`,
   `SceneryView`, `TroopView`…).
@@ -84,6 +91,13 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   vident avant la fin. Le mur invisible du pont est ouvert par le client de chaque joueur : la colorisation est personnelle,
   et rien d'autre que du décor ne se trouve derrière.
 - **Crans** : quatre accélérations entre deux pinceaux, au présentoir du chronomètre.
+- **Ouverture d'une boulette à l'écran, pas dans le monde** : le joueur en ouvre une n'importe où, la caméra ne se tourne pas à sa
+  place, et l'écran survit à la mort du personnage. Le résultat est enregistré avant l'animation : la passer ou partir ne perd rien.
+  Rien ne trahit la surprise pendant ce temps : troupe, carnet et compteur restent figés jusqu'à ce que le gribouillis saute dehors.
+- **Regarder n'échange pas** : dans le carnet, seule une case touchée attend un autocollant. Toucher deux autocollants de suite, comme
+  un enfant qui feuillette, ne fait que montrer leur fiche.
+- **Quête 3** : une boulette au lieu de 400 pièces. Joueur moyen simulé, 12 parties de 60 min : quêtes aux mêmes instants (4,7, 6,2 et
+  8,7 min), encre par minute - 2,2 %, achat suivant 4 s plus tard.
 - La caméra n'est jamais tournée à la place du joueur : refusé à la relecture. Une flèche et des points au sol suffisent.
 
 ## Pièges de rendu
@@ -125,7 +139,11 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   descend, et une `SurfaceGui` la couvre dès que son centre est moins profond (déduit des captures).
 - **Papier blanc** : avec une ambiance bleutée, il vire au gris. L'ambiance est donc chaude (`World`, `setLight`).
 - La caméra reste souvent tournée vers la page quand le joueur rentre à l'atelier : rien de haut entre la zone de
-  versement et 25 studs au sud.
+  versement et 25 studs au sud. Le distributeur s'y trouve : il s'efface quand il est entre la caméra et le joueur.
+- **Image demandée au moment de la montrer** : elle arrive une fraction de seconde trop tard, même préchargée ailleurs. Pour une
+  animation courte, créer toutes les images d'avance et ne changer que `Visible` (`OpeningView`).
+- **Ombre d'un autocollant** : `ImageColor3` multiplie. Seul le noir pur donne une silhouette ; avec l'encre du jeu, on reconnaît tout.
+- **Clic sur un bouton** : le contexte de l'écran ouvert doit garder le clic (`Sink`), sinon il éteint aussi le pinceau.
 
 ## Fluidité : ce qui a été mesuré
 

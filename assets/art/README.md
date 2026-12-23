@@ -3,8 +3,8 @@
 Les images 2D de la première zone : street art dans un cahier d'ado. Trait à la main au crayon de couleur, remplissage en
 couleurs vives cerné d'encre noire, décor en papier blanc. Tout est visible d'un coup dans `planche.png`.
 
-Les images présentes dans `ids.json` sont dans le jeu. Les dix nouveaux gribouillis, les boulettes, le distributeur, les bords de
-rareté, Pigeon, Mamie Bombe, la gomme, les lieux des lots 4 et 5 et les petits décors ne sont pas envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone
+Les images présentes dans `ids.json` sont dans le jeu. Pigeon, Mamie Bombe, la gomme, les lieux des lots 4 et 5 et les petits
+décors ne sont pas envoyés sur Roblox : leurs tailles en studs, leur lisibilité sur téléphone
 et leur poids mémoire sont **non mesurés en jeu**.
 
 ## Fabriquer les images
@@ -161,6 +161,17 @@ même hauteur dans l'image (boîtes de 349 et 348 px) : la maigre est un bloc é
 | `case_vide`, `case_cochee` | 128 × 128 | même cadrage ; la coche verte déborde en haut à droite |
 
 Le jeu pose dans la bulle le `_trait` du dessin demandé et autant de cases qu'il faut (exemples dans la planche).
+
+## Signes de la collection (`png/interface/`, 128 × 128, `src/signes.mjs`)
+
+| Nom | Usage |
+|---|---|
+| `signe_rouge`, `signe_bleu`, `signe_jaune` | flamme, goutte, éclair : la couleur où court un gribouillis, lisible sans voir les couleurs |
+| `signe_tous` | tache des trois couleurs : les violets, qui vont partout |
+| `etoile`, `etoile_vide` | étoile gagnée, étoile à gagner, même cadrage |
+| `carnet` | bouton qui ouvre le carnet |
+
+Lisibles jusqu'à 20 px : une seule forme, un gros contour.
 
 ## Dessins de page (`png/page/`)
 

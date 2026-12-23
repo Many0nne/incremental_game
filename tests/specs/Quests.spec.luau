@@ -7,6 +7,7 @@ return function(T, Loader)
 	local Balance = loader:require("src/shared/Balance")
 	local Drawings = loader:require("src/shared/Drawings")
 	local Layout = loader:require("src/shared/Layout")
+	local Rarity = loader:require("src/shared/Rarity")
 	local QuestList = loader:require("src/shared/QuestList")
 	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
@@ -97,7 +98,9 @@ return function(T, Loader)
 					T.expect(not seen[quest.id], `{quest.id} en double`)
 					seen[quest.id] = true
 					T.expect(Layout.CHARACTERS[quest.npc] ~= nil, `{quest.id} : personnage sans place`)
-					T.expect(Balance.quests.coins[quest.id] ~= nil, `{quest.id} : sans récompense`)
+					local gift = Balance.quests.boulettes[quest.id]
+					T.expect(Balance.quests.coins[quest.id] or gift, `{quest.id} : sans récompense`)
+					T.expect(not gift or gift == "any" or Rarity.BY_ID[gift], `{quest.id} : rareté inconnue`)
 					for _, version in { "_trait", "_rempli" } do
 						local name = quest.icon .. version
 						T.expect(ArtIds[name] ~= nil and Art.id(name) ~= "", `{quest.id} : image {name}`)
@@ -115,7 +118,7 @@ return function(T, Loader)
 			end
 		)
 
-		T.it("les trois se suivent, une à la fois, et paient 100, 250 puis 400 pièces normales", function()
+		T.it("les trois se suivent, une à la fois, et donnent 100 pièces, 250 pièces, puis une boulette", function()
 			local sim, player = setup()
 			local quests = player.quests
 			local function earned(): number
@@ -148,8 +151,24 @@ return function(T, Loader)
 			T.expect(not quests.isReady)
 			turnPage(sim, player)
 			earned()
+			sim:drainEvents()
 			visit(sim, player)
-			T.expectEqual(earned(), 400)
+			T.expectEqual(earned(), 0, "une boulette à la place des pièces")
+			T.expectEqual(table.concat(player.collection.gifts, ","), "feutre")
+			local told = nil
+			for _, event in sim:drainEvents() do
+				told = if event.type == "quest" then event else told
+			end
+			T.expect(told and told.isGift, "le client sait qu'il a reçu une boulette")
+			-- Loin de l'atelier : elle s'ouvre quand même, et donne un feutre qu'il n'avait pas
+			T.expect(sim:request(1, "gift"))
+			for _, event in sim:drainEvents() do
+				if event.type == "boulette" then
+					T.expect(event.ok and event.isGift and event.isNew)
+					T.expectEqual(event.rarity, "feutre")
+				end
+			end
+			T.expectEqual(#player.collection.gifts, 0)
 			T.expectEqual(quests.quest, nil)
 			turnPage(sim, player)
 			visit(sim, player)

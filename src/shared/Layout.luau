@@ -25,6 +25,9 @@ local Layout = {
 		scribble = { x = 21, z = 103 },
 	},
 
+	-- Distributeur de boulettes, à droite de la cuve ; `z` : sa façade, tournée vers la page
+	DISPENSER = { x = 12.5, z = 113 },
+
 	-- Personnages à compléter : `radius` est la distance à laquelle on leur rend une quête ; `places` : là où une allure
 	-- (QuestList, `pose`) les emmène, sur sa rampe pour Sket
 	CHARACTERS = {

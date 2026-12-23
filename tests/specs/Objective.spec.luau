@@ -18,6 +18,7 @@ return function(T, Loader)
 			pages = 3,
 			zones = 0,
 			colored = 1,
+			gifts = 0,
 		}
 		for key, value in changes do
 			state[key] = value
@@ -52,6 +53,23 @@ return function(T, Loader)
 			T.expectEqual(goal, "sket")
 			_, goal = pick({ ink = 180, questColor = "ramp1" })
 			T.expectEqual(goal, "ramp1")
+		end)
+
+		T.it("une boulette offerte se rappelle au joueur, après les pots pleins", function()
+			T.expect(string.find(pick({ gifts = 1 }), "paper ball", 1, true) ~= nil)
+			local _, goal = pick({ gifts = 1, ink = 180 })
+			T.expectEqual(goal, "pour")
+		end)
+
+		T.it("à l'atelier : qui attend une case vide, puis la machine, une seule fois", function()
+			local state = { inWorkshop = true, ink = 0, coins = 600, nextPrice = 900 }
+			local _, goal = pick(state)
+			T.expectEqual(goal, nil)
+			state.canTryBall = true
+			_, goal = pick(state)
+			T.expectEqual(goal, "dispenser")
+			state.recruit = "Krok"
+			T.expect(string.find(pick(state), "Krok", 1, true) ~= nil)
 		end)
 
 		T.it("se tait une fois les gestes appris", function()

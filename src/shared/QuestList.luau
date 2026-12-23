@@ -1,5 +1,5 @@
 -- Quêtes du monde à colorier, dans l'ordre où on les vit, et rien que des données : le serveur les fait avancer
--- (server/Quests), le client dessine la bulle. Ajouter une quête, c'est ajouter une entrée ici et ses pièces dans Balance.
+-- (server/Quests), le client dessine la bulle. Ajouter une quête, c'est ajouter une entrée ici et sa récompense dans Balance.
 --
 -- `id` : nom enregistré dans la sauvegarde, à ne jamais changer ni réutiliser.
 -- `npc` : personnage qui demande et à qui on la rend (sa place est dans Layout.CHARACTERS).

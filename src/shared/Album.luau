@@ -1,0 +1,111 @@
+-- Le carnet d'un joueur vu par son écran : lecture des attributs publiés par le serveur (Collection.describe), et ce que fait un
+-- appui sur une case ou un autocollant. Calculs purs : le serveur vérifie tout de son côté.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Characters = require(Shared:WaitForChild("Characters"))
+local Upgrades = require(Shared:WaitForChild("Upgrades"))
+
+local Album = {}
+
+-- Cette méthode permet de lire le carnet lorsque les attributs du joueur arrivent ou changent ; `get` renvoie un attribut.
+-- `waiting` : possédés sans case, dans l'ordre du catalogue ; `empty` : première case vide, ou nil.
+function Album.read(get: (name: string) -> any)
+	local slots = get("Slots") or 1
+	local album = {
+		slots = slots,
+		team = {},
+		copies = {},
+		slotOf = {},
+		found = 0,
+		waiting = {},
+		empty = nil :: number?,
+		gifts = get("BoulettesGifted") or 0,
+		pity = get("Pity") or 0,
+		price = Upgrades.boulettePrice(get("BoulettesBought") or 0),
+		slotPrice = Upgrades.slotPrice(slots + 1),
+	}
+	local names = string.split(get("Team") or "", ",")
+	for slot = 1, slots do
+		local id = names[slot] or ""
+		album.team[slot] = id
+		if id ~= "" then
+			album.slotOf[id] = slot
+		else
+			album.empty = album.empty or slot
+		end
+	end
+	for _, entry in string.split(get("Carnet") or "", ",") do
+		local id, copies = string.match(entry, "^([^=]+)=(%d+)$")
+		if id then
+			album.copies[id] = tonumber(copies)
+		end
+	end
+	for _, character in Characters.LIST do
+		if album.copies[character.id] then
+			album.found += 1
+			if not album.slotOf[character.id] then
+				table.insert(album.waiting, character.id)
+			end
+		end
+	end
+	return album
+end
+
+-- Cette méthode permet de situer un gribouillis entre deux étoiles : étoiles gagnées, doublons depuis la dernière, et doublons à
+-- réunir pour la suivante (nil : il les a toutes).
+function Album.progress(copies: number): (number, number, number?)
+	local stars, doubles, at = Upgrades.stars(copies), copies - 1, Balance.stars.at
+	local from, goal = at[stars] or 0, at[stars + 1]
+	return stars, doubles - from, if goal then goal - from else nil
+end
+
+-- Cette méthode permet de savoir si un gribouillis peut entrer dans une case : possédé, et pas déjà dans l'équipe.
+function Album.isFree(album, id: string?): boolean
+	return id ~= nil and album.copies[id] ~= nil and album.slotOf[id] == nil
+end
+
+-- Un choix en cours : `slot` et `id` décrivent ce que montre la fiche ; `isArmed` : la case a été touchée, le prochain autocollant
+-- libre y entre. Toucher un autocollant puis un autre ne fait que les regarder.
+
+-- Cette méthode permet de toucher une case ; renvoie le nouveau choix et, s'il y a échange, la case et l'`id` à demander.
+function Album.touchSlot(album, choice, slot: number): (any, number?, string?)
+	if slot > album.slots then
+		return { slot = slot }, nil, nil
+	elseif not choice.isArmed and Album.isFree(album, choice.id) then
+		return { slot = slot, id = choice.id }, slot, choice.id
+	end
+	local id = album.team[slot]
+	return { slot = slot, id = if id ~= "" then id else nil, isArmed = true }, nil, nil
+end
+
+-- Cette méthode permet de toucher un autocollant du carnet ; mêmes valeurs que `touchSlot`.
+function Album.touchSticker(album, choice, id: string): (any, number?, string?)
+	if Album.isFree(album, id) then
+		if choice.isArmed then
+			return { slot = choice.slot, id = id }, choice.slot, id
+		end
+		return { id = id }, nil, nil
+	elseif album.slotOf[id] then
+		return { slot = album.slotOf[id], id = id }, nil, nil
+	end
+	-- Une ombre : on la regarde, sans perdre la case choisie
+	return { slot = choice.slot, id = id, isArmed = choice.isArmed }, nil, nil
+end
+
+-- Ce que l'écran répond à un refus du serveur (raisons : Sim et Collection)
+local REFUSALS = {
+	poor = "Not enough coins",
+	far = "Only at the workshop!",
+	fast = "Easy! Try again",
+	max = "No more slots for now",
+	none = "No paper ball left",
+}
+
+-- Cette méthode permet d'expliquer un refus au joueur en quelques mots.
+function Album.why(reason: string?): string
+	return REFUSALS[reason or ""] or "Can't do that"
+end
+
+return table.freeze(Album)
