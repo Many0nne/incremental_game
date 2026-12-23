@@ -12,10 +12,18 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Règles** : `src/server/Sim.luau` et ses modules (`Page`, `Doodles`, `Troop`, `Brush`, `Scenery`, `Wallet`), sans service Roblox.
   Le serveur y verse positions et coups de pinceau ; les tests y font jouer un joueur simulé.
 - **Pages à farmer** (#74) : `shared/Fields`, une entrée par page (place, taille, hauteur, dessins, grand dessin facultatif, genres, travail,
-  gain) ; en ajouter une ne touche à rien d'autre côté serveur. `Sim:stepField` choisit la page courante, seule à vivre : `Page:pause` fige celle
-  qu'on quitte avec ses coups et ses pluies, `Page:resume` la rend telle quelle, sauf ce que le crayon a eu le temps de retracer.
-  Une page se mesure avant d'entrer dans le jeu : `lune run tools/fields.luau blank`, `cost`, `send`, sur le monde d'essai de `tests/lib/TrialWorld`.
-  À cette étape, le client ne sait encore montrer que la première.
+  gain) ; en ajouter une ne touche à rien d'autre, ni au serveur ni à l'écran. Ce qui la porte en hauteur et ses accès reviennent au décor ; leur
+  sol se déclare dans `Layout.TERRACES`, sans quoi troupe et ombres restent en bas.
+  - `Sim:stepField` choisit la page courante : celle où l'on est, ou dont on est à portée de pinceau. `Page:pause` fige celle qu'on quitte avec ses
+    coups et ses pluies, `Page:resume` la rend telle quelle ; entre les deux, `Page:drift` laisse le crayon et la feuille qui se tourne finir.
+  - **Jamais vide de loin** : `Sim:stepOpening` ouvre toutes les pages d'avance, un peu à chaque pas. Le client reçoit ce qui change sur chacune
+    et les connaît donc toutes : changer de page n'envoie qu'un événement, `field`.
+  - À l'écran, `DrawingView` tient toutes les pages. De près, une feuille par dessin ; de loin, les mêmes images passent sur une toile unique : rien
+    ne bouge à l'arrivée. Un événement désigne ses dessins par une clé (`DrawingView.key`), pas par leur numéro, qui ne vaut que sur leur page.
+  - Une page se mesure avant d'entrer dans le jeu : `lune run tools/fields.luau blank`, `cost`, `send`, sur le monde d'essai de `tests/lib/TrialWorld`.
+  - Limite : la simulation ignore la hauteur. Sous une page en surplomb, on serait dessus ; il lui faut donc un socle plein.
+  - Mesuré dans Studio (PC), monde d'essai de quatre pages contre une : 82 % du monde vide contre 84, 51 appels de rendu et 600 triangles de plus.
+    Arriver sur une page de 56 dessins : pas d'image plus longue que les autres.
 - **Prouver qu'un remaniement ne change rien** : `lune run tools/trace.luau`, sur l'ancien code (`git archive`) puis sur le nouveau.
 - **Collection** : `Characters` (les données : ajouter un gribouillis se fait là), `Collection` (possession, équipe, tirage), prix et
   étoiles dans `Upgrades`. Un gribouillis est désigné partout par son `id` ; sa case ne sert qu'à le placer autour du joueur.
