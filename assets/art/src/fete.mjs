@@ -196,7 +196,7 @@ const PRIZE = {
 export function images() {
 	const pxRoue = versPixels(ROUE, 1024, 1024, 12);
 	return [
-		...couleur('fete', { nom: 'roue', def: ROUE, W: 1024, H: 1024, studs: [59, 59], marge: 12, reperes: () => ({ centre: pxRoue.pt(200, 200), rayonNacellesPx: Math.round(RAYON_NACELLES * pxRoue.k), nacelles: Array.from({ length: 8 }, (_, i) => pxRoue.pt(...pol(200, 200, RAYON_NACELLES, i * 45 + 22.5))) }), meta: { note: 'tourne autour de son centre, pose sur l\'axe du support' } }),
+		...couleur('fete', { nom: 'roue', def: ROUE, W: 1024, H: 1024, studs: [59, 59], marge: 12, reperes: () => ({ centre: pxRoue.pt(200, 200), rayonNacellesPx: Math.round(RAYON_NACELLES * pxRoue.k), nacelles: Array.from({ length: 8 }, (_, i) => pxRoue.pt(...pol(200, 200, RAYON_NACELLES, i * 45 + 22.5))) }), meta: { pied: false, note: 'tourne autour de son centre, pose sur l\'axe du support' } }),
 		...couleur('fete', { nom: 'roue_support', def: SUPPORT, W: 724, H: 680, studs: [41.7, 39.2], marge: 12, reperes: (px) => ({ axe: px.pt(140, 34) }), meta: { note: 'meme echelle que la roue : son centre se pose sur « axe »' } }),
 		...couleur('fete', { nom: 'nacelle', def: NACELLE, W: 300, H: 350, studs: [6.4, 7.5], marge: 10, contour: 10, reperes: (px) => ({ accroche: px.pt(55, 6) }), meta: { note: 'huit par roue, accrochees aux points « nacelles », toujours droites' } }),
 		...couleur('fete', { nom: 'chapiteau', def: CHAPITEAU, W: 1024, H: 780, studs: [50, 38] }),
@@ -205,7 +205,7 @@ export function images() {
 		...couleur('fete', { nom: 'stand_barbe', def: STAND_BARBE, W: 640, H: 640, studs: [10, 10], contour: 11 }),
 		...couleur('fete', { nom: 'guirlande', def: GUIRLANDE, W: 1024, H: 196, studs: [24, 4.6], marge: 0, contour: 9, trait: 7, usage: 'calque', meta: { repete: 'en largeur : le fil va d\'un bord a l\'autre, a la meme hauteur' } }),
 		...couleur('fete', { nom: 'arbre_mort', def: ARBRE_MORT, W: 640, H: 760, studs: [12, 14.2] }),
-		...couleur('fete', { nom: 'lune', def: LUNE, W: 640, H: 660, studs: [20, 20.6] }),
+		...couleur('fete', { nom: 'lune', def: LUNE, W: 640, H: 660, studs: [20, 20.6], meta: { pied: false, note: 'pendue dans le ciel par ses ficelles, qui montent jusqu\'au bord haut de l\'image' } }),
 		...couleur('fete', { nom: 'prizebooth_devanture', def: PRIZE, W: 1024, H: 880, studs: [26, 22.3], reperes: (px) => ({ porte: px.boite(...PORTE_PRIX), texte: px.boite(...ENSEIGNE_PRIX) }), meta: { note: 'porte percee (transparente) ; enseigne vierge : le jeu ecrit « PRIZE BOOTH »' } }),
 	];
 }

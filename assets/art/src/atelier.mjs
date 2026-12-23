@@ -46,7 +46,7 @@ const FACADE = {
 
 // --- la cuve a visage : la grosse cuve de l'atelier actuel, regard en coin, sourcils fronces, sourire de travers -----------
 const CUVE = {
-	w: 300, h: 320, ancreBas: true,
+	w: 300, h: 304, ancreBas: true,
 	pieces: [
 		{ d: 'M 40 92 L 40 270 C 40 302, 260 302, 260 270 L 260 92 Z', c: 'blanc' },
 		{ d: 'M 34 236 C 34 264, 266 264, 266 236 L 266 274 C 266 310, 34 310, 34 274 Z', c: 'rouge' },
@@ -120,7 +120,7 @@ export function images() {
 	});
 	return [
 		...facade,
-		...couleur('atelier', { nom: 'cuve', def: CUVE, W: 512, H: 544, studs: [11, 11.7], contour: 11 }),
+		...couleur('atelier', { nom: 'cuve', def: CUVE, W: 512, H: 520, studs: [11, 11.2], contour: 11 }),
 		...couleur('atelier', { nom: 'plaque_nom', def: PLAQUE_NOM, W: 512, H: 128, studs: [11.3, 2.8], marge: 4, contour: 8, trait: 6, usage: 'calque', meta: { tranche: [96, 32, 416, 96] } }),
 		...couleur('atelier', { nom: 'case_vide', def: CASE_VIDE, W: 256, H: 256, studs: [2.2, 2.2], marge: 2, contour: 9, trait: 7, usage: 'calque' }),
 		...couleur('atelier', { nom: 'case_prise', def: CASE_PRISE, W: 256, H: 256, studs: [2.2, 2.2], marge: 2, contour: 9, trait: 7, usage: 'calque' }),

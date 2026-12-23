@@ -10,7 +10,8 @@ import { createServer } from 'node:http';
 import { join, normalize } from 'node:path';
 
 const ART = 'assets/art';
-const PORT = 34990;
+// ART_PORT : un autre port, quand un autre worktree sert deja ses images sur 34990 (a donner aux trois commandes serve, todo, record)
+const PORT = Number(process.env.ART_PORT) || 34990;
 const IDS = join(ART, 'ids.json');
 
 const manifest = JSON.parse(readFileSync(join(ART, 'manifest.json'), 'utf8')).images;

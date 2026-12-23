@@ -104,7 +104,7 @@ function plancheAtelier(M) {
 	s += O.pose('atelier/facade_fixe', 300, 560, 520) + O.et(40, 566, 'facade_fixe (1024 × 1004, 24 × 23,5 studs)', 520);
 	s += O.pose('atelier/facade_teinte', 850, 560, 520) + O.et(590, 566, 'facade_teinte : blanche, prend la couleur du joueur', 520);
 	s += O.paire('atelier/facade', 1400, 560, 520, 'bleu') + O.et(1140, 566, 'les deux empilées, teinte bleue', 520);
-	s += O.pose('atelier/cuve', 1890, 330, 300) + O.et(1740, 336, 'cuve (512 × 544)', 300);
+	s += O.pose('atelier/cuve', 1890, 330, 300) + O.et(1740, 336, 'cuve (512 × 520)', 300);
 	s += O.img('atelier/plaque_nom', 1700, 400, 380, 95) + O.et(1700, 500, 'plaque_nom (étirable, vierge)', 380);
 	['vide', 'prise', 'verrou'].forEach((e, i) => { s += O.img(`atelier/case_${e}`, 1690 + i * 140, 546, 128, 128) + O.et(1680 + i * 140, 566 + 112, `case_${e}`, 148); });
 	s += O.img('monde/disque_fixe', 1700, 720, 150, 150) + O.img('monde/disque_teinte', 1700, 720, 150, 150, { teinte: 'rouge' });
@@ -370,7 +370,107 @@ function plancheObjets(M) {
 	return page('planche_objets', ['objets', 'monde'], W, 1200, c, O);
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------
+// Vues d'ambiance (1600 x 900) : du recul, le repere geant, un premier plan, une couleur dominante. Tout y est a plat.
+const VW = 1600, VH = 900;
+const bande = (y, h, fond, extra = '') => `<div style="position:absolute;left:0;top:${y}px;width:100%;height:${h}px;background:${fond};${extra}"></div>`;
+const loin = (c, opacite = 0.5) => `<div style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:${opacite}">${c}</div>`;
+
+// Cette methode permet de coucher une page de cahier au sol (un trapeze de papier ligne) avec quelques dessins a peindre dessus.
+function pageAuSol(O, x, y, w, h, dessins = []) {
+	let c = `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;clip-path:polygon(7% 0,93% 0,100% 100%,0 100%);background:#17141f"></div>` +
+		`<div style="position:absolute;left:${x + 5}px;top:${y + 4}px;width:${w - 10}px;height:${h - 8}px;clip-path:polygon(7% 0,93% 0,100% 100%,0 100%);background:url(../png/page/carnet_fond_lignes.png);background-size:260px 90px"></div>`;
+	for (const [cle, dx, dy, t] of dessins) c += O.img(cle, x + dx, y + dy, t, t * 0.5);
+	return c;
+}
+
+// Cette methode permet d'afficher le nom de la zone et sa palette (ciel, sol, couleurs dominantes) dans un coin de la vue.
+function cartouche(titre, couleurs) {
+	return `<div style="position:absolute;left:18px;top:14px;padding:8px 12px;background:rgba(255,255,255,.88);border-radius:10px;box-shadow:0 0 0 2px #17141f;font-size:17px;font-weight:700">${titre}` +
+		`<div style="display:flex;gap:6px;margin-top:6px">${couleurs.map(([nom, c]) => `<div style="font-size:11px;font-weight:400;text-align:center"><div style="width:58px;height:22px;background:${c};box-shadow:inset 0 0 0 1.5px #17141f"></div>${nom}<br>${c}</div>`).join('')}</div></div>`;
+}
+
+function vueDowntown(M) {
+	const O = outils(M);
+	let c = bande(0, 480, 'linear-gradient(#a9d8f5,#eaf6ff)');
+	// au loin, les reperes des autres zones : on voit toujours la suite
+	c += loin(O.pose('docks/grue', 150, 470, 250) + grandeRoue(O, 1300, 470, 3.6, 20) + O.pose('prehistoire/volcan', 1500, 478, 330), 0.42);
+	c += bande(470, 430, '#f1e9d6');
+	const murs = ['#ffc98f', '#a9d6ff', '#ffe68c', '#c4b2ff', '#ffb0ba', '#b8ecb0', '#ffd7a8'];
+	const K2 = 5.2;
+	[[330, ['rdc_c'], ['etage_d', 'etage_d'], 'toit_b'], [470, ['rdc_d'], ['etage_c', 'etage_d', 'etage_c', 'etage_d'], 'toit_a'], [640, ['rdc_b', 'rdc_d'], ['etage_b', 'etage_b', 'etage_b'], 'toit_b'],
+		[850, ['rdc_a'], ['etage_a', 'etage_c'], 'toit_a'], [1010, ['rdc_c', 'rdc_d'], ['etage_d', 'etage_a', 'etage_d', 'etage_a'], 'toit_b'], [1230, ['rdc_d'], ['etage_b', 'etage_b'], 'toit_a']]
+		.forEach(([x, rdc, et, toit], i) => { c += immeuble(O, x, 486, K2, murs[i % murs.length], rdc, et, toit); });
+	// l'Art Shop a l'est de la place, le kiosque a l'ouest, et entre eux le rang des six ateliers, tourne vers le parc
+	const K = 6.3;
+	c += immeuble(O, 120, 540, K * 1.15, '#ff9aa8', ['', ''], ['etage_c'], null, { devanture: 'ville/artshop_devanture' });
+	c += O.pose('ville/artshop_enseigne', 120, 540 - 19.4 * K * 1.15, 16 * K * 1.15) + nomSur(O, 'ville/artshop_enseigne', 120, 540 - 19.4 * K * 1.15, 16 * K * 1.15, 'ART SHOP');
+	c += O.pose('ville/kiosque', 1500, 556, 13 * K * 1.15) + O.pose('ville/arbre', 1410, 548, 60) + O.pose('ville/arbre', 228, 552, 56);
+	c += rang(O, 800 - 75 * K, 548, K);
+	// la rue, son passage pieton, puis la grande page du parc au premier plan
+	c += bande(618, 46, '#8f96a8', 'box-shadow:inset 0 3px 0 #17141f, inset 0 -3px 0 #17141f');
+	for (let i = 0; i < 3; i++) c += `<div style="position:absolute;left:${716 + i * 56}px;top:621px;width:56px;height:40px;overflow:hidden">${O.img('ville/passage_pieton', 0, -4, 56, 48)}</div>`;
+	c += pageAuSol(O, 150, 690, 1300, 230, [['page/skate_trait', 220, 26, 110], ['page/crane_rempli', 470, 60, 100], ['page/boombox_trait', 720, 20, 120], ['page/rat_rempli', 960, 70, 120], ['page/requin_trait', 330, 120, 130], ['page/truck_trait', 830, 130, 130]]);
+	c += O.pose('ville/reverbere', 86, 880, 96) + O.pose('ville/banc', 250, 884, 150) + O.pose('ville/arret_bus', 1330, 760, 220) + O.pose('ville/panneau_rue', 1490, 884, 130) + nomSur(O, 'ville/panneau_rue', 1490, 884, 130, ['DOCKS', 'FAIR'], 'textes', '#fff');
+	c += O.pose('ville/arbre', 1570, 700, 150);
+	c += cartouche('Downtown · la petite ville, le rang des six ateliers', [['ciel', '#a9d8f5'], ['sol', '#f1e9d6'], ['rue', '#8f96a8'], ['murs', '#ffc98f'], ['murs', '#a9d6ff'], ['murs', '#ffe68c']]);
+	return page('ambiance_downtown', ['ambiance', 'downtown', 'ville'], VW, VH, c, O);
+}
+
+function vueDocks(M) {
+	const O = outils(M);
+	let c = bande(0, 440, 'linear-gradient(#bcdff5,#eef7ff)');
+	c += loin(O.pose('decor/vanne_rempli', 1330, 446, 300), 0.6);
+	c += bande(430, 190, '#3f8fd6') + bande(470, 4, '#7ab8ec') + bande(530, 4, '#7ab8ec');
+	c += O.pose('docks/bateau', 1370, 592, 330) + O.pose('docks/bouee', 1130, 606, 56);
+	c += bande(600, 300, '#b9c0cc', 'box-shadow:inset 0 5px 0 #17141f') + bande(604, 14, '#8e97ad');
+	const K = 6.6;
+	c += conteneurs(O, 20, 640, K, [['rouge', 'bleu'], ['bleu']]);
+	c += conteneurs(O, 700, 640, K, [['bleu', 'jaune', 'rouge'], ['jaune', 'bleu'], ['rouge']]);
+	c += O.pose('docks/grue', 500, 646, 70 * 8.3);
+	c += pageAuSol(O, 250, 700, 1250, 110, [['page/requin_trait', 180, 24, 110], ['page/oeil_trait', 520, 30, 80], ['page/requin_rempli', 800, 26, 110], ['page/banane_trait', 1040, 34, 80]]);
+	c += porte(O, 132, 890, 11.4, 'bleu', 3);
+	[430, 800, 1170].forEach((x) => { c += O.pose('docks/bitte', x, 884, 96); });
+	[0, 1, 2].forEach((i) => { c += O.img('docks/caisse', 1330 + i * 84, 800, 84, 84); });
+	c += O.img('docks/caisse', 1372, 716, 84, 84) + O.img('docks/caisse', 1456, 716, 84, 84);
+	c += cartouche('The Docks · le port, la grue', [['ciel', '#bcdff5'], ['eau', '#3f8fd6'], ['quai', '#b9c0cc'], ['grue', '#ffd60a'], ['conteneur', '#ff3355'], ['conteneur', '#1f8fff']]);
+	return page('ambiance_docks', ['ambiance', 'docks'], VW, VH, c, O);
+}
+
+function vueFete(M) {
+	const O = outils(M);
+	let c = bande(0, 660, 'linear-gradient(#17123a,#3a2a6a)');
+	for (let i = 0; i < 46; i++) c += `<div style="position:absolute;left:${(i * 397) % 1600}px;top:${(i * 151) % 420 + 10}px;width:${3 + (i % 3)}px;height:${3 + (i % 3)}px;border-radius:50%;background:#fff3a3;opacity:${0.5 + (i % 4) * 0.12}"></div>`;
+	c += O.pose('fete/lune', 1330, 250, 200);
+	c += bande(640, 260, '#3d2f70', 'box-shadow:inset 0 5px 0 #17141f') + bande(700, 60, '#55448f');
+	c += grandeRoue(O, 380, 650, 8.4, 14);
+	c += O.pose('fete/chapiteau', 900, 672, 430);
+	c += guirlande(O, 600, 1560, 330, 9.6);
+	c += O.pose('fete/prizebooth_devanture', 1260, 676, 250) + nomSur(O, 'fete/prizebooth_devanture', 1260, 676, 250, 'PRIZE BOOTH');
+	c += O.pose('fete/stand_canards', 1450, 690, 104) + O.pose('fete/stand_barbe', 1548, 700, 104) + O.pose('fete/stand_boites', 80, 690, 104);
+	c += pageAuSol(O, 620, 700, 620, 120, [['page/crane_trait', 90, 20, 90], ['page/oeil_rempli', 260, 44, 80], ['page/bombe_trait', 420, 22, 90]]);
+	c += porte(O, 180, 892, 12, 'violet', 5) + O.pose('fete/arbre_mort', 1480, 900, 250) + O.pose('fete/arbre_mort', 420, 880, 110);
+	c += cartouche('Haunted Fair · la fête hantée, de nuit, la grande roue', [['ciel', '#17123a'], ['sol', '#3d2f70'], ['allée', '#55448f'], ['violet', '#8f5bff'], ['orange', '#ff8a1f'], ['ampoules', '#ffd60a']]);
+	return page('ambiance_fete', ['ambiance', 'fete'], VW, VH, c, O);
+}
+
+function vuePrehistoire(M) {
+	const O = outils(M);
+	let c = bande(0, 600, 'linear-gradient(#bfe6fb,#fff1c4)');
+	c += `<div style="position:absolute;left:-200px;top:470px;width:900px;height:300px;border-radius:50%;background:#7cc06a"></div><div style="position:absolute;left:900px;top:490px;width:1000px;height:300px;border-radius:50%;background:#7cc06a"></div>`;
+	c += O.pose('prehistoire/volcan', 820, 606, 740);
+	c += bande(596, 304, '#93d67c', 'box-shadow:inset 0 5px 0 #17141f');
+	c += O.pose('prehistoire/palmier', 150, 640, 170) + O.pose('prehistoire/palmier', 1230, 626, 150) + O.pose('prehistoire/palmier', 1560, 660, 190) + O.pose('prehistoire/fougere', 300, 650, 110) + O.pose('prehistoire/fougere', 1120, 640, 90);
+	c += O.pose('prehistoire/squelette', 470, 668, 350);
+	c += O.pose('prehistoire/fossilshop_devanture', 1400, 662, 240) + nomSur(O, 'prehistoire/fossilshop_devanture', 1400, 662, 240, 'FOSSIL SHOP');
+	c += pageAuSol(O, 330, 700, 1000, 130, [['page/rat_trait', 150, 26, 110], ['page/chat_rempli', 400, 40, 110], ['page/banane_trait', 640, 26, 90], ['page/truck_trait', 800, 50, 110]]);
+	c += porte(O, 170, 892, 12, 'vert', 8);
+	c += O.pose('prehistoire/rocher', 1440, 896, 230) + O.pose('prehistoire/nid', 1440, 760, 170) + O.pose('prehistoire/fougere', 1250, 900, 190) + O.pose('prehistoire/fougere', 420, 900, 150) + O.pose('prehistoire/rocher', 640, 892, 110);
+	c += cartouche('Dino Hill · la préhistoire, le volcan', [['ciel', '#bfe6fb'], ['horizon', '#fff1c4'], ['sol', '#93d67c'], ['collines', '#7cc06a'], ['terre', '#b8733a'], ['lave', '#ff8a1f']]);
+	return page('ambiance_prehistoire', ['ambiance', 'prehistoire'], VW, VH, c, O);
+}
+
 // Cette methode permet de lister les pages a rendre : planches par famille, puis vues d'ambiance par zone.
 export function vues(manifeste) {
-	return [plancheAtelier, planchePorte, plancheVille, plancheFete, planchePrehistoire, plancheDocks, plancheObjets].map((p) => p(manifeste));
+	return [plancheAtelier, planchePorte, plancheVille, plancheFete, planchePrehistoire, plancheDocks, plancheObjets, vueDowntown, vueDocks, vueFete, vuePrehistoire].map((p) => p(manifeste));
 }

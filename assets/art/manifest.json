@@ -4219,17 +4219,17 @@
 			"fichier": "png/atelier/cuve.png",
 			"px": [
 				512,
-				544
+				520
 			],
 			"studs": [
 				11,
-				11.7
+				11.2
 			],
 			"usage": "silhouette",
 			"famille": "cuve",
 			"boite": [
 				51,
-				87,
+				88,
 				408,
 				416
 			]
@@ -5114,6 +5114,7 @@
 				59
 			],
 			"usage": "silhouette",
+			"pied": false,
 			"note": "tourne autour de son centre, pose sur l'axe du support",
 			"reperes": {
 				"centre": [
@@ -5307,9 +5308,9 @@
 			"famille": "guirlande",
 			"boite": [
 				1,
-				23,
+				18,
 				1023,
-				169
+				174
 			]
 		},
 		"fete/arbre_mort": {
@@ -5342,6 +5343,8 @@
 				20.6
 			],
 			"usage": "silhouette",
+			"pied": false,
+			"note": "pendue dans le ciel par ses ficelles, qui montent jusqu'au bord haut de l'image",
 			"famille": "lune",
 			"boite": [
 				114,
@@ -5775,6 +5778,7 @@
 			],
 			"usage": "silhouette",
 			"note": "support et elastique au meme cadrage : on les empile, l'elastique devant, et on l'etire seul",
+			"pied": false,
 			"famille": "lancepierre_support",
 			"boite": [
 				117,

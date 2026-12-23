@@ -82,7 +82,7 @@ export function images() {
 	const meta = { note: 'support et elastique au meme cadrage : on les empile, l\'elastique devant, et on l\'etire seul' };
 	return [
 		...couleur('monde', { nom: 'lancepierre_support', def: LANCE, W: 512, H: 700, studs: [8, 11], reperes: (px) => ({ fourches: FOURCHES.map((p) => px.pt(...p)), poche: px.pt(120, 138) }), meta }),
-		...couleur('monde', { nom: 'lancepierre_elastique', def: ELASTIQUE, W: 512, H: 700, studs: [8, 11], famille: 'lancepierre_support', meta }),
+		...couleur('monde', { nom: 'lancepierre_elastique', def: ELASTIQUE, W: 512, H: 700, studs: [8, 11], famille: 'lancepierre_support', meta: { ...meta, pied: false } }),
 		...couleur('objets', { nom: 'baskets', def: BASKETS, W: 512, H: 430, studs: [3, 2.5], contour: 11, usage: 'objet', meta: { bonus: 'marche plus vite (+12 % a l\'essai)' } }),
 		...couleur('objets', { nom: 'patins', def: PATINS, W: 512, H: 430, studs: [3, 2.5], contour: 11, usage: 'objet', meta: { bonus: 'marche plus vite (+25 % a l\'essai)' } }),
 		...couleur('objets', { nom: 'bottes_fusees', def: FUSEES, W: 512, H: 490, studs: [3, 2.9], contour: 11, usage: 'objet', meta: { bonus: 'marche plus vite (+40 % a l\'essai)' } }),
