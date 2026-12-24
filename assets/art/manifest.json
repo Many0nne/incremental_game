@@ -7545,6 +7545,216 @@
 				489,
 				193
 			]
+		},
+		"abysses/baleine_repos": {
+			"fichier": "png/abysses/baleine_repos.png",
+			"px": [
+				1024,
+				576
+			],
+			"studs": [
+				110,
+				62
+			],
+			"usage": "silhouette",
+			"pose": "repos",
+			"reperes": {
+				"gueule": [
+					168,
+					374,
+					688,
+					180
+				],
+				"oeilGauche": [
+					384,
+					252
+				],
+				"oeilDroit": [
+					640,
+					248
+				],
+				"nez": [
+					512,
+					324
+				],
+				"event": [
+					458,
+					140
+				]
+			},
+			"famille": "baleine",
+			"boite": [
+				20,
+				9,
+				992,
+				556
+			]
+		},
+		"abysses/baleine_louche": {
+			"fichier": "png/abysses/baleine_louche.png",
+			"px": [
+				1024,
+				576
+			],
+			"studs": [
+				110,
+				62
+			],
+			"usage": "silhouette",
+			"pose": "louche",
+			"reperes": {
+				"gueule": [
+					168,
+					374,
+					688,
+					180
+				],
+				"oeilGauche": [
+					384,
+					252
+				],
+				"oeilDroit": [
+					640,
+					248
+				],
+				"nez": [
+					512,
+					324
+				],
+				"event": [
+					458,
+					140
+				]
+			},
+			"famille": "baleine",
+			"boite": [
+				20,
+				9,
+				992,
+				556
+			]
+		},
+		"abysses/baleine_gonfle": {
+			"fichier": "png/abysses/baleine_gonfle.png",
+			"px": [
+				1024,
+				576
+			],
+			"studs": [
+				110,
+				62
+			],
+			"usage": "silhouette",
+			"pose": "gonfle",
+			"reperes": {
+				"gueule": [
+					168,
+					374,
+					688,
+					180
+				],
+				"oeilGauche": [
+					384,
+					252
+				],
+				"oeilDroit": [
+					640,
+					248
+				],
+				"nez": [
+					512,
+					324
+				],
+				"event": [
+					458,
+					140
+				]
+			},
+			"famille": "baleine",
+			"boite": [
+				20,
+				9,
+				992,
+				556
+			]
+		},
+		"abysses/baleine_tchoum": {
+			"fichier": "png/abysses/baleine_tchoum.png",
+			"px": [
+				1024,
+				576
+			],
+			"studs": [
+				110,
+				62
+			],
+			"usage": "silhouette",
+			"pose": "tchoum",
+			"reperes": {
+				"gueule": [
+					168,
+					374,
+					688,
+					180
+				],
+				"oeilGauche": [
+					384,
+					252
+				],
+				"oeilDroit": [
+					640,
+					248
+				],
+				"nez": [
+					512,
+					324
+				],
+				"event": [
+					458,
+					140
+				]
+			},
+			"famille": "baleine",
+			"boite": [
+				20,
+				9,
+				992,
+				556
+			]
+		},
+		"abysses/wreckshop_devanture": {
+			"fichier": "png/abysses/wreckshop_devanture.png",
+			"px": [
+				1024,
+				880
+			],
+			"studs": [
+				26,
+				22.3
+			],
+			"usage": "silhouette",
+			"note": "porte percee (transparente) ; enseigne en planche, vierge : le jeu ecrit « WRECK SHOP »",
+			"reperes": {
+				"porte": [
+					399,
+					501,
+					225,
+					352
+				],
+				"texte": [
+					292,
+					98,
+					441,
+					103
+				]
+			},
+			"famille": "wreckshop_devanture",
+			"boite": [
+				23,
+				77,
+				979,
+				784
+			]
 		}
 	}
 }
