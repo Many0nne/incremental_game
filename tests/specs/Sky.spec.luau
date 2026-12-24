@@ -521,7 +521,7 @@ return function(T, Loader)
 				T.expect(kit.Fields.distance(field, vat.x, vat.z) >= vat.radius, `sur la page {field.id}`)
 			end
 			kit.player.x, kit.player.z = vat.x, vat.z
-			T.expectEqual(#run(kit, 3, "poured"), 1)
+			T.expectEqual(#run(kit, 16, "poured"), 1)
 			T.expectEqual(kit.player.wallet.Coins, ink)
 			T.expectEqual(kit.player.wallet.Ink, 0)
 		end)

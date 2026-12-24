@@ -101,7 +101,7 @@ return function(T, Loader)
 		-- Cette méthode permet de laisser passer du temps ; `covered` : une boulette s'ouvre par-dessus.
 		local function pass(seconds: number, covered: boolean?)
 			for _ = 1, math.ceil(seconds / STEP) do
-				ShopView.step(STEP, { pity = 0, doubles = 0, copies = {} }, attributes.Coins, 0, covered == true, 60)
+				ShopView.step(STEP, { pity = 0, doubles = 0, copies = {} }, attributes.Coins, covered == true, 60)
 			end
 		end
 		pass(1)
@@ -142,7 +142,7 @@ return function(T, Loader)
 			T.expectEqual(shop.told.view.article.name, "Big Jar")
 			T.expect(shop.camera.CFrame.Position.X > 105, "dans la boutique")
 			local seen = {}
-			for _ = 1, 6 do
+			for _ = 1, 7 do
 				seen[shop.told.view.article.name] = true
 				shop.view.turn(1)
 				shop.pass(0.4)
@@ -152,7 +152,7 @@ return function(T, Loader)
 			for _ in seen do
 				count += 1
 			end
-			T.expectEqual(count, 6)
+			T.expectEqual(count, 7)
 			shop.view.leave()
 			shop.pass(0.4)
 			expectFree(shop, "sortie")

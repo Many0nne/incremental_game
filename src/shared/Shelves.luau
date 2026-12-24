@@ -34,7 +34,7 @@ local Shelves = {
 	-- dans l'axe de la porte : celle du fond, basse, va d'un mur à l'autre, avec l'article vedette au milieu
 	BOARDS = {
 		art = {
-			{ x = 0, z = -8.5, top = 4.1, wide = 16.4, deep = 3 },
+			{ x = 0, z = -8.5, top = 4.1, wide = 21, deep = 3 },
 			{ x = -10.3, z = -2, top = 3, wide = 3.4, deep = 9.6 },
 			{ x = 10.3, z = -2.2, top = 3, wide = 3.4, deep = 6 },
 		},
@@ -45,7 +45,6 @@ local Shelves = {
 		},
 		fossil = {
 			{ x = 0, z = -8.5, top = 2.2, wide = 23.6, deep = 3 },
-			{ x = -10.3, z = -2.2, top = 2.2, wide = 3.4, deep = 6 },
 		},
 		wreck = {
 			{ x = 0, z = -8.5, top = 2.2, wide = 23.6, deep = 3 },
@@ -58,8 +57,8 @@ local Shelves = {
 	PANELS = { prize = { wide = 7, low = 2.2, high = 9.9, color = Color3.fromRGB(70, 38, 120) } },
 }
 
--- Milieu de chaque bocal sur la planche du fond, par palier : deux ou trois par boutique
-local POT_X = { [2] = -6.2, [3] = -1.9, [4] = 4.4, [5] = -7, [6] = 7.1, [7] = -7.1, [8] = 7.1, [9] = 6.6 }
+-- Milieu de chaque bocal sur la planche du fond, par palier : quatre à l'Art Shop, un ou deux ailleurs
+local POT_X = { [2] = -9, [3] = -5.4, [4] = 0, [5] = 6.8, [6] = 7.1, [7] = -7.1, [8] = -7.1, [9] = 6.6 }
 -- Largeur et hauteur d'une paire de chaussures ; la vedette est plus grosse, pour se voir de la rue
 local SHOE, SHOE_STAR = { wide = 3.5, tall = 2.9 }, { wide = 5.6, tall = 4.7 }
 -- Un pinceau debout, manche dans son pied : le troisième est un rouleau, bien plus large ; le quatrième un aérographe, godet sur le côté

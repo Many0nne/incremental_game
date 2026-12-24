@@ -490,7 +490,11 @@ function Sim:turnPage(player)
 	local refund = Wallet.addInk(player.wallet, owed)
 	for _, crew in crews do
 		-- Rien de commencé : rien à rendre
-		self:payCrew(player, crew, if owed > 0 then refund / owed * player.page.field.gain else 0)
+		self:payCrew(
+			player,
+			crew,
+			if owed > 0 then refund / owed * player.page.inkPerWork / Balance.page.inkPerWork else 0
+		)
 	end
 	player.stats.ink.brush += refund
 	table.clear(player.rains)
@@ -499,7 +503,7 @@ function Sim:turnPage(player)
 	Perks.onTurn(player)
 	-- `workOf` vaut encore pour la page finie : son numéro ne change qu'à l'arrivée de la suivante
 	local ink = math.round(Balance.page.turnCoins * player.page:workOf("small") * player.page.inkPerWork)
-	local coins = ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+	local coins = (ink * Balance.workshop.coinsPerInk + (player.page.field.prize or 0)) * Balance.testCoinMultiplier
 	player.wallet.Coins += coins
 	table.insert(player.stats.pageTurns, self.now)
 	self:emit({ type = "turn", playerId = player.id, coins = coins, big = big })
@@ -787,14 +791,19 @@ function Sim:openBoulette(player, gift: string?)
 	return result
 end
 
--- Cette méthode permet d'acheter une boulette, ouverte aussitôt. Événement "boulette" : voir Collection.open.
-function Sim:buyBoulette(id: number): (boolean, string?)
+-- Cette méthode permet d'acheter une boulette, ouverte aussitôt. `seen` : le prix que le joueur a sous les yeux ; s'il a changé (il vient d'en ouvrir une
+-- offerte), "price" : il ne paie jamais que ce qu'il a lu. Événement "boulette" : voir Collection.open.
+function Sim:buyBoulette(id: number, seen: any): (boolean, string?)
 	local player, problem = self:atShop(id, Upgrades.KIOSK)
 	if not player then
 		return false, problem
 	end
 	local collection = player.collection
-	if not Wallet.spend(player.wallet, Upgrades.boulettePrice(collection.bought)) then
+	local price = Upgrades.boulettePrice(collection.copies)
+	if seen ~= nil and seen ~= price then
+		self:emit({ type = "boulette", playerId = id, ok = false, reason = "price" })
+		return false, "price"
+	elseif not Wallet.spend(player.wallet, price) then
 		self:emit({ type = "boulette", playerId = id, ok = false, reason = "poor" })
 		return false, "poor"
 	end
@@ -964,7 +973,8 @@ function Sim:stepPour(player, dt: number)
 		return
 	end
 	local had = player.wallet.Ink
-	Wallet.pour(player.wallet, dt)
+	-- Une troupe qui dort encore après un KO n'aide pas
+	Wallet.pour(player.wallet, dt, if Health.isCrewUp(player, self.now) then #player.scribbles else 1)
 	if had > 0 then
 		player.stats.firstReturnAt = player.stats.firstReturnAt or self.now
 		if player.wallet.Ink == 0 then

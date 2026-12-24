@@ -379,10 +379,19 @@ function Page:workOf(class: string): number
 	return math.round(settings.work[class] * growth * self.field.work)
 end
 
+-- Cette méthode permet de connaître l'encre que paie une couche sur cette page : son gain, puis de moins en moins passé la page `growth.pays`, pour
+-- qu'un dessin y vaille toujours le même nombre.
+function Page:rate(): number
+	local rate, last = settings.growth.drawing, settings.growth.pays
+	local grown = math.min(1 + rate * (self.number - 1), settings.growth.max)
+	return settings.inkPerWork * self.field.gain * math.min((1 + rate * (last - 1)) / grown, 1)
+end
+
 -- Cette méthode permet de poser une nouvelle page de dessins : les petits se tracent en cascade en partant du joueur, en
 -- (`x`, `z`) ; le grand est déjà là. `welcome` : pour un nouveau joueur, le crayon trace d'abord un crâne en ce point, devant lui.
 function Page:layout(now: number, x: number, z: number, welcome: { x: number, z: number }?)
 	self.items = {}
+	self.inkPerWork = self:rate()
 	table.clear(self.changed)
 	self.zonesDone = 0
 	self.pencil = nil

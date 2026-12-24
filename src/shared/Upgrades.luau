@@ -35,10 +35,19 @@ function Upgrades.slotPrice(slot: number): number?
 	return settings.prices[slot] or round(settings.prices[listed] * settings.ratio ^ (slot - listed))
 end
 
--- Cette méthode permet de connaître le prix de la prochaine boulette lorsque le joueur en a déjà acheté `bought`.
-function Upgrades.boulettePrice(bought: number): number
-	local settings = Balance.boulettes
-	return round(settings.price * math.min(settings.ratio ^ bought, settings.cap))
+-- Cette méthode permet de compter les gribouillis différents trouvés, selon les exemplaires (`copies`).
+function Upgrades.found(copies: { [string]: number }): number
+	local found = 0
+	for _, character in Characters.LIST do
+		found += if copies[character.id] then 1 else 0
+	end
+	return found
+end
+
+-- Cette méthode permet de connaître le prix de la prochaine boulette : il suit le nombre de gribouillis différents trouvés (Balance.boulettes.prices).
+function Upgrades.boulettePrice(copies: { [string]: number }): number
+	local prices = Balance.boulettes.prices
+	return prices[math.clamp(Upgrades.found(copies), 1, #prices)]
 end
 
 -- Cette méthode permet de compter les étoiles d'un gribouillis selon ses exemplaires : le premier n'est pas un doublon.
@@ -67,17 +76,6 @@ function Upgrades.promisesNew(copies: { [string]: number }, zones: { [string]: b
 		end
 	end
 	return false
-end
-
--- Cette méthode permet de savoir après combien de doublons de suite une boulette donne un nouveau, selon les exemplaires (`copies`) et les zones ouvertes du
--- joueur : aucun quand il ne manque qu'une case à la vanne, tant qu'elle est fermée (Balance.boulettes.late).
-function Upgrades.newAfter(copies: { [string]: number }, zones: { [string]: boolean }?): number
-	local late, found = Balance.boulettes.late, 0
-	for _, character in Characters.LIST do
-		found += if copies[character.id] then 1 else 0
-	end
-	local isShut = not Zones.isComing(late.zone) and not (zones and zones[late.zone])
-	return if isShut and found >= late.from then late.newAfter else Balance.boulettes.newAfter
 end
 
 -- Cette méthode permet de dire ce qu'apporte une case à qui a déjà `copies` exemplaires de son gribouillis : "empty" (elle est vide), "new",
@@ -149,9 +147,15 @@ function Upgrades.walkSpeed(tier: number): number
 	return Balance.walk * (1 + (if shoes then shoes.gain else 0))
 end
 
--- Cette méthode permet de décrire les crans vendus dans une boutique : un seul chronomètre, pour le pinceau `brush` qu'elle accélère.
+-- Cette méthode permet de décrire les crans vendus dans une boutique : un seul chronomètre, pour le pinceau tenu si elle l'accélère ; sinon pour le
+-- plus proche de ceux qu'elle accélère.
 local function notchArticle(shop: string, tierOf: (kind: string) -> number)
-	local brush = table.find(Balance.notches.shops, shop)
+	local brush: number? = nil
+	for index, own in Balance.notches.shops do
+		if own == shop and (not brush or index <= tierOf("brush")) then
+			brush = index
+		end
+	end
 	if not brush then
 		return nil
 	end
@@ -187,15 +191,15 @@ end
 -- Cette méthode permet de garnir les étagères d'une boutique : tous ses articles, toujours les mêmes, avec leur état pour ce joueur. "used" : il
 -- s'en sert ; "owned" : à lui, mais il a mieux ; "next" : à vendre ; "later" : il faut d'abord `before` ; "past" : crans d'un pinceau qu'il n'a plus.
 -- Chacun : { kind, tier, name, price, state, before, id, gift }, `id` étant le gribouillis d'une case, et `gift` ce qu'elle apporte
--- (Upgrades.slotGift). `bought` : boulettes déjà achetées ; `copies` : exemplaires de chaque gribouillis.
-function Upgrades.shelf(shop: string, tierOf: (kind: string) -> number, bought: number?, copies: { [string]: number }?)
+-- (Upgrades.slotGift). `copies` : exemplaires de chaque gribouillis.
+function Upgrades.shelf(shop: string, tierOf: (kind: string) -> number, copies: { [string]: number }?)
 	local shelf: { any } = {}
 	if shop == Upgrades.KIOSK then
 		table.insert(shelf, {
 			kind = "ball",
 			tier = 0,
 			name = "Paper Ball",
-			price = Upgrades.boulettePrice(bought or 0),
+			price = Upgrades.boulettePrice(copies or {}),
 			state = "next",
 		})
 	end

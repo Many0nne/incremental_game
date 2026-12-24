@@ -236,20 +236,28 @@ return function(T, Loader)
 	end)
 
 	T.describe("Prix", function()
-		T.it("cases et boulettes : ceux du document, toujours en hausse", function()
+		T.it("cases : toujours en hausse, jamais le double de la précédente passé la 5e", function()
 			for slot = 2, Upgrades.MAX_SLOTS do
-				-- Les cases 2 et 3 sont moins chères que dans le document : elles ouvrent la porte des quais
-				local document = if slot == 2 then 320 elseif slot == 3 then 440 else career.caseCost(config, slot)
-				T.expectEqual(Upgrades.slotPrice(slot), document, `case {slot}`)
-				T.expect(Upgrades.slotPrice(slot) > Upgrades.slotPrice(slot - 1))
+				local price, before = Upgrades.slotPrice(slot) :: number, Upgrades.slotPrice(slot - 1) :: number
+				T.expect(price > before, `case {slot}`)
+				T.expect(slot <= 5 or price < before * 2, `case {slot} : {before} puis {price}`)
 			end
 			T.expectEqual(Upgrades.slotPrice(5), 2400)
 			T.expectEqual(Upgrades.slotPrice(Upgrades.MAX_SLOTS + 1), nil)
-			T.expectEqual(Upgrades.boulettePrice(0), 500)
-			T.expectEqual(Upgrades.boulettePrice(1), 750)
-			for bought = 0, 40 do
-				T.expectEqual(Upgrades.boulettePrice(bought), career.boulettePrice(config, 1, bought), `{bought}`)
+		end)
+
+		T.it("boulettes : le prix suit les gribouillis trouvés, ni les doublons ni les achats", function()
+			local copies, last = {}, 0
+			T.expectEqual(Upgrades.boulettePrice({}), Upgrades.boulettePrice({ blot = 1 }), "dès le départ")
+			for found, character in Characters.LIST do
+				copies[character.id] = 1
+				local price = Upgrades.boulettePrice(copies)
+				T.expect(price >= last, `{found} trouvés`)
+				copies[character.id] = 9
+				T.expectEqual(Upgrades.boulettePrice(copies), price, "huit doublons plus tard")
+				last = price
 			end
+			T.expectEqual(last, Balance.boulettes.prices[#Balance.boulettes.prices])
 		end)
 	end)
 
@@ -327,63 +335,33 @@ return function(T, Loader)
 			end
 		)
 
-		T.it(
-			"treize trouvés et la vanne fermée : la suivante est nouvelle, et le carnet le dit ; ouverte, la garantie ordinaire revient",
-			function()
-				local own = require("../lib/Deep").new()
-				local Rules, Prices = own:require("src/server/Collection"), own:require("src/shared/Upgrades")
-				local Album, List = own:require("src/shared/Album"), own:require("src/shared/Characters").LIST
-				local late = own:require("src/shared/Balance").boulettes.late
-				for _, case in { { 11, false, 2 }, { 12, false, 2 }, { 13, false, 0 }, { 13, true, 2 } } do
-					local found, isOpen, after = case[1] :: number, case[2] :: boolean, case[3] :: number
-					local collection, zones = Rules.new(), { downtown = true, deep = isOpen or nil }
-					local left = found
-					for _, character in List do
-						if left > 0 and character.rarity ~= "neon" and not character.zone then
-							collection.copies[character.id], left = 1, left - 1
-						end
-					end
-					T.expectEqual(Prices.newAfter(collection.copies, zones), after, `{found} trouvés`)
-					local album = Album.read(function(name: string): any
-						return if name == "Zones"
-							then (if isOpen then "downtown,deep" else "downtown")
-							else Rules.describe(collection)[name]
-					end)
-					T.expectEqual(
-						Album.promise(album),
-						if after == 0 then "Next one is NEW!" else "2 doubles? Next is NEW!"
-					)
-					-- Un tirage à zéro : un crayon déjà trouvé, tant que rien n'est promis
-					local function zero(): number
-						return 0
-					end
-					for opened = 1, after do
-						T.expect(
-							not Rules.open(collection, zero, nil, zones).isNew,
-							`{found} trouvés, doublon {opened}`
-						)
-					end
-					T.expect(
-						Rules.open(collection, zero, nil, zones).isNew,
-						`{found} trouvés : la suivante est nouvelle`
-					)
-				end
-				T.expectEqual(
-					late.from,
-					own:require("src/shared/Balance").sluice.found - 1,
-					"la dernière case de la vanne"
-				)
-				-- Zone en chantier : personne ne l'ouvrira, la garantie ordinaire reste
-				local closed = Loader.new()
-				closed:require("src/shared/Zones").BY_ID.deep.need = 99
-				T.expectEqual(closed:require("src/shared/Upgrades").newAfter({}, {}), 2)
-				local all = {}
-				for _, character in closed:require("src/shared/Characters").LIST do
-					all[character.id] = 1
-				end
-				T.expectEqual(closed:require("src/shared/Upgrades").newAfter(all, {}), 2)
+		T.it("un doublon, puis un nouveau : quel que soit le nombre trouvé, et le carnet le dit", function()
+			local own = require("../lib/Deep").new()
+			local Rules, Album = own:require("src/server/Collection"), own:require("src/shared/Album")
+			local List = own:require("src/shared/Characters").LIST
+			-- Un tirage à zéro : un crayon déjà trouvé, tant que rien n'est promis
+			local function zero(): number
+				return 0
 			end
-		)
+			for found = 5, 13 do
+				local collection, left = Rules.new(), found
+				for _, character in List do
+					if left > 0 and character.rarity ~= "neon" and not character.zone then
+						collection.copies[character.id], left = 1, left - 1
+					end
+				end
+				-- Cette méthode permet de lire la promesse écrite dans le carnet.
+				local function promise(): string
+					return Album.promise(Album.read(function(name: string): any
+						return if name == "Zones" then "downtown" else Rules.describe(collection)[name]
+					end))
+				end
+				T.expectEqual(promise(), "Double? Next is NEW!")
+				T.expect(not Rules.open(collection, zero, nil, { downtown = true }).isNew, `{found} trouvés`)
+				T.expectEqual(promise(), "Next one is NEW!")
+				T.expect(Rules.open(collection, zero, nil, { downtown = true }).isNew, `{found} trouvés, la suivante`)
+			end
+		end)
 
 		T.it("la douzième de suite sans aquarelle ni néon en est une, et le compteur repart", function()
 			local collection = newCollection(1)
@@ -606,10 +584,10 @@ return function(T, Loader)
 			expectRefused(player, "poor", function()
 				return sim:buyBoulette(1)
 			end)
-			-- Le prix monte : de quoi en payer une, pas deux
-			player.wallet.Coins = 1249
+			-- De quoi en payer une, pas deux
+			player.wallet.Coins = 2000
 			T.expect(sim:buyBoulette(1))
-			T.expectEqual(player.wallet.Coins, 749)
+			T.expectEqual(player.wallet.Coins, 500)
 			expectRefused(player, "poor", function()
 				return sim:buyBoulette(1)
 			end)

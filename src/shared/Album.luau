@@ -25,7 +25,7 @@ function Album.read(get: (name: string) -> any)
 		gifts = get("BoulettesGifted") or 0,
 		pity = get("Pity") or 0,
 		doubles = get("Doubles") or 0,
-		price = Upgrades.boulettePrice(get("BoulettesBought") or 0),
+		price = 0,
 		slotPrice = Upgrades.slotPrice(slots + 1),
 		-- Certains ne sortent d'une boulette qu'une fois leur zone ouverte
 		zones = Zones.read(get("Zones")),
@@ -54,6 +54,7 @@ function Album.read(get: (name: string) -> any)
 			end
 		end
 	end
+	album.price = Upgrades.boulettePrice(album.copies)
 	return album
 end
 
@@ -81,9 +82,9 @@ function Album.call(album, coins: number): string?
 	return if isFree and album.slotPrice and coins >= album.slotPrice then "buy" else nil
 end
 
--- Cette méthode permet d'annoncer la garantie contre les doublons (Upgrades.newAfter) ; "" quand elle n'a plus rien à promettre.
+-- Cette méthode permet d'annoncer la garantie contre les doublons (Balance.boulettes.newAfter) ; "" quand elle n'a plus rien à promettre.
 function Album.promise(album): string
-	local left = Upgrades.newAfter(album.copies, album.zones) - album.doubles
+	local left = Balance.boulettes.newAfter - album.doubles
 	if not Upgrades.promisesNew(album.copies, album.zones) then
 		return ""
 	elseif left <= 0 then
@@ -142,6 +143,7 @@ local REFUSALS = {
 	fast = "Easy! Try again",
 	max = "No more for now",
 	order = "Not this one yet",
+	price = "New price! Look again",
 	none = "No paper ball left",
 	-- Papier calque (server/Clips)
 	clips = "Not enough clips",

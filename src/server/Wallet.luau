@@ -53,15 +53,23 @@ function Wallet.addInk(wallet, amount: number): number
 	return stored
 end
 
+-- Cette méthode permet de connaître le temps qu'il faut pour verser des pots pleins : plus long pour de grands pots, plus court avec une grande
+-- troupe (`crew`, un seul gribouillis par défaut).
+function Wallet.pourSeconds(wallet, crew: number?): number
+	local helpers = math.max((crew or 1) - 1, 0)
+	return Balance.pots[wallet.PotTier].pour / (1 + Balance.workshop.pourHelp * helpers)
+end
+
 -- Cette méthode permet de changer l'encre en pièces petit à petit lorsque le joueur se tient devant la cuve ;
--- le débit est fixé au début du versement pour durer au plus `pourSeconds`. Renvoie les pièces gagnées.
-function Wallet.pour(wallet, dt: number): number
+-- le débit est fixé au début du versement, pour vider des pots pleins en `pourSeconds`. `crew` : gribouillis qui versent avec lui. Renvoie les
+-- pièces gagnées.
+function Wallet.pour(wallet, dt: number, crew: number?): number
 	if wallet.Ink <= 0 then
 		wallet.pourRate = nil
 		return 0
 	end
 	if not wallet.pourRate then
-		wallet.pourRate = Wallet.capacity(wallet) / Balance.workshop.pourSeconds
+		wallet.pourRate = Wallet.capacity(wallet) / Wallet.pourSeconds(wallet, crew)
 		wallet.pourPart = 0
 	end
 	wallet.pourPart += wallet.pourRate * dt

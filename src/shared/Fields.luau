@@ -32,6 +32,8 @@ export type Field = {
 	-- Difficulté et gain, par rapport à la première page : couches à passer, et encre par couche
 	work: number,
 	gain: number,
+	-- Pièces en plus pour le grand dessin fini : une zone plus haute paie mieux sans remplir les pots plus vite (docs/design/equilibrage.md)
+	prize: number?,
 	-- Un carnet : sa spirale est au nord. Absent : une simple feuille
 	hasSpiral: boolean?,
 }
@@ -114,8 +116,8 @@ Fields.LIST = {
 		small = 11,
 		medium = 6,
 		kinds = { "anchor", "bottle", "gull", "octopus", "shark", "boombox", "spray" },
-		work = 1.3,
-		gain = 1.3,
+		work = 1.5,
+		gain = 1.2,
 	},
 	-- Sur le toit des conteneurs : de gros dessins
 	{
@@ -129,8 +131,8 @@ Fields.LIST = {
 		small = 4,
 		medium = 5,
 		kinds = { "anchor", "bottle", "gull", "octopus", "truck", "boombox", "spray" },
-		work = 1.5,
-		gain = 1.35,
+		work = 1.7,
+		gain = 1.25,
 	},
 	-- Sous le chapiteau, carrée
 	{
@@ -146,8 +148,9 @@ Fields.LIST = {
 		big = { x = 0, z = -12 },
 		bigs = TOWN_BIGS,
 		kinds = FAIR,
-		work = 1.8,
-		gain = 1.9,
+		work = 2.2,
+		gain = 1.1,
+		prize = 2000,
 	},
 	-- Un couloir entre les stands
 	{
@@ -161,8 +164,8 @@ Fields.LIST = {
 		small = 9,
 		medium = 4,
 		kinds = FAIR,
-		work = 1.9,
-		gain = 1.6,
+		work = 2.2,
+		gain = 1.2,
 	},
 	-- La plus grande de toutes
 	{
@@ -179,8 +182,9 @@ Fields.LIST = {
 		bigs = { "tyranno", "dragon", "roirat", "gorille" },
 		star = "tyranno",
 		kinds = HILL,
-		work = 2.5,
-		gain = 2.7,
+		work = 3.2,
+		gain = 1.3,
+		prize = 10000,
 	},
 	-- Perchée, avec vue sur toute la ville
 	{
@@ -194,8 +198,8 @@ Fields.LIST = {
 		small = 5,
 		medium = 2,
 		kinds = HILL,
-		work = 2.7,
-		gain = 2,
+		work = 3.2,
+		gain = 1.25,
 	},
 	-- Au fond de la mer vidée
 	{
@@ -213,8 +217,9 @@ Fields.LIST = {
 		bigs = { "leviathan", "dragon", "roirat", "gorille" },
 		star = "leviathan",
 		kinds = DEEP,
-		work = 3.2,
-		gain = 3.6,
+		work = 4,
+		gain = 1.05,
+		prize = 6000,
 	},
 	-- Sur la langue de la baleine : on la chatouille en y peignant (Balance.sneeze)
 	{
@@ -230,8 +235,8 @@ Fields.LIST = {
 		-- Ceux du récif, sans la boombox : sur une page si ramassée, une troupe forte y passait 42 % du temps en fête, pour 38 permis (tests/lib/Combo).
 		-- Ici, la fête, c'est l'éternuement
 		kinds = { "oyster", "jelly", "puffer", "diver", "sub", "shark", "spray" },
-		work = 3.4,
-		gain = 3,
+		work = 4,
+		gain = 0.8,
 	},
 } :: { Field }
 Layout.setSheets(Fields.LIST)

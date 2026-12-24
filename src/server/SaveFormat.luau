@@ -22,7 +22,7 @@ local Wallet = require(Server:WaitForChild("Wallet"))
 
 local SaveFormat = {}
 
-SaveFormat.VERSION = 3
+SaveFormat.VERSION = 4
 -- [n] fait passer une sauvegarde de la version n à la version n + 1, en la modifiant sur place
 SaveFormat.MIGRATIONS = {
 	-- Il n'y avait qu'une page : ses pages tournées (`pagesTurned` reste le total du joueur) et son grand dessin vont à la première
@@ -42,6 +42,21 @@ SaveFormat.MIGRATIONS = {
 		end
 		if type(old) == "table" and quests.pigeonThree == nil then
 			quests.pigeonThree = { done = old.done, accepted = old.accepted }
+		end
+	end,
+	-- Trois quêtes de Rocky demandent plus qu'avant : l'avancement suit en proportion, une quête prête à rendre le reste. Et un seul doublon suffit
+	-- désormais pour que la boulette suivante soit nouvelle
+	function(data)
+		local quests = if type(data.quests) == "table" then data.quests else {}
+		for id, times in { rockyNest = 40 / 15, rockySharp = 2, rockyPage = 3 } do
+			local entry = quests[id]
+			if type(entry) == "table" and type(entry.count) == "number" then
+				entry.count = math.floor(entry.count * times + 1e-6)
+			end
+		end
+		local collection = data.collection
+		if type(collection) == "table" and type(collection.doubles) == "number" then
+			collection.doubles = math.min(collection.doubles, 1)
 		end
 	end,
 }

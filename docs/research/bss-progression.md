@@ -181,22 +181,168 @@ Briques de base [S] : une [Basic Bee](https://bee-swarm-simulator.fandom.com/wik
 
 ## 4. Temps réel pour atteindre chaque palier
 
-Temps de **jeu cumulé**, pas calendaire.
+Recherche du 24 décembre 2026. **[C]** : calcul montré, jamais une mesure. Temps de **jeu cumulé**, pas calendaire.
 
-| Abeilles | Estimation [E] | Ancrage disponible |
-|---:|---|---|
-| 5 | 15 - 40 min | [T] |
-| 10 | 1 - 2 h | [T] |
-| 15 | 2 - 4 h | [T] |
-| 25 | 7 - 15 h | [Vidéo "25 Bees - 7 Hours, NO ROBUX"](https://www.youtube.com/watch?v=jPg7WvosEJA) [S-faible : titre seul lu, environ 2020] |
-| 35 | 30 - 100 h | [Fil wiki](https://bee-swarm-simulator.fandom.com/f/p/4400000000000723782) : "4 days when I reached 35 bees" [S-faible : extrait de recherche, probablement du temps de jeu, peut-être un second compte] |
-| 40 | 80 - 200 h | [T] |
-| 50 | 300 - 1 000 h | [Fil "progression timeline"](https://bee-swarm-simulator.fandom.com/f/p/4400000000000800834) : un joueur de juillet 2020 à août 2024 pour le 50e [S-faible : extrait de recherche] |
+### 4.1 La réponse courte
 
-Autres repères :
+1. **Les deux, mais pas au même endroit.** Les « 70 jours » viennent de la profondeur de fin de partie. Le début était aussi 2 à 4 fois plus lent que le nôtre à nombre de personnages égal, avant #138.
+2. 70 jours affichés au compteur = **1 680 h de jeu cumulées**, AFK et macro comprises. Les deux messages retrouvés avec ce chiffre exact ne disent pas « j'ai fini ».
+3. Les 25 premières abeilles prennent **4 à 12 h**, souvent 7 h. C'est **moins de 1 % des 1 680 h** [C].
+4. 35 abeilles, dernière porte du jeu : **40 à 100 h**, soit 2 à 6 % [C].
+5. Le reste se passe **sans nouvelle porte** : coûts qui explosent, matériaux, niveaux, objets. Les 5 derniers emplacements pèsent 98,8 % du miel de tous les emplacements [C].
+6. Ajouter des zones ou des abeilles ne suffirait donc pas : c'est la **pente des coûts** qui fait la durée.
+7. Un joueur expert, avec codes et événement, atteint 15 à 20 abeilles en moins de 2 h.
+8. **Confiance** : forte sur « les 70 jours ne viennent pas du début » ; moyenne sur le facteur 2 à 4 ; faible sur les temps à 5 et 10 abeilles.
 
-- [Guide Of Zen and Computing](https://www.ofzenandcomputing.com/bee-swarm-simulator-progression-guide/) : fin de partie (50 abeilles) en 3-6 mois pour un joueur assidu, 6-12 mois en occasionnel [S-faible, sans méthode].
-- [Sondage "début à milieu de partie"](https://bee-swarm-simulator.fandom.com/f/p/4400000000000723782) (2022, 78 votes) : moins d'un mois 29 ; "2 à 4" 21 ; "5 à 8" 11 ; "9+" 9 ; autre 8. L'unité des options 2 à 9 n'est pas écrite (mois, vraisemblablement) et "milieu de partie" n'est pas défini [S-faible].
+### 4.2 Palier par palier
+
+Remplissage et conversion : **tous calculés** (méthode en 4.5), aucune mesure trouvée avant 40 abeilles. Ils ignorent les jetons, bombes et boosts : le vrai remplissage est plus court.
+
+| Abeilles | Temps de jeu cumulé | Remplir le sac [C] | Convertir [C] | Entre deux achats |
+|---:|---|---|---|---|
+| 1 | 0 | 24 s (Pouch 200) | 10 s | moins d'une minute à quelques minutes [E] |
+| 5 | quelques minutes avec codes [S-faible] ; sans codes [T], 10 à 30 min [E] | 1,2 à 2,3 min (Backpack 3 500) | 32 s | œuf suivant : 3,5 min [C] |
+| 10 | 1 à 2 h, avis d'un joueur sans macro [S-faible] | 1,8 min (Canister 10 000) ; 4,1 min (Mega-Jug 25 000) | 32 s ; 74 s | œuf suivant : 13 min [C] |
+| 15 | moins de 2 h (expert, codes, événement) ; 2 à 4 h (avis) [S-faible] | 4,8 min (Compressor 50 000) | 83 s | œuf suivant : 46 min [C] |
+| 20 | moins de 2 h (alt, événement) ; 21 abeilles en 7 h (équipement d'abord) [S-faible] | [T] | [T] | [T] |
+| 25 | **1 h 48 à 12 h, le plus souvent 7 h** [S] | 11,4 min (Port-O-Hive 250 000) | 2,8 min | œuf à 10 M : 2 à 3 h [C] |
+| 30 | 8 h, 13 h, 24 h, 72 h [S] | [T] | [T] | 1 à 2,5 h entre gros jalons [S] |
+| 35 | **40 à 100 h** [S] | [T] | [T] | « 2 h par emplacement » [S-faible] |
+| 40 | 4 à 6 j (39 à 41 abeilles, joueurs efficaces) ; 9 à 14,5 j (autres) [S] | 30 s pour 5,4 M, avec jetons [S-faible] | [T] | 1 à quelques jours de calendrier [S] |
+| 47 | 9 j (alt, boosts), 17,5 j, 36 j [S] | quelques secondes à quelques minutes en boost [S-faible] | 1 à 2 min pour 200 M [S-faible] | semaines [S-faible] |
+| 50 | **aucune valeur propre** [T] ; voir 4.4 | - | - | 30 à 40 h pour le 49e emplacement [S-faible] |
+
+« j » = jours de compteur (24 h de jeu).
+
+### 4.3 Les 70 jours
+
+**Origine précise du témoignage rapporté : [T].** Trois occurrences voisines :
+
+| Source | Date | Ce qui est dit |
+|---|---|---|
+| [« mine is 70 days »](https://bee-swarm-simulator.fandom.com/f/p/4400000000000618125) | 04/2021 | badge Playtime, sans état d'avancement. Réponses : 1, 23, 45 jours [S] |
+| [« 70 days of playtime »](https://bee-swarm-simulator.fandom.com/f/p/4400000000000687806) | 01/2022 | 4 000 Md de miel au total ; ne dit pas avoir fini [S] |
+| [irescuebees](https://irescuebees.com/how-long-does-it-take-to-beat-bee-swarm-simulator.html) | vers 2025 | 45 jours, ou plus de 65 avec macro ; semble recopier un fil Reddit et se contredit d'une page à l'autre [S-faible, extrait seul] |
+
+- **Calendrier ou cumulé ?** Dans les deux fils lus, cumulé. Pour le propos rapporté, on ne peut pas trancher.
+- **« Finir »** : aucune définition commune. Les vétérans parlent de l'amulette suprême, des outils à 2 500 Md, du Gummyballer ou des planters. Un joueur à 50 abeilles depuis 08/2024 dit en 02/2026 qu'il lui reste deux objets « pour finir » ([fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000800834)) [S].
+- **Macro et Robux** : non précisés pour les deux « 70 jours ».
+
+**Fourchette des compteurs déclarés [S]**
+
+| Compteur | État | Conditions |
+|---|---|---|
+| [moins de 9 j](https://bee-swarm-simulator.fandom.com/f/p/4400000000000782345) | second compte très avancé | sans macro ni Robux, aidé par le compte principal et l'événement ; 2 mois réels |
+| [16 j](https://bee-swarm-simulator.fandom.com/f/p/4400000000000769538) | amulette suprême | non précisé |
+| [34 j](https://bee-swarm-simulator.fandom.com/f/p/4400000000000527811) | presque tous les objets de fin de 2021 | environ 20 h par jour déclarées |
+| [environ 50 j](https://bee-swarm-simulator.fandom.com/f/p/4400000000000804400) | fin de partie, plusieurs masques | surtout manuel |
+| [129,5 j](https://bee-swarm-simulator.fandom.com/wiki/User:NascerX) | 50 abeilles niveau 20, Tide Popper | 16 300 Robux dépensés |
+| [150 j](https://bee-swarm-simulator.fandom.com/f/p/4400000000000790558), [180 j](https://bee-swarm-simulator.fandom.com/f/p/4400000000000756051) | vétérans | le second dit n'avoir jamais utilisé de macro |
+
+Le badge Playtime le plus haut demande **100 jours** ([Badges](https://bee-swarm-simulator.fandom.com/wiki/Badges)) [S] : 70 jours est un chiffre plausible, mais ni un record ni une norme. En calendrier, un guide sans méthode annonce 3 à 6 mois ([ofzen](https://www.ofzenandcomputing.com/bee-swarm-simulator-progression-guide/)) [S-faible].
+
+### 4.4 Temps de jeu par palier
+
+| Abeilles | Temps | Date | Conditions | Source |
+|---:|---|---|---|---|
+| 5 | « presque aussitôt » | 01/2021 | codes, événement, sans Robux | [Himan](https://bee-swarm-simulator.fandom.com/f/p/4400000000000518714) |
+| 10 | 1 à 2 h | 08/2024 | avis, sans macro | [liste](https://bee-swarm-simulator.fandom.com/f/p/4400000000000777953) |
+| 15 | moins de 2 h | 01/2021 | même partie que ligne 1 | [Himan](https://bee-swarm-simulator.fandom.com/f/p/4400000000000518714) |
+| 15 | 2 à 4 h | 08/2024 | avis, sans macro | [liste](https://bee-swarm-simulator.fandom.com/f/p/4400000000000777953) |
+| 20 | moins de 2 h | 01/2023 | course entre amis, bonus Honeyday | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000739526) |
+| 25 | 19 min | 03/2024 | exploitation de codes aujourd'hui expirés : **à écarter** | [vidéo](https://www.youtube.com/watch?v=y6eoQIDiY9U) |
+| 25 | 1 h | 09/2023 | défi, codes à volonté, sans Robux | [blog](https://bee-swarm-simulator.fandom.com/wiki/User_blog:RandozYT/Bee_Swarm_1_Hour_Challange) |
+| 25 | 1 h 48 ; moins de 4 h | 01 et 02/2022 | non-stop | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000693457), [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000704915) |
+| 25 | **7 h** | 07/2020 | actif, sans Robux (titre et description lus) | [vidéo](https://www.youtube.com/watch?v=jPg7WvosEJA) |
+| 25 | **7 h** | 07/2021 | compte neuf ; une réponse : 4 h, une autre : 21 abeilles en 7 h | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000647983) |
+| 25 | **7 h** | 07/2026 | boutique du sommet, second compte | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000803832) |
+| 25 | « normalement moins de 12 h » ; 33 h | 01/2022 | 33 h = défi sans œufs de base | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000687100) |
+| 30 | 8 h ; 13 h ; 24 h ; 72 h | 2021 à 2026 | alt ; alt ; non précisé ; sans aide | [1](https://bee-swarm-simulator.fandom.com/f/p/4400000000000656064), [2](https://bee-swarm-simulator.fandom.com/f/p/4400000000000803832), [3](https://bee-swarm-simulator.fandom.com/f/p/4400000000000682916), [4](https://bee-swarm-simulator.fandom.com/f/p/4400000000000785161) |
+| 35 | 40 h ; 50 h | 03/2024 | avec l'équipement du sommet | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000767910) |
+| 35 | 48 h 40 | 06/2025 | compte neuf | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000792496) |
+| 35 | 96 h ; 99 h | 2022, 2023 | 99 h : 1 h d'AFK, 800 Robux | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000723782), [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000742942) |
+| 39 à 41 | 4 j ; 5 j ; 5 j 21 h | 2023, 2024, 2026 | joueurs efficaces | [1](https://bee-swarm-simulator.fandom.com/f/p/4400000000000753426), [2](https://bee-swarm-simulator.fandom.com/f/p/4400000000000777795), [3](https://bee-swarm-simulator.fandom.com/f/p/4400000000000802636) |
+| 40 | 9 j ; 14,5 j | 01/2023 | presque pas d'AFK ; 1 200 et 6 000 Robux | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000742942) |
+| 47 | 8 j 21 h | 12/2026 | second compte, gros boosts | [journal](https://bee-swarm-simulator.fandom.com/wiki/User_blog:Noobi_IOIIO/ALT_GAMING) |
+| 47 | 17,5 j | 01/2023 | 1 j d'AFK, 12 210 Robux | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000742942) |
+| 47 | 36 j | 02/2021 | fin d'événement | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000580734) |
+| 50 | « 3-4 jours passés en macro » | 12/2022 | ambigu : probablement la dernière ligne droite, pas le total | [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000734985) |
+
+Repère de calendrier : la « première mondiale » à 50 emplacements est annoncée le 22/04/2019, 13 mois après la sortie ([vidéo](https://www.youtube.com/watch?v=P-lEXw8z8dk)) [S-faible, titre].
+
+### 4.5 Remplir puis vider son sac
+
+**Aucune mesure publiée avant 40 abeilles [T].** Calcul [C] :
+
+- Remplissage = `capacité / (débit outil x taille moyenne des fleurs + abeilles x 3 pollen/s x (1 + 5 % par niveau))`.
+- Conversion = `capacité / (abeilles x 20 miel/s x (1 + 10 % par niveau) x (1 + bonus du sac))`.
+- Débits, sacs et bonus : `bss-mecaniques.md` 1.5, 1.6 et 3.1. **Hypothèses à moi [E]** : 3 pollen/s par abeille (entre Basic 2,5 et Rare 3,3), niveau 2 à 5 abeilles, 3 à 10, 4 à 15, 6 à 25, fleurs moyennes x1,1 à x2,5.
+
+| Cas | Pollen/s | Remplir | Convertir | Part du cycle passée à convertir |
+|---|---:|---:|---:|---:|
+| 1 abeille, Pouch, Scooper | 8,5 | 24 s | 10 s | 30 % |
+| 5, Backpack, Rake | 25 | 2,3 min | 32 s | 19 % |
+| 5, Backpack, Magnet | 50 | 71 s | 32 s | 31 % |
+| 10, Canister, Vacuum | 95 | 1,8 min | 32 s | 23 % |
+| 10, Mega-Jug, Vacuum | 101 | 4,1 min | 74 s | 23 % |
+| 15, Compressor, Pulsar | 174 | 4,8 min | 83 s | 22 % |
+| 25, Port-O-Hive, Honey Dipper | 366 | 11,4 min | 2,8 min | 20 % |
+
+Avec des abeilles deux fois meilleures à la ruche, les conversions sont divisées par deux : 10 à 18 % du cycle.
+
+**Limite du calcul** : 25 abeilles en 7 h supposent environ 800 miel/s en moyenne (20 M / 7 h), soit plus que les 366 pollen/s calculés à l'arrivée. Jetons, quêtes, météores et codes font donc au moins la moitié du revenu. Le remplissage réel est sans doute 2 à 3 fois plus court [E].
+
+Repères réels, tous tardifs [S-faible] : 5,4 M en 30 s à 40 abeilles en ramassant les jetons ([fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000634021)) ; 20 M en 5 min ([fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000085405)) ; 1 à 2 min pour convertir 200 M ([fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000777382)). Un guide conseille de changer de sac s'il se remplit en **moins de 60 s** ([guide](https://www.bee-swarm-simulator.wiki/guide/bee-swarm-simulator-tips)) [S-faible].
+
+### 4.6 Pollen vers miel
+
+**Oui, 1 pour 1 au départ** : la statistique « Honey Per Pollen » commence à 100 % ([wiki](https://bee-swarm-simulator.fandom.com/wiki/Honey_Per_Pollen)) [S]. Elle monte peu et tard :
+
+- badge Goo +2 à 10 %, amulette de lune +2 à 8 %, abeille Gummy gifted +5 %, Wealth Clock jusqu'à x1,05, cinq nectars jusqu'à x1,05 chacun ;
+- maximum théorique hors événement : environ **184 %** ;
+- à la ruche seulement, « Honey at Hive » s'y multiplie : badge Dandelion +3 à 15 %, Balloon Blessing jusqu'à x2,5.
+
+Dans une partie ordinaire, le taux reste donc proche de 1 jusqu'à 25 abeilles au moins [C]. **La croissance vient du pollen récolté, pas du taux.**
+
+### 4.7 Le poids des quêtes
+
+Aucune mesure de la part des quêtes [T]. Calculs à partir des récompenses du wiki :
+
+| Chaîne Black Bear | Pollen demandé | Miel versé | Miel par pollen | Part des gains si tout le pollen sert la quête |
+|---|---:|---:|---:|---:|
+| Œuf d'argent | 5 450 | 3 500 | 0,64 | 39 % |
+| Œuf d'or | 146 000 | 97 800 | 0,67 | 40 % |
+| Œuf de diamant | 7,88 M | 5,08 M | 0,65 | 39 % |
+
+Sources : [Black Bear](https://bee-swarm-simulator.fandom.com/wiki/Black_Bear), [Mother Bear](https://bee-swarm-simulator.fandom.com/wiki/Mother_Bear).
+
+**Jusqu'à 25 abeilles [C]** : ces trois chaînes versent 5,2 M, et les 12 premières quêtes de Mother Bear 4,4 M, soit 9,6 M. Les dépenses vont de 20 à 30 M : 19 à 21 œufs achetés (9 à 21 M), sacs 2,1 M, outils 2,8 M, accessoires en plus. **Les quêtes pèsent donc environ 30 à 50 % du miel**, sans compter les œufs offerts. Hypothèse : ces chaînes finissent vers 25 abeilles, ce que confirme la partie de 2020 (« diamond and star egg to drop very soon »).
+
+**Qui les ignore ?** Aucun témoignage direct [T]. Il perd ce tiers de miel, et les œufs d'argent, d'or, de diamant et étoilé. Un joueur dit avoir vite conclu que les quêtes étaient « the best way to get honey » ([fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000715499)) [S-faible].
+
+### 4.8 Temps entre deux achats
+
+| Moment | Écart | Marquage |
+|---|---|---|
+| 5 abeilles, œuf à 10 313 | 3,5 min | [C] |
+| 10 abeilles, œuf à 80 506 | 13 min | [C] |
+| 15 abeilles, œuf à 612 527 | 46 min | [C] |
+| 24 abeilles, œuf à 10 M, à 1 000 miel/s | 2 h 47 | [C] |
+| Sommet, jalons à 7 h, 8,5 h, 11 h, 12,5 h, 13 h, 13,5 h | 0,5 à 2,5 h | [S] [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000803832) |
+| 35 abeilles | 2 h par emplacement | [S-faible] [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000715935) |
+| 48 abeilles, emplacement à 800 Md | 30 à 40 h | [S-faible] [fil](https://bee-swarm-simulator.fandom.com/f/p/4400000000000454710) |
+
+Les écarts calculés ignorent quêtes et jetons : les vrais sont sans doute 2 à 3 fois plus courts [E]. **L'écart grandit régulièrement**, de x3 à x4 tous les 5 paliers au début. Il se stabilise à quelques heures de 25 à 35 abeilles, où les emplacements prennent le relais des œufs plafonnés à 10 M, puis repart fortement après 43. Entre-temps, sacs, outils et accessoires s'intercalent : il y a presque toujours un achat plus proche que l'œuf.
+
+### 4.9 Le rythme a-t-il changé depuis 2018 ?
+
+**Oui, nettement plus rapide qu'en 2018 ; à peu près stable depuis 2020 pour un joueur efficace.**
+
+- Deux vétérans disent qu'atteindre 25 abeilles prenait longtemps en 2018 et que la progression était lente ; un troisième parle de débuts « a lot slower » ([fil 2023](https://bee-swarm-simulator.fandom.com/f/p/4400000000000742496)) [S].
+- 25 abeilles en 7 h : trois fois la même valeur en 2020, 2021 et 2026 [S].
+- Les codes sans boost donnent environ 15 000 miel et 35 tickets au départ ([guide 2023](https://bee-swarm-simulator.fandom.com/wiki/User_blog:FilostrayaEdits/Step_by_Step_Tutorial_on_how_to_master_Bee_Swarm_Simulator)) [S] : c'est le prix cumulé des quatre premiers œufs (14 458) [C]. D'où les 5 abeilles « presque aussitôt ».
+- Événements : Beesmas (miel doublé selon un guide de 12/2026, [S-faible]) et les journées Honeyday accélèrent fortement. Plusieurs temps rapides ci-dessus en profitent.
+- Les coûts du début dans notre doc restent valables ; ce sont ses **temps** qui étaient estimés.
 
 ## 5. Déroulé d'un nouveau joueur
 
@@ -232,7 +378,7 @@ Les codes ([Codes](https://bee-swarm-simulator.fandom.com/wiki/Codes)) donnent e
 | 2-4 h | 15 abeilles : champs supérieurs, Polar Bear ; Mega-Jug, Compressor, Super-Scooper ; Memory Match (2 h) |
 | 3-6 h | Œuf d'or (fin de la 2e chaîne), premières abeilles rares et épiques, gelée royale ; chaîne "Diamond Egg" (20 quêtes, 7,9 M pollen) |
 | 5-9 h | 20 abeilles : Ant Challenge ; Elite Barrel, Port-O-Hive, gardes à 300 k, Parachute |
-| 7-15 h | 25 abeilles : sommet, emplacements de ruche, Glider ; premier vrai mur (3 M puis x2,6) |
+| 4-12 h | 25 abeilles : sommet, emplacements de ruche, Glider ; premier vrai mur (3 M puis x2,6) |
 
 ## 6. Chaînes de quêtes
 
@@ -335,24 +481,31 @@ Bee Swarm lui-même : session moyenne d'environ 23-25 min ([Rolimons](https://ww
 - **D30** : petites mises à jour toutes les 2 à 4 semaines, grosses tous les 2 à 3 mois, fonctions sociales.
 - **Économie** : instrumenter les sources et les puits ; un solde net qui gonfle signale un manque de puits.
 
-## 10. Propositions de calibrage [E]
+## 10. Ce que nous en avons retenu
 
-Ce sont des choix de conception proposés, pas des faits sur Bee Swarm.
+Choix de conception, pas des faits sur Bee Swarm. Mesures : `docs/design/equilibrage.md`.
 
-| Jalon | Cible proposée |
-|---|---|
-| Première boucle récolte-conversion | moins de 90 s |
-| Premier achat | moins de 4 min |
-| Deuxième "abeille" | moins de 5 min (plus rapide que Bee Swarm) |
-| Première porte | 10-15 min |
-| Deuxième porte | 30-45 min, soit avant la fin d'une 2e ou 3e session de 12 min |
-| Premier vrai mur | vers 6-10 h, avec au moins trois sources parallèles (quêtes, boss, cooldowns) |
-| Ratio de coût des emplacements | 1,35 à 1,6 en régime ; ne dépasser 2 qu'en fin de partie assumée |
+| | Bee Swarm | Notre cible (#138) |
+|---|---|---|
+| Portes | 5, 10 et 15 abeilles : 10 à 30 min [E], 1 à 2 h, 2 à 4 h [S-faible] | 4, 8, 11 et 14 personnages : 8, 25 à 35, 65 à 80 et environ 120 min |
+| Écart entre deux portes | grandit à chaque fois | grandit à chaque fois : c'est ce qui manquait le plus |
+| Remplir le sac | 1,8 min (10 000), 4,1 min (25 000) [C] | 18 000 en 2 min à 2 min 30 |
+| Convertir | 10 à 30 % du cycle [C] | 7 à 8 % : moins d'attente, assumé |
+| Quêtes | 30 à 50 % du miel jusqu'à 25 abeilles [C] | 25 à 35 %, sans être obligatoires |
+| Taux de conversion | proche de 1 [C] | 1 encre = 1 pièce |
 
-## 11. Trous à combler
+La durée totale de Bee Swarm vient de la pente des coûts après la dernière porte, pas du nombre de zones : aucun réglage du début ne la donnera.
 
-1. Miel/heure réel par palier : enregistrer des rapports horaires de macro ou jouer un compte neuf.
-2. Temps réels pour 5, 10, 15, 40 abeilles : chronométrer un compte neuf sans codes, ou relever des vidéos horodatées.
-3. Minutage des 10 premières heures : entièrement estimé ici.
-4. Coûts de matériaux convertis en heures de récolte : non évalués.
-5. Retours Reddit et DevForum : non obtenus.
+## 11. Ce qui reste introuvable
+
+- La source exacte des « 70 jours pour finir » et la définition de « finir ».
+- Le miel par heure réel à chaque palier, et le coût des matériaux en heures de récolte.
+- Un temps total propre pour 50 abeilles, sans macro ni Robux.
+- Des temps mesurés, sans codes ni événement, pour 5 et 10 abeilles. Aucune course référencée sur speedrun.com.
+- Toute mesure de remplissage ou de conversion entre 1 et 25 abeilles.
+- La part réelle des quêtes dans le miel, et le parcours d'un joueur qui les ignore.
+- Le temps d'un vrai débutant : presque tous les témoins connaissent déjà le jeu.
+
+**Sources non lues** : Reddit (bloqué, archives publiques en panne) ; transcriptions et images des vidéos YouTube (seuls titres, descriptions et chapitres lus) ; irescuebees, ggwtb, earnaldo, sharecouponcode, newgame et NamuWiki (bloqués ou en erreur, vus au mieux par extrait) ; images jointes aux messages du forum.
+
+**Pour combler** : jouer un compte neuf 2 h sans codes, en notant l'heure de chaque œuf, trois remplissages et trois conversions à 1, 5 et 10 abeilles. Cela remplacerait l'essentiel des [C] et [E] ci-dessus.

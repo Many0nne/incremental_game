@@ -455,22 +455,30 @@ return function(T, Loader)
 			end
 		)
 
-		T.it("Mine finit les dessins identiques, payés double", function()
-			local sim, player, scribble, item = setup("mine")
-			local twins, value = 0, item.work * DOUBLE
-			for index = 1, Page.SLOTS do
-				local other = player.page.items[index]
-				if other ~= item and Page.isAlive(other) and (other.kind == item.kind or twins == 0) then
-					other.kind = item.kind
-					twins += 1
-					value += other.work * DOUBLE
+		T.it(
+			"Mine avance les dessins identiques sans les finir, et les laisse mouillés : finis par la troupe, ils paient double",
+			function()
+				local sim, player, scribble, item = setup("mine")
+				local twins = {}
+				for index = 1, Page.SLOTS do
+					local other = player.page.items[index]
+					if other ~= item and Page.isAlive(other) and (other.kind == item.kind or #twins == 0) then
+						other.kind = item.kind
+						table.insert(twins, other)
+					end
+				end
+				finish(sim, player, scribble, item, true)
+				run(sim, settings.lands + 0.05)
+				T.expectEqual(player.stats.pops, 1, "lui seul est fini")
+				for _, twin in twins do
+					T.expectEqual(twin.painted, math.round(settings.mine.work * player.page:workOf("small")))
+					T.expect(Page.isAlive(twin) and Page.isFresh(twin, sim.now), "il reste à finir, mouillé")
+					local ink = player.wallet.Ink
+					sim:paint(player, twin.index, 1e6, "scribble")
+					T.expectEqual(player.wallet.Ink - ink, twin.work * DOUBLE)
 				end
 			end
-			finish(sim, player, scribble, item, true)
-			run(sim, settings.lands + 0.05)
-			T.expectEqual(player.stats.pops, 1 + twins)
-			T.expectEqual(player.wallet.Ink, value)
-		end)
+		)
 
 		T.it("Krok croque les petits dessins les plus proches, et eux seuls", function()
 			local list, player = strike("krok")

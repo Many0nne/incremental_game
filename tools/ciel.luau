@@ -194,7 +194,7 @@ print(
 for name, way in WAYS[island] do
 	local go, goSeconds = run(way)
 	local home, homeSeconds = run(back(way))
-	local pour = Balance.workshop.pourSeconds
+	local pour = Balance.pots[POTS].pour / (1 + Balance.workshop.pourHelp * (#TEAM - 1))
 	-- Il garde à la cuve de quoi repartir : c'est l'aller du tour suivant
 	local sold = pots - home - go
 	local cycle = goSeconds + pots / rate * 60 + homeSeconds + pour

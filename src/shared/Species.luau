@@ -75,8 +75,8 @@ local LIST: { Species } = {
 		every = 2.4,
 		hit = 25,
 		back = 170,
-		coins = 270,
-		ink = 135,
+		coins = 220,
+		ink = 110,
 		boulette = 0.02,
 	},
 	-- Le taille-crayosaure de la colline : gros, lourd, et il frappe fort

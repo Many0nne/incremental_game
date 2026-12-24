@@ -346,7 +346,7 @@ return function(T, Loader)
 			T.expectEqual(of(player).count, 1)
 		end)
 
-		T.it("trois : 1 000 pièces, et elle retrouve son bras pour toujours", function()
+		T.it("trois : 3 000 pièces, et elle retrouve son bras pour toujours", function()
 			local sim, player = setup("mamieReds")
 			for count, kind in { "skull", "skate", "rat" } do
 				sim:paint(player, find(player, kind), 1e6, "scribble", GRUMPF)
@@ -354,7 +354,7 @@ return function(T, Loader)
 			end
 			player.wallet.Coins = 0
 			visit(sim, player)
-			T.expectEqual(player.wallet.Coins, 1000 * Balance.testCoinMultiplier)
+			T.expectEqual(player.wallet.Coins, 3000 * Balance.testCoinMultiplier)
 			T.expectEqual(select(2, Story.progress("mamie", { mamieBus = { state = "done", count = 0 } })), nil)
 			T.expectEqual(select(2, Story.progress("mamie", Quests.book(player.quests))), "armed")
 		end)
@@ -398,7 +398,7 @@ return function(T, Loader)
 	end)
 
 	T.describe("Quêtes 8 et 9", function()
-		T.it("8 : payés double, sur une même page ; une page tournée remet à zéro, puis une boulette", function()
+		T.it("8 : payés double, sur une même page ; une page tournée remet à zéro, puis 4 000 pièces", function()
 			local sim, player = setup("mamieDoubles")
 			local target = Quests.target(of(player).quest)
 			for _ = 1, target - 1 do
@@ -411,8 +411,10 @@ return function(T, Loader)
 			for _ = 1, target do
 				sim:emit({ type = "pop", playerId = 1, double = true })
 			end
+			player.wallet.Coins = 0
 			visit(sim, player)
-			T.expectEqual(table.concat(player.collection.gifts, ","), "any")
+			T.expectEqual(player.wallet.Coins, 4000 * Balance.testCoinMultiplier)
+			T.expectEqual(#player.collection.gifts, 0)
 		end)
 
 		T.it("9 : les cases suivent les boombox, parts de pizza comprises, et se décochent avec elles", function()
@@ -446,7 +448,7 @@ return function(T, Loader)
 			T.expectEqual(decor(player, "ramp3").fill, 0, "pas avant de l'avoir rendue")
 			player.wallet.Coins = 0
 			visit(sim, player)
-			T.expectEqual(player.wallet.Coins, 1500 * Balance.testCoinMultiplier)
+			T.expectEqual(player.wallet.Coins, 5000 * Balance.testCoinMultiplier)
 			T.expectEqual(decor(player, "ramp3").fill, 1)
 			T.expectEqual(of(player).id, "sketTrains", "la suite l'envoie à la fête (ExploreQuests)")
 			turnPage(sim, player)

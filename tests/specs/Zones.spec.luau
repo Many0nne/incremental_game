@@ -319,8 +319,8 @@ return function(T, Loader)
 				end
 				T.expectEqual(Up.next("brush", tierOf), nil)
 				T.expectEqual(Up.next("pot", tierOf), nil)
-				T.expectEqual(Up.next("notch", tierOf).price, 40000)
-				T.expectEqual(Up.next("notch", tierOf).shop, "fossil")
+				T.expectEqual(Up.next("notch", tierOf).price, 31000)
+				T.expectEqual(Up.next("notch", tierOf).shop, "prize")
 				tiers.notch = 4
 				T.expectEqual(Up.cheapest(tierOf), nil)
 			end
@@ -513,7 +513,8 @@ return function(T, Loader)
 			for _, case in
 				{
 					{ kind = "pot", owned = 1, shop = "art" },
-					{ kind = "pot", owned = 4, shop = "prize" },
+					{ kind = "pot", owned = 4, shop = "art" },
+					{ kind = "pot", owned = 5, shop = "prize" },
 					{ kind = "pot", owned = 6, shop = "fossil" },
 					{ kind = "brush", owned = 1, shop = "art" },
 					{ kind = "brush", owned = 2, shop = "prize" },
@@ -537,7 +538,7 @@ return function(T, Loader)
 		end)
 
 		T.it("les crans suivent le pinceau tenu, de boutique en boutique", function()
-			for brush, shop in { "art", "prize", "fossil" } do
+			for brush, shop in { "art", "art", "prize" } do
 				local sim, player = shopper(shop)
 				player.wallet.BrushTier = brush
 				T.expect(sim:buy(1, "notch"), shop)
@@ -548,7 +549,7 @@ return function(T, Loader)
 		T.it("zone fermée : on n'y achète rien, même les poches pleines", function()
 			local sim, player = shopper("prize", "fair")
 			-- Seule la collection ouvre une porte : ici, elle est encore fermée
-			player.wallet.PotTier = 4
+			player.wallet.PotTier = 5
 			local ok, reason = sim:request(1, "buy", "pot")
 			T.expect(not ok)
 			T.expectEqual(reason, "closed")
@@ -629,7 +630,7 @@ return function(T, Loader)
 	end)
 
 	T.describe("Rythme du monde (joueur moyen simulé)", function()
-		-- Relevé sur 18 parties (tools/portes.luau) : portes à 11, 19 et 45 min au milieu ; la colline au hasard des boulettes.
+		-- Relevé sur 9 parties (tools/rythme.luau) : portes à 11, 39 et 85 min au milieu, la colline entre 70 et 100.
 		-- C'est donc la médiane de neuf parties qui juge, jamais une seule (#98)
 		T.itSplit("chaque porte s'ouvre à son heure, et l'on peint plus qu'on ne marche", {
 			1,
@@ -642,7 +643,7 @@ return function(T, Loader)
 			8,
 			9,
 		}, function(seed)
-			local log = Bot.play(Loader.new(), 68, { seed = seed * 97, hesitation = 3, lost = 0.7, collect = true })
+			local log = Bot.play(Loader.new(), 110, { seed = seed * 97, hesitation = 3, lost = 0.7, collect = true })
 			local walked = 0
 			for minute = 1, 30 do
 				walked += (log.walked[minute] or 0) / 30
@@ -664,7 +665,7 @@ return function(T, Loader)
 				shops = shops,
 			}
 		end, function(games)
-			local limits = { docks = { 8, 14 }, fair = { 15, 27 }, hill = { 35, 66 } }
+			local limits = { docks = { 8, 14 }, fair = { 25, 48 }, hill = { 62, 105 } }
 			for id, limit in limits do
 				local minutes = {}
 				for _, game in games do
@@ -677,9 +678,9 @@ return function(T, Loader)
 			-- Une partie très chanceuse arrive ; deux sur neuf, c'est que les portes sont trop basses
 			local early = 0
 			for _, game in games do
-				early += if game.hill < 30 * 60 then 1 else 0
+				early += if game.hill < 50 * 60 then 1 else 0
 			end
-			T.expect(early <= 1, `la colline avant 30 min dans {early} parties`)
+			T.expect(early <= 1, `la colline avant 50 min dans {early} parties`)
 			for seed, game in games do
 				T.expect(game.walked < 1 / 3, `graine {seed} : {game.walked * 100} % du temps à marcher`)
 				T.expectEqual(game.shops, 0, `graine {seed} : deux boutiques pour un seul retour`)
@@ -727,7 +728,7 @@ return function(T, Loader)
 					player.x, player.z = Layout.SPARE.x, Layout.SPARE.z
 					T.expect(sim:equip(id, 1, "blot") == false, "déjà dans l'équipe, mais pas trop loin")
 				end
-				run(sim, Balance.workshop.pourSeconds + 0.1)
+				run(sim, Balance.pots[1].pour + 0.1)
 				T.expectEqual(sim.players[5].wallet.Ink, 0)
 				T.expectEqual(sim.players[6].wallet.Coins, 90 * Balance.testCoinMultiplier)
 				sim:removePlayer(2)

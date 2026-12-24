@@ -46,8 +46,8 @@ avec des pots de 400 000, et la décision disparaîtrait. Des pots plus grands r
 
 **L'accès, gagné par le lieu d'avant.** La porte ouverte, la baleine de The Deep End éternue plus fort : le vol finit dans les nuages. Ensuite, un lance-pierres « The Sky » sur la place, comme pour la fête et la colline. On redescend par un toboggan de nuage, à côté de la cuve, jusqu'à son atelier.
 
-**Le chiffre de la porte : 16**, provisoire, à remesurer après #138. Il existe 18 gribouillis, dont 3 néons (Volt, Mégalo, Splaf) : 15 sans aucun néon, un de moins qu'il n'en faut. Deux des quatre nouveaux sortent donc dès The Deep End ouverte : **17 sans néon pour 16 demandés**, une place d'avance. La garantie de la
-dernière case (`Balance.boulettes.late`) s'étend à celle-ci. À 15, il faudrait les avoir tous sans marge si l'on retardait ces deux-là ; à 17, plus de marge du tout.
+**Le chiffre de la porte : 16**, provisoire, à remesurer après #138. Il existe 18 gribouillis, dont 3 néons (Volt, Mégalo, Splaf) : 15 sans aucun néon, un de moins qu'il n'en faut. Deux des quatre nouveaux sortent donc dès The Deep End ouverte : **17 sans néon pour 16 demandés**, une place d'avance. La garantie
+contre les doublons (`Balance.boulettes.newAfter`) vaut partout. À 15, il faudrait les avoir tous sans marge si l'on retardait ces deux-là ; à 17, plus de marge du tout.
 
 | Île | Page | Dessins | Gain visé, par rapport au récif | Rôle |
 |---|---|---|---:|---|
@@ -56,7 +56,8 @@ dernière case (`Balance.boulettes.late`) s'étend à celle-ci. À 15, il faudra
 | Lointaine | `skyFar`, 72 × 56 | 12 petits, 5 moyens, grand dessin | 3,5 à 4 | la riche, route à 27 ou 33 % |
 | Très lointaine, plus tard | - | - | - | au-delà de l'orage, avec les paliers suivants |
 
-- Les gains d'essai (1,5 ; 1,6 ; 6) ne servent qu'à comparer les îles entre elles. Il faut que la **proche paie déjà plus que le récif**, sinon personne ne monte.
+- Les gains d'essai (1,1 ; 1,2 ; 7) ne servent qu'à comparer les îles entre elles. Avec le rythme de #138, la lointaine par les îlots rapporte 10 211 pièces par minute à un bon joueur, contre 7 773 pour la proche (+ 31 % ; joueur moyen : + 58 %). Aux gains d'avant, elle n'apportait rien (- 1 %).
+  Il faut que la **proche paie déjà plus que le récif**, sinon personne ne monte : pas encore réglé.
 - Pas de boombox sur ces petites pages (`equilibrage.md`, « Une petite page peut être en fête sans fin »).
 - **Repère géant** : un soleil grognon à lunettes cassées, assis derrière l'île lointaine, tourné vers le sud. On le devine depuis la ville. Il se déride d'un cran à chaque quête de Loopy.
 - **Monstre** : `kite`, le Kite Bully, cerf-volant voyou à dents. Il tire en piqué. Vie 160, coup 36, un sur la proche, deux sur la lointaine. **Jamais sur la route** : l'orage suffit.

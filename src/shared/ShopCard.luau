@@ -106,7 +106,7 @@ end
 -- Cette méthode permet de savoir quoi demander au serveur pour acheter un article : l'action, puis ses précisions (Sim.request).
 function ShopCard.order(article): (string, string?, number?)
 	if article.kind == "ball" then
-		return "boulette", nil, nil
+		return "boulette", article.price, nil
 	elseif article.kind == "scribble" then
 		return "slot", nil, nil
 	end

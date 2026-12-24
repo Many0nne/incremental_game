@@ -1,6 +1,6 @@
--- Relevé de parties entières, zone ouverte à 14, joueur moyen : chaque boulette, chaque achat, ce qu'il a à deux heures, et sa sauvegarde à deux heures ou
+-- Relevé de parties entières, zone ouverte à 14, bon joueur : chaque boulette, chaque achat, ce qu'il a à deux heures, et sa sauvegarde à deux heures ou
 -- juste avant son 14e gribouillis. Depuis la racine : `lune run tools/depart.luau <première graine> <dernière> <minutes> <fichier.jsonl> [réglage=valeur …]`, une partie par ligne.
--- Un réglage de Balance.boulettes s'essaie sans toucher au jeu : `cap=30` ; `late=2` : la garantie de fin de collection en moins. Plusieurs processus : un intervalle de graines et un fichier chacun.
+-- Un réglage de Balance.boulettes s'essaie sans toucher au jeu : `newAfter=2`. Plusieurs processus : un intervalle de graines et un fichier chacun.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
@@ -33,18 +33,14 @@ for seed = first :: number, last :: number do
 
 	local log = Bot.play(loader, minutes :: number, {
 		seed = seed * 97,
-		hesitation = 3,
-		lost = 0.7,
+		hesitation = 1,
+		lost = 0.3,
 		collect = true,
 		tune = function(own)
 			local boulettes = own:require("src/shared/Balance").boulettes
 			for name, value in sets do
 				assert(boulettes[name], "réglage inconnu : " .. name)
-				if name == "late" then
-					boulettes.late.newAfter = value
-				else
-					boulettes[name] = value
-				end
+				boulettes[name] = value
 			end
 			SaveFormat = own:require("src/server/SaveFormat")
 			local Sim = own:require("src/server/Sim")
