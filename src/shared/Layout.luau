@@ -322,10 +322,26 @@ type Terrace = {
 local LEDGE = 3
 -- Feuilles des pages, données par Fields au chargement : `groundAt` les connaît sans que les deux modules se demandent l'un l'autre
 local sheets: { Terrace } = {}
+-- Le ciel (shared/Sky), s'il est là : son emprise `area`, la hauteur `y` de ses îles, et `holds(x, z)`, ce que la route peinte y porte en ce moment
+local air: any = nil
+-- Hors des îles et de la route, le sol du ciel est à tant de studs plus bas : personne ne s'y tient
+local VOID = 60
 
 -- Cette méthode permet de déclarer les pages du monde, dont le dessus porte joueurs, troupe et ombres.
 function Layout.setSheets(list: { Terrace })
 	sheets = list
+end
+
+-- Cette méthode permet de déclarer le ciel, où seuls portent les îles et la route.
+function Layout.setAir(place: { area: any, y: number })
+	air = { area = place.area, y = place.y, holds = nil }
+end
+
+-- Cette méthode permet de dire au plan ce que porte la route peinte : `holds(x, z)`, celle que connaît ce serveur, ou ce client.
+function Layout.setRoad(holds: (number, number) -> boolean)
+	if air then
+		air.holds = holds
+	end
 end
 
 -- Numéro de chaque élément du décor à colorier, par son nom
@@ -384,13 +400,14 @@ function Layout.shopAt(x: number, z: number): string?
 end
 
 -- Au bord commun de deux zones, la plus lointaine l'emporte : c'est là qu'est sa porte
-local FAR_FIRST = { "deep", "hill", "fair", "docks", "downtown" }
+local FAR_FIRST = { "sky", "deep", "hill", "fair", "docks", "downtown" }
 
 -- Cette méthode permet de savoir dans quelle zone est un point ; nil entre deux zones (pont, rampes).
 function Layout.zoneAt(x: number, z: number): string?
 	for _, id in FAR_FIRST do
 		local zone = (Layout.ZONES :: any)[id]
-		if x >= zone.minX and x <= zone.maxX and z >= zone.minZ and z <= zone.maxZ then
+		-- Le ciel n'est là que dans Studio
+		if zone and x >= zone.minX and x <= zone.maxX and z >= zone.minZ and z <= zone.maxZ then
 			return id
 		end
 	end
@@ -429,6 +446,17 @@ local function topOf(list: { Terrace }, x: number, z: number): number?
 	return nil
 end
 
+-- Cette méthode permet de savoir si un point est sur un vrai sol en hauteur, page, terrasse ou île : là, le pinceau ne pose pas de route.
+function Layout.hasFloor(x: number, z: number): boolean
+	return topOf(sheets, x, z) ~= nil or topOf(Layout.TERRACES, x, z) ~= nil
+end
+
+-- Cette méthode permet de savoir si un point est dans l'emprise du ciel.
+local function inAir(x: number, z: number): boolean
+	local area = air and air.area
+	return area ~= nil and x >= area.minX and x <= area.maxX and z >= area.minZ and z <= area.maxZ
+end
+
 -- Cette méthode permet de connaître la hauteur de ce qui porte un décor posé en un point : une terrasse, les planches du quai, sinon le terrain.
 function Layout.floorAt(x: number, z: number): number
 	return topOf(Layout.TERRACES, x, z) or if Layout.onQuay(x, z) then Layout.QUAY.y else Layout.GROUND_Y
@@ -454,10 +482,20 @@ function Layout.groundAt(x: number, z: number): number
 	local top = topOf(sheets, x, z) or topOf(Layout.TERRACES, x, z)
 	if top then
 		return top
+	elseif inAir(x, z) then
+		return if air.holds and air.holds(x, z) then air.y else air.y - VOID
 	elseif onBridge(x, z) then
 		return 1
 	end
 	return (if Layout.onQuay(x, z) then Layout.QUAY.y else Layout.GROUND_Y) + 0.1
+end
+
+-- Cette méthode permet de connaître la hauteur où marche un gribouillis : le sol, sauf au-dessus du vide du ciel, qu'il franchit d'un bond sans tomber.
+function Layout.treadAt(x: number, z: number): number
+	if inAir(x, z) and not Layout.hasFloor(x, z) then
+		return air.y
+	end
+	return Layout.groundAt(x, z)
 end
 
 -- Cette méthode permet de trouver l'élément de décor que touche un pinceau dont la pointe est en (x, z) ; renvoie son numéro.

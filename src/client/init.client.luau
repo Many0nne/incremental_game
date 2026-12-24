@@ -6,6 +6,11 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+-- Le ciel à l'essai, dans Studio seulement : avant tout ce qui lit la liste des zones et des pages
+local Sky = require(Shared:WaitForChild("Sky"))
+if RunService:IsStudio() then
+	Sky.install()
+end
 local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
@@ -66,6 +71,7 @@ local PocketView = require(script:WaitForChild("PocketView"))
 local PigeonHead = require(script:WaitForChild("PigeonHead"))
 local PropView = require(script:WaitForChild("PropView"))
 local PuffView = require(script:WaitForChild("PuffView"))
+local RoadView = require(script:WaitForChild("RoadView"))
 local RoofView = require(script:WaitForChild("RoofView"))
 local QuayView = require(script:WaitForChild("QuayView"))
 local QuestPanel = require(script:WaitForChild("QuestPanel"))
@@ -491,6 +497,7 @@ local function onKo(event)
 	ShopView.close(true)
 	DialogueView.close()
 	SlingView.cancel()
+	RoadView.cancel()
 	BoostView.cancel()
 	local character = player.Character
 	KoView.onKo(event, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
@@ -641,6 +648,9 @@ local HANDLERS = {
 			refuse(event.reason)
 		end
 	end,
+	road = RoadView.onRoad,
+	roadNo = RoadView.onRefused,
+	caught = RoadView.onCaught,
 	sneezeWarn = WhaleView.onWarn,
 	sneeze = onSneeze,
 	scenery = function(event)
@@ -1055,6 +1065,9 @@ ZoneView.start()
 CameraGuard.start()
 RoofView.start()
 RoofView.watch("dam", QuayView.dam, Roofs.isDamAway)
+RoadView.start(function(list: { number })
+	Remotes.Road:FireServer(list)
+end)
 SlingView.start(function(id: string)
 	ask("sling", id)
 end)
@@ -1176,6 +1189,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local text, wanted = Objective.pick(state)
 	local objective, goal = Objective.settle(said, text, wanted, os.clock())
 	paint(root)
+	RoadView.step(dt, root, PaintInput.isActive() and canPaint())
 	local isPouring = root ~= nil and state.vatIn ~= nil and state.ink > 0
 	if root and isPouring then
 		pourDrops(root, state.vatIn)

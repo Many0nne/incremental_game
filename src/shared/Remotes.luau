@@ -10,6 +10,8 @@ local NAMES = {
 	"Collection",
 	-- Réponse à un personnage : "accept" ou "finish", puis la quête (voir Sim:talk)
 	"Talk",
+	-- Route peinte dans le ciel : à plat, le numéro, x et z de chaque pastille (voir Paving.pave)
+	"Road",
 	-- Serveur -> client : dessins modifiés (puis `id` de leur page, voir Fields, celle du joueur ou une autre), décor modifié, puis événements de la
 	-- partie (voir Sim:emit) ; "field" : le joueur change de page
 	"Drawings",

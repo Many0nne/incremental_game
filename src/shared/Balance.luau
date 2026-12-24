@@ -290,6 +290,29 @@ local Balance = {
 		tellEvery = 0.25,
 	},
 
+	-- LA ROUTE DU CIEL (shared/Road), à l'essai. `width` : sa largeur ; `reach` : jusqu'où le pinceau la pose devant soi ; `gap` : une pastille tous les tant
+	-- de studs ; `ink` : encre par stud ; `dries` : secondes avant qu'elle tombe, les `cracks` dernières elle craque ; `rush` : studs posés par seconde au
+	-- plus ; `again` : en marche, on repasse sur ce à quoi il reste moins que cette part de sa vie
+	road = {
+		width = 10,
+		reach = 12,
+		gap = 3.5,
+		ink = 45,
+		dries = 6,
+		cracks = 1.6,
+		rush = 60,
+		again = 0.4,
+		-- Tombé de `drop` studs, ou en l'air depuis `hover` secondes, un nuage ramène au départ en `ride` secondes
+		drop = 9,
+		hover = 1.6,
+		ride = 1.7,
+		-- Autres réglages à comparer dans Studio : attribut `Road` de workspace
+		trials = {
+			short = { width = 8, reach = 8, ink = 70, dries = 4, cracks = 1.2 },
+			long = { width = 14, reach = 16, ink = 25, dries = 10, cracks = 2 },
+		},
+	},
+
 	-- La vie du joueur (server/Health) ; ce qu'un coup enlève : `hit` de shared/Species
 	health = {
 		most = 100,

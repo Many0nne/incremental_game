@@ -72,7 +72,7 @@ local function spawnScribble(id: string, index: number, at: Vector3)
 	}
 	-- Chacun son rythme : la troupe ne sautille pas d'un seul bloc
 	scribble.tempo = random:NextNumber(0.85, 1.15)
-	Gait.place(scribble, x, z, Layout.groundAt)
+	Gait.place(scribble, x, z, Layout.treadAt)
 	return scribble
 end
 
@@ -582,7 +582,7 @@ local function advance(scribble, root: BasePart, dt: number, isOurs: boolean): b
 			if not course.isBlown then
 				x, z = Layout.followSpot(scribble.index, x, z)
 			end
-			Gait.place(scribble, x, z, Layout.groundAt)
+			Gait.place(scribble, x, z, Layout.treadAt)
 			return false
 		end
 		Gait.place(scribble, at.X, at.Z, function()
@@ -602,12 +602,12 @@ local function advance(scribble, root: BasePart, dt: number, isOurs: boolean): b
 		scribble.isBrawling = (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 < GRIPS * GRIPS
 	end
 	if (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 > LOST * LOST then
-		Gait.place(scribble, goalX, goalZ, Layout.groundAt)
+		Gait.place(scribble, goalX, goalZ, Layout.treadAt)
 		return false
 	end
 	local leap = if leapOf(scribble) then Balance.boost.troopPace else 1
 	local top = Balance.scribble.speed * scribble.pace * leap * HASTE
-	local hasLanded = Gait.walk(scribble, goalX, goalZ, manner, top, scribble.size, Layout.groundAt, dt)
+	local hasLanded = Gait.walk(scribble, goalX, goalZ, manner, top, scribble.size, Layout.treadAt, dt)
 	if hasLanded and scribble.onStep then
 		scribble.onStep(Vector3.new(scribble.x, scribble.ground, scribble.z), Vector3.new(scribble.vx, 0, scribble.vz))
 	end
