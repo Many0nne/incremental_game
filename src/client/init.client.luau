@@ -364,8 +364,10 @@ end
 -- consigne ne reviendra jamais.
 local function openShop(shop: string)
 	if not openPanel() and not OpeningView.isBusy() and not DialogueView.isOpen() then
-		ShopView.open(shop)
-		if ShopView.isOpen and shop == Upgrades.KIOSK and (player:GetAttribute("Lesson") or "") ~= "" then
+		local lesson = player:GetAttribute("Lesson") or ""
+		-- Envoyé là pour acheter : le kiosque s'ouvre sur ce qu'il peut payer
+		ShopView.open(shop, if lesson == "kiosk" and shop == Upgrades.KIOSK then player:GetAttribute("Coins") else nil)
+		if ShopView.isOpen and shop == Upgrades.KIOSK and lesson ~= "" then
 			Remotes.Collection:FireServer("kiosk")
 			Objective.done(said)
 		end

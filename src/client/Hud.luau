@@ -435,8 +435,9 @@ function Hud.step(dt: number, view)
 	LifeGauge.set(ui.life, player:GetAttribute("Health") or Balance.health.most, Balance.health.most, dt)
 	BuffView.step(dt, readAttribute, view.isReading or view.isOpening)
 	-- La barre d'objets prend le bas de l'écran : la consigne monte au-dessus d'elle
-	local barTop =
-		PocketView.step(dt, readAttribute, view.isReading or view.isOpening or view.isTalking, ui.objective.Visible)
+	local barTop, isTelling = PocketView.step(dt, readAttribute, view.isReading or view.isOpening or view.isTalking)
+	-- La phrase d'un objet prend la place de la consigne, pour ne pas couvrir le joueur
+	ui.objective.Visible = ui.objective.Visible and not isTelling
 	ui.objective.Position = UDim2.new(0.5, 0, 1, if barTop > 0 then -(barTop + 14) else -26)
 	MusicView.step(dt, view.isReading)
 end

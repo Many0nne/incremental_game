@@ -19,8 +19,8 @@ local INK, PAPER, GOLD, SOFT = ModelKit.INK, ModelKit.PAPER, ModelKit.GOLD, Colo
 local SPENT = 0.65
 -- Secondes du doigt posé avant que la case parle au lieu de servir ; temps de la phrase d'un nouvel objet
 local HOLD, TOLD = 0.4, 5
--- La phrase : largeur et hauteur de sa bulle, et ce que la consigne prend sous elle
-local BUBBLE_WIDE, BUBBLE_TALL, OBJECTIVE = 380, 92, 54
+-- La phrase : largeur de sa bulle, lettres qui tiennent sur une ligne, et hauteur avec une ou deux lignes
+local BUBBLE_WIDE, LETTERS, ONE_LINE, TWO_LINES = 400, 41, 66, 86
 
 local bar: Frame, bubble: Frame, padKey: TextLabel
 local ui: any = {}
@@ -192,7 +192,7 @@ function PocketView.start(root: Instance, use: (id: string) -> ())
 	bubble = Ui.new("Frame", {
 		Name = "PocketWords",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.fromOffset(BUBBLE_WIDE, BUBBLE_TALL),
+		Size = UDim2.fromOffset(BUBBLE_WIDE, TWO_LINES),
 		BackgroundColor3 = PAPER,
 		Visible = false,
 		ZIndex = 10,
@@ -241,9 +241,9 @@ local function readHad(get: (name: string) -> any)
 	end
 end
 
--- Cette méthode permet de tenir la barre à jour ; `get` lit un attribut du joueur, `isHidden` : un écran est ouvert ou un personnage parle,
--- `hasObjective` : la consigne est au-dessus d'elle. Renvoie la place qu'elle prend en bas (0 : pas de barre).
-function PocketView.step(dt: number, get: (name: string) -> any, isHidden: boolean, hasObjective: boolean): number
+-- Cette méthode permet de tenir la barre à jour ; `get` lit un attribut du joueur, `isHidden` : un écran est ouvert ou un personnage parle.
+-- Renvoie la place qu'elle prend en bas (0 : pas de barre), et si sa bulle est ouverte : la consigne lui laisse alors la place.
+function PocketView.step(dt: number, get: (name: string) -> any, isHidden: boolean): (number, boolean)
 	clock += dt
 	readHad(get)
 	local counts = Pocket.read(get("Pocket"))
@@ -258,7 +258,7 @@ function PocketView.step(dt: number, get: (name: string) -> any, isHidden: boole
 	if not bar.Visible then
 		PocketView.close()
 		bubble.Visible = false
-		return 0
+		return 0, false
 	end
 
 	local place = HudLayout.bar(#shown, scale)
@@ -294,10 +294,10 @@ function PocketView.step(dt: number, get: (name: string) -> any, isHidden: boole
 	if id then
 		local item = Pocket.BY_ID[id]
 		ui.name.Text, ui.words.Text = item.name, item.words
-		local lift = place.top + 14 + (if hasObjective then OBJECTIVE else 0)
-		bubble.Position = UDim2.new(0.5, 0, 1, -lift)
+		bubble.Size = UDim2.fromOffset(BUBBLE_WIDE, if #item.words <= LETTERS then ONE_LINE else TWO_LINES)
+		bubble.Position = UDim2.new(0.5, 0, 1, -(place.top + 14))
 	end
-	return place.top
+	return place.top, bubble.Visible
 end
 
 return PocketView

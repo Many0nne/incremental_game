@@ -251,7 +251,7 @@ return function(T)
 				end
 				-- Cette méthode permet de faire passer une image.
 				local function step(dt: number?, isHidden: boolean?): number
-					return PocketView.step(dt or STEP, get, isHidden == true, false)
+					return (PocketView.step(dt or STEP, get, isHidden == true))
 				end
 				stage.player:SetAttribute("Pocket", "sign=0,stencil=0,mustache=0")
 				stage.player:SetAttribute("PocketHad", "")
@@ -267,6 +267,10 @@ return function(T)
 				-- La phrase d'un objet nouveau s'annonce ; elle part après quelques secondes
 				local told = find(root, "PocketWords")
 				T.expect(told.Visible)
+				-- La bulle se pose juste au-dessus de la barre, et le dit à qui tient la consigne
+				local top, isTelling = PocketView.step(STEP, get, false)
+				T.expect(isTelling)
+				T.expectNear(told.Position.Y.Offset, -(top + 14), 1)
 				step(6)
 				step(6)
 				T.expect(not told.Visible)
