@@ -301,7 +301,8 @@ local function follow(isBusy: boolean)
 		return
 	end
 	local count = Sluice.filled(found)
-	if not known then
+	-- Plusieurs d'un coup, jamais en jouant : le départ d'essai (server/TrialStart). Comme au chargement, seule la suivante se verra tomber
+	if not known or count - known > 3 then
 		landed, level, wheelFrom = count, count, count
 		for index = 1, count do
 			cells[index].fillAt = -10
