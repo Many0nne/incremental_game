@@ -1,125 +1,227 @@
-# The Sky : peindre son chemin dans le vide
+# La cité du ciel : un château que l'on peint pour y monter
 
-24 décembre 2026, issue #141. **La route est jouable dans Studio, en formes grises ; tout le reste est un plan.** Rien ne se construit avant que le bêta-testeur ait essayé la route. « Mesuré » : `tools/ciel.luau` ou Studio. « Estimé » : calculé, à
-rejouer une fois le rythme (#138) intégré. Le reste est un choix.
+24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui ; rien n'est encore construit.** Seule la route peinte existe, en formes grises, dans Studio (`shared/Sky`, `shared/Road`). Prochaine étape : une version grise à essayer (lot 2).
+« Mesuré » : simulé avec les vraies règles, bon joueur (`hesitation = 1`, `lost = 0.3`), par des scripts jetables hors du dépôt. « Calculé » : tiré de ces mesures. Le reste est un choix, ou marqué « non mesuré ».
 
-**En deux phrases** : entre les îles de nuages, il n'y a pas de sol ; le pinceau en pose un, qui boit l'encre des pots, craque et tombe. L'encre est à la fois le chemin et l'argent : plus on va loin, plus on gagne, à condition de garder de quoi rentrer.
+> **« Dans les nuages, il y a un château tout blanc : chaque étage que je peins devient vrai, et je monte dessus voir ce qu'il y a plus haut. »**
 
-![Plan des îles](ciel.svg)
+C'est la réponse à « pourquoi j'irais là, au lieu de farmer ailleurs ? ». Partout ailleurs, l'encre devient des pièces. Là-haut, elle devient un endroit, et un peu de force pour toujours.
 
-En rouge la ligne droite, en bleu le détour par les îlots, en vert l'île proche, en gris là où passe l'orage. Le plan se redessine d'après le code : `lune run tools/ciel.luau plan`.
+**Les mots du bêta-testeur, qui priment** : une vraie zone, « une cité ou un château dans le ciel » ; un intérêt dans la boucle de jeu, pas seulement dans le déplacement ; « peindre une partie du château la rend physique » ; des bonus « pas trop forts » ; garder la route peinte et l'orage.
 
-## 1. La route, telle qu'elle se joue
+![Plan de la cité](cite.svg)
 
-| Règle | Valeur (`Balance.road`) |
-|---|---|
-| Se pose là où il n'y a pas de sol, bouton de peinture tenu ; sur une île, on peint les dessins comme partout | portée 16 studs, large de 10 |
-| Coûte, puis tombe | 0,16 % de la contenance des pots par stud, soit 29 encre avec 18 000 ; 6 s, dont 1,6 à craquer |
-| Pots sous 20 % : elle se rétrécit, sans un mot | de 10 à 5 studs |
-| L'orage, un seul, lent, visible de loin | rayon 28, la route y tient 3,5 fois moins longtemps ; un tour en 45 s |
-| Tomber : un nuage ramène au départ | la moitié de l'encre portée est perdue, sans flaque |
-| Vendre | une cuve sur l'île de départ |
+## 1. La boucle
 
-**Un tour complet, pots de 18 000, patins** (mesuré, équipement de deux heures ; « ralenti » : remplissage trois fois plus lent, l'ordre de grandeur visé par #138) :
+1. On remplit ses pots, dans le ciel ou n'importe où.
+2. **Pots pleins, on choisit : vendre son encre, ou l'apporter à la cité.** Jusqu'ici, elle n'avait qu'une destination.
+3. On la porte par la route que l'on peint au-dessus du vide. Tomber en renverse la moitié ; sous l'orage, la route tient 3,5 fois moins longtemps.
+4. Devant l'étage suivant, on tient le bouton : la troupe grimpe au mur et la couleur monte. Plein, l'étage devient solide, son escalier se déplie, et l'on y monte.
+5. Pots vides sur un rocher, on saute : un nuage ramène au départ en 1,7 s. Il n'y a plus rien à perdre, le retour est gratuit.
 
-| Trajet | Aller | Retour | Chute, pots pleins | Rapporté par tour | Par minute, moyen ; bon | Ralenti, moyen ; bon |
-|---|---:|---:|---:|---:|---:|---:|
-| Proche | 1 212 (7 %) | 1 212 | 9 000 | 15 576 | 8 124 ; 11 106 | 2 921 ; 4 111 |
-| Lointaine, tout droit | 5 959 (33 %) | 5 858 | 9 000 | 6 183 | 7 749 ; 9 149 | 3 898 ; 5 070 |
-| **Lointaine, par les îlots** | 4 949 (27 %) | 4 848 | 9 000 | 8 203 | **9 719 ; 11 363** | **5 026 ; 6 481** |
+**Une seule règle à apprendre : ce qu'on peint devient solide.** C'était vrai de la route, cela devient vrai du château.
 
-« Rapporté » : ce qui devient des pièces, retour payé et de quoi repartir gardé. En jeu, en coupant les coins, le détour a coûté 4 018 à l'aller et 4 410 au retour.
+## 2. Le château
 
-- **La lointaine paie mieux à la minute pour qui passe par les îlots**, et la ligne droite sous l'orage n'est qu'un raccourci cher. Tomber coûte toujours plus que rentrer quand les pots sont pleins.
-- Vider ses pots presque vides en sautant reste rentable : c'est voulu, personne n'est jamais coincé.
+![Coupe du château](cite-coupe.svg)
 
-**Le prix est une part des pots, pas une somme** : 0,16 % de leur contenance par stud, sans les feuilles de Buvard, arrondi à l'encre par pastille (`Road.costFor`, la même fonction chez le joueur et sur le serveur). Une somme fixe ne pèserait plus rien
-avec des pots de 400 000, et la décision disparaîtrait. Des pots plus grands rapportent plus, sans jamais rendre la route gratuite.
+Une grande salle à ciel ouvert, en **sept gradins** : chacun est 12 studs plus haut et 26 plus au fond que le précédent. On entre au sud, on monte vers le nord.
 
-### Ce que seul un vrai joueur peut dire
+| Gradin | Hauteur | Encre | Ce qu'on y trouve |
+|---|---:|---:|---|
+| Vestibule | 80 | libre | tout le château se voit d'ici, au crayon, avec le sommet |
+| **1. Hangar** | 92 | 60 000 | Loopy s'y installe ; son avion en papier emmène au plus haut étage peint |
+| **2. Trésor** | 104 | 150 000 | un tas d'or qui grossit ; **encre vendue + 10 %** |
+| **3. Boutique** | 116 | 300 000 | Cloud Shop : pinceau et pots suivants |
+| **4. Chambre** | 128 | 500 000 | le lit du château, sur lequel on rebondit jusqu'aux étagères ; 3 cachettes à trombones |
+| **5. Observatoire** | 140 | 900 000 | une longue-vue sur toute la ville ; **encre vendue + 10 %** |
+| **6. Terrasse** | 152 | 1 500 000 | une page à soi, le mini-boss, et un toboggan géant jusqu'à la cuve ; le château ouvre les yeux |
 
-1. **Est-ce amusant ?** Trace-t-il un deuxième chemin sans qu'on le lui demande ?
-2. **Perdre la moitié de son encre en tombant, est-ce trop dur ?** Rit-il, ou s'arrête-t-il de jouer ? Repli : un quart.
-3. **L'orage se comprend-il sans explication ?** Le contourne-t-il dès la deuxième fois ? Repli : la route change de couleur sous la pluie.
+- **On peint l'étage suivant depuis celui où l'on est**, au pied de la marche. Le mur de 84 × 12 studs se colore de bas en haut.
+- **L'escalier** : au fond de chaque gradin, contre la marche, long de 30 studs et large de 6 (pente 0,4), une fois à gauche, une fois à droite. On traverse donc chaque salle pour monter. De la cour au sommet : 20 s environ (calculé), d'où l'avion de Loopy.
+- **Redescendre** : on saute de marche en marche, ou l'on prend le toboggan du sommet.
 
-## 2. La zone
+### Pourquoi des gradins, et ce que le code demande
 
-**L'accès, gagné par le lieu d'avant.** La porte ouverte, la baleine de The Deep End éternue plus fort : le vol finit dans les nuages. Ensuite, un lance-pierres « The Sky » sur la place, comme pour la fête et la colline. On redescend par un toboggan de nuage, à côté de la cuve, jusqu'à son atelier.
+`Layout.groundAt(x, z)` ne rend qu'une hauteur par point, et une quarantaine d'appels en dépendent. Aucun étage ne passe donc au-dessus d'un autre.
 
-**Le chiffre de la porte : 16**, provisoire, à remesurer après #138. Il existe 18 gribouillis, dont 3 néons (Volt, Mégalo, Splaf) : 15 sans aucun néon, un de moins qu'il n'en faut. Deux des quatre nouveaux sortent donc dès The Deep End ouverte : **17 sans néon pour 16 demandés**, une place d'avance. La garantie
-contre les doublons (`Balance.boulettes.newAfter`) vaut partout. À 15, il faudrait les avoir tous sans marge si l'on retardait ces deux-là ; à 17, plus de marge du tout.
+- **Les gradins sont des `TERRACES` ordinaires, toujours à la même hauteur, pour tous.** Le sol ne dépend pas du joueur ; seul **le droit d'y monter** en dépend, comme pour une porte de zone.
+- **Chez le joueur**, la marche et l'escalier d'un étage non peint ne sont que du trait, et un mur invisible bouche le pied de l'escalier. **Sur le serveur**, une règle sœur de `Zones.allows` refuse tout ce qui se fait sur un étage que ce joueur n'a pas peint.
+- **Ne pas passer par `air.holds`** (le sol de la route) : il ne connaît qu'une hauteur, et il est commun à tous les joueurs du serveur.
+- **À plusieurs**, chacun a son château. Un ami monté plus haut marche, chez moi, sur un étage encore au crayon : c'est voulu, cela donne envie.
+- `Layout.hasFloor` est vrai partout dans le château : le pinceau n'y pose jamais de route.
 
-| Île | Page | Dessins | Gain visé, par rapport au récif | Rôle |
-|---|---|---|---:|---|
-| Départ | `skyStart`, 48 × 36 | 6 petits | 0,6 | refaire de quoi partir ; cuve, boutique, Loopy |
-| Proche | `skyNear`, 56 × 44 | 8 petits, 2 moyens | 1,2 | sans risque, route à 7 % |
-| Lointaine | `skyFar`, 72 × 56 | 12 petits, 5 moyens, grand dessin | 3,5 à 4 | la riche, route à 27 ou 33 % |
-| Très lointaine, plus tard | - | - | - | au-delà de l'orage, avec les paliers suivants |
+### La caméra
 
-- Les gains d'essai (1,1 ; 1,2 ; 7) ne servent qu'à comparer les îles entre elles. Avec le rythme de #138, la lointaine par les îlots rapporte 10 211 pièces par minute à un bon joueur, contre 7 773 pour la proche (+ 31 % ; joueur moyen : + 58 %). Aux gains d'avant, elle n'apportait rien (- 1 %).
-  Il faut que la **proche paie déjà plus que le récif**, sinon personne ne monte : pas encore réglé.
-- Pas de boombox sur ces petites pages (`equilibrage.md`, « Une petite page peut être en fête sans fin »).
-- **Repère géant** : un soleil grognon à lunettes cassées, assis derrière l'île lointaine, tourné vers le sud. On le devine depuis la ville. Il se déride d'un cran à chaque quête de Loopy.
-- **Monstre** : `kite`, le Kite Bully, cerf-volant voyou à dents. Il tire en piqué. Vie 160, coup 36, un sur la proche, deux sur la lointaine. **Jamais sur la route** : l'orage suffit.
-- **Personnage** : Loopy, aviatrice dans un avion en papier, qui a le vertige. Sur l'île de départ, près du premier trou.
+Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur (#113, #120, #135). La salle est bâtie pour elle :
 
-| Quête de Loopy | But | Récompense |
-|---|---|---:|
-| `loopyFirst` | rejoindre l'île proche | 100 000 |
-| `loopyFar` | rejoindre l'île lointaine | 200 000 |
-| `loopyHome` | rapporter des pots pleins aux trois quarts sans tomber | 300 000 |
-| `loopyKites` | battre 4 Kite Bullies | une boulette |
-| `loopyStorm` | traverser l'orage sans tomber, 3 fois | une boulette aquarelle |
+- **Pas de toit.** Le bonnet de nuit coiffe une tour derrière la terrasse, jamais une salle.
+- **En montant**, la caméra est au sud, au-dessus de gradins plus bas : rien entre elle et le joueur.
+- **En redescendant**, elle est à 16,5 studs au-dessus du sol et 24,5 derrière : elle passe 4,5 studs au-dessus de la marche suivante, et n'atteint jamais celle d'après, 26 studs plus loin (calculé). **Ne pas réduire la profondeur ni augmenter la hauteur d'un gradin.**
+- **La façade s'efface** pour qui entre, comme un toit de boutique (`Roofs`, `RoofView`). Les murs de côté restent, à 84 studs l'un de l'autre : ce sont eux qui font l'intérieur.
+- **Les meubles sont contre les murs de côté.** Au milieu, rien au-dessus de 4 studs.
 
-## 3. Quatre gribouillis
+### Volume et images
 
-Règles d'`equilibrage.md` (« Ce qu'un coup n'a pas le droit de faire ») : la main du joueur d'abord, aucun coup n'en déclenche un autre, un effet qui dure a une fin et un souffle, l'encre passe par les pots. **Aucun n'agit sur la route** : elle ne doit jamais
-dépendre d'un tirage. Forces à régler avec `tools/moves.luau`, puis les paires avec `tools/combos.luau`.
+- **En volume** : gradins, escaliers, murs de côté, façade percée, quatre tours d'angle, garde-corps. Environ 65 pièces, meubles compris.
+- **À plat** : le dessin de chaque marche (trois motifs, au trait et en couleur), le visage endormi puis éveillé, le bonnet, les toits des tours, les meubles.
+- **De dehors**, vu du sud, les marches se superposent : on retrouve le château blanc à étages de l'image d'ambiance, qui se colore par le bas.
 
-| `id`, nom | Rareté, encre, famille | Sort | Coup | Point de départ |
-|---|---|---|---|---|
-| `vrill` Vrill, toupie qui a le tournis | feutre, bleu, peintre | dès la mer | file tout droit et peint ce qu'il croise de commencé | 4 dessins, 1 S |
-| `ouate` Ouate, mouton-nuage | aquarelle, violet, supporter | dès la mer | les dessins que **tu** touches restent frais deux fois plus longtemps | 10 s, puis 10 s de souffle |
-| `bizou` Bizou, abeille pirate | aquarelle, rouge, bagarreur | au ciel | pique 5 petits dessins autour de toi ; un monstre recule | 1,2 S |
-| `flash` Flash, éclair en baskets | néon, jaune, peintre | au ciel | zigzague d'un bout à l'autre de la page | 10 dessins, 5 S |
+## 3. Les autres bâtiments et les petites maisons
 
-## 4. Les paliers, en millions
+| Bâtiment | Étages, encre | Ce qu'il donne | Où |
+|---|---|---|---|
+| Moulin (Windmill) | 30 000 ; 60 000 | la troupe peint 15 % plus vite par étage, 30 % au plus | île d'arrivée, **sans route** |
+| Phare (Lighthouse) | 50 000 ; 120 000 | **dessin doré** : 8 % de chance par étage qu'un dessin paie 5 fois plus, 16 % au plus | rocher de l'est |
+| Beffroi (Bell Tower) | 150 000 ; 400 000 | chance de néon dans une boulette : 1,5 puis **2 %**, au lieu de 1 ; le chiffre du kiosque suit | rocher de l'ouest |
 
-Leçon de Bee Swarm (`bss-rythme.md`, 1 et 4) : la durée vient de la **pente des prix**, pas du nombre de zones, et l'écart entre deux achats doit toujours grandir. Tout se vend à la Cloud Shop. **Tout est estimé**, avec 10 000 pièces nettes par minute à
-l'arrivée ; les prix se recalent sur le revenu réel après #138, les écarts non.
+Pas d'intérieur : une image qui se colore de bas en haut, comme le décor d'aujourd'hui. Fini, un bâtiment s'anime : les ailes tournent, le phare éclaire l'orage, la cloche sonne.
 
-| Palier | Prix | Revenu à ce moment, par minute | Écart |
+**Vingt-six petites maisons blanches** font la ville. Elles n'ont ni prix ni statistique : elles se colorent d'elles-mêmes quand l'étage voisin est plein.
+
+| Où | Combien | Se colorent |
+|---|---:|---|
+| Île d'arrivée, autour du moulin et à l'est de la page | 10 | cinq par étage du moulin |
+| De chaque côté de la cour et du château | 12 | deux par étage du château, en remontant vers le nord |
+| Rochers du phare et du beffroi | 2 et 2 | une par étage |
+
+Trois modèles partagés, au trait et en couleur : 6 images, 26 pièces (une image fixe à deux faces chacune, 9 studs de large). Hautes de 12 studs au plus au sud d'une page : au-delà, elles la cachent.
+
+## 4. Ce que cela vaut
+
+**Plafond décidé : revenu total x1,5, articles de [fossil.md](fossil.md) compris.** Tout au maximum (troupe + 30 %, doré 16 %, encre vendue + 32 % dont 12 du Fossil Shop) : 20 400 à 29 700 pièces par minute, soit **x1,46** (mesuré, 6 parties).
+
+- Les parts d'encre vendue **s'additionnent**. Un dessin doré emplit les pots, il ne donne pas de pièces à côté ; avec le x7 de Radin, le plus grand des deux compte (règle à écrire).
+- **Limites de `tests/lib/Combo`**, troupe + 30 % et doré à 20 %, 2 équipes fortes sur 5 pages : aucun dépassement. **À + 40 %, la troupe dépasse** (27 % du temps à x3 sur le quai, 25 permis) : ne rien ajouter ailleurs à cette statistique.
+- **Écartée : la contenance des pots.** + 40 % ne rapportent que 3 % (mesuré).
+
+Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop (calculé ; remboursement : l'encre versée, au prix où on l'aurait vendue, divisée par les pièces gagnées en plus) :
+
+| Étage | Encre | À peindre | Remboursé en |
 |---|---:|---:|---:|
-| Pots, 100 000 | 500 000 | 10 000 | 50 min |
-| Pinceau « Cloud Roller », bande large et longue | 1 M | 14 000 | 70 min |
-| Pots, 200 000 | 2 M | 20 000 | 100 min |
-| Pots, 400 000 | 5 M | 35 000 | 145 min |
-| Pinceau suivant, pour la très lointaine | 12 M | 60 000 | 200 min |
+| Moulin 1 | 30 000 | 2 min | **27 min** |
+| Phare 1 | 50 000 | 4 min | 37 min |
+| Château 1 | 60 000 | 2 min | une salle |
+| Moulin 2 | 60 000 | 4 min | 1 h 40 |
+| Château 2 | 150 000 | 5 min | 1 h 40 |
+| Beffroi 1 | 150 000 | 10 min | chance de néon |
+| Phare 2 | 120 000 | 8 min | 2 h 05 |
+| Château 3 | 300 000 | 9 min | une salle |
+| Beffroi 2 | 400 000 | 25 min | chance de néon |
+| Château 4 | 500 000 | 16 min | une salle |
+| Château 5 | 900 000 | 28 min | 10 h |
+| Château 6 | 1 500 000 | 47 min | une salle |
 
-- Soit environ 9 h de plus. Entre deux, les crans du pinceau, les cases et les boulettes remplissent l'attente : jamais plus de 15 min sans rien à acheter, à vérifier au simulateur.
-- Les quêtes ci-dessus pèsent 600 000 sur les 3,5 M des trois premiers paliers, soit 17 %, plus deux boulettes. C'est **sous les 25 à 35 % visés** : des quêtes répétables combleront l'écart, plutôt que des récompenses gonflées (provisoire, à concevoir après l'avis du bêta-testeur).
-- `tests/lib/Bot` doit apprendre à prendre la route avant tout réglage : aucune de ces durées n'est simulée.
+**4,3 millions d'encre, route comprise** : 2 h 40 à ne faire que cela, 5 h 20 en vendant la moitié du temps. Les longs remboursements sont acceptés : en haut, on peint pour monter. L'erreur de mesure est de 1 à 2 % du revenu : les temps des petits étages sont des ordres de grandeur.
 
-## 5. Images et lots
+**Une tournée**, pots de 30 000 (mesuré) :
 
-**Lieu, 12** : bord et touffe de nuage, îlot, cuve, toboggan, Cloud Shop, soleil (3 humeurs), orage, nuage qui rattrape, texture de route qui craque. **Vivant, 34** : 5 dessins à 2 images (cerf-volant, avion en papier, montgolfière, oiseau, soucoupe),
-grand dessin (12), Kite Bully (3), Loopy (1), 4 gribouillis à 2 images. Pinceau et pots : des modèles de pièces.
+| Tournée | Encre livrée | Durée |
+|---|---:|---:|
+| Cerfs-volants → cuve ou moulin | 30 000 | 130 s |
+| Cerfs-volants → phare ou beffroi, puis saut | 27 000 | 138 s |
+| Cour → château, étage 1 | 30 000 | 92 s et la montée |
+| Cour → cuve, puis retour à la cour | 21 600 | 110 s |
+
+**La cour est riche, mais n'a pas de cuve.** Y vendre son encre rapporte 11 700 par minute, contre 13 800 aux cerfs-volants : on vient à la cour pour peindre le château, on reste aux cerfs-volants pour vendre. Choisir sa page, c'est choisir ce qu'on fait de son encre.
+
+### Ce qui peut rater
+
+1. **« C'est le décor à colorier, en plus grand. »** Le décor (`Balance.scenery`) coûte 50 à 3 500 encre, une fois, sans y penser. Ici, douze étages, un chargement que l'on peut perdre, un choix à chaque pot plein, et un sol qui apparaît. **Si, à l'essai, il ne se demande jamais s'il vend ou s'il peint, il faut revoir la boucle.**
+2. **« Et quand tout est peint ? »** Le château se réveille, et il reste la terrasse, l'orage et la collection, après 8 h de jeu environ. Prolongement simple si des joueurs y arrivent avant la zone suivante : une couche d'or sur les mêmes étages, sans bonus de plus.
+
+**Écartées après comparaison** : un marché du ciel qui achète l'encre plus cher (la route mange 14 % : payée x1,2, personne ne monte ; à x1,5, personne ne redescend ; rien ne se voit changer) ; une chasse à l'orage qui dore les dessins (une boombox qui se déplace, sans but long).
+
+## 5. Y aller, en revenir
+
+**Le haricot géant.** Au milieu de la place, entre les ateliers et le parc, (0 ; 66) : un carré de terre, une petite plante endormie, des barricades et un chiffre. Le château est juste derrière, dans le ciel, au même axe : on voit les deux dès la première minute. La place commune de secours (`Layout.SPARE`, (0 ; 78)) se décale.
+
+1. **17 gribouillis trouvés** : les barricades tombent.
+2. On peint la plante : **90 000 encre en trois poussées** (20 000, 30 000, 40 000), soit 9 min environ. Elle dépasse les toits, puis les nuages. C'est la première fois qu'on choisit de ne pas vendre, sans rien risquer : le haricot apprend la cité.
+3. **Monter** : on saute sur la feuille du bas ; elle file le long de la tige et lance dans les nuages, en 3 s, comme un lance-pierres (`shared/Sling`). Pas d'échelle : au dixième voyage, elle lasserait.
+4. **Redescendre** : un toboggan de nuage, à côté de la cuve de là-haut, ramène devant son atelier en 3 s. Le planeur du Fossil Shop reste plié dans la cité.
+
+**Le chiffre : 17.** Il existe 18 gribouillis, dont 3 néons. Trois des quatre nouveaux sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
+À 16, la porte s'ouvrirait 25 min après The Deep End : trop tôt. À 18, plus aucune place d'avance.
+
+**Sans néon ni chance**, on entre donc, et le moulin est sur l'île d'arrivée : on le finit sans jamais prendre la route.
+
+## 6. La zone
+
+344 × 516 studs, dont 72 000 studs carrés de sol (The Deep End : 37 000). Au nord du monde, hauteur 80, **jamais au-dessus d'un autre sol**. L'essai gris est au sud, dans le dos des ateliers : il faut le déplacer.
+
+| Quartier | Milieu ; taille | Ce qu'on y trouve |
+|---|---|---|
+| **L'arrivée** | (0 ; -560) ; 192 × 128 | haricot, cuve, toboggan, Loopy au début, moulin, page des cerfs-volants |
+| **Le château** | (0 ; -863) ; 144 × 298 | la cour, puis les gradins, de z -796 à -1002 |
+| Rocher du phare | (150 ; -690) ; 44 × 44 | 61 studs de vide, 10 % des pots |
+| Rocher du beffroi | (-150 ; -700) ; 44 × 44 | 67 studs de vide, 11 % des pots |
+
+Vers le château : 14 % des pots tout droit, au bord de l'orage ; 11 % par deux îlots, à l'écart. **Vu des ateliers**, il va de 4° (la porte) à 9° (le bonnet) au-dessus de l'horizon, juste sous le bord de l'écran (calculé). Il y est petit, un dixième de la largeur : à contrôler dans Studio dès la version grise.
+
+| Page | Taille | Dessins | `work` ; `gain` ; `prize` | Revenu |
+|---|---|---|---|---:|
+| `kites`, les cerfs-volants | 120 × 76 | 14 petits, 7 moyens, grand dessin | 4,6 ; 1,40 ; 9 000 | 21 100, soit + 24 % sur la prairie (17 000) |
+| `court`, la cour | 84 × 60 | 10 petits, 5 moyens | 5 ; 1,70 ; - | 22 800, si elle avait une cuve |
+| `roof`, la terrasse | 60 × 34 | 7 petits, 3 moyens | 5 ; 1,70 ; - | comme la cour, à 2 % près |
+
+Mesuré avec deux monstres par page et les dessins de la mer à la place des nouveaux. Ni boombox ni grand dessin sur `court` et `roof` (`equilibrage.md`, « Une petite page peut être en fête sans fin »). `kites` est à ajouter au test `Pay`.
+
+- **Dessins** : cerf-volant, avion en papier, montgolfière, oiseau à casquette, soucoupe. **Grand dessin** : un dragon-cerf-volant qui a le vertige.
+- **Loopy**, aviatrice dans un avion en papier, qui a le vertige elle aussi. À l'arrivée, puis dans son hangar (`places`, dans `Layout.CHARACTERS`). Cinq quêtes : un étage du moulin ; atteindre la cour ; livrer des pots pleins sans tomber ; battre 4 Kite Bullies ; battre Big Grumble.
+- **Monstre** : Kite Bully, cerf-volant à dents qui tire en piqué. Jamais sur la route : l'orage suffit.
+- **Mini-boss : Big Grumble**, l'orage. Toutes les 12 min passées dans la cité, il se pose sur la cour, puis sur la terrasse une fois celle-ci peinte. Annoncé 20 s avant par son ombre et un grondement ; battu en 40 s environ ; parti ou perdu, il n'enlève rien. Il laisse 3 trombones, et une boulette une fois sur quatre.
+  Pendant ce temps, la route est sans danger. Pas de matériau nouveau : une troisième monnaie à expliquer pour rien. Durée et butin non mesurés.
+- **Gribouillis** : Vrill (feutre, file tout droit), Ouate (aquarelle, peinture fraîche plus longue) et Bizou (aquarelle, pique 5 dessins) dès la mer ; Flash (néon, zigzague) au ciel. Aucun n'agit sur la route. Forces à régler avec `tools/moves.luau`, puis `tools/combos.luau`.
+- **Cloud Shop** : pots 100 000 (600 000 pièces), pinceau Cloud Roller (1,5 M), pots 200 000 (3 M). En vendant la moitié du temps : environ 45, 110, puis 205 min d'écart (calculé). Effet du pinceau non mesuré.
+
+### Cacher le dessous des îles
+
+Il a vu des plateformes grises sous « 2-3 ovales ». Quatre règles :
+
+1. **Le sol est mince et rentré de 6 studs** sous les nuages : de nulle part on n'en voit la tranche.
+2. **Deux rangs de touffes en quinconce** autour de chaque bord, une tous les 14 studs : images fixes à deux faces, pas des boules. Le rang du haut dépasse le sol de 2 studs, celui du bas pend sous l'île.
+3. **De grosses touffes pendent** sous chaque île, pour la vue d'en bas et de la route.
+4. **Une mer de nuages** 20 studs plus bas ferme la vue : ni le vide, ni les collines d'horizon.
+
+Soit environ **350 pièces** de nuage (290 touffes, 32 dessous, 24 pour la mer) et 4 images partagées. Avec le château et les maisons : 440. Fixes, elles ne demandent pas de calcul à chaque image, contrairement aux cartes de `CardView`. Fluidité non mesurée : à comparer aux 59 images par seconde d'aujourd'hui dès la version grise.
+
+## 7. Images et lots
+
+**80 images.** Lieu, 43 : trois bâtiments (6), marches du château (6), visage (2), bonnet et toits (4), meubles (8), petites maisons (6), nuages (4), haricot et barricades (4), toboggan (1), orage (2). Vivant, 37 : cinq dessins (10), grand dessin (12), Kite Bully (3), Big Grumble (3), Loopy (1), quatre gribouillis (8).
 
 | Lot | Contenu | Studio | Dépend de |
 |---|---|---|---|
-| 0. Avis | le bêta-testeur essaie la route grise | oui | rien |
-| 1. Socle | zone au vrai chiffre, données, sauvegarde, joueur simulé sur la route | non | 0, #138 |
-| 2. Images | les 46 | non | 0 |
-| 3. Règles | quatre coups, monstre, quêtes de Loopy, vol de la baleine | non | 1 |
-| 4. Le lieu | îles, soleil, boutique, toboggan, lance-pierres, ciel et musique | oui | 1, 2 |
-| 5. Ce qu'on voit | gribouillis, monstre, Loopy, articles | oui | 2, 3 |
-| 6. Réglage | paliers, porte à 16, partie entière | oui | tous |
+| 1. Socle | zone, étages et droit d'y monter, encre versée, statistiques, sauvegarde ; un joueur simulé qui fait la tournée | non | rien |
+| 2. **Version grise** | haricot, route, moulin, château en volume jusqu'à l'étage 3, sans images ; **il l'essaie avant la suite** | oui | 1 |
+| 3. Images | les 80 | non | 2 |
+| 4. La cité | îles, nuages, château complet, maisons, boutique | oui | 2, 3 |
+| 5. Règles | gribouillis, monstre, mini-boss, quêtes | non | 1 |
+| 6. Ce qu'on voit | gribouillis, monstre, mini-boss, Loopy | oui | 3, 5 |
+| 7. Réglage | prix, porte, partie entière | non | tous |
 
-## 6. Pièges rencontrés
+**Ce que l'essai gris doit dire** : a-t-il envie de monter ? Hésite-t-il entre vendre et peindre ? Voit-il toujours son personnage dans le château, au doigt sur téléphone compris ? Tomber avec la moitié de son encre le fait-il rire ou arrêter ?
 
-- **Un seul sol par point de carte** : les îles sont au sud du monde, jamais au-dessus. `Layout.groundAt` ne connaît pas les étages.
-- **Le client pose, le serveur juge** : la route se voit sans attendre, et le serveur garde 0,6 s et 2 studs de tolérance. Sans cela, on tombe à travers sa propre route avec de la latence.
-- **L'orage n'est pas répliqué** : sa place se calcule d'une horloge commune, relue une fois par seconde.
-- **La troupe suit la trace** (`shared/Tail`) : en l'entourant, elle marchait dans le vide à chaque virage.
-- **La caméra monte de 12 studs sur la route** : sans cela, les pots cachent ce que l'on peint.
-- **Rejeté** : la chute gratuite (on se jetait dans le vide, pots pleins) ; des îlots alignés sur la ligne droite (10 % d'encre gagnés, donc aucun choix) ; du texte pour prévenir de la panne.
+**Version réduite**, un peu plus de la moitié des images : l'arrivée, la cour et le château jusqu'à l'étage 3, le moulin et les petites maisons, un seul rang de dessins neufs, deux gribouillis (porte à 16) ; ni phare, ni beffroi, ni mini-boss. La phrase du début reste vraie.
+
+**Repli** si l'intérieur ne tient pas à l'essai (caméra, téléphone) : le château redevient une image à étages, comme le moulin. Prix et bonus ne changent pas ; boutique et Loopy retournent sur l'île d'arrivée.
+
+## 8. La route : règles gardées et pièges
+
+Réglages dans `Balance.road` : portée 16 studs, largeur 10, 0,16 % de la contenance des pots par stud, 6 s avant de tomber, moitié de l'encre perdue en tombant. Plan de l'essai gris actuel : [ciel.svg](ciel.svg), `tools/ciel.luau`.
+
+- **Le prix est une part des pots, pas une somme** : une somme fixe ne pèserait plus rien avec de grands pots.
+- **Une page est à 16 studs au moins d'un bord d'où part la route** : sinon, peindre un dessin en pose.
+- **Le client pose, le serveur juge**, avec 0,6 s et 2 studs de tolérance : sans cela, on tombe à travers sa propre route.
+- **L'orage n'est pas répliqué** : sa place se calcule d'une horloge commune.
+- **La troupe suit la trace** (`shared/Tail`) : en l'entourant, elle marchait dans le vide.
+- **La caméra monte de 12 studs** sur la route : sans cela, les pots cachent ce que l'on peint.
+- **Rejeté** : la chute gratuite, pots pleins ; des îlots alignés sur la ligne droite (aucun choix) ; un texte pour prévenir de la panne.
+
+## 9. Trois mini-jeux, pour plus tard (#150)
+
+Aucun n'entre dans la première version. Chacun dure moins d'une minute, se quitte en marchant, et ne fait rien perdre.
+
+1. **Le labyrinthe qui s'efface.** Un labyrinthe dessiné au sol, en ville. On le voit en entier 3 s, puis il pâlit et l'on avance de mémoire. Au centre, un trombone. Un nouveau tracé toutes les 10 min.
+2. **Le trait sans lever la main.** Un grand dessin en pointillés : on le suit en courant, d'un seul trait, avant que l'encre sèche. Réussi, il se lève et s'envole. Plus on est près de la ligne, plus il paie. C'est le plus proche du jeu.
+3. **Un, deux, trois, Mamie.** Mamie Bombe tourne le dos : on avance vers sa bombe de peinture. Elle se retourne : on s'arrête, troupe comprise. Pris, on repart du début. Arrivé, elle repeint la page d'à côté. Drôle seul, bien mieux à quatre.
