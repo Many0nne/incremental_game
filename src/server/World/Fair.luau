@@ -397,7 +397,7 @@ function Fair.build(stage, terraces)
 	for _, row in STANDS do
 		buildStand(stage, row)
 	end
-	Scenes.shop(stage, "prize", {
+	local roof, at = Scenes.shop(stage, "prize", {
 		image = "fete/prizebooth_devanture",
 		wall = ORANGE,
 		floor = Fair.PATH,
@@ -405,7 +405,44 @@ function Fair.build(stage, terraces)
 		ink = ModelKit.INK,
 		door = { 395, 496, 629 },
 		text = { 221, 112, 581, 131 },
+		-- Un toit de chapiteau : les rayures de l'auvent dessiné montent jusqu'au faîte
+		roof = {
+			across = "z",
+			profile = Scenes.gable({ -11.6, 11 }, { 0, 18 }, { 10.1, 13.6 }, 1),
+			from = -13.2,
+			to = 13.2,
+			colors = { ModelKit.PAPER, Color3.fromRGB(143, 91, 255) },
+			bands = 9,
+			wall = ORANGE,
+			walls = { -10.6, 10.1 },
+			ends = { -12.55, 12.55, 11 },
+		},
 	})
+	-- Le faîte, et un fanion à chaque bout
+	roof:add({
+		shape = "box",
+		size = Vector3.new(26.8, 0.9, 1.3),
+		at = at * CFrame.new(0, 18.7, 0),
+		color = ModelKit.GOLD,
+		outline = Build.THIN,
+		name = "Ridge",
+	})
+	for _, side in { -1, 1 } do
+		roof:add({
+			shape = "box",
+			size = Vector3.new(0.35, 4, 0.35),
+			at = at * CFrame.new(side * 11.4, 21, 0),
+			color = ModelKit.INK,
+			name = "Pole",
+		})
+		roof:add({
+			shape = "wedge",
+			size = Vector3.new(0.2, 1.7, 2.6),
+			at = at * CFrame.new(side * 11.4 - 1.4, 22.1, 0) * CFrame.Angles(0, math.pi / 2, 0),
+			color = ORANGE,
+			name = "Pennant",
+		})
+	end
 	buildPalisade(stage)
 	for _, row in TREES do
 		Build.cards(stage, { { image = "fete/arbre_mort", x = row[1], z = row[2], width = row[3], solid = 1.2 } })

@@ -42,17 +42,22 @@ AudioMix.POUR = { id = 75232856473344, loud = 0.189, level = 0.03, rise = 0.12, 
 
 -- La musique, une ambiance par zone (MusicBox). `level` : niveau moyen voulu, sous celui de tous les sons ; `mean` : niveau moyen du fichier (RMS sur toute
 -- sa durée). `fade` : secondes d'un fondu, `hush` : quand on la coupe ; `settle` : temps passé dans une zone avant d'en changer ; `rest` : silence entre deux
--- morceaux. Changer un morceau : sa ligne dans TRACKS, avec son `mean` (remplaçants prêts : docs/design/sons.md)
+-- morceaux. `busy` : part du temps passée à peindre, sur les `habit` dernières secondes environ, qui appelle un morceau entraînant ; `ease` : secondes de
+-- calme à entendre avant lui (MusicBox).
+-- Changer un morceau : sa ligne dans TRACKS, avec son `mean` (remplaçants prêts : docs/design/sons.md)
 AudioMix.MUSIC = {
 	level = 0.007,
 	fade = 2,
 	hush = 0.4,
 	settle = 2.5,
 	rest = 20,
+	habit = 30,
+	busy = 0.35,
+	ease = 60,
 	TRACKS = {
 		-- Lakefront Days (ukulélé) ; Roblox_UI_Loop_Calm_Music (marimba, glockenspiel)
 		lakefront = { id = 9038622066, mean = 0.1049 },
-		calm = { id = 15675069601, mean = 0.0457 },
+		calm = { id = 15675069601, mean = 0.0629 },
 		-- Lonely Cruiser (sifflement, ukulélé) ; Paris Accordion
 		cruiser = { id = 1843278556, mean = 0.1787 },
 		accordion = { id = 1835965718, mean = 0.115 },
@@ -62,13 +67,25 @@ AudioMix.MUSIC = {
 		-- Exploration (cordes pincées, clochettes) ; Calm Marimba
 		exploration = { id = 9043326195, mean = 0.1003 },
 		marimba = { id = 111140654260285, mean = 0.1559 },
+		-- Les entraînants, électroniques. Painting With Pixels (piano électrique, orgue) ; Pocketful of Peanuts (chiptune, clochettes)
+		pixels = { id = 1842912176, mean = 0.212 },
+		peanuts = { id = 1837768536, mean = 0.1634 },
+		-- Bossa Me (chiptune, piano électrique) ; On Or Around (synthés, guitare, shakers)
+		bossa = { id = 1837768517, mean = 0.1802 },
+		around = { id = 9042628782, mean = 0.1426 },
+		-- Gnomes (chiptune, orgue) ; Halloween Funk (clochettes, boîte à rythmes)
+		gnomes = { id = 1837768390, mean = 0.1715 },
+		halloween = { id = 1841274055, mean = 0.2203 },
+		-- Mongoose (synthés, glockenspiel) ; Jolly Adventure (chiptune)
+		mongoose = { id = 1838784945, mean = 0.1514 },
+		jolly = { id = 1837768333, mean = 0.1767 },
 	},
-	-- Zones de Layout.ZONES -> leurs morceaux, à tour de rôle
+	-- Zones de Layout.ZONES -> leurs morceaux calmes et leurs entraînants, à tour de rôle
 	ZONES = {
-		downtown = { "lakefront", "calm" },
-		docks = { "cruiser", "accordion" },
-		fair = { "toymaker", "schemes" },
-		hill = { "exploration", "marimba" },
+		downtown = { calm = { "lakefront", "calm" }, lively = { "pixels", "peanuts" } },
+		docks = { calm = { "cruiser", "accordion" }, lively = { "bossa", "around" } },
+		fair = { calm = { "toymaker", "schemes" }, lively = { "gnomes", "halloween" } },
+		hill = { calm = { "exploration", "marimba" }, lively = { "mongoose", "jolly" } },
 	},
 }
 

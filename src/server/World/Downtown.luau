@@ -9,7 +9,9 @@ local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local SceneryModel = require(Shared:WaitForChild("Models"):WaitForChild("SceneryModel"))
 local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
-local Build = require(ServerScriptService:WaitForChild("Server"):WaitForChild("World"):WaitForChild("Build"))
+local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
+local Build = require(Here:WaitForChild("Build"))
+local Scenes = require(Here:WaitForChild("Scenes"))
 
 local Downtown = {}
 
@@ -20,6 +22,8 @@ local ROAD, WALK = Color3.fromRGB(128, 136, 158), Color3.fromRGB(188, 178, 166)
 local TILE, TILE_ALT = Color3.fromRGB(247, 188, 122), Color3.fromRGB(232, 160, 92)
 local LAWN = Color3.fromRGB(132, 206, 104)
 local CONCRETE, COURT = Color3.fromRGB(170, 178, 198), Color3.fromRGB(255, 170, 104)
+-- Les tuiles de l'Art Shop, un rang sur deux : le violet de sa porte
+local ROOF, ROOF_DARK = Color3.fromRGB(150, 108, 250), Color3.fromRGB(124, 82, 226)
 local LINE = Build.LINE
 -- Largeur de la palette de l'Art Shop, et de combien elle s'écarte vers le nord : au milieu, elle cacherait la porte de la fête
 local SIGN, SIGN_ASIDE = 13, -9
@@ -380,14 +384,13 @@ local function buildLowWall(stage, wall)
 	end
 end
 
--- Cette méthode permet de bâtir l'Art Shop : une salle de 24 × 20 studs ouverte sur la place, un auvent rayé au-dessus de ses étagères et sa palette géante.
+-- Cette méthode permet de bâtir l'Art Shop : une salle de 24 × 20 studs ouverte sur la place, son toit, un auvent rayé sur la rue et sa palette géante.
 local function buildArtShop(stage)
 	local kit = Build.object(stage, "ArtShop")
 	local shop = Layout.SHOPS.art
 	local at = Build.place(shop.x, shop.z, shop.turn)
 	local color, wide, deep, tall = Build.WALLS.pink, 24, 20, 11
-	-- Sol en damier large, trois murs pleins : on y entre à pied par toute la façade. Pas de toit, comme aux autres boutiques : la caméra du joueur, plus
-	-- haute, ne verrait ni les étagères depuis la rue, ni lui une fois entré
+	-- Sol en damier large, trois murs pleins : on y entre à pied par toute la façade
 	Build.slab(kit, shop.x - deep / 2, shop.x + deep / 2, shop.z - wide / 2, shop.z + wide / 2, LAYER.road, WALK)
 	for _, side in { -1, 1 } do
 		kit:add({
@@ -395,6 +398,7 @@ local function buildArtShop(stage)
 			size = Vector3.new(1, tall, deep),
 			at = at * CFrame.new(side * (wide / 2 + 0.5), tall / 2, 0),
 			color = color,
+			outline = Build.THIN,
 			name = "Wall",
 			collide = true,
 		})
@@ -404,6 +408,7 @@ local function buildArtShop(stage)
 		size = Vector3.new(wide + 2, tall, 1),
 		at = at * CFrame.new(0, tall / 2, -deep / 2 - 0.5),
 		color = Color3.fromRGB(255, 226, 170),
+		outline = Build.THIN,
 		name = "BackWall",
 		collide = true,
 	})
@@ -416,14 +421,42 @@ local function buildArtShop(stage)
 			fixed = true,
 		})
 	end
-	-- L'auvent : des bandes jaunes et blanches, penchées sur la salle, contre le mur du fond
+	-- Le toit, et tout ce qui surplombe l'entrée : de la rue, un magasin fermé ; pour qui entre, tout s'efface (Scenes.roof)
+	local roof = Scenes.roof(kit, "art", at, {
+		across = "z",
+		profile = Scenes.gable({ -11.7, 10.6 }, { 0, 16 }, { 11.2, 10.9 }, 3),
+		from = -13.9,
+		to = 13.9,
+		colors = { ROOF, ROOF_DARK },
+		wall = color,
+		walls = { -11, 10 },
+		ends = { -12.95, 12.95, tall },
+	})
+	roof:add({
+		shape = "box",
+		size = Vector3.new(28.2, 0.9, 1.3),
+		at = at * CFrame.new(0, 16.6, 0),
+		color = ROOF_DARK,
+		outline = Build.THIN,
+		name = "Ridge",
+	})
+	-- Le linteau, au-dessus de l'entrée
+	roof:add({
+		shape = "box",
+		size = Vector3.new(wide, 1.7, 0.8),
+		at = at * CFrame.new(0, tall - 0.85, deep / 2 - 0.5),
+		color = color,
+		outline = Build.THIN,
+		name = "Lintel",
+	})
+	-- L'auvent : des bandes jaunes et blanches, penchées sur la rue
 	local bands = 8
 	for band = 1, bands do
-		kit:add({
+		roof:add({
 			shape = "box",
 			size = Vector3.new((wide + 2) / bands, 0.3, 5),
 			at = at
-				* CFrame.new((band - (bands + 1) / 2) * (wide + 2) / bands, tall + 0.3, 2.4 - deep / 2)
+				* CFrame.new((band - (bands + 1) / 2) * (wide + 2) / bands, tall - 0.8, deep / 2 + 2.6)
 				* CFrame.Angles(math.rad(20), 0, 0),
 			color = if band % 2 == 0 then ModelKit.PAPER else Color3.fromRGB(255, 214, 10),
 			outline = 0.1,
@@ -440,16 +473,16 @@ local function buildArtShop(stage)
 		name = "Till",
 		collide = true,
 	})
-	-- La palette, au-dessus du mur du fond ; son nom sur la banderole (reperes.texte du manifeste)
+	-- La palette, debout sur l'auvent ; son nom sur la banderole (reperes.texte du manifeste)
 	local sign = CardModel.build({
 		image = "ville/artshop_enseigne",
-		at = at * CFrame.new(SIGN_ASIDE, tall + 1.1, -deep / 2 + 1),
+		at = at * CFrame.new(SIGN_ASIDE, tall + 0.2, deep / 2 + 1.8),
 		width = SIGN,
 		fixed = true,
 		both = true,
 	})
-	sign.Parent = kit.model
-	local plate = kit:add({
+	sign.Parent = roof.model
+	local plate = roof:add({
 		shape = "box",
 		size = Vector3.new(SIGN * 642 / 1024, SIGN * 124 / 1024, 0.06),
 		at = sign.CFrame * CFrame.new(0, (684 / 2 - 570) * SIGN / 1024, 0.12),
