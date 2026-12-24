@@ -20,6 +20,7 @@ local BuffView = require(script.Parent:WaitForChild("BuffView"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local InkGauge = require(script.Parent:WaitForChild("InkGauge"))
 local LifeGauge = require(script.Parent:WaitForChild("LifeGauge"))
+local Keys = require(script.Parent:WaitForChild("Keys"))
 local MusicView = require(script.Parent:WaitForChild("MusicView"))
 local PocketView = require(script.Parent:WaitForChild("PocketView"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
@@ -241,11 +242,12 @@ local function layout(scale: UIScale)
 		if touch then BUTTONS_TOP else BUTTONS_TOP + side + 22
 	)
 	local lesser = HudLayout.thumb(MUSIC, scale.Scale)
+	local _, musicKey = Keys.of("M")
 	MusicView.layout(
 		12 + (side - lesser) / 2,
 		BUTTONS_TOP + side + (if touch then BUTTON_GAP else MUSIC_GAP),
 		lesser,
-		if touch then nil elseif isPad then "↓" else "M"
+		if touch then nil elseif isPad then "↓" else musicKey
 	)
 end
 

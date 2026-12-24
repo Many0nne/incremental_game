@@ -19,6 +19,9 @@ local BODY = Color3.fromRGB(150, 92, 46)
 local ROCKS = { Color3.fromRGB(184, 115, 58), Color3.fromRGB(166, 101, 50), Color3.fromRGB(200, 134, 76) }
 local RAMP, EDGE = Color3.fromRGB(226, 166, 88), Color3.fromRGB(75, 224, 75)
 local PATH = Color3.fromRGB(204, 148, 84)
+-- Le Fossil Shop : sa pierre, et les feuilles de son toit, celles de sa façade
+local STONE = Color3.fromRGB(184, 192, 212)
+local LEAF, LEAF_DARK = Color3.fromRGB(75, 224, 75), Color3.fromRGB(56, 190, 66)
 local SMOKE, BONE = Color3.fromRGB(200, 205, 220), Color3.fromRGB(248, 242, 226)
 
 -- Plantes et pierres : { image, x, z, largeur, rayon qui arrête, y? }. Hautes, elles restent au nord et à l'est des pages : au sud, elles
@@ -188,15 +191,53 @@ function Hill.build(stage, terraces)
 	for _, row in BONES do
 		buildBone(stage, row)
 	end
-	Scenes.shop(stage, "fossil", {
+	local roof, at = Scenes.shop(stage, "fossil", {
 		image = "prehistoire/fossilshop_devanture",
-		wall = Color3.fromRGB(184, 192, 212),
+		wall = STONE,
 		floor = Color3.fromRGB(202, 146, 88),
 		name = "FOSSIL SHOP",
 		ink = ModelKit.INK,
 		door = { 399, 501, 624 },
 		text = { 292, 98, 441, 103 },
+		-- Une voûte de grandes feuilles, dans la courbe de celle de la façade
+		roof = {
+			across = "x",
+			profile = {
+				{ -13.8, 12.2 },
+				{ -9.2, 14.5 },
+				{ -3.2, 15.8 },
+				{ 3.2, 15.8 },
+				{ 9.2, 14.5 },
+				{ 13.8, 12.2 },
+			},
+			from = -11.6,
+			to = 10.2,
+			colors = { LEAF, LEAF_DARK },
+			wall = STONE,
+			walls = { -12.6, 12.6 },
+			ends = { -10.55, 9.9, 11 },
+		},
 	})
+	-- Sous la voûte, le haut des deux longs murs, puis la pointe des feuilles qui pendent
+	for _, side in { -1, 1 } do
+		roof:add({
+			shape = "box",
+			size = Vector3.new(0.6, 1.9, 20.6),
+			at = at * CFrame.new(side * 12.55, 11.9, -0.1),
+			color = STONE,
+			name = "Gable",
+		})
+		for index = 1, 6 do
+			roof:add({
+				shape = "box",
+				size = Vector3.new(0.4, 1.9, 1.9),
+				at = at * CFrame.new(side * 13.5, 11.25, index * 3.5 - 12.9) * CFrame.Angles(math.pi / 4, 0, 0),
+				color = if index % 2 == 0 then LEAF else LEAF_DARK,
+				outline = Build.THIN,
+				name = "Leaf",
+			})
+		end
+	end
 	-- Le bord sud, au-dessus du ravin, de part et d'autre de la porte
 	Build.fence(stage, 238, -131.5, 300, -131.5, Color3.fromRGB(255, 244, 214))
 	Build.fence(stage, 340, -131.5, 388, -131.5, Color3.fromRGB(255, 244, 214))

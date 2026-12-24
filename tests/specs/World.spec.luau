@@ -7,6 +7,8 @@ return function(T, _Loader)
 	local Fields = loader:require("src/shared/Fields")
 	local Gate = loader:require("src/shared/Gate")
 	local Layout = loader:require("src/shared/Layout")
+	local Roofs = loader:require("src/shared/Roofs")
+	local Shelves = loader:require("src/shared/Shelves")
 	local Sling = loader:require("src/shared/Sling")
 	local Sim = loader:require("src/server/Sim")
 	local Zones = loader:require("src/shared/Zones")
@@ -228,6 +230,50 @@ return function(T, _Loader)
 			end
 		end)
 
+		T.it(
+			"chaque boutique a son toit : rien de solide, et tout tient dans la boîte qui le fait s'effacer",
+			function()
+				local count = 0
+				for _, model in folder:GetDescendants() do
+					if not model:HasTag(Roofs.TAG) then
+						continue
+					end
+					count += 1
+					local id = model:GetAttribute(Roofs.SHOP)
+					local box, inverse = Roofs.BOX[id], Shelves.frame(id):Inverse()
+					local covered = 0
+					for _, part in model:GetDescendants() do
+						if not part:IsA("BasePart") then
+							continue
+						end
+						T.expect(not part.CanCollide and not part.CanQuery, `{id}/{part.Name} arrête la caméra`)
+						covered += if part.Name == "Slope" then part.Size.X * part.Size.Z else 0
+						for corner = 0, 7 do
+							-- Le bord d'une image est vide : 12 % de chaque côté pour l'enseigne de l'Art Shop
+							local half = part.Size / (if part.Name == "Card" then 2.6 else 2)
+							local at = inverse
+								* part.CFrame
+								* V(
+									if corner % 2 == 0 then half.X else -half.X,
+									if corner // 2 % 2 == 0 then half.Y else -half.Y,
+									if corner // 4 == 0 then half.Z else -half.Z
+								)
+							T.expect(
+								math.abs(at.X) <= box.wide
+									and at.Y >= box.low
+									and at.Y <= box.top
+									and at.Z >= box.back
+									and at.Z <= box.front,
+								`{id}/{part.Name} sort de Roofs.BOX : {at.X}, {at.Y}, {at.Z}`
+							)
+						end
+					end
+					T.expect(covered > 24 * 20, `{id} : le toit ne couvre que {covered} studs carrés`)
+				end
+				T.expect(count == 3, `{count} toits`)
+			end
+		)
+
 		T.it("dès la porte de la fête, on voit le moyeu de la grande roue à travers le chapiteau", function()
 			local hub = folder:FindFirstChild("Axle", true).CFrame.Position
 			-- La caméra de qui a fait trois pas dans la fête, au milieu de l'allée
@@ -298,7 +344,7 @@ return function(T, _Loader)
 				for _, high in { 1, 5 } do
 					local cut = {}
 					for _, name in Built.between(folder, eye, V(spot.x, spot.y + high, spot.z)) do
-						-- Le Prize Booth, au coin sud-ouest : une boutique où l'on entre, pas un décor qu'on peut écarter
+						-- Le Prize Booth, au coin sud-ouest : une boutique où l'on entre, pas un décor qu'on peut écarter ; son toit s'efface (RoofView)
 						if not string.find(name, "^Shop_prize") then
 							table.insert(cut, name)
 						end
@@ -416,6 +462,13 @@ return function(T, _Loader)
 					table.insert(cards, part)
 				end
 			end
+			local roofs = {}
+			for _, model in folder:GetDescendants() do
+				if model:HasTag(Roofs.TAG) then
+					table.insert(roofs, model)
+				end
+			end
+			T.expect(#roofs == 3, `{#roofs} toits`)
 			-- { nom, point visé }
 			local goals: { { any } } = { { "Sket", V(Layout.CHARACTERS.sket.x, 5, Layout.CHARACTERS.sket.z) } }
 			for _, zone in Zones.LIST do
@@ -454,6 +507,10 @@ return function(T, _Loader)
 								hidden = `{card.Parent.Name} en {card.CFrame.X}, {card.CFrame.Z}`
 							end
 						end
+					end
+					-- Les toits des boutiques ne sont pas solides : Built.drill ne les voit pas
+					for _, roof in roofs do
+						hidden = hidden or Built.between(roof, eye, to)[1]
 					end
 					T.expect(not hidden, `atelier {index} : {goal[1]} caché par {hidden}`)
 				end

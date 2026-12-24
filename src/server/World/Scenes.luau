@@ -1,5 +1,6 @@
 -- Outils des trois zones hautes (Docks, Fair, Hill), en plus de ceux de Build : repère qui se tourne vers le joueur, collines d'horizon, boutique
 -- où l'on entre, toile tendue en triangles. Mode d'emploi : docs/design/carte.md.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -7,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("Art"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Roofs = require(Shared:WaitForChild("Roofs"))
 local Build = require(ServerScriptService:WaitForChild("Server"):WaitForChild("World"):WaitForChild("Build"))
 
 local Scenes = {}
@@ -14,6 +16,8 @@ local Scenes = {}
 -- Boutique : largeur de sa devanture, intérieur, hauteurs du mur de façade et des trois autres
 local FRONT, WIDE, DEEP, FRONT_TALL, WALL_TALL = 27.6, 24, 20, 13.4, 11
 local THICK = 0.6
+-- Épaisseur d'un toit
+local ROOF = 0.7
 -- L'enseigne se lit jusqu'à tant de studs
 local READ = 260
 
@@ -99,8 +103,93 @@ function Scenes.triangle(kit, a: Vector3, b: Vector3, c: Vector3, thick: number,
 	end
 end
 
--- Cette méthode permet de bâtir une boutique de Layout.SHOPS où l'on entre à pied : quatre murs pleins, sans toit pour la caméra, 24 × 20 studs vides
--- à meubler ; ses étagères viennent du client (ShelfView). `look` : { image, wall, floor, name, ink, door = { gauche, haut, droite } et text = { x, y, l, h } en pixels }.
+-- Cette méthode permet de donner le profil d'un toit à deux pentes : `back`, `front` : { distance du milieu, hauteur } de ses bords ; `ridge` : le faîte ;
+-- `rows` : rangs par pente.
+function Scenes.gable(back: { number }, ridge: { number }, front: { number }, rows: number): { { number } }
+	local profile = {}
+	for _, side in { { back, ridge }, { ridge, front } } do
+		for row = 0, rows - 1 do
+			local from, to, part = side[1], side[2], row / rows
+			table.insert(profile, { from[1] + (to[1] - from[1]) * part, from[2] + (to[2] - from[2]) * part })
+		end
+	end
+	table.insert(profile, front)
+	return profile
+end
+
+-- Cette méthode permet de couvrir une boutique d'un toit que client/RoofView efface pour qui entre : tout ce qu'on ajoute au paquet rendu s'efface
+-- avec lui, et rien n'y est solide. `at` : le repère de la boutique, +Z vers la rue. `look` : { profile = { { distance, hauteur } } du dessous du toit, d'un bord
+-- à l'autre, across = "z" (faîte le long de la façade) ou "x" (faîte vers la rue), from, to : où il commence et finit sur l'autre axe, colors, bands? : rayures
+-- le long du faîte (sinon une couleur par rang), wall : couleur des pignons, walls = { de, à } : leur largeur en travers,
+-- ends = { de, à, haut du mur } : leurs places le long du faîte, un rien en avant des murs pour couvrir leur trait }.
+function Scenes.roof(kit, id: string, at: CFrame, look)
+	local roof = ModelKit.new(kit.model.Name .. "Roof")
+	roof.model:SetAttribute(Roofs.SHOP, id)
+	-- Repère du toit : X en travers des pentes, Z le long du faîte
+	local isAcross = look.across == "z"
+	local frame = at * (if isAcross then CFrame.Angles(0, -math.pi / 2, 0) else CFrame.new())
+	-- Le long du faîte, tourné, le sens s'inverse
+	local from, to = if isAcross then -look.to else look.from, if isAcross then -look.from else look.to
+	local long, middle = to - from, (from + to) / 2
+	local low, high = look.walls[1], look.walls[2]
+	for index = 1, #look.profile - 1 do
+		local a, b = look.profile[index], look.profile[index + 1]
+		local run, rise = b[1] - a[1], b[2] - a[2]
+		local slope = frame
+			* CFrame.new((a[1] + b[1]) / 2, (a[2] + b[2]) / 2, middle)
+			* CFrame.Angles(0, 0, math.atan2(rise, run))
+			* CFrame.new(0, ROOF / 2, 0)
+		local size = Vector3.new(math.sqrt(run * run + rise * rise), ROOF, long)
+		local bands = look.bands or 1
+		for band = 1, bands do
+			roof:add({
+				shape = "box",
+				size = Vector3.new(size.X, ROOF, long / bands),
+				at = slope * CFrame.new(0, 0, (band - (bands + 1) / 2) * long / bands),
+				color = look.colors[(if look.bands then band else index) % #look.colors + 1],
+				name = "Slope",
+			})
+		end
+		roof:edge("box", size, slope, Build.THIN)
+		-- Les pignons, du haut du mur jusqu'au toit : du plein, et une cale sous la pente
+		local left, right = math.max(a[1], low), math.min(b[1], high)
+		if right - left < 0.05 then
+			continue
+		end
+		local leftY, rightY = a[2] + rise * (left - a[1]) / run, a[2] + rise * (right - a[1]) / run
+		local base, foot, tip = look.ends[3], math.min(leftY, rightY), math.max(leftY, rightY)
+		for _, place in { look.ends[1], look.ends[2] } do
+			local along = if isAcross then -place else place
+			if foot - base > 0.02 then
+				roof:add({
+					shape = "box",
+					size = Vector3.new(right - left, foot - base, THICK),
+					at = frame * CFrame.new((left + right) / 2, (base + foot) / 2, along),
+					color = look.wall,
+					name = "Gable",
+				})
+			end
+			if tip - foot > 0.02 then
+				roof:add({
+					shape = "wedge",
+					size = Vector3.new(THICK, tip - foot, right - left),
+					at = frame
+						* CFrame.new((left + right) / 2, (tip + foot) / 2, along)
+						* CFrame.Angles(0, if rightY > leftY then math.pi / 2 else -math.pi / 2, 0),
+					color = look.wall,
+					name = "Gable",
+				})
+			end
+		end
+	end
+	CollectionService:AddTag(roof.model, Roofs.TAG)
+	roof.model.Parent = kit.model
+	return roof
+end
+
+-- Cette méthode permet de bâtir une boutique de Layout.SHOPS où l'on entre à pied : quatre murs pleins, un toit qui s'efface pour qui entre (`look.roof`, voir
+-- Scenes.roof), 24 × 20 studs vides à meubler ; ses étagères viennent du client (ShelfView). `look` : { image, wall, floor, name, ink, door = { gauche, haut, droite }
+-- et text = { x, y, l, h } en pixels, roof }. Renvoie le paquet du toit et le repère, pour y ajouter les détails du lieu.
 function Scenes.shop(stage, id: string, look)
 	local shop = (Layout.SHOPS :: any)[id]
 	local kit = Build.object(stage, "Shop_" .. id)
@@ -156,6 +245,7 @@ function Scenes.shop(stage, id: string, look)
 		color = look.floor,
 		name = "Floor",
 	})
+	return Scenes.roof(kit, id, at, look.roof), at
 end
 
 return table.freeze(Scenes)
