@@ -37,7 +37,10 @@ return function(T, _Loader)
 		}
 		loader.cache["src/client/TroopView.luau"] = {
 			place = function()
-				return V(0, 0, 3)
+				return V(-8, 0, 3)
+			end,
+			setSize = function(_, _, size: number)
+				stage.size = size
 			end,
 		}
 		loader.cache["src/client/DrawingView.luau"] = {
@@ -88,7 +91,7 @@ return function(T, _Loader)
 			end
 			return count, most
 		end
-		stage.splashed, stage.noises = splashed, noises
+		stage.splashed, stage.noises, stage.shows = splashed, noises, shows
 		return stage
 	end
 
@@ -108,6 +111,26 @@ return function(T, _Loader)
 					end
 				end
 			end
+		end)
+
+		T.it("Splaf attend sa vague, surfe jusqu'au bout de la page, puis se retrouve chez lui à sa taille", function()
+			local stage = open("Painters")
+			local at = V(-8, 0, 3)
+			local ride = stage.shows.splaf.ride({ x = -8, z = 3, index = 1 }, at)
+			T.expect(ride.toward.X > at.X, "vers l'autre bord")
+			local before = ride.at(0.06)
+			T.expectEqual(before.Magnitude, 0, "la vague n'est pas encore là")
+			local last, high = 0, 0
+			for step = 0, 60 do
+				local away, size = ride.at(step / 100)
+				T.expect(away.X >= last - 1e-6 and away.Y >= 0 and size > 0 and size <= 1, `à {step / 100} s`)
+				last, high = away.X, math.max(high, away.Y)
+			end
+			T.expect(math.abs(at.X + last - 40) < 0.1, `arrêté à {at.X + last}`)
+			T.expect(high > 5, "sur la crête")
+			stage.play("splaf")
+			stage.run(3)
+			T.expectEqual(stage.size, 1)
 		end)
 
 		T.it("Méduz : la décharge s'éteint ; le pinceau se dégonfle une fois, quand l'effet finit", function()

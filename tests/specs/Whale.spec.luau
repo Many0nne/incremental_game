@@ -67,7 +67,7 @@ return function(T, _Loader)
 				* roblox.CFrame.Angles(math.rad(-18), 0, 0)
 				* roblox.CFrame.new(0, 0, 26)
 			for _ = 1, math.max(math.round(seconds / STEP), 1) do
-				Whale.step(STEP, mood, 40, at, TOP, isBusy == true)
+				Whale.step(STEP, mood, 40, 84, at, TOP, isBusy == true)
 			end
 		end
 		function stage.turn(degrees: number)
@@ -184,10 +184,12 @@ return function(T, _Loader)
 			stage.run(2.5, "warn", TONGUE)
 			T.expectEqual(#stage.sounds, 3, "trois souffles")
 			T.expectEqual((stage.word()), "AAAH...")
+			T.expect(stage.whale.isWarning(), "le crayon lui laisse la place")
 			T.expect(table.find(stage.left(), "Tongue") and table.find(stage.left(), "Wind"), "langue et vent")
 			-- KO : elle se retient, la règle remet `puff`
 			stage.run(0, "puff", TOWN)
 			T.expect(stage.word() == nil, "le mot reste après un KO")
+			T.expect(not stage.whale.isWarning(), "le crayon ne reviendrait pas")
 			T.expectEqual(#stage.left(), 0, table.concat(stage.left(), ", "))
 			stage.run(4, "puff", TOWN)
 			T.expectEqual(#stage.sounds, 3, "aucun son de plus")

@@ -526,6 +526,11 @@ function WhaleView.onWarn(event)
 	end
 end
 
+-- Cette méthode permet de savoir si elle inspire : le reste lui laisse la vedette.
+function WhaleView.isWarning(): boolean
+	return warn ~= nil
+end
+
 -- Cette méthode permet de la faire éternuer, que le joueur s'envole ou non ; `isNear` : il est dans la zone, il la voit et l'entend.
 function WhaleView.onSneeze(isNear: boolean)
 	if not isBuilt then
@@ -588,9 +593,17 @@ local function drawWords(top: number, canSpeak: boolean)
 	end
 end
 
--- Cette méthode permet de la faire vivre à chaque image. `mood` et `tickle` : les attributs du même nom ; `from` : le joueur ; `top` : bas des jauges, en
+-- Cette méthode permet de la faire vivre à chaque image. `mood`, `tickle` et `need` : les attributs `WhaleMood`, `Tickle` et `TickleNeed` ; `from` : le joueur ; `top` : bas des jauges, en
 -- pixels ; `isBusy` : un écran est ouvert.
-function WhaleView.step(dt: number, mood: string?, tickle: number?, from: Vector3?, top: number, isBusy: boolean)
+function WhaleView.step(
+	dt: number,
+	mood: string?,
+	tickle: number?,
+	need: number?,
+	from: Vector3?,
+	top: number,
+	isBusy: boolean
+)
 	if not isBuilt then
 		return
 	end
@@ -618,7 +631,7 @@ function WhaleView.step(dt: number, mood: string?, tickle: number?, from: Vector
 			if warn then warn.seconds else 1,
 			sneezed,
 			calmed,
-			(tickle or 0) / Balance.sneeze.drawings
+			(tickle or 0) / (need or Balance.sneeze.drawings)
 		)
 		if isNear or warn or sneezed then
 			local size = Vector3.new(card.size.X * pose.wide, card.size.Y * pose.tall, card.size.Z)

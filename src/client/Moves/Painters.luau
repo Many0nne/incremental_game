@@ -26,8 +26,9 @@ local TIPS = { ModelKit.PAINTS[1], ModelKit.PAINTS[3], Color3.fromRGB(86, 214, 1
 -- Traînée de Skwiz : une tache tous les `STEP` studs, son temps au sol, et attente au plus de sa course
 local STEP, TRAIL_SECONDS, PATIENCE = 1.5, 2.2, 7
 
--- Vague de Splaf : elle traverse la page en `CROSS` secondes, à mi-chemin quand la peinture arrive ; une tache tous les `WASH` studs, et leur temps
-local CROSS, WASH, WASH_SECONDS = 0.62, 6.5, 1.5
+-- Vague de Splaf : elle part à `START` et traverse la page en `CROSS` secondes, le temps de son geste ; une tache tous les `WASH` studs, et leur temps ;
+-- hauteur où il surfe, et temps qu'il met à regrandir chez lui
+local START, CROSS, WASH, WASH_SECONDS, CREST, REGROW = 0.05, 0.53, 6.5, 1.5, 6.4, 0.25
 
 local Painters = {}
 
@@ -191,47 +192,91 @@ Painters.tako = {
 	end,
 }
 
--- Splaf lance une vague d'un bord à l'autre de la page, à la hauteur du dessin qu'il vient de finir ; elle laisse une bande mouillée
+-- Cette méthode permet de situer la vague de Splaf : elle traverse la page à la hauteur du dessin qu'il vient de finir, depuis le bord le plus proche de lui
+-- (`at`). `x(age)` : où elle est, `side` : son sens, `share(age)` : part du chemin faite, de 0 à 1.
+local function waveOf(event, at: Vector3)
+	local field = DrawingView.here.field
+	local index = event.index
+	local side = if at.X <= field.x then 1 else -1
+	local from, long = field.x - side * field.halfX, field.halfX * 2
+	local wave = {
+		side = side,
+		from = from,
+		long = long,
+		z = if index and DrawingView.drawings[index] then DrawingView.heart(index).Z else event.z,
+		ground = Layout.groundAt(field.x, field.z),
+	}
+	function wave.share(age: number): number
+		return math.clamp((age - START) / CROSS, 0, 1)
+	end
+	function wave.x(age: number): number
+		return from + side * long * wave.share(age)
+	end
+	return wave
+end
+
+-- Splaf lance une vague d'un bord à l'autre de la page ; elle le prend au passage, il surfe jusqu'au bout, et elle laisse une bande mouillée
 Painters.splaf = {
+	ride = function(event, at: Vector3)
+		local wave = waveOf(event, at)
+		return {
+			toward = Vector3.new(wave.from + wave.side * wave.long, at.Y, wave.z),
+			at = function(age: number): (Vector3, number)
+				local x = wave.x(age)
+				if (x - at.X) * wave.side <= 0 then
+					return Vector3.zero, 1
+				end
+				-- Au bout, il plonge avec elle
+				local left = math.clamp((1 - wave.share(age)) * 8, 0.05, 1)
+				-- Il grimpe sur la crête en quelques studs
+				local up = math.min(math.abs(x - at.X) / 8, 1)
+				return Vector3.new(x - at.X, CREST * up * left, (wave.z - at.Z) * up), left
+			end,
+		}
+	end,
 	play = function(show)
-		local field = DrawingView.here.field
-		local index = show.event.index
-		local z = if index and DrawingView.drawings[index] then DrawingView.heart(index).Z else show.event.z
-		local side = if show.at.X <= field.x then 1 else -1
-		local from, long = field.x - side * field.halfX, field.halfX * 2
-		local ground = Layout.groundAt(field.x, field.z)
-		local start = LANDS - CROSS / 2
+		local wave = waveOf(show.event, TroopView.place(show.owner, show.id) or show.at)
 		local kit = MoveKit.take("wave", show.color)
 		MoveKit.place(kit, CFrame.new(0, -500, 0), 1)
 		local washed = 0
 		local wet = {}
-		MoveKit.after(start, function()
+		MoveKit.after(START, function()
 			Audio.play("splash", 0.75)
 			Audio.play("rise", 0.8)
 		end)
 		MoveKit.run(function(age, _, isCut): boolean
-			local t = (age - start) / CROSS
+			local t = wave.share(age)
 			if t >= 1 or isCut then
 				MoveKit.give(kit)
 				return false
 			elseif t <= 0 then
 				return true
 			end
-			local run = long * t
-			local at = Vector3.new(from + side * run, ground, z)
+			local at = Vector3.new(wave.x(age), wave.ground, wave.z)
 			-- Elle sort du papier, roule, et y rentre
-			local size = math.clamp(math.min(t, 1 - t) * 7, 0.05, 1)
-			local turn = CFrame.Angles(0, if side > 0 then 0 else math.pi, 0.1 * math.sin(age * 26))
-			MoveKit.place(kit, CFrame.new(at) * turn, size * math.max(MoveKit.slim(at), 0.6))
-			while washed * WASH < run do
-				MoveKit.stamp(from + side * washed * WASH, z, 11, show.color, WASH_SECONDS)
+			local size = math.clamp(math.min(t, 1 - t) * 8, 0.05, 1)
+			local turn = CFrame.Angles(0, if wave.side > 0 then 0 else math.pi, 0.06 * math.sin(age * 26))
+			MoveKit.place(kit, CFrame.new(at) * turn, size)
+			while washed * WASH < wave.long * t do
+				MoveKit.stamp(wave.from + wave.side * washed * WASH, wave.z, 11, show.color, WASH_SECONDS)
 				washed += 1
 			end
 			for _, hit in show.hits do
-				if not wet[hit] and (MoveKit.target(hit).X - at.X) * side <= 0 then
+				if not wet[hit] and (MoveKit.target(hit).X - at.X) * wave.side <= 0 then
 					wet[hit] = true
 					Target.splash(hit, show.color)
 				end
+			end
+			return true
+		end)
+		-- Son geste fini, il est de retour à sa place : il y regrandit au lieu d'y surgir
+		MoveKit.run(function(age): boolean
+			local since = (age - Balance.moves.seconds) / REGROW
+			if since >= 1 then
+				TroopView.setSize(show.owner, show.id, 1)
+				return false
+			elseif since > 0 then
+				TroopView.setSize(show.owner, show.id, math.max(since, 0.05))
 			end
 			return true
 		end)

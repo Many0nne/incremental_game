@@ -1,0 +1,40 @@
+-- La caméra tenue pendant un KO ou un vol (server/CameraHold) : rendue une seule fois, quand la dernière raison est partie.
+return function(T, Loader)
+	local Hold = Loader.new():require("src/server/CameraHold")
+
+	T.describe("Caméra tenue", function()
+		T.it("une seule raison : rendue à sa fin", function()
+			local hold = Hold.new()
+			Hold.take(hold, "ko")
+			T.expect(Hold.free(hold, "ko", Hold.mark(hold, "ko")))
+		end)
+
+		T.it("KO pendant le vol : la fin du vol ne la rend pas, le réveil oui", function()
+			local hold = Hold.new()
+			Hold.take(hold, "flight")
+			local flight = Hold.mark(hold, "flight")
+			Hold.take(hold, "ko")
+			T.expect(not Hold.free(hold, "flight", flight), "rendue à terre")
+			T.expect(Hold.free(hold, "ko", Hold.mark(hold, "ko")))
+		end)
+
+		T.it("réveillé juste avant la fin du vol : elle attend quand même que le réveil soit posé", function()
+			local hold = Hold.new()
+			Hold.take(hold, "flight")
+			Hold.take(hold, "ko")
+			-- Il se réveille ; la fin du vol passe pendant que sa caméra se pose
+			local waking = Hold.mark(hold, "ko")
+			T.expect(not Hold.free(hold, "flight", Hold.mark(hold, "flight")))
+			T.expect(Hold.free(hold, "ko", waking))
+		end)
+
+		T.it("retombé pendant que sa caméra se pose : le premier réveil ne la rend pas", function()
+			local hold = Hold.new()
+			Hold.take(hold, "ko")
+			local first = Hold.mark(hold, "ko")
+			Hold.take(hold, "ko")
+			T.expect(not Hold.free(hold, "ko", first))
+			T.expect(Hold.free(hold, "ko", Hold.mark(hold, "ko")))
+		end)
+	end)
+end

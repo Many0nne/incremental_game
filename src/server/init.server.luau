@@ -12,11 +12,11 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
+local CameraHold = require(script:WaitForChild("CameraHold"))
 local Clips = require(script:WaitForChild("Clips"))
 local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
-local Health = require(script:WaitForChild("Health"))
 local Perks = require(script:WaitForChild("Perks"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Pocket = require(script:WaitForChild("Pocket"))
@@ -175,25 +175,31 @@ local function settle(player: Player, index: number)
 	end
 end
 
--- Réglages de caméra d'un joueur KO, mis de côté jusqu'à son réveil
+-- Réglages de caméra d'un joueur, mis de côté tant qu'on la tient : { touch, computer, hold : pourquoi (CameraHold) }
 local cameras: { [Player]: any } = {}
--- Temps que met sa caméra à se poser après le réveil
+-- Temps que met sa caméra à se poser, après le réveil ou l'atterrissage
 local SETTLE = 1
 
--- Cette méthode permet de tenir la caméra d'un joueur KO, ou soufflé par la baleine, puis de lui rendre son réglage un peu après : en « Follow », celui des téléphones,
--- Roblox la tourne vers lui depuis là où elle était ; ramené au sud, il se réveillait face aux ateliers. Le serveur seul peut changer ces réglages.
-local function steadyCamera(player: Player, isDown: boolean)
-	if isDown then
-		cameras[player] = cameras[player]
-			or { touch = player.DevTouchCameraMode, computer = player.DevComputerCameraMode }
-		player.DevTouchCameraMode = Enum.DevTouchCameraMovementMode.Classic
-		player.DevComputerCameraMode = Enum.DevComputerCameraMovementMode.Classic
+-- Cette méthode permet de tenir la caméra d'un joueur KO ("ko") ou soufflé par la baleine ("flight"). En « Follow », celui des téléphones, Roblox la tourne
+-- vers lui depuis là où elle était ; ramené au sud, il se réveillait face aux ateliers. Le serveur seul peut changer ces réglages.
+local function holdCamera(player: Player, reason: string)
+	local own = cameras[player]
+		or { touch = player.DevTouchCameraMode, computer = player.DevComputerCameraMode, hold = CameraHold.new() }
+	cameras[player] = own
+	CameraHold.take(own.hold, reason)
+	player.DevTouchCameraMode = Enum.DevTouchCameraMovementMode.Classic
+	player.DevComputerCameraMode = Enum.DevComputerCameraMovementMode.Classic
+end
+
+-- Cette méthode permet de rendre au joueur ses réglages de caméra, un peu après la fin de `reason`, si rien d'autre ne la tient.
+local function freeCamera(player: Player, reason: string)
+	local own = cameras[player]
+	if not own then
 		return
 	end
+	local mark = CameraHold.mark(own.hold, reason)
 	task.wait(SETTLE)
-	local state, own = sim.players[player.UserId], cameras[player]
-	-- Retombé entre-temps : ce sera pour le prochain réveil
-	if own and state and not Health.isDown(state) then
+	if cameras[player] == own and CameraHold.free(own.hold, reason, mark) then
 		player.DevTouchCameraMode, player.DevComputerCameraMode = own.touch, own.computer
 		cameras[player] = nil
 	end
@@ -340,18 +346,18 @@ local function flush()
 				task.spawn(player.RequestStreamAroundAsync, player, Vector3.new(event.toX, event.toY, event.toZ))
 				if event.type == "sneeze" then
 					-- Il ne l'a pas demandé : sa caméra regarde toujours du même côté, même au téléphone
-					steadyCamera(player, true)
-					task.delay(event.seconds, steadyCamera, player, false)
+					holdCamera(player, "flight")
+					task.delay(event.seconds, freeCamera, player, "flight")
 				end
 			elseif event.type == "ko" and event.playerId == player.UserId and player.RespawnLocation then
 				-- Son atelier se charge pendant qu'il est à terre
 				task.spawn(player.RequestStreamAroundAsync, player, player.RespawnLocation.Position)
-				steadyCamera(player, true)
+				holdCamera(player, "ko")
 			elseif event.type == "home" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
 			elseif event.type == "wake" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
-				task.spawn(steadyCamera, player, false)
+				task.spawn(freeCamera, player, "ko")
 			end
 			if PUBLIC[event.type] or event.playerId == player.UserId then
 				table.insert(list, event)
