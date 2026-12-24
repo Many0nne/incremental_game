@@ -149,8 +149,8 @@ function Tour:walk(x: number, z: number, floor: number?): (boolean, number, numb
 			local stair = self.Sky.CASTLE[storey]
 			local side = math.sign(stair.x)
 			table.insert(points, { side * 8, stair.z })
-			table.insert(points, { side * 38.5, stair.z })
-			table.insert(points, { side * 38.5, stair.z - 7 })
+			table.insert(points, { side * 41, stair.z })
+			table.insert(points, { side * 41, stair.z - 8 })
 		end
 		self.route = { key = key, points = points }
 	end

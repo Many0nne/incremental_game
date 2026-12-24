@@ -259,6 +259,9 @@ end
 
 -- Cette méthode permet de situer le haut de la couleur sur la plante, au-dessus du sol, pour une part peinte.
 local function greenOf(part: number): number
+	if part >= 1 then
+		return Lift.TOP
+	end
 	local count = #Balance.city.buildings.bean.floors
 	local at = part * count
 	local floor = math.min(math.floor(at), count - 1)

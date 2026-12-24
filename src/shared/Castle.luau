@@ -33,7 +33,7 @@ local Castle = {
 	NAMES = { "Hangar", "Treasure Room", "Cloud Room", "Bedroom", "Observatory", "Rooftop" },
 	TINTS = {
 		Color3.fromRGB(255, 138, 31),
-		Color3.fromRGB(255, 200, 0),
+		Color3.fromRGB(255, 172, 0),
 		Color3.fromRGB(255, 94, 174),
 		Color3.fromRGB(143, 91, 255),
 		Color3.fromRGB(48, 128, 255),
@@ -121,7 +121,7 @@ for storey = 1, COUNT do
 		"goods",
 		storey,
 		far,
-		box(far * 33 - 7, far * 33 + 7, ground.y, ground.y + 9, south - 13, south - 2)
+		box(far * 33 - 7, far * 33 + 7, ground.y, ground.y + 9, south - 12, south - 1.5)
 	)
 end
 
@@ -162,6 +162,8 @@ end
 
 -- Du milieu du corps à la tête, puis aux pieds ; effacée, une pièce attend que la vue passe à un stud d'elle
 local HEAD, FEET, CLEAR = 2, 2.5, 1
+-- Un mur s'efface aussi s'il passe à moins de tant de studs de la vue : collé contre lui, le joueur dépasse à peine
+local BESIDE = 1.6
 -- La façade part dès qu'il est à tant de studs de la porte, pour ne pas le cacher le temps du fondu
 local EARLY = 5
 -- Un sol à moins de tant de studs au-dessus de ses pieds est encore le sien : il le porte
@@ -193,7 +195,7 @@ function Castle.isAway(piece: Piece, eye: Vector3, body: Vector3, wasAway: boole
 			return true
 		end
 	end
-	local grow = if wasAway then CLEAR else 0
+	local grow = (if wasAway then CLEAR else 0) + (if piece.kind == "wall" then BESIDE else 0)
 	return Castle.cuts(own, eye, body + Vector3.new(0, HEAD, 0), grow)
 		or Castle.cuts(own, eye, body - Vector3.new(0, FEET, 0), grow)
 end

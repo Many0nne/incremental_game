@@ -16,7 +16,8 @@ local PACE, CLOSE = 1.5, 0.002
 -- Le changement de ciel se fait derrière un voile de brume : secondes pour monter, puis autant pour descendre ; sa force
 local VEIL_SECONDS, VEIL_HAZE, VEIL_DENSITY = 0.6, 10, 0.42
 local FACES = { "SkyboxBk", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp", "SkyboxDn" }
--- `clock` : l'heure ; `light` : ce qui éclaire tout ; `haze`, `density` : la brume, qui pâlit le lointain sans le cacher ; `isNight` : ciel étoilé
+-- `clock` : l'heure ; `light` : ce qui éclaire tout ; `haze`, `density` : la brume, qui pâlit le lointain sans le cacher ; `isNight` : ciel étoilé ;
+-- `exposure` : ce qu'on ajoute à l'exposition, 0 sinon
 local SKIES = {
 	downtown = {
 		clock = 13.2,
@@ -53,7 +54,8 @@ local SKIES = {
 	-- Au-dessus des nuages : le blanc est blanc, et les couleurs du château franches
 	sky = {
 		clock = 13.2,
-		brightness = 1.15,
+		brightness = 1.5,
+		exposure = 0.25,
 		light = Color3.fromRGB(255, 253, 250),
 		haze = Color3.fromRGB(206, 232, 252),
 		density = 0.18,
@@ -71,8 +73,8 @@ local SKIES = {
 }
 
 local SkyView = {}
-local goal = SKIES.downtown
-local now = table.clone(goal)
+local goal: any = SKIES.downtown
+local now: any = table.clone(goal)
 local air: Atmosphere
 local sky: any
 local isMoving = true
@@ -129,6 +131,7 @@ local function apply()
 	local cover = veil * veil * (3 - 2 * veil)
 	Lighting.ClockTime = now.clock
 	Lighting.Brightness = now.brightness
+	Lighting.ExposureCompensation = now.exposure or 0
 	Lighting.Ambient = now.light
 	Lighting.OutdoorAmbient = now.light
 	air.Color, air.Decay = now.haze, now.haze
@@ -162,6 +165,7 @@ function SkyView.step(dt: number, from: Vector3?, open: { [string]: boolean })
 	local part = 1 - math.exp(-dt * PACE)
 	now.clock += (goal.clock - now.clock) * part
 	now.brightness += (goal.brightness - now.brightness) * part
+	now.exposure = (now.exposure or 0) + ((goal.exposure or 0) - (now.exposure or 0)) * part
 	now.density += (goal.density - now.density) * part
 	now.light = now.light:Lerp(goal.light, part)
 	now.haze = now.haze:Lerp(goal.haze, part)

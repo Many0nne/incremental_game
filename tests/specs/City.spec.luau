@@ -196,7 +196,7 @@ return function(T, Loader)
 				for storey = 1, 6 do
 					local stair = Sky.CASTLE[storey]
 					local side = math.sign(stair.x)
-					for _, point in { { side * 8, stair.z }, { side * 38.9, stair.z }, { side * 38.9, stair.z - 6 } } do
+					for _, point in { { side * 8, stair.z }, { side * 41.8, stair.z }, { side * 41.8, stair.z - 6 } } do
 						local fromX, fromZ = x, z
 						for part = 1, 200 do
 							x = fromX + (point[1] - fromX) * part / 200

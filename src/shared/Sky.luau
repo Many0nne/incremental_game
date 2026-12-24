@@ -22,7 +22,10 @@ local PARTY = { "oyster", "jelly", "puffer", "diver", "sub", "shark", "boombox",
 -- Le château : `count` étages au-dessus du vestibule, chacun plus haut de `rise` et plus au nord de `deep` ; `south` : là où commence le vestibule ;
 -- `last` : profondeur de la terrasse. L'escalier est au fond de chaque gradin, une fois à gauche, une fois à droite, et monte vers le mur de côté
 local CASTLE = { south = -796, halfX = 42, deep = 26, last = 50, rise = 12, count = 6 }
-local STAIR = { x = 24, halfX = 15, halfZ = 3 }
+-- L'escalier touche le mur : entre les deux, on se coincerait. Assez large pour qu'on le prenne sans viser. `reach` : on peint la marche de presque toute la
+-- salle ; plus court, tenir le pinceau au milieu ne faisait rien, sans que rien ne le dise
+local STAIR = { x = 25.5, halfX = 16.5, halfZ = 4.5 }
+local REACH = 16
 
 local Sky = {
 	ID = "sky",
@@ -213,7 +216,14 @@ function Sky.site(id: string, floor: number): any
 	if id ~= "castle" then
 		return Sky.SITES[id]
 	end
-	return { x = 0, z = CASTLE.south - floor * CASTLE.deep, halfX = CASTLE.halfX, halfZ = 0, from = floor - 1 }
+	return {
+		x = 0,
+		z = CASTLE.south - floor * CASTLE.deep,
+		halfX = CASTLE.halfX,
+		halfZ = 0,
+		from = floor - 1,
+		reach = REACH,
+	}
 end
 
 return Sky

@@ -41,7 +41,7 @@ local CHEER, IDLE = 1.8, 0.9
 -- Un mot au plus tous les tant de secondes quand les pots sont vides
 local DRY_EVERY = 2.5
 -- La fenêtre d'un étage, avant et après son premier palier ; hauteur du bas des murs qui se colore alors
-local GLASS, GLOW, BAND = Color3.fromRGB(150, 208, 255), Color3.fromRGB(255, 226, 92), 7
+local GLASS, GLOW, BAND = Color3.fromRGB(150, 208, 255), Color3.fromRGB(255, 205, 60), 7
 -- Hauteur de la pancarte au-dessus du bord de la marche
 local SIGN_LIFT = 3.4
 

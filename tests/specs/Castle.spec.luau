@@ -23,7 +23,7 @@ return function(T, _Loader)
 		for storey = 1, to do
 			local stair = Sky.CASTLE[storey]
 			local side = math.sign(stair.x)
-			for _, point in { { side * 7, stair.z }, { side * 38.5, stair.z }, { side * 38.5, stair.z - 8 } } do
+			for _, point in { { side * 7, stair.z }, { side * 40.5, stair.z }, { side * 40.5, stair.z - 8 } } do
 				table.insert(path, point)
 			end
 		end
@@ -142,6 +142,16 @@ return function(T, _Loader)
 	end)
 
 	T.describe("Ce qui arrête", function()
+		T.it("aucun recoin où se coincer : un escalier va jusqu'au mur, et laisse passer devant lui", function()
+			local Castle, Sky = setup()
+			for storey = 1, 6 do
+				local stair, room = Castle.BY_ID[`stair{storey}`].box, Sky.gradin(storey - 1)
+				T.expectNear(math.max(math.abs(stair.minX), math.abs(stair.maxX)), room.halfX, 1e-6)
+				T.expectNear(stair.minZ, room.z - room.halfZ, 1e-6, "contre la marche")
+				T.expect(room.z + room.halfZ - stair.maxZ > 12, "la salle reste large")
+			end
+		end)
+
 		T.it("des murs tout autour, une seule ouverture : la porte", function()
 			local Castle, Sky = setup()
 			-- Cette méthode permet de savoir si un mur occupe un point.

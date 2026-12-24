@@ -21,6 +21,8 @@ local CLOUD, SHADE = Color3.fromRGB(255, 255, 255), Color3.fromRGB(222, 233, 248
 local THICK, INSET = 1.5, 6
 -- Une touffe tous les tant de studs, sur deux rangs en quinconce ; de combien celui du haut dépasse le sol
 local GAP, OVER = 14, 2
+-- Les touffes du haut sont tirées de tant de studs vers l'île : elles couvrent la tranche de son sol
+local LEAN = 3
 -- Sous une île, une grosse touffe par carré de ce côté
 local BELLY = 46
 -- La mer de nuages : à quelle profondeur sous les îles, et combien de touffes en long et en large
@@ -31,8 +33,9 @@ local function addTuft(kit, x: number, y: number, z: number, size: Vector3, colo
 	kit:add({ shape = "ball", size = size, at = CFrame.new(x, y, z), color = color, name = "Puff" })
 end
 
--- Cette méthode permet de faire le tour d'une île : `each(x, z, along, index)` à chaque pas, `along` vrai le long d'un bord est ou ouest.
-local function goRound(island, shift: number, each: (number, number, boolean, number) -> ())
+-- Cette méthode permet de faire le tour d'une île, `lean` studs en dedans de son bord : `each(x, z, along, index)` à chaque pas, `along` vrai le long
+-- d'un bord est ou ouest.
+local function goRound(island, shift: number, lean: number, each: (number, number, boolean, number) -> ())
 	local index = 0
 	for _, isAlongZ in { false, true } do
 		local half, across = island.halfX, island.halfZ
@@ -45,9 +48,9 @@ local function goRound(island, shift: number, each: (number, number, boolean, nu
 				local along = -half + (step + 0.5 + shift) * half * 2 / count
 				index += 1
 				if isAlongZ then
-					each(island.x + side * across, island.z + along, true, index)
+					each(island.x + side * (across - lean), island.z + along, true, index)
 				else
-					each(island.x + along, island.z + side * across, false, index)
+					each(island.x + along, island.z + side * (across - lean), false, index)
 				end
 			end
 		end
@@ -58,19 +61,25 @@ end
 local function addPuffs(kit, island)
 	for rank, shift in { 0, 0.5 } do
 		local isHigh = rank == 1
-		goRound(island, shift - 0.25, function(x: number, z: number, isAlongZ: boolean, index: number)
-			-- Aucune n'a tout à fait la même taille
-			local swell = 1 + 0.18 * math.sin(index * 2.4)
-			local long, deep, tall = GAP * 1.45 * swell, 13 * swell, if isHigh then 9 else 13
-			addTuft(
-				kit,
-				x,
-				if isHigh then island.y + OVER - tall / 2 else island.y - 5 - tall / 2,
-				z,
-				Vector3.new(if isAlongZ then deep else long, tall, if isAlongZ then long else deep),
-				if isHigh then CLOUD else SHADE
-			)
-		end)
+		goRound(
+			island,
+			shift - 0.25,
+			if isHigh then LEAN else 0,
+			function(x: number, z: number, isAlongZ: boolean, index: number)
+				-- Aucune n'a tout à fait la même taille
+				local swell = 1 + 0.18 * math.sin(index * 2.4)
+				local long, deep, tall =
+					GAP * 1.45 * swell, (if isHigh then 19 else 13) * swell, if isHigh then 9 else 13
+				addTuft(
+					kit,
+					x,
+					if isHigh then island.y + OVER - tall / 2 else island.y - 5 - tall / 2,
+					z,
+					Vector3.new(if isAlongZ then deep else long, tall, if isAlongZ then long else deep),
+					if isHigh then CLOUD else SHADE
+				)
+			end
+		)
 	end
 	local countX = math.max(math.round(island.halfX * 2 / BELLY), 1)
 	local countZ = math.max(math.round(island.halfZ * 2 / BELLY), 1)
