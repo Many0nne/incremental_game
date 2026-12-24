@@ -66,8 +66,9 @@ local clock, nextDrip, wasNear, isShivering = 0, 0, false, false
 local scale, home = 0, CFrame.identity
 -- La porte, de 0 (fermée) à 1 (levée) ; tours que l'ouverture ajoute au volant ; le joueur, d'où partent les gouttes
 local lift, spun, origin = 0, 0, Vector3.zero
--- Effacée quand elle passe entre la caméra et le joueur, une fois ouverte
-local isAway = false
+-- Ouverte, elle s'efface pour qui passe dessous : de 0 (pleine) à 1 (effacée), en tant de secondes
+local FADE_SECONDS = 0.2
+local faded = 0
 
 -- Cette méthode permet de noter une pièce posée à la main, pour qu'elle frémisse avec les autres.
 local function remember(part: Part, offset: CFrame, isDoor: boolean?)
@@ -390,24 +391,38 @@ local function stepNear(from: Vector3?)
 	wasNear = isNear
 end
 
--- Cette méthode permet d'effacer la vanne ouverte lorsqu'elle passe entre la caméra et le joueur : elle est au-dessus de sa tête, la caméra non.
-local function clear(from: Vector3?)
-	local mustGo = false
-	if from and lift > 0 then
-		local eye = workspace.CurrentCamera.CFrame.Position
-		local way = from - eye
-		-- La tranche où sont la porte et la poutre, un peu plus large que leur épaisseur
-		for part = 0, 1, 0.1 do
-			local at = eye + way * part - home.Position
-			if math.abs(at.Z) < 4 and math.abs(at.X) < 17 and at.Y > 10 then
-				mustGo = true
-				break
-			end
+-- Cette méthode permet de rendre la vanne transparente, pièces et dessins, de 0 à 1 ; ses traits partent plus vite : à demi effacés, ils saliraient la vue.
+local function paint(amount: number)
+	for _, item in kit.model:GetDescendants() do
+		if item:IsA("BasePart") then
+			local isLine = string.find(item.Name, "Line$") ~= nil
+			item.LocalTransparencyModifier = if isLine then math.min(amount * 2.5, 1) else amount
+		elseif item:IsA("ImageLabel") then
+			item.ImageTransparency = amount
+		elseif item:IsA("Frame") then
+			item.BackgroundTransparency = amount
+		elseif item:IsA("UIStroke") then
+			item.Transparency = amount
 		end
 	end
-	if mustGo ~= isAway then
-		isAway = mustGo
-		kit.model.Parent = if isAway then nil else workspace
+end
+
+-- Cette méthode permet d'effacer la vanne ouverte tant qu'elle est entre la caméra et le joueur : passé dessous, elle lui cacherait le fond de la mer.
+local function clear(dt: number, from: Vector3?)
+	local goal = 0
+	if from and lift > 0 then
+		local eye = workspace.CurrentCamera.CFrame.Position
+		local near, far = from.Z - SPOT.z, eye.Z - SPOT.z
+		-- Où le regard traverse son plan : par la passe, pas par-dessus le barrage au loin
+		local x = from.X + (eye.X - from.X) * near / (near - far)
+		if near * far < 0 and math.abs(x - SPOT.x) < SPOT.width / 2 then
+			goal = 1
+		end
+	end
+	if faded ~= goal then
+		local step = dt / FADE_SECONDS
+		faded = if goal == 1 then math.min(faded + step, 1) else math.max(faded - step, 0)
+		paint(faded)
 	end
 end
 
@@ -422,7 +437,7 @@ function SluiceView.step(dt: number, from: Vector3?, show: { turn: number, lift:
 		lift = show.lift
 		arrange(CFrame.identity, false)
 	end
-	clear(from)
+	clear(dt, from)
 	follow(isBusy)
 	if not known then
 		return

@@ -16,8 +16,8 @@ local Deep = {}
 
 local FLOOR = -12
 -- Du sable mouillé : ni le papier clair des pages, ni le bleu de la baleine
-Deep.SOIL = Color3.fromRGB(196, 150, 100)
-local WET, PATH, MUD = Color3.fromRGB(168, 122, 80), Color3.fromRGB(222, 180, 122), Color3.fromRGB(120, 86, 66)
+Deep.SOIL = Color3.fromRGB(178, 128, 82)
+local WET, PATH, MUD = Color3.fromRGB(146, 100, 66), Color3.fromRGB(214, 170, 112), Color3.fromRGB(120, 86, 66)
 local PUDDLE, SHINE = Color3.fromRGB(70, 150, 236), Color3.fromRGB(150, 208, 255)
 local CONCRETE, STEEL = Color3.fromRGB(188, 194, 212), Color3.fromRGB(96, 106, 138)
 local WOOD, YELLOW = Color3.fromRGB(222, 160, 98), Color3.fromRGB(255, 214, 10)
@@ -64,7 +64,7 @@ local PUDDLES = {
 	{ -22, -209, 16, 9 },
 	{ 70, -222, 22, 11 },
 	{ 112, -226, 15, 8 },
-	{ 142, -262, 9, 14 },
+	{ 145, -262, 6, 14 },
 	{ -104, -234, 11, 7 },
 	{ 36, -242, 9, 6 },
 }
@@ -209,7 +209,7 @@ local function buildWhale(kit, page)
 
 	-- La langue, un peu plus large que la page : son bout arrondi au sud, puis tout droit jusque sous la gueule
 	local west, east = page.x - page.halfX - 5, page.x + page.halfX + 5
-	local south, round = page.z + page.halfZ + 5, 13
+	local south, round = page.z + page.halfZ + 7, 10
 	local lip = mark.z + 0.2
 	for layer, look in { { 0.45, -11.94, ModelKit.INK }, { 0, -11.87, TONGUE } } do
 		local grow, top, color = look[1] :: number, look[2] :: number, look[3] :: Color3
@@ -238,24 +238,31 @@ local function buildWhale(kit, page)
 			})
 		end
 	end
-	-- Elle monte dans la gueule, jusqu'à la langue dessinée
-	local foot, rise = page.z - page.halfZ - 2.4, 6
-	local run = foot - lip
+	-- Elle se bombe en entrant dans la gueule, jusqu'à la langue dessinée
+	local high, deep = 7, mark.z - (page.z - page.halfZ - 1.2)
 	kit:add({
-		shape = "wedge",
-		size = Vector3.new(70, rise, run),
-		at = CFrame.new(mark.x, FLOOR + rise / 2 + 0.1, (foot + lip) / 2) * CFrame.Angles(0, math.pi, 0),
+		shape = "ball",
+		size = Vector3.new(80, high * 2, -deep * 2),
+		at = CFrame.new(mark.x, FLOOR, mark.z),
 		color = TONGUE,
 		name = "TongueRoot",
 	})
-	-- Le sillon, du même trait que sur l'image
-	kit:add({
-		shape = "box",
-		size = Vector3.new(0.5, 0.1, math.sqrt(run * run + rise * rise)),
-		at = CFrame.new(mark.x, FLOOR + rise / 2 + 0.1, (foot + lip) / 2) * CFrame.Angles(math.atan2(rise, run), 0, 0),
-		color = ModelKit.INK,
-		name = "Groove",
-	})
+	-- Le sillon, du même trait que sur l'image, le long de la bosse
+	local steps = 5
+	for step = 1, steps do
+		local from, to = (step - 1) / steps * math.pi / 2, step / steps * math.pi / 2
+		local fromY, fromZ = math.cos(from) * high, -math.sin(from) * deep
+		local toY, toZ = math.cos(to) * high, -math.sin(to) * deep
+		local run, fall = toZ - fromZ, fromY - toY
+		kit:add({
+			shape = "box",
+			size = Vector3.new(0.5, 0.1, math.sqrt(run * run + fall * fall) + 0.1),
+			at = CFrame.new(mark.x, FLOOR + (fromY + toY) / 2 + 0.06, mark.z + (fromZ + toZ) / 2)
+				* CFrame.Angles(math.atan2(fall, run), 0, 0),
+			color = ModelKit.INK,
+			name = "Groove",
+		})
+	end
 	-- Une rangée de dents basses de chaque côté
 	for _, side in { west - 1.4, east + 1.4 } do
 		for tooth = 0, 8 do
