@@ -222,6 +222,12 @@ local function dismiss(monster, name: string)
 	end
 	monsters[monster.id] = nil
 	monster.armedUntil, monster.foughtAt = -math.huge, -math.huge
+	-- Il finit son geste sans ses étoiles
+	monster.stunnedUntil = -math.huge
+	if monster.stars then
+		monster.stars:hide()
+		monster.stars = nil
+	end
 	act(monster, name)
 	table.insert(leaving, monster)
 end
