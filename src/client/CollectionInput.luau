@@ -3,6 +3,9 @@
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Keys = require(script.Parent:WaitForChild("Keys"))
+
+-- Une place sur un clavier QWERTY, pas une lettre : A, Q, W, Z et M changent de place en AZERTY et passent par `Keys.of`
 local Key = Enum.KeyCode
 
 local CollectionInput = {}
@@ -50,7 +53,7 @@ function CollectionInput.start(run: { [string]: () -> () })
 		Item1 = { keys = { Key.One }, run = run.item1 },
 		Item2 = { keys = { Key.Two }, run = run.item2 },
 		Item3 = { keys = { Key.Three }, run = run.item3 },
-		Music = { keys = { Key.M, Key.DPadDown }, run = run.music },
+		Music = { keys = { (Keys.of("M")), Key.DPadDown }, run = run.music },
 	})
 	-- Un panneau ouvert garde pour lui sa touche, celle qui ferme, et celles du pinceau et du saut
 	local held = { keys = { Key.MouseLeftButton, Key.F, Key.ButtonR2, Key.Space } }

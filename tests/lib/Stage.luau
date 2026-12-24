@@ -225,6 +225,10 @@ function Stage.new(attributes: { [string]: any }, width: number, height: number,
 		globals[name] = (roblox :: any)[name]
 	end
 	input.PreferredInput = globals.Enum.PreferredInput.KeyboardAndMouse
+	-- Un clavier QWERTY ; ici, une touche n'est que son nom
+	input.GetStringForKeyCode = function(_, key)
+		return string.match(key, "%w+$")
+	end
 	local loader =
 		Loader.new({ Players = players, UserInputService = input, GuiService = Stage.instance("GuiService") }, globals)
 	loader.globals.script = { Parent = loader.game:GetService("StarterPlayer").StarterPlayerScripts.Client }
