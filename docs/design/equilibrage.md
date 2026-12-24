@@ -191,7 +191,7 @@ C'est maintenant la moyenne sur le dernier tiers de la partie (`Gear.meter`), po
 | Zippy | crayon | 2,8 | 2,2 | troupe + 100 % pendant 6 s, puis 6 s de souffle |
 | Grumpf | crayon | 1,7 | 2,1 | 3 S (4,5) |
 | Plume | crayon | 1,6 | 2,6 | 2 avions |
-| Mine | crayon | 0,5 | 0,5 | jumeaux : 0,9 S, mouillés 6 s (5 S, finis) ; zone ou monstre, 3 S |
+| Mine | crayon | 1,8 | 1,5 | #146 : jumeaux 1,8 S, mouillés 12 s (0,9 S, 6 s) ; ne finit que les jumeaux entamés par le joueur ; zone ou monstre, 3 S |
 | Krok | feutre | 2,7 | 4,2 | 6 petits dessins (9) |
 | Skwiz | feutre | 3,2 | 4,4 | 2,5 S (4) |
 | Radin | feutre | 3,2 | 2,4 | x7 |
@@ -207,7 +207,7 @@ C'est maintenant la moyenne sur le dernier tiers de la partie (`Gear.meter`), po
 | Splaf | néon | 7,4 | 6,6 | bande de 14 studs, 12 dessins, 5 S (8) |
 
 - **Moyennes** : crayon 1,4 %, feutre 2,5, aquarelle 3,7, néon 6,7 à 40 min ; 2,0, 3,5, 4,7, 7,4 à 3 h. L'ordre des raretés reste visible.
-- **Mine ne vaut presque plus rien** (0,5 %) : à renforcer sans qu'elle finisse un dessin neuf.
+- **Mine (#146)** : mesurée à 100 parties, de 1,5 % (40 min) et 1,2 % (3 h) à 1,8 % et 1,5 %. Les quatre autres crayons, mesurés le même jour, font en moyenne 2,05 % et 2,4 % : Mine reste en dessous, volontairement (le joueur se plaint des coups trop forts). Un jumeau que le joueur n'a pas touché reste à finir, même avancé par la troupe.
 - **Un crayon ne finit jamais un dessin neuf** : ce serait jouer à la place du joueur. Sous 1 S, un petit dessin reste à finir et la troupe y court.
 - **Compter en S, pas en couches.** S = travail d'un petit dessin de la page. Un nombre fixe de couches ne pèse plus rien après dix pages.
 - **Choisir la couleur de sa page ne rapporte rien** : les coins cornés sont écartés. **Redessiner plus vite non plus.**

@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClipArt = require(Shared:WaitForChild("ClipArt"))
+local Format = require(Shared:WaitForChild("Format"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
@@ -110,7 +111,7 @@ function ClipView.pay(at: Vector3, clips: number?, sheets: number?, to: () -> Ve
 		fly(at, to, index * APART)
 	end
 	if clips then
-		local more = if coins then `+{coins} coins, ` else ""
+		local more = if coins then `+{Format.number(coins)} coins, ` else ""
 		Effects.label(at + Vector3.new(0, 2.6, 0), `{more}+{clips} paper clips`, ModelKit.GOLD, true)
 	end
 	if sheets then

@@ -21,7 +21,7 @@ return function(T, Loader)
 	local ShopCard = loader:require("src/shared/ShopCard")
 	local CrewLayout = loader:require("src/shared/CrewLayout")
 	local HudLayout = loader:require("src/shared/HudLayout")
-	local Format = loader:require("src/client/Format")
+	local Format = loader:require("src/shared/Format")
 	local Fields = loader:require("src/shared/Fields")
 	local Sim = loader:require("src/server/Sim")
 

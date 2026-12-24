@@ -856,10 +856,7 @@ return function(T, Loader)
 			T.expectEqual(player.wallet.Coins, 10000 * Balance.testCoinMultiplier)
 			T.expectEqual(player.clips.count, 3)
 			T.expectEqual(told(sim, "quest")[1].clips, 3)
-			T.expectEqual(
-				QuestLog.reward(Story.find("sketTrains")),
-				`{10000 * Balance.testCoinMultiplier} coins + 3 clips`
-			)
+			T.expectEqual(QuestLog.reward(Story.find("sketTrains")), "10,000 coins + 3 clips")
 			T.expectEqual(QuestLog.reward(Story.find("mamieSkatepark")), "1 paper ball + 3 clips")
 			T.expectEqual(QuestLog.reward(Story.find("smudgeClips")), "1 tracing paper")
 		end)

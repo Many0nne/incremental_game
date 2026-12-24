@@ -174,7 +174,8 @@ LIST.plume = {
 	end,
 }
 
--- Mine avance d'un trait les dessins identiques et les laisse mouillés : finis à temps, ils paient double ; une zone n'a pas de jumeau, un monstre non plus : une zone avance à la place
+-- Mine avance d'un trait les dessins identiques et les laisse mouillés : finis à temps, ils paient double ; une zone n'a pas de jumeau, un monstre non plus : une zone avance à la place.
+-- `leaves` : un dessin que le joueur n'a pas touché reste à finir, même si la troupe l'a avancé (Moves.land)
 LIST.mine = {
 	start = function(turn)
 		local model = turn.item
@@ -182,7 +183,11 @@ LIST.mine = {
 		local twins = nearest(turn, if isAlone then 1 else 99, function(item)
 			return if isAlone then item.zone ~= nil else not item.zone and item.kind == model.kind
 		end)
-		return hitAll(turn, twins, if isAlone then turn.set.alone else turn.set.work, turn.set.seconds)
+		local hits = hitAll(turn, twins, if isAlone then turn.set.alone else turn.set.work, turn.set.seconds)
+		for _, hit in hits do
+			hit.leaves = true
+		end
+		return hits
 	end,
 }
 
@@ -482,8 +487,12 @@ function Moves.land(sim, player)
 					if hit.wet then
 						player.page:wet(hit.item.index, hit.wet, sim.now, strike.scribble.id)
 					end
-					if hit.work > 0 then
-						sim:paint(player, hit.item.index, hit.work, "move", strike.scribble)
+					-- Jugé à l'arrivée du coup : le dessin a pu avancer depuis son départ
+					local work = if hit.leaves and hit.item.by.brush == 0
+						then math.min(hit.work, hit.item.work - hit.item.painted - 1)
+						else hit.work
+					if work > 0 then
+						sim:paint(player, hit.item.index, work, "move", strike.scribble)
 					end
 				end
 			end

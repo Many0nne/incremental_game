@@ -221,8 +221,9 @@ local Balance = {
 		-- Un seul avion ne valait rien à 40 min de jeu : la troupe finissait le dessin sans lui
 		-- `lands` : ses avions volent plus loin que les autres effets, il faut le temps de les voir arriver
 		plume = { count = 2, lands = 1.1 },
-		-- Sous 1 : un jumeau neuf reste à finir, mouillé pendant `seconds` ; `alone` : sur une zone ou un monstre, faute de jumeau
-		mine = { work = 0.9, seconds = 6, alone = 3 },
+		-- Un jumeau que le joueur n'a pas touché reste à finir (Moves.land), mouillé pendant `seconds` ; un jumeau touché peut être fini ;
+		-- `alone` : sur une zone ou un monstre, faute de jumeau
+		mine = { work = 1.8, seconds = 12, alone = 3 },
 		krok = { count = 6 },
 		-- `waits` : sa course part dans les secondes qui suivent, sinon elle est perdue ; sans cela, elle peignait bien après le joueur
 		skwiz = { work = 2.5, width = 5.5, waits = 6 },
