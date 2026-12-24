@@ -14,7 +14,7 @@ En rouge la ligne droite, en bleu le détour par les îlots, en vert l'île proc
 | Règle | Valeur (`Balance.road`) |
 |---|---|
 | Se pose là où il n'y a pas de sol, bouton de peinture tenu ; sur une île, on peint les dessins comme partout | portée 16 studs, large de 10 |
-| Coûte, puis tombe | 28 encre par stud ; 6 s, dont 1,6 à craquer |
+| Coûte, puis tombe | 0,16 % de la contenance des pots par stud, soit 29 encre avec 18 000 ; 6 s, dont 1,6 à craquer |
 | Pots sous 20 % : elle se rétrécit, sans un mot | de 10 à 5 studs |
 | L'orage, un seul, lent, visible de loin | rayon 28, la route y tient 3,5 fois moins longtemps ; un tour en 45 s |
 | Tomber : un nuage ramène au départ | la moitié de l'encre portée est perdue, sans flaque |
@@ -24,30 +24,36 @@ En rouge la ligne droite, en bleu le détour par les îlots, en vert l'île proc
 
 | Trajet | Aller | Retour | Chute, pots pleins | Rapporté par tour | Par minute, moyen ; bon | Ralenti, moyen ; bon |
 |---|---:|---:|---:|---:|---:|---:|
-| Proche | 1 176 (7 %) | 1 176 | 9 000 | 15 648 | 8 162 ; 11 158 | 2 934 ; 4 130 |
-| Lointaine, tout droit | 5 782 (32 %) | 5 684 | 9 000 | 6 534 | 8 189 ; 9 669 | 4 120 ; 5 358 |
-| **Lointaine, par les îlots** | 4 802 (27 %) | 4 704 | 9 000 | 8 494 | **10 063 ; 11 766** | **5 204 ; 6 711** |
+| Proche | 1 212 (7 %) | 1 212 | 9 000 | 15 576 | 8 124 ; 11 106 | 2 921 ; 4 111 |
+| Lointaine, tout droit | 5 959 (33 %) | 5 858 | 9 000 | 6 183 | 7 749 ; 9 149 | 3 898 ; 5 070 |
+| **Lointaine, par les îlots** | 4 949 (27 %) | 4 848 | 9 000 | 8 203 | **9 719 ; 11 363** | **5 026 ; 6 481** |
 
 « Rapporté » : ce qui devient des pièces, retour payé et de quoi repartir gardé. En jeu, en coupant les coins, le détour a coûté 4 018 à l'aller et 4 410 au retour.
 
 - **La lointaine paie mieux à la minute pour qui passe par les îlots**, et la ligne droite sous l'orage n'est qu'un raccourci cher. Tomber coûte toujours plus que rentrer quand les pots sont pleins.
 - Vider ses pots presque vides en sautant reste rentable : c'est voulu, personne n'est jamais coincé.
 
-**À changer à la construction : le prix de la route en part des pots, pas en encre.** Avec des pots de 400 000, 28 encre par stud ne pèseraient plus rien et la décision disparaîtrait. Un stud coûterait **0,16 % de la contenance** (sans les feuilles de
-Buvard) : la ligne droite vaut alors 30 % à tous les paliers. Des pots plus grands rapportent plus, sans jamais rendre la route gratuite.
+**Le prix est une part des pots, pas une somme** : 0,16 % de leur contenance par stud, sans les feuilles de Buvard, arrondi à l'encre par pastille (`Road.costFor`, la même fonction chez le joueur et sur le serveur). Une somme fixe ne pèserait plus rien
+avec des pots de 400 000, et la décision disparaîtrait. Des pots plus grands rapportent plus, sans jamais rendre la route gratuite.
+
+### Ce que seul un vrai joueur peut dire
+
+1. **Est-ce amusant ?** Trace-t-il un deuxième chemin sans qu'on le lui demande ?
+2. **Perdre la moitié de son encre en tombant, est-ce trop dur ?** Rit-il, ou s'arrête-t-il de jouer ? Repli : un quart.
+3. **L'orage se comprend-il sans explication ?** Le contourne-t-il dès la deuxième fois ? Repli : la route change de couleur sous la pluie.
 
 ## 2. La zone
 
 **L'accès, gagné par le lieu d'avant.** La porte ouverte, la baleine de The Deep End éternue plus fort : le vol finit dans les nuages. Ensuite, un lance-pierres « The Sky » sur la place, comme pour la fête et la colline. On redescend par un toboggan de nuage, à côté de la cuve, jusqu'à son atelier.
 
-**Le chiffre de la porte : 16.** Il existe 18 gribouillis, dont 3 néons (Volt, Mégalo, Splaf) : 15 sans aucun néon, un de moins qu'il n'en faut. Deux des quatre nouveaux sortent donc dès The Deep End ouverte : **17 sans néon pour 16 demandés**, une place d'avance. La garantie de la
+**Le chiffre de la porte : 16**, provisoire, à remesurer après #138. Il existe 18 gribouillis, dont 3 néons (Volt, Mégalo, Splaf) : 15 sans aucun néon, un de moins qu'il n'en faut. Deux des quatre nouveaux sortent donc dès The Deep End ouverte : **17 sans néon pour 16 demandés**, une place d'avance. La garantie de la
 dernière case (`Balance.boulettes.late`) s'étend à celle-ci. À 15, il faudrait les avoir tous sans marge si l'on retardait ces deux-là ; à 17, plus de marge du tout.
 
 | Île | Page | Dessins | Gain visé, par rapport au récif | Rôle |
 |---|---|---|---:|---|
 | Départ | `skyStart`, 48 × 36 | 6 petits | 0,6 | refaire de quoi partir ; cuve, boutique, Loopy |
 | Proche | `skyNear`, 56 × 44 | 8 petits, 2 moyens | 1,2 | sans risque, route à 7 % |
-| Lointaine | `skyFar`, 72 × 56 | 12 petits, 5 moyens, grand dessin | 3,5 à 4 | la riche, route à 27 ou 32 % |
+| Lointaine | `skyFar`, 72 × 56 | 12 petits, 5 moyens, grand dessin | 3,5 à 4 | la riche, route à 27 ou 33 % |
 | Très lointaine, plus tard | - | - | - | au-delà de l'orage, avec les paliers suivants |
 
 - Les gains d'essai (1,5 ; 1,6 ; 6) ne servent qu'à comparer les îles entre elles. Il faut que la **proche paie déjà plus que le récif**, sinon personne ne monte.
@@ -90,7 +96,7 @@ l'arrivée ; les prix se recalent sur le revenu réel après #138, les écarts n
 | Pinceau suivant, pour la très lointaine | 12 M | 60 000 | 200 min |
 
 - Soit environ 9 h de plus. Entre deux, les crans du pinceau, les cases et les boulettes remplissent l'attente : jamais plus de 15 min sans rien à acheter, à vérifier au simulateur.
-- Les quêtes ci-dessus pèsent 600 000 sur les 3,5 M des trois premiers paliers, soit 17 %, plus deux boulettes. C'est **sous les 25 à 35 % visés** : prévoir des quêtes répétables plutôt que de gonfler celles-ci.
+- Les quêtes ci-dessus pèsent 600 000 sur les 3,5 M des trois premiers paliers, soit 17 %, plus deux boulettes. C'est **sous les 25 à 35 % visés** : des quêtes répétables combleront l'écart, plutôt que des récompenses gonflées (provisoire, à concevoir après l'avis du bêta-testeur).
 - `tests/lib/Bot` doit apprendre à prendre la route avant tout réglage : aucune de ces durées n'est simulée.
 
 ## 5. Images et lots
@@ -101,7 +107,7 @@ grand dessin (12), Kite Bully (3), Loopy (1), 4 gribouillis à 2 images. Pinceau
 | Lot | Contenu | Studio | Dépend de |
 |---|---|---|---|
 | 0. Avis | le bêta-testeur essaie la route grise | oui | rien |
-| 1. Socle | zone au vrai chiffre, prix en part des pots, données, sauvegarde, joueur simulé sur la route | non | 0, #138 |
+| 1. Socle | zone au vrai chiffre, données, sauvegarde, joueur simulé sur la route | non | 0, #138 |
 | 2. Images | les 46 | non | 0 |
 | 3. Règles | quatre coups, monstre, quêtes de Loopy, vol de la baleine | non | 1 |
 | 4. Le lieu | îles, soleil, boutique, toboggan, lance-pierres, ciel et musique | oui | 1, 2 |

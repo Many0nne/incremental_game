@@ -1,5 +1,10 @@
 -- Le ciel à l'essai (issue #141) : il n'existe pas tant qu'on ne l'installe pas ; l'encre de la route, ce qui est solide, la chute et le retour ; et une
 -- course entière, client et serveur séparés par de la latence.
+local fs = require("@lune/fs")
+
+local Built = require("../lib/Built")
+local Cloud = require("../lib/Cloud")
+
 return function(T, Loader)
 	local STEP = 1 / 30
 
@@ -67,6 +72,37 @@ return function(T, Loader)
 			T.expectEqual(Layout.groundAt(Sky.START.x, Sky.START.z), 0.1)
 		end)
 
+		T.it(
+			"hors de Studio, rien n'en existe : ni zone, ni page, ni île, ni panneau, et l'événement Road est ignoré",
+			function()
+				for _, path in { "src/server/init.server.luau", "src/client/init.client.luau" } do
+					local source = string.gsub(fs.readFile(path), "\r", "")
+					local _, installs = string.gsub(source, "Sky%.install%(%)", "")
+					T.expectEqual(installs, 1, path)
+					T.expect(
+						string.find(source, "if RunService:IsStudio() then\n\tSky.install()\nend", 1, true),
+						`{path} : dans Studio seulement`
+					)
+				end
+				local _, world = Built.world()
+				T.expect(world:FindFirstChild("downtownGround") ~= nil, "le monde est bâti")
+				T.expectEqual(world:FindFirstChild("skyGround"), nil)
+				local server = Cloud.new():server(Loader, { studio = false })
+				local sim, load = server.sim, server.loader
+				local Sky, TrialStart = load:require("src/shared/Sky"), load:require("src/server/TrialStart")
+				local player = sim:addPlayer(1)
+				-- Ni joueur suivi, ni panneau : le moindre service demandé ferait échouer ce test
+				TrialStart.start(sim, server.saves, nil)
+				T.expectEqual(TrialStart.use(sim, server.saves, 1, true), nil)
+				player.x, player.z, player.zones.sky, player.wallet.Ink = Sky.START.x, Sky.START.z - 60, true, 150
+				sim:drainEvents()
+				sim:pave(1, { 1, player.x, player.z, 2, player.x, player.z - 3 })
+				T.expectEqual(#sim:drainEvents(), 0, "aucune réponse")
+				T.expectEqual(sim.road.count, 0)
+				T.expectEqual(player.wallet.Ink, 150)
+			end
+		)
+
 		T.it("installé : fermé à tous, hors du monde, ses pages posées sur leurs îles, loin des bords", function()
 			local kit = setup()
 			kit.Sky.install()
@@ -108,8 +144,8 @@ return function(T, Loader)
 		T.it("chaque pastille coûte son encre ; elle porte, puis tombe à son heure", function()
 			local kit = setup()
 			local x, z = atEdge(kit)
-			local before, cost = kit.player.wallet.Ink, kit.Road.COST
-			T.expectEqual(cost, math.round(kit.Balance.road.ink * kit.Balance.road.gap))
+			local before, cost = kit.player.wallet.Ink, kit.Road.costFor(7)
+			T.expectEqual(cost, 101, "0,16 % de 18 000 par stud, une pastille tous les 3,5 studs")
 			kit.sim:pave(1, { 1, x, z - 0.5, 2, x, z - 4 })
 			T.expectEqual(kit.player.wallet.Ink, before - 2 * cost)
 			T.expectEqual(kit.Layout.groundAt(x, z - 5), kit.Sky.Y)
@@ -121,10 +157,32 @@ return function(T, Loader)
 			T.expectEqual(kit.sim.road.count, 0, "rien ne reste en mémoire")
 		end)
 
+		T.it(
+			"elle coûte la même part des pots à chaque palier, en encre entière, et les feuilles de Buvard n'y changent rien",
+			function()
+				local kit = setup()
+				-- Pastilles d'une ligne droite vers l'île lointaine
+				local count = 53
+				for tier, pot in kit.Balance.pots do
+					local cost = kit.Road.costFor(tier)
+					T.expect(cost >= 1 and cost == math.floor(cost), `palier {tier} : {cost}`)
+					if pot.capacity >= 1000 then
+						local share = cost * count / pot.capacity
+						T.expect(share > 0.25 and share < 0.35, `palier {tier} : {share}`)
+					end
+				end
+				local x, z = atEdge(kit)
+				kit.player.wallet.Sheets = 6
+				local before = kit.player.wallet.Ink
+				kit.sim:pave(1, { 1, x, z - 0.5 })
+				T.expectEqual(before - kit.player.wallet.Ink, kit.Road.costFor(7))
+			end
+		)
+
 		T.it("sans encre, pas de route : le client apprend lesquelles sont refusées", function()
 			local kit = setup()
 			local x, z = atEdge(kit)
-			kit.player.wallet.Ink = kit.Road.COST + 1
+			kit.player.wallet.Ink = kit.Road.costFor(7) + 1
 			kit.sim:pave(1, { 1, x, z - 0.5, 2, x, z - 4 })
 			local no
 			for _, event in kit.sim:drainEvents() do
@@ -290,7 +348,7 @@ return function(T, Loader)
 		local length = math.sqrt((goalX - x) ^ 2 + (goalZ - z) ^ 2)
 		local dirX, dirZ = (goalX - x) / length, (goalZ - z) / length
 		local speed, before = kit.Upgrades.walkSpeed(shoes), player.wallet.Ink
-		local capacity = kit.Wallet.capacity(player.wallet)
+		local capacity, cost = kit.Wallet.capacity(player.wallet), Road.costFor(player.wallet.PotTier)
 		player.x, player.y, player.z = x, kit.Sky.Y, z
 		local road, mail, answers = Road.new(), {}, {}
 		local seq, now, spare, left = 0, 0, 10, before
@@ -317,7 +375,7 @@ return function(T, Loader)
 			road:sweep(now)
 			local list = {}
 			for _, spot in road:plan(x, z, dirX, dirZ, now, true, math.floor(spare), kit.Layout.hasFloor) do
-				if left < Road.COST then
+				if left < cost then
 					result.dryAt = z
 					break
 				end
@@ -325,7 +383,7 @@ return function(T, Loader)
 				spare -= 1
 				local wide = Road.widthFor(left, capacity)
 				result.narrow = math.min(result.narrow, wide)
-				left -= Road.COST
+				left -= cost
 				road:add(tostring(seq), spot.x, spot.z, now, wide)
 				table.move({ seq, spot.x, spot.z }, 1, 3, #list + 1, list)
 			end

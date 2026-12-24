@@ -8,7 +8,8 @@ local process = require("@lune/process")
 local Bot = require("../tests/lib/Bot")
 local Loader = require("../tests/lib/Loader")
 
-local STEP, SPEED = 1 / 30, 25
+-- `POTS` : le palier des pots, 18 000
+local STEP, SPEED, POTS = 1 / 30, 25, 7
 local TEAM = { "blot", "zippy", "grumpf", "plume", "krok", "mine", "skwiz", "radin", "boucan" }
 local PLAYERS = { moyen = { hesitation = 3, lost = 0.7 }, bon = { hesitation = 1, lost = 0.3 } }
 local PAGES = { near = "skyNear", far = "skyFar" }
@@ -44,7 +45,7 @@ local function run(way): (number, number)
 			end
 		end
 	end
-	return count * Road.COST, now
+	return count * Road.costFor(POTS), now
 end
 
 local base = open()
@@ -174,12 +175,12 @@ for seed = 1, 3 do
 		monsters = "none",
 		drain = true,
 		fields = { Fields.find(PAGES[island]) },
-		gear = { brush = 3, notch = 4, pot = 7, page = 1, team = table.clone(TEAM) },
+		gear = { brush = 3, notch = 4, pot = POTS, page = 1, team = table.clone(TEAM) },
 	})
 	inks += log.total
 end
 local rate = inks / (3 * minutes) / slow
-local pots = Balance.pots[7].capacity
+local pots = Balance.pots[POTS].capacity
 print(
 	string.format(
 		"%s, joueur %s, lenteur %g : %.0f encre/min, pots pleins en %.0f s",

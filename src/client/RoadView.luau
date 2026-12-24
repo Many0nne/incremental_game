@@ -230,7 +230,7 @@ end)
 
 -- Cette méthode permet de peindre la route devant notre joueur tant que son bouton est tenu : seulement là où il n'y a pas de sol.
 local function pave(root: BasePart, humanoid: Humanoid)
-	local cost = Road.COST
+	local cost = Road.costFor((player:GetAttribute("PotTier") :: number?) or 1)
 	local at, way = root.Position, humanoid.MoveDirection
 	if at.Y - WAIST < Sky.Y - LOW then
 		return

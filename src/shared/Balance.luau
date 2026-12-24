@@ -291,7 +291,7 @@ local Balance = {
 	},
 
 	-- LA ROUTE DU CIEL (shared/Road), à l'essai. `width` : sa largeur, qui descend à `narrow` quand les pots passent sous la part `low` ; `reach` : jusqu'où
-	-- le pinceau la pose devant soi ; `gap` : une pastille tous les tant de studs ; `ink` : encre par stud ; `dries` : secondes avant qu'elle tombe, les `cracks` dernières elle craque ; `rush` : studs posés par seconde au
+	-- le pinceau la pose devant soi ; `gap` : une pastille tous les tant de studs ; `share` : ce que coûte un stud, en part de la contenance des pots ; `dries` : secondes avant qu'elle tombe, les `cracks` dernières elle craque ; `rush` : studs posés par seconde au
 	-- plus ; `again` : en marche, on repasse sur ce à quoi il reste moins que cette part de sa vie
 	road = {
 		width = 10,
@@ -299,7 +299,7 @@ local Balance = {
 		low = 0.2,
 		reach = 16,
 		gap = 3.5,
-		ink = 28,
+		share = 0.0016,
 		dries = 6,
 		cracks = 1.6,
 		rush = 60,

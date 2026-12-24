@@ -70,13 +70,14 @@ end
 -- Cette méthode permet de juger une pastille ; renvoie vrai si elle est posée et payée.
 local function lay(sim, player, seq: any, x: any, z: any, drift: number): boolean
 	local paving, wallet = player.paving, player.wallet
+	local cost = Road.costFor(wallet.PotTier)
 	if type(seq) ~= "number" or type(x) ~= "number" or type(z) ~= "number" then
 		return false
 	end
 	-- `not (a <= b)` écarte aussi les NaN
 	if not ((x - player.x) ^ 2 + (z - player.z) ^ 2 <= (set.reach + drift) ^ 2) or not Sky.covers(x, z) then
 		return false
-	elseif paving.spare < 1 or wallet.Ink < Road.COST or Layout.hasFloor(x, z) then
+	elseif paving.spare < 1 or wallet.Ink < cost or Layout.hasFloor(x, z) then
 		return false
 	elseif sim.road:near(x, z, sim.now, set.gap * 0.6, set.dries * set.again + LAG) then
 		-- Un autre vient de peindre là : on ne la paie pas deux fois
@@ -86,9 +87,9 @@ local function lay(sim, player, seq: any, x: any, z: any, drift: number): boolea
 		return false
 	end
 	local wide = Road.widthFor(wallet.Ink, Wallet.capacity(wallet))
-	wallet.Ink -= Road.COST
+	wallet.Ink -= cost
 	paving.spare -= 1
-	paving.spent += Road.COST
+	paving.spent += cost
 	paving.laid += 1
 	sim.road:add(`{player.id}:{seq}`, x, z, sim.now, wide)
 	sim:emit({ type = "road", playerId = player.id, seq = seq, x = x, z = z, wide = wide })
@@ -96,10 +97,10 @@ local function lay(sim, player, seq: any, x: any, z: any, drift: number): boolea
 end
 
 -- Cette méthode permet de peindre la route que demande un client : `list`, à plat, seq, x, z de chaque pastille, de la plus proche à la plus lointaine.
--- Celles qui sont refusées lui sont nommées, il les efface.
+-- Celles qui sont refusées lui sont nommées, il les efface. Sans ciel dans cette partie (hors de Studio), la demande est ignorée, sans réponse.
 function Paving.pave(sim, id: number, list: any)
 	local player = sim.players[id]
-	if not player or type(list) ~= "table" or #list > MOST * 3 then
+	if not Sky.isOn() or not player or type(list) ~= "table" or #list > MOST * 3 then
 		return
 	end
 	local feet = (player.y or Sky.Y) - Sky.Y

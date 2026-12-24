@@ -4,7 +4,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local set = require(Shared:WaitForChild("Balance")).road
+local Balance = require(Shared:WaitForChild("Balance"))
+
+local set = Balance.road
 
 -- `fallsAt` : l'instant où elle tombe, que l'orage avance ; `radius` : jusqu'où elle porte
 export type Blob = { key: string, x: number, z: number, radius: number, fallsAt: number }
@@ -19,8 +21,11 @@ local HOLD = 0.5
 local Road = {}
 Road.__index = Road
 
--- Prix d'une pastille, en encre
-Road.COST = math.round(set.ink * set.gap)
+-- Cette méthode permet de connaître le prix d'une pastille, en encre entière, selon le palier des pots : une part de leur contenance, sans les feuilles de
+-- Buvard. De plus grands pots ne rendent donc jamais la route gratuite. Client et serveur la calculent ici, et nulle part ailleurs.
+function Road.costFor(potTier: number): number
+	return math.max(math.round(Balance.pots[potTier].capacity * set.share * set.gap), 1)
+end
 
 -- Cette méthode permet de connaître la largeur de la route selon ce qui reste dans les pots : entière, puis de plus en plus étroite sous `low`. Cela se
 -- voit là où l'on regarde, bien avant la panne.
