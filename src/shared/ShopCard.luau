@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local ShopCard = {}
 
@@ -63,6 +64,9 @@ function ShopCard.effect(article, tierOf: (kind: string) -> number): string
 			then `Slot + star for {who}`
 			elseif article.gift == "more" then `Slot + 1 more {who}`
 			else `Slot + {who}`
+	elseif article.kind == "glider" or article.kind == "tail" then
+		-- Un seul exemplaire : rien à comparer, on dit ce qu'il fait
+		return Upgrades.LISTS[article.kind][article.tier].perk
 	end
 	local measure = MEASURES[article.kind]
 	local goal, unit = measure(article.tier)

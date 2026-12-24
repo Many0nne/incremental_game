@@ -13,7 +13,9 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Models = Shared:WaitForChild("Models")
 local BrushModel = require(Models:WaitForChild("BrushModel"))
+local GliderModel = require(Models:WaitForChild("GliderModel"))
 local PotModel = require(Models:WaitForChild("PotModel"))
+local TailModel = require(Models:WaitForChild("TailModel"))
 local StickerModel = require(Models:WaitForChild("StickerModel"))
 local WatchModel = require(Models:WaitForChild("WatchModel"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
@@ -33,6 +35,8 @@ local WOODS = {
 local INKS = ModelKit.PAINTS
 -- Un rien au-dessus de la planche : au ras, leur contour la traverse en éclats noirs
 local CLEAR = 0.05
+-- Le planeur exposé est ouvert, bien plus petit que le vrai ; la queue, un peu moins grande
+local WING_SCALE, TAIL_SCALE = 0.47, 0.78
 -- L'article acheté : temps du saut vers le joueur, puis de l'étagère vide, puis du suivant qui se pose
 local LEAP, GONE, SETTLE = 0.5, 0.25, 0.18
 
@@ -48,6 +52,15 @@ local function keyOf(kind: string, tier: number): string
 		then "notch"
 		elseif kind == "scribble" then `scribble{math.min(tier, #Upgrades.LISTS.scribble + 1)}`
 		else `{kind}{tier}`
+end
+
+-- Cette méthode permet de changer la taille de toutes les pièces d'un article exposé.
+local function rescale(pieces: { any }, scale: number)
+	for _, piece in pieces do
+		piece.offset = piece.offset.Rotation + piece.offset.Position * scale
+		-- L'encre d'un bocal a déjà sa hauteur, plus petite que celle du bocal plein
+		ModelKit.resize(piece, (if piece.hull then piece.size else piece.part.Size) * scale)
+	end
 end
 
 -- Cette méthode permet de fabriquer un article, posé à l'origine et tourné vers +Z ; `wide` : sa largeur (Shelves.place) ; `shift` : ce qui met son pied à zéro.
@@ -70,11 +83,7 @@ local function build(article, wide: number): ({ model: Model, pieces: { any } },
 		end
 		kit.pieces = kept
 		local scale = Shelves.POT_SCALE
-		for _, piece in kept do
-			piece.offset = piece.offset.Rotation + piece.offset.Position * scale
-			-- L'encre a déjà sa hauteur, plus petite que celle du bocal plein
-			ModelKit.resize(piece, (if piece.hull then piece.size else piece.part.Size) * scale)
-		end
+		rescale(kept, scale)
 		local _, _, tall = PotModel.back(tier)
 		return kit, CFrame.new(0, (tall / 2 + 0.19) * scale + CLEAR, 0)
 	elseif kind == "brush" then
@@ -92,6 +101,15 @@ local function build(article, wide: number): ({ model: Model, pieces: { any } },
 		return kit, up
 	elseif kind == "notch" then
 		return WatchModel.build(), CFrame.new(0, 1.6 + CLEAR, 0) * CFrame.Angles(0, math.pi, 0)
+	elseif kind == "glider" then
+		-- Debout sur ses deux bouts, le dessus vers qui le regarde
+		local kit = GliderModel.open(true, true)
+		rescale(kit.pieces, WING_SCALE)
+		return kit, CFrame.new(0, 3.3 * WING_SCALE + CLEAR, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+	elseif kind == "tail" then
+		local kit = TailModel.build(true)
+		rescale(kit.pieces, TAIL_SCALE)
+		return kit, CFrame.new(-0.4, 1.32 * TAIL_SCALE + CLEAR, 0) * CFrame.Angles(0, math.rad(62), 0)
 	elseif kind == "shoes" then
 		local model = Instance.new("Model")
 		local pieces = Paper.cutout(SHOES[tier], wide * 64 / Art.size(SHOES[tier]).X)

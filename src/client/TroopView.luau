@@ -19,6 +19,7 @@ local StickerModel = require(Shared:WaitForChild("Models"):WaitForChild("Sticker
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Gait = require(script.Parent:WaitForChild("Gait"))
+local MoveModels = require(script.Parent:WaitForChild("Moves"):WaitForChild("MoveModels"))
 local MonsterPoses = require(script.Parent:WaitForChild("MonsterPoses"))
 local MonsterView = require(script.Parent:WaitForChild("MonsterView"))
 local PerkView = require(script.Parent:WaitForChild("PerkView"))
@@ -52,6 +53,8 @@ local HASTE, LOST = 1.25, 70
 local DOZE_WIDE, DOZE_TALL, DOZE_FADE = 2.4, 1.3, 0.2
 -- D'où part la goutte qu'il verse, au-dessus de ses pieds
 local HEAD = 3.4
+-- Derrière un planeur : part du chemin qu'il rattrape par seconde
+local SKY_PACE = 5
 -- Il se bat dès qu'il est à tant de studs de sa place contre le monstre, même si celui-ci bouge
 local GRIPS = 2.6
 
@@ -145,6 +148,9 @@ local function despawn(scribble)
 	end
 	if scribble.doze then
 		scribble.doze:Destroy()
+	end
+	if scribble.plane then
+		scribble.plane.model:Destroy()
 	end
 end
 
@@ -245,6 +251,62 @@ function TroopView.ride(playerId: number, from: Vector3, to: Vector3, isBlown: b
 		else
 			scribble.ride = { from = from, to = to, at = clock + Sling.PULL + 0.09 * scribble.index }
 		end
+	end
+end
+
+-- Cette méthode permet d'emmener une troupe derrière le planeur de son joueur, chacun sur son avion en papier (`isOpen`), puis de la reposer.
+function TroopView.glide(playerId: number, isOpen: boolean)
+	for _, scribble in TroopView.troops[playerId] or {} do
+		if isOpen then
+			scribble.act, scribble.ride = nil, nil
+			scribble.sky = scribble.sky or { at = Vector3.new(scribble.x, scribble.y, scribble.z) }
+			scribble.sky.isDown = false
+		elseif scribble.sky then
+			scribble.sky.isDown = true
+		end
+	end
+end
+
+-- Cette méthode permet de faire voler un gribouillis en V derrière son joueur, ou, planeur replié, de le ramener au sol à sa place.
+local function soar(scribble, root: BasePart, dt: number)
+	local sky = scribble.sky
+	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	look = if look.Magnitude > 0.01 then look.Unit else Vector3.new(0, 0, -1)
+	local at
+	if sky.isDown then
+		local x, z = Layout.followSpot(scribble.index, root.Position.X, root.Position.Z)
+		local goal = Vector3.new(x, Layout.treadAt(x, z), z)
+		at = sky.at:Lerp(goal, 1 - math.exp(-dt * SKY_PACE))
+		if (goal - at).Magnitude < 1.2 then
+			scribble.sky = nil
+			if scribble.plane then
+				scribble.plane.model.Parent = nil
+			end
+			Gait.place(scribble, goal.X, goal.Z, Layout.treadAt)
+			return
+		end
+	else
+		local row, side = math.ceil(scribble.index / 2), if scribble.index % 2 == 0 then 1 else -1
+		local right = Vector3.new(-look.Z, 0, look.X)
+		local spot = right * (side * (2.6 + 2.2 * row)) - look * (3 + 3.4 * row) - Vector3.new(0, 2.4 + 0.3 * row, 0)
+		-- Depuis son joueur : à cette vitesse, courir après un point du monde le laisserait loin derrière
+		sky.from = (sky.from or sky.at - root.Position):Lerp(spot, 1 - math.exp(-dt * SKY_PACE))
+		local sway = math.sin(clock * 2.6 + scribble.index * 1.7)
+		at = root.Position + sky.from + Vector3.new(0, sway * 0.35, 0)
+	end
+	sky.from = if sky.isDown then nil else sky.from
+	sky.at = at
+	Gait.place(scribble, at.X, at.Z, function()
+		return at.Y
+	end)
+	local plane = scribble.plane or MoveModels.plane(ModelKit.PAINTS[scribble.style.ink or scribble.index % 3 + 1])
+	scribble.plane = plane
+	plane.model.Parent = folder
+	local frame = CFrame.lookAt(at, at + look)
+		* CFrame.Angles(0.12, 0, math.sin(clock * 2.6 + scribble.index * 1.7) * 0.2)
+	for _, piece in plane.pieces do
+		table.insert(parts, piece.part)
+		table.insert(frames, frame * piece.offset)
 	end
 end
 
@@ -433,6 +495,10 @@ local function pose(
 		shift = move.shift or shift
 		-- De face dès la première image : se retourner le montrerait par la tranche en plein geste
 		scribble.turn = scribble.facing
+	elseif scribble.sky then
+		-- Debout sur son avion, il tangue
+		activity = "fly"
+		roll = math.sin(clock * 2.6 + scribble.index * 1.7) * 0.14
 	elseif leap then
 		activity = "leap"
 		-- Au lance-pierres, sa hauteur est déjà celle de la courbe
@@ -557,7 +623,8 @@ local function pose(
 	table.insert(parts, scribble.shadow)
 	-- Couché, son ombre est sous son corps, pas sous ses pieds
 	local under = if isAsleep then Vector3.new(scribble.x, 0, scribble.z) else feet
-	table.insert(frames, CFrame.new(under.X, ground + 0.12, under.Z) * ModelKit.UPRIGHT)
+	local floor = if scribble.sky then Layout.groundAt(under.X, under.Z) else ground
+	table.insert(frames, CFrame.new(under.X, floor + 0.12, under.Z) * ModelKit.UPRIGHT)
 	local round = SHADOW * scribble.size
 	if math.abs(scribble.shadow.Size.Y - round) > 0.05 then
 		scribble.shadow.Size = Vector3.new(0.05, round, round)
@@ -595,6 +662,10 @@ end
 -- vrai tant qu'il marche, dernier bond compris.
 local function advance(scribble, root: BasePart, dt: number, isOurs: boolean, tail: any, count: number): boolean
 	scribble.isBrawling = false
+	if scribble.sky then
+		soar(scribble, root, dt)
+		return false
+	end
 	-- Il fait son coup sur place
 	if scribble.act then
 		Gait.stay(scribble)

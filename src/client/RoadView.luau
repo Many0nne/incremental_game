@@ -156,6 +156,11 @@ function RoadView.cancel()
 	end
 end
 
+-- Cette méthode permet de savoir si le nuage porte notre joueur : au ciel, ou après un vol en planeur mal fini.
+function RoadView.isRiding(): boolean
+	return ride ~= nil
+end
+
 -- Cette méthode permet de faire venir le nuage sous un joueur qui tombe ; le nôtre s'y laisse porter jusqu'au départ.
 function RoadView.onCaught(event)
 	local owner = Players:GetPlayerByUserId(event.playerId)
@@ -390,6 +395,8 @@ end
 
 -- Cette méthode permet de faire vivre la route à chaque image ; `isPainting` : bouton tenu, joueur debout, aucun écran ouvert.
 function RoadView.step(dt: number, root: BasePart?, isPainting: boolean)
+	-- Le nuage sert aussi en bas, au planeur
+	stepClouds(dt)
 	if not Sky.isOn() then
 		return
 	end
@@ -407,7 +414,6 @@ function RoadView.step(dt: number, root: BasePart?, isPainting: boolean)
 		pave(root, humanoid)
 	end
 	age(dt)
-	stepClouds(dt)
 	steady(root, humanoid, dt)
 end
 

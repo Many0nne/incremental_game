@@ -26,6 +26,9 @@ local PASSAGES = {
 	{ { 320, -58 }, { 320, -132 } },
 	{ { 268, -150 }, { 234, -150 } },
 }
+-- Avec le planeur, il rentre de la colline en volant : le bord d'où il saute, du nid puis de la prairie ; il se replie à tant de studs de sa cuve
+local RIMS = { [6] = { 200, -146 }, [5] = { 240, -134 } }
+local FOLD = 7
 -- Lieux des quêtes : elles commencent après cette page (premiere-heure.md, simulation du document)
 local QUESTS_FROM_PAGE = 1
 -- Collection (`collect`), comme dans la simulation du document : part des pièces mise de côté pour les boulettes à partir de
@@ -423,6 +426,52 @@ function Bot.play(loader, minutes: number, options)
 		return best
 	end
 
+	-- Son vol en planeur : où il va, et sa hauteur ; nil : à pied
+	local soaring: any = nil
+
+	-- Cette méthode permet de rentrer verser depuis la colline : marcher jusqu'au bord, sauter, puis planer. Le serveur juge ce vol comme un vrai ; renvoie
+	-- faux s'il n'y a pas de quoi voler d'ici.
+	local function goHomeByAir(x: number, z: number): boolean
+		local rim = RIMS[placeOf(player.x, player.z)]
+		if wallet.GliderTier == 0 or not rim or options.fields then
+			return false
+		end
+		if step(rim[1], rim[2]) then
+			-- Le saut, une demi-seconde
+			player.y = Layout.groundAt(player.x, player.z) + 6
+			local dx, dz = x - player.x, z - player.z
+			assert(sim:request(1, "glide", true, math.atan2(dx, dz)), "vol refusé")
+			soaring = { x = x, z = z, y = player.y, readyAt = sim.now + 0.5 }
+			route = nil
+		end
+		return true
+	end
+
+	-- Cette méthode permet d'avancer d'un pas dans son vol ; arrivé, il se replie et tombe à côté de sa cuve.
+	local function soar()
+		if sim.now < soaring.readyAt then
+			return
+		end
+		local dx, dz = soaring.x - player.x, soaring.z - player.z
+		local length = math.sqrt(dx * dx + dz * dz)
+		if soaring.isDown then
+			soaring.y -= 40 * dt
+			player.y = soaring.y
+			if soaring.y <= Layout.groundAt(player.x, player.z) then
+				soaring, player.y = nil, nil
+			end
+			return
+		end
+		soaring.y -= Balance.glide.sink * dt
+		player.x += dx / length * Balance.glide.speed * dt
+		player.z += dz / length * Balance.glide.speed * dt
+		player.y = soaring.y
+		if length < FOLD or soaring.y <= Layout.groundAt(player.x, player.z) + 0.2 then
+			sim:request(1, "glide", false)
+			soaring.isDown = true
+		end
+	end
+
 	local hunted: any = nil
 
 	-- Cette méthode permet de trouver la cachette garnie qu'il va vérifier en chemin : une qu'il connaît, tout près et au même endroit.
@@ -562,6 +611,7 @@ function Bot.play(loader, minutes: number, options)
 		if wasDown and not player.downUntil then
 			-- Réveillé chez lui : il refait son chemin
 			route, target, waitUntil = nil, nil, sim.now + (options.hesitation or 0)
+			soaring = nil
 		end
 		wasDown = player.downUntil ~= nil
 		-- Le serveur le suit depuis son atelier
@@ -574,6 +624,8 @@ function Bot.play(loader, minutes: number, options)
 				if options.fields then options.fields[1].x else 0, if options.fields then options.fields[1].z else 6
 		elseif wasDown then
 			-- à terre : il ne fait rien
+		elseif soaring then
+			soar()
 		elseif foe then
 			-- Droit à l'opposé du monstre, sans lâcher son dessin des yeux
 			local dx, dz = player.x - foe.x, player.z - foe.z
@@ -633,7 +685,8 @@ function Bot.play(loader, minutes: number, options)
 				sim:stroke(1, player.x, player.z, dirX, dirZ)
 			end
 			local _, wanted = nextPurchase()
-			local worth = wallet.Coins - purse + wallet.Ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+			local sold = Balance.workshop.coinsPerInk * (1 + Wallet.sellBonus(wallet)) * Balance.testCoinMultiplier
+			local worth = wallet.Coins - purse + wallet.Ink * sold
 			local enough = (wanted and worth >= wanted.price or canTreat()) and sim.now - paintingSince > 90
 			if mode == "paint" and (wallet.Ink >= Wallet.capacity(wallet) or enough) then
 				coloring = affordable()
@@ -717,7 +770,9 @@ function Bot.play(loader, minutes: number, options)
 		elseif mode == "return" then
 			local spot = if vat == "bus" then Layout.BUS_POUR else Layout.workshop(player.workshop)
 			-- Le bord du disque suffit
-			walk(spot.x, spot.z)
+			if vat == "bus" or not goHomeByAir(spot.x, spot.z) then
+				walk(spot.x, spot.z)
+			end
 			if Layout.inside({ x = spot.x, z = spot.z, radius = spot.radius - 1 }, player.x, player.z) then
 				mode = "pour"
 				log.returns += 1

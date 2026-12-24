@@ -273,28 +273,29 @@ local Layout = {
 	-- Le bas des murs invisibles, sous le fond de la mer : partis de 0, on passerait dessous
 	WALL_LOW = -20,
 	-- Murs invisibles, du sol au ciel : { name, x de ... à, z de ... à }. "Bank" s'ouvre le temps d'un saut par-dessus la rivière (BoostView).
-	-- `untilBuilt` : tombe quand cette zone est bâtie. La liste du moment : Zones.walls
+	-- `glide` : s'ouvre pendant un vol en planeur (GlideView), entre la colline, la ville, la fête et les quais ; le tour du monde, le bassin et le fond de la
+	-- mer restent fermés. `untilBuilt` : tombe quand cette zone est bâtie. La liste du moment : Zones.walls
 	WALLS = {
 		{ name = "Edge", minX = -175, maxX = -170, minZ = -190, maxZ = 155 },
 		{ name = "Edge", minX = -170, maxX = 250, minZ = 150, maxZ = 155 },
 		{ name = "Edge", minX = 250, maxX = 440, minZ = 155, maxZ = 160 },
 		{ name = "Edge", minX = 440, maxX = 445, minZ = -335, maxZ = 160 },
 		{ name = "Edge", minX = 170, maxX = 445, minZ = -340, maxZ = -335 },
-		{ name = "Edge", minX = 170, maxX = 175, minZ = -335, maxZ = -125 },
-		{ name = "Edge", minX = 150, maxX = 155, minZ = -190, maxZ = -103 },
-		{ name = "Bank", minX = -170, maxX = 3, minZ = -103, maxZ = -89 },
-		{ name = "Bank", minX = 13, maxX = 255, minZ = -103, maxZ = -89 },
+		{ name = "Edge", minX = 170, maxX = 175, minZ = -335, maxZ = -125, glide = true },
+		{ name = "Edge", minX = 150, maxX = 155, minZ = -190, maxZ = -103, glide = true },
+		{ name = "Bank", minX = -170, maxX = 3, minZ = -103, maxZ = -89, glide = true },
+		{ name = "Bank", minX = 13, maxX = 255, minZ = -103, maxZ = -89, glide = true },
 		{ name = "Basin", minX = -170, maxX = 3, minZ = -190, maxZ = -172 },
 		{ name = "Basin", minX = 13, maxX = 150, minZ = -190, maxZ = -172 },
 		{ name = "Basin", minX = 3, maxX = 13, minZ = -190, maxZ = -184, untilBuilt = "deep" },
 		-- Le vide entre la ville, la fête et la colline
-		{ name = "Edge", minX = 250, maxX = 255, minZ = -89, maxZ = -60 },
-		{ name = "Edge", minX = 250, maxX = 308, minZ = -65, maxZ = -60 },
-		{ name = "Edge", minX = 332, maxX = 440, minZ = -65, maxZ = -60 },
-		{ name = "Edge", minX = 303, maxX = 308, minZ = -130, maxZ = -60 },
-		{ name = "Edge", minX = 332, maxX = 337, minZ = -130, maxZ = -60 },
-		{ name = "Edge", minX = 175, maxX = 308, minZ = -130, maxZ = -125 },
-		{ name = "Edge", minX = 332, maxX = 440, minZ = -130, maxZ = -125 },
+		{ name = "Edge", minX = 250, maxX = 255, minZ = -89, maxZ = -60, glide = true },
+		{ name = "Edge", minX = 250, maxX = 308, minZ = -65, maxZ = -60, glide = true },
+		{ name = "Edge", minX = 332, maxX = 440, minZ = -65, maxZ = -60, glide = true },
+		{ name = "Edge", minX = 303, maxX = 308, minZ = -130, maxZ = -60, glide = true },
+		{ name = "Edge", minX = 332, maxX = 337, minZ = -130, maxZ = -60, glide = true },
+		{ name = "Edge", minX = 175, maxX = 308, minZ = -130, maxZ = -125, glide = true },
+		{ name = "Edge", minX = 332, maxX = 440, minZ = -130, maxZ = -125, glide = true },
 		-- Autour du fond de la mer ; au sud, il ne s'ouvre que sous la vanne. Le dernier : on ne passe pas derrière la baleine, son image cacherait le joueur ;
 		-- il s'arrête au bord de sa langue, là où elle monte dans sa gueule
 		{ name = "Deep", minX = -125, maxX = -120, minZ = -340, maxZ = -190 },

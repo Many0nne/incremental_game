@@ -7,14 +7,29 @@ local Characters = require(Shared:WaitForChild("Characters"))
 local Zones = require(Shared:WaitForChild("Zones"))
 
 local Upgrades = {
-	KINDS = { "pot", "brush", "notch", "scribble", "shoes" },
+	KINDS = { "pot", "brush", "notch", "scribble", "shoes", "glider", "tail" },
 	-- Attribut du joueur (et champ de son portefeuille) qui porte le palier de chaque famille d'achat
-	FIELDS = { pot = "PotTier", brush = "BrushTier", notch = "BrushNotch", scribble = "Slots", shoes = "ShoeTier" },
-	START = { pot = 1, brush = 1, notch = 0, scribble = 1, shoes = 0 },
+	FIELDS = {
+		pot = "PotTier",
+		brush = "BrushTier",
+		notch = "BrushNotch",
+		scribble = "Slots",
+		shoes = "ShoeTier",
+		glider = "GliderTier",
+		tail = "TailTier",
+	},
+	START = { pot = 1, brush = 1, notch = 0, scribble = 1, shoes = 0, glider = 0, tail = 0 },
 	-- Boutique (Layout.SHOPS) des cases et des boulettes ; tout autre article porte la sienne (`shop`)
 	KIOSK = "kiosk",
 	-- `scribble` : les cases vendues au présentoir, chacune avec son gribouillis
-	LISTS = { pot = Balance.pots, brush = Balance.brushes, scribble = {}, shoes = Balance.shoes },
+	LISTS = {
+		pot = Balance.pots,
+		brush = Balance.brushes,
+		scribble = {},
+		shoes = Balance.shoes,
+		glider = Balance.gliders,
+		tail = Balance.tails,
+	},
 	-- Un seul exemplaire de chacun dans la troupe : plus de cases que de gribouillis ne servirait à rien
 	MAX_SLOTS = math.min(Balance.slots.max, #Characters.LIST),
 }

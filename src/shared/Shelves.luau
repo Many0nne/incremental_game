@@ -64,6 +64,8 @@ local SHOE, SHOE_STAR = { wide = 3.5, tall = 2.9 }, { wide = 5.6, tall = 4.7 }
 -- Un pinceau debout, manche dans son pied : le troisième est un rouleau, bien plus large ; le quatrième un aérographe, godet sur le côté
 local BRUSHES = { [2] = { wide = 2.6, tall = 6.6 }, [3] = { wide = 5.8, tall = 6.6 }, [4] = { wide = 3.4, tall = 6.6 } }
 -- Part de la hauteur, puis de la largeur de l'écran que prend l'article regardé : ses voisins dépassent, la fiche tient à droite
+-- Le planeur debout, nez en l'air, et la queue dressée, de profil
+local GLIDER, TAIL = { wide = 5.3, tall = 4 }, { wide = 3.1, tall = 4.7 }
 local SHARE = { tall = 0.44, wide = 0.38 }
 -- Distances de la caméra : jamais dans l'article, jamais dans le mur d'en face
 local NEAR, FAR = 5, 10.5
@@ -122,7 +124,11 @@ function Shelves.place(shop: string, kind: string, tier: number): Place
 			tall = 3.9,
 		}
 	end
-	if Shelves.STARS[shop] == kind then
+	if kind == "glider" then
+		return { x = 9, y = boards[1].top, z = -8.7, turn = 0, wide = GLIDER.wide, tall = GLIDER.tall }
+	elseif kind == "tail" then
+		return { x = 4.7, y = boards[1].top, z = -8.6, turn = 0, wide = TAIL.wide, tall = TAIL.tall }
+	elseif Shelves.STARS[shop] == kind then
 		return { x = 0, y = boards[1].top, z = -8.9, turn = 0, wide = SHOE_STAR.wide, tall = SHOE_STAR.tall }
 	end
 	return { x = 10, y = boards[2].top, z = -2.2, turn = -50, wide = SHOE.wide, tall = SHOE.tall }
@@ -170,7 +176,7 @@ function Shelves.sort(shop: string, shelf: { any }): { any }
 	return list
 end
 
--- Cette méthode permet de choisir l'article qu'on voit d'abord : le premier à vendre, bocal avant pinceau ; sinon le premier de l'étagère. `budget`,
+-- Cette méthode permet de choisir l'article qu'on voit d'abord : le premier à vendre, ceux que seul le Fossil Shop vend, puis bocal avant pinceau ; sinon le premier de l'étagère. `budget`,
 -- pendant la leçon du kiosque : ses pièces, et l'on montre ce qu'il peut payer, la case avant la boulette.
 function Shelves.first(list: { any }, budget: number?): number
 	if budget then
@@ -182,7 +188,7 @@ function Shelves.first(list: { any }, budget: number?): number
 			end
 		end
 	end
-	for _, kind in { "pot", "brush", "notch", "shoes", "ball" } do
+	for _, kind in { "glider", "tail", "pot", "brush", "notch", "shoes", "ball" } do
 		for index, article in list do
 			if article.kind == kind and article.state == "next" then
 				return index

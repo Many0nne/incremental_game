@@ -192,6 +192,8 @@ local function play(profile, seed: number, minutes: number, noQuests: boolean, e
 		slots = log.player.wallet.Slots,
 		quests = #log.stats.quests,
 		returns = log.returns,
+		glides = log.stats.glides.count,
+		caught = log.stats.glides.caught,
 		multiplier = Balance.testCoinMultiplier,
 	}
 end
@@ -254,7 +256,7 @@ local function report(paths: { string })
 			)
 		)
 	end
-	for _, kind in { "brush", "pot", "shoes" } do
+	for _, kind in { "brush", "pot", "shoes", "glider", "tail" } do
 		local names, before = {}, 0
 		for _, game in games do
 			for _, item in game.gear do
@@ -313,7 +315,7 @@ local function report(paths: { string })
 	print(
 		`  à la fin : {ends} trouvés, {half("slots")} cases, {half("balls")} boulettes, {half("quests")} quêtes, {half(
 			"returns"
-		)} retours, ` .. `{math.round(half("ink"))} d'encre`
+		)} retours dont {half("glides")} en planeur, ` .. `{math.round(half("ink"))} d'encre`
 	)
 end
 

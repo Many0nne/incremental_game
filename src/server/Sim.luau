@@ -20,6 +20,7 @@ local Brush = require(Server:WaitForChild("Brush"))
 local Clips = require(Server:WaitForChild("Clips"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Drops = require(Server:WaitForChild("Drops"))
+local Glider = require(Server:WaitForChild("Glider"))
 local Health = require(Server:WaitForChild("Health"))
 local Monsters = require(Server:WaitForChild("Monsters"))
 local Moves = require(Server:WaitForChild("Moves"))
@@ -142,6 +143,8 @@ function Sim:addPlayer(id: number)
 		boostSpeed = 0,
 		-- Fin de son vol au lance-pierres : les pages qu'il survole ne deviennent pas la sienne
 		flyingUntil = 0,
+		-- Son vol en planeur, jusqu'à ce qu'il se pose ; nil : aucun (Glider)
+		glide = nil,
 		scribbles = {},
 		-- Pluies de la page courante
 		rains = home.rains,
@@ -205,6 +208,8 @@ function Sim:addPlayer(id: number)
 			},
 			-- Éternuements, vols, et ce qu'il a ramassé de leurs jetons
 			sneeze = { count = 0, flown = 0, coins = 0, ink = 0 },
+			-- Vols en planeur, et fois où le nuage l'a ramené
+			glides = { count = 0, caught = 0 },
 			quests = {},
 			onPage = 0,
 			blank = 0,
@@ -648,7 +653,7 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 		return false
 	end
 	-- Dans le ciel, ni sur une île ni sur la route : il n'est nulle part
-	if not Paving.trusts(player, self.now) then
+	if not Paving.trusts(player, self.now) or Glider.isBusy(player) then
 		return false
 	end
 	-- Mieux chaussé, il prend plus d'avance sur ce que voit le serveur
@@ -909,6 +914,9 @@ function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?
 		-- Il l'a ouvert : la leçon du kiosque est finie pour toujours (server/Guide)
 		player.seenKiosk = true
 		return true
+	elseif action == "glide" then
+		-- Il vole déjà sur son écran : sa propre cadence, sans retarder un achat
+		return Glider.request(self, id, a, b)
 	end
 	local handler = if type(action) == "string" then REQUESTS[action] else nil
 	if not player or not handler then
@@ -968,7 +976,12 @@ end
 -- Cette méthode permet de verser l'encre lorsque le joueur se tient devant une cuve : celle de son atelier, ou son bus colorié.
 function Sim:stepPour(player, dt: number)
 	local vat = Layout.vatAt(player.x, player.z, Perks.has(player, "bus"), player.workshop)
-	if not vat or Health.isDown(player) or not Zones.allows(player.zones, player.x, player.z) then
+	if
+		not vat
+		or Glider.isBusy(player)
+		or Health.isDown(player)
+		or not Zones.allows(player.zones, player.x, player.z)
+	then
 		Wallet.stopPour(player.wallet)
 		return
 	end
@@ -1113,6 +1126,7 @@ function Sim:step(dt: number)
 		self:stepField(player)
 		Health.step(self, player, dt, Sim.feet(player))
 		Paving.step(self, player, dt)
+		Glider.step(self, player)
 		self:driftPages(player)
 		player.page:want(Quests.wanted(player.quests), self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then

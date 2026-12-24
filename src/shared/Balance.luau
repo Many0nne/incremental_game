@@ -119,6 +119,17 @@ local Balance = {
 		{ name = "Roller Skates", perk = "Walk 25% faster", price = 9000, gain = 0.25, shop = "prize" },
 		{ name = "Rocket Boots", perk = "Walk 40% faster", price = 50000, gain = 0.4, shop = "fossil" },
 	},
+	-- LE FOSSIL SHOP (docs/design/fossil.md) : un seul exemplaire de chacun
+	gliders = {
+		{ name = "Paper Glider", perk = "Glide home from the hill", price = 15000, shop = "fossil" },
+	},
+	-- `sells` : ce que l'encre versée rapporte en plus (Wallet.sellBonus)
+	tails = {
+		{ name = "Dino Tail", perk = "Ink sells for 12% more", price = 40000, shop = "fossil", sells = 0.12 },
+	},
+	-- Le vol du planeur : studs par seconde à l'horizontale et de chute ; `height` : il s'ouvre à plus de tant de studs du sol ; `turn` : radians par
+	-- seconde quand on le dirige ; `launch` : secondes pour prendre sa vitesse
+	glide = { speed = 45, sink = 5, height = 10, turn = 1.9, launch = 0.35 },
 	stroke = {
 		interval = 0.45,
 		-- Distance entre le joueur et la pointe du pinceau
@@ -166,7 +177,7 @@ local Balance = {
 	-- chères là où un autre en payait trois.
 	-- `rarities` : de la plus courante à la plus rare, et leurs chances. La `sureAfter`-ième de suite sous la rareté `sure` la donne
 	boulettes = {
-		prices = { 1500, 1500, 1500, 1500, 2200, 3500, 5500, 9000, 15000, 25000, 60000, 80000, 100000 },
+		prices = { 1500, 1500, 1500, 1500, 2200, 3500, 5500, 9000, 15000, 25000, 45000, 60000, 80000 },
 		rarities = {
 			{ id = "crayon", odds = 0.6 },
 			{ id = "feutre", odds = 0.3 },
