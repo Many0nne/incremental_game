@@ -102,11 +102,16 @@ Autocollants à bord blanc, toujours face caméra. Taille conseillée : **3,4 st
 | `plouf` (blobfish en maillot rayé) | Bagarreur | en garde, l'air d'avoir déjà perdu | à plat ventre, les pieds en l'air, la peinture gicle en couronne ; enfin heureux |
 | `meduz` (méduse à crête d'éclairs) | Supporter | vient de prendre le jus, crête dressée, bouche en zigzag | hurle dans son mégaphone, crête couchée |
 | `splaf` (vaguelette sur une planche) | Peintre | pose, pinceau planté comme un trident, sur sa flaque | surfe sur un trait de peinture, le pinceau en gouvernail |
+| `vrill` (toupie à pointe de foret) | Peintre | a le tournis : joues vertes, une main sur la jante, le pinceau en canne | file à l'horizontale, foret en avant, un trait parfaitement droit derrière lui |
+| `ouate` (mouton-nuage détrempé) | Supporter | s'essore une touffe à bout de bras, le mégaphone en chapeau de pluie | bêle : le mégaphone brumise tout |
+| `bizou` (moustique pirate) | Bagarreur | plein à craquer, envoie un baiser du bout de la trompe | trompe plantée dans la page, quatre piqûres déjà faites |
+| `flash` (éclair en baskets) | Peintre | à vos marques : il tremble, ses deux lacets noués ensemble | grand écart en l'air, un zigzag de peinture derrière lui |
 
 Zippy est en l'air dans `zippy_peinture` (c'est un saut) : ses pieds ne touchent pas le bas de l'image, le sol reste le bas.
 **Mégalo est dessiné plus petit que les autres** dans la même image (c'est son caractère) : ne pas le grossir pour
 compenser. Skwiz, bas et allongé, paraît lui aussi plus petit. Buvard flotte : son bas dentelé ne touche pas le sol.
-Méduz flotte aussi : ses filaments s'arrêtent avant le sol. Kado, Plouf, Méduz et Splaf viennent de `src/abysses_vivants.mjs`.
+Méduz flotte aussi : ses filaments s'arrêtent avant le sol. Kado, Plouf, Méduz et Splaf viennent de `src/abysses_vivants.mjs` ; Vrill, Ouate,
+Bizou et Flash de `src/ciel_vivants.mjs` (planches : `maquettes/ciel_vivants.mjs`).
 
 ## Bords de rareté (`png/bords/`, 640 × 640)
 
@@ -118,11 +123,11 @@ s'applique à n'importe quel gribouillis sans le redessiner. Chaque fonction de 
 | Rareté | Bord | Couleur | Gribouillis |
 |---|---|---|---|
 | `crayon` | gris crayonné : deux passes de mine, grenues et décalées | gris `#8a8a99` | Blot, Zippy, Grumpf, Plume, Mine |
-| `feutre` | trait épais, plein, lisière plus foncée | vert `#3ddc55` | Krok, Skwiz, Radin, Boucan, Kado |
-| `aquarelle` | halo délavé : le bord bave et pâlit vers l'extérieur | turquoise `#2fc9ba` | Tako, Buvard, Piko, Plouf, Méduz |
-| `neon` | tube lumineux : lueur, tube, cœur blanc | magenta `#ff3df2` | Volt, Mégalo, Splaf |
+| `feutre` | trait épais, plein, lisière plus foncée | vert `#3ddc55` | Krok, Skwiz, Radin, Boucan, Kado, Vrill |
+| `aquarelle` | halo délavé : le bord bave et pâlit vers l'extérieur | turquoise `#2fc9ba` | Tako, Buvard, Piko, Plouf, Méduz, Ouate, Bizou |
+| `neon` | tube lumineux : lueur, tube, cœur blanc | magenta `#ff3df2` | Volt, Mégalo, Splaf, Flash |
 
-- `bords/<nom>_<pose>_bord` : le bord d'un gribouillis à sa rareté (36 images), `pour` et `rarete` dans le manifeste.
+- `bords/<nom>_<pose>_bord` : le bord d'un gribouillis à sa rareté (44 images), `pour` et `rarete` dans le manifeste.
 - `bords/boulette_<etat>_bord_<rarete>` : les quatre bords de chaque boulette (12 images), puisque la boulette prend la
   couleur de ce qu'elle contient.
 - Les couleurs des raretés évitent exprès le rouge, le bleu, le jaune et le violet, qui disent déjà où court un gribouillis.
@@ -209,6 +214,20 @@ Un par zone, en autocollant, de face, sol au bas de l'image, centré. Trois pose
 - Punch Fish (`src/abysses_vivants.mjs`) : **la machine cache vite le poisson**. Ce sont la queue et la nageoire du dos qui le disent en ombre : ne pas les réduire.
   Il est dessiné à 0,84 dans son image (au lieu de 0,92) pour leur laisser la place : donner **8,8 × 8,8 studs** à l'image lui rend le corps qu'il aurait à 8 studs.
 - Les cinq couleurs (rose, orange, bleu pâle, vert, bleu nuit) évitent celles des gribouillis voisins et se distinguent en ombre.
+
+### Kite Bully et Big Grumble (la cité du ciel, `src/ciel_vivants.mjs`)
+
+| Espèce | À l'écran | Image, studs conseillés | Repos | Attaque | Touché |
+|---|---|---|---|---|---|
+| `kite` | Kite Bully | 512 × 512, 8 × 8 | losange turquoise à houppe rouge ; sa queue porte ce qu'il a volé : casquette, chaussette, nœuds | la toile s'ouvre en deux le long de la baguette : tout le cerf-volant est une gueule | la baguette a cassé net, ses deux bouts se croisent au-dessus de lui, la toile pend |
+| `grumble` | Big Grumble, mini-boss | 768 × 640, 14,4 × 12 | nuage d'orage vexé, une main sur son ventre qui gargouille, l'autre sur un éclair ; ses jambes sont deux éclairs | dents en éclair, un éclair dans chaque poing | vidé de sa pluie, et un arc-en-ciel lui sort de la tête |
+
+Tailles non mesurées en jeu. Big Grumble reprend le nuage gris de l'image d'ambiance de la cité, qui a plu : le garder large et plat.
+
+## Loopy (`png/personnages/loopy`, 512 × 640, `src/ciel_vivants.mjs`)
+
+Une taupe aviatrice cramponnée à un avion en papier qui n'a pas quitté le sol : bouée, corde et piquet, au cas où. Taille conseillée : **5,6 × 7 studs**
+(non mesurée en jeu). `tete` : `[96, 72, 320, 320]`.
 
 ## Zaza et Rocky, personnages des zones hautes (`png/personnages/`, 512 × 640, `src/personnages2.mjs`)
 
@@ -350,8 +369,14 @@ trois dessins de la ville.
 | The Deep End | `diodon` | petit | jaune | poisson-ballon qui retient sa colère, joues pleines, lunettes noires, nageoires bleues |
 | The Deep End | `scaphandre` | moyen | jaune | vieux casque de cuivre, un poisson rouge à la barre derrière le hublot |
 | The Deep End | `sousmarin` | moyen | rouge | sous-marin en boîte de conserve, couvercle roulé, dents, périscope qui louche |
+| Cité du ciel | `cerfvolant` | moyen | jaune | delta souriant qui tient sa propre laisse ; **ni losange, ni dents** : Kite Bully est sur la même page |
+| Cité du ciel | `montgolfiere` | moyen | rouge | elle vient de voir son passager : un hérisson |
+| Cité du ciel | `avionpapier` | petit | bleu | avion en papier au nez plié en deux, un pansement, ravi |
+| Cité du ciel | `oiseau` | petit | bleu | les ailes derrière la tête, c'est l'hélice de sa casquette qui vole |
+| Cité du ciel | `soucoupe` | petit | rouge | elle a traversé l'espace pour un beignet |
 
-`controle_recouvre.mjs` : **0 px** à découvert pour les dix-huit (règles de construction en tête de `dessins3.mjs`). Ceux de The Deep End sont dans `src/abysses_vivants.mjs`.
+`controle_recouvre.mjs` : **0 px** à découvert pour les vingt-trois (règles de construction en tête de `dessins3.mjs`). Ceux de The Deep End sont dans
+`src/abysses_vivants.mjs`, ceux de la cité du ciel dans `src/ciel_dessins.mjs`.
 
 ## Grands dessins (1024 × 512, 36 × 18 studs conseillés)
 
@@ -417,11 +442,25 @@ canard, brassards, et les dents qui claquent.
 `controle.mjs leviathan` : 0 trou, 0 chevauchement, 0 écart de couleur, 14 paires voisines, aucune de même couleur ; `controle_recouvre.mjs leviathan` : 0 px.
 Le tuba et la main gauche sont tous deux bleus : la main reste loin du tuba, comme la pointe de la boucle reste loin du brassard rouge.
 
-Règles du Roi Rat, du Gorille DJ, du tyrannosaure et du léviathan :
+**Le dragon-cerf-volant** (`dragonvolant`, `src/ciel_dessins.mjs`), pour la page des cerfs-volants de la cité du ciel : un long corps de toile tendu sur des
+baguettes, et le vertige. Une patte sur un œil, l'autre cramponnée à un nuage que cela amuse beaucoup.
+
+| Zone | Partie | Couleur | Studs | | Zone | Partie | Couleur | Studs |
+|---|---|---|---|---|---|---|---|---|
+| 01 | tête | rouge | 7,7 × 10,5 | | 06 | toile 3 | jaune | 8,5 × 6,0 |
+| 02 | crinière | bleu | 12,9 × 10,5 | | 07 | toile 4 | rouge | 6,9 × 7,6 |
+| 03 | poitrine et bras | jaune | 17,3 × 15,0 | | 08 | queue | bleu | 4,8 × 12,3 |
+| 04 | toile 1 | rouge | 8,8 × 12,4 | | 09 | aile | jaune | 7,5 × 5,1 |
+| 05 | toile 2 | bleu | 10,0 × 8,9 | | 10 | nuage | bleu | 9,5 × 5,1 |
+
+`controle.mjs dragonvolant` : 0 trou, 0 chevauchement, 0 écart de couleur, 12 paires voisines, aucune de même couleur ; `controle_recouvre.mjs dragonvolant` :
+0 px. Sa page n'existe pas encore : il est dans `EN_ATTENTE` (`tools/art/import.mjs`).
+
+Règles du Roi Rat, du Gorille DJ, du tyrannosaure, du léviathan et du dragon-cerf-volant :
 
 - **Aucune zone sous 4 × 4 studs** (tailles ci-dessus : boîte des pixels de la zone, mesurée par `controle.mjs`).
 - **Deux zones qui se touchent n'ont jamais la même couleur** (vérifié par `controle.mjs` : contours à moins de 3 px).
-  Répartition : 4 rouges, 3 bleues, 3 jaunes.
+  Répartition : 4 rouges, 3 bleues, 3 jaunes (dragon-cerf-volant : 3, 4, 3).
 - **Découpe exacte** (`exact: true` dans `dessin`, `style.mjs`) : chaque zone est découpée dans le rempli par un masque sans
   bord adouci, chaque pixel revenant à une seule zone. Empilées, les 10 zones redonnent le rempli au pixel près : 0 trou,
   0 chevauchement, 0 écart de couleur.
@@ -703,7 +742,12 @@ aussi `bord`.
 - **Une tête de face ne dit pas l'animal** : sans crête ni queue à plaques, Rocky se lisait comme une tortue en gilet. Des
   sourcils en étoile (`eclat`) se lisaient comme des paillettes : un sourcil est une bande.
 - **Un trou rond cerclé se lit comme un objectif** : la gueule du taille-crayosaure n'a pas de bague intérieure, seulement des dents.
+- **Un insecte enroulé et rayé est une crevette, et une abeille à collectionner rappelle un autre jeu** : Bizou est un moustique, au corps mince, à longues pattes
+  pliées. De même, un oiseau rond, rouge et ronchon rappelait un jeu connu : le nôtre est bleu, en poire et détendu.
+- **Des losanges enfilés sont des perles** : le corps du dragon-cerf-volant est continu, découpé en toiles par ses baguettes.
+- **Un cerf-volant à corps bombé et ailes festonnées est un calmar** : un delta a des bords droits.
 - **Une boule jaune à longs rayons est un soleil**, même avec une queue : les épines du diodon sont courtes, espacées, et ses nageoires bleues.
+  Une crinière jaune en pointes autour d'une tête aussi : celle du dragon-cerf-volant est bleue.
 - **Les modules ajoutés par deux tâches en même temps** se suivent en fin de liste : après la fusion, relancer un rendu complet
   remet d'accord les identifiants internes des SVG (les PNG, eux, ne changent pas).
 - Les PNG sont suivis par Git LFS (règle `*.png` de `.gitattributes`).
