@@ -96,6 +96,31 @@ return function(T, Loader)
 		end)
 	end)
 
+	T.describe("Le léviathan du récif", function()
+		T.it(
+			"chez lui d'abord ; ses images prêtées ne lui donnent ni affiche, ni place dans la sauvegarde",
+			function()
+				local reef = Fields.find("reef")
+				local art = Drawings.BIG_ART.leviathan
+				T.expectEqual(Page.pickBig({}, "gorille", dice(3), reef), "leviathan")
+				T.expectEqual(#art.zones, Drawings.BIG_ZONES)
+				T.expectEqual(art.title, "LEVIATHAN")
+				T.expectEqual(table.find(Drawings.BIGS, "leviathan"), nil, "importé : retirer STAND_INS, et ce test")
+				for _, id in reef.bigs do
+					T.expect(Drawings.BIG_ART[id], id)
+				end
+				-- Sa page se peint et se tourne sans rien casser
+				local page = Page.new(dice(4), reef)
+				T.expectEqual(page.big, "leviathan")
+				local x, z = loader:require("src/server/Doodles").find(page, function()
+					return 100
+				end, reef.x, reef.z, true)
+				T.expectEqual(x, nil, "aucune zone finie : pas de griffonnage")
+				T.expectEqual(z, nil)
+			end
+		)
+	end)
+
 	T.describe("Le tyrannosaure de la Grande Prairie", function()
 		local hill = Fields.find("hill")
 

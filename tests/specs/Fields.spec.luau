@@ -212,6 +212,7 @@ return function(T, Loader)
 			docks = { "anchor", "bottle", "gull", "octopus" },
 			fair = { "ghost", "popcorn", "ticket", "train" },
 			hill = { "egg", "bone", "flint", "ptero", "mammoth" },
+			deep = { "oyster", "jelly", "puffer", "diver", "sub" },
 		}
 
 		T.it("tous les siens y sont, et aucun d'une autre zone", function()

@@ -45,7 +45,7 @@ alley wants these », et le compte. Rien ne s'affiche avant, ni ailleurs.
 - On le prend en passant à 4 studs. Il fait 2 studs, jaune, cerné de noir, posé debout. Un petit bruit de métal quand on le prend. Ni lueur, ni clignotement, ni flèche.
 - Un monstre battu en laisse un dans **4 %** des cas.
 
-**Les 30 places.** Toutes vérifiées dans le décor bâti (`Built` et `Walk`) : on y va, on en revient, à 3 studs au moins d'une page. Chacune se voit à la caméra du joueur, à
+**Les 30 places** (cinq de plus attendent l'ouverture de The Deep End : [abysses.md](abysses.md)). Toutes vérifiées dans le décor bâti (`Built` et `Walk`) : on y va, on en revient, à 3 studs au moins d'une page. Chacune se voit à la caméra du joueur, à
 10 studs ou à 6 là où la place manque, de deux côtés au moins : calculé (`Clips.spec`) dans le décor commun et celui du client, colorié ou non, chaque feuillage tourné vers la caméra comme en jeu (`tests/lib/Sight`).
 Six places ont bougé pour cela après l'essai Studio (`couch`, `cliffTrees`, `fishing`, `quayEast`, `standsSouth`, `fossilBack`) : leurs nouvelles places sont calculées, **pas revues dans Studio**.
 
