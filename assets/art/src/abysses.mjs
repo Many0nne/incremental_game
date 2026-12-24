@@ -138,7 +138,7 @@ const baleine = (v) => ({
 	lignes: [...LIGNES, ...v.lignes], reflets: v.reflets,
 });
 
-// --- la devanture du Wreck Shop : une coque de bateau retournee, quille en l'air, son nom a l'envers ; memes reperes que le Fossil Shop -
+// --- la devanture du Wreck Shop : une coque de bateau retournee, quille en l'air, une arete pour blason ; memes reperes que le Fossil Shop -
 const PORTE_EPAVE = [162, 206, 96, 150];
 const ENSEIGNE_EPAVE = [116, 34, 188, 44];
 const COQUE = 'M 44 356 C 26 300, 14 240, 14 186 C 14 156, 34 140, 66 138 L 236 128 C 316 126, 384 214, 416 356 Z';
@@ -170,8 +170,8 @@ const EPAVE = {
 	lignes: [
 		{ d: 'M 160 168 C 210 168, 250 166, 280 164 M 150 146 L 236 142', fin: true },
 		{ d: 'M 114 40 l 1 0 M 314 36 l 1 0 M 118 78 l 1 0 M 316 76 l 1 0 M 146 199 l 1 0 M 276 196 l 1 0' },
-		// « OOPS », le nom du bateau, a l'envers
-		{ d: tourne('M 286 270 C 278 270, 278 298, 286 298 C 296 298, 296 270, 286 270 M 310 270 C 302 270, 302 298, 310 298 C 320 298, 320 270, 310 270 M 332 299 L 332 270 C 348 268, 348 286, 333 285 M 370 272 C 356 266, 352 280, 362 284 C 374 288, 368 302, 354 296', 180, 326, 284), clair: true },
+		// une arete de poisson, en guise de blason : aucun mot n'est dessine
+		{ d: 'M 306 284 C 304 270, 292 266, 282 274 L 290 283 L 281 291 C 290 301, 304 298, 306 284 M 306 284 L 362 284 M 317 274 L 321 284 L 317 294 M 329 271 L 333 284 L 329 297 M 341 274 L 345 284 L 341 294 M 372 272 L 361 284 L 372 296 M 293 274 L 299 280 M 299 274 L 293 280', clair: true },
 		{ d: 'M 148 124 L 234 119', clair: true, fin: true },
 	],
 	yeux: [{ x: 94, y: 284, r: 12 }], pupilles: [{ x: 98, y: 286, r: 5 }],
