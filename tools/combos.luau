@@ -8,14 +8,14 @@
 local process = require("@lune/process")
 
 local Combo = require("../tests/lib/Combo")
+local Deep = require("../tests/lib/Deep")
 local Jobs = require("./lib/Jobs")
-local Loader = require("../tests/lib/Loader")
 
 Jobs.reply(Combo.play)
 
 local kind, stage, field = process.args[1], process.args[2] or "", process.args[3] or ""
 local extra, wanted = process.args[4] or "decor", process.args[5]
-local loader = Loader.new()
+local loader = Deep.new()
 local isKnown = Combo.STAGES[stage] and loader:require("src/shared/Fields").find(field) and Combo.EXTRAS[extra]
 if not isKnown or not table.find({ "seuls", "paires", "equipes" }, kind) then
 	print("lune run tools/combos.luau <seuls|paires|equipes> <40min|3h> <page> [ajout] [gribouillis]")

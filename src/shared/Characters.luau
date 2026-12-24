@@ -8,14 +8,16 @@
 -- `move` : son coup en six mots au plus, dans le carnet ; `{count}` : nombre de dessins, lu dans Balance.moves.
 -- `height` : hauteur de l'autocollant en studs (5 par défaut). `tic` : ce qu'il fait à l'arrêt (client/Tics), `every` /
 -- `lasts` : en secondes ; sans tic, il respire.
--- `zone` : il ne sort d'une boulette qu'une fois cette zone (shared/Zones) ouverte ; absent : dès le début.
--- `isComing` : pas encore prêt. Il va dans COMING, pas dans LIST ni BY_ID : le jeu ne le connaît pas (ni boulette, ni carnet, ni case, ni sauvegarde).
+-- `zone` : il ne sort d'une boulette qu'une fois cette zone (shared/Zones) ouverte ; absent : dès le début. Tant qu'elle est en chantier (Zones.isComing),
+-- il va dans COMING, pas dans LIST ni BY_ID : le jeu ne le connaît pas (ni boulette, ni carnet, ni case, ni sauvegarde).
 -- `looks` : emprunte les images d'un autre, tant que les siennes ne sont pas importées.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Balance = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Balance"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
-local LIST = {
+local ALL: { any } = {
 	{
 		id = "blot",
 		name = "Blot",
@@ -183,10 +185,7 @@ local LIST = {
 		every = 2.4,
 		lasts = 1.6,
 	},
-}
-
--- Ceux de The Deep End : leurs coups et leurs tics sont à écrire. Un gribouillis prêt perd son `isComing` : il rejoint alors LIST, à la suite
-local ARRIVALS: { any } = {
+	-- Avec les deux suivants, et ceux d'avant sauf les néons, cela fait quatorze sans aucune chance à 1 % : le chiffre de The Deep End
 	{
 		id = "kado",
 		name = "Kado",
@@ -199,7 +198,6 @@ local ARRIVALS: { any } = {
 		every = 2.6,
 		lasts = 1.8,
 		looks = "buvard",
-		isComing = true,
 	},
 	{
 		id = "plouf",
@@ -213,7 +211,6 @@ local ARRIVALS: { any } = {
 		every = 2.4,
 		lasts = 1.6,
 		looks = "piko",
-		isComing = true,
 	},
 	{
 		id = "meduz",
@@ -228,7 +225,6 @@ local ARRIVALS: { any } = {
 		every = 2.4,
 		lasts = 1.6,
 		looks = "boucan",
-		isComing = true,
 	},
 	{
 		id = "splaf",
@@ -242,11 +238,10 @@ local ARRIVALS: { any } = {
 		every = 2.6,
 		lasts = 1.8,
 		looks = "skwiz",
-		isComing = true,
 	},
 }
 
-local Characters = { LIST = LIST :: { any }, BY_ID = {}, COMING = {} :: { any } }
+local Characters = { LIST = {} :: { any }, BY_ID = {}, COMING = {} :: { any } }
 
 -- Cette méthode permet de compléter une fiche : hauteur, phrase de son coup, images.
 local function finish(character: any)
@@ -256,15 +251,19 @@ local function finish(character: any)
 	character.paint = `gribouillis/{character.looks or character.id}_peinture`
 end
 
-for _, character in ARRIVALS do
-	table.insert(if character.isComing then Characters.COMING else Characters.LIST, character)
-end
-for _, character in Characters.LIST do
+for _, character in ALL do
 	finish(character)
-	Characters.BY_ID[character.id] = character
+	if Zones.isComing(character.zone) then
+		table.insert(Characters.COMING, character)
+	else
+		table.insert(Characters.LIST, character)
+		Characters.BY_ID[character.id] = character
+	end
 end
-for _, character in Characters.COMING do
-	finish(character)
+
+-- Cette méthode permet de savoir si un gribouillis peut sortir d'une boulette, selon les zones ouvertes du joueur ; nil : aucune.
+function Characters.isOut(character: any, zones: { [string]: boolean }?): boolean
+	return character.zone == nil or (zones ~= nil and zones[character.zone] == true)
 end
 
 -- Cette méthode permet de savoir si un gribouillis est un Bagarreur : lui et ses coups visent d'abord les monstres.

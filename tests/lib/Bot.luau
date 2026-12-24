@@ -12,9 +12,13 @@ local ROUNDS = {
 	docks = { "quay", "deck", "first", "quay", "skatepark" },
 	fair = { "bigtop", "ghosts", "bigtop", "deck", "ghosts", "first" },
 	hill = { "hill", "nest", "hill", "bigtop", "nest", "first" },
+	deep = { "tongue", "reef", "tongue", "hill", "reef", "first" },
 }
 -- Les lieux se suivent en ligne ; entre deux voisins, le passage : { son bout du côté du premier, son bout du côté du second }
 local LINE = { "deck", "docks", "downtown", "fair", "hill", "nest" }
+-- Le fond de la mer est à part, au bout d'une impasse qui part des quais : sous la vanne, puis la rampe
+local DEEP, DOCKS = 7, 2
+local SLUICEWAY = { { 8, -176 }, { 8, -188 }, { 8, -242 } }
 local PASSAGES = {
 	{ { 74, -153 }, { 65, -153 }, { 65, -107 } },
 	{ { 8, -106 }, { 8, -86 } },
@@ -49,7 +53,7 @@ local REACT = 0.4
 -- ni quête, trajets compris : compare des gains), `monsters` (par défaut, il continue de peindre et va ramasser jetons et flaques ;
 -- "ignore" : il ne ramasse que ce qu'il traverse ; "none" : aucun monstre), `dodge` (part des coups annoncés dont il s'écarte ; la moitié par
 -- défaut), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
--- `fields` (d'autres pages que celles du jeu : il reste sur la première), `tune(loader)` (change des réglages avant la partie), `stays` (il ne
+-- `fields` (ces pages seulement : il reste sur la première, et y revient si la baleine l'en chasse), `tune(loader)` (change des réglages avant la partie), `stays` (il ne
 -- quitte jamais la première page du jeu), `explores` (il cherche les trombones, voit Smudge, fait ses commandes et les quêtes d'ExploreQuests, sauf celle de
 -- la rampe des quais : il ne saute pas ; sinon, il ignore tout cela), `bias(dessin)` (studs de détour en plus ou en moins pour ce dessin : tools/pocket),
 -- `seeks` (genre de dessin qu'il cherche avant tout ; il le finit lui-même, sauf `shares` : il en commence plusieurs, la troupe finit), `rests` ({ every, lasts } : sur
@@ -264,7 +268,9 @@ function Bot.play(loader, minutes: number, options)
 			end
 		end
 		local zone = Layout.zoneAt(x, z)
-		if zone then
+		if zone == "deep" then
+			return DEEP
+		elseif zone then
 			return table.find(LINE, zone) :: number
 		end
 		-- Sur le pont, ou sur la rampe de la colline
@@ -289,12 +295,22 @@ function Bot.play(loader, minutes: number, options)
 				end
 			end
 		end
-		if from <= 3 and to >= 4 and visited[LINE[math.min(to, 5)]] then
+		if from == DEEP then
+			for index = #SLUICEWAY, 1, -1 do
+				table.insert(points, SLUICEWAY[index])
+			end
+			from = DOCKS
+		end
+		local last = if to == DEEP then DOCKS else to
+		if from <= 3 and last >= 4 and visited[LINE[math.min(last, 5)]] then
 			onFoot(from, 3)
-			table.insert(points, { sling = if to == 4 then "toFair" else "toHill" })
-			onFoot(math.min(to, 5), to)
+			table.insert(points, { sling = if last == 4 then "toFair" else "toHill" })
+			onFoot(math.min(last, 5), last)
 		else
-			onFoot(from, to)
+			onFoot(from, last)
+		end
+		if to == DEEP then
+			table.move(SLUICEWAY, 1, #SLUICEWAY, #points + 1, points)
 		end
 		return points
 	end
@@ -350,6 +366,8 @@ function Bot.play(loader, minutes: number, options)
 				elseif where.monster == "clown" then "bigtop"
 				elseif where.monster == "sharpener" then "nest"
 				elseif where.monster == "crab" then "quay"
+				elseif where.monster == "punch" or where.kind == "oyster" then "reef"
+				elseif entry.quest.goal.on == "sneeze" then "tongue"
 				elseif where.kind == "train" then "ghosts"
 				elseif where.kind == "octopus" then "deck"
 				else nil
@@ -466,7 +484,7 @@ function Bot.play(loader, minutes: number, options)
 			return nil, nil
 		end
 		local book, here = Quests.book(player.quests), placeOf(player.x, player.z)
-		for _, npc in { "sket", "pigeon", "mamie", "zaza", "rocky" } do
+		for _, npc in { "sket", "pigeon", "mamie", "zaza", "rocky", "bob" } do
 			local quest, entry = Quests.current(player.quests, npc)
 			if isIgnored(quest) or quest and Quests.isWaiting(player.quests, quest) then
 				continue
@@ -534,7 +552,8 @@ function Bot.play(loader, minutes: number, options)
 		if isResting then
 			-- les bras ballants : seul ce qui est déjà lancé continue
 		elseif options.idle then
-			player.x, player.z = 0, 6
+			player.x, player.z =
+				if options.fields then options.fields[1].x else 0, if options.fields then options.fields[1].z else 6
 		elseif wasDown then
 			-- à terre : il ne fait rien
 		elseif foe then
@@ -564,9 +583,11 @@ function Bot.play(loader, minutes: number, options)
 				waitUntil = sim.now + (sim.now - startedAt) * lost / (1 - lost)
 			end
 			local leaving, npc = errand(false)
-			local field = Fields.find(bound)
-			-- Il n'est pas encore sur la page où il allait
-			local isAway = roams and field ~= nil and not Fields.covers(field, player.x, player.z, 4)
+			local field = if options.fields then options.fields[1] else Fields.find(bound)
+			-- Il n'est pas encore sur la page où il allait, ou la baleine l'en a chassé
+			local isAway = if options.fields
+				then player.page.field ~= field
+				else roams and field ~= nil and not Fields.covers(field, player.x, player.z, 4)
 			if leaving then
 				mode, target, host = leaving, nil, npc
 				coloring = if leaving == "color" then Quests.current(player.quests, npc :: string).goal.scenery else nil
@@ -772,7 +793,13 @@ function Bot.play(loader, minutes: number, options)
 		if #player.collection.gifts > 0 and mode == "paint" then
 			open(true)
 		end
-		sim:drainEvents()
+		for _, event in sim:drainEvents() do
+			if event.type == "sneeze" and event.flies then
+				-- Il s'envole : le client de son joueur le porterait jusque-là
+				player.x, player.z, flyUntil = event.toX, event.toZ, sim.now + event.seconds
+				route, target = nil, nil
+			end
+		end
 		player.page:drainChanges()
 		if options.onStep then
 			options.onStep(sim, player, if isResting then "rest" else mode, dt)

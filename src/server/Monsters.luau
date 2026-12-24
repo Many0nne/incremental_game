@@ -8,6 +8,7 @@
 --   state   `x`, `z`, `health`, `hurt` (perdu depuis le dernier)   au plus toutes les Balance.monsters.tellEvery secondes, s'il a changé
 --   windup  `x`, `z`, `seconds`   son coup part dans `seconds` ; le client le fait frapper à cet instant, sans attendre la suite
 --   strike  `x`, `z`, `isHit`, `damage` (vie enlevée)   il a frappé, ou manqué ; touché, on le sait `grace` secondes plus tard
+--   stun    `x`, `z`, `seconds`   étourdi : il ne bouge plus, et le coup qu'il annonçait ne partira pas
 --   left    `x`, `z`   il a perdu le joueur et s'en va
 --   dead    `x`, `z`, `seconds` (avant son retour)
 -- Une mort émet aussi "pop" avec `monster` = son espèce et `level` : c'est ce que comptent les quêtes.
@@ -161,6 +162,8 @@ local function appear(sim, player, monster)
 	monster.x, monster.z = x, z
 	monster.state, monster.health, monster.hurt = "appear", monster.most, 0
 	monster.wakeAt, monster.strikeAt, monster.lostAt = sim.now + settings.appear, 0, nil
+	-- Étourdi jusque-là, puis solide sur ses pattes jusque-là (Monsters.stun)
+	monster.stunUntil, monster.steadyUntil = 0, 0
 	monster.bornAt, monster.claims = sim.now, 0
 	player.stats.monsters.came += 1
 	announce(sim, player, monster, "appear", {
@@ -226,6 +229,18 @@ function Monsters.hurt(sim, player, monster, amount: number, source: string): bo
 	return true
 end
 
+-- Cette méthode permet d'étourdir un monstre pendant `seconds` secondes : il s'arrête, et oublie le coup qu'il annonçait. Il tient ensuite bon pendant
+-- `rest` secondes : une grande troupe l'empêcherait sinon de jamais frapper. Renvoie faux s'il tient bon.
+function Monsters.stun(sim, player, monster, seconds: number, rest: number): boolean
+	if not Monsters.isAwake(monster) or sim.now < monster.steadyUntil then
+		return false
+	end
+	monster.state, monster.stunUntil = "chase", sim.now + seconds
+	monster.steadyUntil = monster.stunUntil + rest
+	announce(sim, player, monster, "stun", { seconds = seconds })
+	return true
+end
+
 -- Cette méthode permet de savoir si le joueur est à portée du coup d'un monstre.
 local function isInReach(player, monster): boolean
 	return Monsters.distance(monster, player.x, player.z) <= settings.reach + settings.slack
@@ -282,7 +297,10 @@ local function live(sim, player, monster, dt: number, isHere: boolean)
 		return
 	end
 	monster.lostAt = nil
-	if monster.state == "windup" then
+	if sim.now < monster.stunUntil then
+		tell(sim, player, monster)
+		return
+	elseif monster.state == "windup" then
 		-- Déjà dehors, il est sauf ; encore dedans, on laisse à sa sortie le temps d'arriver jusqu'ici
 		if sim.now >= monster.hitAt + (if isInReach(player, monster) then settings.grace else 0) then
 			strike(sim, player, monster)

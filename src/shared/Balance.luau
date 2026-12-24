@@ -214,11 +214,10 @@ local Balance = {
 		piko = { radius = 25, work = 2.1 },
 		volt = { count = 17 },
 		megalo = { seconds = 7, radius = 7, speed = 30, work = 1.4 },
-		-- Ceux de The Deep End, pas encore branchés (Characters.COMING)
 		-- `drops` : taches d'encre au sol, qui valent `work` en tout ; `lasts` : le temps de les ramasser
 		kado = { drops = 2, work = 10, lasts = 15 },
-		-- `stun` : un monstre touché reste étourdi
-		plouf = { radius = 16, work = 5, stun = 2.5 },
+		-- `stun` : un monstre touché reste étourdi ; puis, `rest` secondes, il tient bon : une grande troupe l'empêcherait sinon de jamais frapper
+		plouf = { radius = 16, work = 5, stun = 2.5, rest = 5 },
 		-- Le pinceau du joueur pendant `seconds` : `wide` fois plus large, `layers` fois plus de couches ; puis `rest` de souffle
 		meduz = { seconds = 10, wide = 1.7, layers = 2, rest = 10 },
 		-- Une bande de `width` studs sur toute la largeur de la page
@@ -358,7 +357,6 @@ local Balance = {
 			zazaClowns = 4000,
 			rockyNest = 12000,
 			rockySharp = 15000,
-			-- Captain Bob : ses quêtes sont à écrire (QuestList)
 			bobSneeze = 20000,
 			bobPunch = 30000,
 			bobReef = 40000,

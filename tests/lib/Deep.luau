@@ -1,0 +1,14 @@
+-- Un jeu où The Deep End s'ouvre à 14 gribouillis, comme le jour où elle sera complète : ses pages, sa boutique, ses quatre gribouillis. Le chiffre se
+-- change avant de charger quoi que ce soit d'autre : la liste des gribouillis se fait d'après lui (Characters).
+local Loader = require("./Loader")
+
+local Deep = { NEED = 14 }
+
+-- Cette méthode permet de créer un chargeur dont la zone est ouverte ; mêmes paramètres que `Loader.new`.
+function Deep.new(services: { [string]: any }?, globals: { [string]: any }?)
+	local loader = Loader.new(services, globals)
+	loader:require("src/shared/Zones").BY_ID.deep.need = Deep.NEED
+	return loader
+end
+
+return Deep
