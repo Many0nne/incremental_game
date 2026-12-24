@@ -1,14 +1,15 @@
-# Le Fossil Shop : un planeur, un casque, un sac
+# Le Fossil Shop : un planeur et une queue de dinosaure
 
 24 décembre 2026, issue #147. **C'est un plan, rien n'est construit.** Aujourd'hui, la boutique de la colline ne vend que des pots (32 000) et des bottes-fusées (50 000), et la deuxième heure se finit par une longue attente avant la vanne.
 
-| Article | Prix | Effet | Où il se voit |
-|---|---:|---|---|
-| **Paper Glider**, planeur | 12 000 | planer de la colline jusqu'à son atelier | aile en papier plié, rangée dans le dos, ouverte en vol |
-| **Skull Helmet**, casque de dinosaure | 25 000 | **dessin doré** : 2 % de chance qu'un dessin paie 5 fois plus | sur la tête |
-| **Bone Backpack**, sac en os | 45 000 | pots + 15 %, pour toujours | sous les pots |
+| Article | Prix | Effet | Phrase à l'écran | Où il se voit |
+|---|---:|---|---|---|
+| **Paper Glider**, planeur | 15 000 | planer de la colline jusqu'à son atelier | Glide home from the hill | aile en papier plié dans le dos, ouverte en vol |
+| **Dino Tail**, queue de dinosaure | 40 000 | l'encre vendue rapporte 12 % de plus, pour toujours | Ink sells for 12% more | accrochée à la ceinture, sous les pots ; elle se balance en marchant |
 
-Le dessin doré est la statistique du phare de la cité ([ciel.md](ciel.md)) : on la découvre ici, on la retrouve là-haut. Le sac agrandit une chose déjà connue. Il n'y a donc qu'une seule règle nouvelle à apprendre.
+L'encre mieux vendue est aussi la statistique du château de la cité ([ciel.md](ciel.md)) : on la découvre ici, on la retrouve là-haut. Les deux s'ajoutent (12 % et 20 % font 32 %), elles ne se multiplient pas. Elles comptent dans le plafond commun : revenu total x1,5 au plus.
+
+**Un seul achat de chaque**, donc pas de paliers. L'encre reste une monnaie entière : `Wallet.pour` doit garder la fraction de pièce d'un pas à l'autre, comme `pourPart`, sinon l'arrondi mange une partie des 12 %.
 
 ## Le planeur
 
@@ -34,14 +35,24 @@ Bon joueur, les mêmes 6 parties à chaque fois ; au milieu, et les deux extrêm
 | | Plus longue attente, 2e heure | Porte à 14 |
 |---|---:|---:|
 | Aujourd'hui | 12,5 min (8,1 à 14,2) | 117 min (103 à 122) |
-| Les trois articles | 9,8 (7,2 à 14,1) | 122 (96 à plus de 128) |
-| **Les trois, et les dernières boulettes moins chères** | **8,8 (6,6 à 12,7)** | **109 (99 à 114)** |
+| **Les deux articles, et les dernières boulettes moins chères** | **8,6 (5,6 à 10,1)** | **109 (95 à 118)** |
 | But | moins de 10 | avant 110 |
 
-- **Les articles seuls retardent la porte** : 82 000 pièces qui n'achètent pas de boulettes. Il faut donc baisser le prix de la boulette quand on a trouvé 11, 12, puis 13 gribouillis : **45 000, 60 000, 80 000**, au lieu de 60 000, 80 000, 100 000.
-- **Essayé, rejeté** : 25 000, 45 000 et 70 000 pour les trois articles. L'attente tombe à 10,5 min, mais une partie sur six n'ouvre pas la porte en 130 min.
-- **Limites** : le vol est simulé par un retour de 10 s, un peu trop généreux. Six parties, c'est peu : à rejouer sur 18 avec les vraies règles. Le pire cas reste à 12,7 min.
+- **Prix des boulettes à changer avec** : quand on a trouvé 11, 12, puis 13 gribouillis, **45 000, 60 000, 80 000** au lieu de 60 000, 80 000, 100 000 (`Balance.boulettes.prices`). Sans cela, l'argent des articles manque aux boulettes et la porte recule : 122 min avec trois articles à 82 000 en tout.
+- **Limites** : le vol est simulé par un retour de 10 s, un peu trop généreux. Six parties, c'est peu : à rejouer sur 18 avec les vraies règles.
+
+### Quel effet se sent ? Revenu au moment de l'achat, trajets compris
+
+| Effet essayé | Colline, pots de 18 000 | Mer, pots de 30 000 | Verdict |
+|---|---:|---:|---|
+| **Encre vendue + 12 %** | **+ 6,6 %** | **+ 5,8 %** | gardé |
+| Pots + 15 % (un sac) | + 4,7 % | + 0,9 % | écarté |
+| Troupe + 10 % | + 2,0 % | + 2,0 % | écarté |
+| Dessin doré, 4 % (un casque) | + 0,5 % | + 2,0 % | écarté |
+| Coups de monstre deux fois plus faibles (un casque) | 0 | 0 | écarté : aucun KO, même sans lui |
+
+6 à 8 parties par case, erreur de 1 à 2 %. Peindre plus vite se perd en trajets sur la colline ; vendre plus cher ne s'y perd jamais.
 
 ## À construire
 
-Un lot, Studio à la fin : le planeur (règle, vol, contrôle), casque et sac portés, trois places sur les étagères, sauvegarde, dessin doré (`server/Page`, son éclat à l'écran), prix des boulettes. **Images** : aucune, ce sont des modèles de pièces. Le dessin doré passe ensuite par `tools/combos.luau`.
+Un lot, Studio à la fin : le planeur (règle, vol, contrôle), la queue portée, deux places sur les étagères, la sauvegarde, le prix de vente (`Wallet.pour`), les trois prix de boulettes. **Images** : aucune, ce sont des modèles de pièces. Le prix de vente ne touche ni aux dessins ni à la troupe : rien à refaire avec `tools/combos.luau`.
