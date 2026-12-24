@@ -256,7 +256,7 @@ return function(T, _Loader)
 		end)
 
 		T.it(
-			"chaque boutique a son toit : rien de solide, et tout tient dans la boîte qui le fait s'effacer",
+			"chaque boutique a son toit, et sa façade si l'on y entre par une porte : tout tient dans la boîte qui les fait s'effacer",
 			function()
 				local count = 0
 				for _, model in folder:GetDescendants() do
@@ -271,7 +271,11 @@ return function(T, _Loader)
 						if not part:IsA("BasePart") then
 							continue
 						end
-						T.expect(not part.CanCollide and not part.CanQuery, `{id}/{part.Name} arrête la caméra`)
+						-- Seuls les murs de façade sont solides : effacés, ils ne comptent plus pour la caméra (CameraGuard)
+						local isFront = part.Name == "Wall" or part.Name == "Card" or part.Name == "Sign"
+						if part.Name ~= "Wall" then
+							T.expect(not part.CanCollide and not part.CanQuery, `{id}/{part.Name} arrête la caméra`)
+						end
 						covered += if part.Name == "Slope" then part.Size.X * part.Size.Z else 0
 						for corner = 0, 7 do
 							-- Le bord d'une image est vide : 12 % de chaque côté pour l'enseigne de l'Art Shop
@@ -285,7 +289,7 @@ return function(T, _Loader)
 								)
 							T.expect(
 								math.abs(at.X) <= box.wide
-									and at.Y >= box.low
+									and at.Y >= (if isFront and id ~= "art" then -0.1 else box.low)
 									and at.Y <= box.top
 									and at.Z >= box.back
 									and at.Z <= box.front,
@@ -294,8 +298,23 @@ return function(T, _Loader)
 						end
 					end
 					T.expect(covered > 24 * 20, `{id} : le toit ne couvre que {covered} studs carrés`)
+					-- Entré par une porte, rien de la façade ne doit rester devant les étagères (#120) ; ses trois murs arrêtent toujours
+					if id ~= "art" then
+						local walls = 0
+						for _, part in model:GetChildren() do
+							walls += if part.Name == "Wall" and part.CanCollide then 1 else 0
+						end
+						T.expect(walls == 3, `{id} : {walls} murs de façade s'effacent`)
+						T.expect(model:FindFirstChild("Card") ~= nil, `{id} : l'image reste`)
+						T.expect(model:FindFirstChild("Sign") ~= nil, `{id} : le nom reste`)
+						T.expect(model.Parent:FindFirstChild("Card") == nil, `{id} : une image ne s'efface pas`)
+					end
 				end
-				T.expect(count == 3, `{count} toits`)
+				local shops = 0
+				for _ in Roofs.BOX do
+					shops += 1
+				end
+				T.expectEqual(count, shops)
 			end
 		)
 
@@ -368,9 +387,10 @@ return function(T, _Loader)
 				-- Ses pieds, puis sa tête
 				for _, high in { 1, 5 } do
 					local cut = {}
+					-- Le Prize Booth, au coin sud-ouest : son toit et sa façade s'effacent quand ils cacheraient le joueur (#99)
+					local isAway = Roofs.isAway("prize", eye, V(spot.x, spot.y + 3, spot.z), false)
 					for _, name in Built.between(folder, eye, V(spot.x, spot.y + high, spot.z)) do
-						-- Le Prize Booth, au coin sud-ouest : une boutique où l'on entre, pas un décor qu'on peut écarter ; son toit s'efface (RoofView)
-						if not string.find(name, "^Shop_prize") then
+						if not (isAway and string.find(name, "^Shop_prizeRoof/")) then
 							table.insert(cut, name)
 						end
 					end
