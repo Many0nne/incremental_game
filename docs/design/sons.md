@@ -61,7 +61,7 @@ estimé d'après l'onde, à la moitié ou au double près. Instruments d'après 
 | Zone | Titre (auteur) | Identifiant | Compte | Durée | Tempo | Instruments | `mean` | Fort joué | Écart |
 |---|---|---|---|---|---|---|---|---|---|
 | ville | Lakefront Days, Ukulele Underscore (Inside Tracks) | 9038622066 | APMOfficial | 138 s | 111 | ukulélé, cordes pincées, harpe | 0,1049 | 0,016 | 3,0 dB |
-| ville | Roblox_UI_Loop_Calm_Music | 15675069601 | Roblox | 95 s | incertain | marimba, glockenspiel, carillon | 0,0457 | 0,021 | 4,6 dB |
+| ville | Roblox_UI_Loop_Calm_Music | 15675069601 | Roblox | 95 s | incertain | marimba, glockenspiel, carillon | 0,0629 | 0,021 | 4,6 dB |
 | quais | Lonely Cruiser (Bilge Kosebalaban) | 1843278556 | APMOfficial | 149 s | 65 | sifflement, ukulélé, mandoline | 0,1787 | 0,010 | 3,1 dB |
 | quais | Paris Accordion (Georges Bodossian) | 1835965718 | APMOfficial | 129 s | 70 | accordéon | 0,1150 | 0,010 | 1,1 dB |
 | fête | The Toy Maker (c) (KPM Main Series) | 9044773664 | APMOfficial | 177 s | 107 | cordes pincées, wood-block | 0,0665 | 0,017 | 1,6 dB |
@@ -135,8 +135,9 @@ Pixels (réglé 0,4 dB plus bas depuis).
 ### Le niveau réel
 
 L'onde de `GetWaveformAsync` n'a pas toujours le niveau du son joué : rapport de 0,84 (Exploration) à 1,59 (Mongoose, qui serait sorti 4 dB trop fort).
-`tools/studio/output.luau` lit donc le morceau entier à la sortie, sans le faire entendre. Les entraînants sont réglés ainsi. **Les huit premiers ne l'ont
-pas été** : ils sortent entre 0,0059 et 0,0074, sauf **Calm Music, à 0,0096** (2,8 dB au-dessus). Pour le ramener au niveau : `mean = 0.0629`.
+`tools/studio/output.luau` lit donc le morceau entier à la sortie, sans le faire entendre. Les entraînants sont réglés ainsi, et Calm Music
+aussi : réglé d'après l'onde (0,0457), il sortait à 0,0096, soit 2,8 dB trop fort (#117). **Les sept autres calmes gardent le `mean` de l'onde** : ils sortent
+entre 0,0059 et 0,0074.
 
 ### Énergie
 

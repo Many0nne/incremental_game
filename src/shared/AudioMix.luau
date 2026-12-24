@@ -57,7 +57,7 @@ AudioMix.MUSIC = {
 	TRACKS = {
 		-- Lakefront Days (ukulélé) ; Roblox_UI_Loop_Calm_Music (marimba, glockenspiel)
 		lakefront = { id = 9038622066, mean = 0.1049 },
-		calm = { id = 15675069601, mean = 0.0457 },
+		calm = { id = 15675069601, mean = 0.0629 },
 		-- Lonely Cruiser (sifflement, ukulélé) ; Paris Accordion
 		cruiser = { id = 1843278556, mean = 0.1787 },
 		accordion = { id = 1835965718, mean = 0.115 },
