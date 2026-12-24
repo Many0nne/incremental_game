@@ -304,7 +304,7 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 |---|---|
 | Zone, porte, boutique | `deep`, `gate.isBare`, `wreck` ; `Zones.isComing(zone)`, `Zones.isShopComing(boutique)` |
 | Lieu | `Layout` : `TERRACES` `deepRamp` et `deep`, `LANDMARKS` `whale` (`wide`, `tall`), `CHARACTERS.bob`, `SNEEZE` (là où l'on retombe), `WALL_LOW`, murs `Deep` ; `Zones.walls()` : les murs du moment |
-| Pages et dessins | `reef`, `tongue` ; `oyster`, `jelly`, `puffer`, `diver`, `sub` ; grand dessin `leviathan` (images du tyrannosaure tant qu'il n'est pas au manifeste) |
+| Pages et dessins | `reef`, `tongue` ; `oyster`, `jelly`, `puffer`, `diver`, `sub` ; grand dessin `leviathan`, sa cinquième affiche au mur une fois la zone ouverte (`Layout.WALL.late`) |
 | Monstre | `punch` (`Species`, `MonsterStyles`) |
 | Gribouillis | `kado`, `plouf` dans `Characters.LIST` ; `meduz`, `splaf` dans `Characters.COMING` tant que la zone est en chantier ; tics `rummage`, `flop`, `buzz`, `surf` (simples, à reprendre par le lot 5) |
 | Coups | `Balance.moves` : `kado` { drops, work, lasts }, `plouf` { radius, work, stun, rest }, `meduz` { seconds, wide, layers, rest }, `splaf` { count, width, work } |
@@ -336,8 +336,8 @@ But de quête : `{ on = "sneeze" }`, et `{ on = "sneeze", where = { flies = true
 **Le lieu, bâti** (lot 4) : `server/World/Deep` (le fond, le même pour tous ; le modèle `Whale` porte la carte dont le visage changera), `client/SeaView` (la nappe, l'écume, la scène) et `client/SluiceView` (la vanne). `Sluice.opening` donne le déroulé.
 La scène attend qu'aucune goutte ne vole plus vers la vanne ; le panneau « 14 » (`SluiceNumber`) descend dans le barrage avec elle.
 
-**Laissé aux lots suivants, car cela se verrait** : la fiche de l'Airbrush, qui dirait « a whole band » comme le Rouleau
-(`ShopCard`, lot 5), la cinquième affiche du mur quand `leviathan` entrera au manifeste (`Layout.WALL.slots` vaut 4, lots 1 et 5).
+**Fait par le lot 5a** : Punch Fish (8,8 studs, il se perfore en trois trous), Captain Bob (`dry`, puis `floats`, l'allure que donne `bobFly`), l'Airbrush et la Bathtub, la fiche « a long band », le moment du léviathan et sa cinquième affiche.
+Le mur garde sa largeur : à cinq, une affiche fait 8,6 studs au lieu de 11. Le carnet garde une rangée par rareté jusqu'à seize ; à dix-huit, les raretés se suivent sur trois rangées de six, 45 px sur Galaxy A06 (34 avec une rangée par rareté), et des noms de 11 px. Mesures prises dans Studio : cet appareil ne laisse que 280 px de haut au carnet, pas 338.
 
 **Critères visibles**
 
@@ -365,7 +365,6 @@ La scène attend qu'aucune goutte ne vole plus vers la vanne ; le panneau « 14 
 - `ZoneView` lit `panes[id].gate` pour chaque zone fermée : une porte sans vitre doit y être prévue.
 - `Upgrades.MAX_SLOTS` vaut le nombre de gribouillis : les cases 15 à 18 s'ouvrent d'elles-mêmes, à 770 000 pièces et plus. Voulu.
 - `Sluice` compte des pages (`Balance.sluice.pages`, attribut `PagesTurned`) : passer à `Found`. `monde.md` et `carte.md` disent l'inverse, à corriger dans la même PR.
-- Le carnet à seize tient sur trois rangées, mais l'autocollant du bas passe de 58 à 50 px sur un Galaxy A06 ; à dix-huit, la rangée du haut descendrait sous les 44 px d'un doigt : `AlbumLayout` est à refaire (lot 5) avant d'ouvrir la zone.
 - `Quay.spec` attend 12 cases.
 - `Drops.loot` garde les jetons sur la page du joueur : après le vol, sa page doit déjà être `reef`.
 - `Layout.JETTY.north` sert aussi à `QuayView` (bittes au bout de la jetée) : elles gêneraient le passage.

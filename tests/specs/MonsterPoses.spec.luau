@@ -31,9 +31,6 @@ return function(T, Loader)
 			local seen = {}
 			for _, species in Species.LIST do
 				local style = MonsterStyles[species.id]
-				if style.isStandIn then
-					continue
-				end
 				T.expect(not seen[style.gait] and not seen[style.death], species.id)
 				seen[style.gait], seen[style.death] = true, true
 			end

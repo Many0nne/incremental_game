@@ -303,6 +303,7 @@ return function(T, Loader)
 			T.expectEqual(card("art", "Twin Jars", { pot = 3 }), "1,000 ink")
 			T.expectEqual(card("art", "Wide Brush", {}), "1 drawing → 2 drawings")
 			T.expectEqual(card("prize", "Paint Roller", { brush = 2 }), "2 drawings → a whole band")
+			T.expectEqual(card("wreck", "Airbrush", { brush = 3 }), "a whole band → a long band")
 			T.expectEqual(card("art", "Brush Speed +2", { notch = 1 }), "+12% → +24% paint speed")
 			T.expectEqual(card("prize", "Roller Skates", { shoes = 1 }), "+12% → +25% walk speed")
 			T.expectEqual(card("kiosk", "Empty slot 6", { scribble = 5 }), "5 → 6 in your crew")
@@ -343,7 +344,7 @@ return function(T, Loader)
 		end)
 
 		T.it("tout ce qu'affiche une fiche reste court", function()
-			for _, tiers in { {}, { pot = 7, brush = 2, notch = 3, scribble = 13, shoes = 2 } } do
+			for _, tiers in { {}, { pot = 7, brush = 2, notch = 3, scribble = 13, shoes = 2 }, { pot = 8, brush = 3 } } do
 				local tierOf = reader(tiers)
 				for shop in Layout.SHOPS do
 					for _, article in Upgrades.shelf(shop, tierOf) do
