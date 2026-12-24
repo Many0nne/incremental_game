@@ -374,6 +374,31 @@ return function(T, Loader)
 			end
 		)
 
+		T.it(
+			"prix de la boulette : une sauvegarde relue garde le sien, quels que soient les achats et les doublons",
+			function()
+				local Upgrades = loader:require("src/shared/Upgrades")
+				for _, version in { 3, SaveFormat.VERSION } do
+					for found = 1, 14 do
+						local owned = {}
+						for index = 1, found do
+							owned[loader:require("src/shared/Characters").LIST[index].id] =
+								{ copies = 1 + index % 3, ink = 0 }
+						end
+						local raw =
+							{ version = version, collection = { owned = owned, bought = found * 2, doubles = 1 } }
+						local progress, data = SaveFormat.read(raw)
+						local sim, state = newPlayer()
+						SaveFormat.restore(sim, state, progress)
+						local price = Upgrades.boulettePrice(state.collection.copies)
+						T.expectEqual(price, Balance.boulettes.prices[math.min(found, #Balance.boulettes.prices)])
+						local again = SaveFormat.read(SaveFormat.write(data, state))
+						T.expectEqual(Upgrades.boulettePrice(again.collection.copies), price, `{found} trouvés, relue`)
+					end
+				end
+			end
+		)
+
 		T.it("version 3 : deux doublons de suite n'en comptent plus qu'un, sans être signalés", function()
 			local raw = { version = 3, collection = { owned = { blot = { copies = 3, ink = 0 } }, doubles = 2 } }
 			local progress, _, repairs = SaveFormat.read(raw)

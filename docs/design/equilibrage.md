@@ -1,58 +1,78 @@
 # Gribouillis : rythme, prix et force des coups
 
-23 décembre 2026, issue #14. Remplace la version du 22 décembre (fleurs, bulles, paillettes). Les règles sont dans
-[premiere-heure.md](premiere-heure.md). **Tout est simulé** par `tools/balance/`, sauf ce qui est marqué « en jeu ».
-Durées en temps de jeu cumulé, `testCoinMultiplier` à 1.
+24 décembre 2026, issue #138. Les règles sont dans [premiere-heure.md](premiere-heure.md). **Tout est simulé**, avec les vraies règles du jeu, sauf ce qui est marqué « en jeu ».
+Durées en temps de jeu cumulé. Les sections plus bas portent le numéro de leur issue : leurs durées absolues datent d'avant #138, leurs règles tiennent.
 
-## Réponses courtes
+## Le rythme d'aujourd'hui (#138)
 
-- **La première heure tient** : 7 cases, Rouleau à 42 min, Abysses à 45 min, 5 min au plus sans achat ni nouveauté.
-- **Ensuite ça s'espace** : une zone nouvelle à 2,9 h, 5,5 h, 9,7 h et 15,5 h, mais des creux de 11 à 17 min dès la 2e heure et
-  de 26 à 37 min après 10 h.
-- **Trois coups sur quatorze ne servaient à rien** (Mine, Boucan, Tako) et un écrasait tout (Mégalo) : corrigés.
-- **Choisir la couleur de sa page ne rapporte rien** : les coins cornés sont écartés.
-- **Plafond à 28 cases**, pas 40 : avec un seul exemplaire de chacun, 40 cases obligeraient à posséder tous les néons.
+Cinquième retour du bêta-testeur : 18 000 d'encre remplis en 30 s, « autant de temps pour passer du premier équipement au deuxième que du dixième au onzième », des quêtes inutiles. **On règle désormais sur le « bon » joueur simulé** (`hesitation = 1`,
+`lost = 0.3`), plus proche de lui que le « moyen » (3 ; 0,7), et l'on vérifie que le moyen ne s'ennuie pas.
 
-## Ce qui est mesuré, ce qui ne l'est pas
+`lune run tools/rythme.luau partie`, puis `bilan`. Médiane, au plus tôt et au plus tard :
 
-| Petit pinceau, 4 gribouillis | Encre par minute | Durée d'une page |
-|---|---:|---:|
-| En jeu, pilote automatique | 740 | 120 s |
-| Joueur moyen simulé, sans hésitation | 727 | 120 s |
-| Robot simulé, sans trajets | 1 248 | 75 s |
-
-- **Fidélité** : avec les prix du prototype, le simulateur donne 1 956 encre/min et 28 pages en une heure, contre 1 862 et 27
-  pour `tools/pace.luau`. À équipement fixe, il est 4 à 11 % au-dessus ; pour le joueur immobile, 20 %.
-- **Le jeu est plus lent que la simulation à cause du joueur**, pas de la troupe : elle suit les mêmes règles des deux côtés.
-  Une seule valeur porte cet écart : `tempsPerdu`, 70 % du temps de peinture pour le joueur moyen.
-- **Les 740 sont supposés comprendre les trajets**, avec des pots de 1 000 (ce qu'impose l'ordre d'achat à ce stade).
-- **Hypothèses** : que le pilote joue comme un humain moyen ; les profils débutant et adroit ; l'aller-retour à l'atelier,
-  non mesuré en jeu ; la marche à 16 studs/s ; tout ce qui suit Les Abysses (zones, quêtes, 5 gribouillis par zone).
-
-Pour recaler : changer `config.mesures` en tête de `tools/balance/config.luau`, puis
-`lune run tools/balance/run.luau calage`, et ajuster `tempsPerdu` jusqu'à retrouver les deux mesures.
-
-## La première heure, par joueur
-
-| | Débutant | Moyen | Adroit | Cible |
+| | Avant, bon (9 parties) | Bon (18) | Moyen (9) | Bon, sans quêtes (9) |
 |---|---:|---:|---:|---:|
-| Revenu à équipement égal, part du robot | 49 % | 66 % | 82 % | débutant : 50 % |
-| Première page | 5 min | 3 min | 2 min | |
-| 1re boulette (quête 3) | 12 min | 7 min | 5 min | |
-| Pinceau large | 21 min | 14 min | 12 min | |
-| Rouleau | 56 min | 42 min | 34 min | 40 min |
-| Les Abysses | 65 min | 45 min | 37 min | 47 min |
-| Cases à 60 min | 6 | 7 | 7 | 7 |
-| Gribouillis différents à 60 min | 10 | 12 | 13 | |
-| Plus longue attente | 6,1 min | 4,9 min | 4,7 min | 5 min |
+| Porte à 4 | 8 min | 8 (7 à 9) | 11 (11 à 12) | 9 (7 à 9) |
+| Porte à 8 | 15 | 30 (24 à 35) | 38 (33 à 44) | 41 (36 à 45) |
+| Porte à 11 | 40 | 67 (54 à 75) | 91 (84 à 98) | 90 (85 à 93) |
+| Porte à 14 | 57 | 114 (97 à 128) | 154 (126 à 168) | 172 (143 à 198) |
+| Plus longue attente, 1re heure | 4,3 min | 5,2 (7 au pire) | 4,8 (7) | 4,2 (6) |
+| 2e heure | 10,2 | 11,9 (17) | 8,7 (11) | 8,1 (10) |
+| Quêtes, part des pièces à 1 h, 2 h | 17, 8 % | 19, 29 % | 29, 28 % | - |
 
-Médianes de 9 parties. L'attente compte achats, boulettes, quêtes et nouveautés ; certaines parties montent à 6 ou 8 min.
-Le joueur moyen passe un quart de l'heure hors de la page (trajets, quêtes, boulettes) et sort 1 à 2 min à la fois.
+- **L'écart entre deux portes grandit** : 22, 36 puis 47 min. Avant : 8, 25 puis 17.
+- **Les quêtes aident sans être obligatoires** : la dernière porte s'ouvre un tiers plus tôt à qui les fait.
+- **Limites** : les médianes bougent encore de 5 min environ d'un lot de parties à l'autre. Le « bon » joueur reste plus lent que le testeur : il met une part fixe de ses pièces dans les boulettes (un quart, puis tout quand il n'y a plus rien d'autre à vendre).
+- **Point faible** : la 2e heure garde une attente de 10 à 12 min juste avant la vanne, où il ne reste presque que des boulettes à acheter.
 
-**Dans le jeu, collection sans les coups (#41)** : `lune run tools/pace.luau collection gifts`, joueur moyen, 9 parties, 4 boulettes
-offertes : celle de la quête 3, et trois aux minutes du document. À 60 min : 6 cases, 11 boulettes et 9 à 10 gribouillis, contre 7, 14 et 12 ici. L'écart vient de ce
-qui manque encore au jeu : sans coups, ni gommes, ni quêtes 4 à 10, ce simulateur donne lui aussi 6 cases, et 9 boulettes dont 1
-offerte (7 achetées dans le jeu). Les prix n'ont pas à bouger.
+### Remplir et verser
+
+Équipement fixe, 3 parties de 20 min, trajets non comptés (`tools/rythme.luau pots bon tout 3`) :
+
+| Palier, contenance | Remplir, avant | Aujourd'hui (au plus vite) | Verser, avant | Aujourd'hui |
+|---|---:|---:|---:|---:|
+| Début, 400 | 24 s | 29 (17) | 2,5 s | 2,3 s |
+| Pinceau large, 2 500 | 77 | 79 (66) | 2,5 | 3,8 |
+| Rouleau, 5 000 | 41 | 80 (28) | 2,5 | 5,0 |
+| Rouleau, 10 000 | 64 | 108 (81) | 2,5 | 6,5 |
+| Colline, 18 000 | 75 | 132 (103) | 2,5 | 8,3 |
+| Fond de la mer, 18 000 | 53 (29) | 128 (100) | 2,5 | 7,9 |
+| Fond de la mer, 18 000, 13 gribouillis | 51 (28) | 111 (82) | 2,5 | 6,8 |
+| Récif, 30 000 | 68 | 184 (154) | 2,5 | 9,5 |
+| Récif, 50 000 | 92 | 278 (228) | 2,5 | 11,6 |
+
+**La troupe verse avec son joueur** : chaque pot a sa durée (`Balance.pots`, `pour`), et chaque gribouillis après le premier ajoute 10 % au débit (`workshop.pourHelp`). Chacun lance ses gouttes à la cuve (`CrewPour`) : on le voit. En jeu, la baignoire : 19,8 s à deux, 9,7 s à treize.
+
+### Une porte doit rapporter
+
+À équipement égal, **la meilleure page d'une zone paie au moins 20 % de plus à la minute que la meilleure de la zone d'avant**, trajets, versement, monstres et éternuement compris. Pièces par minute (`tools/rythme.luau revenu`, bon joueur, 6 parties de 15 min) :
+
+| Équipement | Ville | Quais | Fête | Colline | Fond de la mer |
+|---|---:|---:|---:|---:|---:|
+| Pinceau large | 1 643 | 2 377 (+ 45 %) | | | |
+| Rouleau | 3 359 | 4 136 (+ 23 %) | 5 755 (+ 39 %) | | |
+| Colline | 4 911 | 6 007 (+ 22 %) | 8 426 (+ 40 %) | 14 845 (+ 76 %) | |
+| Fond | 5 340 | 7 284 (+ 36 %) | 8 805 (+ 21 %) | 11 449 (+ 30 %) | 15 747 (+ 38 %) |
+
+- **Deux règles le tiennent** : passé la 8e page d'un carnet, ses dessins demandent toujours plus de couches mais ne paient plus davantage (`page.growth.pays`) ; et le grand dessin des zones hautes rapporte une prime en pièces (`prize` de `Fields`),
+  qui ne remplit pas les pots plus vite.
+- Le test `Pay` le garde, avec le remplissage des 18 000. **Nouvelle zone : l'ajouter à son tableau.**
+- L'encre seule trompe : à la prairie, 28 s de retour à pied mangeaient tout l'écart. Mesurer avec `revenu`, pas avec `pots`.
+
+### Prix
+
+- **Boulette** : son prix suit le nombre de gribouillis **trouvés** (`Balance.boulettes.prices`). Au nombre d'achats, qui ignorait les quêtes en payait sept au lieu de trois avant la porte à 8, à un prix qui explose : la dernière porte ne s'ouvrait pas en 240 min.
+  Le hasard pèse aussi bien moins : un doublon ne fait plus monter le prix. L'étiquette lue est le prix payé : si elle a changé, le serveur refuse (`Sim:buyBoulette`).
+- **Un doublon, puis un nouveau** (`newAfter` : 1). À 2, certaines parties n'ouvraient jamais la dernière porte ; la règle spéciale à 13 trouvés est devenue inutile.
+- **Deux paliers d'une famille dans la même boutique s'achètent coup sur coup**, quel qu'en soit le prix, dès que sa porte s'ouvre. Triple Tanks à l'Art Shop, Monster Tanks à l'épave : les pots s'espacent de 5, 7, 10, 17, 34 puis 67 min.
+- **Un creux d'achats se comble par un article d'avant** : les crans se vendent une boutique plus tôt (pinceau large à l'Art Shop, Rouleau à la fête). Vendre les Giga Tanks à la fête en faisait au contraire un mur (8 min).
+
+### Essayé, rejeté
+
+- Affaiblir les coups pour ralentir : en couper un en entier, quel qu'il soit, ne fait gagner que 3 s sur 85. Le rythme se règle par la richesse des pages ; les coups se règlent pour ce qu'on ressent.
+- Baisser le taux d'encre en pièces : 1 pour 1 se lit mieux, et la croissance vient de la récolte.
+- Plafonner la boulette à 51 000 : 2 min d'attente en moins, mais la dernière porte 20 min plus tôt.
+- Allonger les dessins (`work`) sans baisser `gain` : les coups et les pluies se comptent en S, ils suivent.
 
 ## Le jeu n'avance pas tout seul (#101)
 
@@ -83,40 +103,6 @@ Troisième retour du bêta-testeur : boombox à x3 « à l'infini quasiment », 
   pour les quatorze ; le test `Moves` le garde.
 - **Trois boombox à la fois** (quête de Sket) : 0,1 à 1,5 min au milieu selon la page. Sauf sous le chapiteau, joueur moyen : 4,9 min. Tant que la quête en demande, le calme reste à 20 s.
 - **Rejeté** : aucune boombox retracée pendant la fête. Le x3 disparaissait (0 à 2 %), et la quête devenait impossible au nid, qui n'a que deux places de cette taille.
-
-### Portes à 4, 8 et 11
-
-3, 5 et 8 avant. `lune run tools/portes.luau`, joueur moyen, 18 parties, avec les deux boulettes de quête du lot « explorer » (à 45 et 60 min) :
-
-| Porte | Avant, au milieu | Après, au milieu | Au plus tôt, au plus tard |
-|---|---:|---:|---:|
-| Quais | 5 min | 10 min | 4 et 11 |
-| Fête | 13 min | 19 min | 17 et 30 |
-| Colline | 27 min | 43 min | 31 et 60 (9 sur 10 avant 50) |
-
-- Sans ces deux boulettes, avant de relever les coups : 52 min au milieu, et pas ouverte à une heure dans certaines parties.
-- **Le chiffre seul ne suffit pas**, c'est la chance des boulettes qui décide : à 3, 6 et 10, la colline s'ouvrait à 32 min au milieu, et jamais en 90 min dans certaines parties. D'où la
-  garantie : **après deux doublons de suite, la boulette suivante est nouvelle** (`Balance.boulettes.newAfter`), jamais un néon promis, sinon le 1 % affiché serait faux.
-  Après un seul doublon, la colline s'ouvrait à 34 min, dès 25 : trop tôt. Quatre : les cases du kiosque suffisent, sans chance.
-- **Rouleau** : 38 min au lieu de 33 (il se vend à la fête) ; l'objectif était 42.
-- **Revenu de la première heure** (9 parties, deux boulettes comprises, erreur type 59) : 3 238 d'encre par minute avant, **2 302 aujourd'hui (- 29 %)**. Il était tombé à 1 890 avant qu'on relève les
-  coups. Le reste vient des règles, des pages riches qui s'ouvrent plus tard, du retour à pied et des KO (#103). Aucun prix n'a bougé.
-
-### La dernière case de la vanne (#115)
-
-La porte à 14 s'ouvrait à 86 min au milieu, et jamais en 150 min dans 4 parties sur 36. Ce n'est pas l'encre : passé 11 gribouillis, presque tout est doublon, et les boulettes 10 à 14 coûtent 19, 29, 43, 65 puis 97 k. Deux doublons de suite y prennent jusqu'à une demi-heure.
-Règle ajoutée : **à 13 trouvés, vanne fermée, la boulette suivante est nouvelle** (`Balance.boulettes.late`, `Upgrades.newAfter`). Jamais un néon promis, et la garantie ordinaire revient à l'ouverture.
-
-`tools/depart.luau`, joueur moyen, mêmes graines, 115 min :
-
-| Essai | Parties | Porte à 14, au milieu | Ouverte en 110 min | Première heure |
-|---|---:|---:|---:|---:|
-| Sans rien | 24 | 71 min | 18 sur 24 | |
-| Un seul doublon dès 11 trouvés | 36 | 62 | 32 sur 36 | + 5,6 % |
-| **À 13, la suivante** | 36 | **58** (38 à 100) | **36 sur 36** | **+ 2,8 ± 1,2 %** |
-
-- Portes à 4, 8 et 11 : 10, 19 et 43 min, aux mêmes minutes dans chaque partie, puisque la règle ne joue qu'après.
-- **Baisser le prix, rejeté** : essayé sur les 7 parties les plus lentes. Plafond à 15 000 (`cap` 30) : 2 encore au-delà de 110 min. À 10 000 (`cap` 20) : aucune, mais 20 boulettes achetées en 110 min au lieu de 12.
 
 ### Une petite page peut être en fête sans fin
 
@@ -188,139 +174,52 @@ décor au plus entre deux achats, dès que ses pots le paient. Erreur type : 10 
 - **Rampe du quai : 400 encre**, entre la rampe du bord de la page (140) et le bus (600). Elle ne rapporte rien, elle déplace. Son effet sur le temps de
   trajet n'est pas mesuré.
 
-## De 1 h à 25 h (joueur moyen)
-
-| Heure | Pièces par heure | Cases | Gribouillis | Zone | Attente la plus longue |
-|---:|---:|---:|---:|---|---:|
-| 1 | 120 000 | 7 | 12 | Les Abysses (45 min) | 5 min |
-| 2 | 450 000 | 9 | 15 | | 11 min |
-| 4 | 1,7 M | 13 | 20 | Fête hantée (2,9 h) | 17 min |
-| 8 | 5 M | 17 | 27 | Préhistoire (5,5 h) | 19 min |
-| 12 | 16 M | 20 | 30 | Ville néon (9,7 h) | 28 min |
-| 18 | 40 M | 24 | 38 | Espace (15,5 h) | 37 min |
-| 25 | 89 M | 26 | 39 | | 31 min |
-
-Pinceaux : Aérographe à 1,6 h, Tampon à 4 h, Bombe de peinture à 10 h, Seau magique à 19 h. Bee Swarm, même calcul qu'en
-décembre : 10 abeilles à 1,9 h, 25 à 11 h. Nous donnons 10 cases à 2,2 h et 20 à 10,5 h : un rythme voisin.
-
-**Trous restants**, du plus gênant au moins gênant :
-1. **De 1 h à 4 h**, encore 11 à 17 min sans rien (21 avant l'Aérographe et le recalage). Il manque des quêtes aux Abysses :
-   une toutes les 5 pages simulée.
-2. **Après 10 h**, jusqu'à 37 min entre deux achats. Acceptable pour une séance longue, pas pour 25 min par jour.
-3. **Vers 21 h, la collection est complète** (39 sur 39) : c'est la place des versions brillantes.
-
-## Les coups dans le jeu (#43)
-
-Mesurés par `tools/moves.luau` avec les vraies règles et les réglages de `Balance.moves` : part du revenu due au seul coup, dans une même équipe dont les autres n'en ont pas, joueur moyen, trajets
-compris, 12 à 30 parties de 20 min. Erreur type : 1 à 1,5 point. Ce tableau prime sur le suivant, qui reste celui du simulateur du document.
-
-| Gribouillis | Rareté | À 40 min | À 3 h | Réglage depuis #101 (avant) |
-|---|---|---:|---:|---|
-| Blot | crayon | 2,5 % | 3,4 % | 4 dessins, 1,3 S (2 ; 1,1) |
-| Zippy | crayon | 3,4 % | 2,7 % | troupe + 100 % pendant 6 s, puis 6 s de souffle (+ 85 %, 5 s, sans souffle) |
-| Grumpf | crayon | 4,0 % | 2,6 % | 4,5 S (3) |
-| Plume | crayon | 3,2 % | 4,1 % | nouveau coup : 2 avions ; un seul ne valait rien |
-| Mine | crayon | 3,8 % | 4,0 % | 5 S par jumeau (1,8) |
-| Krok | feutre | 4,9 % | 4,9 % | 9 petits dessins (4) |
-| Skwiz | feutre | 5,0 % | 10,5 % | 4 S, bande de 5,5 studs (2 ; 4) |
-| Radin | feutre | 4,5 % | 5,4 % | x7, une zone ne gagne que la mesure d'un dessin moyen (x3, zones entières) |
-| Boucan | feutre | 5,6 % | 9,8 % | 8 dessins, 2,4 S (5 ; 0,7) |
-| Tako | aquarelle | 7,7 % | 8,6 % | 14 dessins, 0,9 S (7 ; 0,3). Sous 1 S : un petit dessin reste à finir, la troupe y court |
-| Buvard | aquarelle | 6,5 % | 2,0 % | nouveau coup : feuilles de 12 %, 6 au plus. À 3 h, les trajets ne pèsent plus que 5 % du temps : il ne peut pas mieux |
-| Piko | aquarelle | 7 % environ | 10 % environ | rayon 25, 2,1 S (20 ; 1,2) ; mesuré à 2 S (5,9 à 7,6) et 2,3 S (9,2) |
-| Kado (#115) | feutre | 4,7 % | 4,2 % | 2 taches d'encre au sol, 10 S en tout |
-| Plouf (#115) | aquarelle | 6,9 % | 9,3 % | rayon 16, 5 S |
-| Méduz (#115) | aquarelle | 4,9 % | 6,2 % | pinceau du joueur : 2,2 fois plus large, 3 fois plus de couches, 10 s, puis 10 s de souffle (essai à 1,7 et 2 : 2,7 et 4,0 %) |
-| Splaf (#115) | néon | 11,4 % | 9,5 % | bande de 14 studs, 12 dessins, 8 S (essai à 5 S : 10,8 et 7,6 %) |
-| Volt | néon | 9,6 % | 11,5 % | 17 dessins (6) |
-| Mégalo | néon | 10,1 % | 14,4 % | 7 s, rayon 7, 1,4 S (5 ; 6 ; 0,8) |
-
-- **Moyennes à 40 min** : crayon 3,4 %, feutre 5,0, aquarelle 7,1, néon 9,9. À 3 h : 3,4, 7,7, 6,9, 13,0. À rareté égale, l'écart à 40 min ne dépasse pas 1,6 fois.
-- **Pourquoi tant relever** : avant #101, une bonne part de leur force venait des chaînes. Un coup finissait des bombes et des boombox que le joueur n'avait pas touchées, et leurs effets lui étaient comptés. Pièces par
-  minute de Krok, Skwiz, Boucan, Tako, Piko, Volt et Mégalo réunis, mêmes 12 parties : 896 avant, 302 une fois les chaînes coupées.
-- **Les lignes ci-dessous datent d'avant #101.**
-
-- **Moyenne par rareté**, crayon, feutre, aquarelle, néon : 3,5, 5,5, 7,1, 10,4 % à 40 min ; 2,6, 6,0, 6,4, 10,0 % à 3 h. Aucun repli de Mine ni de Radin
-  n'a été nécessaire.
-- **Première heure**, 40 parties, boulettes offertes comprises, médianes sans puis avec les coups (cible) : cases 6 puis 7 (7) ; boulettes 11
-  puis 12 (12 à 13) ; gribouillis 10 puis 10 (11 à 12) ; pinceau large 17,8 puis 14,3 min (14) ; Rouleau 51,9 puis 41,3 min (42).
-- **Pages**, avec les coups (cible) : 3,3 (3), 6,7 (6), 9,4 (10), 12,3 (13), 15,7 (17), 18,9 (20), 22,1 (24), 25,5 (29), 29,1 (32), 33,0 (36), 36,8 (41),
-  40,3 (44) min. Quatre atteignent ou dépassent 10 % d'écart : la 1re (+ 10 %), la 2e (+ 12 %), la 8e (- 12 %) et la 11e (- 10 %).
-- **Quêtes de Sket** : 3,6, 4,7 et 6,9 min pour 5, 6 et 8 visées. Elles suivent les premières pages, et le document se contredit : il tourne la
-  page 1 à 3 min et la 2 à 6. Les ralentir demanderait de ralentir ces pages.
-- **Sans rien à peindre** : 2,4 % puis 3,0 % du temps sur la page, page qui tourne comprise ; 5,4 % puis 8,3 % pendant les cinq premières
-  minutes, 2,5 s d'affilée. Blot seul finit alors des dessins que le crayon n'a pas encore remplacés.
-- **Joueur immobile** : aucun coup ; 29 % du joueur moyen à 40 min, 17 % à 3 h (pots vidés sur place).
-
 ## Les monstres
 
 Mesures et réglages : `docs/design/monstres.md`. La gomme voleuse (#60), qui mangeait les dessins commencés, n'existe plus.
 
-## Force des 14 coups
+## Les coups dans le jeu
 
-Encre par minute due au seul coup, trajets compris. À 40 min : 7 gribouillis, revenu sans coup 1 800 (±10). À 3 h : 11
-gribouillis, revenu sans coup 3 824 (±33).
+Mesurés par `tools/moves.luau force` : part du revenu due au seul coup, dans une même équipe dont les autres n'en ont pas, joueur moyen, trajets compris, 24 parties de 20 min à 40 min de jeu, 16 à 3 h. Erreur type : 0,4 à 1 point.
 
-| Rareté | Gribouillis : à 40 min / à 3 h | Écart à rareté égale |
-|---|---|---|
-| Crayon | Blot 60 / 198, Plume 60 / 29, Mine 42 / 127, Zippy 35 / 70, Grumpf 34 / 164 | x1,8 / **x6,8** |
-| Feutre | Radin 135 / 81, Krok 102 / 206, Boucan 58 / 117, Skwiz 53 / 273 | **x2,5 / x3,4** |
-| Aquarelle | Buvard 133 / 186, Tako 105 / 148, Piko 78 / 250 | x1,7 / x1,7 |
-| Néon | Volt 153 / 286, Mégalo 140 / 541 | x1,1 / x1,9 |
+**Ne pas comparer aux tableaux d'avant #138** : le revenu se relevait à la 20e minute pile. En plein trajet, un coup ne se voyait pas ; en plein remplissage, il comptait trop. Les mêmes réglages donnaient Blot à 4,2 % ou à 0,9 %.
+C'est maintenant la moyenne sur le dernier tiers de la partie (`Gear.meter`), pour les coups comme pour les zones.
 
-- **Écarts de plus de x2, non corrigés** : Plume et Radin brillent tôt puis stagnent ; Blot, Grumpf, Mine, Krok et Skwiz
-  montent avec la troupe. L'ordre s'inverse entre 40 min et 3 h : corriger l'un casserait l'autre, et cela donne une raison
-  de changer d'équipe. À 3 h, Plume ne se distingue plus de zéro (29 ±33) : à surveiller en jeu.
-- Un crayon vaut 1 à 5 % du revenu, un néon 7 à 14 % : la rareté se sent sans devenir obligatoire.
-- **Replis** (à 40 min, affaibli / renforcé) : Mine 27 / 43, Volt 119 / 246, Radin 84 / 230. Le renfort de Mine ne se
-  distingue pas de sa valeur actuelle (±15).
-- **Compter en S, pas en couches.** S = travail d'un petit dessin de la page. Un nombre fixe de couches ne pèse plus rien
-  après dix pages ; c'est aussi vrai de la bombe de peinture actuelle (3 couches par goutte).
-- **Redessiner plus vite ne vaut rien** (ancien coup de Mine) : la page garantit déjà assez de dessins.
+| Gribouillis | Rareté | À 40 min | À 3 h | Réglage depuis #138 (avant) |
+|---|---|---:|---:|---|
+| Blot | crayon | 0,4 % | 2,6 % | 2 dessins, 0,8 S (4 ; 1,3) : il ne finit plus un dessin neuf |
+| Zippy | crayon | 2,8 | 2,2 | troupe + 100 % pendant 6 s, puis 6 s de souffle |
+| Grumpf | crayon | 1,7 | 2,1 | 3 S (4,5) |
+| Plume | crayon | 1,6 | 2,6 | 2 avions |
+| Mine | crayon | 0,5 | 0,5 | jumeaux : 0,9 S, mouillés 6 s (5 S, finis) ; zone ou monstre, 3 S |
+| Krok | feutre | 2,7 | 4,2 | 6 petits dessins (9) |
+| Skwiz | feutre | 3,2 | 4,4 | 2,5 S (4) |
+| Radin | feutre | 3,2 | 2,4 | x7 |
+| Boucan | feutre | 1,9 | 4,4 | 5 dessins, 1,2 S (8 ; 2,4) |
+| Kado | feutre | 1,6 | 2,1 | 2 taches, 6 S en tout (10) |
+| Tako | aquarelle | 2,1 | 5,5 | 7 dessins, 0,9 S (14) |
+| Buvard | aquarelle | 3,5 | 3,3 | feuilles de 12 %, 6 au plus |
+| Piko | aquarelle | 4,3 | 5,9 | rayon 22, 1,2 S (25 ; 2,1) |
+| Plouf | aquarelle | 4,4 | 3,8 | rayon 16, 2 S (5) |
+| Méduz | aquarelle | 4,4 | 4,9 | pinceau 2,2 fois plus large, 3 fois plus de couches, 10 s |
+| Volt | néon | 4,8 | 4,2 | 10 dessins (17) |
+| Mégalo | néon | 7,9 | 11,4 | 7 s, rayon 7, 1,4 S |
+| Splaf | néon | 7,4 | 6,6 | bande de 14 studs, 12 dessins, 5 S (8) |
 
-| Page choisie, à 40 min | Équipe à 4 rouges | Équipe mélangée |
-|---|---:|---:|
-| Neutre | 2 312 | 2 210 |
-| Rouge | 2 287 | 2 207 |
-| 3 boombox gardées | 2 386 | 2 265 |
-
-Une équipe rouge trouve déjà assez de rouge sur une page neutre. Même un coup doublé sur sa couleur n'y change rien.
-
-## Le joueur immobile
-
-Dans le prototype, tout équipé, il gagne 5 % du robot pour un quart visé. Réglage proposé : **`idlePace` de 0,3 à 0,55**.
-
-| `idlePace` | À 10 min | À 40 min | À 3 h | Revenu du joueur moyen |
-|---|---:|---:|---:|---:|
-| 0,3 (actuel) | 14 % | 11 % | 9 % | 2 254 |
-| **0,55** | 26 % | 23 % | 17 % | 2 239 |
-| 0,9 | 39 % | 39 % | 26 % | 2 247 |
-
-Parts du joueur moyen, trajets compris. Le jeu ne devient pas passif : le joueur moyen gagne encore 4 à 6 fois plus,
-et l'immobile n'a ni double, ni coup, ni quête, et doit quand même rentrer vider ses pots.
-
-## Valeurs à reporter dans `Balance.luau`
-
-| Réglage | Aujourd'hui | Proposé |
-|---|---|---|
-| `testCoinMultiplier` | 9 | 1 |
-| `page.work.zone` ; `page.growth.zone` | 40 ; 0,3 | 42 ; 0,75 (puis 40 ; 0,75 avec les griffonnages, #16) |
-| `page.turnCoins` | 40 x pages tournées | 6 S x pièces par encre de la zone |
-| `rain.work` | 3 couches | 0,3 S |
-| `brushes` (prix) | 1 500, 40 000 | 1 500, **7 500**, puis **Aérographe 60 000** (nouveau : bande de 14 x 34 studs, 7 couches), Tampon 350 000, Bombe 4 M, Seau 35 M |
-| `notches.after` | 800 000 | 150 M (après le Seau) |
-| `pots` (contenance : prix) | 5 tailles | 400 : 150 ; 1 000 : 450 ; 2 500 : 1 300 ; 5 000 : 4 000 ; 10 000 : 10 000 ; 18 000 : 50 000 ; 30 000 : 200 000 ; 50 000 : 600 000 ; 80 000 : 2 M ; 120 000 : 6 M ; 180 000 : 20 M ; 260 000 : 60 M |
-| `slots` (prix) | reporté (#41) | 400, 620, 960, 2 400, 6 000, 15 000, 45 000, puis x1,5 jusqu'à la 28e, sans dépasser le nombre de gribouillis |
-| `scribble.idlePace` | 0,3 | 0,55 |
-| `scenery.bridge.pages` | reporté | 4 |
-| `scribble.colorPenalty` | reporté (#41) | 20 studs de détour pour rester sur sa couleur ; en jeu, un petit dessin pris par sa couleur n'attire plus les autres (voir [prototype.md](prototype.md)) |
-| `boulettes` | reporté (#41), Terrain vague seulement | 500 au Terrain vague, 3 000 aux Abysses ; x1,5 par achat, au plus x200 ; compteur garanti 12 |
-| `stars` | reporté (#41), sauf le remboursement | +10 % ; à 4 étoiles, un doublon rend la moitié du prix de la boulette |
-| Coups, gomme, quêtes, zones (nouveau) | - | tables `coups`, `eraser`, `bigEraser`, `quests`, `zones` de `tools/balance/config.luau` |
-
-`Pace.spec.luau` attend le Rouleau en moins de 15 min : ce test suit le multiplicateur 9 et devra changer avec lui.
+- **Moyennes** : crayon 1,4 %, feutre 2,5, aquarelle 3,7, néon 6,7 à 40 min ; 2,0, 3,5, 4,7, 7,4 à 3 h. L'ordre des raretés reste visible.
+- **Mine ne vaut presque plus rien** (0,5 %) : à renforcer sans qu'elle finisse un dessin neuf.
+- **Un crayon ne finit jamais un dessin neuf** : ce serait jouer à la place du joueur. Sous 1 S, un petit dessin reste à finir et la troupe y court.
+- **Compter en S, pas en couches.** S = travail d'un petit dessin de la page. Un nombre fixe de couches ne pèse plus rien après dix pages.
+- **Choisir la couleur de sa page ne rapporte rien** : les coins cornés sont écartés. **Redessiner plus vite non plus.**
+- **Joueur immobile** (`idlePace` à 0,55, #43) : 29 % du joueur moyen à 40 min, 17 % à 3 h. Le jeu ne devient pas passif.
 
 ## Relancer
 
-`lune run tools/balance/run.luau` suivi de `calage`, `heure`, `longue`, `coups`, `replis`, `couleurs`, `profils`, `immobile`,
-`abeilles` ou `prix`. `tests/specs/Balance.spec.luau` échoue si un réglage fait sortir la première heure de ses cibles.
+```bash
+lune run tools/rythme.luau pots bon tout 3                                   # remplir et verser, palier par palier
+lune run tools/rythme.luau revenu bon colline:12 first 4                     # une page, à équipement égal, tout compris
+lune run tools/rythme.luau partie bon 1 3 165 parties.jsonl                  # parties entières ; `sans` : sans quêtes
+lune run tools/rythme.luau bilan parties.jsonl                               # portes, écarts entre achats, attentes
+```
+
+Un processus par graine, six au plus. Un réglage s'essaie en fin de commande, sans toucher au jeu : `pots.7.price=40000`, `fields.hill.gain=2`. `tools/balance/` reste le simulateur du premier document : ses prix ne sont plus ceux du jeu.

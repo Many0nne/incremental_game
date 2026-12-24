@@ -10,6 +10,7 @@ local task = require("@lune/task")
 
 local Bot = require("../tests/lib/Bot")
 local Deep = require("../tests/lib/Deep")
+local Gear = require("../tests/lib/Gear")
 
 local AVERAGE = { hesitation = 3, lost = 0.7, walkSpeed = 16 }
 local COMPANIONS =
@@ -60,13 +61,15 @@ local function playFixed(job)
 	options.seed, options.gear, options.idle, options.drain = job.seed * 97, gear, job.idle, job.idle
 	-- Les mesures des coups se font sans monstres : elles restent comparables à celles d'avant
 	options.monsters = "none"
+	local meter = Gear.meter(20)
+	options.onStep = meter.onStep
 	local log = Bot.play(newLoader(job.sets, job.only), 20, options)
 	local stats, count = log.stats, 0
 	for _, times in stats.moves do
 		count += times
 	end
 	return {
-		income = log.income / 20,
+		income = meter.read(),
 		ink = log.total / 20,
 		blank = stats.blank / math.max(stats.onPage, 1) * 100,
 		moves = count / 20,

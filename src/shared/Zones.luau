@@ -22,8 +22,8 @@ local Zones = {
 	NEVER = 99,
 }
 
--- Dans l'ordre où elles s'ouvrent : les cases du kiosque suffisent aux quatre premières. Joueur moyen simulé (tools/portes.luau), au milieu : 10, 19 et
--- 43 min. The Deep End, à 14 : 58 min au milieu (docs/design/equilibrage.md, « La dernière case de la vanne »)
+-- Dans l'ordre où elles s'ouvrent : les cases du kiosque suffisent aux quatre premières. Bon joueur simulé, au milieu : 8, 30 et
+-- 67 min. The Deep End, à 14 : 114 min (docs/design/equilibrage.md, « Le rythme d'aujourd'hui »)
 Zones.LIST = {
 	{ id = "downtown", name = "Downtown", need = 0, shop = "art" },
 	{ id = "docks", name = "The Docks", need = 4 },

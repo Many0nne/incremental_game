@@ -37,6 +37,8 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
   demande `seen`, que le serveur refuse pour une zone inconnue ou fermée.
 - **Version 3, monde ouvert** (#73) : le pont ne se colorie plus. Qui l'avait colorié garde les quais ouverts, même avec un seul gribouillis ; « colorier le pont »
   (`pigeonBridge`) est devenue « trouver 3 gribouillis » (`pigeonThree`), et personne ne la refait. Le pont et l'ancienne quête restent notés. Tout le reste passe tel quel.
+- **Version 4, quêtes de Rocky allongées** (#138) : `rockyNest` passe de 15 à 40, `rockySharp` de 2 à 4, `rockyPage` de 1 à 3. L'avancement est converti en proportion : une quête prête à rendre le reste.
+  `collection.doubles` est ramené à 1, car un seul doublon suffit désormais. Allonger une quête existante demande toujours une telle étape.
 - **Quêtes en parallèle** : le format n'a pas changé (`quests[id]` = { done, count, accepted }), il y a seulement plusieurs quêtes acceptées à la fois.
 - **Chaussures** : `shoeTier`, 0 à 3 ; absent, pieds nus.
 - **Trombones** (#77) : `clips`, `clipsFound`, `clipWait`, `clipSpots`, `items`, `signWait`, `trace`, `order`, `orderTurn`, `orderSulk`, `orderDropped`, décrits dans [explorer.md](explorer.md) et lus par `server/Clips`. `clipSpots` absent : les

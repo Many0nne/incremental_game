@@ -47,6 +47,24 @@ function Gear.stage(id: string)
 	error("palier inconnu : " .. id)
 end
 
+-- Cette méthode permet de suivre le revenu d'une partie de `minutes` minutes : `onStep` à donner à Bot, puis `read` pour les pièces par minute. C'est la
+-- moyenne sur le dernier tiers, plus long qu'un aller-retour : relevé à un seul instant, il dépend de ce que fait alors le joueur. En plein trajet, une
+-- troupe plus rapide ne se voyait pas ; en plein remplissage, elle comptait trop.
+function Gear.meter(minutes: number)
+	local sum, count = 0, 0
+	local meter = {}
+	function meter.onStep(sim, player)
+		if sim.now >= minutes * 40 then
+			sum += (player.wallet.Coins + player.wallet.Ink) / sim.now * 60
+			count += 1
+		end
+	end
+	function meter.read(): number
+		return sum / count
+	end
+	return meter
+end
+
 -- Cette méthode permet de préparer les options de Bot communes aux deux mesures ; `page` : le numéro de la page.
 local function options(profile, stage, seed: number, page: number): any
 	return {
@@ -75,9 +93,10 @@ function Gear.income(
 	minutes: number
 ): (number, number, number)
 	local own = options(profile, stage, seed, page)
-	own.stand, own.given = field, { "bus" }
+	local meter = Gear.meter(minutes)
+	own.stand, own.given, own.onStep = field, { "bus" }, meter.onStep
 	local log = Bot.play(loader, minutes, own)
-	return log.income / minutes, log.total / minutes, (log.fields[field] or 0) / minutes / 60
+	return meter.read(), log.total / minutes, (log.fields[field] or 0) / minutes / 60
 end
 
 -- Cette méthode permet de chronométrer les pots d'un palier, sans monstres ni trajets : durées pour les remplir, puis pour les verser ; et l'encre

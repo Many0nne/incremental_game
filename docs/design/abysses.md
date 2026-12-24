@@ -109,8 +109,7 @@ Une case de la vanne = un gribouillis différent trouvé. La vanne suit donc la 
 Kado et Plouf sortent du kiosque dès le début : il y a alors 14 gribouillis sans aucun néon, donc **la porte reste atteignable par tous**. Ils ne dérangent pas la colline : 42 min au milieu contre 44 sans eux (mêmes 9 graines).
 Méduz et Splaf ne sortent d'une boulette qu'une fois la zone ouverte.
 
-**À treize trouvés, la boulette suivante est nouvelle** (`Balance.boulettes.late`), tant que la vanne est fermée ; le carnet et le kiosque l'annoncent. Sans cela, 86 min au milieu et 4 parties sur 36 jamais ouvertes en 150 min. Avec : **58 min au milieu, 38 au plus tôt, 100 au pire,
-36 parties sur 36**. Détail dans `equilibrage.md`, « La dernière case de la vanne ».
+**Après un doublon, la boulette suivante est nouvelle** (`Balance.boulettes.newAfter`), à tout moment (#138) : la règle propre à la dernière case n'existe plus. Porte à 14 : 114 min au milieu pour un bon joueur, 97 à 128. Détail dans `equilibrage.md`, « Le rythme d'aujourd'hui ».
 
 ### Les pages
 
@@ -121,10 +120,9 @@ Méduz et Splaf ne sortent d'une boulette qu'une fois la zone ouverte.
 | Dessus | y -11,6 | y -11,6 |
 | Petits, moyens | 12, 6 | 9, 4 |
 | Grand dessin | oui, décalé de (0 ; -22), `star = "leviathan"` | non |
-| `work`, `gain` | 3,2 ; 3,6 | 3,4 ; 3 |
-| Encre par minute, équipe forte | 24 550 | 22 330 |
+| `work`, `gain`, `prize` | 4 ; 1,05 ; 6 000 | 4 ; 0,8 ; - |
 
-Avec le même outil et la même équipe : prairie 16 070, nid 11 240, chapiteau 9 990. La marche est de + 53 % sur la prairie, contre + 61 % du chapiteau à la prairie. Sans rien à peindre : 1,2 % du temps au récif, 5,7 % sur la langue (nid : 6,3 %).
+Ce que rapportent ces pages face aux autres : [equilibrage.md](equilibrage.md), « Une porte doit rapporter » (#138).
 
 - **Le grand dessin du récif était prévu à -14** : une bande de 10,5 studs restait vide au nord, et deux dessins se touchaient sur 20 pages de 200. À -22, 4 sur 200, comme au chapiteau (3).
 - **Dessins** : `oyster`, `jelly`, `puffer`, `diver`, `sub`, puis trois invités de la ville : `shark`, `boombox`, `spray`. **Pas de boombox sur la langue** : la page est petite et ramassée, une troupe forte y passait 42 % du temps en fête pour 38 permis. Le repli prévu
@@ -187,16 +185,16 @@ Toutes portent `zone = "deep"`. Durée **non mesurée** : le joueur simulé ne l
 
 ### Wreck Shop
 
-Une épave renversée, sa coque pour façade. Trois articles, tous dans des familles qui existent.
+Une épave renversée, sa coque pour façade. Quatre articles, tous dans des familles qui existent.
 
 | Article | Prix | Ce qu'il fait | Place |
 |---|---:|---|---|
-| **Airbrush** (4e pinceau, vedette) | 60 000 | bande de 14 × 34 studs, 7 couches : étroite et très longue, on peint loin devant soi | milieu du fond |
-| Crans de l'Airbrush, 4 | 85 000 à 246 000 | + 12 % chacun (`notches.after = 350000`) | mur gauche |
-| **Bathtub** (9e bocal) | 600 000 | 50 000 d'encre : une baignoire sur le dos | fond |
+| **Airbrush** (4e pinceau, vedette) | 45 000 | bande de 14 × 34 studs, 7 couches : étroite et très longue, on peint loin devant soi | milieu du fond |
+| Crans de l'Airbrush, 4 | 63 000 à 180 000 | + 12 % chacun (`notches.after = 250000`) | mur gauche |
+| **Monster Tanks** (8e bocal) | 120 000 | 30 000 d'encre ; au Fossil Shop jusqu'à #138, où deux bocaux s'achetaient coup sur coup | fond |
+| **Bathtub** (9e bocal) | 250 000 | 50 000 d'encre : une baignoire sur le dos | fond |
 
-- **Mesuré** : Airbrush entre 85 et 94 min au milieu selon les séries, environ une demi-heure après l'arrivée. Personne n'a atteint la Bathtub en 2 h 30 : il faut d'abord les Monster Tanks (200 000). C'est le but de la soirée suivante, à dire tel quel.
-- Prix repris d'`equilibrage.md`. Les crans du Rouleau montent déjà vers 60 000 : rien à recaler en dessous.
+- **Mesuré** (#138, bon joueur) : Airbrush à 116 min au milieu, juste après l'ouverture ; Monster Tanks à 140 min. La Bathtub est le but de la soirée suivante.
 
 ### Quatre gribouillis
 
@@ -209,10 +207,10 @@ Une épave renversée, sa coque pour façade. Trois articles, tous dans des fami
 
 | | Règle | Force mesurée, 40 min puis 3 h | Repère de sa rareté |
 |---|---|---:|---:|
-| Kado | 2 taches d'encre au sol, 10 S en tout, 15 s pour les ramasser | 4,7 ± 0,8 et 4,2 ± 0,8 % | 5,0 et 7,7 |
-| Plouf | rayon 16, 5 S par dessin ; un monstre touché reste étourdi 2,5 s, puis tient bon 5 s | 6,9 ± 1,2 et 9,3 ± 1,1 % | 7,1 et 6,9 |
+| Kado | 2 taches d'encre au sol, 10 S en tout (6 depuis #138), 15 s pour les ramasser | 4,7 ± 0,8 et 4,2 ± 0,8 % | 5,0 et 7,7 |
+| Plouf | rayon 16, 5 S par dessin (2 depuis #138) ; un monstre touché reste étourdi 2,5 s, puis tient bon 5 s | 6,9 ± 1,2 et 9,3 ± 1,1 % | 7,1 et 6,9 |
 | Méduz | 10 s : pinceau 2,2 fois plus large, 3 fois plus de couches ; puis 10 s de souffle | 4,9 ± 0,8 et 6,2 ± 0,9 % | 7,1 et 6,9 |
-| Splaf | bande de 14 studs sur toute la largeur, 12 dessins au plus, 8 S | 11,4 ± 1,3 et 9,5 ± 1,0 % (à 5 S : 10,8 et 7,6 %) | 9,9 et 13,0 |
+| Splaf | bande de 14 studs sur toute la largeur, 12 dessins au plus, 8 S (5 depuis #138) | 11,4 ± 1,3 et 9,5 ± 1,0 % (à 5 S : 10,8 et 7,6 %) | 9,9 et 13,0 |
 
 - **Kado et Méduz sont les plus neufs** : l'un fait bouger le joueur, l'autre renforce **sa** main. Aucun des quatorze premiers ne le fait.
 - **30 parties de 20 min** par ligne, vrais coups, sur la première page, sans monstres (`tools/moves.luau`) : l'étourdissement n'y compte donc pas.
@@ -342,7 +340,7 @@ But de quête : `{ on = "sneeze" }`, et `{ on = "sneeze", where = { flies = true
 **Le lieu, bâti** (lot 4) : `server/World/Deep` (le fond, le même pour tous ; le modèle `Whale` porte la carte dont le visage changera), `client/SeaView` (la nappe, l'écume, la scène) et `client/SluiceView` (la vanne). `Sluice.opening` donne le déroulé.
 La scène attend qu'aucune goutte ne vole plus vers la vanne ; le panneau « 14 » (`SluiceNumber`) descend dans le barrage avec elle.
 
-**Le départ d'essai** (`server/TrialStart`), dans Studio seulement et une fois la zone ouverte : un panneau jaune et noir « TEST », devant à droite de son atelier. `E` ou le doigt : le joueur prend la partie de `server/TrialSave` (joueur moyen simulé, à deux heures,
+**Le départ d'essai** (`server/TrialStart`), dans Studio seulement et une fois la zone ouverte : un panneau jaune et noir « TEST », devant à droite de son atelier. `E` ou le doigt : le joueur prend la partie de `server/TrialSave` (bon joueur simulé, à deux heures,
 treize gribouillis), son encre déjà versée, reçoit une boulette qui donne toujours le quatorzième, et se retrouve sur le quai face à la vanne. Studio n'enregistre rien : relancer la partie le remet à zéro. Refaire la sauvegarde : `tools/depart.luau`, puis `tools/depart.mjs`.
 À retirer avant une sortie : ces deux modules, `TrialStart.spec`, et la ligne `TrialStart.start` d'`init.server`.
 

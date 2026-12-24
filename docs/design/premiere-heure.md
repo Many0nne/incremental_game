@@ -70,9 +70,9 @@ reste à finir (« Finish 2 more giant drawings »), jamais un numéro de page. 
 | 4 | 13 | **Pigeon**, videur sans tête | trouver 4 gribouillis différents : la porte des quais | 500 pièces | le pont et la rue du quai |
 | 5 | 15 | Pigeon | battre la gomme qui a mangé sa tête | 600 pièces | sa tête ; il salue à chaque passage |
 | 6 | 19 | **Mamie Bombe**, graffeuse à un seul bras | colorier son bus (600 encre), dès 6 pages tournées | **boulette** (nouveau) | le bus, 2e cuve |
-| 7 | 25 | Mamie Bombe | 3 dessins rouges finis par des rouges, dès 7 pages | 1 000 pièces | son bras, avec la bombe |
-| 8 | 29 | Mamie Bombe | 15 dessins payés double **sur une même page**, dès 8 pages | **boulette** (nouveau) | une fresque géante sur le silo |
-| 9 | 36 | Sket | 3 boombox en même temps, dès 10 pages | 1 500 pièces | la méga rampe, qui lance par-dessus la rivière |
+| 7 | 25 | Mamie Bombe | 3 dessins rouges finis par des rouges, dès 7 pages | 3 000 pièces | son bras, avec la bombe |
+| 8 | 29 | Mamie Bombe | 15 dessins payés double **sur une même page**, dès 8 pages | 4 000 pièces | une fresque géante sur le silo |
+| 9 | 36 | Sket | 3 boombox en même temps, dès 10 pages | 5 000 pièces | la méga rampe, qui lance par-dessus la rivière |
 | 10 | 45 | Pigeon | remplir la vanne (12 pages tournées) | l'accès aux Abysses | la vanne ouverte, une cascade d'encre |
 
 - **Le mur** : chaque nouveau grand dessin fini s'y affiche. **Ton** : Sket se vante, Pigeon refuse l'entrée à tous, Mamie
@@ -98,19 +98,19 @@ chaque couleur a aussi un signe : flamme, goutte, éclair.
 
 | Nom | Rareté | Couleur | Famille | Silhouette | Caractère et tic | Son coup |
 |---|---|---|---|---|---|---|
-| **Blot** ✔ | crayon | bleu | Peintre | goutte à grande langue | gourmand ; lèche la peinture | éclabousse les 4 dessins les plus proches |
+| **Blot** ✔ | crayon | bleu | Peintre | goutte à grande langue | gourmand ; lèche la peinture | éclabousse les 2 dessins les plus proches, sans finir un dessin neuf |
 | **Zippy** ✔ | crayon | jaune | Supporter | soleil à longues jambes | ne tient pas en place ; court en rond | toute la troupe accélère 6 s |
 | **Grumpf** ✔ | crayon | rouge | Bagarreur | gros bloc à cornes | grognon au grand cœur ; boxe le vide | cogne la zone la plus proche du grand dessin |
 | **Plume** ✔ | crayon | violet | Porteur | oiseau à long cou, deux seaux | tête en l'air ; trébuche | ses 2 avions finissent les dessins commencés les plus loin de la troupe, payés double |
-| **Mine** | crayon | jaune | Peintre | crayon de bois sur pattes | maniaque ; se retaille la tête | finit d'un trait les dessins identiques de la page, payés double |
-| **Krok** | feutre | rouge | Bagarreur | agrafeuse à gueule de crocodile | affamé ; claque des dents | croque (finit) les 9 petits dessins les plus proches |
+| **Mine** | crayon | jaune | Peintre | crayon de bois sur pattes | maniaque ; se retaille la tête | avance d'un trait les dessins identiques de la page et les laisse mouillés : ils paient double |
+| **Krok** | feutre | rouge | Bagarreur | agrafeuse à gueule de crocodile | affamé ; claque des dents | croque (finit) les 6 petits dessins les plus proches |
 | **Skwiz** | feutre | bleu | Peintre | tube de peinture chenille | gaffeur ; hoquette une goutte | sa prochaine course peint tout ce qu'elle traverse |
 | **Radin** | feutre | jaune | Porteur | cochon tirelire à crête | avare ; se secoue pour s'écouter | le dessin paie x7 au lieu de x2, avec une pluie de pièces |
-| **Boucan** | feutre | bleu | Supporter | mur d'enceintes sur baskets | croit chanter juste ; larsen | rallume les 8 dessins commencés les plus proches, même secs |
-| **Tako** | aquarelle | bleu | Peintre | poulpe, un pinceau par bras | artiste vexé ; juge, tête penchée | mouille 14 dessins : la troupe y court, ils paient double |
+| **Boucan** | feutre | bleu | Supporter | mur d'enceintes sur baskets | croit chanter juste ; larsen | rallume les 5 dessins commencés les plus proches, même secs |
+| **Tako** | aquarelle | bleu | Peintre | poulpe, un pinceau par bras | artiste vexé ; juge, tête penchée | mouille 7 dessins : la troupe y court, ils paient double |
 | **Buvard** | aquarelle | violet | Porteur | fantôme de papier taché | timide ; se cache derrière sa feuille | une feuille de plus sur les pots (12 %, 6 au plus), jusqu'au versement |
 | **Piko** | aquarelle | rouge | Bagarreur | cactus rond en gants cloutés | câlin, personne n'ose ; tend les bras | ses piquants touchent tous les dessins autour |
-| **Volt** | néon | jaune | Supporter | anguille en zigzag | insolent ; fait sauter la lumière | un éclair finit les 17 dessins les plus proches |
+| **Volt** | néon | jaune | Supporter | anguille en zigzag | insolent ; fait sauter la lumière | un éclair finit les 10 dessins les plus proches |
 | **Mégalo** | néon | rouge | Bagarreur | mini-dinosaure à cape et couronne | se croit énorme ; rugit, tout petit | devient géant 7 s et peint ce qu'il piétine |
 
 | **Kado** | feutre | rouge | Porteur | bernard-l'ermite dans un pot à crayons | ne voyage jamais léger ; fouille dans son pot | 2 taches d'encre tombent autour du dessin : au joueur d'aller les ramasser, en 15 s |
@@ -131,17 +131,16 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x
 
 - **Case** : un gribouillis de plus sur le terrain. Les cases 2 à 4 amènent toujours Zippy, Grumpf puis Plume ; dès la 5e
   (2 400 pièces), on y met qui on veut. Échanger est gratuit, à l'atelier. Son gribouillis est déjà au carnet : la case donne un exemplaire de plus, donc une étoile (#101).
-- **Boulette** : un gribouillis au hasard pour le carnet. 500 pièces, puis x1,5 à chaque achat.
+- **Boulette** : un gribouillis au hasard pour le carnet. Son prix suit le nombre de gribouillis différents trouvés, ni les achats ni les doublons : 1 500 pièces jusqu'à 4, 9 000 à 8, 60 000 à 11, 100 000 dès 13 (#138).
 - **Ouvrir** : on la frappe 3 fois ; au 2e coup, le bord prend la couleur de la rareté (le suspense), puis elle se déplie, le
   gribouillis saute dehors et fait son tic. Un appui donne le coup suivant ; sans appui, ils
   partent seuls. 3 s sans rien toucher, 4 si le résultat compte (nouveau, étoile, aquarelle, néon) ; un appui ferme.
 - **Chances**, écrites sur le distributeur : crayon 60 %, feutre 30 %, aquarelle 9 %, néon 1 %. Rien ne se vend en Robux.
 - **Compteur garanti** : 12 pastilles ; la 12e boulette de suite sans aquarelle ni néon devient une aquarelle.
-- **Après deux doublons de suite**, la boulette suivante est nouvelle, tant qu'il manque un crayon, un feutre ou une aquarelle (#101). Écrit sur le distributeur et sur sa fiche.
-- **Boulettes offertes** (quêtes 3, 6, 8 et première Grosse Gomme) : scotchées, elles donnent toujours un **nouveau**.
+- **Après un doublon**, la boulette suivante est nouvelle, tant qu'il manque un crayon, un feutre ou une aquarelle (#101). Écrit sur le distributeur et sur sa fiche.
+- **Boulettes offertes** (quêtes 3 et 6) : scotchées, elles donnent toujours un **nouveau**.
 - **Doublon** : l'autocollant se colle par-dessus l'ancien et gagne une étoile, qui le fait peindre plus vite (+10 %).
   Étoiles au 1er, 3e, 7e et 15e doublon. Jamais perdu, jamais à gérer. Un seul exemplaire de chacun dans la troupe.
-- **Simulé** : 12 à 13 boulettes en une heure, dont 4 offertes, donnent 11 ou 12 gribouillis pour 7 cases : un vrai choix.
 
 ## 4. Ce que le joueur décide
 
