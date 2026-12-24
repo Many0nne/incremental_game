@@ -65,8 +65,8 @@ AudioMix.MUSIC = {
 		toymaker = { id = 9044773664, mean = 0.0665 },
 		schemes = { id = 9045117617, mean = 0.1437 },
 		-- Exploration (cordes pincées, clochettes) ; Calm Marimba
-		exploration = { id = 9043326195, mean = 0.1003 },
-		marimba = { id = 111140654260285, mean = 0.1559 },
+		exploration = { id = 9043326195, mean = 0.0845 },
+		marimba = { id = 111140654260285, mean = 0.1330 },
 		-- Les entraînants, électroniques. Painting With Pixels (piano électrique, orgue) ; Pocketful of Peanuts (chiptune, clochettes)
 		pixels = { id = 1842912176, mean = 0.212 },
 		peanuts = { id = 1837768536, mean = 0.1634 },
