@@ -12,6 +12,7 @@ local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local Keys = require(script.Parent:WaitForChild("Keys"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local new, felt, text = Ui.new, Ui.felt, Ui.text
@@ -20,6 +21,8 @@ local DialogueView = {}
 
 local GREEN = Color3.fromRGB(86, 214, 110)
 local Key = Enum.KeyCode
+-- À gauche de E ; en AZERTY, elle porte un A. Suivre la lettre Q la mettrait sur la touche qui fait marcher à gauche
+local SHOP_KEY, SHOP_LETTER = Keys.at("Q")
 -- L'appui qui ouvre la boîte ne compte pas pour la première réplique
 local DEAF_SECONDS = 0.2
 -- Bord droit des boutons du haut de la boîte, et place que prend un nom, en unités
@@ -122,7 +125,7 @@ local function buildInputs()
 		new("InputBinding", { Name = key.Name, KeyCode = key }, action)
 	end
 	action.Pressed:Connect(press)
-	for id, keys in { shop = { Key.Q, Key.ButtonY }, drop = { Key.R, Key.ButtonB } } do
+	for id, keys in { shop = { SHOP_KEY, Key.ButtonY }, drop = { Key.R, Key.ButtonB } } do
 		local extra = new("InputAction", { Name = id, Type = Enum.InputActionType.Bool }, context)
 		for _, key in keys do
 			new("InputBinding", { Name = key.Name, KeyCode = key }, extra)
@@ -223,7 +226,7 @@ function DialogueView.start(onOrder: (order: string, questId: string) -> (), onO
 	acceptScale = new("UIScale", {}, accept)
 	acceptText = text({ Size = UDim2.fromScale(1, 1), TextSize = 29, ZIndex = 7 }, accept, true)
 	accept.Activated:Connect(press)
-	newExtra("shop", "Show me", "Q", EDGE, 140, ModelKit.GOLD)
+	newExtra("shop", "Show me", SHOP_LETTER, EDGE, 140, ModelKit.GOLD)
 	newExtra("drop", "Another one", "R", EDGE, 180, Color3.fromRGB(255, 150, 110))
 
 	buildInputs()

@@ -50,7 +50,7 @@ plus (`work`, `gain` de `Fields`).
 - **Les ateliers** : un par joueur, quatre en rang au sud, `x` = -45, -15, 15, 45 (« on va avoir que 4 joueurs par serveur »), un petit square à chaque bout, façade à `z` = 118, tournée vers le parc ; un disque au pied, à `z` = 104, où l'on verse. **Attribué d'office
   à l'arrivée, on apparaît devant**, face au parc. Nom du joueur, sa cuve à visage, et un grand panneau où sont collés les gribouillis de son équipe, une case par place : c'est sa vitrine, les autres la voient. On y
   verse son encre et on y change son équipe. **On n'y achète rien.** On ne verse que chez soi. Rien n'est partagé, rien ne se vole.
-- **Art Shop** : bâtiment à l'est de la place, (115 ; 96), ouvert vers l'ouest et sans toit, sinon la caméra du joueur ne voit ni les étagères ni lui. **Kiosque aux boulettes** à l'ouest, (-115 ; 96) : boulettes et cases d'équipe.
+- **Art Shop** : bâtiment à l'est de la place, (115 ; 96), ouvert vers l'ouest, sous un toit de tuiles violettes et un auvent rayé qui s'effacent pour qui entre. **Kiosque aux boulettes** à l'ouest, (-115 ; 96) : boulettes et cases d'équipe.
 - Rues entre le parc et les immeubles, trottoirs, passages piétons, un mur des grands dessins, un arrêt de bus. Le canapé, la borne, le caddie servent une scène (un vide-grenier devant le kiosque), ou disparaissent.
 - **La rivière** (z = -96) reste infranchissable, sauf par le pont (x = 8). La porte des quais est au bout, gardée par Pigeon.
 
@@ -134,7 +134,8 @@ Les trois zones hautes ont en plus `Scenes` :
 | Outil de `Scenes` | Ce qu'il fait |
 |---|---|
 | `landmark` | grand repère d'une seule image, qui se tourne vers le joueur (grue, volcan) |
-| `shop` | boutique où l'on entre : murs pleins, porte percée, 24 × 20 studs vides, sans toit |
+| `shop` | boutique où l'on entre : murs pleins, porte percée, 24 × 20 studs vides, un toit (`roof`) au thème du lieu |
+| `roof`, `gable` | toit d'une boutique, d'après son profil : pentes à rangs ou à rayures, pignons ; il s'efface pour qui entre |
 | `hills`, `plain` | collines d'horizon et couleur du terrain hors du monde |
 | `triangle` | toile tendue entre trois points (deux cales), pour le chapiteau |
 
@@ -149,6 +150,10 @@ Les trois zones hautes ont en plus `Scenes` :
 - **Rien de visible et solide entre le joueur et sa caméra** : Roblox la ferait bondir vers lui. Une carte s'arrête par un cylindre invisible.
 - **Un mur plein peut porter un trait, la caméra s'en écarte** : Roblox l'arrête au ras du mur, donc dans le trait qui en dépasse, et tout l'écran devient noir. `CameraGuard` la garde
   à 0,6 stud des murs visibles : un trait plus épais demanderait d'augmenter `MARGIN`.
+- **Un toit de boutique s'efface pour ce joueur seulement** (#113) : sans toit, le bâtiment paraissait inachevé de la rue ; plein, il cacherait les étagères et le joueur. `Roofs` dit
+  quand (il est dedans, sa caméra y est, ou le toit passe entre les deux), `RoofView` fait le fondu : 0,2 s pour partir, 0,4 s pour revenir, après 0,3 s d'attente et 3 studs de recul, donc sans
+  clignoter au seuil. Rien n'y est solide, sinon la caméra bondirait. Tout ce qui surplombe l'entrée (auvent, linteau, enseigne) s'ajoute au paquet que rend `Scenes.roof`, dans la boîte
+  de `Roofs.BOX` : `World.spec` vérifie les deux.
 - **La caméra est à 24,5 studs derrière le joueur et 16,5 au-dessus du sol** (zoom d'arrivée). Au bord d'une page, un décor plein reste donc sous 5 studs plus 0,46 par stud de
   distance ; ce qui pend (guirlande, toile) passe au-dessus de 20 studs. Même règle pour ce qui n'est pas solide (poteau, arbre mort, auvent) au sud d'une page ou d'un
   personnage : la caméra ne bondit pas, mais il cache le joueur. `Built.between` le vérifie dans l'allée des fantômes et devant Zaza. Le chapiteau est relevé au nord, car la caméra de qui monte vers la colline est encore dessous.

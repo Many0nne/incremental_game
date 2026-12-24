@@ -110,7 +110,13 @@ function FakeClient.new(Loader)
 	local services = {
 		Players = { LocalPlayer = player },
 		GuiService = {},
-		UserInputService = { PreferredInput = "PreferredInput.Touch" },
+		UserInputService = {
+			PreferredInput = "PreferredInput.Touch",
+			-- Aucun clavier
+			GetStringForKeyCode = function()
+				return ""
+			end,
+		},
 	}
 	local loader = Loader.new(services, globals)
 	loader.cache["src/client/Audio.luau"], loader.cache["src/client/Effects.luau"] = silent(), silent()
