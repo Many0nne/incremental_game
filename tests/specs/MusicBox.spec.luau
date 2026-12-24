@@ -8,14 +8,15 @@ return function(T, Loader)
 	local MUSIC = AudioMix.MUSIC
 	local FRAME = 1 / 60
 
-	-- Cette méthode permet de faire passer le temps dans une zone ; `ready` : les morceaux se chargent. Renvoie le plus grand saut de force vu.
-	local function pass(box, seconds: number, zone: string?, isOn: boolean?, ready: boolean?): number
+	-- Cette méthode permet de faire passer le temps dans une zone ; `ready` : les morceaux se chargent ; `paints` : le joueur peint. Renvoie le plus
+	-- grand saut de force vu.
+	local function pass(box, seconds: number, zone: string?, isOn: boolean?, ready: boolean?, paints: boolean?): number
 		local jump = 0
 		for _ = 1, math.round(seconds / FRAME) do
 			local before = table.clone(box.gains)
 			MusicBox.step(box, FRAME, zone, isOn ~= false, function()
 				return ready ~= false
-			end)
+			end, paints)
 			for name, gain in box.gains do
 				jump = math.max(jump, math.abs(gain - (before[name] or 0)))
 			end
@@ -26,7 +27,7 @@ return function(T, Loader)
 	-- Cette méthode permet de trouver deux zones voisines qui n'ont pas le même premier morceau.
 	local function twoZones(): (string, string)
 		for zone, list in MUSIC.ZONES do
-			if zone ~= "downtown" and list[1] ~= MUSIC.ZONES.downtown[1] then
+			if zone ~= "downtown" and list.calm[1] ~= MUSIC.ZONES.downtown.calm[1] then
 				return "downtown", zone
 			end
 		end
@@ -37,14 +38,23 @@ return function(T, Loader)
 		T.it("chaque zone du monde a ses morceaux, tous servent, et tous restent sous les sons", function()
 			local used = {}
 			for zone in Layout.ZONES do
-				local list = MUSIC.ZONES[zone] or {}
-				T.expect(#list >= 2 and list[1] ~= list[2], `{zone} : deux morceaux au moins, à tour de rôle`)
+				for _, mood in { "calm", "lively" } do
+					local list = (MUSIC.ZONES[zone] or {})[mood] or {}
+					T.expect(
+						#list >= 2 and list[1] ~= list[2],
+						`{zone}, {mood} : deux morceaux au moins, à tour de rôle`
+					)
+				end
 			end
-			for zone, list in MUSIC.ZONES do
+			for zone, moods in MUSIC.ZONES do
 				T.expect(Layout.ZONES[zone] ~= nil, zone)
-				for _, name in list do
-					T.expect(MUSIC.TRACKS[name] ~= nil, name)
-					used[name] = true
+				for mood, list in moods do
+					T.expect(mood == "calm" or mood == "lively", `{zone} : {mood}`)
+					for _, name in list do
+						T.expect(MUSIC.TRACKS[name] ~= nil, name)
+						T.expect(used[name] == nil, `« {name} » sert deux fois`)
+						used[name] = true
+					end
 				end
 			end
 			for name in MUSIC.TRACKS do
@@ -62,7 +72,7 @@ return function(T, Loader)
 			pass(box, 1, nil)
 			T.expectEqual(box.current, nil, "pas encore de personnage : rien")
 			local jump = pass(box, 1, "downtown")
-			local name = MUSIC.ZONES.downtown[1]
+			local name = MUSIC.ZONES.downtown.calm[1]
 			T.expectEqual(box.current, name)
 			T.expectNear(box.gains[name], 0.5, 0.02)
 			pass(box, 1.1, "downtown")
@@ -74,7 +84,7 @@ return function(T, Loader)
 			"un KO loin de l'atelier : elle continue pendant la chute et la réapparition, puis passe en fondu à celle de la ville",
 			function()
 				local _, there = twoZones()
-				local old, new = MUSIC.ZONES[there][1], MUSIC.ZONES.downtown[1]
+				local old, new = MUSIC.ZONES[there].calm[1], MUSIC.ZONES.downtown.calm[1]
 				-- Secondes sans personnage : aucune pour un KO, deux pour une vraie mort
 				for _, gone in { 0, 2 } do
 					local box = MusicBox.new()
@@ -97,7 +107,7 @@ return function(T, Loader)
 
 		T.it("changer de zone croise les deux morceaux ; un aller-retour au bord ne change rien", function()
 			local here, there = twoZones()
-			local old, new = MUSIC.ZONES[here][1], MUSIC.ZONES[there][1]
+			local old, new = MUSIC.ZONES[here].calm[1], MUSIC.ZONES[there].calm[1]
 			local box = MusicBox.new()
 			pass(box, 5, here)
 			for _ = 1, 10 do
@@ -119,19 +129,110 @@ return function(T, Loader)
 			T.expectEqual(box.current, new)
 		end)
 
-		T.it("au bout d'un morceau : un silence, puis le suivant, et la ville en alterne deux", function()
+		T.it(
+			"en se promenant : un silence au bout d'un morceau, puis l'autre calme de la ville, jamais un entraînant",
+			function()
+				local box = MusicBox.new()
+				local list = MUSIC.ZONES.downtown.calm
+				pass(box, 5, "downtown")
+				MusicBox.ended(box, list[1])
+				pass(box, MUSIC.rest - 0.5, "downtown")
+				T.expectEqual(box.current, nil)
+				T.expectEqual(box.gains[list[1]], 0)
+				pass(box, 1, "downtown")
+				T.expectEqual(box.current, list[2])
+				MusicBox.ended(box, list[2])
+				pass(box, MUSIC.rest + 0.5, "downtown")
+				T.expectEqual(box.current, list[2 % #list + 1])
+			end
+		)
+
+		T.it("en peignant, calme et entraînant alternent, et les quatre morceaux de la zone passent", function()
+			for zone, moods in MUSIC.ZONES do
+				local box = MusicBox.new()
+				local expected = { moods.calm[1], moods.lively[1], moods.calm[2], moods.lively[2], moods.calm[1] }
+				for turn, name in expected do
+					pass(box, MUSIC.ease + 5, zone, true, true, true)
+					T.expectEqual(box.current, name, `{zone}, morceau {turn}`)
+					MusicBox.ended(box, name)
+					pass(box, MUSIC.rest + 0.1, zone, true, true, true)
+				end
+			end
+		end)
+
+		T.it("peindre ou s'arrêter ne coupe jamais le morceau en cours", function()
 			local box = MusicBox.new()
-			local list = MUSIC.ZONES.downtown
 			pass(box, 5, "downtown")
-			MusicBox.ended(box, list[1])
-			pass(box, MUSIC.rest - 0.5, "downtown")
-			T.expectEqual(box.current, nil)
-			T.expectEqual(box.gains[list[1]], 0)
-			pass(box, 1, "downtown")
-			T.expectEqual(box.current, list[2])
-			MusicBox.ended(box, list[2])
-			pass(box, MUSIC.rest + 0.5, "downtown")
-			T.expectEqual(box.current, list[2 % #list + 1])
+			local name = box.current
+			for _ = 1, 4 do
+				local jump = pass(box, 40, "downtown", true, true, true)
+				jump = math.max(jump, pass(box, 40, "downtown"))
+				T.expectEqual(box.current, name)
+				T.expectEqual(box.gains[name], 1)
+				T.expectEqual(jump, 0)
+			end
+		end)
+
+		T.it(
+			"un coup de pinceau par-ci par-là n'appelle pas un entraînant ; peindre et marcher tour à tour, si",
+			function()
+				-- Cette méthode permet de savoir si le deuxième morceau est entraînant ; `on`, `off` : secondes à peindre, puis à marcher, en boucle
+				local function second(on: number, off: number): boolean
+					local box, clock = MusicBox.new(), 0
+					local function live(seconds: number)
+						for _ = 1, math.round(seconds / FRAME) do
+							clock += FRAME
+							pass(box, FRAME, "downtown", true, true, clock % (on + off) < on)
+						end
+					end
+					live(90)
+					MusicBox.ended(box, box.current)
+					live(MUSIC.rest + 1)
+					return table.find(MUSIC.ZONES.downtown.lively, box.current) ~= nil
+				end
+				T.expect(not second(0, 5), "il se promène")
+				T.expect(not second(2, 10), "un coup au passage")
+				T.expect(second(4, 3), "il peint, il marche")
+				T.expect(second(5, 0), "il ne fait que peindre")
+			end
+		)
+
+		T.it(
+			"d'une zone à l'autre en peignant : assez de calme avant chaque entraînant, et chacune reprend le morceau entamé",
+			function()
+				local box = MusicBox.new()
+				local town, docks = MUSIC.ZONES.downtown, MUSIC.ZONES.docks
+				pass(box, MUSIC.ease + 1, "downtown", true, true, true)
+				T.expectEqual(box.current, town.calm[1])
+				pass(box, 60, "docks", true, true, true)
+				T.expectEqual(box.current, docks.lively[1], "assez de calme, et il peint")
+				pass(box, 15, "fair", true, true, true)
+				T.expectEqual(box.current, MUSIC.ZONES.fair.calm[1], "un entraînant vient de jouer")
+				pass(box, 15, "hill", true, true, true)
+				T.expectEqual(box.current, MUSIC.ZONES.hill.calm[1], "trop peu de calme depuis")
+				pass(box, 10, "docks")
+				T.expectEqual(box.current, docks.lively[1], "entamé : il reprend")
+				MusicBox.ended(box, docks.lively[1])
+				pass(box, MUSIC.rest + 1, "docks")
+				T.expectEqual(box.current, docks.calm[1])
+			end
+		)
+
+		T.it("les entraînants d'une zone retirés par Roblox : le calme prend leur tour, sans long silence", function()
+			local box = MusicBox.new()
+			local calm = MUSIC.ZONES.downtown.calm
+			local function play(seconds: number)
+				for _ = 1, math.round(seconds / FRAME) do
+					MusicBox.step(box, FRAME, "downtown", true, function(name)
+						return table.find(calm, name) ~= nil
+					end, true)
+				end
+			end
+			play(MUSIC.ease + 1)
+			MusicBox.ended(box, calm[1])
+			play(MUSIC.rest + 2 * 10 + 3)
+			T.expectEqual(box.current, calm[2])
+			T.expectEqual(box.gains[calm[2]], 1)
 		end)
 
 		T.it("coupée, elle se tait vite et ne charge rien ; remise, elle reprend le même morceau", function()
@@ -146,9 +247,9 @@ return function(T, Loader)
 			T.expectEqual(box.gains[name], 1)
 		end)
 
-		T.it("un morceau retiré par Roblox est sauté, et l'autre joue seul", function()
+		T.it("un morceau retiré par Roblox est sauté, et l'autre calme joue seul", function()
 			local box = MusicBox.new()
-			local list = MUSIC.ZONES.downtown
+			local list = MUSIC.ZONES.downtown.calm
 			local function play(seconds: number)
 				for _ = 1, math.round(seconds / FRAME) do
 					MusicBox.step(box, FRAME, "downtown", true, function(name)
@@ -168,7 +269,7 @@ return function(T, Loader)
 
 		T.it("tous retirés : silence, sans erreur, et on ne regarde qu'une fois par minute", function()
 			local box = MusicBox.new()
-			local list = MUSIC.ZONES.downtown
+			local list = MUSIC.ZONES.downtown.calm
 			local asked, silent = 0, 0
 			for _ = 1, 600 / FRAME do
 				MusicBox.step(box, FRAME, "downtown", true, function()
@@ -180,7 +281,7 @@ return function(T, Loader)
 					T.expectEqual(gain, 0, name)
 				end
 			end
-			T.expect(silent > 600 * 60 / (60 + 10 * #list) - 61, `{silent} s de silence sur 600`)
+			T.expect(silent > 600 * 60 / (60 + 10 * 2 * #list) - 61, `{silent} s de silence sur 600`)
 			-- S'ils reviennent, la musique aussi
 			pass(box, 75, "downtown")
 			T.expectEqual(box.gains[box.current], 1)
