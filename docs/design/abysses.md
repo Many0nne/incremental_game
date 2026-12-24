@@ -387,6 +387,7 @@ Le mur garde sa largeur : à cinq, une affiche fait 8,6 studs au lieu de 11. Le 
 - `Quay.spec` attend 12 cases.
 - `Drops.loot` garde les jetons sur la page du joueur : après le vol, sa page doit déjà être `reef`.
 - Tout ce qui est posé près du barrage, côté mer, doit rester sous la ligne de vue de qui est en haut de la rampe, ou s'y voir en entier : un coin du conteneur couché dépassait seul (`WorldDeep.spec`).
+- Au bord sud, la caméra passe derrière et au-dessus du barrage : il s'efface alors pour ce joueur, pied (`DamFoot`, `DamRib`), berge sous le bassin (`DamBank`, à part du sol de la ville), bassin et panneau rangé compris (`Roofs.isDamAway`, `QuayView.dam`, `Dam.spec`). Une pièce ajoutée au barrage va dans cette liste ; sans son pied, les jambes restent cachées vers z = -214, sans la berge, tout le joueur dans la boutique.
 - `Layout.JETTY.north` sert aussi à `QuayView` (bittes au bout de la jetée) : elles gêneraient le passage.
 
 ## 6. Ce qui peut rater

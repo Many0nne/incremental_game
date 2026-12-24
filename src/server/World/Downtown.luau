@@ -571,7 +571,9 @@ end
 
 -- Le terrain, en dalles { x de ... à, z de ... à } : d'un seul tenant, ou sans la mer, une fois The Deep End creusée derrière son barrage
 local WHOLE = { { -515, 785, -690, 510 } }
-local PIERCED = { { -515, 785, -193, 510 }, { 152, 785, -690, -193 } }
+-- La berge sous le bassin, entre le barrage et le plancher du quai, est à part : vue du fond, elle cache le joueur et s'efface avec lui (QuayView.dam)
+local BANK = { -515, 785, -193, Layout.QUAY.north }
+local PIERCED = { { -515, 785, Layout.QUAY.north, 510 }, BANK, { 152, 785, -690, -193 } }
 
 -- Cette méthode permet de bâtir la ville lorsque le serveur démarre.
 function Downtown.build(stage)
@@ -583,7 +585,7 @@ function Downtown.build(stage)
 			size = Vector3.new(area[2] - area[1], 4, area[4] - area[3]),
 			at = CFrame.new((area[1] + area[2]) / 2, -2, (area[3] + area[4]) / 2),
 			color = SOIL,
-			name = "Ground",
+			name = if area == BANK then "DamBank" else "Ground",
 			collide = true,
 		})
 	end

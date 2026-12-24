@@ -1,5 +1,6 @@
 -- Les toits des boutiques, et leur façade : pleins vus de la rue, ils s'effacent en douceur pour ce joueur seulement quand ils lui cacheraient la salle
--- ou lui-même (shared/Roofs). Bâtis par le serveur (Scenes.roof, Scenes.shop) ; effacés, la caméra de Roblox ne bondit pas devant eux.
+-- ou lui-même (shared/Roofs). Bâtis par le serveur (Scenes.roof, Scenes.shop) ; effacés, la caméra de Roblox ne bondit pas devant eux. Le barrage du
+-- quai s'efface de la même façon (RoofView.watch).
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,30 +14,42 @@ local GO, REST, COME = 0.2, 0.3, 0.4
 -- Les traits partent plus vite que les aplats : au travers d'un toit à demi effacé, leur coque noire salirait la vue
 local LINE_RUSH = 2.5
 
--- [modèle] = { shop, isAway, clear : de 0 (plein) à 1 (effacé), rest : depuis quand il pourrait revenir, isStale : à repeindre }
+-- [modèle ou nom] = { items, isHiding, isAway, clear : de 0 (plein) à 1 (effacé), rest : depuis quand il pourrait revenir, isStale : à repeindre }
 local roofs: { [Instance]: any } = {}
 
--- Cette méthode permet de prendre en charge un toit qui arrive chez ce joueur ; ses pièces peuvent arriver après lui.
-local function add(model: Instance)
+-- Cette méthode permet de suivre ce qui doit s'effacer : `items` donne ses pièces du moment, `isHiding` (caméra, joueur, déjà effacé) dit quand.
+function RoofView.watch(key: any, items: () -> { Instance }, isHiding: (Vector3, Vector3, boolean) -> boolean)
 	local roof = {
-		shop = model:GetAttribute(Roofs.SHOP),
+		items = items,
+		isHiding = isHiding,
 		isAway = false,
 		clear = 0,
 		rest = math.huge,
 		isStale = true,
 		isNew = true,
 	}
-	roofs[model] = roof
+	roofs[key] = roof
+	return roof
+end
+
+-- Cette méthode permet de prendre en charge un toit qui arrive chez ce joueur ; ses pièces peuvent arriver après lui.
+local function add(model: Instance)
+	local shop = model:GetAttribute(Roofs.SHOP) :: string
+	local roof = RoofView.watch(model, function()
+		return model:GetDescendants()
+	end, function(eye, body, wasAway)
+		return Roofs.isAway(shop, eye, body, wasAway)
+	end)
 	model.DescendantAdded:Connect(function()
 		roof.isStale = true
 	end)
 end
 
 -- Cette méthode permet de rendre transparent, pour ce joueur, tout ce qui fait un toit : pièces, images et texte.
-local function paint(model: Instance, clear: number)
+local function paint(items: { Instance }, clear: number)
 	-- Départ et arrivée en douceur
 	local eased = clear * clear * (3 - 2 * clear)
-	for _, item in model:GetDescendants() do
+	for _, item in items do
 		if item:IsA("BasePart") or item:IsA("Decal") then
 			local isLine = item.Name == "Edge" or string.find(item.Name, "Line$") ~= nil
 			(item :: any).LocalTransparencyModifier = if isLine then math.min(eased * LINE_RUSH, 1) else eased
@@ -60,9 +73,9 @@ end
 -- Cette méthode permet d'effacer ou de remettre chaque toit, une fois la caméra posée ; `body` : le joueur, nil s'il n'a plus de corps : rien ne change alors.
 function RoofView.step(dt: number, body: Vector3?)
 	local eye = workspace.CurrentCamera.CFrame.Position
-	for model, roof in roofs do
+	for _, roof in roofs do
 		if body then
-			local mustGo = Roofs.isAway(roof.shop, eye, body, roof.isAway)
+			local mustGo = roof.isHiding(eye, body, roof.isAway)
 			roof.rest = if mustGo then 0 else roof.rest + dt
 			roof.isAway = mustGo or roof.rest < REST
 		end
@@ -74,7 +87,7 @@ function RoofView.step(dt: number, body: Vector3?)
 		if roof.clear ~= goal or roof.isStale then
 			roof.clear = if goal == 1 then math.min(roof.clear + dt / GO, 1) else math.max(roof.clear - dt / COME, 0)
 			roof.isStale = false
-			paint(model, roof.clear)
+			paint(roof.items(), roof.clear)
 		end
 	end
 end
