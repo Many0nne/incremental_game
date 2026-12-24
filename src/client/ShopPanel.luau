@@ -7,11 +7,11 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local Format = require(Shared:WaitForChild("Format"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
-local Format = require(script.Parent:WaitForChild("Format"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local ShopPanel = {}

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
+local Format = require(Shared:WaitForChild("Format"))
 local Layout = require(Shared:WaitForChild("Layout"))
 
 local QuestLog = {
@@ -22,7 +23,7 @@ local QuestLog = {
 function QuestLog.reward(quest): string
 	local coins, parts = Balance.quests.coins[quest.id] or quest.coins, {}
 	if coins then
-		table.insert(parts, `{coins * Balance.testCoinMultiplier} coins`)
+		table.insert(parts, `{Format.number(coins * Balance.testCoinMultiplier)} coins`)
 	end
 	if Balance.quests.boulettes[quest.id] then
 		table.insert(parts, "1 paper ball")

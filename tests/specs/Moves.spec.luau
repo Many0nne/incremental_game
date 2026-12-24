@@ -471,12 +471,40 @@ return function(T, Loader)
 				run(sim, settings.lands + 0.05)
 				T.expectEqual(player.stats.pops, 1, "lui seul est fini")
 				for _, twin in twins do
-					T.expectEqual(twin.painted, math.round(settings.mine.work * player.page:workOf("small")))
+					local most = math.round(settings.mine.work * player.page:workOf("small"))
+					T.expectEqual(twin.painted, math.min(most, twin.work - 1))
 					T.expect(Page.isAlive(twin) and Page.isFresh(twin, sim.now), "il reste à finir, mouillé")
 					local ink = player.wallet.Ink
 					sim:paint(player, twin.index, 1e6, "scribble")
 					T.expectEqual(player.wallet.Ink - ink, twin.work * DOUBLE)
 				end
+			end
+		)
+
+		T.it(
+			"Mine ne finit que les jumeaux que le joueur a entamés, même après la troupe ou un premier coup",
+			function()
+				local sim, player, scribble, item = setup("mine")
+				local twins = {}
+				for index = 1, Page.SLOTS do
+					local other = player.page.items[index]
+					if other ~= item and Page.isAlive(other) and #twins < 2 then
+						other.kind = item.kind
+						table.insert(twins, other)
+					end
+				end
+				local touched, crew = twins[1], twins[2]
+				sim:paint(player, touched.index, 1, "brush")
+				-- La troupe a avancé l'autre jusqu'à sa dernière couche : sans trait du joueur, il reste à finir
+				sim:paint(player, crew.index, crew.work - 1, "scribble")
+				finish(sim, player, scribble, item, true)
+				run(sim, settings.lands + 0.05)
+				T.expectEqual(crew.painted, crew.work - 1)
+				T.expect(Page.isAlive(crew) and Page.isFresh(crew, sim.now), "il reste à finir, mouillé")
+				T.expect(
+					not Page.isAlive(touched) or touched.painted > 1,
+					"le dessin entamé par le joueur avance ou se finit"
+				)
 			end
 		)
 

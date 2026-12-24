@@ -73,6 +73,8 @@ return function(T, Loader)
 			T.expectEqual(Dialogue.fill(Story.find("sketRamp"), "{ink} {coins}"), "50 100")
 			T.expectEqual(Dialogue.fill(Story.find("pigeonThree"), "{count} {coins}"), "4 500")
 			T.expectEqual(Dialogue.fill(Story.find("mamieReds"), "{count}"), "3")
+			-- Les milliers se lisent : « 20,000 coins »
+			T.expectEqual(Dialogue.fill(Story.find("zazaGhosts"), "{coins} coins"), "20,000 coins")
 		end)
 
 		T.it("chacun a au moins deux répliques quand il n'a rien à demander, quelle que soit son allure", function()
