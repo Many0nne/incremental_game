@@ -1,5 +1,5 @@
--- Les toits des boutiques : pleins vus de la rue, ils s'effacent en douceur pour ce joueur seulement quand ils lui cacheraient la salle ou lui-même
--- (shared/Roofs). Bâtis par le serveur (Scenes.roof), sans collision : la caméra de Roblox ne bondit pas devant eux.
+-- Les toits des boutiques, et leur façade : pleins vus de la rue, ils s'effacent en douceur pour ce joueur seulement quand ils lui cacheraient la salle
+-- ou lui-même (shared/Roofs). Bâtis par le serveur (Scenes.roof, Scenes.shop) ; effacés, la caméra de Roblox ne bondit pas devant eux.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

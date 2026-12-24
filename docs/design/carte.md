@@ -150,10 +150,11 @@ Les trois zones hautes ont en plus `Scenes` :
 - **Rien de visible et solide entre le joueur et sa caméra** : Roblox la ferait bondir vers lui. Une carte s'arrête par un cylindre invisible.
 - **Un mur plein peut porter un trait, la caméra s'en écarte** : Roblox l'arrête au ras du mur, donc dans le trait qui en dépasse, et tout l'écran devient noir. `CameraGuard` la garde
   à 0,6 stud des murs visibles : un trait plus épais demanderait d'augmenter `MARGIN`.
-- **Un toit de boutique s'efface pour ce joueur seulement** (#113) : sans toit, le bâtiment paraissait inachevé de la rue ; plein, il cacherait les étagères et le joueur. `Roofs` dit
-  quand (il est dedans, sa caméra y est, ou le toit passe entre les deux), `RoofView` fait le fondu : 0,2 s pour partir, 0,4 s pour revenir, après 0,3 s d'attente et 3 studs de recul, donc sans
-  clignoter au seuil. Rien n'y est solide, sinon la caméra bondirait. Tout ce qui surplombe l'entrée (auvent, linteau, enseigne) s'ajoute au paquet que rend `Scenes.roof`, dans la boîte
-  de `Roofs.BOX` : `World.spec` vérifie les deux.
+- **Toit et façade d'une boutique s'effacent pour ce joueur seulement** (#113, #120) : sans toit, le bâtiment paraissait inachevé de la rue ; plein, il cacherait les étagères et le joueur. `Roofs` dit
+  quand (il est dedans, sa caméra y est, ou la boîte du toit passe entre les deux), `RoofView` fait le fondu : 0,2 s pour partir, 0,4 s pour revenir, après 0,3 s d'attente et 3 studs de recul, donc sans
+  clignoter au seuil. Tout ce qui surplombe l'entrée (auvent, linteau, enseigne) s'ajoute au paquet que rend `Scenes.roof`, dans la boîte de `Roofs.BOX` : `World.spec` vérifie les deux.
+  Rien n'y est solide, sauf les trois murs de façade de `Scenes.shop` : effacés, ils arrêtent toujours le joueur, mais plus la caméra (Roblox ignore ce qui est rendu transparent chez le joueur,
+  `CameraGuard` fait de même). Une boutique bâtie par `Scenes.shop` n'a qu'à donner sa boîte dans `Roofs.BOX`, jusqu'au haut de son enseigne.
 - **La caméra est à 24,5 studs derrière le joueur et 16,5 au-dessus du sol** (zoom d'arrivée). Au bord d'une page, un décor plein reste donc sous 5 studs plus 0,46 par stud de
   distance ; ce qui pend (guirlande, toile) passe au-dessus de 20 studs. Même règle pour ce qui n'est pas solide (poteau, arbre mort, auvent) au sud d'une page ou d'un
   personnage : la caméra ne bondit pas, mais il cache le joueur. `Built.between` le vérifie dans l'allée des fantômes et devant Zaza. Le chapiteau est relevé au nord, car la caméra de qui monte vers la colline est encore dessous.
