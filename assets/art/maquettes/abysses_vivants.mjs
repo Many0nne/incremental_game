@@ -71,6 +71,29 @@ function silhouettes() {
 	return [1510, 610, s];
 }
 
+// Cette methode permet de monter la planche des dessins de page : grands, puis meles a leurs voisins a la meme echelle.
+function pages() {
+	const NEUFS = ['huitre', 'meduse', 'diodon', 'scaphandre', 'sousmarin'], VOISINS = ['requin', 'boombox', 'bombe'], PETITS = ['huitre', 'meduse', 'diodon', 'bombe'];
+	const T = (n, base) => (PETITS.includes(n) ? base * 0.75 : base);
+	let s = titre(14, 'Les cinq dessins de page (en rouge) et leurs trois voisins, même échelle : au trait, en couleur, puis à moitié peints'), y = 56;
+	['trait', 'rempli', 'moitie'].forEach((v, j) => {
+		let x = 20;
+		for (const n of [...NEUFS, ...VOISINS]) {
+			const t = T(n, 290), haut = y + j * 300 + (290 - t);
+			s += v === 'moitie' ? img(`page/${n}_trait`, x, haut, t) + img(`page/${n}_rempli`, x, haut, t, t, 'clip-path:inset(50% 0 0 0)') : img(`page/${n}_${v}`, x, haut, t);
+			if (j === 2) s += texte(x, y + 900, t, n, NEUFS.includes(n) ? 'color:#d01f45' : 'font-weight:400');
+			x += t + 12;
+		}
+	});
+	y += 940;
+	s += titre(y, 'À 90 px et 60 px : trait, couleur, ombre · à droite, Méduz à côté de la méduse');
+	['trait', 'rempli', 'ombre'].forEach((v, j) => [90, 60].forEach((base, k) => [...NEUFS, ...VOISINS].forEach((n, i) => {
+		s += img(`page/${n}_${v === 'trait' ? 'trait' : 'rempli'}`, 30 + k * 860 + i * (base + 12), y + 44 + j * (base + 10), T(n, base), T(n, base), v === 'ombre' ? 'filter:brightness(0)' : '');
+	})));
+	s += img('page/meduse_rempli', 1500, y + 60, 256) + img('gribouillis/meduz_repos', 1780, y + 60, 256);
+	return [2136, y + 360, s, '#fff6dc'];
+}
+
 const S = await ouvrir();
 try {
 	if (process.argv[2] === 'essai') {
@@ -82,7 +105,7 @@ try {
 			await S.photographier(page(l, h, choix.map((i) => { const r = img(`${i.groupe}/${i.nom}`, x, h - i.H, i.W, i.H); x += i.W + 6; return r; }).join('')), `${VERS}essais/${mot}.png`, l, h);
 		}
 	} else {
-		for (const [nom, [l, h, corps]] of [['etape1_comparaison', comparaison()], ['etape1_silhouettes_60px', silhouettes()]]) await S.photographier(page(l, h, corps), `${VERS}${nom}.png`, l, h);
+		for (const [nom, [l, h, corps, fond]] of [['vivants_comparaison', comparaison()], ['vivants_silhouettes_60px', silhouettes()], ['etape2_dessins_de_page', pages()]]) await S.photographier(page(l, h, corps, fond), `${VERS}${nom}.png`, l, h);
 	}
 } finally {
 	await S.fermer();

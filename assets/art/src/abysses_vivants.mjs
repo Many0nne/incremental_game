@@ -1,12 +1,13 @@
-// Les vivants de The Deep End (docs/design/abysses.md) : quatre gribouillis (Kado, Plouf, Meduz, Splaf) et leurs bords de rarete,
+// Les vivants de The Deep End (docs/design/abysses.md) : cinq dessins de page (trait et rempli), quatre gribouillis (Kado, Plouf, Meduz, Splaf) et leurs bords de rarete,
 // le monstre Punch Fish (trois poses) et Captain Bob (deux poses). Tout en autocollants, sol au bas de l'image, centre sur x = 256.
 // Les gribouillis acceptent un « rendu », comme les quatorze autres : l'autocollant, ou un bord de rarete (bordure.mjs).
-import { autocollant, blob, eclat, rond, ruban, f, ENCRE, TEINTE } from './style.mjs';
+import { autocollant, dessin, blob, eclat, rond, ruban, f, ENCRE, TEINTE } from './style.mjs';
 import { encre, plat, colorie, oeil, tube, tr, cicatrice, trombone, pinceau, dents } from './gribouillis.mjs';
 import { LANGUE, METAL, NUIT, ECH, trait, gant, bras, goutte, flaque, sourcil } from './collection.mjs';
 import { membre, main, trace, paupiere, oeilFerme, joue, megaphone, seau, zig } from './collection2.mjs';
 import { oeilSonne, oeilCroix, eclaboussure, etoile, gouttes } from './monstres.mjs';
 import { bordRarete, MARGE } from './bordure.mjs';
+import { anneau, miroir, rect } from './monde_kit.mjs';
 
 const W = 512, H = 512;
 const ROUGE = TEINTE.rouge.base, JAUNE = TEINTE.jaune.base, BLEU = TEINTE.bleu.base, VERT = TEINTE.vert.base, VIOLET = TEINTE.violet.base, ORANGE = TEINTE.orange.base;
@@ -65,7 +66,7 @@ function kado(pose, rendu = autocollant) {
 	C.push({ plein: [TROU], art: plat(TROU, ENCRE, 5) + encre(repos ? 'M 286 330 L 296 312 L 290 300 M 302 366 L 320 362' : 'M 284 344 L 296 328 L 292 316 M 296 380 L 314 378', 4.5) });
 	const [x, y] = repos ? [186, 392] : [176, 396];
 	const CORPS = blob(x, y, 98, 64, 15, 0.025, 12);
-	const yeux = repos ? [[108, 232, 31], [186, 218, 24]] : [[122, 304, 30], [198, 296, 23]];
+	const yeux = repos ? [[108, 232, 31], [186, 218, 24]] : [[122, 314, 30], [198, 306, 23]];
 	const tiges = [`M ${x - 40} ${y - 40} C ${x - 44} ${y - 70}, ${yeux[0][0] + 4} ${yeux[0][1] + 60}, ${yeux[0][0]} ${yeux[0][1] + 20}`, `M ${x + 22} ${y - 44} C ${x + 28} ${y - 70}, ${yeux[1][0] - 2} ${yeux[1][1] + 60}, ${yeux[1][0]} ${yeux[1][1] + 14}`];
 	C.push({ trait: tiges.map((d) => ({ d, w: 20 })), art: tiges.map((d) => tube(d, 20, ROUGE)).join('') });
 	const bouche = repos
@@ -79,7 +80,7 @@ function kado(pose, rendu = autocollant) {
 		plein: yeux.map((e) => rond(...e)),
 		art: repos
 			? oeil(...yeux[0], 120, 221, 11) + oeil(...yeux[1], 196, 209, 9) + encre('M 74 194 C 86 180, 112 178, 128 188 M 166 186 C 176 178, 196 178, 208 186', 6.5)
-			: oeil(...yeux[0], 114, 308, 12) + oeil(...yeux[1], 191, 300, 9),
+			: oeil(...yeux[0], 114, 318, 12) + oeil(...yeux[1], 191, 310, 9),
 	});
 	if (repos) {
 		// l'autre pince garde le seau ; une gomme a deja saute du pot
@@ -91,10 +92,10 @@ function kado(pose, rendu = autocollant) {
 		C.push(trait('M 112 58 l -14 -12', 7), trait('M 150 44 l -2 -18', 7));
 	} else {
 		// il livre : le seau plein porte a bout de pinces au-dessus de la tete, au trot
-		const BG = 'M 96 396 C 40 372, 26 290, 56 212', BD = 'M 254 380 C 276 330, 252 262, 210 214';
+		const BG = 'M 96 396 C 34 370, 20 262, 56 172', BD = 'M 254 380 C 282 320, 258 236, 210 174';
 		C.push({ trait: [{ d: BG, w: 27 }, { d: BD, w: 27 }], art: tube(BG, 27, ROUGE) + tube(BD, 27, ROUGE) });
-		C.push(seau(132, 92, -5, 'jaune', true, 1.45), pince(66, 180, 24, 0.96), pince(202, 178, -24, 0.96));
-		const G = [goutte(40, 74, 0.9), goutte(222, 40, 0.8)];
+		C.push(seau(132, 52, -5, 'jaune', true, 1.45), pince(66, 140, 24, 0.96), pince(202, 138, -24, 0.96));
+		const G = [goutte(38, 36, 0.9), goutte(222, 8, 0.8)];
 		C.push({ plein: G, art: G.map((d) => plat(d, JAUNE, 5)).join('') });
 		C.push(trait('M 462 330 l 30 0', 8), trait('M 466 376 l 28 6', 8));
 	}
@@ -290,8 +291,11 @@ function perfo(pose, rendu = autocollant) {
 	const haut = att ? 120 : tou ? 178 : 148;
 	const CORPS = `M 256 ${haut} C 366 ${haut}, 420 ${haut + 80}, 424 ${haut + 170} C 428 410, 396 456, 256 456 C 116 456, 84 410, 88 ${haut + 170} C 92 ${haut + 80}, 146 ${haut}, 256 ${haut} Z`;
 	// la queue, derriere, et les nageoires en guise de bras
-	const QUEUE = att ? 'M 376 250 C 420 220, 436 180, 430 132 C 462 150, 476 172, 478 196 C 494 194, 506 200, 510 210 C 496 260, 452 306, 398 316 Z' : 'M 380 280 C 420 262, 440 232, 440 190 C 470 204, 484 224, 486 246 C 500 246, 508 252, 510 262 C 494 308, 456 338, 402 340 Z';
-	C.push({ plein: [QUEUE], art: plat(QUEUE, NUIT_F, 7.5) + encre(att ? 'M 420 274 C 440 252, 450 220, 452 190 M 430 284 C 456 266, 474 244, 484 222' : 'M 424 300 C 444 284, 456 262, 460 236 M 434 310 C 458 298, 474 282, 484 268', 4.5) });
+	const QUEUE = 'M 366 272 C 420 252, 442 212, 436 150 C 434 126, 440 104, 452 86 C 494 112, 514 152, 508 196 C 536 190, 560 198, 572 214 C 556 286, 496 342, 398 350 Z';
+	C.push({ tr: `translate(0 ${att ? -34 : tou ? 16 : 0})`, plein: [QUEUE], art: plat(QUEUE, NUIT_F, 7.5) + encre('M 428 290 C 456 262, 472 214, 468 144 M 442 304 C 474 286, 498 256, 508 218 M 448 318 C 488 306, 520 282, 544 240', 5) });
+	// la nageoire du dos : une voile a piquants
+	const DOS = `M 122 ${haut + 84} L 92 ${haut - 6} L 134 ${haut + 14} L 134 ${haut - 48} L 176 ${haut - 14} L 192 ${haut - 72} L 238 ${haut + 14} Z`;
+	C.push({ plein: [DOS], art: plat(DOS, NUIT_F, 7.5) + encre(`M 134 ${haut - 30} L 148 ${haut + 34} M 192 ${haut - 52} L 200 ${haut + 14} M 100 ${haut + 8} L 128 ${haut + 54}`, 5) });
 	const N = 'M 10 16 C -34 20, -66 2, -78 -30 L -56 -22 L -62 -50 L -36 -32 L -32 -58 C -8 -44, 12 -20, 16 -4 Z';
 	const nageoire = (x, y, rot, mx) => ({ tr: tr(x, y, rot, 1.05, mx), plein: [N], art: plat(N, NUIT_F, 7) + encre('M 0 2 L -40 -14 M 4 -8 L -24 -34', 4.5) });
 	if (att) C.push(nageoire(104, 300, 34, 1), nageoire(408, 300, -34, -1));
@@ -300,11 +304,11 @@ function perfo(pose, rendu = autocollant) {
 	const PIED = 'M -40 18 C -44 -6, -20 -22, 6 -20 C 34 -18, 44 0, 42 18 L 24 10 L 10 18 L -4 10 L -20 18 Z';
 	C.push(...[[186, 1], [326, -1]].map(([x, mx]) => ({ tr: tr(x, 470, 0, 1, mx), plein: [PIED], art: plat(PIED, NUIT_F, 6.5) })));
 	// la lampe : droite et allumee, braquee quand il attaque, cassee quand il est touche
-	const la = att ? lampe(270, haut + 6, [356, 66], [196, 34], 24, true) : tou ? lampe(262, haut + 6, [352, 116], [424, 120], 172, false) : lampe(270, haut + 6, [360, 74], [214, 48], 18, true);
+	const la = att ? lampe(286, haut + 6, [392, 46], [250, -10], 14, true) : tou ? lampe(290, haut + 10, [372, 96], [300, 40], 128, false) : lampe(286, haut + 6, [378, 66], [268, 22], 18, true);
 	C.push(...la);
 	if (!tou) {
-		const [x, y] = att ? [152, 104] : [172, 116];
-		C.push(...[[-64, -10], [-46, 22], [-14, 40]].map(([dx, dy]) => trait(`M ${x + dx * 0.6} ${y + dy * 0.6} L ${x + dx * 1.15} ${y + dy * 1.15}`, 8)));
+		const [x, y] = att ? [214, -2] : [226, 34];
+		C.push(...[[-78, -26], [-84, 12]].map(([dx, dy]) => trait(`M ${x + dx * 0.6} ${y + dy * 0.6} L ${x + dx * 1.05} ${y + dy * 1.05}`, 9)));
 	}
 	const ey = L - 62, taches = `<g fill="#7f92ea" opacity=".6"><ellipse cx="364" cy="${haut + 62}" rx="15" ry="11"/><ellipse cx="388" cy="${haut + 96}" rx="9" ry="7"/><ellipse cx="338" cy="${haut + 38}" rx="8" ry="6"/></g>`;
 	const yeux = tou ? oeilCroix(190, ey, 35) + oeilSonne(312, ey - 4, 26)
@@ -327,14 +331,14 @@ function perfo(pose, rendu = autocollant) {
 	C.push({ tr: TL, plein: [LEVIER], art: poincon(158) + poincon(354) + hautD.map((d) => plat(d, '#fff', 4.5)).join('') + plat(LEVIER, METAL, 7.5) + reflet(`M 104 ${L + 8} C 130 ${L - 4}, 200 ${L - 8}, 270 ${L - 8}`, 8, 0.95) + encre(`M 80 ${L + 28} L 432 ${L + 28}`, 4) + [158, 354].map((x) => plat(rond(x, L + 6, 13), '#fff', 5) + encre(`M ${x - 6} ${L + 1} L ${x + 6} ${L + 11}`, 4)).join('') });
 	if (att) {
 		C.push(confetti([[146, 384], [262, 338], [372, 388], [232, 384]]));
-		C.push(confetti([[40, 250], [64, 196], [28, 330], [470, 372], [488, 330], [76, 142], [448, 96]], 10));
+		C.push(confetti([[40, 250], [20, 180], [28, 330], [470, 372], [498, 336], [60, 100]], 10));
 		C.push(trait('M 40 400 l -30 6', 9), trait('M 474 414 l 30 6', 9));
 	} else if (tou) {
 		// il s'est perfore la nageoire ; la lampe pend, eteinte
 		C.push(confetti([[214, 388], [304, 382], [120, 396]]));
 		C.push(eclaboussure(252, 194, 46, 'bleu', 23), gouttes([[256, 240, 0.9], [240, 264, 0.6]], BLEU));
-		C.push(etoile(92, 156, 27, 6), etoile(48, 232, 18, 7), etoile(160, 92, 18, 8));
-		C.push(confetti([[60, 300], [470, 330], [300, 60], [480, 396]], 9));
+		C.push(etoile(56, 160, 27, 6), etoile(24, 240, 18, 7), etoile(176, 62, 20, 8));
+		C.push(confetti([[36, 306], [492, 392], [420, 40], [98, 96]], 9));
 	} else {
 		// la langue est une feuille de classeur, deja percee de deux trous
 		const FEUILLE = 'M 196 392 L 316 392 L 322 486 L 294 480 L 262 488 L 230 480 L 200 486 Z';
@@ -342,7 +346,7 @@ function perfo(pose, rendu = autocollant) {
 		C.push(confetti([[138, 384], [336, 382], [180, 378]]));
 		C.push(confetti([[44, 470], [474, 474], [30, 420]], 9));
 	}
-	return rendu(W, H, C, ECH(0.92));
+	return rendu(W, H, C, ECH(0.84, -26));
 }
 
 // =========================== CAPTAIN BOB : un canard en plastique sous un chapeau de pirate, dans sa baignoire ===========================
@@ -425,7 +429,119 @@ const BOBS = [
 	{ nom: 'bob_flotte', flotte: true, quand: 'dernière quête rendue : une flaque sous sa baignoire, il est persuadé que c\'est l\'océan' },
 ];
 
-// Cette methode permet de lister les images de ce module : gribouillis, bords calcules, monstre, personnage.
+// =========================== LES DESSINS DE PAGE : huitre, meduse, diodon, scaphandre, sous-marin ===========================
+// Memes regles que dessins3.mjs, pour que le rempli recouvre tout le trait : pas de piece « fin » sur le bord de la silhouette,
+// pas de trait « fin » dans le vide, des yeux poses sur une piece.
+
+// --- huitre avare : une dent en or, et sa perle serree a deux bras ; personne n'y touche ---------------------------
+const BRAS_H = ruban([[38, 172], [50, 148], [78, 146]], 21, 17), MAIN_H = rond(85, 146, 13);
+const HUITRE = {
+	w: 232, h: 204, pen: 'rouge',
+	pieces: [
+		{ d: 'M 16 108 C 4 82, 16 62, 36 58 C 36 32, 62 20, 80 30 C 92 8, 134 6, 148 28 C 168 18, 194 32, 196 56 C 216 60, 228 82, 216 108 Z', c: 'rouge' },
+		{ d: 'M 20 102 L 212 102 C 220 132, 206 156, 184 160 L 48 160 C 26 156, 12 132, 20 102 Z', c: 'encre' , plat: true },
+		{ d: 'M 34 106 L 45 126 L 56 106 Z', c: 'blanc', plat: true, fin: true }, { d: 'M 60 106 L 71 126 L 82 106 Z', c: 'blanc', plat: true, fin: true },
+		{ d: 'M 150 106 L 163 132 L 176 106 Z', c: 'jaune', plat: true, fin: true }, { d: 'M 180 106 L 190 124 L 200 106 Z', c: 'blanc', plat: true, fin: true },
+		{ d: 'M 8 134 C 40 156, 78 162, 116 162 C 154 162, 192 156, 224 134 C 232 164, 210 180, 194 182 C 182 198, 160 200, 148 192 C 132 204, 100 204, 84 192 C 72 200, 50 198, 38 182 C 22 180, 0 164, 8 134 Z', c: 'rouge' },
+		{ d: rond(116, 142, 34), c: 'blanc' },
+		{ d: BRAS_H, c: 'rouge' }, { d: miroir(BRAS_H, 116), c: 'rouge' }, { d: MAIN_H, c: 'rouge' }, { d: miroir(MAIN_H, 116), c: 'rouge' },
+	],
+	lignes: [{ d: 'M 62 44 L 100 60' }, { d: 'M 168 42 L 134 58' }, { d: 'M 40 70 l 10 8 M 192 68 l -10 8 M 116 18 l 0 14', fin: true }, { d: 'M 62 178 l 4 10 M 98 186 l 2 8 M 134 186 l -2 8 M 170 178 l -4 10', fin: true }],
+	yeux: [[84, 78, 16], [148, 76, 14]], pupilles: [[92, 82, 7], [141, 80, 6]],
+	reflets: [[106, 124, 5, 9, 50], [46, 84, 4, 9, 20]],
+};
+
+// --- meduse au casque : la musique a fond, elle ne vous a pas entendu et ne fera pas repeter ------------------------
+// (un dome haut et lisse, des rubans mous, aucun eclair : rien de Meduz) ; les yeux sont des pieces, pour que la paupiere passe dessus
+const oeilBlase = (x, y, k) => [{ d: rond(x, y, k), c: 'blanc', fin: true, plat: true }, { d: rond(x - 2, y + k * 0.4, k * 0.36), c: 'encre', fin: true, plat: true }, { d: `M ${f(x - k - 3)} ${f(y + 2)} C ${f(x - k - 1)} ${f(y - k * 1.45)}, ${f(x + k + 1)} ${f(y - k * 1.45)}, ${f(x + k + 3)} ${f(y + 2)} Z`, c: 'bleuClair', fin: true, plat: true }];
+const MEDUSE = {
+	w: 212, h: 240, pen: 'bleu',
+	pieces: [
+		{ d: ruban([[54, 128], [36, 160], [60, 190], [38, 226]], 24, 13), c: 'bleuClair' }, { d: ruban([[158, 128], [176, 160], [152, 190], [174, 226]], 24, 13), c: 'bleuClair' },
+		{ d: ruban([[90, 132], [78, 170], [100, 200], [86, 234]], 24, 13), c: 'bleuClair' }, { d: ruban([[124, 132], [138, 170], [114, 200], [130, 234]], 24, 13), c: 'bleuClair' },
+		{ d: 'M 106 26 C 162 26, 186 76, 184 124 C 184 142, 164 146, 156 132 C 146 148, 126 148, 116 134 C 110 146, 102 146, 96 134 C 86 148, 66 148, 56 132 C 48 146, 28 142, 28 124 C 26 76, 50 26, 106 26 Z', c: 'bleu' },
+		{ d: 'M 12 92 C 8 -26, 204 -26, 200 92 L 182 92 C 184 0, 28 0, 30 92 Z', c: 'rouge' },
+		{ d: rond(24, 96, 19, 27), c: 'jaune' }, { d: rond(188, 96, 19, 27), c: 'jaune' },
+		...oeilBlase(80, 84, 19), ...oeilBlase(134, 82, 16),
+	],
+	lignes: [{ d: 'M 96 120 L 124 116' }, { d: 'M 62 50 C 72 42, 84 40, 94 42', clair: true, fin: true }, { d: 'M 24 84 l 0 24 M 188 84 l 0 24', fin: true }],
+	joues: [[62, 112, 9], [152, 108, 8]],
+};
+
+// --- diodon : il compte jusqu'a dix ; les joues pleines, des lunettes noires pour cacher ses yeux ---------------------
+// (premiere version, ronde a grands rayons orange : elle se lisait comme un soleil) ; les epines sont courtes, espacees, couleur d'os
+const CX_D = 106, CY_D = 118, EPINES = [-140, -52, -26, 40, 65, 90, 115, 140].map((deg) => {
+	const a = (deg * Math.PI) / 180, p = (k, d) => `${f(CX_D + Math.cos(a + d) * 86 * k)} ${f(CY_D + Math.sin(a + d) * 74 * k)}`;
+	return { d: `M ${p(0.94, -0.18)} L ${p(1.31, 0)} L ${p(0.94, 0.18)} Z`, c: 'creme' };
+});
+const DIODON = {
+	w: 248, h: 220, pen: 'jaune',
+	pieces: [
+		{ d: 'M 176 116 C 196 108, 208 92, 214 60 C 234 70, 244 90, 238 112 C 246 134, 238 158, 218 170 C 210 144, 198 130, 176 126 Z', c: 'bleu' },
+		{ d: 'M 68 62 C 70 32, 92 10, 126 8 C 118 22, 126 40, 144 62 Z', c: 'bleu' },
+		...EPINES,
+		{ d: rond(CX_D, CY_D, 86, 74), c: 'jaune' },
+		{ d: 'M 30 146 C 66 158, 146 158, 182 146 C 168 176, 142 186, 106 186 C 70 186, 44 176, 30 146 Z', c: 'creme', plat: true, fin: true },
+		{ d: rond(48, 130, 19), c: 'rose', fin: true }, { d: rond(146, 128, 18), c: 'rose', fin: true },
+		{ d: 'M 158 118 C 182 104, 204 112, 208 130 C 196 128, 200 140, 190 142 C 190 150, 178 152, 170 146 C 160 140, 154 128, 158 118 Z', c: 'bleu' },
+		{ d: 'M 28 82 L 158 78 L 158 92 C 154 114, 140 120, 127 118 C 112 116, 105 104, 101 94 L 88 95 C 86 108, 77 120, 62 121 C 45 122, 28 112, 28 96 Z', c: 'encre', plat: true },
+		{ d: rond(96, 142, 23, 14), c: 'rouge', fin: true }, { d: 'M 82 142 C 90 138, 102 138, 110 142 C 102 146, 90 146, 82 142 Z', c: 'encre', plat: true, fin: true },
+	],
+	lignes: [{ d: 'M 48 60 L 80 70' }, { d: 'M 142 58 L 112 69' }, { d: 'M 40 92 l 16 -3 M 44 104 l 26 -6 M 116 91 l 14 -3 M 120 103 l 24 -6', clair: true, fin: true },
+		{ d: 'M 212 88 L 206 108 M 224 104 L 208 118 M 224 134 L 208 128', fin: true }, { d: 'M 92 54 L 104 28 M 108 54 L 114 36', fin: true, sous: 1 }, { d: 'M 172 126 l 14 -4 M 174 136 l 12 0', fin: true },
+		{ d: 'M 60 164 l 5 9 l 5 -9 M 100 168 l 5 9 l 5 -9 M 140 164 l 5 9 l 5 -9', fin: true }],
+};
+
+// --- scaphandre : un vieux casque de cuivre ; dedans, un poisson rouge a la barre ------------------------------------
+const HUBLOT_S = rond(28, 100, 17, 26);
+const SCAPHANDRE = {
+	w: 240, h: 244, pen: 'jaune',
+	pieces: [
+		{ d: 'M 98 24 L 142 24 L 142 40 L 98 40 Z', c: 'acier' }, { d: rect(84, 4, 72, 20, 6), c: 'rouge' },
+		{ d: HUBLOT_S, c: 'jaune' }, { d: miroir(HUBLOT_S, 120), c: 'jaune' },
+		{ d: 'M 46 176 L 194 176 C 220 184, 236 206, 236 238 L 4 238 C 4 206, 20 184, 46 176 Z', c: 'brun' },
+		{ d: rond(120, 104, 84), c: 'orange' },
+		{ d: rect(36, 168, 168, 22, 7), c: 'jaune' },
+		{ d: rond(120, 102, 60), c: 'jaune' }, { d: rond(120, 102, 46), c: 'bleuClair' },
+		{ d: 'M 136 98 L 162 78 L 158 100 L 163 124 Z', c: 'rouge', fin: true },
+		{ d: 'M 88 98 C 94 76, 130 74, 144 98 C 132 124, 96 124, 88 98 Z', c: 'rouge', fin: true },
+		{ d: anneau(94, 124, 16, 9), c: 'brun', fin: true },
+	],
+	lignes: [{ d: 'M 94 109 L 94 139 M 79 124 L 109 124', fin: true }, { d: 'M 116 108 L 106 118' }, { d: 'M 92 100 L 102 102', fin: true }, { d: 'M 96 82 L 114 86', fin: true },
+		{ d: 'M 56 179 l 2 0 M 88 179 l 2 0 M 120 179 l 2 0 M 152 179 l 2 0 M 184 179 l 2 0' }, { d: 'M 120 47 l 0 3 M 120 154 l 0 3 M 65 102 l 3 0 M 172 102 l 3 0 M 82 64 l 2 2 M 158 64 l -2 2 M 82 140 l 2 -2 M 158 140 l -2 -2' },
+		{ d: 'M 60 206 C 60 220, 60 226, 60 232 M 180 206 C 180 220, 180 226, 180 232 M 96 214 L 144 214', fin: true }, { d: 'M 52 70 C 58 56, 68 46, 80 38', clair: true }, { d: 'M 138 66 C 146 70, 152 76, 156 82', clair: true, fin: true }],
+	yeux: [[108, 95, 8.5]], pupilles: [[106, 97, 4]],
+};
+
+// --- sous-marin en boite de conserve : couvercle mal ouvert, dents de sardine, un periscope qui louche ----------------
+const SOUSMARIN = {
+	w: 262, h: 214, pen: 'rouge',
+	pieces: [
+		{ d: 'M 232 132 C 222 104, 246 92, 256 108 C 260 120, 250 132, 242 138 C 254 144, 262 158, 254 170 C 242 184, 222 170, 232 144 Z', c: 'jaune' },
+		{ d: 'M 170 96 C 200 92, 226 76, 224 38 C 214 44, 204 34, 192 42 C 194 62, 182 76, 160 82 Z', c: 'acier' }, { d: anneau(214, 26, 17, 8), c: 'jaune' },
+		{ d: 'M 108 96 L 108 40 L 134 40 L 134 96 Z', c: 'acier' },
+		{ d: 'M 68 6 L 142 6 C 156 6, 156 54, 142 54 L 68 54 C 54 54, 54 6, 68 6 Z', c: 'rouge' },
+		{ d: 'M 40 88 L 212 88 C 232 88, 232 200, 212 200 L 40 200 Z', c: 'rouge' },
+		{ d: 'M 82 88 L 188 88 L 188 200 L 82 200 Z', c: 'creme', plat: true },
+		{ d: 'M 40 82 C 58 82, 66 108, 66 144 C 66 180, 58 206, 40 206 C 18 206, 6 178, 6 144 C 6 110, 18 82, 40 82 Z', c: 'gris' },
+		{ d: rond(35, 144, 17, 40), c: 'acier', fin: true },
+		{ d: 'M 92 126 C 116 134, 154 134, 178 126 C 178 164, 158 180, 135 180 C 112 180, 92 164, 92 126 Z', c: 'encre', plat: true },
+		{ d: 'M 98 129 L 108 146 L 118 132 L 127 148 L 136 132 L 145 148 L 154 132 L 163 146 L 172 129 C 154 134, 116 134, 98 129 Z', c: 'blanc', plat: true, fin: true },
+		{ d: 'M 114 170 C 120 156, 150 156, 156 170 C 146 178, 124 178, 114 170 Z', c: 'rose', plat: true, fin: true },
+	],
+	lignes: [{ d: 'M 202 98 C 208 120, 208 168, 202 190', fin: true }, { d: 'M 92 108 l 14 -6 M 178 108 l -14 -6', fin: true }, { d: 'M 114 64 l 14 0 M 114 76 l 14 0', fin: true }, { d: 'M 212 100 C 218 120, 218 140, 216 154', clair: true, fin: true }],
+	yeux: [[86, 30, 17], [124, 30, 15]], pupilles: [[95, 33, 7], [116, 33, 6]],
+};
+
+const DESSINS = [
+	{ nom: 'huitre', def: HUITRE, px: 384, studs: 6, taille: 'petit', couleur: 'rouge' },
+	{ nom: 'meduse', def: MEDUSE, px: 384, studs: 6, taille: 'petit', couleur: 'bleu' },
+	{ nom: 'diodon', def: DIODON, px: 384, studs: 6, taille: 'petit', couleur: 'jaune' },
+	{ nom: 'scaphandre', def: SCAPHANDRE, px: 512, studs: 8, taille: 'moyen', couleur: 'jaune' },
+	{ nom: 'sousmarin', def: SOUSMARIN, px: 512, studs: 8, taille: 'moyen', couleur: 'rouge' },
+];
+
+// Cette methode permet de lister les images de ce module : gribouillis, bords calcules, monstre, personnage, dessins de page.
 export function images() {
 	const out = [], T = 512 + 2 * MARGE;
 	for (const p of PERSOS) for (const pose of ['repos', 'peinture']) {
@@ -437,5 +553,8 @@ export function images() {
 	}
 	for (const pose of ['repos', 'attaque', 'touche']) out.push({ groupe: 'monstres', nom: `perfo_${pose}`, W, H, svg: perfo(pose), studs: [8, 8], famille: 'perfo', pose, meta: { role: 'monstre', anglais: 'Punch Fish', lieu: 'The Deep End' } });
 	for (const b of BOBS) out.push({ groupe: 'personnages', nom: b.nom, W, H: HB, svg: bob(b.flotte), studs: [5.6, 7], famille: 'bob', meta: { role: 'quete', lieu: 'The Deep End', quand: b.quand, tete: TETE_BOB } });
+	for (const D of DESSINS) for (const version of ['trait', 'rempli']) {
+		out.push({ groupe: 'page', nom: `${D.nom}_${version}`, W: D.px, H: D.px, svg: dessin(D.def, version, D.px, D.px, { marge: D.px * 0.07 }), studs: [D.studs, D.studs], famille: D.nom, version, taille: D.taille, couleur: D.couleur, meta: { lieu: 'deep' } });
+	}
 	return out;
 }

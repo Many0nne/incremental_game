@@ -7584,10 +7584,10 @@
 			"couleur": "rouge",
 			"pose": "peinture",
 			"boite": [
-				42,
-				71,
-				458,
-				435
+				38,
+				35,
+				462,
+				471
 			]
 		},
 		"gribouillis/plouf_repos": {
@@ -7762,10 +7762,10 @@
 			"version": "bord",
 			"pose": "peinture",
 			"boite": [
-				93,
-				117,
-				484,
-				466
+				90,
+				81,
+				487,
+				502
 			]
 		},
 		"bords/plouf_repos_bord": {
@@ -7922,10 +7922,10 @@
 			"famille": "perfo",
 			"pose": "repos",
 			"boite": [
-				24,
-				23,
-				479,
-				480
+				18,
+				41,
+				490,
+				460
 			]
 		},
 		"monstres/perfo_attaque": {
@@ -7944,10 +7944,10 @@
 			"famille": "perfo",
 			"pose": "attaque",
 			"boite": [
-				12,
-				9,
-				491,
-				494
+				7,
+				14,
+				501,
+				487
 			]
 		},
 		"monstres/perfo_touche": {
@@ -7966,10 +7966,10 @@
 			"famille": "perfo",
 			"pose": "touche",
 			"boite": [
-				23,
-				72,
-				480,
-				431
+				8,
+				43,
+				500,
+				458
 			]
 		},
 		"personnages/bob": {
@@ -8024,6 +8024,226 @@
 				19,
 				478,
 				614
+			]
+		},
+		"page/huitre_trait": {
+			"fichier": "png/page/huitre_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "huitre",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				30,
+				61,
+				323,
+				276
+			]
+		},
+		"page/huitre_rempli": {
+			"fichier": "png/page/huitre_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "huitre",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				29,
+				60,
+				325,
+				279
+			]
+		},
+		"page/meduse_trait": {
+			"fichier": "png/page/meduse_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "meduse",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				48,
+				28,
+				287,
+				331
+			]
+		},
+		"page/meduse_rempli": {
+			"fichier": "png/page/meduse_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "meduse",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				46,
+				26,
+				290,
+				334
+			]
+		},
+		"page/diodon_trait": {
+			"fichier": "png/page/diodon_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "diodon",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				48,
+				53,
+				304,
+				284
+			]
+		},
+		"page/diodon_rempli": {
+			"fichier": "png/page/diodon_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "diodon",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				46,
+				52,
+				308,
+				286
+			]
+		},
+		"page/scaphandre_trait": {
+			"fichier": "png/page/scaphandre_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "deep",
+			"famille": "scaphandre",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				42,
+				39,
+				428,
+				432
+			]
+		},
+		"page/scaphandre_rempli": {
+			"fichier": "png/page/scaphandre_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "deep",
+			"famille": "scaphandre",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				41,
+				37,
+				430,
+				435
+			]
+		},
+		"page/sousmarin_trait": {
+			"fichier": "png/page/sousmarin_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "deep",
+			"famille": "sousmarin",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				41,
+				81,
+				431,
+				348
+			]
+		},
+		"page/sousmarin_rempli": {
+			"fichier": "png/page/sousmarin_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "deep",
+			"famille": "sousmarin",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				40,
+				80,
+				433,
+				350
 			]
 		}
 	}
