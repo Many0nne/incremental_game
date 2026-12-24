@@ -403,7 +403,21 @@ Il suit les règles ci-dessous (`controle.mjs tyranno` : 0 trou, 0 chevauchement
 il pousse, glisse et rugit. Ses zones étant découpées au pixel près, une gueule qui s'ouvre laisse voir le ciel : une copie de la
 mâchoire, réduite à une ombre d'encre, comble le vide derrière la tête.
 
-Règles du Roi Rat, du Gorille DJ et du tyrannosaure :
+**Le léviathan** (`leviathan`, `src/abysses.mjs`), pour le récif de The Deep End : un serpent de mer qui a peur de l'eau. Masque, tuba, bouée
+canard, brassards, et les dents qui claquent.
+
+| Zone | Partie | Couleur | Studs | | Zone | Partie | Couleur | Studs |
+|---|---|---|---|---|---|---|---|---|
+| 01 | tête | rouge | 10,1 × 6,7 | | 06 | boucle 1 | rouge | 9,0 × 9,8 |
+| 02 | crête | jaune | 8,3 × 6,6 | | 07 | boucle 2 | jaune | 6,4 × 6,3 |
+| 03 | masque et tuba | bleu | 11,4 × 7,8 | | 08 | brassards | rouge | 10,5 × 5,2 |
+| 04 | cou | bleu | 15,3 × 10,6 | | 09 | queue | rouge | 5,6 × 11,1 |
+| 05 | bouée canard | jaune | 13,7 × 5,1 | | 10 | éclaboussures | bleu | 32,0 × 5,1 |
+
+`controle.mjs leviathan` : 0 trou, 0 chevauchement, 0 écart de couleur, 14 paires voisines, aucune de même couleur ; `controle_recouvre.mjs leviathan` : 0 px.
+Le tuba et la main gauche sont tous deux bleus : la main reste loin du tuba, comme la pointe de la boucle reste loin du brassard rouge.
+
+Règles du Roi Rat, du Gorille DJ, du tyrannosaure et du léviathan :
 
 - **Aucune zone sous 4 × 4 studs** (tailles ci-dessus : boîte des pixels de la zone, mesurée par `controle.mjs`).
 - **Deux zones qui se touchent n'ont jamais la même couleur** (vérifié par `controle.mjs` : contours à moins de 3 px).
@@ -428,7 +442,7 @@ Le pied du décor est au bas de l'image.
 | `bus` (carcasse de bus tagué) | 1024 × 620 | 28 × 17 |
 | `pont` (pont en ferraille) | 1024 × 600 | 24 × 14 |
 | `distributeur` (distributeur de boulettes) | 640 × 800 | 8 × 10 |
-| `vanne` (vanne géante du quai) | 1024 × 720 | 32 × 22,5 (50 × 35 en jeu) |
+| `vanne` (vanne géante du quai, `src/lieux.mjs`) | 1024 × 720 | 32 × 22,5 (50 × 35 en jeu) |
 | `silo` | 1024 × 1024 | 40 × 40 |
 | `fresque` (la fresque de Mamie Bombe, à poser sur le silo) | 1024 × 1024 | 40 × 40 |
 | `panier` (panier de basket monstrueux) | 800 × 640 | 20 × 16 |
@@ -445,8 +459,8 @@ studs **non mesurées en jeu** pour le silo et la fresque ; la vanne fait 50 stu
 la même ombre de papier que le `_trait` (option `ombre` de `dessin`) : empilé, il recouvre tout le trait, ombre comprise.
 
 - **`vanne`** : porte d'écluse bleue entre deux piliers, gros volant rouge, une fuite d'encre que deux pansements ne
-  retiennent pas. Ni mot ni chiffre. `reperes` donne le centre des 12 `cases` vides que le jeu remplit (deux rangées de six :
-  y = 455 et y = 565, de x = 312 à x = 712, `rayonCase` 29) et le `volant` (centre `[512, 206]`, rayon 136) pour le faire tourner.
+  retiennent pas. Ni mot ni chiffre. `reperes` donne le centre des 14 `cases` vides que le jeu remplit, une par gribouillis (deux rangées de
+  sept : y = 455 et y = 565, x = 296 + 72 × rang, `rayonCase` 29) et le `volant` (centre `[512, 206]`, rayon 136) pour le faire tourner.
 - **`silo`** : gris, toit rouge, échelle et tuyau, avec les repères à la craie et les trois essais de couleur de Mamie.
 - **`fresque_trait`, `fresque_rempli`** : au cadrage exact du silo, fond transparent, à poser par-dessus `silo_rempli`
   (`pour` dans le manifeste). Un pavillon de pirate à sa façon : sa propre tête couronnée, langue tirée, sur deux bombes
@@ -582,6 +596,24 @@ répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
 | `conteneur_teinte`, `_fixe` ; `conteneur_bout_teinte`, `_fixe` | 1024 × 410 ; 410 × 410 | 20 × 8 ; 8 × 8 | flanc et bout : une paire pour toutes les couleurs |
 | `bateau`, `bouee`, `bitte` | | 44 × 28,4 ; 7 × 10 ; 5 × 4,6 | |
 | `caisse` | 512 × 512 | 5 | une face de planches, pour les six faces d'une boîte |
+
+### The Deep End (`png/abysses/`, `src/abysses.mjs`)
+
+| Nom | Image | Studs | Ce qu'on voit |
+|---|---|---|---|
+| `baleine_repos`, `_louche`, `_gonfle`, `_tchoum` | 1024 × 576 | 110 × 62 | repère géant, Moby Sick : malade ; elle louche sur son nez ; elle retient tout, joues en ballons ; elle éternue |
+| `dent` | 256 × 256 | 4 × 4 | molaire ébréchée dans sa gencive, à aligner au bord de la langue |
+| `algue`, `corail` | 640 × 660 | 14 × 14,4 | une tignasse à barrette, deux yeux entre les mèches ; une main en branches qui fait le signe rock |
+| `bouchon` | 640 × 640 | 12 × 12 | la bonde de la mer, chaîne cassée, l'air de n'avoir rien fait |
+| `ancre_geante` | 640 × 740 | 18 × 20,8 | plantée de travers, un œil blasé |
+| `wreckshop_devanture` | 1024 × 880 | 26 × 22,3 | coque retournée, quille en l'air ; porte percée et enseigne vierge aux repères exacts du Fossil Shop |
+
+- **Quatre visages, un seul corps** : seuls les yeux, les joues et le nez changent (et le souffle dans la gueule de `_tchoum`). On passe de l'un à l'autre
+  sans que rien d'autre ne bouge ; `_gonfle` est le seul à déborder du contour. `reperes` : `gueule` (boîte), `oeilGauche`, `oeilDroit`, `nez`, `event`.
+- Son bleu est celui de la palette : derrière elle, prévoir des parois plus foncées.
+- Un bouchon dont le dessus est clair se lit comme un pot de fleurs ouvert : il a un dôme plein.
+- Un éclat blanc sous le nez se lit comme une moustache : l'éternuement sort de la gueule, derrière les dents.
+- `eclat` prend deux rayons (extérieur, intérieur), pas une largeur et une hauteur : pour un éclat ovale, `eclatOvale`.
 
 ### Lance-pierres (`png/monde/`) et chaussures (`png/objets/`)
 
