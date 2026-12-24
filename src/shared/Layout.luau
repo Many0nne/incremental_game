@@ -322,7 +322,7 @@ type Terrace = {
 local LEDGE = 3
 -- Feuilles des pages, données par Fields au chargement : `groundAt` les connaît sans que les deux modules se demandent l'un l'autre
 local sheets: { Terrace } = {}
--- Le ciel (shared/Sky), s'il est là : son emprise `area`, la hauteur `y` de ses îles, et `holds(x, z)`, ce que la route peinte y porte en ce moment
+-- Le ciel (shared/Sky), s'il est là : son emprise `area`, sa cuve `vat`, la hauteur `y` de ses îles, et `holds(x, z)`, ce que la route peinte y porte en ce moment
 local air: any = nil
 -- Hors des îles et de la route, le sol du ciel est à tant de studs plus bas : personne ne s'y tient
 local VOID = 60
@@ -333,8 +333,8 @@ function Layout.setSheets(list: { Terrace })
 end
 
 -- Cette méthode permet de déclarer le ciel, où seuls portent les îles et la route.
-function Layout.setAir(place: { area: any, y: number })
-	air = { area = place.area, y = place.y, holds = nil }
+function Layout.setAir(place: { area: any, vat: any, y: number })
+	air = { area = place.area, vat = place.vat, y = place.y, holds = nil }
 end
 
 -- Cette méthode permet de dire au plan ce que porte la route peinte : `holds(x, z)`, celle que connaît ce serveur, ou ce client.
@@ -374,10 +374,12 @@ function Layout.welcomeAt(index: number?): { x: number, z: number }
 end
 
 -- Cette méthode permet de savoir dans quelle cuve verse un joueur en (x, z) : "home" (son atelier, `index`), "bus" s'il l'a colorié
--- (`hasBus`), ou nil.
+-- (`hasBus`), "sky" sur l'île de départ du ciel, ou nil.
 function Layout.vatAt(x: number, z: number, hasBus: boolean, index: number?): string?
 	if Layout.inside(Layout.workshop(index), x, z) then
 		return "home"
+	elseif air and Layout.inside(air.vat, x, z) then
+		return "sky"
 	end
 	return if hasBus and Layout.inside(Layout.BUS_POUR, x, z) then "bus" else nil
 end
@@ -488,6 +490,11 @@ function Layout.groundAt(x: number, z: number): number
 		return 1
 	end
 	return (if Layout.onQuay(x, z) then Layout.QUAY.y else Layout.GROUND_Y) + 0.1
+end
+
+-- Cette méthode permet de savoir si quelque chose porte un point : toujours, sauf dans le vide du ciel, hors des îles et de la route.
+function Layout.isHeld(x: number, z: number): boolean
+	return not inAir(x, z) or Layout.hasFloor(x, z) or (air.holds ~= nil and air.holds(x, z))
 end
 
 -- Cette méthode permet de connaître la hauteur où marche un gribouillis : le sol, sauf au-dessus du vide du ciel, qu'il franchit d'un bond sans tomber.

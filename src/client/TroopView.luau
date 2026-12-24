@@ -11,7 +11,9 @@ local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local Sky = require(Shared:WaitForChild("Sky"))
 local Sling = require(Shared:WaitForChild("Sling"))
+local Tail = require(Shared:WaitForChild("Tail"))
 local StickerModel = require(Shared:WaitForChild("Models"):WaitForChild("StickerModel"))
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -33,6 +35,8 @@ folder.Parent = workspace
 local random = Random.new()
 local clock = 0
 local parts, frames = {}, {}
+-- [joueur] : sa trace dans le ciel, que suit sa troupe (Tail)
+local tails: { [number]: any } = {}
 -- Le cri de Zippy : sursaut (secondes, studs), vitesse à laquelle il atteint la troupe, et traits de vitesse { hauteur, longueur, recul }
 local STARTLE, STARTLE_HOP, SHOUT_SPEED = 0.4, 2.8, 45
 local DASHES = { { 0.2, 0.62, 0.12 }, { 0.5, 0.9, 0 }, { 0.8, 0.5, 0.2 } }
@@ -171,6 +175,7 @@ function TroopView.remove(player: Player)
 		despawn(scribble)
 	end
 	TroopView.troops[player.UserId], TroopView.teams[player.UserId] = nil, nil
+	tails[player.UserId] = nil
 end
 
 -- Cette méthode permet de noter la nouvelle activité d'un gribouillis lorsque le serveur l'annonce.
@@ -227,7 +232,7 @@ function TroopView.ride(playerId: number, from: Vector3, to: Vector3, isBlown: b
 			-- Vers la place qu'il aura derrière son joueur, une fois retombé
 			local x, z = Layout.followSpot(scribble.index, to.X, to.Z)
 			scribble.ride = {
-				from = Vector3.new(scribble.x, Layout.groundAt(scribble.x, scribble.z), scribble.z),
+				from = Vector3.new(scribble.x, Layout.treadAt(scribble.x, scribble.z), scribble.z),
 				to = Vector3.new(x, to.Y, z),
 				isBlown = true,
 				at = clock + 0.03 * scribble.index,
@@ -565,7 +570,7 @@ end
 
 -- Cette méthode permet de mener un gribouillis vers son but, à sa place derrière le joueur ou au dessin que le serveur lui donne ; renvoie
 -- vrai tant qu'il marche, dernier bond compris.
-local function advance(scribble, root: BasePart, dt: number, isOurs: boolean): boolean
+local function advance(scribble, root: BasePart, dt: number, isOurs: boolean, tail: any, count: number): boolean
 	scribble.isBrawling = false
 	-- Il fait son coup sur place
 	if scribble.act then
@@ -595,7 +600,11 @@ local function advance(scribble, root: BasePart, dt: number, isOurs: boolean): b
 	end
 	local goalX, goalZ, manner = scribble.goalX, scribble.goalZ, Gait.ERRAND
 	if scribble.mode == "follow" or not goalX then
-		goalX, goalZ = Layout.followSpot(scribble.index, root.Position.X, root.Position.Z)
+		if tail then
+			goalX, goalZ = Tail.spot(tail, scribble.index, count, root.Position.X, root.Position.Z)
+		else
+			goalX, goalZ = Layout.followSpot(scribble.index, root.Position.X, root.Position.Z)
+		end
 		manner = Gait.FOLLOW
 	elseif scribble.mode == "fight" then
 		goalX, goalZ = fightSpot(scribble, isOurs)
@@ -625,8 +634,17 @@ function TroopView.step(dt: number)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
-			for _, scribble in sync(player, root.Position) do
-				local moving = advance(scribble, root, dt, player == Players.LocalPlayer)
+			local troop, tail, count = sync(player, root.Position), nil :: any, 0
+			if Sky.covers(root.Position.X, root.Position.Z) then
+				tail = tails[player.UserId] or Tail.new()
+				tails[player.UserId] = tail
+				Tail.push(tail, root.Position.X, root.Position.Z)
+				for _ in troop do
+					count += 1
+				end
+			end
+			for _, scribble in troop do
+				local moving = advance(scribble, root, dt, player == Players.LocalPlayer, tail, count)
 				local painting = not moving and scribble.mode == "paint"
 				local toward = scribble.act and scribble.act.toward
 				if toward then

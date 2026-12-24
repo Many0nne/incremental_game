@@ -112,6 +112,8 @@ local RICH = Balance.page.freshMultiplier + Balance.moves.radin.extra
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
 
+-- Vrai une fois le décor connu : ce qui se colorie ensuite se fête
+local sceneryKnown = false
 -- Ce que le joueur a déjà fait, pour ne lui montrer que la consigne suivante
 local progress = { pops = 0, doubles = 0 }
 local said, isOnPage = Objective.memory(), false
@@ -650,7 +652,21 @@ local HANDLERS = {
 	end,
 	road = RoadView.onRoad,
 	roadNo = RoadView.onRefused,
-	caught = RoadView.onCaught,
+	caught = function(event)
+		RoadView.onCaught(event)
+		-- Sa troupe saute après lui, chacun de là où il est
+		TroopView.ride(
+			event.playerId,
+			Vector3.new(event.x, event.y, event.z),
+			Vector3.new(event.toX, event.toY, event.toZ),
+			true
+		)
+	end,
+	-- Départ d'essai (server/TrialStart) : une partie déjà avancée arrive d'un coup. Rien n'en est à fêter, ni à apprendre
+	trial = function()
+		progress.pops, progress.doubles, sceneryKnown = 99, 99, false
+		Objective.done(said)
+	end,
 	sneezeWarn = WhaleView.onWarn,
 	sneeze = onSneeze,
 	scenery = function(event)
@@ -708,6 +724,8 @@ local HANDLERS = {
 		Audio.play("cash")
 		if event.vat == "bus" then
 			BusView.burp()
+		elseif event.vat == "sky" then
+			Effects.burst(RoadView.vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
 		else
 			WorkshopView.burp(player:GetAttribute("Workshop"))
 			Effects.burst(vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
@@ -766,7 +784,7 @@ local function pourDrops(root: BasePart, vat: string)
 		return
 	end
 	nextPourDrop = os.clock() + 0.06
-	local top = if vat == "bus" then BusView.top() else vatTop()
+	local top = if vat == "bus" then BusView.top() elseif vat == "sky" then RoadView.vatTop() else vatTop()
 	Effects.drop(GearView.potTop(player), function()
 		return top
 	end, ModelKit.PAINTS[math.random(1, 3)], 0.5, 5, 0.8)
@@ -1112,7 +1130,6 @@ SceneryView.onFinish = function(id: string, silent: boolean)
 		end
 	end
 end
-local sceneryKnown = false
 -- Les quais sont-ils en couleur ; nil tant que la sauvegarde n'est pas là
 local isQuayColored: boolean? = nil
 Remotes.Drawings.OnClientEvent:Connect(function(list, id)

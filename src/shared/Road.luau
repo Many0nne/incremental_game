@@ -1,12 +1,13 @@
 -- La route peinte dans le vide du ciel : des pastilles d'encre qui se recouvrent, posées devant qui tient son pinceau. Chacune porte un moment, craque,
--- puis tombe. Calcul pur, le même chez le joueur, qui la voit tout de suite, et sur le serveur, qui décide de l'encre et de ce qui est solide.
--- Réglages : Balance.road.
+-- puis tombe ; plus vite sous l'orage. Quand les pots se vident, elle se rétrécit. Calcul pur, le même chez le joueur, qui la voit tout de suite, et sur le
+-- serveur, qui décide de l'encre et de ce qui est solide. Réglages : Balance.road.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Balance = require(Shared:WaitForChild("Balance"))
+local set = require(Shared:WaitForChild("Balance")).road
 
-export type Blob = { key: string, x: number, z: number, bornAt: number }
+-- `fallsAt` : l'instant où elle tombe, que l'orage avance ; `radius` : jusqu'où elle porte
+export type Blob = { key: string, x: number, z: number, radius: number, fallsAt: number }
 
 -- Côté des cases où l'on range les pastilles : on ne regarde que celles d'à côté
 local CELL = 8
@@ -18,31 +19,14 @@ local HOLD = 0.5
 local Road = {}
 Road.__index = Road
 
--- Les réglages du moment : ceux du jeu, ou un essai (Balance.road.trials)
-local set: any = table.clone(Balance.road :: any)
-Road.trial = ""
+-- Prix d'une pastille, en encre
+Road.COST = math.round(set.ink * set.gap)
 
--- Cette méthode permet de connaître les réglages du moment.
-function Road.settings()
-	return set
-end
-
--- Cette méthode permet de comparer des réglages en jeu : `name`, un de Balance.road.trials ; vide ou inconnu : ceux du jeu.
-function Road.try(name: string?)
-	local wanted = if name and (Balance.road.trials :: any)[name] then name else ""
-	if wanted == Road.trial then
-		return
-	end
-	Road.trial = wanted
-	set = table.clone(Balance.road :: any)
-	for field, value in (Balance.road.trials :: any)[wanted] or {} do
-		set[field] = value
-	end
-end
-
--- Cette méthode permet de connaître le prix d'une pastille, en encre.
-function Road.cost(): number
-	return math.round(set.ink * set.gap)
+-- Cette méthode permet de connaître la largeur de la route selon ce qui reste dans les pots : entière, puis de plus en plus étroite sous `low`. Cela se
+-- voit là où l'on regarde, bien avant la panne.
+function Road.widthFor(ink: number, capacity: number): number
+	local share = math.clamp(ink / math.max(capacity * set.low, 1), 0, 1)
+	return set.narrow + (set.width - set.narrow) * share
 end
 
 -- Cette méthode permet de commencer une route vide.
@@ -55,10 +39,10 @@ local function cellOf(x: number, z: number): number
 	return math.floor(x / CELL) * 100000 + math.floor(z / CELL)
 end
 
--- Cette méthode permet de poser une pastille ; elle remplace celle du même nom.
-function Road:add(key: string, x: number, z: number, bornAt: number): Blob
+-- Cette méthode permet de poser à l'instant `now` une pastille large de `wide` (la largeur entière sinon) ; elle remplace celle du même nom.
+function Road:add(key: string, x: number, z: number, now: number, wide: number?): Blob
 	self:remove(key)
-	local blob = { key = key, x = x, z = z, bornAt = bornAt }
+	local blob = { key = key, x = x, z = z, radius = (wide or set.width) / 2, fallsAt = now + set.dries }
 	local id = cellOf(x, z)
 	self.cells[id] = self.cells[id] or {}
 	self.cells[id][key] = blob
@@ -82,15 +66,16 @@ function Road:remove(key: string)
 	self.count -= 1
 end
 
--- Cette méthode permet de savoir s'il y a, à moins de `reach` studs, une pastille à qui il reste plus de `left` secondes.
-function Road:near(x: number, z: number, now: number, reach: number, left: number): boolean
-	local around = math.ceil(reach / CELL)
+-- Cette méthode permet de savoir s'il y a, à moins de `reach` studs, une pastille à qui il reste plus de `left` secondes ; `isEdge` : la distance se
+-- compte depuis son bord, et non depuis son milieu.
+function Road:near(x: number, z: number, now: number, reach: number, left: number, isEdge: boolean?): boolean
+	local around = math.ceil((reach + if isEdge then set.width / 2 else 0) / CELL)
 	local column, row = math.floor(x / CELL), math.floor(z / CELL)
 	for i = column - around, column + around do
 		for j = row - around, row + around do
 			for _, blob in self.cells[i * 100000 + j] or {} do
-				local isClose = (blob.x - x) ^ 2 + (blob.z - z) ^ 2 <= reach * reach
-				if isClose and blob.bornAt + set.dries - now > left then
+				local most = reach + if isEdge then blob.radius else 0
+				if (blob.x - x) ^ 2 + (blob.z - z) ^ 2 <= most * most and blob.fallsAt - now > left then
 					return true
 				end
 			end
@@ -101,19 +86,19 @@ end
 
 -- Cette méthode permet de savoir si la route porte un point ; `slack` : studs de tolérance, `late` : secondes de tolérance.
 function Road:holds(x: number, z: number, now: number, slack: number?, late: number?): boolean
-	return self:near(x, z, now, set.width / 2 + (slack or 0), -(late or 0))
+	return self:near(x, z, now, slack or 0, -(late or 0), true)
 end
 
 -- Cette méthode permet de savoir si une pastille posée là toucherait ce qui tient déjà, sol ou route : jamais d'île flottante. `late` : tolérance, en
 -- secondes, sur la route qui vient de tomber.
 function Road:ties(x: number, z: number, now: number, hasFloor: (number, number) -> boolean, late: number?): boolean
-	local touch = set.width / 2 + set.gap
-	if self:near(x, z, now, touch, -(late or 0)) then
+	if self:near(x, z, now, set.gap, -(late or 0), true) then
 		return true
 	end
+	local touch = (set.width / 2 + set.gap) * 0.7
 	for side = 0, 7 do
 		local turn = side * math.pi / 4
-		if hasFloor(x + math.cos(turn) * touch * 0.7, z + math.sin(turn) * touch * 0.7) then
+		if hasFloor(x + math.cos(turn) * touch, z + math.sin(turn) * touch) then
 			return true
 		end
 	end
@@ -153,11 +138,21 @@ function Road:plan(
 	return list
 end
 
+-- Cette méthode permet de faire vieillir plus vite ce que l'orage, en (x, z), couvre pendant `dt` secondes.
+function Road:weather(x: number, z: number, dt: number)
+	local extra, radius = dt * (set.storm.pace - 1), set.storm.radius
+	for _, blob in self.blobs do
+		if (blob.x - x) ^ 2 + (blob.z - z) ^ 2 <= radius * radius then
+			blob.fallsAt -= extra
+		end
+	end
+end
+
 -- Cette méthode permet de retirer les pastilles tombées depuis plus de `late` secondes ; renvoie leurs noms.
 function Road:sweep(now: number, late: number?): { string }
 	local fallen = {}
 	for key, blob in self.blobs do
-		if now >= blob.bornAt + set.dries + (late or 0) then
+		if now >= blob.fallsAt + (late or 0) then
 			table.insert(fallen, key)
 		end
 	end

@@ -1,8 +1,8 @@
 -- La route du ciel, côté serveur : il compte l'encre, décide de ce qui est solide, et ramène qui tombe. Une seule route pour tous : chacun marche sur
 -- celle des autres. Règles pures, sans service Roblox ; la route elle-même est dans shared/Road, ses réglages dans Balance.road.
 --
--- Événements : "road", vu de tous : `seq`, le numéro que son joueur a donné à la pastille, `x`, `z` ; "roadNo", pour lui seul : `seq` refusés (`list`) ;
--- "caught", vu de tous : il tombait, un nuage le ramène de `x`, `y`, `z` au départ `toX`, `toY`, `toZ` en `seconds`. Pour le serveur : "skyHome", il n'y est
+-- Événements : "road", vu de tous : `seq`, le numéro que son joueur a donné à la pastille, `x`, `z`, et `wide`, sa largeur ; "roadNo", pour lui seul : `seq` refusés (`list`) ;
+-- "caught", vu de tous : il tombait, un nuage le ramène de `x`, `y`, `z` au départ `toX`, `toY`, `toZ` en `seconds` ; `ink`, ce qu'il a renversé. Pour le serveur : "skyHome", il n'y est
 -- toujours pas, il faut l'y poser.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -12,9 +12,13 @@ local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Road = require(Shared:WaitForChild("Road"))
 local Sky = require(Shared:WaitForChild("Sky"))
+local Tail = require(Shared:WaitForChild("Tail"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Health = require(Server:WaitForChild("Health"))
+local Wallet = require(Server:WaitForChild("Wallet"))
+
+local set = Balance.road
 
 -- Pieds à tant de studs sous la route, ou au-dessus (un saut) : il peut encore la peindre
 local LOW, HIGH = 3, 12
@@ -30,10 +34,18 @@ local PATIENCE = 1.5
 local Paving = {}
 
 -- Cette méthode permet de donner à un joueur qui arrive ce que suit ce module : pastilles qu'il peut encore poser tout de suite, depuis quand rien ne le
--- porte, et fin de son retour en nuage.
+-- porte, et fin de son retour en nuage ; `tail` : sa trace, que suit sa troupe.
 function Paving.setup(player)
-	player.paving =
-		{ spare = BURST, looseAt = nil :: number?, rideUntil = nil :: number?, spent = 0, laid = 0, falls = 0 }
+	player.tail = Tail.new()
+	player.paving = {
+		spare = BURST,
+		looseAt = nil :: number?,
+		rideUntil = nil :: number?,
+		spent = 0,
+		laid = 0,
+		falls = 0,
+		lost = 0,
+	}
 end
 
 -- Cette méthode permet de savoir si un point du ciel est solide aux yeux du serveur : une île, ou la route.
@@ -52,19 +64,19 @@ end
 -- Hors du ciel, toujours.
 function Paving.trusts(player, now: number): boolean
 	local looseAt = player.paving.looseAt
-	return looseAt == nil or now - looseAt < Road.settings().hover
+	return looseAt == nil or now - looseAt < set.hover
 end
 
 -- Cette méthode permet de juger une pastille ; renvoie vrai si elle est posée et payée.
 local function lay(sim, player, seq: any, x: any, z: any, drift: number): boolean
-	local set, paving, wallet = Road.settings(), player.paving, player.wallet
+	local paving, wallet = player.paving, player.wallet
 	if type(seq) ~= "number" or type(x) ~= "number" or type(z) ~= "number" then
 		return false
 	end
 	-- `not (a <= b)` écarte aussi les NaN
 	if not ((x - player.x) ^ 2 + (z - player.z) ^ 2 <= (set.reach + drift) ^ 2) or not Sky.covers(x, z) then
 		return false
-	elseif paving.spare < 1 or wallet.Ink < Road.cost() or Layout.hasFloor(x, z) then
+	elseif paving.spare < 1 or wallet.Ink < Road.COST or Layout.hasFloor(x, z) then
 		return false
 	elseif sim.road:near(x, z, sim.now, set.gap * 0.6, set.dries * set.again + LAG) then
 		-- Un autre vient de peindre là : on ne la paie pas deux fois
@@ -73,12 +85,13 @@ local function lay(sim, player, seq: any, x: any, z: any, drift: number): boolea
 	if not sim.road:ties(x, z, sim.now, Layout.hasFloor, LATE) then
 		return false
 	end
-	wallet.Ink -= Road.cost()
+	local wide = Road.widthFor(wallet.Ink, Wallet.capacity(wallet))
+	wallet.Ink -= Road.COST
 	paving.spare -= 1
-	paving.spent += Road.cost()
+	paving.spent += Road.COST
 	paving.laid += 1
-	sim.road:add(`{player.id}:{seq}`, x, z, sim.now)
-	sim:emit({ type = "road", playerId = player.id, seq = seq, x = x, z = z })
+	sim.road:add(`{player.id}:{seq}`, x, z, sim.now, wide)
+	sim:emit({ type = "road", playerId = player.id, seq = seq, x = x, z = z, wide = wide })
 	return true
 end
 
@@ -110,10 +123,14 @@ function Paving.pave(sim, id: number, list: any)
 	end
 end
 
--- Cette méthode permet d'envoyer le nuage sous un joueur qui tombe : il le ramène au départ de la zone, avec toute l'encre qui lui reste.
+-- Cette méthode permet d'envoyer le nuage sous un joueur qui tombe : il le ramène au départ de la zone. La chute a renversé une part de son encre :
+-- rentrer par la route coûte moins.
 function Paving.catch(sim, player)
-	local seconds = Road.settings().ride
+	local seconds = set.ride
 	local x, z = Sky.START.x, Sky.START.z
+	local lost = math.floor(player.wallet.Ink * Balance.health.spill)
+	player.wallet.Ink -= lost
+	player.paving.lost += lost
 	player.paving.rideUntil, player.paving.looseAt = sim.now + seconds + PATIENCE, nil
 	player.paving.falls += 1
 	-- Comme au lance-pierres : les pages survolées ne deviennent pas la sienne
@@ -128,22 +145,26 @@ function Paving.catch(sim, player)
 		toY = Sky.Y,
 		toZ = z,
 		seconds = seconds,
+		ink = lost,
 	})
 end
 
--- Cette méthode permet de faire sécher la route commune, à chaque pas de la partie.
-function Paving.dry(sim)
+-- Cette méthode permet de faire sécher la route commune, à chaque pas de la partie ; plus vite sous l'orage.
+function Paving.dry(sim, dt: number)
+	local x, z = Sky.stormAt(sim.now)
+	sim.road:weather(x, z, dt)
 	sim.road:sweep(sim.now, LATE)
 end
 
 -- Cette méthode permet de suivre un joueur dans le ciel : en l'air trop longtemps, ou trop bas, le nuage vient.
 function Paving.step(sim, player, dt: number)
-	local set, paving = Road.settings(), player.paving
+	local paving = player.paving
 	paving.spare = math.min(paving.spare + set.rush * 1.3 / set.gap * dt, BURST)
 	if not Sky.covers(player.x, player.z) or Health.isDown(player) then
 		paving.looseAt, paving.rideUntil = nil, nil
 		return
 	end
+	Tail.push(player.tail, player.x, player.z)
 	if paving.rideUntil then
 		local away = math.sqrt((player.x - Sky.START.x) ^ 2 + (player.z - Sky.START.z) ^ 2)
 		local isBack = away < 12 and math.abs(sim.feet(player) - Sky.Y) < 4

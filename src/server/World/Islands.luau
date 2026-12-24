@@ -41,6 +41,24 @@ local function addPuffs(kit, island)
 	end
 end
 
+-- Cette méthode permet de poser la cuve de l'île de départ, sur un disque doré comme ce qui s'utilise.
+local function addVat(kit)
+	local vat = Sky.VAT
+	Build.disc(kit, vat.x, vat.z, vat.radius, ModelKit.GOLD, "SkyVatDisc")
+	for _, piece in { { 3.4, 6, SIDE }, { 3.8, 0.8, ModelKit.GOLD } } do
+		local wide, tall = piece[1] :: number, piece[2] :: number
+		kit:add({
+			shape = "tube",
+			size = Vector3.new(tall, wide * 2, wide * 2),
+			at = CFrame.new(vat.x, Sky.Y + (if tall > 1 then 3 else 6.2), vat.z) * ModelKit.UPRIGHT,
+			color = piece[3] :: Color3,
+			outline = 0.2,
+			name = "SkyVat",
+			collide = true,
+		})
+	end
+end
+
 -- Cette méthode permet de bâtir toutes les îles du ciel lorsque le monde se construit.
 function Islands.build(stage)
 	local kit = stage.ground
@@ -60,6 +78,7 @@ function Islands.build(stage)
 			addPuffs(kit, island)
 		end
 	end
+	addVat(kit)
 end
 
 return Islands

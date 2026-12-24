@@ -1,11 +1,12 @@
 -- La route du ciel à l'écran. Bouton de peinture maintenu, elle se pose devant notre joueur sans attendre le serveur, qui confirme ou refuse chaque
 -- pastille (server/Paving). Celles des autres arrivent par lui, et portent aussi bien. Une pastille pâlit et se fend avant de tomber.
--- Le nuage : il ramène qui est tombé, et la caméra ne plonge pas avec lui.
+-- Le nuage : il ramène qui est tombé, et la caméra ne plonge pas avec lui. Sur la route, elle se relève : on voit où l'on va par-dessus ses pots.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Road = require(Shared:WaitForChild("Road"))
@@ -14,10 +15,12 @@ local Sky = require(Shared:WaitForChild("Sky"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local GearView = require(script.Parent:WaitForChild("GearView"))
+local StormView = require(script.Parent:WaitForChild("StormView"))
 
 local RoadView = {}
 local player = Players.LocalPlayer
 local road = Road.new()
+local set = Balance.road
 
 -- Épaisseur d'une pastille, et du milieu du corps aux pieds d'un joueur
 local THICK, WAIST = 0.8, 3
@@ -29,6 +32,10 @@ local PATIENCE = 3
 local BURST, LOW = 10, 2
 -- Un mot au plus tous les tant de secondes quand les pots sont vides
 local DRY_EVERY = 2.5
+-- Sur la route, la caméra monte de tant de studs, à cette vitesse (part du chemin par seconde), et redescend tant de secondes après l'avoir quittée
+local RAISE, RAISE_PACE, LINGER = 12, 3, 1.6
+-- Gouttes renversées par une chute : une pour tant d'encre, au plus tant
+local SPILL_INK, SPILL_MOST = 300, 26
 local PALE, WARNING = Color3.fromRGB(236, 232, 226), Color3.fromRGB(255, 120, 90)
 -- Boules du nuage : place et taille
 local PUFFS = {
@@ -50,6 +57,9 @@ local pending: { [number]: number } = {}
 local clouds: { [number]: any } = {}
 local ride: any = nil
 local isLifted = false
+local raise, roadAt = 0, -math.huge
+-- L'horloge de l'orage, recalée sur celle du serveur
+local stormClock, stormHeard = 0, nil :: number?
 local send: (({ number }) -> ())?
 
 -- Cette méthode permet de créer une pièce inerte de la route.
@@ -80,15 +90,16 @@ local function newView(): any
 end
 
 -- Cette méthode permet de montrer une pastille tout juste posée ; elle porte aussitôt.
-local function show(key: string, x: number, z: number, color: Color3)
-	road:add(key, x, z, clock)
+local function show(key: string, x: number, z: number, color: Color3, wide: number)
+	local blob = road:add(key, x, z, clock, wide)
 	local view = newView()
+	view.blob, view.wide = blob, wide
 	view.x, view.z, view.color, view.age, view.isCracked, view.isWhole = x, z, color, 0, false, false
 	view.turn = (x * 1.7 + z * 2.3) % math.pi
 	-- Un rien de décalage : deux disques au même niveau scintilleraient. Trop peu pour qu'on y bute
 	view.y = Sky.Y - THICK / 2 - 0.01 * (1 + seq % 4)
 	view.disc.Color, view.disc.CanCollide = color, true
-	view.disc.Size = Vector3.new(THICK, Road.settings().width * 0.6, Road.settings().width * 0.6)
+	view.disc.Size = Vector3.new(THICK, wide * 0.6, wide * 0.6)
 	view.disc.CFrame = CFrame.new(x, view.y, z) * ModelKit.UPRIGHT
 	view.disc.Parent = folder
 	views[key] = view
@@ -117,7 +128,7 @@ function RoadView.onRoad(event)
 	if event.playerId == player.UserId then
 		pending[event.seq] = nil
 	else
-		show(`{event.playerId}:{event.seq}`, event.x, event.z, colorOf(event.playerId))
+		show(`{event.playerId}:{event.seq}`, event.x, event.z, colorOf(event.playerId), event.wide)
 	end
 end
 
@@ -166,6 +177,18 @@ function RoadView.onCaught(event)
 	if event.playerId ~= player.UserId or ride then
 		return
 	end
+	if event.ink > 0 then
+		-- Son encre part dans le vide, et l'on voit combien
+		local from, color = GearView.potTop(player), colorOf(player.UserId)
+		for _ = 1, math.clamp(math.ceil(event.ink / SPILL_INK), 4, SPILL_MOST) do
+			local away = Vector3.new(math.random() * 16 - 8, -45, math.random() * 16 - 8)
+			Effects.drop(from, function()
+				return from + away
+			end, color, 0.7 + math.random() * 0.5, 4, 1)
+		end
+		Effects.label(from + Vector3.new(0, 4, 0), `-{event.ink} ink`, WARNING)
+		Audio.play("splash", 0.8)
+	end
 	local humanoid = (root.Parent :: Instance):FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then
 		return
@@ -207,7 +230,7 @@ end)
 
 -- Cette méthode permet de peindre la route devant notre joueur tant que son bouton est tenu : seulement là où il n'y a pas de sol.
 local function pave(root: BasePart, humanoid: Humanoid)
-	local cost = Road.cost()
+	local cost = Road.COST
 	local at, way = root.Position, humanoid.MoveDirection
 	if at.Y - WAIST < Sky.Y - LOW then
 		return
@@ -226,6 +249,7 @@ local function pave(root: BasePart, humanoid: Humanoid)
 	end
 	-- L'encre qu'il lui reste une fois payé ce qui attend encore sa réponse
 	local ink = ((player:GetAttribute("Ink") :: number?) or 0) - waiting * cost
+	local capacity = (player:GetAttribute("Capacity") :: number?) or 1
 	local spots = road:plan(at.X, at.Z, way.X, way.Z, clock, isMoving, math.floor(spare), Layout.hasFloor)
 	local list = {}
 	for index, spot in spots do
@@ -240,7 +264,8 @@ local function pave(root: BasePart, humanoid: Humanoid)
 		seq += 1
 		spare -= 1
 		pending[seq] = clock
-		show(`own:{seq}`, spot.x, spot.z, colorOf(player.UserId))
+		local wide = Road.widthFor(ink - (index - 1) * cost, capacity)
+		show(`own:{seq}`, spot.x, spot.z, colorOf(player.UserId), wide)
 		table.insert(list, seq)
 		table.insert(list, spot.x)
 		table.insert(list, spot.z)
@@ -252,15 +277,14 @@ end
 
 -- Cette méthode permet de faire vieillir les pastilles : elles s'étalent, pâlissent, se fendent, puis tombent.
 local function age(dt: number)
-	local set = Road.settings()
 	for key, view in views do
 		view.age += dt
-		local left = set.dries - view.age
+		local left = view.blob.fallsAt - clock
 		if left <= 0 then
 			drop(key)
 		elseif not view.isWhole then
 			local t = math.min(view.age / GROW, 1)
-			local wide = set.width * (0.6 + 0.4 * t)
+			local wide = view.wide * (0.6 + 0.4 * t)
 			view.disc.Size = Vector3.new(THICK, wide, wide)
 			view.isWhole = t >= 1
 		elseif left < set.cracks then
@@ -268,7 +292,7 @@ local function age(dt: number)
 			if not view.isCracked then
 				view.isCracked = true
 				for index, crack in view.cracks do
-					crack.Size = Vector3.new(0.35, 0.06, set.width * (if index == 1 then 0.86 else 0.5))
+					crack.Size = Vector3.new(0.35, 0.06, view.wide * (if index == 1 then 0.86 else 0.5))
 					crack.CFrame = CFrame.new(view.x, Sky.Y + 0.02, view.z)
 						* CFrame.Angles(0, view.turn + (index - 1) * 1.1, 0)
 					crack.Parent = folder
@@ -313,15 +337,20 @@ local function stepClouds(dt: number)
 	end
 end
 
--- Cette méthode permet de garder la caméra à la hauteur de la route quand notre joueur passe dessous.
-local function steady(root: BasePart?, humanoid: Humanoid?)
+-- Cette méthode permet de garder la caméra à la hauteur de la route quand notre joueur passe dessous, et de la relever tant qu'il est dessus.
+local function steady(root: BasePart?, humanoid: Humanoid?, dt: number)
 	if not root or not humanoid then
-		isLifted = false
+		isLifted, raise = false, 0
 		return
 	end
-	local gap = if Sky.covers(root.Position.X, root.Position.Z) then Sky.Y + WAIST - root.Position.Y else 0
+	local isInSky = Sky.covers(root.Position.X, root.Position.Z)
+	if isInSky and not ride and not Layout.hasFloor(root.Position.X, root.Position.Z) then
+		roadAt = clock
+	end
+	raise += ((if isInSky and clock - roadAt < LINGER then RAISE else 0) - raise) * (1 - math.exp(-dt * RAISE_PACE))
+	local gap = if isInSky then Sky.Y + WAIST - root.Position.Y else 0
 	-- Bien plus bas, il ne tombe plus : il est ailleurs
-	local lift = if gap > 0.5 and gap < 80 then gap else 0
+	local lift = (if gap > 0.5 and gap < 80 then gap else 0) + (if raise > 0.05 then raise else 0)
 	if lift > 0 or isLifted then
 		humanoid.CameraOffset = Vector3.new(0, lift, 0)
 		isLifted = lift > 0
@@ -332,9 +361,31 @@ end
 function RoadView.start(fire: ({ number }) -> ())
 	send = fire
 	folder.Parent = workspace
+	if Sky.isOn() then
+		StormView.start(workspace)
+	end
 	Layout.setRoad(function(x: number, z: number): boolean
 		return road:holds(x, z, clock)
 	end)
+end
+
+-- Cette méthode permet de situer le haut de la cuve du ciel, là où l'encre tombe.
+function RoadView.vatTop(): Vector3
+	return Vector3.new(Sky.VAT.x, Sky.Y + 6.6, Sky.VAT.z)
+end
+
+-- Cette méthode permet de faire passer l'orage, au même endroit que sur le serveur : son horloge arrive une fois par seconde, on s'y recale en douceur.
+local function stepStorm(dt: number)
+	stormClock += dt
+	local heard = workspace:GetAttribute("StormClock") :: number?
+	if heard and heard ~= stormHeard then
+		stormHeard = heard
+		local gap = heard - stormClock
+		stormClock += if math.abs(gap) > 1.5 then gap else gap * 0.2
+	end
+	local x, z = Sky.stormAt(stormClock)
+	road:weather(x, z, dt)
+	StormView.step(dt, x, z)
 end
 
 -- Cette méthode permet de faire vivre la route à chaque image ; `isPainting` : bouton tenu, joueur debout, aucun écran ouvert.
@@ -343,8 +394,7 @@ function RoadView.step(dt: number, root: BasePart?, isPainting: boolean)
 		return
 	end
 	clock += dt
-	Road.try(workspace:GetAttribute("Road") :: string?)
-	local set = Road.settings()
+	stepStorm(dt)
 	spare = math.min(spare + set.rush / set.gap * dt, BURST)
 	for own, since in pending do
 		if clock - since > PATIENCE then
@@ -358,7 +408,7 @@ function RoadView.step(dt: number, root: BasePart?, isPainting: boolean)
 	end
 	age(dt)
 	stepClouds(dt)
-	steady(root, humanoid)
+	steady(root, humanoid, dt)
 end
 
 -- Cette méthode permet de résumer la route, pour les essais : pastilles debout, qui tombent, en réserve, sans réponse, et si le nuage nous porte.

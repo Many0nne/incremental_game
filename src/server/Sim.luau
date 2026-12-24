@@ -1093,7 +1093,7 @@ end
 function Sim:step(dt: number)
 	self.now += dt
 	self:stepOpening()
-	Paving.dry(self)
+	Paving.dry(self, dt)
 	for _, player in self.players do
 		self:stepZones(player)
 		self:stepField(player)

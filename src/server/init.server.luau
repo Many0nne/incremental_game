@@ -14,7 +14,6 @@ local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local PaintHold = require(Shared:WaitForChild("PaintHold"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
-local Road = require(Shared:WaitForChild("Road"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
@@ -402,13 +401,14 @@ local pending = 0
 RunService.Heartbeat:Connect(function(dt)
 	pending = math.min(pending + dt, 0.25)
 	if pending >= STEP then
-		if Sky.isOn() then
-			-- Réglages de la route à comparer dans Studio (Balance.road.trials)
-			Road.try(workspace:GetAttribute("Road") :: string?)
-		end
 		readPositions()
 		sim:step(pending)
 		pending = 0
+		if Sky.isOn() and math.floor(sim.now) ~= workspace:GetAttribute("StormSecond") then
+			-- L'horloge de l'orage, une fois par seconde : tous le voient au même endroit (client/RoadView)
+			workspace:SetAttribute("StormSecond", math.floor(sim.now))
+			workspace:SetAttribute("StormClock", sim.now)
+		end
 	end
 	-- À chaque image : un coup de pinceau reçu se voit sans attendre le prochain pas
 	flush()

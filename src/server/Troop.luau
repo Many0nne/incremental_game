@@ -6,6 +6,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Sky = require(Shared:WaitForChild("Sky"))
+local Tail = require(Shared:WaitForChild("Tail"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Health = require(Server:WaitForChild("Health"))
 local Monsters = require(Server:WaitForChild("Monsters"))
@@ -235,7 +237,12 @@ end
 
 -- Cette méthode permet de suivre le joueur lorsqu'un gribouillis n'a rien à peindre.
 local function follow(sim, player, scribble, dt: number)
-	local goalX, goalZ = Layout.followSpot(scribble.index, player.x, player.z)
+	local goalX, goalZ
+	if Sky.covers(player.x, player.z) then
+		goalX, goalZ = Tail.spot(player.tail, scribble.index, #player.scribbles, player.x, player.z)
+	else
+		goalX, goalZ = Layout.followSpot(scribble.index, player.x, player.z)
+	end
 	-- Rattrapage après une téléportation (marque-page, réapparition)
 	if (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 > 70 ^ 2 then
 		scribble.x, scribble.z = goalX, goalZ

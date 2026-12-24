@@ -133,6 +133,8 @@ local function drop(player: Player, remotes, spot)
 		character:PivotTo(CFrame.new(ground + Vector3.new(0, 3.5, 0)))
 	end
 	remotes.Events:FireClient(player, {
+		-- Avant le reste : son écran sait que tout ce qui arrive était déjà fait
+		{ type = "trial", playerId = player.UserId },
 		{ type = "wake", playerId = player.UserId, x = ground.X, y = ground.Y, z = ground.Z, seconds = 0 },
 	})
 end

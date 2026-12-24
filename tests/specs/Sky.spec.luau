@@ -3,8 +3,8 @@
 return function(T, Loader)
 	local STEP = 1 / 30
 
-	-- Cette méthode permet de charger un jeu où le ciel est installé, avec un joueur sur l'île de départ, pots pleins ; `trial` : réglages à l'essai.
-	local function setup(trial: string?)
+	-- Cette méthode permet de charger un jeu où le ciel est installé, avec un joueur sur l'île de départ, pots pleins.
+	local function setup()
 		local loader = Loader.new()
 		local Sky = loader:require("src/shared/Sky")
 		Sky.install()
@@ -13,6 +13,7 @@ return function(T, Loader)
 			Sky = Sky,
 			Balance = loader:require("src/shared/Balance"),
 			Fields = loader:require("src/shared/Fields"),
+			Tail = loader:require("src/shared/Tail"),
 			Layout = loader:require("src/shared/Layout"),
 			Road = loader:require("src/shared/Road"),
 			Upgrades = loader:require("src/shared/Upgrades"),
@@ -20,7 +21,6 @@ return function(T, Loader)
 			Paving = loader:require("src/server/Paving"),
 			Wallet = loader:require("src/server/Wallet"),
 		}
-		kit.Road.try(trial)
 		local sim = loader:require("src/server/Sim").new(function()
 			return 0.5
 		end)
@@ -79,7 +79,7 @@ return function(T, Loader)
 			for id, other in kit.Layout.ZONES do
 				T.expect(id == "sky" or area.minZ > other.maxZ, id)
 			end
-			local reach = kit.Balance.road.trials.long.reach
+			local reach = kit.Balance.road.reach
 			for _, field in kit.Sky.PAGES do
 				for _, side in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
 					local x, z = field.x + side[1] * field.halfX, field.z + side[2] * field.halfZ
@@ -108,7 +108,7 @@ return function(T, Loader)
 		T.it("chaque pastille coûte son encre ; elle porte, puis tombe à son heure", function()
 			local kit = setup()
 			local x, z = atEdge(kit)
-			local before, cost = kit.player.wallet.Ink, kit.Road.cost()
+			local before, cost = kit.player.wallet.Ink, kit.Road.COST
 			T.expectEqual(cost, math.round(kit.Balance.road.ink * kit.Balance.road.gap))
 			kit.sim:pave(1, { 1, x, z - 0.5, 2, x, z - 4 })
 			T.expectEqual(kit.player.wallet.Ink, before - 2 * cost)
@@ -124,7 +124,7 @@ return function(T, Loader)
 		T.it("sans encre, pas de route : le client apprend lesquelles sont refusées", function()
 			local kit = setup()
 			local x, z = atEdge(kit)
-			kit.player.wallet.Ink = kit.Road.cost() + 1
+			kit.player.wallet.Ink = kit.Road.COST + 1
 			kit.sim:pave(1, { 1, x, z - 0.5, 2, x, z - 4 })
 			local no
 			for _, event in kit.sim:drainEvents() do
@@ -230,24 +230,30 @@ return function(T, Loader)
 	end)
 
 	T.describe("La chute", function()
-		T.it("trop bas, un nuage ramène au départ ; il garde ses pièces et l'encre qui lui reste", function()
-			local kit = setup()
-			local x, z = atEdge(kit)
-			kit.sim:pave(1, { 1, x, z - 0.5 })
-			local ink, coins = kit.player.wallet.Ink, kit.player.wallet.Coins
-			kit.player.z, kit.player.y = z - 20, kit.Sky.Y - kit.Balance.road.drop - 1
-			local caught = run(kit, 1, "caught")
-			T.expectEqual(#caught, 1)
-			T.expectEqual(caught[1].toX, kit.Sky.START.x)
-			T.expectEqual(caught[1].toZ, kit.Sky.START.z)
-			kit.player.x, kit.player.y, kit.player.z = kit.Sky.START.x, kit.Sky.Y, kit.Sky.START.z
-			T.expectEqual(#run(kit, 4, "caught"), 0)
-			T.expectEqual(#run(kit, 1, "skyHome"), 0)
-			T.expectEqual(kit.player.paving.rideUntil, nil)
-			T.expectEqual(kit.player.wallet.Ink, ink)
-			T.expectEqual(kit.player.wallet.Coins, coins)
-			T.expect(not kit.loader:require("src/server/Health").isDown(kit.player), "ce n'est pas un KO")
-		end)
+		T.it(
+			"trop bas, un nuage ramène au départ ; la moitié de l'encre est renversée, une seule fois, et rien d'autre",
+			function()
+				local kit = setup()
+				local x, z = atEdge(kit)
+				kit.sim:pave(1, { 1, x, z - 0.5 })
+				local ink, coins = kit.player.wallet.Ink, kit.player.wallet.Coins
+				local lost = math.floor(ink * kit.Balance.health.spill)
+				kit.player.x, kit.player.z, kit.player.y = x + 24, z - 20, kit.Sky.Y - kit.Balance.road.drop - 1
+				local caught = run(kit, 1, "caught")
+				T.expectEqual(#caught, 1)
+				T.expectEqual(caught[1].ink, lost)
+				T.expectEqual(caught[1].toX, kit.Sky.START.x)
+				T.expectEqual(caught[1].toZ, kit.Sky.START.z)
+				kit.player.x, kit.player.y, kit.player.z = kit.Sky.START.x, kit.Sky.Y, kit.Sky.START.z
+				T.expectEqual(#run(kit, 4, "caught"), 0)
+				T.expectEqual(#run(kit, 1, "skyHome"), 0)
+				T.expectEqual(kit.player.paving.rideUntil, nil)
+				T.expectEqual(kit.player.wallet.Ink, ink - lost)
+				T.expectEqual(kit.player.wallet.Coins, coins)
+				T.expectEqual(#kit.player.drops, 0, "pas de flaque")
+				T.expect(not kit.loader:require("src/server/Health").isDown(kit.player), "ce n'est pas un KO")
+			end
+		)
 
 		T.it("un saut ne compte pas ; tenir en l'air n'est pas en règle, et l'on n'y peint pas", function()
 			local kit = setup()
@@ -264,36 +270,63 @@ return function(T, Loader)
 			local kit = setup()
 			local _, z = atEdge(kit)
 			kit.player.z, kit.player.y = z - 20, kit.Sky.Y - 20
+			local ink = kit.player.wallet.Ink
 			T.expect(#run(kit, 6, "skyHome") >= 1)
+			T.expectEqual(kit.player.wallet.Ink, ink - math.floor(ink / 2), "une chute, une seule perte")
 		end)
 	end)
 
 	-- Cette méthode permet de jouer une traversée tout droit vers l'île lointaine : le client court et peint, ses nouvelles arrivent `lag` secondes plus
-	-- tard et les réponses autant après. Renvoie ce qui s'est passé.
-	local function cross(trial: string, shoes: number, lag: number)
-		local kit = setup(trial)
-		local player, set = kit.player, kit.Road.settings()
-		player.wallet.ShoeTier = shoes
+	-- tard et les réponses autant après. `from` : où en est l'orage au départ ; `ink` : ce que portent ses pots. Renvoie ce qui s'est passé.
+	local function cross(shoes: number, lag: number, from: number, ink: number?)
+		local kit = setup()
+		local player, set, Road = kit.player, kit.Balance.road, kit.Road
+		player.wallet.ShoeTier, player.wallet.Ink = shoes, ink or player.wallet.Ink
+		kit.sim.now += from
+		local storm = kit.sim.now
 		local step, far = kit.Sky.ISLANDS[3], kit.Sky.ISLANDS[5]
 		local x, z = step.x, step.z
-		local goalX, goalZ = far.x, far.z + far.halfZ - 4
+		local goalX, goalZ = 137, far.z + far.halfZ - 4
 		local length = math.sqrt((goalX - x) ^ 2 + (goalZ - z) ^ 2)
 		local dirX, dirZ = (goalX - x) / length, (goalZ - z) / length
 		local speed, before = kit.Upgrades.walkSpeed(shoes), player.wallet.Ink
+		local capacity = kit.Wallet.capacity(player.wallet)
 		player.x, player.y, player.z = x, kit.Sky.Y, z
-		local road, mail, answers = kit.Road.new(), {}, {}
-		local seq, now, spare = 0, 0, 10
-		local result = { refused = 0, caught = 0, loose = 0, most = 0, seconds = 0, ink = 0, arrived = false }
-		while now < 30 and not result.arrived do
+		local road, mail, answers = Road.new(), {}, {}
+		local seq, now, spare, left = 0, 0, 10, before
+		local result = {
+			refused = 0,
+			caught = 0,
+			loose = 0,
+			most = 0,
+			seconds = 0,
+			ink = 0,
+			wet = 0,
+			narrow = 99,
+			dryAt = nil,
+			arrived = false,
+		}
+		while now < 30 and not result.arrived and not result.dryAt do
 			now += STEP
+			storm += STEP
 			spare = math.min(spare + set.rush / set.gap * STEP, 10)
 			x, z = x + dirX * speed * STEP, z + dirZ * speed * STEP
+			local stormX, stormZ = kit.Sky.stormAt(storm)
+			result.wet += if (stormX - x) ^ 2 + (stormZ - z) ^ 2 < set.storm.radius ^ 2 then STEP else 0
+			road:weather(stormX, stormZ, STEP)
 			road:sweep(now)
 			local list = {}
 			for _, spot in road:plan(x, z, dirX, dirZ, now, true, math.floor(spare), kit.Layout.hasFloor) do
+				if left < Road.COST then
+					result.dryAt = z
+					break
+				end
 				seq += 1
 				spare -= 1
-				road:add(tostring(seq), spot.x, spot.z, now)
+				local wide = Road.widthFor(left, capacity)
+				result.narrow = math.min(result.narrow, wide)
+				left -= Road.COST
+				road:add(tostring(seq), spot.x, spot.z, now, wide)
 				table.move({ seq, spot.x, spot.z }, 1, 3, #list + 1, list)
 			end
 			result.loose += if kit.Layout.hasFloor(x, z) or road:holds(x, z, now) then 0 else 1
@@ -322,57 +355,188 @@ return function(T, Loader)
 			result.most = math.max(result.most, road.count)
 			result.arrived = (x - goalX) ^ 2 + (z - goalZ) ^ 2 < 4
 		end
-		run(kit, 0.5)
+		if result.arrived then
+			run(kit, 0.5)
+		end
 		result.seconds, result.ink = now, before - player.wallet.Ink
 		return result
 	end
 
 	T.describe("La traversée", function()
-		T.it("avec les meilleures chaussures et 300 ms de retard, jamais un pas dans le vide", function()
-			for _, trial in { "", "short", "long" } do
+		T.it(
+			"de pieds nus aux meilleures chaussures, jusqu'à 300 ms de retard, avec ou sans orage : jamais un pas dans le vide",
+			function()
+				local wettest = 0
 				for _, shoes in { 0, 2, 3 } do
 					for _, lag in { 0, 0.1, 0.3 } do
-						local name = `{trial}, chaussures {shoes}, {lag} s`
-						local result = cross(trial, shoes, lag)
-						T.expect(result.arrived, name)
-						T.expectEqual(result.loose, 0, `{name} : pas dans le vide`)
-						T.expectEqual(result.caught, 0, `{name} : rattrapé à tort`)
-						T.expectEqual(result.refused, 0, `{name} : pastilles refusées`)
-						if shoes == 2 and lag == 0.1 then
-							print(
-								string.format(
-									"[route %s] île lointaine : %.1f s, %d encre, %d pastilles au plus",
-									if trial == "" then "medium" else trial,
-									result.seconds,
-									result.ink,
-									result.most
-								)
-							)
+						for from = 0, 40, 8 do
+							local name = `chaussures {shoes}, {lag} s, orage à {from} s`
+							local result = cross(shoes, lag, from)
+							T.expect(result.arrived, name)
+							T.expectEqual(result.loose, 0, `{name} : pas dans le vide`)
+							T.expectEqual(result.caught, 0, `{name} : rattrapé à tort`)
+							T.expectEqual(result.refused, 0, `{name} : pastilles refusées`)
+							wettest = math.max(wettest, result.wet)
 						end
 					end
 				end
+				T.expect(wettest > 1.5, `sous l'orage {wettest} s au plus : l'essai ne le traverse pas`)
+			end
+		)
+
+		T.it("l'île lointaine demande 25 à 35 % de pots de 18 000 en ligne directe", function()
+			local result = cross(2, 0.1, 0)
+			local share = result.ink / 18000
+			print(
+				string.format(
+					"[route] île lointaine : %.1f s, %d encre (%.0f %%), %d pastilles au plus",
+					result.seconds,
+					result.ink,
+					share * 100,
+					result.most
+				)
+			)
+			T.expect(share > 0.25 and share < 0.35, `{share}`)
+		end)
+
+		T.it("pots presque vides : elle se rétrécit jusqu'à la panne, sans jamais manquer sous lui avant", function()
+			for _, lag in { 0, 0.1, 0.3 } do
+				local result = cross(3, lag, 20, 3000)
+				T.expect(result.dryAt ~= nil, "il tombe en panne")
+				T.expectEqual(result.loose, 0, `{lag} s`)
+				T.expectEqual(result.refused, 0, `{lag} s`)
+				T.expect(result.narrow < 5.3, `{result.narrow} studs au plus étroit`)
 			end
 		end)
 	end)
 
-	T.describe("La troupe", function()
-		T.it("elle suit sur la route, serrée derrière lui, sans se figer", function()
+	T.describe("L'orage", function()
+		T.it(
+			"il passe sur la ligne droite, jamais sur le détour par les îlots de l'ouest, et va lentement",
+			function()
+				local kit = setup()
+				local radius, onLine, fastest = kit.Balance.road.storm.radius, 0, 0
+				local lastX, lastZ = kit.Sky.stormAt(0)
+				for second = 1, kit.Balance.road.storm.lap do
+					local x, z = kit.Sky.stormAt(second)
+					fastest = math.max(fastest, math.sqrt((x - lastX) ^ 2 + (z - lastZ) ^ 2))
+					lastX, lastZ = x, z
+					onLine += if math.abs(x - 136) < radius then 1 else 0
+					for _, stone in kit.Sky.ISLANDS do
+						if stone.isStone and stone.x < 136 then
+							local dx = math.max(math.abs(x - stone.x) - stone.halfX, 0)
+							local dz = math.max(math.abs(z - stone.z) - stone.halfZ, 0)
+							local gap = math.sqrt(dx * dx + dz * dz)
+							T.expect(gap > radius, `{stone.id} mouillé à {second} s`)
+						end
+					end
+				end
+				local share = onLine / kit.Balance.road.storm.lap
+				T.expect(share > 0.25 and share < 0.6, `sur la ligne droite {share} du temps`)
+				T.expect(fastest < 10, `{fastest} studs par seconde`)
+			end
+		)
+
+		T.it("sous lui, la route tient trois fois et demie moins longtemps ; ailleurs, rien ne change", function()
 			local kit = setup()
-			for _, id in { "zippy", "grumpf", "plume", "krok" } do
-				kit.player.collection.copies[id] = 1
+			local road, set = kit.Road.new(), kit.Balance.road
+			road:add("dessous", 100, 500, 0)
+			road:add("ailleurs", 200, 500, 0)
+			local fell = {}
+			for step = 1, 7 / STEP do
+				road:weather(100, 500, STEP)
+				for _, key in road:sweep(step * STEP) do
+					fell[key] = step * STEP
+				end
 			end
-			kit.player.wallet.Slots = 5
-			kit.player.collection.team = { "blot", "zippy", "grumpf", "plume", "krok" }
-			kit.sim:syncTroop(kit.player)
-			local x, z = atEdge(kit)
-			for step = 1, 120 do
-				kit.player.z = z - step * 25 * STEP
-				kit.sim.road:add(tostring(step), x, kit.player.z - 6, kit.sim.now)
-				kit.sim:step(STEP)
+			T.expectNear(fell.dessous, set.dries / set.storm.pace, 0.05)
+			T.expectNear(fell.ailleurs, set.dries, 0.05)
+		end)
+	end)
+
+	T.describe("La cuve du ciel", function()
+		T.it("on y vend son encre sur l'île de départ, sans redescendre", function()
+			local kit = setup()
+			local vat, ink = kit.Sky.VAT, kit.player.wallet.Ink
+			T.expect(kit.Layout.hasFloor(vat.x + vat.radius, vat.z) and kit.Layout.hasFloor(vat.x, vat.z - vat.radius))
+			for _, field in kit.Sky.PAGES do
+				T.expect(kit.Fields.distance(field, vat.x, vat.z) >= vat.radius, `sur la page {field.id}`)
 			end
-			for _, scribble in kit.player.scribbles do
-				local gap = math.sqrt((scribble.x - kit.player.x) ^ 2 + (scribble.z - kit.player.z) ^ 2)
-				T.expect(gap < 12, `{scribble.id} à {gap} studs`)
+			kit.player.x, kit.player.z = vat.x, vat.z
+			T.expectEqual(#run(kit, 3, "poured"), 1)
+			T.expectEqual(kit.player.wallet.Coins, ink)
+			T.expectEqual(kit.player.wallet.Ink, 0)
+		end)
+	end)
+
+	T.describe("La troupe", function()
+		T.it("en virage serré comme en ligne droite, ses neuf gribouillis restent sur la route, à la file", function()
+			for _, radius in { 0, 14, 25, 60 } do
+				local kit = setup()
+				local team = { "blot", "zippy", "grumpf", "plume", "krok", "mine", "skwiz", "radin", "boucan" }
+				for _, id in team do
+					kit.player.collection.copies[id] = 1
+				end
+				kit.player.wallet.Slots, kit.player.wallet.ShoeTier = 9, 2
+				kit.player.collection.team = team
+				kit.sim:syncTroop(kit.player)
+				local stub = kit.Sky.ISLANDS[2]
+				local x, z, heading, seq, outside, looks = stub.x + 5, stub.z, -math.pi / 2, 0, 0, 0
+				local speed = kit.Upgrades.walkSpeed(2)
+				for _, scribble in kit.player.scribbles do
+					scribble.x, scribble.z = x, z + 3
+				end
+				for step = 1, 7 / STEP do
+					heading += if radius > 0 then speed / radius * STEP * (if step % 120 < 60 then 1 else -1) else 0
+					x, z = x + math.cos(heading) * speed * STEP, z + math.sin(heading) * speed * STEP
+					kit.player.x, kit.player.y, kit.player.z = x, kit.Sky.Y, z
+					local list = {}
+					for _, spot in
+						kit.sim.road:plan(
+							x,
+							z,
+							math.cos(heading),
+							math.sin(heading),
+							kit.sim.now,
+							true,
+							10,
+							kit.Layout.hasFloor
+						)
+					do
+						seq += 1
+						table.move({ seq, spot.x, spot.z }, 1, 3, #list + 1, list)
+					end
+					if #list > 0 then
+						kit.sim:pave(1, list)
+					end
+					kit.sim:step(STEP)
+					if step > 60 then
+						for _, scribble in kit.player.scribbles do
+							looks += 1
+							outside += if kit.Layout.isHeld(scribble.x, scribble.z) then 0 else 1
+							local gap = math.sqrt((scribble.x - x) ^ 2 + (scribble.z - z) ^ 2)
+							T.expect(gap < 34, `{scribble.id} à {gap} studs, virage {radius}`)
+						end
+					end
+				end
+				T.expect(
+					outside / looks < 0.01,
+					`virage {radius} : {math.round(outside / looks * 100)} % du temps dans le vide`
+				)
+			end
+		end)
+
+		T.it("il s'arrête et la route tombe derrière lui : elle se serre sur ce qui tient encore", function()
+			local kit = setup()
+			local road, x, z = kit.sim.road, 215, 560
+			local tail = kit.Tail.new()
+			for step = 0, 30 do
+				kit.Tail.push(tail, x, z + 30 - step)
+			end
+			road:add("seule", x, z, kit.sim.now)
+			for index = 1, 9 do
+				local px, pz = kit.Tail.spot(tail, index, 9, x, z)
+				T.expect(kit.Layout.isHeld(px, pz), `le {index}e est dans le vide`)
 			end
 		end)
 	end)
