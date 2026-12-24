@@ -80,7 +80,7 @@ local function publish(player: Player, state)
 		Loud = Perks.isLoud(state, state.x, state.z),
 		-- Pinceau géant de Méduz, en secondes
 		WideLeft = math.max(0, math.ceil(state.wideUntil - sim.now)),
-		-- Sa baleine : dessins qui la chatouillent, sur Balance.sneeze.drawings, et la tête qu'elle fait (Sneeze.mood)
+		-- Sa baleine : dessins qui la chatouillent, sur Sneeze.goal, et la tête qu'elle fait (Sneeze.mood)
 		Tickle = state.sneeze.count,
 		WhaleMood = Sneeze.mood(state.sneeze, sim.now),
 		-- La poche (shared/Pocket) : combien de chaque, panneau posé, attente avant le suivant, pochoir en cours

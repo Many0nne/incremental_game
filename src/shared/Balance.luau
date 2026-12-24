@@ -230,6 +230,8 @@ local Balance = {
 		field = "tongue",
 		drawings = 84,
 		faces = { 28, 56, 84 },
+		-- Le premier de chaque partie en demande bien moins : le moment le plus drôle de la zone vient vite. Visages et butin à proportion (Sneeze.goal)
+		first = 28,
 		-- Secondes d'annonce (« AAAH… »), pour sortir de la langue ; de vol, pour qui y est resté ; puis de calme, où rien ne la chatouille
 		warn = 3,
 		flight = 2.4,

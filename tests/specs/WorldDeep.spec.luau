@@ -35,6 +35,36 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it(
+			"du haut de la rampe, le conteneur couché ne montre pas un coin seul : le barrage le cache en entier",
+			function()
+				local roblox, Sight = require("@lune/roblox") :: any, require("../lib/Sight")
+				-- Le haut du barrage et son bord côté mer (client/QuayView), trait compris
+				local top, edge = Layout.SLUICE.y - 0.8 + 0.3, Layout.SLUICE.z - 2.3
+				local seen = 0
+				for _, part in folder:GetDescendants() do
+					if not part:IsA("BasePart") or part.Name ~= "Container" or part.Parent.Name ~= "Relic" then
+						continue
+					end
+					seen += 1
+					for _, x in { -1, 1 } do
+						for _, y in { -1, 1 } do
+							for _, z in { -1, 1 } do
+								local half = part.Size / 2
+								local corner = part.CFrame * roblox.Vector3.new(x * half.X, y * half.Y, z * half.Z)
+								for from = -200, -188 do
+									local eyeY, eyeZ = Layout.groundAt(8, from) + Sight.UP, from + Sight.BACK
+									local line = eyeY - (eyeY - top) * (eyeZ - corner.Z) / (eyeZ - edge)
+									T.expect(corner.Y < line, `joueur à z {from} : il dépasse de {corner.Y - line}`)
+								end
+							end
+						end
+					end
+				end
+				T.expectEqual(seen, 1)
+			end
+		)
+
 		T.it("tant qu'elle est fermée, la mer recouvre tout, sauf la baleine et l'enseigne de l'épave", function()
 			for _, part in folder:FindFirstChild("deepDecor"):GetDescendants() do
 				if not part:IsA("BasePart") or part.Transparency >= 1 and part.Name ~= "Card" then

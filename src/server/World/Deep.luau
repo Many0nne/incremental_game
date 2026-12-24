@@ -66,9 +66,10 @@ local PLANTS = {
 	{ "abysses/corail", 112, -217, 7.5, 1.2 },
 }
 
--- Un conteneur tombé du quai, à demi enfoui, et un bidon : { x, y, z, tourné de, penché de }
+-- Un conteneur tombé du quai, à demi enfoui, et un bidon : { x, y, z, tourné de, penché de }. Le conteneur reste au pied du barrage, et bas : du haut de la
+-- rampe, le barrage doit le cacher en entier ; plus loin, un coin rouge dépassait seul
 local RELICS = {
-	container = { 69, FLOOR - 1.6, -209, 17, 11 },
+	container = { 66, FLOOR - 2, -205.5, 8, 8 },
 	barrel = { 90.5, FLOOR + 1.6, -207, 52, 0 },
 }
 
@@ -364,10 +365,14 @@ local function buildRelics(stage)
 		return CFrame.new(row[1], row[2], row[3]) * CFrame.Angles(0, math.rad(row[4]), math.rad(row[5]))
 	end
 	local long = 23
+	local size = Vector3.new(long, long / 2.5, long / 2.5)
+	local box = Build.object(stage, "Relic")
+	-- Un trait : on le voit par ses faces nues, d'en haut
+	box:edge("box", size, lay(RELICS.container) * CFrame.new(0, size.Y / 2, 0), Build.THIN)
 	Docks.container(
-		Build.object(stage, "Relic"),
+		box,
 		lay(RELICS.container),
-		Vector3.new(long, long / 2.5, long / 2.5),
+		size,
 		Color3.fromRGB(255, 51, 85),
 		{ Enum.NormalId.Front, Enum.NormalId.Left, Enum.NormalId.Right }
 	)
