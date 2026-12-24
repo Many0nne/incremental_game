@@ -42,7 +42,7 @@ local READY = 0.99
 local WINDS, WIND_SECONDS = { 3, 5, 8 }, 0.75
 -- Bosses du bord de la langue : combien par côté, combien au bout
 local SIDES, ENDS = 7, 7
-local PUFFS = 6
+local PUFFS = 7
 -- Les deux seuls mots : leurs lettres { texte, largeur en part de leur hauteur }, et cette hauteur en part de l'écran
 local WORDS = {
 	warn = {
@@ -68,6 +68,8 @@ local WORDS = {
 local SAID, SHOUT = { 2, 3, 7 }, 1.3
 -- Un mot s'écrit à cette taille, puis son cadre le met à celle de l'écran : au-delà de 100, Roblox ne grossit plus un texte
 local EM = 80
+-- Part de la largeur laissée libre à côté des boutons, et de chaque côté du milieu
+local EDGE, MIDDLE = 0.1, 0.07
 
 local player = Players.LocalPlayer
 local isBuilt = false
@@ -79,10 +81,9 @@ local card: any = nil
 local shownFace: string? = nil
 -- Ce qui bouge avec elle : disques de ses yeux et de ses joues, mouchoir
 local eyes: any, cheeks: any, tissue: any = {}, {}, nil
-local lips, puffs = {}, {}
+local lips, puffs, winds = {}, {}, {}
 local extras: Folder
 local lipFolder: Folder
-local wind: any = nil
 -- Annonce en cours : { age, seconds, breath }, éternuement et calme : secondes écoulées ; nil sinon
 local warn: any, sneezed: number?, calmed: number? = nil, nil, nil
 local screen: ScreenGui
@@ -171,11 +172,17 @@ local function buildLips(page)
 	end
 end
 
--- Cette méthode permet de préparer les nuages que souffle l'éternuement.
-local function buildPuffs()
+-- Cette méthode permet de préparer les traits de vent de l'annonce, effilés aux deux bouts, et les nuages que souffle l'éternuement.
+local function buildAir()
+	for index = 1, WINDS[#WINDS] do
+		local kit = ModelKit.new("Wind")
+		kit:add({ shape = "ball", size = Vector3.new(0.75, 0.75, 8), color = WHITE, outline = 0.16 })
+		winds[index] = kit
+	end
 	for index = 1, PUFFS do
 		local kit = ModelKit.new("SneezePuff")
-		kit:add({ shape = "ball", size = Vector3.one, color = WHITE, outline = 0.3 })
+		-- Son trait grossit avec lui
+		kit:add({ shape = "ball", size = Vector3.one, color = WHITE, outline = 0.035 })
 		puffs[index] = { kit = kit, side = (index - (PUFFS + 1) / 2) / (PUFFS / 2), late = 0.05 * (index % 3) }
 	end
 end
@@ -236,7 +243,7 @@ function WhaleView.start()
 	buildFace()
 	buildTissue()
 	buildLips(page)
-	buildPuffs()
+	buildAir()
 	screen = Ui.new("ScreenGui", {
 		Name = "WhaleWords",
 		IgnoreGuiInset = true,
@@ -391,7 +398,7 @@ local function drawLips(air: number)
 	end
 	lipFolder.Parent = workspace
 	for _, lip in lips do
-		local wave = math.max(math.sin(lip.far * 0.17 + clock * 8), 0)
+		local wave = math.max(math.sin(lip.far * 0.36 + clock * 9), 0)
 		local y = floor - lip.tall / 2 + (0.5 + 1.9 * air) * wave
 		for _, piece in lip.kit.pieces do
 			move(piece.part, CFrame.new(lip.x, y, lip.z))
@@ -401,30 +408,28 @@ end
 
 -- Cette méthode permet de tirer des traits de vent vers sa gueule pendant l'annonce ; `count` : combien, 0 pour les ranger.
 local function drawWind(count: number, age: number)
-	if count == 0 then
-		if wind then
-			MoveKit.give(wind)
-			wind = nil
-		end
-		return
-	end
-	local most = WINDS[#WINDS]
-	wind = wind or MoveKit.takeLine(most)
 	local mouth = WhaleView.mouth() - Vector3.new(0, 4, 0)
-	for index = 1, most do
+	for index, kit in winds do
 		local phase = age / WIND_SECONDS + index * 0.618
 		local turn, t = math.floor(phase), phase % 1
+		if index > count or t > 0.94 then
+			kit.model.Parent = nil
+			continue
+		end
 		-- Chaque passage part d'ailleurs, de part et d'autre de la page
 		local seed = (index * 0.618 + turn * 0.377) % 1
 		local side = if (index + turn) % 2 == 0 then 1 else -1
 		local from =
 			Vector3.new(mouth.X + side * (8 + 34 * seed), floor + 3 + 9 * ((seed * 7) % 1), mouth.Z + 34 + 26 * seed)
-		if index > count or t > 0.96 then
-			MoveKit.segment(wind, index)
-			continue
-		end
-		local head, tail = t * t, math.max(t - 0.16, 0) ^ 2
-		MoveKit.segment(wind, index, from:Lerp(mouth, tail), from:Lerp(mouth, head), 0.5, WHITE)
+		-- Il se courbe vers la gueule, aspiré de plus en plus vite
+		local bend = from:Lerp(mouth, 0.55) + Vector3.new(side * 7, 3, 0)
+		local u = t ^ 1.7
+		local at = from:Lerp(bend, u):Lerp(bend:Lerp(mouth, u), u)
+		local way = (bend - from):Lerp(mouth - bend, u)
+		-- Il naît fin, s'étire, et disparaît dans la gueule
+		local size = math.min(t * 6, (1 - t) * 4, 1) * MoveKit.slim(at)
+		MoveKit.place(kit, CFrame.lookAt(at, at + way), math.max(size, 0.05), 1 + u)
+		kit.model.Parent = extras
 	end
 end
 
@@ -439,7 +444,7 @@ local function drawPuffs()
 		end
 		local out = 1 - (1 - t) ^ 3
 		local at = mouth + Vector3.new(puff.side * 40 * out, -8 + 5 * out, 20 * out * (1 - 0.4 * math.abs(puff.side)))
-		MoveKit.place(puff.kit, CFrame.new(at), math.max((3 + 7 * out) * math.min((1 - t) * 2.5, 1), 0.05))
+		MoveKit.place(puff.kit, CFrame.new(at), math.max((5 + 8 * out) * math.min((1 - t) * 2.5, 1), 0.05))
 		puff.kit.model.Parent = extras
 	end
 end
@@ -470,8 +475,12 @@ local function placeWord(word, count: number, top: number, size: number, shake: 
 			word.side = 1
 		end
 	end
-	local low, high = view.X * 0.2 + half.X, view.X * 0.8 - half.X
-	local x = math.clamp(spots[word.side].X, math.min(low, high), math.max(low, high))
+	-- Chacun sa moitié d'écran : le joueur est au milieu, en vol comme au sol
+	local out, inner = view.X * EDGE + half.X, view.X * (0.5 - MIDDLE) - half.X
+	local x = math.clamp(spots[1].X, math.min(out, inner), inner)
+	if word.side == 2 then
+		x = math.clamp(spots[2].X, view.X - inner, math.max(view.X - out, view.X - inner))
+	end
 	local y = math.clamp(spots[word.side].Y, top + half.Y, math.max(view.Y * 0.4, top + half.Y))
 	word.frame.Position = UDim2.fromOffset(x, y)
 	word.scale.Scale = tall / EM

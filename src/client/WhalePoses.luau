@@ -9,7 +9,7 @@ local WhalePoses = {
 }
 
 export type Pose = {
-	-- Étirée en largeur et en hauteur, ses pieds au sol ; décalée à droite et en avant (studs)
+	-- Étirée en largeur et en hauteur, ses pieds au sol ; décalée à droite et en avant (studs), jamais en arrière : son corps bombé percerait l'image
 	wide: number,
 	tall: number,
 	side: number,
@@ -86,7 +86,6 @@ function WhalePoses.pose(
 		pose.tall = 1 + 0.07 * air
 		pose.wide = 1 - 0.012 * air
 		pose.side = 0.45 * air * air * math.sin(warned * 41)
-		pose.push = -1.5 * air
 		pose.cheeks = 1 + 0.3 * air + 0.03 * air * math.sin(warned * 33)
 	elseif mood == "puff" then
 		-- Ses joues tremblent par petits accès, de plus en plus rapprochés

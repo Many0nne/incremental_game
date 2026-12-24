@@ -168,7 +168,7 @@ return function(T, _Loader)
 			stage.run(2.5, "warn", TONGUE)
 			T.expectEqual(#stage.sounds, 3, "trois souffles")
 			T.expectEqual((stage.word()), "AAAH...")
-			T.expect(table.find(stage.left(), "Tongue") and table.find(stage.left(), "Line"), "langue et vent")
+			T.expect(table.find(stage.left(), "Tongue") and table.find(stage.left(), "Wind"), "langue et vent")
 			-- KO : elle se retient, la règle remet `puff`
 			stage.run(0, "puff", TOWN)
 			T.expect(stage.word() == nil, "le mot reste après un KO")
@@ -227,8 +227,7 @@ return function(T, _Loader)
 						local where = `{size[1]} × {size[2]}, tourné de {turn} : {x} ; {y}`
 						T.expect(x - half.X > 0 and x + half.X < size[1], where)
 						T.expect(y - half.Y > TOP - 8, where)
-						local isMiddle = math.abs(x - size[1] / 2) < size[1] * 0.1 and y > size[2] * 0.3
-						T.expect(not isMiddle, `au milieu : {where}`)
+						T.expect(math.abs(x - size[1] / 2) - half.X > size[1] * 0.04, `au milieu : {where}`)
 						stage.run(0, "puff", TONGUE)
 					end
 				end
@@ -271,7 +270,7 @@ return function(T, _Loader)
 					local pose = Poses.pose(mood, age, age, 3, if mood == "calm" then age else nil, age, 0.9)
 					T.expect(pose.tall > 0.84 and pose.tall < 1.1, `{mood}, {age} s : {pose.tall}`)
 					T.expect(pose.wide > 0.94 and pose.wide < 1.06, `{mood}, {age} s : {pose.wide}`)
-					T.expect(math.abs(pose.side) < 0.6 and pose.push < 5.1, `{mood}, {age} s`)
+					T.expect(math.abs(pose.side) < 0.6 and pose.push >= 0 and pose.push < 5.1, `{mood}, {age} s`)
 				end
 			end
 		end)
