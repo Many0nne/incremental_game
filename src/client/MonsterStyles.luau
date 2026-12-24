@@ -32,8 +32,8 @@ export type Style = {
 	-- Fausse moustache (#77) : son milieu, sa largeur et son penché, en pixels de l'image `_attaque` (512) et en degrés
 	mustache: { x: number, y: number, wide: number, turn: number },
 	chips: { Color3 },
-	-- Allure empruntée à une autre espèce, le temps de recevoir la sienne : la seule qui ait le droit de lui ressembler (test MonsterPoses)
-	isStandIn: boolean?,
+	-- Trous qu'il se fait en mourant : milieu et largeur, en pixels de l'image `_touche` (512), et moment, en part de sa mort
+	holes: { { x: number, y: number, wide: number, at: number } }?,
 }
 
 local STYLES: { [string]: Style } = {
@@ -90,19 +90,25 @@ local STYLES: { [string]: Style } = {
 		tint = GREEN,
 		chips = { WOOD, WOOD, ModelKit.PAINTS[1], ModelKit.PAINTS[3] },
 	},
-	-- Punch Fish. ALLURE DE REMPLACEMENT : les images et la mort du taille-crayosaure, en attendant monstres/perfo
+	-- Punch Fish se dandine sur deux pattes trop courtes, et se perfore lui-même jusqu'au dernier confetti. Dessiné un peu plus petit dans son
+	-- image que les autres, pour y loger sa queue : 8,8 studs ici en valent 8
 	punch = {
-		mustache = { x = 240, y = 176, wide = 176, turn = -6 },
-		art = "monstres/crayosaure",
-		side = 11,
+		mustache = { x = 232, y = 288, wide = 190, turn = 0 },
+		art = "monstres/perfo",
+		side = 8.8,
 		faces = -1,
-		gait = "stomp",
-		perStud = 0.34,
+		gait = "waddle",
+		perStud = 0.5,
 		lunge = 3,
-		death = "grind",
+		death = "punch",
 		tint = NIGHT,
-		chips = { NIGHT, ModelKit.PAINTS[3], WHITE },
-		isStandIn = true,
+		chips = { NIGHT, ModelKit.PAINTS[1], ModelKit.PAINTS[2], ModelKit.PAINTS[3], WHITE },
+		-- La queue, le flanc, puis le front
+		holes = {
+			{ x = 432, y = 262, wide = 66, at = 0.14 },
+			{ x = 326, y = 292, wide = 48, at = 0.38 },
+			{ x = 228, y = 246, wide = 74, at = 0.62 },
+		},
 	},
 }
 

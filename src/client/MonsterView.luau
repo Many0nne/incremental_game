@@ -186,8 +186,33 @@ local function appear(event)
 	Audio.play("rise", 0.75)
 end
 
+-- Cette méthode permet de préparer, cachés, les trous qu'un mourant se fait (MonsterStyles, `holes`) : des ronds de papier cernés d'encre.
+local function newHoles(monster)
+	monster.holes = {}
+	for index, hole in monster.style.holes do
+		local disc = Instance.new("Frame")
+		disc.Name, disc.ZIndex = "Hole", 3
+		disc.AnchorPoint = Vector2.new(0.5, 0.5)
+		disc.BackgroundColor3, disc.BorderSizePixel = ModelKit.PAGE, 0
+		disc.Position = UDim2.fromScale((if monster.isFlipped then 512 - hole.x else hole.x) / 512, hole.y / 512)
+		disc.Size = UDim2.fromScale(hole.wide / 512, hole.wide / 512)
+		disc.Visible = false
+		local rim = Instance.new("UIStroke")
+		rim.Thickness, rim.Color = 5, ModelKit.INK
+		rim.Parent = disc
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = disc
+		disc.Parent = monster.sticker.images.touche.Parent
+		monster.holes[index] = disc
+	end
+end
+
 -- Cette méthode permet de détacher un monstre de la page : il finit son geste, et ne compte plus.
 local function dismiss(monster, name: string)
+	if name == monster.style.death and monster.style.holes then
+		newHoles(monster)
+	end
 	monsters[monster.id] = nil
 	monster.armedUntil, monster.foughtAt = -math.huge, -math.huge
 	act(monster, name)
@@ -530,6 +555,9 @@ end
 
 -- Cette méthode permet de lâcher derrière un mourant de quoi il est fait, tant que son geste dure.
 local function crumble(monster)
+	for index, disc in monster.holes or {} do
+		disc.Visible = (clock - monster.act.from) / monster.act.seconds >= monster.style.holes[index].at
+	end
 	if monster.act.name ~= "left" and clock - monster.chipAt > 0.09 then
 		monster.chipAt = clock
 		local at = monster.sticker.part.Position
