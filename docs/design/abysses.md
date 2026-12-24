@@ -1,0 +1,343 @@
+# The Deep End : la suite du monde
+
+24 décembre 2026, issue #115. **Proposition, rien n'est construit.** « Mesuré » : simulé hors du jeu avec la zone ajoutée au chargeur de test (voir « Mesures »). « Estimé » : calculé. Le reste est un choix.
+
+**En deux phrases** : la vanne des quais s'ouvre enfin, la mer d'encre se retire, et l'on descend à pied au fond. On y peint sur la langue d'une baleine enrhumée : on la chatouille, elle éternue, on s'envole avec ses pièces.
+
+![Plan de la zone](abysses.svg)
+
+## 1. Les idées, classées
+
+| Rang | Idée | Verdict |
+|---:|---|---|
+| 1 | The Deep End : la mer vidée et la baleine qui éternue | **à construire cette nuit** |
+| 2 | La corde à linge : un grand dessin qui sèche pendant qu'on est parti | la suivante, petite |
+| 3 | La Grosse Gomme : un géant à battre à quatre | bonne, mais à tester à plusieurs |
+| 4 | Neon City, sur les toits | bonne zone, pour plus tard |
+| 5 | L'Espace, faible pesanteur | écartée pour l'instant |
+| 6 | Le phare qui montre les trombones | écartée |
+
+### 1. The Deep End
+
+- **Voir, faire, ressentir** : depuis deux heures il voit une vanne géante et un chiffre. Elle se lève, la mer descend, et la baleine dont seul le dos dépassait apparaît, gueule ouverte, vexée. Sa langue est une page. Plus on y peint, plus elle gonfle les joues. « AAAH… TCHOUM ! »
+- **Pourquoi il revient** : quatre nouveaux gribouillis, le pinceau suivant, les cinq quêtes de Captain Bob, et l'éternuement, environ une fois par minute de peinture sur la langue.
+- **Ce que ça ajoute** : une page qui réagit à ce qu'on y fait ; le premier lieu où l'on descend ; une promesse affichée qui est tenue.
+- **Ce que ça risque** : un vol imposé peut lasser (on peut l'éviter en sortant de la langue) ; un sol sous zéro touche des outils écrits pour des sols en hauteur.
+- **Coût** : 47 images dessinées, une règle serveur, deux vues client, un module de zone. C'est le plus gros des six.
+- **Enfant de 9 ans** : « j'ai fait éternuer une baleine et je me suis envolé ». **S'il ne fait rien** : rien.
+
+### 2. La corde à linge
+
+- **Voir, faire, ressentir** : un grand dessin fini peut être suspendu devant son atelier. Il goutte, il sèche en 30 min de temps réel, jeu fermé compris. Sec, on le décroche contre un petit cadeau.
+- **Pourquoi il revient** : c'est la seule idée qui donne une raison de revenir **demain**. Le jeu n'en a aucune.
+- **Ce que ça risque** : devenir une corvée de minuteurs. Une seule corde, un seul dessin, aucun rappel à l'écran.
+- **Coût** : 2 images, une date dans la sauvegarde, peu de code. Peut suivre dès la nuit prochaine.
+- **Avis** : la moins spectaculaire, sans doute la plus rentable. Elle ne répond pas à « de nouvelles parties de la map », d'où sa place.
+
+### 3. La Grosse Gomme
+
+- **Voir, faire, ressentir** : de temps en temps, une gomme haute comme un immeuble s'assoit sur le parc. Les quatre joueurs la peignent ensemble jusqu'à ce qu'elle éclate.
+- **Ce que ça ajoute** : la première raison de jouer à plusieurs.
+- **Ce que ça risque** : seul sur le serveur, elle est trop longue ou trop facile ; chacun a ses propres dessins et ses propres monstres, il faudrait un état commun. Le jeu n'a jamais été essayé à plusieurs.
+- **Coût** : moyen en images, élevé en règles et en réseau. À ne pas lancer sans vrais essais à deux.
+
+### 4. Neon City
+
+- **Voir, faire, ressentir** : des toits reliés par des câbles, de nuit. Chaque dessin fini allume une enseigne ; quand la rue entière est allumée, elle danse.
+- **Ce que ça risque** : la fête est déjà la zone de nuit, et une page doit rester la chose la plus claire du cadre. Le « tout s'allume » ressemble au décor à colorier qui existe déjà.
+- **Coût** : comparable à The Deep End, sans promesse visible à tenir. Bonne sixième zone.
+
+### 5. L'Espace
+
+- **Voir, faire, ressentir** : une lune où l'on saute dix fois plus haut.
+- **Pourquoi écartée** : le serveur vérifie la place du joueur pour chaque coup de pinceau, et tout le jeu suppose qu'on peint les pieds au sol. Peindre en sautant se contrôle mal au doigt. L'éternuement donne déjà le plaisir du vol, sans ces ennuis.
+
+### 6. Le phare qui montre les trombones
+
+- **Voir, faire, ressentir** : un phare à colorier dont le faisceau pointe le trombone le plus proche.
+- **Pourquoi écartée** : elle retire ce qui fait l'intérêt des cachettes, chercher. Une flèche déguisée.
+
+## 2. La zone en détail
+
+### Place et cotes
+
+Studs, nord vers -z. Tient dans les bords actuels du monde (`Layout.EDGE` ne change pas).
+
+| Quoi | Valeur |
+|---|---|
+| Zone `deep`, nom à l'écran « The Deep End » | x -120..150 ; z -335..-190 |
+| Sol | **y = -12** : on descend, alors que toutes les autres zones montent |
+| Porte | la vanne elle-même, (8 ; -190), passage de 14. **Ni arche, ni vitre** (`gate.isBare`) |
+| Jetée | prolongée de z = -184 à -197, y 0,5 (`JETTY.north`). Le barrage (z -196 à -192) s'ouvre sur x 0..16 |
+| Rampe `deepRamp` | x 0..16, de (8 ; -197) y 0,5 à (8 ; -240) y -12. Pente 0,29, comme celle de la colline |
+| Terrasse `deep` | milieu (15 ; -266,5), demi-tailles 135 × 68,5, y -12 |
+| Parois ouest, nord, est | de -12 à 5,5 : **la mer debout**, en pans bleus, une crête blanche en haut |
+| Boutique `wreck` | (-70 ; -210), `turn` 180, comptoir de rayon 14 |
+| Captain Bob | (-36 ; -224), rayon 9 : la première chose à gauche en bas de la rampe |
+| Repère `whale` | milieu (92 ; -309), 110 × 62 studs, de y -12 à 50, tourné vers le sud, fixe |
+
+- **Retour à pied** (estimé sur le tracé, atelier du bout) : langue 435 studs, soit 21,8 s pieds nus, 17,4 s en patins ; récif 21,2 et 16,9 s. Moins que la prairie (28 s) : **pas de lance-pierres, pas de raccourci**.
+- **L'éternuement ne ramène jamais** : il lance vers l'ouest, au bout du récif, à 442 studs de l'atelier pour 435 depuis la langue.
+- **Vue depuis la ville** (calculé) : des ateliers, conteneurs et barrage cachent la baleine sous y = 9. On en voit donc 41 studs : le front, les yeux et le jet. À contrôler avec la vanne devant, **non mesuré**.
+- **Caméra** : 24,5 studs derrière et 16,5 au-dessus. Au bord sud du récif (z -242) elle est à z -217,5 et y 4,5 : au-dessus de la boutique (façade de 13,4, sommet à 1,4). Au bord sud de la langue, rien derrière elle.
+- **On ne passe pas derrière la baleine** : son image cacherait le joueur. Un mur invisible ferme la bande z < -311 entre x 37 et 150.
+
+### Avant et après l'ouverture
+
+| | Fermée | Ouverte |
+|---|---|---|
+| Vanne | au trait, une case remplie par gribouillis trouvé | levée de 12 studs, en couleur, volant qui a fini de tourner |
+| Mer | une nappe d'encre à y 4,6 au-dessus de toute la fosse | descend en 3 s et disparaît |
+| Baleine | un dos, deux yeux qui suivent le joueur, un petit jet | entière, gueule ouverte |
+
+**La scène** se joue la première fois que le joueur arrive à moins de 60 studs de la vanne avec la zone ouverte : le volant tourne (1 s), la vanne se lève (1,5 s), la mer descend (3 s), la baleine cligne des yeux. La caméra reste au joueur, rien ne le bloque.
+Elle ne dépend pas de l'instant de l'ouverture : **celui qui a déjà ses 14 gribouillis au chargement la verrait sinon jamais**, et c'est peut-être le cas du bêta-testeur. D'où un champ de sauvegarde `seen = { deep = true }`, absent par défaut, sans migration.
+
+### Le chiffre de la porte : 14
+
+Une case de la vanne = un gribouillis différent trouvé. La vanne suit donc la règle de toutes les autres portes, et ne compte plus les pages. **Elle passe de 12 à 14 cases** (deux rangées de 7), et le panneau du barrage affiche « 14 » au lieu de « 12 ».
+
+| Essai | Colline | The Deep End | Verdict |
+|---|---:|---:|---|
+| 12, avec les 14 gribouillis d'aujourd'hui | 44 min | 45 min | les deux zones s'ouvriraient ensemble |
+| 13, idem | 44 | 56 | exige un néon à 1 % : certains n'y arriveraient jamais |
+| 13, deux nouveaux au kiosque | 34 | 47 (42 à 76) | trop près de la colline |
+| **14, deux nouveaux au kiosque** | 34 | **64** (48 à plus de 110) | retenu |
+
+Kado et Plouf sortent du kiosque dès le début : il y a alors 14 gribouillis sans aucun néon, donc **la porte reste atteignable par tous**. Ils ne dérangent pas la colline : 42 min au milieu contre 44 sans eux (mêmes 9 graines).
+Méduz et Splaf ne sortent d'une boulette qu'une fois la zone ouverte.
+
+### Les pages
+
+| | `reef` | `tongue` |
+|---|---|---|
+| Nom dans les phrases | the reef | the tongue |
+| Centre ; taille | (-58 ; -282) ; 112 × 80 | (92 ; -272) ; 80 × 52 |
+| Dessus | y -11,6 | y -11,6 |
+| Petits, moyens | 12, 6 | 9, 4 |
+| Grand dessin | oui, décalé de (0 ; -14), `star = "leviathan"` | non |
+| `work`, `gain` | 3,2 ; 3,6 | 3,4 ; 3 |
+| Encre par minute, équipe forte | 24 550 | 22 330 |
+
+Avec le même outil et la même équipe : prairie 16 070, nid 11 240, chapiteau 9 990. La marche est de + 53 % sur la prairie, contre + 61 % du chapiteau à la prairie. Sans rien à peindre : 1,2 % du temps au récif, 5,7 % sur la langue (nid : 6,3 %).
+
+- **Dessins, les mêmes sur les deux pages** : `oyster`, `jelly`, `puffer`, `diver`, `sub`, puis trois invités de la ville : `shark`, `boombox`, `spray`.
+- Couleurs mesurées avec des dessins équivalents : rouge 24, bleu 33, jaune 42 %. Un peu trop de jaune ; les trois couleurs ont du travail 98 % du temps.
+- **Autour de la langue** : une bande rose de 4 à 6 studs, une rangée de dents basses (2 studs) à l'est et à l'ouest. La page reste du papier clair, la chose la plus claire du cadre.
+
+### La mécanique : faire éternuer la baleine
+
+1. **Elle ne parle pas, elle montre.** Chaque dessin fini sur sa langue la chatouille. À 15, elle louche. À 30, ses joues gonflent. À 45, elle inspire.
+2. **L'annonce, 3 s** : « AAAH… », la langue ondule, des traits de vent filent vers sa gueule. Qui veut rester sort de la langue.
+3. **« TCHOUM ! »** : qui est sur la langue s'envole avec sa troupe jusqu'au bout du récif, (-84 ; -270). Six jetons tombent autour de lui : 800 pièces et 400 d'encre en tout.
+4. **Elle se mouche, 20 s** : rien ne la chatouille. Puis on recommence.
+
+| Règle | Pourquoi |
+|---|---|
+| Seuls comptent les dessins que le joueur a touchés, tant qu'il peint (`Page.isInHand`) | la troupe seule ne la fait jamais éternuer (règle 1 d'`equilibrage.md`) |
+| Le compte attend le joueur, et se perd s'il quitte le jeu | rien ne part sans lui (règle 6) |
+| Un calme après chaque éternuement | un effet a une fin (règle 3) |
+| L'encre des jetons va dans les pots ; pleins, elle reste au sol | jamais de contournement (règle 4) |
+| Sorti de la langue à temps, il ne vole pas et les jetons tombent autour de lui | l'éviter ne punit pas |
+| À terre, en pleine fiche de boutique ou en dialogue : pas de vol | ne jamais lui arracher un écran |
+| Chacun a sa baleine | comme ses dessins et ses monstres ; les autres le voient seulement voler |
+
+- **Mesuré** : un éternuement toutes les 50 s passées à peindre sur la langue. Premier réglage, 24 dessins et 3 000 de butin : un toutes les 32 s, plus de la moitié du revenu. Avec 45 et 1 200, c'est environ 14 % du revenu à 2 h 30 (estimé), comme le butin des monstres.
+- **Le vol** reprend la courbe de `shared/Sling` (2,4 s, sans l'élastique) avec un point de départ libre, et non `Boost`, attaché aux décors à colorier.
+
+### Le monstre : Punch Fish
+
+Un gros poisson des profondeurs dont la mâchoire est une **perforatrice**, une lampe de bureau au-dessus de la tête, des confettis plein les dents. Corps bleu nuit, lampe jaune : aucune couleur déjà prise par un monstre.
+
+| `punch` | Valeur |
+|---|---|
+| Niveaux et places | récif 10 (0,6 ; 0,4) et 11 (-0,6 ; -0,4) ; langue 10 (0,5 ; 0,2) |
+| Vie, vitesse, rayon | 130 ; 12 ; 3 |
+| Annonce, rythme, dégâts | 0,8 s ; 2,4 s ; 33 (KO au 4e coup, comme sur la colline) |
+| Retour, jetons, boulette | 240 s ; 2 600 + 1 300 ; 4 % |
+
+Mesuré avec 34 de dégâts, 8 puis 10 gribouillis : combat de 9 à 13 s au milieu, 0,6 à 1,2 coup reçu, butin 7 à 13 % du revenu, KO 0 à 0,25 fois pour 10 min. Sa mort : il se perfore lui-même, en confettis.
+
+### Captain Bob et ses quêtes
+
+Un **canard en plastique** de pirate, minuscule sous un chapeau immense, échoué dans sa baignoire. Il flottait, c'était tout son métier, et c'est le joueur qui a vidé sa mer. Vexé, théâtral, jamais méchant.
+Dernière quête rendue, il prend sa pose `floats` : une flaque sous sa baignoire. Il est persuadé que c'est l'océan.
+
+| `id` | But (`goal`) | Récompense |
+|---|---|---|
+| `bobSneeze` | `on = "sneeze"`, 1 | 20 000 + 3 trombones |
+| `bobPunch` | `pop`, `monster = "punch"`, 4 | 30 000 + 3 |
+| `bobPearls` | `pop`, `kind = "oyster"`, 20 (`needs`) | boulette `any` + 3 |
+| `bobReef` | `turn`, `field = "reef"`, 3 | 40 000 + 4 |
+| `bobFly` | `on = "sneeze"`, `flies = true`, 5 | boulette `aquarelle` + 4 |
+
+Toutes portent `zone = "deep"`. Durée **non mesurée** : le joueur simulé ne les a pas jouées, il a reçu deux boulettes à leur place, au 1er et au 8e éternuement.
+
+### Wreck Shop
+
+Une épave renversée, sa coque pour façade. Trois articles, tous dans des familles qui existent.
+
+| Article | Prix | Ce qu'il fait | Place |
+|---|---:|---|---|
+| **Airbrush** (4e pinceau, vedette) | 60 000 | bande de 14 × 34 studs, 7 couches : étroite et très longue, on peint loin devant soi | milieu du fond |
+| Crans de l'Airbrush, 4 | 85 000 à 246 000 | + 12 % chacun (`notches.after = 350000`) | mur gauche |
+| **Bathtub** (9e bocal) | 600 000 | 50 000 d'encre : une baignoire sur le dos | fond |
+
+- **Mesuré** : Airbrush entre 85 et 94 min au milieu selon les séries, environ une demi-heure après l'arrivée. Personne n'a atteint la Bathtub en 2 h 30 : il faut d'abord les Monster Tanks (200 000). C'est le but de la soirée suivante, à dire tel quel.
+- Prix repris d'`equilibrage.md`. Les crans du Rouleau montent déjà vers 60 000 : rien à recaler en dessous.
+
+### Quatre gribouillis
+
+| `id`, nom | Rareté, encre, famille | Caractère (`perk`) | Tic | Coup (`move`) |
+|---|---|---|---|---|
+| `kado` Kado, bernard-l'ermite dans un pot à crayons | feutre, rouge, porteur | Never travels light | `rummage` : fouille dans son pot, tout tombe | Drops ink blobs for you to grab |
+| `plouf` Plouf, blobfish en maillot | aquarelle, jaune, bagarreur | Belly flops everywhere | `flop` : saute, s'aplatit, se regonfle | Belly flops on everything around |
+| `meduz` Méduz, méduse électrique à crête | aquarelle, bleu, supporter | Hair by lightning | `buzz` : ses mèches se dressent | Makes YOUR brush giant |
+| `splaf` Splaf, vaguelette sur une planche | néon, violet, peintre | Thinks he is a tsunami | `surf` : prend une vague de 10 cm | Rides a wave across the page |
+
+| | Règle | Force mesurée, 40 min puis 3 h | Repère de sa rareté |
+|---|---|---:|---:|
+| Kado | 2 taches d'encre au sol, 10 S en tout, 15 s pour les ramasser | 6,5 ± 2,9 et 3,9 ± 1,3 % | 5,0 et 7,7 |
+| Plouf | rayon 16, 5 S par dessin ; un monstre touché reste étourdi 2,5 s | 1,4 ± 3,1 et 8,9 ± 3,3 % | 7,1 et 6,9 |
+| Méduz | 10 s : pinceau 1,7 fois plus large, 2 fois plus de couches ; puis 10 s de souffle | 4,8 ± 1,7 et 5,3 ± 1,0 % | 7,1 et 6,9 |
+| Splaf | bande de 14 studs sur toute la largeur, 12 dessins au plus, 5 S | 9,0 ± 3,0 et 9,2 ± 2,4 % | 9,9 et 13,0 |
+
+- **Kado et Méduz sont les plus neufs** : l'un fait bouger le joueur, l'autre renforce **sa** main. Aucun des quatorze ne le fait.
+- **Peu de parties** (4 à 6 de 20 min) : à refaire à 30 parties une fois les vrais coups écrits. Plouf à 40 min ne se distingue pas de zéro. L'étourdissement n'est pas simulé.
+- **Combinaisons à 3 h, 51 paires** (Splaf et Méduz sur la langue, Plouf sur la prairie) : un dépassement, `boucan + meduz` sur la langue, 42 % du temps sous boombox pour 38 permis, sur une seule graine. À rejouer ; repli : 3 dessins moyens sur la langue au lieu de 4. Kado n'a été vu qu'avec les trois autres nouveaux.
+  Le contrôle « pièces venues d'ailleurs » n'était pas utilisable dans mon montage (il comptait la cuve) : à relancer aussi.
+- Force relative au plus haut : 1,31 fois la médiane (2 permis). Joueur immobile : 10 à 24 % (35 permis).
+
+### Le reste
+
+- **Trombones** : cinq cachettes, 2 000 pièces chacune.
+
+| Place | (x ; z) | Devinette |
+|---|---|---|
+| `wreckBack` | (-113 ; -204) | Deep down, past the shop that forgot how to float. |
+| `reefEnd` | (-112 ; -329) | The far corner of a sea with no water. |
+| `bathPlug` | (24 ; -330) | Behind the plug somebody pulled. |
+| `bigAnchor` | (143 ; -206) | Behind an anchor that holds nothing. |
+| `whaleCheek` | (143 ; -238) | Next to a whale. Bring a tissue. |
+
+- **Commandes de Smudge**, deux de plus : « Finish {count} drawings on the tongue » (80 ; 240) et « Beat {count} monsters in the deep » (2 ; 3).
+- **Ciel** (`SkyView`) : clair, bleu profond au loin. Départ : `clock` 13, `light` 214, 224, 236, `haze` 70, 104, 190, `density` 0,2, `isNight` faux. Une zone sombre ferait oublier la page : rejeté.
+- **Musique** : deux morceaux lents et ronds, aux sources permises par `sons.md`, choisis par le lot musique. En attendant : `exploration` puis `schemes`.
+- **Sons, tous déjà dans le jeu** : « AAAH » = `rise` trois fois, de 0,75 à 1,2 ; « TCHOUM » = `bass` à 0,75 et `splash` ; la mer qui se vide = `POUR` ; la vanne = `bass` à 1,6, comme aujourd'hui.
+
+## 3. Textes à l'écran
+
+Zone : « The Deep End ». Boutique : « WRECK SHOP ». « COMING SOON » disparaît.
+
+| Quête | `offer` | `deal`, `task` | `remind` | `thanks` |
+|---|---|---|---|---|
+| `bobSneeze` | « I'm Captain Bob. I bob. That's my whole job. And YOU drained my SEA! » / « See that whale? Moby Sick. Worst cold in the ocean. » / « Paint on the tongue until it sneezes! Maybe the sea comes back out. {coins} coins! » | « Bless you! » ; Make Moby Sick sneeze | Keep painting on the tongue! It tickles. You'll see. | No sea. Just snot. Best day of my life. |
+| `bobPunch` | « Punch Fish! They punch holes in everything. My sails. My maps. My hat! » / « Two live on the reef, one on the tongue. Beat {count} for {coins} coins! » | « Aye aye! » ; Beat {count} Punch Fish | Punch Fish! Reef or tongue. Dodge the jaws, let your crew fight! | Ha! Who's full of holes NOW? Still me. |
+| `bobPearls` | « A captain needs treasure. Mine sank. Everything sank. Thanks to you. » / « Oysters! I circled them in green. Paint {count}, and I'll share: one paper ball for you. » | « Treasure! » ; Paint {count} oysters | Oysters, circled in green, on the reef and the tongue. {count}! | They're all empty. Don't tell my crew. I have no crew. |
+| `bobReef` | « There's a sea monster on the reef. It can't swim. Don't laugh. » / « Finish {count} giant drawings there, and it can stay on my ship. {coins} coins! » | « Poor monster! » ; Finish {count} giant drawings on the reef | Every bit of the giant drawing on the reef. {count} times! | It sat on my ship. I have no ship now. We're friends. |
+| `bobFly` | « Want to feel like a cannonball? I do. My wings are plastic. » / « Stay on the tongue when it sneezes! Fly {count} times, and tell me ALL about it. » | « Launch me! » ; Fly out of the whale {count} times | Stay ON the tongue when it goes "aaah"! Don't run away! | Wind in the face? Beautiful. Look, a puddle! MY SEA IS BACK! |
+
+Les seuls mots qui s'affichent hors dialogue sont « AAAH… » et « ACHOO! », dessinés près de la baleine, jamais au milieu de l'écran.
+
+## 4. Les images
+
+Même recette que `ville.mjs` et `prehistoire.mjs` : formes écrites à la main avec `style.mjs` et `monde_kit.mjs`, fond transparent, trait d'encre noire, 1024 px au plus. Modules ajoutés **en fin** de liste dans `build.mjs`.
+
+**`abysses.mjs`, le lieu (24)**
+
+| Nom | Contenu | Pixels ; studs |
+|---|---|---|
+| `abysses/baleine_repos`, `_louche`, `_gonfle`, `_tchoum` | Moby Sick de face, gueule ouverte, palais rose, une ancre en piercing, une dent en or, un mouchoir noué. Même cadrage : seuls yeux, joues et narines changent. `_tchoum` : yeux fermés, gouttelettes | 1024 × 576 ; 110 × 62 |
+| `abysses/dent` | dent basse, ébréchée | 256 × 256 ; 4 × 4 |
+| `abysses/algue`, `corail` | algue à mèches ; corail en doigts qui fait le signe rock | 640 × 660 ; 14 × 14 |
+| `abysses/bouchon` | bonde de baignoire géante, sa chaîne, l'air coupable | 640 × 640 ; 12 × 12 |
+| `abysses/ancre_geante` | ancre plantée de travers, un œil | 640 × 740 ; 18 × 21 |
+| `abysses/wreckshop_devanture` | coque renversée, porte percée, enseigne vierge ; `reperes` `porte` et `texte` comme le Fossil Shop | 1024 × 880 ; 26 × 22 |
+| `decor/vanne_trait`, `_rempli` | la vanne d'aujourd'hui, 2 × 7 cases : x = 296 + 72 × rang, y 455 et 565, rayon 29 | 1024 × 720 |
+| `leviathan/leviathan`, `_trait`, `_zone_01` à `_10` | un serpent de mer à crête, terrifié par l'eau : masque et tuba, bouée canard à la taille, brassards. Zones : tête, crête, masque, cou, bouée, boucle 1, boucle 2, brassards, queue, éclaboussures | 1024 × 512 ; 36 × 18 |
+
+**`abysses_vivants.mjs`, ce qui bouge (23, plus 8 bords calculés)**
+
+| Nom | Contenu | Pixels |
+|---|---|---|
+| `page/huitre_trait`, `_rempli` | petit, rouge (`oyster`) : huître à dent en or, elle serre sa perle | 384 × 384 |
+| `page/meduse_*` | petit, bleu (`jelly`) : méduse à écouteurs, l'air blasé | 384 × 384 |
+| `page/diodon_*` | petit, jaune (`puffer`) : poisson-ballon qui retient sa colère, lunettes noires | 384 × 384 |
+| `page/scaphandre_*` | moyen, jaune (`diver`) : vieux casque de cuivre, un poisson rouge le pilote | 512 × 512 |
+| `page/sousmarin_*` | moyen, rouge (`sub`) : sous-marin en boîte de conserve, périscope qui louche | 512 × 512 |
+| `monstres/perfo_repos`, `_attaque`, `_touche` | Punch Fish. Touché : un œil en croix, l'autre en spirale, éclaboussure bleue | 512 × 512 |
+| `personnages/bob`, `bob_flotte` | dans sa baignoire à sec ; dans sa flaque, ravi. `tete` pour le portrait | 512 × 640 |
+| `gribouillis/{kado, plouf, meduz, splaf}_repos`, `_peinture` | autocollants à bord blanc, l'objet de leur famille en main | 512 × 512 |
+
+**Se réutilise tel quel** : requin, boombox, bombe, tous les grands dessins en invités, chiffres 1 et 4, caisses et bouées des docks, jetons, disques, étoiles et butin. L'Airbrush et la Bathtub sont des modèles de pièces (`BrushModel`, `PotModel`), pas des images.
+
+## 5. Les lots
+
+Le pilote commence par **figer le socle** : les `id` et les cotes de ce document, avec des images de remplacement déjà importées (crayosaure, Rocky, os…). Tout le reste se branche dessus en parallèle.
+
+| Lot | Contenu | Fichiers | Studio | Dépend de |
+|---|---|---|---|---|
+| **0. Socle** | données seules, zone ouverte à personne (`need = 99`) tant que tout n'est pas là | `Layout`, `Zones`, `Fields`, `Species`, `Characters`, `Balance`, `Drawings`, `Clips`, `Orders` | non | rien |
+| **1. Images du lieu** | 24 images | `assets/art/src/abysses.mjs`, `decor.mjs` | non | rien |
+| **2. Images vivantes** | 23 images et 8 bords | `assets/art/src/abysses_vivants.mjs` | non | rien |
+| **3. Règles** | éternuement, quatre coups, tirage des boulettes, quêtes de Bob, sauvegarde, joueur simulé | `server/Sneeze` (nouveau), `Moves`, `Collection`, `Sim`, `Monsters`, `SaveFormat`, `QuestList`, `tests/lib/Bot` | non | 0 |
+| **4. Le lieu** | fosse, rampe, parois, barrage percé, boutique, vanne et mer qui se vide, ciel | `server/World/Deep` (nouveau), `World/init`, `Docks`, `SluiceView`, `Sluice`, `QuayView`, `ZoneView`, `SkyView` | **oui** | 0, puis 1 |
+| **5. Ce qu'on voit** | baleine, vol, coups, monstre, Bob, articles, carnet à 18 | `client/WhaleView` (nouveau), `Moves/*`, `MonsterStyles`, `Cast`, `Tics`, `AlbumLayout`, `Shelves`, `BrushModel`, `PotModel` | **oui** | 0, 3, puis 2 |
+| **6. Réglage** | mesures finales, page de chaque zone, partie jouée en entier, porte à 14 | `Balance`, docs | oui, après 4 et 5 | tous |
+
+- 1 et 2 ajoutent tous deux des lignes à `build.mjs`, `ids.json` et `ArtIds` : merger 1, puis faire intégrer à 2. L'envoi des images sur Roblox attend le feu vert du pilote.
+- 4 et 5 sont les deux seuls à vouloir Studio en même temps.
+
+**Critères visibles**
+
+- Lot 1 : la baleine se reconnaît en ombre à 60 px ; ses quatre visages se distinguent à 440 studs, taille simulée.
+- Lot 3 : troupe seule sur la langue pendant 10 min, zéro éternuement ; quatre coups dans les limites de `Combo`.
+- Lot 4 : de son atelier, on voit la baleine derrière la vanne ; on descend et on remonte sans sauter ; aucun trou vers le vide.
+- Lot 5 : quelqu'un qui n'a rien lu comprend au premier « ACHOO » ; sur Galaxy A06, le vol ne retourne pas la caméra.
+
+**Tests à écrire**
+
+- `Sneeze.spec` : seuls les dessins touchés comptent ; 45, annonce, vol, calme ; sorti à temps, pas de vol mais les jetons ; KO, dialogue ou boutique, pas de vol ; compte gardé pendant une pause ; pots pleins.
+- `Collection.spec` : Méduz et Splaf ne sortent pas zone fermée, y compris d'une boulette offerte ; 14 atteignables sans néon ; 18 au total.
+- `Zones.spec`, `World.spec` : sol à -12 là où `groundAt` le dit, murs jusqu'en bas, personne sous la carte, 5 cachettes atteintes à pied.
+- `Quay.spec` : 14 cases, une par gribouillis ; vanne levée au-dessus de la tête du joueur.
+- `Combos.spec` : `boucan + meduz` sur la langue parmi les cas rejoués.
+
+**Pièges déjà repérés dans le code**
+
+- **Les murs partent de y = 0** : `World/init` (`WALL_TOP / 2`) et `ZoneView` (`TALL / 2`). À -12, on passerait dessous. Les descendre à -20.
+- `Docks` pose des collines d'horizon et un sol sombre (`plain`) **à l'emplacement de la fosse** : à reculer au nord de z = -400 et à découper.
+- `ZoneView` lit `panes[id].gate` pour chaque zone fermée : une porte sans vitre doit y être prévue.
+- `Upgrades.MAX_SLOTS` vaut le nombre de gribouillis : les cases 15 à 18 s'ouvrent d'elles-mêmes, à 770 000 pièces et plus. Voulu.
+- `Sluice` compte des pages (`Balance.sluice.pages`, attribut `PagesTurned`) : passer à `Found`. `monde.md` et `carte.md` disent l'inverse, à corriger dans la même PR.
+- Des tests attendent « 14 » : `Collection.spec`, `AlbumLayout.spec`, `ShopScreens.spec`, `Album.spec`, `Quay.spec` (12 cases).
+- `Drops.loot` garde les jetons sur la page du joueur : après le vol, sa page doit déjà être `reef`.
+- `Layout.JETTY.north` sert aussi à `QuayView` (bittes au bout de la jetée) : elles gêneraient le passage.
+
+## 6. Ce qui peut rater
+
+| Risque | Signe | Réponse |
+|---|---|---|
+| Le vol agace au bout de dix fois | il quitte la langue pour l'éviter | monter à 70 dessins, sans toucher au butin total |
+| Deux nappes d'encre et une baleine de 110 studs coûtent en fluidité | mesure avant et après au même endroit, lot 4 | une seule image de baleine visible, vagues retirées |
+| La fosse se lit comme un trou vide depuis la rampe | capture du lot 4 | rapprocher les algues, baisser les parois |
+| Il n'a que 10 à 13 gribouillis et ne voit rien au matin | sa sauvegarde | préparer l'essai avec `tools/studio/bench.luau`, en le lui disant |
+| Trop de jaune sur les pages | relevé `tools/fields.luau` | `sub` en deux exemplaires dans `kinds`, ou `diver` en rouge |
+
+**Version réduite**, jouable et honnête, si la nuit ne suffit pas. On retire dans cet ordre :
+
+1. la Bathtub et les crans, il reste l'Airbrush ;
+2. Méduz et Splaf : il reste 16 gribouillis, la porte tient toujours à 14 ;
+3. `bobPearls` et `bobReef` ;
+4. le léviathan : le récif prend les grands dessins qui existent ;
+5. le récif entier : la langue seule, l'éternuement retombe sur sa propre page.
+
+**À ne jamais retirer** : la vanne qui s'ouvre, la mer qui se vide, la baleine et son éternuement. Sans l'un des trois, garder la porte fermée et « COMING SOON ».
+
+## 7. Mesures : comment, et leurs limites
+
+- Montage gardé hors du dépôt, dans `worktrees/.briefs/nuit-4/lot-c/essai-deep/` : un chargeur qui ajoute zone, coups et éternuement au vrai code, et des copies des outils. Le remettre dans `tools/essai-deep/`, lancer `node tools/essai-deep/copie.mjs`, puis par exemple
+  `DEEP='{"need":14,"early":["kado","plouf"]}' lune run tools/essai-deep/longue.luau 6 110`.
+- Portes à 12 et 13 sans nouveaux : 16 parties de 150 min, joueur qui explore. Essais à 13 et 14 : 6 parties de 110 min, joueur qui ignore les trombones. Trois autres parties à 14, sur 150 min : 69 min au milieu.
+- Dans cet essai, le joueur ne va plus sur les conteneurs, et les nouveaux dessins sont remplacés par des dessins de même taille et de même couleur. **Le joueur qui explore y reste parfois bloqué** : ses chiffres avec la zone ne sont pas donnés.
+- **Non mesuré** : quêtes de Bob, première heure de qui explore, étourdissement de Plouf, fluidité, tout ce qui se juge à l'œil. Aucun humain n'a joué cette zone.

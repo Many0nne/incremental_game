@@ -24,7 +24,7 @@ Les écarts avec les tableaux ci-dessous sont listés à la fin.
 | **The Docks** | 3 | +0,5 | -170..150 ; -190..-104 | port : grue, conteneurs, bateau, caisses | la grue | aucune | Pigeon (à la porte), Mamie Bombe | Crabe agrafeuse (Stapler Crab) |
 | **Haunted Fair** | 5 | +16 | 250..440 ; -60..155 | fête foraine hantée, de nuit : violet, orange, guirlandes | la grande roue | Prize Booth | Zaza, voyante fantôme | Ballon clown (Balloon Clown) |
 | **Dino Hill** | 8 | +36 | 175..440 ; -335..-130 | préhistoire : volcan, os, fougères | le volcan | Fossil Shop | Rocky, tout petit dinosaure très vieux | Taille-crayosaure (Sharpenosaur) |
-| Les Abysses | 12 | | au nord des Docks, derrière la vanne | plus tard | la vanne | | | |
+| Les Abysses | 12 | | au nord des Docks, derrière la vanne | plus tard : proposition dans [abysses.md](abysses.md) | la vanne | | | |
 
 **Le chiffre d'une porte est le nombre de gribouillis différents trouvés** (celui du carnet, « 9 / 14 found »). Assez : la vitre se traverse en marchant, sans rien payer.
 
