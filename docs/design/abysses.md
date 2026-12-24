@@ -234,7 +234,7 @@ Une épave renversée, sa coque pour façade. Trois articles, tous dans des fami
 
 - **Commandes de Smudge**, deux de plus : « Finish {count} drawings on the tongue » (80 ; 240) et « Beat {count} monsters in the deep » (2 ; 3).
 - **Ciel** (`SkyView`) : clair, bleu profond au loin. Départ : `clock` 13, `light` 214, 224, 236, `haze` 70, 104, 190, `density` 0,2, `isNight` faux. Une zone sombre ferait oublier la page : rejeté.
-- **Musique** : deux morceaux lents et ronds, aux sources permises par `sons.md`, choisis par le lot musique. En attendant : `exploration` puis `schemes`.
+- **Musique** : deux calmes et deux entraînants à elle (`shoal`, `gliding`, `bouncer`, `coins`), choisis sans écoute ([sons.md](sons.md)).
 - **Sons, tous déjà dans le jeu** : « AAAH » = `rise` trois fois, de 0,75 à 1,2 ; « TCHOUM » = `bass` à 0,75 et `splash` ; la mer qui se vide = `POUR` ; la vanne = `bass` à 1,6, comme aujourd'hui.
 
 ## 3. Textes à l'écran
