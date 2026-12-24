@@ -54,8 +54,8 @@ local function setScale(value: number)
 end
 
 -- Cette méthode permet de déplacer le crayon à chaque image : sa mine suit le trait qui avance de gauche à droite.
--- `view` : la caméra et le joueur (voir Framing).
-function PencilView.step(dt: number, view)
+-- `view` : la caméra et le joueur (voir Framing) ; `isAside` : il s'efface, autre chose est à regarder (la baleine inspire).
+function PencilView.step(dt: number, view, isAside: boolean)
 	local drawing, progress = DrawingView.drawingNow()
 	if retraced then
 		retraced.age += dt
@@ -112,6 +112,9 @@ function PencilView.step(dt: number, view)
 		local other = table.clone(view)
 		other.player = heart
 		fitted = math.min(fitted, Framing.shrink(other, tip, top))
+	end
+	if isAside then
+		fitted = 0
 	end
 	-- Il s'efface plus vite qu'il ne revient : il file parfois d'un bout à l'autre de la page juste devant la caméra
 	local speed = if fitted < scale then 30 else 8

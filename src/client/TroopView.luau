@@ -219,11 +219,22 @@ function TroopView.leap(playerId: number, seconds: number)
 end
 
 -- Cette méthode permet d'emporter une troupe dans le vol de son joueur au lance-pierres, de `from` à `to` (au sol) : ceux qui le suivaient partent
--- l'un après l'autre par la même courbe.
-function TroopView.ride(playerId: number, from: Vector3, to: Vector3)
+-- l'un après l'autre par la même courbe. `isBlown` : la baleine les souffle tous à la fois, chacun de là où il est.
+function TroopView.ride(playerId: number, from: Vector3, to: Vector3, isBlown: boolean?)
 	for _, scribble in TroopView.troops[playerId] or {} do
 		scribble.act = nil
-		scribble.ride = { from = from, to = to, at = clock + Sling.PULL + 0.09 * scribble.index }
+		if isBlown then
+			-- Vers la place qu'il aura derrière son joueur, une fois retombé
+			local x, z = Layout.followSpot(scribble.index, to.X, to.Z)
+			scribble.ride = {
+				from = Vector3.new(scribble.x, Layout.groundAt(scribble.x, scribble.z), scribble.z),
+				to = Vector3.new(x, to.Y, z),
+				isBlown = true,
+				at = clock + 0.03 * scribble.index,
+			}
+		else
+			scribble.ride = { from = from, to = to, at = clock + Sling.PULL + 0.09 * scribble.index }
+		end
 	end
 end
 
@@ -567,7 +578,10 @@ local function advance(scribble, root: BasePart, dt: number, isOurs: boolean): b
 		local at = Sling.at(course.from, course.to, ride)
 		if ride >= 1 then
 			scribble.ride = nil
-			local x, z = Layout.followSpot(scribble.index, course.to.X, course.to.Z)
+			local x, z = course.to.X, course.to.Z
+			if not course.isBlown then
+				x, z = Layout.followSpot(scribble.index, x, z)
+			end
 			Gait.place(scribble, x, z, Layout.groundAt)
 			return false
 		end
