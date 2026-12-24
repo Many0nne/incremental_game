@@ -11,10 +11,11 @@ return function(T, Loader)
 		end
 	end
 
-	local function part(collides: boolean, transparency: number, isBody: boolean?)
+	local function part(collides: boolean, transparency: number, isBody: boolean?, faded: number?)
 		return {
 			CanCollide = collides,
 			Transparency = transparency,
+			LocalTransparencyModifier = faded or 0,
 			FindFirstAncestorWhichIsA = function()
 				return {
 					FindFirstChildOfClass = function()
@@ -46,6 +47,7 @@ return function(T, Loader)
 			T.expect(not CameraGuard.isWall(part(true, 1)), "un mur invisible ne doit pas compter")
 			T.expect(not CameraGuard.isWall(part(false, 0)), "ce qu'on traverse ne doit pas compter")
 			T.expect(not CameraGuard.isWall(part(true, 0, true)), "un joueur ne doit pas compter")
+			T.expect(not CameraGuard.isWall(part(true, 0, false, 1)), "une façade effacée ne doit pas compter")
 		end)
 	end)
 end

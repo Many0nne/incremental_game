@@ -118,8 +118,8 @@ function Scenes.gable(back: { number }, ridge: { number }, front: { number }, ro
 end
 
 -- Cette méthode permet de couvrir une boutique d'un toit que client/RoofView efface pour qui entre : tout ce qu'on ajoute au paquet rendu s'efface
--- avec lui, et rien n'y est solide. `at` : le repère de la boutique, +Z vers la rue. `look` : { profile = { { distance, hauteur } } du dessous du toit, d'un bord
--- à l'autre, across = "z" (faîte le long de la façade) ou "x" (faîte vers la rue), from, to : où il commence et finit sur l'autre axe, colors, bands? : rayures
+-- avec lui. Rien n'y est solide, sauf les murs de façade de Scenes.shop. `at` : le repère de la boutique, +Z vers la rue.
+-- `look` : { profile = { { distance, hauteur } } du dessous du toit, d'un bord à l'autre, across = "z" (faîte le long de la façade) ou "x" (faîte vers la rue), from, to : où il commence et finit sur l'autre axe, colors, bands? : rayures
 -- le long du faîte (sinon une couleur par rang), wall : couleur des pignons, walls = { de, à } : leur largeur en travers,
 -- ends = { de, à, haut du mur } : leurs places le long du faîte, un rien en avant des murs pour couvrir leur trait }.
 function Scenes.roof(kit, id: string, at: CFrame, look)
@@ -187,9 +187,9 @@ function Scenes.roof(kit, id: string, at: CFrame, look)
 	return roof
 end
 
--- Cette méthode permet de bâtir une boutique de Layout.SHOPS où l'on entre à pied : quatre murs pleins, un toit qui s'efface pour qui entre (`look.roof`, voir
--- Scenes.roof), 24 × 20 studs vides à meubler ; ses étagères viennent du client (ShelfView). `look` : { image, wall, floor, name, ink, door = { gauche, haut, droite }
--- et text = { x, y, l, h } en pixels, roof }. Renvoie le paquet du toit et le repère, pour y ajouter les détails du lieu.
+-- Cette méthode permet de bâtir une boutique de Layout.SHOPS où l'on entre à pied : quatre murs pleins, un toit et une façade qui s'effacent pour qui entre
+-- (`look.roof`, voir Scenes.roof), 24 × 20 studs vides à meubler ; ses étagères viennent du client (ShelfView). Il lui faut aussi sa boîte dans Roofs.BOX.
+-- `look` : { image, wall, floor, name, ink, door = { gauche, haut, droite } et text = { x, y, l, h } en pixels, roof }. Renvoie le paquet de ce qui s'efface et le repère, pour y ajouter les détails du lieu.
 function Scenes.shop(stage, id: string, look)
 	local shop = (Layout.SHOPS :: any)[id]
 	local kit = Build.object(stage, "Shop_" .. id)
@@ -198,9 +198,20 @@ function Scenes.shop(stage, id: string, look)
 	local stud = FRONT / pixels.X
 	local foot = (box.y + box.height) * pixels.Y
 	local half, front = WIDE / 2 + THICK, DEEP / 2
+	-- Ce qui s'efface pour qui entre : le toit, puis la façade, son image et son enseigne
+	local roof = Scenes.roof(kit, id, at, look.roof)
 	-- Cette méthode permet de dresser un mur plein, donné par son milieu et sa taille dans le repère de la boutique.
-	local function wall(x: number, y: number, z: number, sizeX: number, sizeY: number, sizeZ: number, line: boolean?)
-		kit:add({
+	local function wall(
+		into,
+		x: number,
+		y: number,
+		z: number,
+		sizeX: number,
+		sizeY: number,
+		sizeZ: number,
+		line: boolean?
+	)
+		into:add({
 			shape = "box",
 			size = Vector3.new(sizeX, sizeY, sizeZ),
 			at = at * CFrame.new(x, y, z),
@@ -210,21 +221,21 @@ function Scenes.shop(stage, id: string, look)
 			collide = true,
 		})
 	end
-	wall(0, WALL_TALL / 2, -front - THICK / 2, half * 2, WALL_TALL, THICK, true)
+	wall(kit, 0, WALL_TALL / 2, -front - THICK / 2, half * 2, WALL_TALL, THICK, true)
 	for _, side in { -1, 1 } do
-		wall(side * (half - THICK / 2), WALL_TALL / 2, 0, THICK, WALL_TALL, DEEP, true)
+		wall(kit, side * (half - THICK / 2), WALL_TALL / 2, 0, THICK, WALL_TALL, DEEP, true)
 	end
-	-- La façade, percée de sa porte ; l'image se colle devant
+	-- La façade, percée de sa porte ; l'image se colle devant. Effacés, ces murs arrêtent toujours le joueur
 	local left, right = (look.door[1] - pixels.X / 2) * stud, (look.door[3] - pixels.X / 2) * stud
 	local tall = (foot - look.door[2]) * stud
 	local edge = half - 0.7
-	wall((-edge + left) / 2, FRONT_TALL / 2, front, left + edge, FRONT_TALL, THICK)
-	wall((right + edge) / 2, FRONT_TALL / 2, front, edge - right, FRONT_TALL, THICK)
-	wall((left + right) / 2, (tall + FRONT_TALL) / 2, front, right - left, FRONT_TALL - tall, THICK)
-	Build.card(kit, { image = look.image, at = at * CFrame.new(0, 0, front + 0.45), width = FRONT, fixed = true })
+	wall(roof, (-edge + left) / 2, FRONT_TALL / 2, front, left + edge, FRONT_TALL, THICK)
+	wall(roof, (right + edge) / 2, FRONT_TALL / 2, front, edge - right, FRONT_TALL, THICK)
+	wall(roof, (left + right) / 2, (tall + FRONT_TALL) / 2, front, right - left, FRONT_TALL - tall, THICK)
+	Build.card(roof, { image = look.image, at = at * CFrame.new(0, 0, front + 0.45), width = FRONT, fixed = true })
 	-- Le nom, dans l'enseigne vierge
 	local text = look.text
-	local sign = kit:add({
+	local sign = roof:add({
 		shape = "box",
 		size = Vector3.new(text[3] * stud * 0.9, text[4] * stud * 0.8, 0.05),
 		at = at * CFrame.new(
@@ -245,7 +256,7 @@ function Scenes.shop(stage, id: string, look)
 		color = look.floor,
 		name = "Floor",
 	})
-	return Scenes.roof(kit, id, at, look.roof), at
+	return roof, at
 end
 
 return table.freeze(Scenes)

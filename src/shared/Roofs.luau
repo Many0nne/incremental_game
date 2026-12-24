@@ -1,5 +1,6 @@
--- Quand le toit d'une boutique doit s'effacer pour un joueur : il est dedans, sa caméra y est, ou le toit passe entre les deux. Calcul pur, testé hors
--- Roblox, dans le repère de la boutique (Shelves.frame) : +Z vers la rue. Bâti par Scenes.roof, effacé par client/RoofView.
+-- Quand le toit et la façade d'une boutique doivent s'effacer pour un joueur : il est dedans, sa caméra y est, ou la boîte du toit passe entre les deux.
+-- Calcul pur, testé hors Roblox, dans le repère de la boutique (Shelves.frame) : +Z vers la rue. Bâti par Scenes.roof et Scenes.shop, effacé par
+-- client/RoofView. Toute boutique a sa boîte ici : sans elle, le client s'arrête.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -14,7 +15,7 @@ local Roofs = {
 	BOX = {
 		art = { wide = 14.4, low = 9, top = 20.6, back = -12.6, front = 15.4, door = 12 },
 		prize = { wide = 14.2, low = 10.6, top = 23.5, back = -12.4, front = 10.8, door = 10.8 },
-		fossil = { wide = 15, low = 9.6, top = 17.6, back = -12.2, front = 10.6, door = 10.8 },
+		fossil = { wide = 15, low = 9.6, top = 21.2, back = -12.2, front = 10.6, door = 10.8 },
 	},
 }
 
