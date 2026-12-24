@@ -25,6 +25,9 @@ return function(T)
 				T.expect(reach * wide * tall > before, `palier {tier}`)
 				before = reach * wide * tall
 			end
+			local _, tub = PotModel.back(#Balance.pots)
+			local _, tanks = PotModel.back(#Balance.pots - 1)
+			T.expect(tub <= tanks, `baignoire : {tub} de large, contre {tanks}`)
 		end)
 
 		T.it("l'encre monte dans la baignoire sans déborder, et le canard flotte dessus", function()
@@ -36,7 +39,9 @@ return function(T)
 				PotModel.setLevel(liquids, level)
 				local top = ink.offset.Y + ink.part.Size.Y / 2
 				T.expect(top > last and top < rim, `{level} : encre à {top}, bord à {rim}`)
-				T.expectNear(duck.offset.Y - top, 0.16, 0.01, `canard à {level}`)
+				T.expectNear(duck.offset.Y - top, 0.2, 0.01, `canard à {level}`)
+				-- Pas seulement au fond : la caméra, au-dessus, doit la voir
+				T.expect(level == 0 or rim - top < 1.2, `{level} : encre {rim - top} sous le bord`)
 				last = top
 			end
 			PotModel.setLevel(liquids, 0)

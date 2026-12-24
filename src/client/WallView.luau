@@ -85,10 +85,16 @@ local function newPoster(id: string): BasePart
 	return part
 end
 
+-- Cette méthode permet de connaître la taille et la place d'un cadre vide, un peu plus petit qu'une affiche.
+local function emptyAt(index: number): (Vector3, CFrame)
+	return Vector3.new(width - 0.8, height - 0.6, 0.05), frameAt(index) * CFrame.new(0, 0, -0.1)
+end
+
 -- Cette méthode permet de fabriquer un cadre vide : un rectangle au crayon et un gros point d'interrogation.
 local function newFrame(index: number)
-	local part = Paper.part("Empty", Vector3.new(width - 0.8, height - 0.6, 0.05))
-	part.CFrame = frameAt(index) * CFrame.new(0, 0, -0.1)
+	local size, at = emptyAt(index)
+	local part = Paper.part("Empty", size)
+	part.CFrame = at
 	local canvas = Paper.canvas(part, Enum.NormalId.Back, width - 0.8, height - 0.6)
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.new(1, -12, 1, -12)
@@ -119,11 +125,12 @@ local function hang(list: { string })
 	end
 	for index, frame in frames do
 		if frame.empty then
-			frame.empty:Destroy()
+			-- Déplacé, jamais refait : une toile neuve met une image à s'afficher, le cadre clignoterait
+			frame.empty.Size, frame.empty.CFrame = emptyAt(index)
+		else
+			frame.empty = newFrame(index)
 		end
-		frame.empty = newFrame(index)
 		if frame.poster then
-			frame.empty.Parent = nil
 			frame.poster.Size, frame.poster.CFrame = Vector3.new(width, height, 0.05), frameAt(index)
 		end
 	end

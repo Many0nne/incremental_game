@@ -106,13 +106,8 @@ function BrushModel.build(tier: number, anchored: boolean?)
 				{ "Ring", "tube", Vector3.new(0.24, 1.14, 1.14), CFrame.new(0, 0, -1.1) * forward, ModelKit.GOLD },
 				{ "Ring", "tube", Vector3.new(0.24, 1.14, 1.14), CFrame.new(0, 0, -2.45) * forward, ModelKit.GOLD },
 				{ "Barrel", "tube", Vector3.new(1, 0.44, 0.44), CFrame.new(0, 0, -3) * forward, STEEL },
-				{
-					"Nozzle",
-					"tube",
-					Vector3.new(0.46, 0.84, 0.84),
-					CFrame.new(0, 0, -3.55) * forward,
-					Color3.fromRGB(255, 92, 92),
-				},
+				-- Le bec évasé, la goutte qui en sort, et celle qui file devant
+				{ "Nozzle", "tube", Vector3.new(0.3, 1, 1), CFrame.new(0, 0, -3.6) * forward, ModelKit.GOLD },
 				{
 					"Cup",
 					"tube",
@@ -127,10 +122,8 @@ function BrushModel.build(tier: number, anchored: boolean?)
 					cup * CFrame.new(0, 1.52, 0) * ModelKit.UPRIGHT,
 					ModelKit.PAINTS[1],
 				},
-				{ "Paint", "ball", Vector3.new(1, 1, 0.9), CFrame.new(0, 0, -4), ModelKit.PAINTS[1] },
-				{ "Paint", "ball", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0.55, 0.3, -4.3), ModelKit.PAINTS[1] },
-				{ "Paint", "ball", Vector3.new(0.42, 0.42, 0.42), CFrame.new(-0.5, 0.36, -4.4), ModelKit.PAINTS[1] },
-				{ "Paint", "ball", Vector3.new(0.36, 0.36, 0.36), CFrame.new(0.06, -0.46, -4.44), ModelKit.PAINTS[1] },
+				{ "Paint", "ball", Vector3.new(0.8, 0.8, 0.95), CFrame.new(0, 0, -3.95), ModelKit.PAINTS[1] },
+				{ "Paint", "ball", Vector3.new(0.34, 0.34, 0.4), CFrame.new(0.08, 0, -4.56), ModelKit.PAINTS[1] },
 			} :: { any }
 		do
 			kit:add({

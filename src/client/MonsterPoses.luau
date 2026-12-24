@@ -227,7 +227,7 @@ MonsterPoses.ACTS = {
 			local bite = swell(t, 0.06, 0.24) + swell(t, 0.3, 0.48) + swell(t, 0.54, 0.72)
 			local gone = ease(t, 0.8, 1)
 			return {
-				squash = 0.34 * bite - 0.18 * swell(t, 0.74, 0.92),
+				squash = 0.27 * bite - 0.18 * swell(t, 0.74, 0.92),
 				hop = 1.1 * (swell(t, 0.18, 0.32) + swell(t, 0.42, 0.56)) + 1.8 * swell(t, 0.7, 1),
 				roll = 0.16 * swell(t, 0.06, 0.3) - 0.2 * swell(t, 0.3, 0.54) + 0.1 * swell(t, 0.54, 0.76),
 				spin = math.pi * 1.5 * gone,

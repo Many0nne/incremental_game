@@ -6,7 +6,8 @@ return function(T, Loader)
 
 	-- Pages de gauche relevées dans NotebookView (unités de l'interface) : largeur, hauteur sous le titre, et échelle de l'écran
 	local PAGES = {
-		{ name = "Galaxy A06", 728, 592, 338 / 710 },
+		-- Relevé dans Studio : l'écran fait 705 x 338, mais le carnet passe sous la barre de Roblox, il lui en reste 280 de haut
+		{ name = "Galaxy A06", 756, 592, 280 / 710 },
 		{ name = "PC 1280 x 720", 691, 592, 662 / 710 },
 		{ name = "carnet le plus étroit", 610, 592, 0.6 },
 	}
@@ -73,12 +74,12 @@ return function(T, Loader)
 		end)
 
 		T.it(
-			-- 58 px à quatorze. À seize, une rangée par rareté en fait 50 ; à dix-huit, trois rangées de six, 48
-			"sur un Galaxy A06, la rangée du bas fait au moins 50 px, et son nom 11 px",
+			-- Trois rangées de six au plus : 46 px à seize, 45 à dix-huit
+			"sur un Galaxy A06, la rangée du bas fait au moins 46 px, et son nom 11 px",
 			function()
 				local page = PAGES[1]
-				local cells, base = AlbumLayout.cells(page[1], page[2])
-				T.expect(cells.blot.side * page[3] >= 50, `{cells.blot.side * page[3]} px`)
+				local cells, base = AlbumLayout.cells(page[1], page[2], roster(16))
+				T.expect(cells.blot.side * page[3] >= 46, `{cells.blot.side * page[3]} px`)
 				T.expectNear(base, cells.blot.side, 0.001)
 				-- Le nom est écrit 5 unités plus petit que sa ligne
 				T.expect((AlbumLayout.NAME - 5) * page[3] >= 11, `{(AlbumLayout.NAME - 5) * page[3]} px`)

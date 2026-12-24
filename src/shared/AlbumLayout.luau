@@ -6,20 +6,20 @@ local Characters = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 
 local AlbumLayout = {
 	-- Sous chaque autocollant : son nom, puis ses étoiles
-	NAME = 30,
-	STARS = 24,
+	NAME = 33,
+	STARS = 28,
 	-- Un néon est plus gros que les autres de tant
-	RARE = 1.25,
+	RARE = 1.2,
 }
 
 -- Rangées, de haut en bas, et part de la hauteur que prend chacune
 local ROWS = { { "neon", "aquarelle" }, { "feutre" }, { "crayon" } }
 local SHARES = { 1.16, 1, 1 }
--- Largeur qu'une rangée peut porter, en autocollants ordinaires. Au-delà (dix-huit gribouillis), le plus petit ferait 37 px sur Galaxy A06 : les raretés
--- se suivent alors sans s'arrêter en bout de rangée, et il en fait 48
+-- Largeur qu'une rangée peut porter, en autocollants ordinaires. Au-delà (dix-huit gribouillis), le plus petit ferait 34 px sur Galaxy A06 : les raretés
+-- se suivent alors sans s'arrêter en bout de rangée, et il en fait 45
 local MOST = 6.6
--- Un autocollant ne remplit pas toute sa case : il reste de l'air autour
-local FILL = 0.94
+-- Presque toute la largeur : chaque image a déjà sa marge, qui laisse de l'air entre deux autocollants
+local FILL = 0.99
 
 -- Cette méthode permet de lister les gribouillis d'une rangée, dans l'ordre de ses raretés puis du catalogue.
 local function members(all: { any }, rarities: { string }): { any }

@@ -59,7 +59,7 @@ local Shelves = {
 }
 
 -- Milieu de chaque bocal sur la planche du fond, par palier : deux ou trois par boutique
-local POT_X = { [2] = -6.2, [3] = -1.9, [4] = 4.4, [5] = -7, [6] = 7.1, [7] = -7.1, [8] = 7.1, [9] = 7.1 }
+local POT_X = { [2] = -6.2, [3] = -1.9, [4] = 4.4, [5] = -7, [6] = 7.1, [7] = -7.1, [8] = 7.1, [9] = 6.6 }
 -- Largeur et hauteur d'une paire de chaussures ; la vedette est plus grosse, pour se voir de la rue
 local SHOE, SHOE_STAR = { wide = 3.5, tall = 2.9 }, { wide = 5.6, tall = 4.7 }
 -- Un pinceau debout, manche dans son pied : le troisième est un rouleau, bien plus large ; le quatrième un aérographe, godet sur le côté

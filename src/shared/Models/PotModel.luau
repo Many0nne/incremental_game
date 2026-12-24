@@ -21,9 +21,10 @@ local TIERS = {
 	{ radius = 0.92, height = 3.2, spots = { -1.95, 0, 1.95 }, lid = Color3.fromRGB(47, 201, 186) },
 	{ radius = 0.96, height = 3.4, spots = { -2.03, 0, 2.03 }, lid = Color3.fromRGB(38, 32, 58) },
 }
--- La baignoire : largeur, profondeur, hauteur des pattes au bord ; écart au dos ; épaisseur de ses parois et diamètre de ses coins
-local TUB = { wide = 6.6, deep = 3, tall = 3.4, gap = 0.35, wall = 0.3, corner = 1.1 }
-local ENAMEL, STEEL = Color3.fromRGB(246, 249, 255), Color3.fromRGB(206, 214, 230)
+-- La baignoire : largeur, profondeur, hauteur des pattes au bord ; écart au dos ; épaisseur de ses parois et diamètre de ses coins. Pas plus large que
+-- les bocaux d'avant : elle cacherait le monstre qu'on combat. `floor` : son fond est haut, pour que l'encre se voie dès le premier quart
+local TUB = { wide = 5.1, deep = 2.5, tall = 3.1, gap = 0.35, wall = 0.3, corner = 1, floor = 0.8 }
+local ENAMEL, SHELL, STEEL = Color3.fromRGB(250, 252, 255), Color3.fromRGB(64, 200, 210), Color3.fromRGB(206, 214, 230)
 local DUCK, BEAK, KNOB = Color3.fromRGB(255, 214, 51), Color3.fromRGB(255, 138, 31), Color3.fromRGB(255, 92, 92)
 
 -- Cette méthode permet de savoir si un palier est la baignoire : le premier après les bocaux.
@@ -59,7 +60,7 @@ local function buildTub(kit)
 			outline = if isPlain then nil else LINE,
 		})
 	end
-	add("Floor", "box", Vector3.new(TUB.wide - 0.4, 0.3, TUB.deep - 0.4), CFrame.new(0, low + 0.15, 0), ENAMEL)
+	add("Floor", "box", Vector3.new(TUB.wide - 0.4, 0.3, TUB.deep - 0.4), CFrame.new(0, low + 0.15, 0), SHELL)
 	local inset = TUB.corner / 2
 	for _, side in { -1, 1 } do
 		add(
@@ -67,14 +68,14 @@ local function buildTub(kit)
 			"box",
 			Vector3.new(TUB.wide - TUB.corner, tall, TUB.wall),
 			CFrame.new(0, at, side * (halfZ - TUB.wall / 2)),
-			ENAMEL
+			SHELL
 		)
 		add(
 			"Wall",
 			"box",
 			Vector3.new(TUB.wall, tall, TUB.deep - TUB.corner),
 			CFrame.new(side * (halfX - TUB.wall / 2), at, 0),
-			ENAMEL
+			SHELL
 		)
 		-- Le bord, un boudin tout autour
 		add("Rim", "tube", Vector3.new(TUB.wide - 0.1, 0.5, 0.5), CFrame.new(0, high, side * (halfZ - 0.05)), ENAMEL)
@@ -91,7 +92,7 @@ local function buildTub(kit)
 				"tube",
 				Vector3.new(tall, TUB.corner, TUB.corner),
 				CFrame.new(side * (halfX - inset), at, end_ * (halfZ - inset)) * ModelKit.UPRIGHT,
-				ENAMEL
+				SHELL
 			)
 			add(
 				"Rim",
@@ -122,9 +123,9 @@ local function buildTub(kit)
 		name = "Paint",
 	})
 	local piece, first = kit.pieces[#kit.pieces], #kit.pieces + 1
-	add("Duck", "ball", Vector3.new(0.95, 0.6, 0.75), CFrame.new(-1.5, 0.16, 0), DUCK)
-	add("Duck", "ball", Vector3.new(0.6, 0.56, 0.56), CFrame.new(-1.76, 0.6, 0), DUCK)
-	add("Beak", "ball", Vector3.new(0.34, 0.16, 0.3), CFrame.new(-2.1, 0.56, 0), BEAK)
+	add("Duck", "ball", Vector3.new(1.3, 0.8, 1), CFrame.new(-0.9, 0.2, 0), DUCK)
+	add("Duck", "ball", Vector3.new(0.8, 0.76, 0.76), CFrame.new(-1.22, 0.82, 0), DUCK)
+	add("Beak", "ball", Vector3.new(0.44, 0.2, 0.42), CFrame.new(-1.66, 0.78, 0), BEAK)
 	local riders = {}
 	for index = first, #kit.pieces do
 		table.insert(riders, { piece = kit.pieces[index], above = kit.pieces[index].offset })
@@ -134,9 +135,9 @@ local function buildTub(kit)
 			part = paint,
 			piece = piece,
 			base = middle,
-			bottom = low + 0.3,
+			bottom = low + TUB.floor,
 			-- Pleine, l'encre affleure sous le bord
-			height = tall - 0.35,
+			height = tall - TUB.floor,
 			width = TUB.wide - 0.5,
 			deep = TUB.deep - 0.5,
 			riders = riders,

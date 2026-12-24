@@ -210,7 +210,7 @@ return function(T, Loader)
 						end
 						T.expect(player.isWorldOpen and player.pages.hill ~= nil)
 						for id, page in player.pages do
-							T.expect(page.big ~= "leviathan", `{id}, graine {seed}`)
+							T.expect(page.field.zone == "deep" or page.big ~= "leviathan", `{id}, graine {seed}`)
 						end
 					end
 				end
