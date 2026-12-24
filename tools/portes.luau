@@ -2,7 +2,7 @@
 --   lune run tools/portes.luau [parties] [minutes] [portes=3,6,10] [doublons=4] [offertes=30,45] [main=10] [balade=1]
 -- `portes` : gribouillis demandés par les quais, la fête et la colline ; `doublons` : la boulette qui suit tant de doublons donne un nouveau
 -- (0 : pas de garantie) ; `offertes` : minutes de boulettes offertes en plus de celles du jeu ; `main` : Balance.page.handSeconds ; `balade` : il
--- cherche les trombones, voit Smudge et fait toutes les quêtes, dont on donne alors l'heure, comme celle des calques (sinon il les ignore). Sans
+-- cherche les trombones, voit Smudge et fait toutes les quêtes, et on suit ses calques (sinon il les ignore). Sans
 -- réglage : ceux du jeu. Au plus 6 processus (JOBS).
 local process = require("@lune/process")
 
@@ -26,10 +26,12 @@ Jobs.reply(function(job)
 	local found, spent = {}, 0
 	-- Ce qu'il a en arrivant dans chaque zone : cases, pinceau, crans, pots
 	local gears = {}
-	-- À une heure : encre, cases, trouvés, quêtes ; et l'heure de chaque calque fini
+	-- À une heure : gains en tout (encre, quêtes, balade, monstres), les trois premiers à part, cases, trouvés, quêtes ; et l'heure de chaque calque fini
 	local hour, traced = nil, {}
 	-- Par heure de jeu : trombones trouvés, et commandes rendues
 	local clips, orders = {}, {}
+	-- Pièces reçues : quêtes, puis cachettes et devinettes
+	local paid, strolled = 0, 0
 	-- Sans trou : une liste trouée ne se relit pas entre processus
 	for index = 1, math.ceil(job.minutes / 60) do
 		clips[index], orders[index] = 0, 0
@@ -47,6 +49,11 @@ Jobs.reply(function(job)
 			Sim.emit = function(sim, event)
 				emit(sim, event)
 				local now = math.min(sim.now // 3600 + 1, #clips)
+				if event.type == "quest" then
+					paid += event.coins
+				elseif event.type == "clip" or event.type == "order" then
+					strolled += event.coins or 0
+				end
 				if event.type == "traced" then
 					table.insert(traced, sim.now / 60)
 				elseif event.type == "clip" then
@@ -74,8 +81,12 @@ Jobs.reply(function(job)
 		onStep = function(sim, player)
 			if sim.now >= 3600 and not hour then
 				local ink = player.stats.ink
+				local laid = ink.brush + ink.scribble + ink.rain + ink.move
 				hour = {
-					(ink.brush + ink.scribble + ink.rain + ink.move) / 1000,
+					(laid + paid + strolled + player.stats.monsters.coins) / 1000,
+					laid / 1000,
+					paid / 1000,
+					strolled / 1000,
 					player.wallet.Slots,
 					player.found,
 					#player.stats.quests,
@@ -223,9 +234,9 @@ local function middle(read: (any) -> number?): string
 end
 
 if minutes >= 60 then
-	for index, name in { "encre (k)", "cases", "trouvés", "quêtes" } do
+	for index, name in { "gains (k)", "encre (k)", "de quêtes (k)", "de balade (k)", "cases", "trouvés", "quêtes" } do
 		print(string.format(
-			"  à 60 min, %-10s %s",
+			"  à 60 min, %-14s %s",
 			name,
 			middle(function(row)
 				return row.hour[index]
@@ -256,6 +267,8 @@ if sets.balade then
 			return row.traced[count]
 		end)}`)
 	end
+end
+do
 	local list = {}
 	for _, quest in Loader.new():require("src/shared/QuestList") do
 		local times, id = {}, quest.id
@@ -268,6 +281,10 @@ if sets.balade then
 		return a.at < b.at
 	end)
 	for _, entry in list do
+		-- Jamais rendue à la moitié des parties : elle n'est pas de ce joueur
+		if entry.at >= 1e9 then
+			continue
+		end
 		local done = 0
 		for _, row in rows do
 			done += if row.quests[entry.id] then 1 else 0

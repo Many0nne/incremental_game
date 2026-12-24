@@ -520,7 +520,7 @@ local HANDLERS = {
 	end,
 	order = function(event)
 		Audio.play("buy")
-		ClipView.pay(Cast.position(Orders.NPC), event.clips, nil, toPlayer)
+		ClipView.pay(Cast.position(Orders.NPC), event.clips, nil, toPlayer, event.coins)
 	end,
 	pop = onPop,
 	ko = onKo,

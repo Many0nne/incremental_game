@@ -468,7 +468,7 @@ function Bot.play(loader, minutes: number, options)
 		local book, here = Quests.book(player.quests), placeOf(player.x, player.z)
 		for _, npc in { "sket", "pigeon", "mamie", "zaza", "rocky" } do
 			local quest, entry = Quests.current(player.quests, npc)
-			if isIgnored(quest) then
+			if isIgnored(quest) or quest and Quests.isWaiting(player.quests, quest) then
 				continue
 			end
 			local spot = Story.place(npc, book)
@@ -639,7 +639,12 @@ function Bot.play(loader, minutes: number, options)
 		elseif mode == "visit" then
 			local quest, entry = Quests.current(player.quests, host :: string)
 			local book = Quests.book(player.quests)
-			if not quest or isIgnored(quest) or (entry and not entry.isReady) then
+			if
+				not quest
+				or isIgnored(quest)
+				or Quests.isWaiting(player.quests, quest)
+				or (entry and not entry.isReady)
+			then
 				mode = "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
 			elseif not Story.canTalk(quest.npc, book, player.x, player.z, -4) then

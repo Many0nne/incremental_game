@@ -97,16 +97,21 @@ function ClipView.onTake(event, to: () -> Vector3)
 	end
 	fly(from, to, 0)
 	Audio.play("coin", 1.6)
-	Effects.tally("clips", from + Vector3.new(0, SIDE + 0.6, 0), 1, "+", ModelKit.GOLD)
+	-- Les pièces d'une cachette, comme les jetons d'un monstre ; dessous, en clair, le trombone
+	if event.coins then
+		Effects.tally("coins", from + Vector3.new(0, SIDE + 2.4, 0), event.coins, "+", ModelKit.GOLD)
+	end
+	Effects.tally("clips", from + Vector3.new(0, SIDE + 0.6, 0), 1, "+", ModelKit.PAPER)
 end
 
--- Cette méthode permet de donner au joueur les trombones et le papier calque d'une récompense ; `at` : la poitrine de celui qui les donne.
-function ClipView.pay(at: Vector3, clips: number?, sheets: number?, to: () -> Vector3)
+-- Cette méthode permet de donner au joueur les trombones et le papier calque d'une récompense ; `at` : la poitrine de celui qui les donne ; `coins` : ses pièces.
+function ClipView.pay(at: Vector3, clips: number?, sheets: number?, to: () -> Vector3, coins: number?)
 	for index = 1, clips or 0 do
 		fly(at, to, index * APART)
 	end
 	if clips then
-		Effects.label(at + Vector3.new(0, 2.6, 0), `+{clips} paper clips`, ModelKit.GOLD, true)
+		local more = if coins then `+{coins} coins, ` else ""
+		Effects.label(at + Vector3.new(0, 2.6, 0), `{more}+{clips} paper clips`, ModelKit.GOLD, true)
 	end
 	if sheets then
 		Effects.label(at + Vector3.new(0, 5, 0), "TRACING PAPER!", ModelKit.GOLD, true)

@@ -10,6 +10,8 @@
 --   { on = "pop", where = { ... } }   des événements de la partie (Sim:emit) dont tous les champs cités correspondent, comptés
 --                                     depuis que le joueur a accepté ; `samePage` : repart de zéro à chaque page.
 -- `needs` : genres de dessins que la page doit toujours contenir tant qu'il en manque ; ils y sont entourés au feutre vert (QuestMarks).
+-- `zone` : zone (shared/Zones) où se fait ce qu'elle demande, si ce n'est pas la ville. Tant que sa porte est fermée, la quête ne se propose pas : le
+-- personnage dit `wait`, une phrase, sans « ! ». Obligatoire dès que le but est ailleurs qu'en ville (test Quests).
 -- `crew` : couleur de gribouillis (numéro de ModelKit.PAINTS) sans laquelle rien ne se coche ; la carte montre son signe.
 -- `icon` : ce qu'elle demande, en image, à gauche de sa phrase dans l'onglet (QuestLog.icon) : le nom d'un dessin sans `_trait` ni `_rempli`
 -- (« page/skate »), ou deux images { à faire, faite } pour ce qui n'est pas un dessin à peindre (monstre debout puis assommé, boulette fermée puis ouverte).
@@ -117,6 +119,7 @@ local QuestList: { any } = {
 		id = "mamieBus",
 		npc = "mamie",
 		goal = { scenery = "bus" },
+		zone = "docks",
 		icon = "decor/bus",
 		offer = {
 			"I'm Mamie Bombe, queen of graffiti! Those pink erasers ate my arm!",
@@ -190,6 +193,7 @@ local QuestList: { any } = {
 		id = "zazaClowns",
 		npc = "zaza",
 		goal = { on = "pop", where = { monster = "clown" }, count = 5 },
+		zone = "fair",
 		icon = { "monstres/clown_repos", "monstres/clown_touche" },
 		offer = {
 			"I am Zaza! I see the future. My cards say balloon clowns are very friendly!",
@@ -205,6 +209,7 @@ local QuestList: { any } = {
 		id = "zazaGhosts",
 		npc = "zaza",
 		goal = { on = "pop", where = { field = "ghosts" }, count = 40 },
+		zone = "fair",
 		icon = "page/fantome",
 		offer = {
 			"I see a long page, right behind me. Nobody will EVER paint it. It is written.",
@@ -237,6 +242,7 @@ local QuestList: { any } = {
 		id = "rockyNest",
 		npc = "rocky",
 		goal = { on = "pop", where = { field = "nest" }, count = 15 },
+		zone = "hill",
 		icon = "page/oeuf",
 		offer = {
 			"I'm Rocky. 65 million years old, and still got all my teeth. Both of them.",
@@ -252,6 +258,7 @@ local QuestList: { any } = {
 		id = "rockySharp",
 		npc = "rocky",
 		goal = { on = "pop", where = { monster = "sharpener" }, count = 2 },
+		zone = "hill",
 		icon = { "monstres/crayosaure_repos", "monstres/crayosaure_touche" },
 		offer = {
 			"Sharpenosaurs! In my day, they said good morning before they bit you.",
@@ -267,6 +274,7 @@ local QuestList: { any } = {
 		id = "rockyPage",
 		npc = "rocky",
 		goal = { on = "turn", where = { field = "hill" } },
+		zone = "hill",
 		icon = "tyranno/tyranno",
 		offer = {
 			"See the giant drawing on the prairie? The biggest page in the world!",

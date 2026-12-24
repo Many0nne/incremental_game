@@ -245,11 +245,18 @@ function Orders.make(id: string, target: number, spot: string?, turn: number): a
 		thanks = { nth(THANKS, turn) },
 	} :: any
 	if id == RIDDLE then
-		local riddle = Clips.BY_ID[spot :: string].riddle
+		local place = Clips.BY_ID[spot :: string]
+		local riddle = place.riddle
+		-- Les autres commandes paient déjà par leurs dessins
+		quest.coins = Clips.coins[place.zone]
 		quest.goal = { on = "clip", where = { spot = spot }, count = 1 }
 		quest.icon = { ClipArt.clip, ClipArt.clip }
 		quest.task, quest.remind = riddle, riddle
-		quest.offer = { nth(HIDDEN, turn), riddle, `Find it, it's yours. Then come back for {Orders.pay} more clips.` }
+		quest.offer = {
+			nth(HIDDEN, turn),
+			riddle,
+			`Find it, it's yours. Then come back: {quest.coins} coins and {Orders.pay} more clips.`,
+		}
 		return quest
 	end
 	local entry = BY_ID[id]

@@ -171,6 +171,9 @@ function Combo.play(job)
 				paid = if event.type == "pop" or event.type == "turn" then earned() else paid
 				if event.type == "turn" then
 					known += event.coins
+				elseif event.type == "clip" then
+					-- Une cachette sur son chemin : ses pièces sont voulues
+					known += (event.coins or 0) * loader:require("src/shared/Balance").testCoinMultiplier
 				elseif event.type == "pop" and since > Combo.LIMITS.tail then
 					rush += if since <= CALM_AFTER then 1 else 0
 					calm += if since > CALM_AFTER then 1 else 0

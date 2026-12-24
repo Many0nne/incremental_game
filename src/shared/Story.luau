@@ -31,7 +31,7 @@ function Story.find(id: string)
 	return nil
 end
 
--- Cette méthode permet de trouver la quête du moment d'un personnage, et où elle en est ("offer", "going" ou "ready") ; nil s'il n'a plus rien
+-- Cette méthode permet de trouver la quête du moment d'un personnage, et où elle en est (QuestBook, sauf "done") ; nil s'il n'a plus rien
 -- à demander, ou si la sauvegarde n'est pas encore là.
 function Story.current(npc: string, book): (any, string?)
 	local asked, state = nil, nil

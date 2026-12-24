@@ -20,7 +20,7 @@ local QuestLog = {
 
 -- Cette méthode permet d'écrire ce que rapporte une quête : des pièces, une boulette de papier, des trombones, un papier calque.
 function QuestLog.reward(quest): string
-	local coins, parts = Balance.quests.coins[quest.id], {}
+	local coins, parts = Balance.quests.coins[quest.id] or quest.coins, {}
 	if coins then
 		table.insert(parts, `{coins * Balance.testCoinMultiplier} coins`)
 	elseif Balance.quests.boulettes[quest.id] then

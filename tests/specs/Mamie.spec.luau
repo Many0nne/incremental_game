@@ -571,7 +571,7 @@ return function(T, Loader)
 
 		T.it("bus et méga rampe déjà payés : ils restent, et le bus sert de cuve tout de suite", function()
 			local player, saved = load({ bus = { spent = 600, fill = 1 }, ramp3 = { spent = 300, fill = 1 } })
-			player.asker = "mamie"
+			player.asker, player.zones.docks = "mamie", true
 			T.expect(not of(player).isAccepted, "elle la propose, prête dès l'accord")
 			T.expect(Quests.accept(player.quests, "mamie", player) and of(player).isReady)
 			T.expectEqual(decor(player, "ramp3").fill, 1)

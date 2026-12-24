@@ -249,7 +249,7 @@ bench.OnInvoke = function(order: any): string
 	end
 	if order.trace then
 		local id = order.trace[1]
-		clips.trace = { id = id, count = order.trace[2], target = Clips.workOf(id, true) }
+		clips.trace = { id = id, count = order.trace[2], target = Clips.workOf(id) }
 	end
 	if order.order then
 		local id, spot = string.match(order.order, "^(%a+):?(%a*)$")

@@ -51,10 +51,9 @@ function Clips.join(player)
 		-- Ceux que des monstres ont laissés : { id, x, z, untilAt }, et combien il y en a eu
 		loose = {},
 		looseCount = 0,
-		-- Papiers calques pas encore collés, celui qui l'est : { id, count, target }, et combien l'ont été depuis toujours
+		-- Papiers calques pas encore collés, et celui qui l'est : { id, count, target }
 		sheets = 0,
 		trace = nil,
-		traced = 0,
 		-- La commande : proposée (`offer`), ou menée comme une quête (Quests) ; combien en ont été rendues, et où envoyait la dernière
 		orders = Quests.new({}),
 		offer = nil,
@@ -136,12 +135,19 @@ local function waiting(clips): number
 	return count
 end
 
--- Cette méthode permet de ramasser un trombone en (x, z) ; `spot` : sa cachette, s'il en vient.
+-- Cette méthode permet de donner au joueur ses pièces de promeneur ; renvoie le nombre à afficher, comme un jeton de monstre (Drops).
+local function reward(player, coins: number): number
+	player.wallet.Coins += coins * Balance.testCoinMultiplier
+	return coins
+end
+
+-- Cette méthode permet de ramasser un trombone en (x, z) ; `spot` : sa cachette, s'il en vient, qui donne aussi des pièces.
 local function take(sim, player, x: number, z: number, spot: string?)
 	player.clips.count += 1
 	player.clipsFound += 1
 	player.clips.isChanged = true
-	sim:emit({ type = "clip", playerId = player.id, spot = spot, x = x, z = z })
+	local coins = if spot then reward(player, Data.coins[Data.BY_ID[spot].zone]) else nil
+	sim:emit({ type = "clip", playerId = player.id, spot = spot, x = x, z = z, coins = coins })
 end
 
 -- Cette méthode permet de ramasser ce que le joueur touche, dans une cachette ou au sol, et d'oublier ce qu'un monstre a laissé trop longtemps.
@@ -304,7 +310,8 @@ function Clips.talk(sim, player, action: any): boolean
 		clips.count += order.quest.clips
 		clips.turn += 1
 		clips.hasDropped = false
-		sim:emit({ type = "order", playerId = player.id, clips = order.quest.clips })
+		local coins = if order.quest.coins then reward(player, order.quest.coins) else nil
+		sim:emit({ type = "order", playerId = player.id, clips = order.quest.clips, coins = coins })
 		prepareOrder(sim, player)
 	elseif action == "drop" and order and not order.isReady then
 		clips.orders.active[Orders.ID] = nil
@@ -366,8 +373,7 @@ local ACTS = {
 			return "stars"
 		end
 		clips.sheets -= 1
-		clips.trace = { id = id, count = 0, target = Data.workOf(id, clips.traced == 0) }
-		clips.traced += 1
+		clips.trace = { id = id, count = 0, target = Data.workOf(id) }
 		return nil
 	end,
 }
@@ -459,7 +465,6 @@ function Clips.restore(sim, player, data)
 	player.clipsFound = math.floor(number(data.clipsFound, 0, MAX_COUNT))
 	clips.sheets = math.floor(number(list(data.items).sheet, 0, MAX_COUNT))
 	clips.turn = math.floor(number(data.orderTurn, 0, MAX_COUNT))
-	clips.traced = math.floor(number(data.traced, 0, MAX_COUNT))
 	clips.sulk, clips.hasDropped = number(data.orderSulk, 0, Orders.sulk), data.orderDropped == true
 	Pocket.restore(player, data.items, data.signWait)
 	if type(data.clipSpots) == "table" then
@@ -520,7 +525,6 @@ function Clips.write(result, player)
 	end
 	result.signWait = math.ceil(player.pocket.signWait)
 	result.trace = clips.trace and table.clone(clips.trace)
-	result.traced = clips.traced
 	local order = activeOrder(clips)
 	result.order = order
 			and {

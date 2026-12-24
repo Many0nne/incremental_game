@@ -197,8 +197,11 @@ return function(T, Loader)
 				local seen = published(player)
 				T.expect(seen.spots.busStop and seen.spots.couch and seen.spots.alleyBin)
 				T.expectEqual(waiting(player), 5)
+				local coins = player.wallet.Coins
 				visit(sim, player, "busStop")
 				local events = told(sim, "clip")
+				T.expectEqual(events[1].coins, Clips.coins.downtown, "et des pièces, affichées")
+				T.expectEqual(player.wallet.Coins, coins + Clips.coins.downtown * Balance.testCoinMultiplier)
 				T.expectEqual(#events, 1)
 				T.expectEqual(events[1].spot, "busStop")
 				seen = published(player)
@@ -461,12 +464,8 @@ return function(T, Loader)
 				player.clips.isChanged = true
 				T.expectEqual(published(player).trace.count, 1)
 				player.quests.active.smudgeCopy = { quest = Story.find("smudgeCopy"), count = 0, isReady = false }
-				T.expectEqual(
-					player.clips.trace.target,
-					Clips.sheet.first.crayon,
-					"la toute première feuille va plus vite"
-				)
-				player.clips.trace.count = Clips.sheet.first.crayon - 1
+				T.expectEqual(player.clips.trace.target, Clips.sheet.work.crayon)
+				player.clips.trace.count = Clips.sheet.work.crayon - 1
 				sim:drainEvents()
 				finish(true)
 				sim:step(STEP)
@@ -476,11 +475,10 @@ return function(T, Loader)
 				T.expect(event.id == "blot" and event.copies == 2 and event.hasStar)
 				T.expect(player.quests.active.smudgeCopy.isReady)
 				T.expect(player.scribbles[1].power > 1, "la troupe en profite aussitôt")
-				-- La deuxième demande une fois et demie plus de dessins
 				player.clips.sheets = 1
 				T.expect(Rules.request(sim, 1, "stick", "blot"))
 				T.expectEqual(player.clips.trace.target, Clips.sheet.work.crayon)
-				T.expectEqual(published(player).trace.target, 60)
+				T.expectEqual(published(player).trace.target, 40)
 			end
 		)
 	end)
@@ -505,13 +503,16 @@ return function(T, Loader)
 				T.expect(not say(sim, "finish", "order"))
 				order.count, order.isReady = order.quest.goal.count, true
 				T.expect(not say(sim, "drop", "order"), "finie, on ne la jette pas")
-				local before = player.clips.count
+				local before, coins = player.clips.count, player.wallet.Coins
 				T.expect(say(sim, "finish", "order"))
 				T.expectEqual(player.clips.count, before + Orders.pay)
+				-- Une devinette paie selon la zone de sa cachette ; les autres, rien : leurs dessins paient déjà
+				local spot = Clips.BY_ID[order.quest.spot or ""]
+				local due = if spot then Clips.coins[spot.zone] * Balance.testCoinMultiplier else 0
+				T.expectEqual(player.wallet.Coins, coins + due)
 				T.expect(player.clips.offer)
 			end
-			T.expectEqual(player.wallet.Coins, 0, "jamais de pièces")
-			T.expectEqual(player.wallet.Ink, 0, "ni d'encre")
+			T.expectEqual(player.wallet.Ink, 0, "jamais d'encre")
 		end)
 
 		T.it(
@@ -877,7 +878,7 @@ return function(T, Loader)
 		T.it("tout revient : trombones, places, attente, calque collé, commande en cours", function()
 			local sim, player = meet(2, true)
 			player.clips.count, player.clipsFound, player.clips.sheets = 14, 31, 2
-			player.clips.trace, player.clips.traced = { id = "blot", count = 17, target = 40 }, 1
+			player.clips.trace = { id = "blot", count = 17, target = 40 }
 			player.clips.spots = { couch = 0, hoop = 412.4 }
 			player.clips.wait = 77.5
 			player.clips.offer = Orders.make("riddle", 1, "volcano", 4)
@@ -888,7 +889,7 @@ return function(T, Loader)
 			T.expectEqual(after.clipsFound, 31)
 			T.expectEqual(after.clips.sheets, 2)
 			local trace = after.clips.trace
-			T.expectEqual(`{trace.id} {trace.count} {trace.target} {after.clips.traced}`, "blot 17 40 1")
+			T.expectEqual(`{trace.id} {trace.count} {trace.target}`, "blot 17 40")
 			T.expectEqual(after.clips.spots.couch, 0)
 			T.expectEqual(after.clips.spots.hoop, 413)
 			T.expectEqual(after.clips.spots.volcano, 0)

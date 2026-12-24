@@ -34,13 +34,14 @@ local Clips = {
 	welcome = 4,
 	-- Chance qu'un monstre battu en laisse un
 	loot = 0.04,
-	-- Papier calque : son prix en trombones, et combien de dessins commencés par le joueur son gribouillis doit finir, selon sa rareté. La toute première
-	-- feuille (`first`), offerte par Smudge, va plus vite : on voit tôt ce qu'elle fait
+	-- Papier calque : son prix en trombones, et combien de dessins commencés par le joueur son gribouillis doit finir, selon sa rareté
 	sheet = {
 		price = 18,
-		work = { crayon = 60, feutre = 75, aquarelle = 90, neon = 120 } :: { [string]: number },
-		first = { crayon = 40, feutre = 50, aquarelle = 60, neon = 80 } :: { [string]: number },
+		work = { crayon = 40, feutre = 50, aquarelle = 60, neon = 80 } :: { [string]: number },
 	},
+	-- Pièces d'un trombone caché, et d'une devinette rendue, selon la zone de la cachette : se balader ne doit pas appauvrir. Un nombre fixe, petit en ville
+	-- pour ne pas bousculer les premiers achats : plus tard dans le jeu, peindre rapporte bien plus
+	coins = { downtown = 60, docks = 200, fair = 500, hill = 1000 } :: { [string]: number },
 	SPOTS = {} :: { Spot },
 	BY_ID = {} :: { [string]: Spot },
 }
@@ -90,11 +91,9 @@ for index, place in PLACES do
 	Clips.SPOTS[index], Clips.BY_ID[id] = spot, spot
 end
 
--- Cette méthode permet de connaître le nombre de dessins qu'un gribouillis doit finir pour se recopier sur le papier calque ; `isFirst` : c'est la toute
--- première feuille du joueur.
-function Clips.workOf(id: string, isFirst: boolean?): number
-	local counts = if isFirst then Clips.sheet.first else Clips.sheet.work
-	return counts[Characters.BY_ID[id].rarity]
+-- Cette méthode permet de connaître le nombre de dessins qu'un gribouillis doit finir pour se recopier sur le papier calque.
+function Clips.workOf(id: string): number
+	return Clips.sheet.work[Characters.BY_ID[id].rarity]
 end
 
 -- Cette méthode permet de lire chez le client ce que publie le serveur ; `get` renvoie un attribut du joueur. `count` : ses trombones ; `found` : trouvés
