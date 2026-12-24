@@ -322,13 +322,13 @@ return function(T, Loader)
 		)
 
 		T.it(
-			"dès onze trouvés, un seul doublon suffit, jusqu'à ce que la vanne s'ouvre ; le carnet dit la même chose",
+			"treize trouvés et la vanne fermée : la suivante est nouvelle, et le carnet le dit ; ouverte, la garantie ordinaire revient",
 			function()
 				local own = require("../lib/Deep").new()
 				local Rules, Prices = own:require("src/server/Collection"), own:require("src/shared/Upgrades")
 				local Album, List = own:require("src/shared/Album"), own:require("src/shared/Characters").LIST
 				local late = own:require("src/shared/Balance").boulettes.late
-				for _, case in { { 10, false, 2 }, { 11, false, 1 }, { 13, false, 1 }, { 13, true, 2 } } do
+				for _, case in { { 11, false, 2 }, { 12, false, 2 }, { 13, false, 0 }, { 13, true, 2 } } do
 					local found, isOpen, after = case[1] :: number, case[2] :: boolean, case[3] :: number
 					local collection, zones = Rules.new(), { downtown = true, deep = isOpen or nil }
 					local left = found
@@ -345,7 +345,7 @@ return function(T, Loader)
 					end)
 					T.expectEqual(
 						Album.promise(album),
-						if after == 1 then "Double? Next is NEW!" else "2 doubles? Next is NEW!"
+						if after == 0 then "Next one is NEW!" else "2 doubles? Next is NEW!"
 					)
 					-- Un tirage à zéro : un crayon déjà trouvé, tant que rien n'est promis
 					local function zero(): number
@@ -362,7 +362,11 @@ return function(T, Loader)
 						`{found} trouvés : la suivante est nouvelle`
 					)
 				end
-				T.expectEqual(late.from, 11)
+				T.expectEqual(
+					late.from,
+					own:require("src/shared/Balance").sluice.found - 1,
+					"la dernière case de la vanne"
+				)
 				-- Zone en chantier : personne ne l'ouvrira, la garantie ordinaire reste
 				local closed = Loader.new()
 				closed:require("src/shared/Zones").BY_ID.deep.need = 99

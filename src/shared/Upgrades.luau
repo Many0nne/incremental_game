@@ -70,7 +70,7 @@ function Upgrades.promisesNew(copies: { [string]: number }, zones: { [string]: b
 end
 
 -- Cette méthode permet de savoir après combien de doublons de suite une boulette donne un nouveau, selon les exemplaires (`copies`) et les zones ouvertes du
--- joueur : un seul en fin de collection, tant que la dernière porte est fermée (Balance.boulettes.late).
+-- joueur : aucun quand il ne manque qu'une case à la vanne, tant qu'elle est fermée (Balance.boulettes.late).
 function Upgrades.newAfter(copies: { [string]: number }, zones: { [string]: boolean }?): number
 	local late, found = Balance.boulettes.late, 0
 	for _, character in Characters.LIST do

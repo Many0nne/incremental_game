@@ -168,9 +168,9 @@ local Balance = {
 		-- Contre la malchance : après tant de doublons de suite, la boulette suivante donne un nouveau, tant qu'il en manque un jusqu'à la
 		-- rareté `sure`. Jamais un néon promis : son 1 % resterait écrit, et serait faux
 		newAfter = 2,
-		-- La fin de la collection : dès `from` gribouillis trouvés, un seul doublon suffit, tant que la zone `zone` est fermée. Presque tout est doublon, et la
-		-- porte à 14 attendait une demi-heure de plus que la case 13, jamais ouverte dans une partie sur neuf (Upgrades.newAfter)
-		late = { from = 11, newAfter = 1, zone = "deep" },
+		-- La dernière case de la vanne : dès `from` gribouillis trouvés, la boulette suivante est nouvelle, tant que la zone `zone` est fermée. Presque tout est
+		-- alors doublon, et chère : la porte à 14 ne s'ouvrait jamais en 150 min dans une partie sur neuf (Upgrades.newAfter)
+		late = { from = 13, newAfter = 0, zone = "deep" },
 	},
 	-- Doublons qu'il faut pour chaque étoile, et vitesse de peinture gagnée par étoile
 	stars = { at = { 1, 3, 7, 15 }, gain = 0.1 },
