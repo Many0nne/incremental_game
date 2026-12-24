@@ -115,9 +115,10 @@ local function isReady(name: string): boolean
 	return trackOf(name).player.IsReady
 end
 
--- Cette méthode permet de faire vivre la musique à chaque image ; `zone` : celle du joueur (Layout.zoneAt), `isOn` : il ne l'a pas coupée.
-function Audio.music(dt: number, zone: string?, isOn: boolean)
-	MusicBox.step(box, dt, zone, isOn, isReady)
+-- Cette méthode permet de faire vivre la musique à chaque image ; `zone` : celle du joueur (Layout.zoneAt), `isOn` : il ne l'a pas coupée ;
+-- `isPainting` : il peint une page.
+function Audio.music(dt: number, zone: string?, isOn: boolean, isPainting: boolean)
+	MusicBox.step(box, dt, zone, isOn, isReady, isPainting)
 	for name, gain in box.gains do
 		-- Coupée depuis le début : aucun fichier à charger
 		local track = if gain > 0 then trackOf(name) else tracks[name]

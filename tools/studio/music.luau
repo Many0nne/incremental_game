@@ -1,7 +1,8 @@
 -- Mesure des morceaux candidats, sans rien jouer, à exécuter en mode Edit (MCP `execute_luau`) après avoir rempli IDS ; à lancer, puis relire
 -- `workspace:GetAttribute("MusicReport")` par un appel suivant, et effacer cet attribut à la fin.
--- Par morceau : durée, niveau moyen (`mean` de AudioMix.MUSIC), niveau des 0,1 s les plus fortes, plus grand écart entre deux tranches de 2 s
--- voisines (en dB), tempo estimé sur l'enveloppe, et niveau de 12 tranches égales, en part de la moyenne.
+-- Par morceau : durée, niveau moyen de l'onde (celui de AudioMix.MUSIC se prend à la sortie : tools/studio/output.luau), niveau des 0,1 s les plus
+-- fortes, plus grand écart entre deux tranches de 2 s voisines (en dB), tempo estimé sur l'enveloppe (et sa régularité, de 0 à 1), secondes muettes
+-- à la fin, et niveau de 12 tranches égales, en part de la moyenne.
 local IDS = {}
 -- Points d'onde par seconde (sons.md), pas de l'enveloppe en secondes, et secondes lues par appel
 local RATE, STEP, CHUNK = 2000, 0.02, 20
@@ -93,8 +94,12 @@ local function measure(id: number): string
 		)
 	end
 	local bpm, sure = tempo(powers)
+	local quiet = 0
+	while quiet < #powers and math.sqrt(powers[#powers - quiet]) < mean / 20 do
+		quiet += 1
+	end
 	return string.format(
-		"%d | %.0f s | moyen %.4f | fort %.3f | saut %.1f dB | %.0f bpm (%.2f) | %s",
+		"%d | %.0f s | moyen %.4f | fort %.3f | saut %.1f dB | %.0f bpm (%.2f) | fin muette %.1f s | %s",
 		id,
 		length,
 		mean,
@@ -102,6 +107,7 @@ local function measure(id: number): string
 		jump,
 		bpm,
 		sure,
+		quiet * STEP,
 		table.concat(shape, " ")
 	)
 end
