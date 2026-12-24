@@ -9,12 +9,12 @@ const W = 512, H = 512;
 const METAL = '#cfd5e4', NUIT = '#3b3550', BOIS = '#ffe2b8', CORNE = '#ffeeb8';
 
 // --- accessoires communs ---
-const membre = (d, w = 11) => ({ trait: [{ d, w }], art: encre(d, w) });
-const main = (x, y, teinte, r = 14) => ({ plein: [rond(x, y, r)], art: colorie([rond(x, y, r)], teinte, { w: 6 }) });
-const trace = (d, couleur) => ({ trait: [{ d, w: 16 }], art: `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="16"/><path d="${d}" fill="none" stroke="${couleur}" stroke-width="9"/>` });
-const paupiere = (x, y, r, pente, fill) => `<path d="M ${x - r - 3} ${y + pente} C ${x - r} ${f(y - r * 1.3)}, ${x + r} ${f(y - r * 1.3)}, ${x + r + 3} ${y - pente} Z" fill="${fill}" stroke="${ENCRE}" stroke-width="6"/>`;
-const oeilFerme = (x, y, r) => encre(`M ${x - r} ${y + 2} C ${f(x - r * 0.5)} ${f(y - r * 0.8)}, ${f(x + r * 0.5)} ${f(y - r * 0.8)}, ${x + r} ${y + 2}`, 7);
-const joue = (x, y, r = 16) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${f(r * 0.6)}" fill="#ff4f8b" opacity=".45"/>`;
+export const membre = (d, w = 11) => ({ trait: [{ d, w }], art: encre(d, w) });
+export const main = (x, y, teinte, r = 14) => ({ plein: [rond(x, y, r)], art: colorie([rond(x, y, r)], teinte, { w: 6 }) });
+export const trace = (d, couleur) => ({ trait: [{ d, w: 16 }], art: `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="16"/><path d="${d}" fill="none" stroke="${couleur}" stroke-width="9"/>` });
+export const paupiere = (x, y, r, pente, fill) => `<path d="M ${x - r - 3} ${y + pente} C ${x - r} ${f(y - r * 1.3)}, ${x + r} ${f(y - r * 1.3)}, ${x + r + 3} ${y - pente} Z" fill="${fill}" stroke="${ENCRE}" stroke-width="6"/>`;
+export const oeilFerme = (x, y, r) => encre(`M ${x - r} ${y + 2} C ${f(x - r * 0.5)} ${f(y - r * 0.8)}, ${f(x + r * 0.5)} ${f(y - r * 0.8)}, ${x + r} ${y + 2}`, 7);
+export const joue = (x, y, r = 16) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${f(r * 0.6)}" fill="#ff4f8b" opacity=".45"/>`;
 
 const CHAUSSURE = 'M 0 0 C -4 -24, 20 -26, 27 -13 C 46 -13, 60 -6, 60 7 C 60 13, 54 16, 48 16 L 2 16 C -7 16, -7 4, 0 0 Z';
 // Cette methode permet de poser une basket (talon en x, y ; semelle 16 px plus bas), tournee vers la droite ou la gauche (mx = -1).
@@ -27,13 +27,13 @@ const botte = (x, y = 450, k = 1) => ({ tr: tr(x, y, 0, k), plein: [BOTTE], art:
 
 const MEGA = ['M -12 -11 L 0 -11 L 0 11 L -12 11 Z', 'M 0 -11 L 46 -36 L 46 36 L 0 11 Z', 'M 46 -39 L 57 -41 L 57 41 L 46 39 Z'];
 // Cette methode permet de poser un megaphone, l'objet des Supporters : l'embout en (x, y), le pavillon vers +x avant rotation.
-function megaphone(x, y, rot, k = 1, couleur = TEINTE.rouge.base) {
+export function megaphone(x, y, rot, k = 1, couleur = TEINTE.rouge.base) {
 	return { tr: tr(x, y, rot, k), plein: MEGA,
 		art: plat(MEGA[0], couleur, 5.5 / k) + plat(MEGA[1], '#e6ecf7', 5.5 / k) + `<path d="M 4 -7 L 42 -27 L 42 -8 L 4 0 Z" fill="#fff"/>` + plat(MEGA[2], couleur, 5.5 / k) };
 }
 const SEAU = 'M -34 0 L 34 0 L 28 58 C 28 68, -28 68, -28 58 Z';
 // Cette methode permet de poser un seau, l'objet des Porteurs : (x, y) = milieu du bord haut ; plein = dome de peinture.
-function seau(x, y, rot, teinte, plein, k = 1) {
+export function seau(x, y, rot, teinte, plein, k = 1) {
 	const dome = 'M -31 2 C -28 -22, 28 -22, 31 2 Z', anse = 'M -30 4 C -30 -40, 30 -40, 30 4';
 	return { tr: tr(x, y, rot, k), plein: [SEAU, ...(plein ? [dome] : [])], trait: [{ d: anse, w: 5 }],
 		art: encre(anse, 5 / k) + (plein ? plat(dome, TEINTE[teinte].base, 6 / k) : '') + plat(SEAU, '#eef1f7', 7.5 / k) +
@@ -43,7 +43,7 @@ function seau(x, y, rot, teinte, plein, k = 1) {
 }
 
 // Cette methode permet de tracer un corps en zigzag, aux angles vifs (un eclair) : une ligne brisee epaissie de w0 a w1.
-function zig(pts, w0, w1) {
+export function zig(pts, w0, w1) {
 	const n = pts.length, G = [], D = [];
 	const dir = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
 	pts.forEach((p, i) => {
