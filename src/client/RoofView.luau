@@ -69,7 +69,7 @@ function RoofView.step(dt: number, body: Vector3?)
 		local goal = if roof.isAway then 1 else 0
 		if roof.isNew and body then
 			-- Il arrive alors qu'on est déjà dedans : pas de fondu
-			roof.clear, roof.isNew = goal, false
+			roof.clear, roof.isNew, roof.isStale = goal, false, true
 		end
 		if roof.clear ~= goal or roof.isStale then
 			roof.clear = if goal == 1 then math.min(roof.clear + dt / GO, 1) else math.max(roof.clear - dt / COME, 0)

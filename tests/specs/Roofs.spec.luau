@@ -48,9 +48,9 @@ return function(T, Loader)
 		local frame = loader:require("src/shared/Shelves").frame(shop)
 		RoofView.start()
 		-- Cette méthode permet de vivre une image : le joueur en (x, z) dans le repère de la boutique, sa caméra à `back` studs vers +Z, à `up` du sol.
-		local function step(x: number, z: number, back: number?, up: number?)
+		local function step(x: number, z: number, back: number?, up: number?, isGone: boolean?)
 			camera.CFrame = roblox.CFrame.new(frame * V(x, up or 16.5, z + (back or 24.5)))
-			RoofView.step(STEP, frame * V(x, 3, z))
+			RoofView.step(STEP, if isGone then nil else frame * V(x, 3, z))
 			return slope.LocalTransparencyModifier
 		end
 		return step, { slope = slope, line = line, words = words }, Roofs, frame
@@ -170,6 +170,12 @@ return function(T, Loader)
 			end
 		)
 
+		T.it("un toit chargé avant que le joueur ait un corps s'efface quand il apparaît dedans", function()
+			local step = setup("art")
+			step(0, 0, nil, nil, true)
+			T.expect(step(0, 0) == 1, "resté plein au-dessus de lui")
+		end)
+
 		T.it("mort dans la boutique, le toit reste comme il était ; il efface traits et texte avec lui", function()
 			local step, items = setup("art")
 			local last
@@ -177,6 +183,10 @@ return function(T, Loader)
 				last = step(0, 0)
 			end
 			T.expect(last == 1, "pas effacé")
+			for _ = 1, 60 do
+				last = step(0, 40, nil, nil, true)
+			end
+			T.expect(last == 1, "revenu pendant qu'il n'a plus de corps")
 			T.expect(
 				items.line.LocalTransparencyModifier == 1 and items.words.TextTransparency == 1,
 				"traits ou texte restés"
