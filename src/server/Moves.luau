@@ -174,7 +174,7 @@ LIST.plume = {
 	end,
 }
 
--- Mine finit d'un trait les dessins identiques, payés double ; une zone n'a pas de jumeau, un monstre non plus : une zone avance à la place
+-- Mine avance d'un trait les dessins identiques et les laisse mouillés : finis à temps, ils paient double ; une zone n'a pas de jumeau, un monstre non plus : une zone avance à la place
 LIST.mine = {
 	start = function(turn)
 		local model = turn.item
@@ -182,7 +182,7 @@ LIST.mine = {
 		local twins = nearest(turn, if isAlone then 1 else 99, function(item)
 			return if isAlone then item.zone ~= nil else not item.zone and item.kind == model.kind
 		end)
-		return hitAll(turn, twins, turn.set.work, DOUBLE_SECONDS)
+		return hitAll(turn, twins, if isAlone then turn.set.alone else turn.set.work, turn.set.seconds)
 	end,
 }
 

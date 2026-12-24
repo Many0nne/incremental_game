@@ -60,7 +60,7 @@ local Balance = {
 	beat = { seconds = 15, rest = { 20, 30, 45 }, speedPerStack = 0.6, maxStacks = 3 },
 	-- `rain.work` : encre d'une goutte, en S, pour peser autant à la page 40 qu'à la première
 	-- `lead` : le temps que la bombe se lève ; `bigless` : part des gouttes sur une page sans grand dessin
-	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6, bigless = 0.4 },
+	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6, bigless = 0.3 },
 
 	-- `nearest` : les `count` dessins les plus proches de la pointe ; `band` : tout ce que touche une bande devant le joueur
 	brushes = {
@@ -109,13 +109,13 @@ local Balance = {
 	-- Crans : entre deux pinceaux, on accélère celui qu'on tient. Prix en progression régulière du prix du pinceau tenu
 	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier). Ils repartent de
 	-- zéro au pinceau suivant. `shops` : où ils se vendent, selon le pinceau tenu
-	notches = { count = 4, gain = 0.12, first = 200, after = 350000, shops = { "art", "prize", "fossil", "wreck" } },
+	notches = { count = 4, gain = 0.12, first = 200, after = 250000, shops = { "art", "prize", "fossil", "wreck" } },
 	-- Chaussures : elles font marcher plus vite que `walk` (studs/s, celle de default.project.json), de la part `gain`
 	walk = 20,
 	shoes = {
 		{ name = "Sneakers", perk = "Walk 12% faster", price = 700, gain = 0.12, shop = "art" },
 		{ name = "Roller Skates", perk = "Walk 25% faster", price = 9000, gain = 0.25, shop = "prize" },
-		{ name = "Rocket Boots", perk = "Walk 40% faster", price = 70000, gain = 0.4, shop = "fossil" },
+		{ name = "Rocket Boots", perk = "Walk 40% faster", price = 50000, gain = 0.4, shop = "fossil" },
 	},
 	stroke = {
 		interval = 0.45,
@@ -126,17 +126,25 @@ local Balance = {
 		maxDrift = 16,
 	},
 
-	-- `shop` : la boutique qui le vend (Layout.SHOPS). Chaque palier a son modèle (PotModel)
+	-- `shop` : la boutique qui le vend (Layout.SHOPS). Chaque palier a son modèle (PotModel). `pour` : secondes pour verser ces pots pleins avec un
+	-- seul gribouillis ; les autres aident (`workshop.pourHelp`)
 	pots = {
-		{ name = "Jam Jar", perk = "Holds 150 ink", price = 0, capacity = 150, shop = "art" },
-		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400, shop = "art" },
-		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 450, capacity = 1000, shop = "art" },
-		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 1300, capacity = 2500, shop = "art" },
-		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 4000, capacity = 5000, shop = "prize" },
-		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 10000, capacity = 10000, shop = "prize" },
-		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 50000, capacity = 18000, shop = "fossil" },
-		{ name = "Monster Tanks", perk = "Holds 30,000 ink", price = 200000, capacity = 30000, shop = "fossil" },
-		{ name = "Bathtub", perk = "Holds 50,000 ink", price = 600000, capacity = 50000, shop = "wreck" },
+		{ name = "Jam Jar", perk = "Holds 150 ink", price = 0, capacity = 150, pour = 2.5, shop = "art" },
+		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400, pour = 2.5, shop = "art" },
+		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 450, capacity = 1000, pour = 3.5, shop = "art" },
+		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 1300, capacity = 2500, pour = 5, shop = "art" },
+		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 4000, capacity = 5000, pour = 8, shop = "prize" },
+		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 15000, capacity = 10000, pour = 11, shop = "prize" },
+		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 40000, capacity = 18000, pour = 15, shop = "fossil" },
+		{
+			name = "Monster Tanks",
+			perk = "Holds 30,000 ink",
+			price = 60000,
+			capacity = 30000,
+			pour = 18,
+			shop = "fossil",
+		},
+		{ name = "Bathtub", perk = "Holds 50,000 ink", price = 250000, capacity = 50000, pour = 22, shop = "wreck" },
 	},
 
 	-- COLLECTION (premiere-heure.md, section 3) ; les gribouillis eux-mêmes sont dans Characters
@@ -145,7 +153,7 @@ local Balance = {
 	-- `starters` : qui arrive toujours avec les premières (`id` de Characters) ; les suivantes sont vides à l'achat.
 	-- `onStand` : le présentoir de l'atelier s'arrête à cette case, tant que le carnet ne permet pas de remplir les suivantes
 	slots = {
-		prices = { 0, 320, 440, 960, 2400, 6000, 15000, 45000 },
+		prices = { 0, 320, 440, 960, 2400, 4000, 6500, 12000, 14000, 17000, 24000, 32000, 42000, 55000 },
 		ratio = 1.5,
 		max = 28,
 		starters = { "blot", "zippy", "grumpf", "plume" },
@@ -154,9 +162,9 @@ local Balance = {
 	-- Boulette : un gribouillis au hasard. Prix multiplié par `ratio` à chaque achat, au plus `cap` fois le premier.
 	-- `rarities` : de la plus courante à la plus rare, et leurs chances. La `sureAfter`-ième de suite sous la rareté `sure` la donne
 	boulettes = {
-		price = 500,
-		ratio = 1.5,
-		cap = 200,
+		price = 3500,
+		ratio = 1.45,
+		cap = 18,
 		rarities = {
 			{ id = "crayon", odds = 0.6 },
 			{ id = "feutre", odds = 0.3 },
@@ -167,10 +175,10 @@ local Balance = {
 		sureAfter = 12,
 		-- Contre la malchance : après tant de doublons de suite, la boulette suivante donne un nouveau, tant qu'il en manque un jusqu'à la
 		-- rareté `sure`. Jamais un néon promis : son 1 % resterait écrit, et serait faux
-		newAfter = 2,
+		newAfter = 1,
 		-- La dernière case de la vanne : dès `from` gribouillis trouvés, la boulette suivante est nouvelle, tant que la zone `zone` est fermée. Presque tout est
 		-- alors doublon, et chère : la porte à 14 ne s'ouvrait jamais en 150 min dans une partie sur neuf (Upgrades.newAfter)
-		late = { from = 13, newAfter = 0, zone = "deep" },
+		late = { from = 13, newAfter = 1, zone = "deep" },
 	},
 	-- Doublons qu'il faut pour chaque étoile, et vitesse de peinture gagnée par étoile
 	stars = { at = { 1, 3, 7, 15 }, gain = 0.1 },
@@ -196,35 +204,36 @@ local Balance = {
 	moves = {
 		seconds = 0.6,
 		lands = 0.4,
-		blot = { count = 4, work = 1.3 },
+		blot = { count = 2, work = 0.8 },
 		-- `rest` : souffle entre deux cris ; une grande troupe les enchaînait sans fin
 		zippy = { seconds = 6, pace = 1, rest = 6 },
-		grumpf = { work = 4.5 },
+		grumpf = { work = 3 },
 		-- Un seul avion ne valait rien à 40 min de jeu : la troupe finissait le dessin sans lui
 		-- `lands` : ses avions volent plus loin que les autres effets, il faut le temps de les voir arriver
 		plume = { count = 2, lands = 1.1 },
-		mine = { work = 5 },
-		krok = { count = 9 },
+		-- Sous 1 : un jumeau neuf reste à finir, mouillé pendant `seconds` ; `alone` : sur une zone ou un monstre, faute de jumeau
+		mine = { work = 0.9, seconds = 6, alone = 3 },
+		krok = { count = 6 },
 		-- `waits` : sa course part dans les secondes qui suivent, sinon elle est perdue ; sans cela, elle peignait bien après le joueur
-		skwiz = { work = 4, width = 5.5, waits = 6 },
+		skwiz = { work = 2.5, width = 5.5, waits = 6 },
 		-- `extra` : 5 = x7 au lieu de x2 ; une zone du grand dessin ne gagne que la mesure d'un dessin moyen
 		radin = { extra = 5 },
-		boucan = { count = 8, work = 2.4 },
+		boucan = { count = 5, work = 1.2 },
 		-- Sous 1 : un petit dessin reste à finir, la troupe y court
-		tako = { count = 14, seconds = 12, work = 0.9 },
+		tako = { count = 7, seconds = 12, work = 0.9 },
 		-- `share` : ce que boit une feuille, en part de la contenance des pots ; `most` : feuilles au plus, jusqu'au prochain versement
 		buvard = { share = 0.12, most = 6 },
-		piko = { radius = 25, work = 2.1 },
-		volt = { count = 17 },
+		piko = { radius = 22, work = 1.2 },
+		volt = { count = 10 },
 		megalo = { seconds = 7, radius = 7, speed = 30, work = 1.4 },
 		-- `drops` : taches d'encre au sol, qui valent `work` en tout ; `lasts` : le temps de les ramasser
-		kado = { drops = 2, work = 10, lasts = 15 },
+		kado = { drops = 2, work = 6, lasts = 15 },
 		-- `stun` : un monstre touché reste étourdi ; puis, `rest` secondes, il tient bon : une grande troupe l'empêcherait sinon de jamais frapper
-		plouf = { radius = 16, work = 5, stun = 2.5, rest = 5 },
+		plouf = { radius = 16, work = 2, stun = 2.5, rest = 5 },
 		-- Le pinceau du joueur pendant `seconds` : `wide` fois plus large, `layers` fois plus de couches ; puis `rest` de souffle
 		meduz = { seconds = 10, wide = 2.2, layers = 3, rest = 10 },
 		-- Une bande de `width` studs sur toute la largeur de la page
-		splaf = { count = 12, width = 14, work = 8 },
+		splaf = { count = 12, width = 14, work = 5 },
 	},
 
 	-- L'ÉTERNUEMENT de la baleine (docs/design/abysses.md), sur la page `field`. Seuls comptent les dessins que le joueur a touchés, tant qu'il peint
@@ -340,8 +349,8 @@ local Balance = {
 
 	workshop = {
 		coinsPerInk = 1,
-		-- Verser des pots pleins prend toujours ce temps, quelle que soit leur taille
-		pourSeconds = 2.5,
+		-- La troupe verse avec son joueur : chaque gribouillis après le premier ajoute cette part au débit (le temps de base : `pour` de chaque pot)
+		pourHelp = 0.1,
 	},
 
 	-- ACCUEIL, QUÊTES, ÉLAN (premiere-heure.md, lot 1)
@@ -357,23 +366,23 @@ local Balance = {
 			sketSkates = 250,
 			pigeonThree = 500,
 			pigeonGum = 600,
-			mamieReds = 1000,
-			sketBoombox = 1500,
-			zazaClowns = 4000,
-			rockyNest = 12000,
-			rockySharp = 15000,
-			bobSneeze = 20000,
-			bobPunch = 30000,
-			bobReef = 40000,
+			mamieReds = 3000,
+			mamieDoubles = 4000,
+			sketBoombox = 5000,
+			zazaClowns = 12000,
+			zazaGhosts = 20000,
+			zazaFriends = 35000,
+			rockyNest = 40000,
+			rockySharp = 50000,
+			rockyPage = 80000,
+			bobSneeze = 60000,
+			bobPunch = 80000,
+			bobReef = 100000,
 		},
 		-- Boulettes offertes, par `id` de QuestList : la rareté promise, ou "any"
 		boulettes = {
 			sketPages = "feutre",
 			mamieBus = "any",
-			mamieDoubles = "any",
-			zazaGhosts = "any",
-			zazaFriends = "aquarelle",
-			rockyPage = "aquarelle",
 			bobPearls = "any",
 			bobFly = "aquarelle",
 		},

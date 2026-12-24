@@ -29,8 +29,8 @@ local PASSAGES = {
 -- Lieux des quêtes : elles commencent après cette page (premiere-heure.md, simulation du document)
 local QUESTS_FROM_PAGE = 1
 -- Collection (`collect`), comme dans la simulation du document : part des pièces mise de côté pour les boulettes à partir de
--- cette quête, et secondes pour en ouvrir une
-local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
+-- cette quête (sans quêtes : après autant de pages qu'elle en demande), et secondes pour en ouvrir une
+local TREAT, TREAT_QUEST, TREAT_PAGES, OPEN_SECONDS = 0.25, "sketPages", 2, 4
 -- Secondes pour lire une réplique et appuyer : une douzaine de mots, un enfant en lit deux à trois par seconde
 local READ_SECONDS = 4
 -- Studs dont il se détourne, d'un lieu à l'autre, pour vérifier une cachette qu'il connaît (`explores`) : une sur deux
@@ -46,7 +46,8 @@ local REACT = 0.4
 -- place seulement), `finisher` (finit tout lui-même, sans jamais compter sur sa troupe), `walkSpeed`, `lost` (part du temps
 -- de peinture perdue : marche ratée, coup dans le vide), `onStep` (appelée après chaque pas : partie, joueur, activité, durée), `noQuests`, `troop` (cases dès le départ),
 -- `noBus` (il ne verse jamais au bus), `noColors` (la couleur des dessins n'appelle personne), `collect` (achète aussi cases au-delà de la 4e et boulettes), `gifts`
--- (minutes où il reçoit une boulette offerte de plus, pour les quêtes qui n'existent pas encore), `decor` (noms des décors qu'il colorie, dans
+-- (minutes où il reçoit une boulette offerte de plus, pour les quêtes qui n'existent pas encore), `treat` (part de ses pièces gardée pour les
+-- boulettes, TREAT par défaut), `decor` (noms des décors qu'il colorie, dans
 -- l'ordre : une fois les quêtes rendues, un au plus entre deux achats, quand il allait rentrer et que son encre paie le suivant),
 -- `loud` (peint du côté du mur d'enceintes tant qu'il y a de quoi), `given` (décors déjà coloriés, sans
 -- rien payer : mesure ce que rend chacun), `gear` ({ brush, notch, pot, page, team } : équipement et équipe fixes, page toujours aussi dure, sans achat
@@ -214,11 +215,21 @@ function Bot.play(loader, minutes: number, options)
 		return kind, item
 	end
 
-	-- Cette méthode permet de savoir si la réserve paie une boulette.
+	-- Cette méthode permet de savoir s'il reste autre chose que des boulettes à acheter, dans toutes les boutiques ouvertes.
+	local function hasOther(): boolean
+		local kept = tripShop
+		tripShop = nil
+		local _, item = nextPurchase()
+		tripShop = kept
+		return item ~= nil
+	end
+
+	-- Cette méthode permet de savoir s'il peut payer une boulette : avec sa réserve, ou avec tout ce qu'il a quand il n'y a plus rien d'autre à acheter.
 	local function canTreat(): boolean
 		return options.collect
 			and (tripShop == nil or tripShop == Upgrades.KIOSK)
-			and purse >= Upgrades.boulettePrice(player.collection.bought)
+			and wallet.Coins >= Upgrades.boulettePrice(player.collection.bought)
+			and (purse >= Upgrades.boulettePrice(player.collection.bought) or not hasOther())
 	end
 
 	-- Cette méthode permet de mettre dans les cases vides ceux qui attendent, lorsqu'il est chez lui.
@@ -237,7 +248,7 @@ function Bot.play(loader, minutes: number, options)
 		if isGift then
 			sim:openGift(1)
 		else
-			purse -= Upgrades.boulettePrice(player.collection.bought)
+			purse = math.max(purse - Upgrades.boulettePrice(player.collection.bought), 0)
 			sim:buyBoulette(1)
 		end
 		table.insert(log.boulettes, { at = sim.now, isNew = album() > count, isGift = isGift })
@@ -781,8 +792,12 @@ function Bot.play(loader, minutes: number, options)
 		if gear and player.page.turnAt then
 			player.page.number = gear.page - 1
 		end
-		if options.collect and player.quests.done[TREAT_QUEST] then
-			purse += math.max(wallet.Coins - coinsBefore, 0) * TREAT
+		-- Sans quêtes, personne ne lui montre les boulettes : il découvre le kiosque seul, au même moment du jeu
+		local knowsBalls = if options.noQuests
+			then player.pagesTurned >= TREAT_PAGES
+			else player.quests.done[TREAT_QUEST]
+		if options.collect and knowsBalls then
+			purse += math.max(wallet.Coins - coinsBefore, 0) * (options.treat or TREAT)
 		end
 		coinsBefore = wallet.Coins
 		local giftAt = options.gifts and options.gifts[gifted + 1]

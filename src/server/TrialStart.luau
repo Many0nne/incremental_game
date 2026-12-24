@@ -8,7 +8,6 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
@@ -47,7 +46,7 @@ function TrialStart.use(sim, saves, id: number): any
 	state.isMusicOff = old.isMusicOff
 	Collection.give(state.collection)
 	-- Comme s'il venait de verser : pots pleins, peindre en bas ne lui rapporterait rien
-	Wallet.pour(state.wallet, Balance.workshop.pourSeconds + 1)
+	Wallet.pour(state.wallet, Wallet.pourSeconds(state.wallet) + 1)
 	Wallet.stopPour(state.wallet)
 	state.x, state.z = TrialStart.SPOT.x, TrialStart.SPOT.z
 	state.lastX, state.lastZ, state.solidX, state.solidZ = state.x, state.z, state.x, state.z

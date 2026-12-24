@@ -161,14 +161,14 @@ local QuestList: { any } = {
 		offer = {
 			"See my silo? I'll spray my face on it. HUGE. But first, impress me!",
 			"Start a drawing, then move on. If your crew finishes it while it glows, it pays x2.",
-			"I want {count} x2 on ONE page. New page? Back to zero! Win, and you get a paper ball.",
+			"I want {count} x2 on ONE page. New page? Back to zero! Win, and you get {coins} coins.",
 		},
 		deal = "Watch me!",
 		task = "Get {count} x2 on one page",
 		remind = "Start lots of drawings and keep moving: your crew finishes them for x2. {count} on ONE page!",
 		thanks = {
 			"Not bad, for a baby! Now look at my silo. LOOK AT IT!",
-			"And take this paper ball. You earned it, baby.",
+			"And take these coins. You earned them, baby.",
 		},
 	},
 	{
@@ -214,7 +214,7 @@ local QuestList: { any } = {
 		offer = {
 			"I see a long page, right behind me. Nobody will EVER paint it. It is written.",
 			"Go finish {count} drawings on it, so I can be right! Or wrong. I mix them up.",
-			"You get a paper ball either way. It holds a sandwich. I see it clearly.",
+			"You get {coins} coins either way. They are made of chocolate. I see it clearly.",
 		},
 		deal = "Challenge on!",
 		task = "Finish {count} drawings on Ghost Alley",
@@ -230,18 +230,18 @@ local QuestList: { any } = {
 		offer = {
 			"My cards are clear: you will never, ever have {count} different scribbles.",
 			"If you do, the gate up the big ramp opens. But you won't. So sad.",
-			"Prove me wrong and I give you my finest paper ball. I am always right, so I keep it.",
+			"Prove me wrong and I give you {coins} coins. I am always right, so I keep them.",
 		},
 		deal = "Watch me!",
 		task = "Find {count} different scribbles",
 		remind = "{count} different scribbles? Paper balls come from the kiosk in town. But I see no hope.",
-		thanks = { "{count}! I was about to say {count}! Take this paper ball. It holds a horse. I see it." },
+		thanks = { "{count}! I was about to say {count}! Take these coins. Buy a horse. I see it." },
 	},
 	-- Rocky, tout petit dinosaure très vieux : il radote sur le bon vieux temps
 	{
 		id = "rockyNest",
 		npc = "rocky",
-		goal = { on = "pop", where = { field = "nest" }, count = 15 },
+		goal = { on = "pop", where = { field = "nest" }, count = 40 },
 		zone = "hill",
 		icon = "page/oeuf",
 		offer = {
@@ -257,7 +257,7 @@ local QuestList: { any } = {
 	{
 		id = "rockySharp",
 		npc = "rocky",
-		goal = { on = "pop", where = { monster = "sharpener" }, count = 2 },
+		goal = { on = "pop", where = { monster = "sharpener" }, count = 4 },
 		zone = "hill",
 		icon = { "monstres/crayosaure_repos", "monstres/crayosaure_touche" },
 		offer = {
@@ -273,18 +273,18 @@ local QuestList: { any } = {
 	{
 		id = "rockyPage",
 		npc = "rocky",
-		goal = { on = "turn", where = { field = "hill" } },
+		goal = { on = "turn", where = { field = "hill" }, count = 3 },
 		zone = "hill",
 		icon = "tyranno/tyranno",
 		offer = {
 			"See the giant drawing on the prairie? The biggest page in the world!",
 			"In my day, nobody ever finished it. We had tiny arms, you know.",
-			"Paint ALL of it, and I give you my best paper ball. I kept it 65 million years.",
+			"Finish {count} of them: you get {coins} coins. I kept them 65 million years.",
 		},
 		deal = "I've got arms!",
-		task = "Finish the giant drawing on the hill",
-		remind = "Every bit of the giant drawing on the prairie! In my day, we only did the toes.",
-		thanks = { "You did it! I'm not crying, it's the volcano. Here: my best paper ball." },
+		task = "Finish {count} giant drawings on the hill",
+		remind = "Every bit of the giant drawing on the prairie, {count} times! In my day, we only did the toes.",
+		thanks = { "You did it! I'm not crying, it's the volcano. Here: my oldest coins." },
 	},
 	-- Captain Bob, canard de bain et pirate : c'est le joueur qui a vidé sa mer
 	{

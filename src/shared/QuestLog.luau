@@ -23,7 +23,8 @@ function QuestLog.reward(quest): string
 	local coins, parts = Balance.quests.coins[quest.id] or quest.coins, {}
 	if coins then
 		table.insert(parts, `{coins * Balance.testCoinMultiplier} coins`)
-	elseif Balance.quests.boulettes[quest.id] then
+	end
+	if Balance.quests.boulettes[quest.id] then
 		table.insert(parts, "1 paper ball")
 	end
 	if quest.clips then

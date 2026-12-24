@@ -942,7 +942,8 @@ function Sim:stepPour(player, dt: number)
 		return
 	end
 	local had = player.wallet.Ink
-	Wallet.pour(player.wallet, dt)
+	-- Une troupe qui dort encore après un KO n'aide pas
+	Wallet.pour(player.wallet, dt, if Health.isCrewUp(player, self.now) then #player.scribbles else 1)
 	if had > 0 then
 		player.stats.firstReturnAt = player.stats.firstReturnAt or self.now
 		if player.wallet.Ink == 0 then
