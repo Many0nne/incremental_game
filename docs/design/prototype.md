@@ -125,6 +125,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   dont la page n'existe pas encore attend dans `EN_ATTENTE` (`import.mjs`) : ses images et ses masques sont générés, le jeu ne le propose pas.
   Régler un moment sans Studio : ses poses sont un calcul pur, on peut les composer avec les images des zones dans une page web.
   Le comparer aux autres : `lune run tools/pace.luau bigs <nom> average` (écart visé : 5 % d'encre au plus).
+- **Vérifier un envoi** : `ContentProvider:PreloadAsync` avec des adresses en texte répond `Failure` même pour les images en jeu ; lui donner des `ImageLabel`. La modération se lit par
+  `open_cloud_invoke` (`GET /assets/v1/assets/<id>`, champ `moderationResult`).
 - **Retouche d'une image déjà en jeu** : `import.mjs todo <nom>` ne liste que ce qui a changé, puis les mêmes étapes.
 
 ## Choix faits en route
