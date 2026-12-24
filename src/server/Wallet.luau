@@ -20,13 +20,27 @@ function Wallet.new()
 		BrushNotch = 0,
 		-- Chaussures : 0, pieds nus
 		ShoeTier = 0,
+		-- Articles du Fossil Shop : 0, il ne l'a pas
+		GliderTier = 0,
+		TailTier = 0,
 		-- Feuilles de Buvard : elles boivent ce qui déborde, jusqu'au prochain versement
 		Sheets = 0,
 		-- Cases : combien de gribouillis sur le terrain (lesquels : voir Collection)
 		Slots = 1,
 		pourRate = nil,
 		pourPart = 0,
+		-- Fraction de pièce déjà gagnée, pas encore payée
+		coinPart = 0,
 	}
+end
+
+-- Cette méthode permet de connaître ce que l'encre versée rapporte en plus : la somme des parts de chaque source (0,12 : 12 % de plus). Elles
+-- s'ajoutent, elles ne se multiplient pas ; une source de plus est une ligne ici.
+function Wallet.sellBonus(wallet): number
+	local bonus = 0
+	local tail = Balance.tails[wallet.TailTier]
+	bonus += if tail then tail.sells else 0
+	return bonus
 end
 
 -- Cette méthode permet de connaître la contenance des pots, feuilles de Buvard comprises, lorsqu'on remplit ou qu'on affiche la jauge.
@@ -77,7 +91,10 @@ function Wallet.pour(wallet, dt: number, crew: number?): number
 	wallet.pourPart -= poured
 	wallet.Ink -= poured
 	wring(wallet)
-	local coins = poured * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+	-- Les pièces restent entières : ce qui dépasse attend le pas suivant, et le versement d'après
+	wallet.coinPart += poured * Balance.workshop.coinsPerInk * (1 + Wallet.sellBonus(wallet)) * Balance.testCoinMultiplier
+	local coins = math.floor(wallet.coinPart + 1e-6)
+	wallet.coinPart = math.max(wallet.coinPart - coins, 0)
 	wallet.Coins += coins
 	return coins
 end

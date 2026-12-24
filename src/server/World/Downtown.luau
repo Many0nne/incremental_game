@@ -1,10 +1,12 @@
 -- Downtown, la petite ville au centre de la cuvette : des rues, des trottoirs et des immeubles alignés autour d'un parc, dont la page est la pelouse ;
 -- la place des ateliers au sud, l'Art Shop et le kiosque à ses deux bouts, la ruelle à l'ouest, le skatepark à l'est, la rivière au nord.
 -- Les façades des ateliers, propres à qui les occupe, sont au client (WorkshopView).
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Glide = require(Shared:WaitForChild("Glide"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -204,6 +206,8 @@ local FENCES = {
 	{ -84.4, -60, -84.4, 2 },
 	{ -84.4, 18, -84.4, 60 },
 }
+-- Au pied de la colline, bien plus haut que ses immeubles : un planeur passe par-dessus eux (Glide.TAG)
+local HILL_FILL = { 188.8, 250, -89, -45 }
 -- Ce qui est derrière un décor est plein, sans qu'on le voie : { x de, à, z de, à }. À chaque ouverture, un muret ou une clôture dit pourquoi on
 -- ne passe pas
 local FILLS = {
@@ -214,7 +218,7 @@ local FILLS = {
 	{ 136.8, 250, 116, 150 },
 	{ 188, 250, 98, 116 },
 	{ 238, 250, 87, 98 },
-	{ 188.8, 250, -89, -45 },
+	HILL_FILL,
 }
 -- Murets : ceux du skatepark, tagués, puis ceux qui ferment la ville entre deux rangées ; { x, z, longueur, turn, dessins }
 local LOW_WALLS = {
@@ -520,7 +524,7 @@ end
 -- Cette méthode permet de fermer l'arrière des ateliers et des immeubles : du plein invisible, et une clôture entre deux ateliers.
 local function buildBacks(stage)
 	for _, fill in FILLS do
-		stage.ground:add({
+		local part = stage.ground:add({
 			shape = "box",
 			size = Vector3.new(fill[2] - fill[1], 110, fill[4] - fill[3]),
 			at = CFrame.new((fill[1] + fill[2]) / 2, 55, (fill[3] + fill[4]) / 2),
@@ -529,6 +533,9 @@ local function buildBacks(stage)
 			name = "Fill",
 			collide = true,
 		})
+		if fill == HILL_FILL then
+			CollectionService:AddTag(part, Glide.TAG)
+		end
 	end
 	local half, z = 10.6, 120
 	local last

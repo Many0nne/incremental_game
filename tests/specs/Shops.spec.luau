@@ -44,7 +44,7 @@ return function(T, Loader)
 
 	T.describe("Étagères", function()
 		T.it("chaque boutique montre toujours tous ses articles, dans leur état", function()
-			local counts = { art = 7, prize = 4, fossil = 2, wreck = 4, kiosk = 5 }
+			local counts = { art = 7, prize = 4, fossil = 4, wreck = 4, kiosk = 5 }
 			for shop, count in counts do
 				for _, tiers in { {}, { pot = 8, brush = 3, notch = 4, scribble = 18, shoes = 3 } } do
 					T.expectEqual(#Upgrades.shelf(shop, reader(tiers)), count, shop)
@@ -71,7 +71,7 @@ return function(T, Loader)
 					seen[key] = article
 				end
 			end
-			for _, kind in { "pot", "brush", "shoes" } do
+			for _, kind in { "pot", "brush", "shoes", "glider", "tail" } do
 				for tier, item in Upgrades.LISTS[kind] do
 					local article = seen[`{kind} {tier} `]
 					T.expectEqual(article ~= nil, tier > Upgrades.START[kind], item.name)
@@ -252,11 +252,23 @@ return function(T, Loader)
 		T.it("elle glisse de gauche à droite, et commence par ce qu'on peut vouloir", function()
 			for _, shop in ROOMS do
 				local list = Shelves.sort(shop, Upgrades.shelf(shop, reader({ pot = 3 })))
-				T.expectEqual(list[#list].kind, if shop == "wreck" then "pot" else "shoes", shop)
+				local last = { wreck = "pot", fossil = "tail" }
+				T.expectEqual(list[#list].kind, last[shop] or "shoes", shop)
 				T.expectEqual(list[1].kind, if shop == "fossil" then "pot" else "notch", shop)
 			end
 			local art = Shelves.sort("art", Upgrades.shelf("art", reader({ pot = 2 })))
 			T.expectEqual(art[Shelves.first(art)].name, "Twin Jars")
+			-- Au Fossil Shop, ce qui ne se vend que là ; puis le reste
+			for name, tiers in
+				{
+					["Paper Glider"] = { pot = 6, shoes = 2 },
+					["Dino Tail"] = { pot = 6, shoes = 2, glider = 1 },
+					["Giga Tanks"] = { pot = 6, shoes = 2, glider = 1, tail = 1 },
+				}
+			do
+				local fossil = Shelves.sort("fossil", Upgrades.shelf("fossil", reader(tiers)))
+				T.expectEqual(fossil[Shelves.first(fossil)].name, name)
+			end
 			local kiosk = Shelves.sort("kiosk", Upgrades.shelf("kiosk", reader({})))
 			T.expectEqual(kiosk[1].kind, "ball")
 			T.expectEqual(kiosk[#kiosk].name, "Empty slot 5")
@@ -328,6 +340,15 @@ return function(T, Loader)
 			T.expectEqual(card("art", "Brush Speed +2", { notch = 1 }), "+12% → +24% paint speed")
 			T.expectEqual(card("prize", "Roller Skates", { shoes = 1 }), "+12% → +25% walk speed")
 			T.expectEqual(card("kiosk", "Empty slot 6", { scribble = 5 }), "5 → 6 in your crew")
+			-- Un seul exemplaire de chacun : on dit ce qu'il fait, avant comme après
+			for _, owned in { 0, 1 } do
+				T.expectEqual(card("fossil", "Dino Tail", { tail = owned }), "Ink sells for 12% more")
+			end
+			T.expectEqual(card("fossil", "Paper Glider", {}), "Glide home from the hill")
+			T.expectEqual(card("fossil", "Paper Glider", { glider = 1 }), "Up high, jump twice to fly!")
+			T.expectEqual(select(2, card("fossil", "Dino Tail", {}, 39999)), "Too expensive")
+			T.expectEqual(select(2, card("fossil", "Dino Tail", {}, 40000)), "Buy")
+			T.expectEqual(select(2, card("fossil", "Dino Tail", { tail = 1 }, 99999)), "In use")
 		end)
 
 		T.it(

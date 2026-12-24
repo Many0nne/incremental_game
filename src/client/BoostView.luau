@@ -35,7 +35,8 @@ local FOV_KICK = 13
 -- Centre de la rotation : les hanches, sous le centre du personnage
 local HIPS = CFrame.new(0, -0.9, 0)
 
-local BoostView = {}
+-- `wide` : champ de vision qu'ajoute le planeur (GlideView)
+local BoostView = { wide = 0 }
 local player = Players.LocalPlayer
 local last: Vector3?
 local flight
@@ -158,6 +159,11 @@ function BoostView.cancel()
 	GearView.spin(player, nil)
 end
 
+-- Cette méthode permet de savoir si notre joueur est en plein saut : un second appui n'ouvre pas son planeur.
+function BoostView.isJumping(): boolean
+	return flight ~= nil
+end
+
 -- Cette méthode permet de rendre la main au joueur lorsqu'il touche le sol, dans une gerbe de peinture.
 local function land()
 	local at = flight.root.Position
@@ -206,7 +212,7 @@ end
 function BoostView.step(dt: number, root: BasePart?)
 	local camera = workspace.CurrentCamera
 	baseFov = baseFov or camera.FieldOfView
-	local wide = (baseFov :: number) + (if flight then FOV_KICK else 0)
+	local wide = (baseFov :: number) + (if flight then FOV_KICK else BoostView.wide)
 	if math.abs(camera.FieldOfView - wide) > 0.05 then
 		camera.FieldOfView += (wide - camera.FieldOfView) * math.min(dt * (if flight then 9 else 5), 1)
 	end

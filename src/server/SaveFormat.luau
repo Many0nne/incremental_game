@@ -71,6 +71,9 @@ local TIERS = {
 	brushTier = { kind = "brush", last = #Balance.brushes },
 	brushNotch = { kind = "notch", last = Balance.notches.count },
 	shoeTier = { kind = "shoes", last = #Balance.shoes },
+	-- Absents d'une sauvegarde d'avant le Fossil Shop garni : il ne les a pas encore
+	gliderTier = { kind = "glider", last = #Balance.gliders },
+	tailTier = { kind = "tail", last = #Balance.tails },
 	-- Le nombre de cases : une par gribouillis, du temps où ils s'achetaient dans l'ordre
 	scribbles = { kind = "scribble", last = Upgrades.MAX_SLOTS },
 }

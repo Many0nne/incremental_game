@@ -18,6 +18,50 @@ return function(T)
 	end
 
 	T.describe("Articles portés", function()
+		T.it(
+			"la queue balance d'un seul tenant : jamais un anneau ne se décolle du précédent, ni ne touche le sol",
+			function()
+				local TailModel = stage.loader:require("src/shared/Models/TailModel")
+				local kit, owners = TailModel.build(false, Vector3.new(2, 0.4, 1))
+				kit:weld()
+				for step = 0, 40 do
+					TailModel.sway(kit, owners, step * 0.31, 0.075, 0.07 * math.sin(step))
+					local before = nil
+					for _, piece in kit.pieces do
+						if piece.part.Name == "Ring" then
+							local at, radius = piece.offset.Position, piece.size.X / 2
+							if before then
+								T.expect((at - before.at).Magnitude < before.radius + radius, `décollé au pas {step}`)
+							end
+							before = { at = at, radius = radius }
+							-- La ceinture est à un peu plus de deux studs du sol
+							T.expect(at.Y - radius > -2.1, `au sol : {at.Y - radius}`)
+							T.expect((piece.weld.C0.Position - at).Magnitude < 1e-4)
+						end
+					end
+					T.expect(before.at.Z > 4, "elle sort de sous les pots")
+				end
+			end
+		)
+
+		T.it("le planeur est du papier : aucune feuille épaisse, le même dessin des deux côtés", function()
+			local GliderModel = stage.loader:require("src/shared/Models/GliderModel")
+			for name, kit in { ouvert = GliderModel.open(), plie = GliderModel.folded() } do
+				local sheets, middle, wide = 0, 0, 0
+				for _, piece in kit.pieces do
+					if piece.part.Name == "Sheet" then
+						sheets += 1
+						T.expect(piece.size.X <= 0.1, name)
+					end
+					middle += piece.offset.X
+					wide = math.max(wide, math.abs(piece.offset.X))
+				end
+				T.expect(sheets >= 8, `{name} : {sheets} feuilles`)
+				T.expect(math.abs(middle) < 0.5, `{name} penche de {middle}`)
+				T.expect(wide < GliderModel.WIDE / 2, name)
+			end
+		end)
+
 		T.it("chaque contenance grossit la silhouette, la baignoire comprise", function()
 			local before = 0
 			for tier in Balance.pots do

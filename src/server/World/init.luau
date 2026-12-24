@@ -2,12 +2,14 @@
 -- pages, les murs invisibles et les points d'apparition ; chaque zone a son module (Downtown, Docks, Fair, Hill, Deep) et tous se servent dans Build (Scenes en plus,
 -- hors de la ville).
 -- Les silhouettes à colorier, les vitres des portes et les lance-pierres sont au client (SceneryView, ZoneView, SlingView).
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Fields = require(Shared:WaitForChild("Fields"))
+local Glide = require(Shared:WaitForChild("Glide"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -139,6 +141,9 @@ local function buildWalls(folder: Folder)
 		part.CanQuery = false
 		part.CanTouch = false
 		part.CastShadow = false
+		if (wall :: any).glide then
+			CollectionService:AddTag(part, Glide.TAG)
+		end
 		part.Parent = walls
 	end
 	walls.Parent = folder
