@@ -24,6 +24,7 @@ local Pocket = require(Shared:WaitForChild("Pocket"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ShopCard = require(Shared:WaitForChild("ShopCard"))
+local Sling = require(Shared:WaitForChild("Sling"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -83,6 +84,7 @@ local TroopView = require(script:WaitForChild("TroopView"))
 local WaitingView = require(script:WaitForChild("WaitingView"))
 local WallView = require(script:WaitForChild("WallView"))
 local Wave = require(script:WaitForChild("Wave"))
+local WhaleView = require(script:WaitForChild("WhaleView"))
 local WorkshopView = require(script:WaitForChild("WorkshopView"))
 local ZoneView = require(script:WaitForChild("ZoneView"))
 
@@ -501,6 +503,39 @@ local function onWake(event)
 	KoView.onWake(event, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
 end
 
+-- Cette méthode permet de faire éternuer la baleine : qui était sur sa langue s'envole, et ce qu'il lisait se ferme. Chez les autres, on ne voit que lui.
+local function onSneeze(event)
+	local isOurs = event.playerId == player.UserId
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if isOurs then
+		WhaleView.onSneeze(root ~= nil and Layout.zoneAt(root.Position.X, root.Position.Z) == "deep")
+	end
+	if not event.flies then
+		return
+	end
+	if isOurs then
+		closePanels()
+		DialogueView.close()
+	end
+	SlingView.onEvent(event, root, true)
+end
+
+-- Cette méthode permet de situer d'où viennent des jetons qui ne sont pas ceux d'un monstre : du pot de Kado, ou de la baleine. Ceux-là pleuvent là où le
+-- joueur retombe, ou sortent de sa gueule s'il est resté à terre.
+local function launchOf(event)
+	if event.by == "kado" then
+		local at = TroopView.place(player.UserId, event.by)
+		return at and { from = at + Vector3.new(0, 4, 0), wait = 0.26, seconds = 0.5 }
+	elseif event.by ~= "sneeze" then
+		return nil
+	elseif SlingView.isFlying() then
+		local ground = Layout.groundAt(event.x, event.z)
+		return { from = Vector3.new(event.x, ground + 40, event.z), wait = Sling.FLIGHT - 0.2, seconds = 0.55 }
+	end
+	return { from = WhaleView.mouth(), wait = 0.1, seconds = 0.9 }
+end
+
 local HANDLERS = {
 	clips = onClips,
 	pocket = onPocket,
@@ -538,7 +573,12 @@ local HANDLERS = {
 	end,
 	drop = function(event)
 		local gear = GearView.gears[player]
-		DropView.onDrop(event, GearView.potTop(player), if gear then gear.color else ModelKit.PAINTS[1])
+		DropView.onDrop(
+			event,
+			GearView.potTop(player),
+			if gear then gear.color else ModelKit.PAINTS[1],
+			launchOf(event)
+		)
 	end,
 	take = function(event)
 		DropView.onTake(event, function()
@@ -600,6 +640,8 @@ local HANDLERS = {
 			refuse(event.reason)
 		end
 	end,
+	sneezeWarn = WhaleView.onWarn,
+	sneeze = onSneeze,
 	scenery = function(event)
 		SceneryView.onStroke(event, GearView.potTop(player))
 	end,
@@ -982,6 +1024,7 @@ MotionView.start()
 QuayView.start()
 SluiceView.start()
 SeaView.start()
+WhaleView.start()
 SeaView.onSeen = function(zone: string)
 	Remotes.Collection:FireServer("seen", zone)
 end
@@ -1158,7 +1201,7 @@ RunService.RenderStepped:Connect(function(dt)
 	CoatView.step(dt, clips, if PaintHold.isUp(character) then root else nil)
 	Cast.dress(Orders.NPC, if CoatView.isOpen then "open" else nil)
 	HurtView.step(dt)
-	PencilView.step(dt, view)
+	PencilView.step(dt, view, WhaleView.isWarning())
 	PuffView.step(dt, view, function(foot: Vector3, halfWidth: number, height: number): boolean
 		return MonsterView.isHiddenBy(view, foot, halfWidth, height)
 	end)
@@ -1207,6 +1250,8 @@ RunService.RenderStepped:Connect(function(dt)
 		SluiceView.isSettled()
 	)
 	SluiceView.step(dt, at, show, OpeningView.isBusy())
+	local isBusy = OpeningView.isBusy() or openPanel() ~= nil or DialogueView.isOpen()
+	WhaleView.step(dt, read("WhaleMood"), read("Tickle"), read("TickleNeed"), at, Hud.top(), isBusy)
 	QuestMarks.step(dt, neededKinds())
 	stepDialogue(dt, root)
 	Cast.step(dt, root and root.Position, DialogueView.speaker(), DialogueView.isFree(), Hud.top())

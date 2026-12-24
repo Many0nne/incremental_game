@@ -1,4 +1,4 @@
--- Les coups des Bagarreurs : Grumpf, Krok, Piko, Mégalo. Même forme que Painters.
+-- Les coups des Bagarreurs : Grumpf, Krok, Piko, Mégalo, Plouf. Même forme que Painters.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,6 +19,8 @@ local Target = require(script.Parent:WaitForChild("Target"))
 local LANDS = Balance.moves.lands
 -- Mégalo : sa taille de géant, celle qu'il prend s'il cache le joueur, et le temps que ses empreintes restent
 local GIANT, POLITE, PRINT_SECONDS = 4.2, 1.7, 2.6
+-- Onde de Plouf : ses segments, l'instant où il s'écrase (Gestures.plouf) et le temps qu'elle met à s'ouvrir
+local WAVE, SLAM, SPREAD = 24, 0.3, 0.34
 local WHITE = Color3.new(1, 1, 1)
 
 local Fighters = {}
@@ -196,6 +198,43 @@ Fighters.megalo = {
 			TroopView.setSize(show.owner, show.id, scale)
 			return true
 		end)
+	end,
+}
+
+-- Plouf s'écrase de tout son long : une onde s'ouvre au sol jusqu'au bout de sa portée, tout ce qu'elle touche est éclaboussé
+Fighters.plouf = {
+	play = function(show)
+		local at = TroopView.place(show.owner, show.id) or show.at
+		local line = MoveKit.takeLine(WAVE)
+		MoveKit.after(SLAM, function()
+			Audio.play("bass", 0.8)
+			Audio.play("splash", 0.9)
+			Effects.burst(at, { show.color, WHITE }, 10, 9)
+		end)
+		MoveKit.run(function(age): boolean
+			local t = (age - SLAM) / SPREAD
+			if t >= 1 then
+				MoveKit.give(line)
+				return false
+			elseif t > 0 then
+				local radius = 2 + (Balance.moves.plouf.radius - 2) * (1 - (1 - t) ^ 2)
+				local thick = 1.1 * math.min((1 - t) * 3, 1)
+				local last = at + Vector3.new(radius, 0.7, 0)
+				for part = 1, WAVE do
+					local angle = part / WAVE * math.pi * 2
+					local spot = at + Vector3.new(math.cos(angle) * radius, 0.7, math.sin(angle) * radius)
+					MoveKit.segment(line, part, last, spot, math.max(thick, 0.1), show.color)
+					last = spot
+				end
+			end
+			return true
+		end)
+		for _, index in show.hits do
+			MoveKit.after(LANDS, function()
+				Target.splash(index, show.color)
+				Target.jolt(index)
+			end)
+		end
 	end,
 }
 

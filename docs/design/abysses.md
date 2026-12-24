@@ -311,7 +311,7 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 | Lieu | `Layout` : `TERRACES` `deepRamp` et `deep`, `LANDMARKS` `whale` (`wide`, `tall`), `CHARACTERS.bob`, `SNEEZE` (là où l'on retombe), `WALL_LOW`, murs `Deep` ; `Zones.walls()` : les murs du moment |
 | Pages et dessins | `reef`, `tongue` ; `oyster`, `jelly`, `puffer`, `diver`, `sub` ; grand dessin `leviathan`, sa cinquième affiche au mur une fois la zone ouverte (`Layout.WALL.late`) |
 | Monstre | `punch` (`Species`, `MonsterStyles`) |
-| Gribouillis | `kado`, `plouf` dans `Characters.LIST` ; `meduz`, `splaf` dans `Characters.COMING` tant que la zone est en chantier ; tics `rummage`, `flop`, `buzz`, `surf` (simples, à reprendre par le lot 5) |
+| Gribouillis | `kado`, `plouf` dans `Characters.LIST` ; `meduz`, `splaf` dans `Characters.COMING` tant que la zone est en chantier ; tics `rummage`, `flop`, `buzz`, `surf` |
 | Coups | `Balance.moves` : `kado` { drops, work, lasts }, `plouf` { radius, work, stun, rest }, `meduz` { seconds, wide, layers, rest }, `splaf` { count, width, work } |
 | Éternuement | `Balance.sneeze` : `field`, `drawings`, `faces`, `first` (dessins du premier d'une partie), `warn`, `flight`, `calm`, `coins`, `ink`, `tokens` |
 | Articles | `Balance.brushes[4]` (Airbrush), `Balance.pots[9]` (Bathtub), `Balance.notches.shops[4]` ; places dans `Shelves` |
@@ -348,6 +348,15 @@ treize gribouillis), son encre déjà versée, reçoit une boulette qui donne to
 
 **Fait par le lot 5a** : Punch Fish (8,8 studs, il se perfore en trois trous), Captain Bob (`dry`, puis `floats`, l'allure que donne `bobFly`), l'Airbrush et la Bathtub, la fiche « a long band », le moment du léviathan et sa cinquième affiche.
 Le mur garde sa largeur : à cinq, une affiche fait 8,6 studs au lieu de 11. Le carnet garde une rangée par rareté jusqu'à seize ; à dix-huit, les raretés se suivent sur trois rangées de six, 45 px sur Galaxy A06 (34 avec une rangée par rareté), et des noms de 11 px. Mesures prises dans Studio : cet appareil ne laisse que 280 px de haut au carnet, pas 338.
+
+**Fait par le lot 5b** :
+
+- **La baleine** : `client/WhaleView` (l'affichage, chez son seul joueur) et `client/WhalePoses` (ses poses, calcul pur). Elle lit l'étape dans `WhaleMood`, jamais un nombre. Ses pupilles et ses joues sont des ronds posés devant son image : elle suit vraiment qui la chatouille.
+- **Le bord de la langue ondule pendant l'annonce** : c'est lui qui montre d'où l'on s'envole. Le grand crayon s'efface pendant ce temps.
+- **« AAAH... » et « ACHOO! »** tiennent chacun dans leur moitié d'écran, entre les boutons et le joueur, même quand la baleine est hors de vue.
+- **Le vol** : `SlingView.onEvent(event, root, true)`, sans élastique ; chaque gribouillis part de là où il est. Un carnet ouvert se ferme ; une boulette en cours d'ouverture n'est pas coupée. Le serveur tient la caméra pendant le vol (`server/CameraHold` : un KO et un vol peuvent se chevaucher).
+- **Les coups** : Kado vide son pot, Plouf ouvre une onde et fait tourner des étoiles au-dessus d'un monstre sonné (`DizzyStars`, celles du KO), Méduz électrise le pinceau (`GearView`, et son carré en haut à droite), Splaf surfe d'un bord à l'autre (`ride`, lu par `MoveView`). Chacun a son animation dans `MoveDemo`.
+- **Piège** : un `Decal` ne dit pas s'il est chargé, et presque transparent il ne se charge pas toujours. Au changement de visage, la baleine disparaissait 1,5 s. Il faut des `ImageLabel` (`IsLoaded`), et garder l'ancienne image jusque-là.
 
 **Critères visibles**
 

@@ -217,4 +217,33 @@ function MoveModels.spike(color: Color3)
 	return kit
 end
 
+-- La vague de Splaf : un rouleau qui file vers +X. Vu par la tranche, comme la caméra le voit, il se dresse et se recourbe ; { x, y, diamètre, longueur }
+local CURL = { { -2.2, 0.6, 5.6, 12 }, { -1.5, 3, 5, 11.6 }, { -0.2, 5.2, 4, 11.2 }, { 1.7, 6.3, 2.9, 10.8 } }
+-- Son écume : le bout de la crête, puis ce qui mousse à son pied
+local FOAM = { { 3.3, 5.9, 2.3 }, { 3.9, 4.6, 1.6 }, { 1.4, 0.7, 2 }, { 2.8, 0.4, 1.5 } }
+
+function MoveModels.wave(color: Color3)
+	local kit = ModelKit.new("Wave")
+	for order, roll in CURL do
+		kit:add({
+			shape = "tube",
+			size = Vector3.new(roll[4], roll[3], roll[3]),
+			at = CFrame.new(roll[1], roll[2], 0) * ModelKit.FORWARD,
+			-- De plus en plus claire vers la crête
+			color = color:Lerp(WHITE, 0.12 * (order - 1)),
+			outline = 0.24,
+		})
+	end
+	for _, blob in FOAM do
+		kit:add({
+			shape = "tube",
+			size = Vector3.new(11.4, blob[3], blob[3]),
+			at = CFrame.new(blob[1], blob[2], 0) * ModelKit.FORWARD,
+			color = WHITE,
+			outline = 0.2,
+		})
+	end
+	return kit
+end
+
 return table.freeze(MoveModels)
