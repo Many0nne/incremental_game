@@ -2,25 +2,14 @@
 
 À lire par tout thread qui prend la relève. **Tenir ce fichier à jour** : c'est la mémoire du projet entre deux pilotes.
 
-## Mandat (23 décembre 2026, en journée)
+## Mandat (24 décembre 2026, au matin)
 
-Le mandat de nuit est terminé : le bêta-testeur a joué `main` (6b0f3c3) et rendu ses retours. Ils sont mot pour mot dans le thread T3
-`f4ea56bc-455a-4638-a7d4-4b2df51968ed`, 2e message : **les lire avant tout**, ils priment sur les documents de conception. Il demande un superviseur qui
-délègue à plusieurs threads.
+Le mandat de nuit est terminé : corriger ses retours, puis agrandir le monde, sans attendre son avis. Il teste maintenant **une seule version** et rend un retour complet.
+Ses mots (`retour-4.md`) et les briefs sont dans `worktrees/.briefs/nuit-4/` (non versionné) : **les lire avant tout**, ils priment sur les documents de conception.
 
-**Consigne d'arrêt**, dans ses mots : « Une fois que toutes les corrections sur les retours que je t'ai faits ont été faites, j'aimerais que tu stoppes
-l'implémentation pour que je puisse tester et te dire si jamais ça correspond à ce que j'avais en tête et si ça correspond à mon retour ou pas. »
-
-- Périmètre : ses retours et rien d'autre, monde ouvert compris (plan de carte montré avant de construire). Toute autre idée devient une issue.
-- Tout traité : on s'arrête. Pas de nouveau lot, pas de relève qui enchaîne sur autre chose.
-- Il reçoit **une seule version à tester**, qui réunit toutes les corrections, prête dans Studio. Ce n'est pas un accord de merge pour le rendu ou le gameplay.
-- Avec elle : une liste retour par retour (fait / fait autrement et pourquoi / pas fait / non vérifié) et un scénario de test.
-
-Conséquences : le merge suit de nouveau `CLAUDE.md`, donc rendu et gameplay attendent son avis. Regrouper les tests pour lui en demander le moins
-possible, avec un scénario clair. Un retour ambigu devient une question fermée, sans bloquer le reste.
-
-**Décisions**, dans ses mots : « S'il y a des décisions à prendre, prends-les pour moi, moi je teste simplement et je te fais des retours. » Trancher design, rendu et
-gameplay sans attendre, le lui dire dans le bilan. Suppression de données, dépense et publication se confirment toujours avec lui.
+- Rendu et gameplay attendent son accord avant `main`. Regrouper les tests pour lui en demander le moins possible, avec un scénario clair.
+- **Décisions**, dans ses mots : « S'il y a des décisions à prendre, prends-les pour moi, moi je teste simplement et je te fais des retours. » Trancher design, rendu et gameplay sans attendre, le lui dire
+  dans le bilan. Suppression de données, dépense et publication se confirment toujours avec lui.
 
 ## Limites
 
@@ -43,28 +32,34 @@ gameplay sans attendre, le lui dire dans le bilan. Suppression de données, dép
 - Rejetés : chaussettes, récolte en fermant des boucles, changement d'outil selon le champ.
 - Conception en vigueur : `docs/design/monde.md` (prime), puis `gribouillis.md`, `equilibrage.md`.
 
-## État (24 décembre 2026) : troisième retour traité, il teste, on attend
+## État (24 décembre 2026, 6 h 45) : la nuit est livrée, il teste
 
-**Version à tester prête : `feature/73-version-test` (303adef)**, un worktree et Studio réservés pour elle. Son troisième retour, mot pour mot, la passation et les
-briefs sont dans `worktrees/.briefs/retours-3/` (non versionné). Pilote : thread `mcp:launch:1dd799f510f5e447c942c294df02edbf70fc0808f893a510148493773a876c71`. **Ne rien lancer avant son avis.**
+**Version à tester : `feature/73-version-test` (b90a5b0)**, un worktree et Studio réservés pour elle. Points de retour : 7c6146f (ses trois retours corrigés, sans la nouvelle zone) et 303adef (la version d'avant la nuit).
 
-- Ajouté par les PR #105 à #109 : effets en haut à droite et écran allégé (#102), musique (#104), vie, KO et quatre ateliers (#103), jeu qui n'avance plus tout seul et banc des
-  combinaisons (#101), trombones, Smudge, objets et quêtes (#77).
-- Dans `main` : seulement le moteur multi-pages (#81) et la doc. **Rendu et gameplay n'y vont qu'après son accord**, qu'il n'a pas donné.
-- 712 tests réussis. Joué par le pilote sur la version réunie : partie neuve de 4 min, puis équipe de 11, fête, panneau, KO et flaque, combat à moustache, cachettes déplacées. Aucune erreur de script.
-- Décrit dans `docs/design/` **de cette branche** : `equilibrage.md` (« Le jeu n'avance pas tout seul », règles pour tout nouveau personnage), `explorer.md`, `monstres.md`, `sons.md`, `carte.md`.
+- Corrigé : touche M sur clavier AZERTY (#112), toits des boutiques et façades qui s'effacent (#113, #120, #99), huit morceaux entraînants (#114), niveaux de la musique (#117).
+- Ajouté : **The Deep End** (#115), porte à 14 gribouillis : la mer se vide, on peint sur la langue d'une baleine qui éternue et envoie voler. Décrit dans `docs/design/abysses.md` **de cette branche**.
+- Dans `main` : seulement le moteur multi-pages (#81) et la doc.
+- 832 tests réussis. Joué par le pilote : partie neuve, puis la zone de bout en bout depuis le départ d'essai. Aucune erreur de script ; 60 images/s sur ce poste, éternuement compris.
+- **Départ d'essai** : dans Studio seulement, un panneau « TEST » à droite de l'atelier met à deux heures de jeu. À retirer avant une sortie : liste en tête de `TrialStart.luau`.
 
 ## Prochaines étapes
 
-1. Lire son quatrième retour, le traduire en lots, corriger **sur la version à tester**.
-2. Sur son accord : une PR de `feature/73-version-test` vers `main`, puis fermer #80, absorbée, et les issues #67 à #77, #84, #85, #101 à #104.
-3. À écouter dans son retour : le rythme (première heure 29 % moins riche qu'avant, simulé), la musique (choisie sans écoute), la rareté des KO, l'intérêt des objets de Smudge.
-4. Connus, non traités : fluidité (#7), console bruyante (#97), angle du Prize Booth (#99), jambes d'un dessin levé avant son corps (#110).
-5. Avant une sortie : quatre joueurs au plus par serveur (Studio indique 60), un réglage du jeu qui lui revient ; relire en entier les conditions de Roblox sur la musique sous licence (`sons.md`).
-
-À ne pas commencer : Les Abysses, la Grosse Gomme, tout nouveau contenu.
+1. Lire son retour complet, le traduire en lots, corriger **sur la version à tester**.
+2. Sur son accord : une PR de `feature/73-version-test` vers `main`, puis fermer #80, absorbée, et les issues #67 à #77, #84, #85, #99, #101 à #104, #112 à #115, #117, #120.
+3. À écouter dans son retour : l'éternuement (drôle ou agaçant à la longue), la musique (choisie sans écoute), le rythme de la porte à 14, la rareté des KO, l'intérêt des objets de Smudge.
+4. Connus, non traités : murs de boutique qui cachent encore le joueur (#135), barre du Punch Fish (#131), console bruyante (#97), jambes d'un dessin levé avant son corps (#110), fluidité sur petit portable (#7).
+5. Suite du monde, seulement s'il le demande : la corde à linge (#118) est la première idée ; la Grosse Gomme, Neon City, l'espace et le phare sont écartés ou plus tard.
+6. Avant une sortie : quatre joueurs au plus par serveur (Studio indique 60), un réglage du jeu qui lui revient ; relire en entier les conditions de Roblox sur la musique sous licence (`sons.md`).
 
 ## Décidé à la place du bêta-testeur (à lui dire dans le bilan)
+
+Nuit du 24 décembre (priment sur les lignes plus anciennes) :
+
+- Un toit aux trois boutiques, et non au seul Art Shop ; toit et façade s'effacent quand on entre, le barrage aussi quand il cacherait le joueur.
+- Les morceaux entraînants viennent quand on peint pour de bon, 2 à 3 min après le début ; en se promenant, seulement des calmes.
+- Vanne à 14 gribouillis, et non plus 12 pages. À 13 trouvés, la boulette suivante est toujours nouvelle tant qu'elle est fermée.
+- Éternuement tous les 84 dessins, le premier de chaque partie dès 28. La troupe seule ne le déclenche jamais.
+- Quatre gribouillis de plus : Kado et Plouf dès le début, Méduz et Splaf une fois la zone ouverte.
 
 Troisième retour (priment sur les lignes plus anciennes) :
 
@@ -136,6 +131,9 @@ Avant :
 - **Poste saturé** : trois délégués qui simulent en même temps ralentissent jusqu'aux garde-fous (délais dépassés, commandes bloquées). Donner à chacun un nombre de processus, 6 en tout.
 - **Un délégué qui mesure contredit parfois la consigne** : c'est souvent lui qui a raison. Lui demander la mesure, pas l'obéissance.
 - **Vérifier une cachette ou un décor à l'image** : se placer à côté de l'axe, avec une petite équipe ; sinon c'est le joueur lui-même qui cache la cible. Côtés dégagés : `tests/lib/Sight` (branche de test).
+
+- **Le départ d'essai donne l'équipement de deux heures** : tout y va plus vite que pour un joueur qui arrive (premier éternuement en 14 s, contre 70 simulées). Ne pas régler un rythme d'après lui.
+- **Longer les bords d'un lieu en contrebas à la caméra par défaut** : elle est au sud du joueur, et tout mur au sud le cache, même sans collision.
 
 ## Relais suivant
 
