@@ -15,6 +15,7 @@ local Roofs = {
 		art = { wide = 14.4, low = 9, top = 20.6, back = -12.6, front = 15.4, door = 12 },
 		prize = { wide = 14.2, low = 10.6, top = 23.5, back = -12.4, front = 10.8, door = 10.8 },
 		fossil = { wide = 15, low = 9.6, top = 17.6, back = -12.2, front = 10.6, door = 10.8 },
+		wreck = { wide = 14.6, low = 9.6, top = 18.6, back = -12.6, front = 10.8, door = 10.8 },
 	},
 }
 

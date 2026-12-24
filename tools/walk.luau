@@ -12,7 +12,7 @@ local Fields = loader:require("src/shared/Fields")
 local solids = Built.solids(folder)
 if process.args[1] == "retour" then
 	local Upgrades = loader:require("src/shared/Upgrades")
-	local whole = Walk.survey(solids, Layout.EDGE, Layout.WALLS, Layout.groundAt)
+	local whole = Walk.survey(solids, Layout.EDGE, Zones.walls(), Layout.groundAt)
 	for _, field in Fields.LIST do
 		local far = 0
 		for _, shop in Layout.WORKSHOPS do
@@ -27,7 +27,7 @@ if process.args[1] == "retour" then
 	process.exit(0)
 end
 local area = if process.args[1] then Layout.ZONES[process.args[1]] else Layout.EDGE
-local map = Walk.survey(solids, area, Layout.WALLS, Layout.groundAt)
+local map = Walk.survey(solids, area, Zones.walls(), Layout.groundAt)
 local start = if process.args[1] and process.args[1] ~= "downtown"
 	then Layout.ZONES[process.args[1]].gate
 	else { x = 15, z = 92 }

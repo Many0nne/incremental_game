@@ -26,8 +26,9 @@ local function fakeRandom()
 	}
 end
 
--- Cette méthode permet de bâtir le monde ; renvoie le chargeur, le dossier du monde et le module.
-function Built.world()
+-- Cette méthode permet de bâtir le monde ; renvoie le chargeur, le dossier du monde et le module. `deep` : le chiffre à donner à la porte de The Deep
+-- End, pour la bâtir avant l'heure ; celui du jeu sinon.
+function Built.world(deep: number?)
 	local workspace = roblox.Instance.new("Folder")
 	local globals: { [string]: any } = { workspace = workspace, Random = fakeRandom() }
 	for _, name in { "UDim2", "UDim", "Vector2", "NumberSequence", "NumberSequenceKeypoint" } do
@@ -54,6 +55,8 @@ function Built.world()
 			end,
 		},
 	}, globals)
+	local zone = loader:require("src/shared/Zones").BY_ID.deep
+	zone.need = deep or zone.need
 	local World = loader:require("src/server/World")
 	World.build()
 	return loader, workspace:FindFirstChild("World") :: any, World
