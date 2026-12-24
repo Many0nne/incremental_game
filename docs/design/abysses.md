@@ -322,7 +322,7 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 | `sneeze` | événement, vu de tous | elle éternue : `flies` (vrai s'il s'envole), `seconds` du vol, départ `x`, `y`, `z`, arrivée `toX`, `toY`, `toZ` (absents sans vol), `coins`, `ink` |
 | `drop`, `take` | événements de `Drops` | ses jetons, comme ceux d'un monstre |
 | `player.sneeze` | état du serveur | `count`, `warnUntil`, `calmUntil` ; en vol, `player.flyingUntil`, celui des lance-pierres |
-| `seen.deep` | sauvegarde | la scène d'ouverture a été vue ; attribut `Seen`, zones séparées par des virgules |
+| `seen.deep` | sauvegarde | la scène d'ouverture a été vue ; attribut `Seen`, zones séparées par des virgules. L'écran l'annonce par `Remotes.Collection:FireServer("seen", "deep")` : sans réponse, sans délai entre deux demandes, refusée si la zone est fermée |
 
 But de quête : `{ on = "sneeze" }`, et `{ on = "sneeze", where = { flies = true } }` pour `bobFly`.
 

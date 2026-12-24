@@ -379,6 +379,35 @@ return function(T, Loader)
 			end
 		)
 
+		T.it("scène d'ouverture vue : zone connue et ouverte seulement, et elle ne se rejoue pas au retour", function()
+			local sim, player = setup(4)
+			sim:step(STEP)
+			T.expectEqual(Zones.describe(player.seen), "")
+			for _, odd in { "abyss", 3, {}, true } do
+				T.expectEqual(select(2, sim:request(1, "seen", odd)), "unknown")
+			end
+			T.expectEqual(select(2, sim:request(1, "seen", nil)), "unknown")
+			T.expectEqual(select(2, sim:request(1, "seen", "hill")), "closed")
+			-- Sans délai : une demande faite dans la foulée d'une autre n'est pas perdue
+			T.expect(sim:request(1, "seen", "docks"))
+			T.expect(sim:request(1, "seen", "docks"))
+			T.expectEqual(Zones.describe(player.seen), "docks")
+
+			local saved = SaveFormat.write({ scenery = {}, seen = { abyss = true } }, player)
+			local progress, data, repairs = SaveFormat.read(saved)
+			T.expectEqual(#repairs, 0, repairs[1])
+			local other = Sim.new(dice(3))
+			local after = other:addPlayer(1)
+			SaveFormat.restore(other, after, progress)
+			T.expectEqual(Zones.describe(after.seen), "docks")
+			T.expectEqual(SaveFormat.write(data, after).seen.abyss, true, "une zone inconnue est gardée")
+			-- Sauvegarde d'avant, ou abîmée : la scène se jouera
+			T.expectEqual(next(SaveFormat.read({}).seen), nil)
+			local empty, _, wrong = SaveFormat.read({ version = 3, seen = "?" })
+			T.expectEqual(next(empty.seen), nil)
+			T.expect(table.find(wrong, "seen"))
+		end)
+
 		T.it("lu par le client : la même chose que le serveur, et seulement la ville avant la sauvegarde", function()
 			local open = { downtown = true, fair = true }
 			T.expectEqual(Zones.describe(Zones.read(Zones.describe(open))), "downtown,fair")

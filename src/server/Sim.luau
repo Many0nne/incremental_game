@@ -105,6 +105,8 @@ function Sim:addPlayer(id: number)
 		-- Zones ouvertes, pour toujours (Zones), et gribouillis différents trouvés
 		zones = Zones.new(),
 		found = 0,
+		-- Zones dont il a vu la scène d'ouverture : elle ne se rejoue jamais (voir Sim:see)
+		seen = {},
 		wallet = Wallet.new(),
 		collection = Collection.new(),
 		-- Ses pages, par `id` de Fields, créées à la première visite ; `page` : celle où il est, ou la dernière quittée, seule à vivre ;
@@ -348,6 +350,18 @@ function Sim:stepZones(player)
 	for _, zone in Zones.open(player.zones, player.found) do
 		self:emit({ type = "zone", playerId = player.id, id = zone.id, need = zone.need })
 	end
+end
+
+-- Cette méthode permet de noter qu'un joueur a vu s'ouvrir la zone `zoneId`, quand son écran le dit ; faux si elle est inconnue ou encore fermée.
+function Sim:see(id: number, zoneId: any): (boolean, string?)
+	local player = self.players[id]
+	if not player or type(zoneId) ~= "string" or not Zones.BY_ID[zoneId] then
+		return false, "unknown"
+	elseif not player.zones[zoneId] then
+		return false, "closed"
+	end
+	player.seen[zoneId] = true
+	return true, nil
 end
 
 -- Cette méthode permet de mettre la troupe à jour lorsqu'une case, l'équipe ou les étoiles changent : ceux qui restent
@@ -847,6 +861,8 @@ function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?
 	if player and action == "music" and type(a) == "boolean" then
 		player.isMusicOff = a
 		return true
+	elseif action == "seen" then
+		return self:see(id, a)
 	end
 	local handler = if type(action) == "string" then REQUESTS[action] else nil
 	if not player or not handler then
