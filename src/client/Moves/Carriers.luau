@@ -1,4 +1,4 @@
--- Les coups des Porteurs : Plume, Radin, Buvard. Même forme que Painters.
+-- Les coups des Porteurs : Plume, Radin, Buvard, Kado. Même forme que Painters.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -115,6 +115,38 @@ Carriers.buvard = {
 				Effects.burst(GearView.potTop(player), { Hud.inkColor(), ModelKit.PAPER }, 5, 4)
 			end,
 		})
+	end,
+}
+
+-- Kado vide son pot : crayons et gommettes en jaillissent. Ses taches d'encre à ramasser viennent avec (DropView, événement "drop")
+Carriers.kado = {
+	play = function(show)
+		MoveKit.after(0.24, function()
+			Audio.play("spray", 0.9)
+			Effects.burst(show.at, { show.color, ModelKit.PAINTS[3], ModelKit.PAPER }, 7, 6)
+		end)
+		for pen = 1, 3 do
+			local angle = math.rad(200 + pen * 70)
+			local goal = show.at + Vector3.new(math.cos(angle) * 6, -show.at.Y, math.sin(angle) * 4)
+			goal = Vector3.new(goal.X, (TroopView.place(show.owner, show.id) or show.at).Y + 0.4, goal.Z)
+			MoveKit.launch({
+				model = "pencil",
+				color = ModelKit.PAINTS[pen],
+				from = show.at,
+				to = function()
+					return goal
+				end,
+				delay = 0.22 + 0.04 * pen,
+				seconds = 0.5,
+				height = 5 + pen,
+				turn = MoveKit.profile(),
+				spin = if pen % 2 == 0 then 1.4 else -1.2,
+				stay = 0.35,
+				scale = function(): number
+					return 0.42
+				end,
+			})
+		end
 	end,
 }
 

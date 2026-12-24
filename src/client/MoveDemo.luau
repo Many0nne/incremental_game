@@ -16,6 +16,7 @@ local MoveDemo = {}
 
 local INK, GOLD, WHITE = ModelKit.INK, ModelKit.GOLD, Color3.new(1, 1, 1)
 local RED, BLUE, YELLOW = ModelKit.PAINTS[1], ModelKit.PAINTS[2], ModelKit.PAINTS[3]
+local VIOLET, SKIN, WOOD = Color3.fromRGB(168, 92, 255), Color3.fromRGB(255, 206, 160), Color3.fromRGB(230, 164, 92)
 -- Une boucle : on voit les dessins, le geste (plus lent que dans le monde), puis le résultat
 local LOOP, WAIT, GESTURE = 2.9, 0.45, 0.95
 -- Instant du geste où les dessins sont touchés
@@ -120,6 +121,15 @@ local function zigzag(a, b, steps: number, wide: number, thick: number, color: C
 end
 
 local MOUTH = { FEET_X + 26, FEET_Y - 56 }
+
+-- Cette méthode permet de dessiner le joueur, tout petit, ses pieds en (`x`, `y`).
+local function hero(x: number, y: number)
+	local step = math.sin(clock * 16) * 5
+	scene.bar(x, y - 14, x - step, y, 5, INK, true)
+	scene.bar(x, y - 14, x + step, y, 5, INK, true)
+	scene.bar(x, y - 27, x, y - 16, 15, RED)
+	scene.ball(x, y - 41, 19, SKIN)
+end
 
 -- Un coup par gribouillis : `g`, l'avancement de son geste (sous 0 avant, au-delà de 1 après). Peut renvoyer { x, y, side, hidden } pour
 -- déplacer le gribouillis
@@ -339,6 +349,105 @@ local PLAYS: { [string]: (number) -> any } = {
 		end
 		return nil
 	end,
+	kado = function(g)
+		-- Tout jaillit de son pot ; le joueur va ramasser les deux taches, et la jauge monte
+		local spots = { { 164, 146 }, { 236, 146 } }
+		local x = 108 + 160 * math.clamp((g - 0.95) / 1.1, 0, 1)
+		local got, bump = 0, 0
+		for _, spot in spots do
+			local since = if x >= spot[1] then (x - spot[1]) / 160 * 1.1 else -1
+			local flyX, flyY = fly(g, 0.42, 0.85, MOUTH, spot, 46)
+			if flyX then
+				scene.ball(flyX, flyY, 20, RED)
+			elseif g >= 0.85 and since < 0 then
+				scene.bar(spot[1] - 9, spot[2] + 2, spot[1] + 9, spot[2] + 2, 11, RED)
+				scene.ball(spot[1], spot[2] - 7, 20, RED)
+			elseif since >= 0 then
+				got += 1
+				local t = math.min(since / 0.3, 1)
+				if t < 1 then
+					scene.ball(spot[1] + (222 - spot[1]) * t, spot[2] - 7 - 105 * t, 18, RED)
+				end
+				bump = math.max(bump, math.sin(math.clamp((since - 0.2) / 0.3, 0, 1) * math.pi))
+			end
+		end
+		for pen, color in { YELLOW, BLUE } do
+			local penX, penY = fly(g, 0.4, 1, MOUTH, { 100 + pen * 34, 160 }, 60 + pen * 12)
+			if penX and penY then
+				local turn = g * 14 + pen * 2
+				scene.bar(penX, penY, penX + math.cos(turn) * 20, penY + math.sin(turn) * 20, 7, color)
+			end
+		end
+		if g > 0.6 then
+			hero(x, 152)
+		end
+		scene.gauge("ink", 28, 0.25 + 0.3 * got, bump)
+		return nil
+	end,
+	plouf = function(g)
+		-- L'onde s'ouvre au sol, sous les dessins
+		local t = (g - 0.54) / 0.5
+		if t > 0 and t < 1 then
+			local wide = 24 + 210 * (1 - (1 - t) ^ 2)
+			local lastX, lastY = FEET_X + wide, FEET_Y - 6
+			for part = 1, 14 do
+				local angle = part / 14 * math.pi * 2
+				local x, y = FEET_X + math.cos(angle) * wide, FEET_Y - 6 + math.sin(angle) * wide * 0.55
+				scene.bar(lastX, lastY, x, y, 9 * math.min((1 - t) * 2.5, 1), YELLOW, false, 1)
+				lastX, lastY = x, y
+			end
+		end
+		for index, spot in SPOTS do
+			local away = math.sqrt((spot[1] - FEET_X) ^ 2 + (spot[2] - FEET_Y) ^ 2)
+			scene.finish(index, g, 0.54 + 0.0011 * away)
+		end
+		return nil
+	end,
+	meduz = function(g)
+		-- Le pinceau du joueur, normal, puis géant : d'un seul geste, il finit les trois
+		local grown = math.clamp((g - 0.6) / 0.16, 0, 1) * math.clamp((2.35 - g) / 0.16, 0, 1)
+		local long, thick = 34 + 50 * grown, 7 + 7 * grown
+		local sweep = math.clamp((g - 0.95) / 0.8, 0, 1)
+		sweep = sweep * sweep * (3 - 2 * sweep)
+		local angle = math.rad(-158 + 126 * sweep)
+		local handX, handY = 196, 134
+		local tipX, tipY = handX + math.cos(angle) * long, handY + math.sin(angle) * long
+		hero(handX, 160)
+		scene.bar(handX, handY, tipX, tipY, thick, WOOD)
+		scene.ball(tipX, tipY, 17 + 25 * grown, BLUE)
+		if g > 0.4 and g < 0.8 then
+			zigzag(MOUTH, { tipX, tipY }, 5, 9, 7, GOLD, if clock * 14 % 2 < 1 then 1 else -1)
+		end
+		for index, at in { 1.1, 1.36, 1.6 } do
+			scene.finish(index, g, at)
+		end
+		return nil
+	end,
+	splaf = function(g)
+		local t = math.clamp((g - 0.5) / 1, 0, 1)
+		local x = FEET_X + 196 * t
+		if t > 0 then
+			scene.bar(FEET_X, 128, x, 128, 34, VIOLET, false, 1)
+		end
+		if t > 0 and t < 1 then
+			-- La vague est devant lui : son rouleau, sa crête, son écume
+			local tall = 1 - math.max(t - 0.85, 0) / 0.15
+			scene.ball(x + 26, 138, 46 * tall + 4, VIOLET)
+			scene.ball(x + 36, 112, 26 * tall + 2, VIOLET:Lerp(WHITE, 0.35))
+			for foam = 0, 2 do
+				scene.ball(x + 44 + foam * 5, 104 + foam * 13, (15 - foam * 2) * tall + 2, WHITE)
+			end
+		end
+		scene.finish(1, g, 0.5 + (SPOTS[1][1] - FEET_X - 30) / 196)
+		scene.finish(3, g, 0.5 + (SPOTS[3][1] - FEET_X - 30) / 196)
+		local rides = t > 0 and t < 1
+		return {
+			x = x,
+			y = if rides then 134 else FEET_Y,
+			side = if t > 0 then 82 else SIDE,
+			hop = if rides then 0.35 * math.sin(g * 18) else 0,
+		}
+	end,
 	megalo = function(g)
 		local big = math.clamp(g / 0.8, 0, 1)
 		-- Il grandit en trois à-coups, comme dans le monde
@@ -442,7 +551,14 @@ local KINDS = {
 	grumpf = { "shark" },
 	skwiz = { "banana", "", "eye" },
 	megalo = { "skate", "", "skull" },
+	kado = {},
+	splaf = { "banana", "", "eye" },
 }
+
+-- Cette méthode permet de savoir si un gribouillis a sa propre animation, pour les tests.
+function MoveDemo.knows(id: string): boolean
+	return PLAYS[id] ~= nil
+end
 
 -- Cette méthode permet de choisir qui joue son coup ; la boucle repart du début.
 function MoveDemo.show(id: string)

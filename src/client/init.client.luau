@@ -521,9 +521,15 @@ local function onSneeze(event)
 	SlingView.onEvent(event, root, true)
 end
 
--- Cette méthode permet de situer d'où viennent les jetons de la baleine : ils pleuvent là où le joueur retombe, ou sortent de sa gueule s'il est resté à terre.
-local function whaleLaunch(event)
-	if SlingView.isFlying() then
+-- Cette méthode permet de situer d'où viennent des jetons qui ne sont pas ceux d'un monstre : du pot de Kado, ou de la baleine. Ceux-là pleuvent là où le
+-- joueur retombe, ou sortent de sa gueule s'il est resté à terre.
+local function launchOf(event)
+	if event.by == "kado" then
+		local at = TroopView.place(player.UserId, event.by)
+		return at and { from = at + Vector3.new(0, 4, 0), wait = 0.26, seconds = 0.5 }
+	elseif event.by ~= "sneeze" then
+		return nil
+	elseif SlingView.isFlying() then
 		local ground = Layout.groundAt(event.x, event.z)
 		return { from = Vector3.new(event.x, ground + 40, event.z), wait = Sling.FLIGHT - 0.2, seconds = 0.55 }
 	end
@@ -571,7 +577,7 @@ local HANDLERS = {
 			event,
 			GearView.potTop(player),
 			if gear then gear.color else ModelKit.PAINTS[1],
-			if event.by == "sneeze" then whaleLaunch(event) else nil
+			launchOf(event)
 		)
 	end,
 	take = function(event)

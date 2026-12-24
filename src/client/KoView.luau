@@ -6,12 +6,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
-local Paper = require(Shared:WaitForChild("Paper"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local DizzyStars = require(script.Parent:WaitForChild("DizzyStars"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
 local KoView = {
@@ -22,8 +21,8 @@ local KoView = {
 -- Hauteur de la galipette, puis du petit rebond ; celle de son corps couché ; un tour complet et un quart
 local HOP, BOUNCE, BOUNCE_SECONDS, LYING = 6, 1.1, 0.22, 1
 local TURN = math.pi * 2.5
--- Étoiles au-dessus de lui : combien, leur côté, leur ronde, et tours par seconde
-local STARS, STAR_SIDE, STAR_RADIUS, STAR_SPEED = 3, 1.3, 2.1, 0.8
+-- Étoiles au-dessus de lui : leur côté, leur ronde, et leur hauteur
+local STAR_SIDE, STAR_RADIUS, STAR_LIFT = 1.3, 2.1, 2.6
 -- Sans nouvelles du serveur tant de secondes après la fin, il se relève sur place
 local PATIENCE = 2
 -- Temps pendant lequel la caméra est tournée vers le parc, à son réveil, s'il ne bouge pas ; et où elle regarde : au nord, un peu plongeante
@@ -31,7 +30,7 @@ local LOOK_SECONDS, LOOK = 0.3, Vector3.new(0, -0.35, -1).Unit
 
 local player = Players.LocalPlayer
 local fall: any = nil
-local stars: { Part } = {}
+local stars = DizzyStars.new(STAR_SIDE, STAR_RADIUS)
 local look: any = nil
 
 -- Cette méthode permet de savoir si notre joueur est à terre : ni pinceau, ni saut, ni rampe.
@@ -39,18 +38,11 @@ function KoView.isDown(): boolean
 	return fall ~= nil
 end
 
--- Cette méthode permet de ranger les étoiles.
-local function hideStars()
-	for _, star in stars do
-		star.Parent = nil
-	end
-end
-
 -- Cette méthode permet de rendre son corps au joueur.
 local function release()
 	local humanoid = fall.humanoid
 	fall = nil
-	hideStars()
+	stars:hide()
 	if humanoid.Parent then
 		humanoid.PlatformStand = false
 	end
@@ -93,22 +85,6 @@ function KoView.onWake(event, root: BasePart?)
 	Audio.play("pop", 0.8)
 end
 
--- Cette méthode permet de poser les étoiles qui tournent au-dessus du joueur étalé.
-local function poseStars(at: Vector3, age: number)
-	for index = #stars + 1, STARS do
-		local part = Paper.part("KoStar", Vector3.new(STAR_SIDE, STAR_SIDE, 0.05))
-		Paper.image(Paper.canvas(part, Enum.NormalId.Front, STAR_SIDE, STAR_SIDE), "interface/etoile", 1)
-		stars[index] = part
-	end
-	local facingCamera = Framing.standing(workspace.CurrentCamera.CFrame)
-	for index, star in stars do
-		local angle = (age * STAR_SPEED + index / STARS) * math.pi * 2
-		star.CFrame = CFrame.new(at + Vector3.new(math.cos(angle) * STAR_RADIUS, 2.6, math.sin(angle) * STAR_RADIUS))
-			* facingCamera
-		star.Parent = workspace
-	end
-end
-
 -- Le corps suit la scène image par image, juste avant la physique, comme au lance-pierres
 RunService.PreSimulation:Connect(function(dt)
 	if not fall then
@@ -140,7 +116,7 @@ end)
 -- Cette méthode permet d'animer les étoiles, puis de tourner la caméra vers le parc au réveil ; à chaque image.
 function KoView.step(dt: number)
 	if fall and fall.hasLanded then
-		poseStars(fall.root.Position, fall.age)
+		stars:pose(fall.root.Position + Vector3.new(0, STAR_LIFT, 0), fall.age)
 	end
 	if not look then
 		return

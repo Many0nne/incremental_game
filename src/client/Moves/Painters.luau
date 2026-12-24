@@ -1,13 +1,15 @@
--- Les coups des Peintres : Blot, Mine, Skwiz, Tako. `play(show)` : ce qui part du gribouillis ; `show` = { event, at (sa bouche),
+-- Les coups des Peintres : Blot, Mine, Skwiz, Tako, Splaf. `play(show)` : ce qui part du gribouillis ; `show` = { event, at (sa bouche),
 -- color, hits (dessins touchés, tels que le client les connaît), id, owner }. Les gestes sont dans Gestures.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
 local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
+local DrawingView = require(Client:WaitForChild("DrawingView"))
 local Effects = require(Client:WaitForChild("Effects"))
 local MarkView = require(Client:WaitForChild("MarkView"))
 local TroopView = require(Client:WaitForChild("TroopView"))
@@ -23,6 +25,9 @@ local ARM, TIP, ARMS = 6, 2.4, 8
 local TIPS = { ModelKit.PAINTS[1], ModelKit.PAINTS[3], Color3.fromRGB(86, 214, 110), Color3.fromRGB(255, 120, 200) }
 -- Traînée de Skwiz : une tache tous les `STEP` studs, son temps au sol, et attente au plus de sa course
 local STEP, TRAIL_SECONDS, PATIENCE = 1.5, 2.2, 7
+
+-- Vague de Splaf : elle traverse la page en `CROSS` secondes, à mi-chemin quand la peinture arrive ; une tache tous les `WASH` studs, et leur temps
+local CROSS, WASH, WASH_SECONDS = 0.62, 6.5, 1.5
 
 local Painters = {}
 
@@ -179,6 +184,53 @@ Painters.tako = {
 					wet[arm] = true
 					Target.splash(index, show.color)
 					Audio.play("splash", 1.3 + arm * 0.06)
+				end
+			end
+			return true
+		end)
+	end,
+}
+
+-- Splaf lance une vague d'un bord à l'autre de la page, à la hauteur du dessin qu'il vient de finir ; elle laisse une bande mouillée
+Painters.splaf = {
+	play = function(show)
+		local field = DrawingView.here.field
+		local index = show.event.index
+		local z = if index and DrawingView.drawings[index] then DrawingView.heart(index).Z else show.event.z
+		local side = if show.at.X <= field.x then 1 else -1
+		local from, long = field.x - side * field.halfX, field.halfX * 2
+		local ground = Layout.groundAt(field.x, field.z)
+		local start = LANDS - CROSS / 2
+		local kit = MoveKit.take("wave", show.color)
+		MoveKit.place(kit, CFrame.new(0, -500, 0), 1)
+		local washed = 0
+		local wet = {}
+		MoveKit.after(start, function()
+			Audio.play("splash", 0.75)
+			Audio.play("rise", 0.8)
+		end)
+		MoveKit.run(function(age, _, isCut): boolean
+			local t = (age - start) / CROSS
+			if t >= 1 or isCut then
+				MoveKit.give(kit)
+				return false
+			elseif t <= 0 then
+				return true
+			end
+			local run = long * t
+			local at = Vector3.new(from + side * run, ground, z)
+			-- Elle sort du papier, roule, et y rentre
+			local size = math.clamp(math.min(t, 1 - t) * 7, 0.05, 1)
+			local turn = CFrame.Angles(0, if side > 0 then 0 else math.pi, 0.1 * math.sin(age * 26))
+			MoveKit.place(kit, CFrame.new(at) * turn, size * math.max(MoveKit.slim(at), 0.6))
+			while washed * WASH < run do
+				MoveKit.stamp(from + side * washed * WASH, z, 11, show.color, WASH_SECONDS)
+				washed += 1
+			end
+			for _, hit in show.hits do
+				if not wet[hit] and (MoveKit.target(hit).X - at.X) * side <= 0 then
+					wet[hit] = true
+					Target.splash(hit, show.color)
 				end
 			end
 			return true
