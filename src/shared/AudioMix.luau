@@ -79,6 +79,12 @@ AudioMix.MUSIC = {
 		-- Mongoose (synthés, glockenspiel) ; Jolly Adventure (chiptune)
 		mongoose = { id = 1838784945, mean = 0.1514 },
 		jolly = { id = 1837768333, mean = 0.1767 },
+		-- Le fond de la mer. School Of Fish (synthé, sonar) ; Gliding Scene (orgue électronique)
+		shoal = { id = 1847704115, mean = 0.1759 },
+		gliding = { id = 1844553880, mean = 0.1439 },
+		-- Byte Sized Bouncer (percussions 8 bits, synthés farceurs) ; Coin Bonus (chiptune)
+		bouncer = { id = 9041961753, mean = 0.1121 },
+		coins = { id = 1837768652, mean = 0.1409 },
 	},
 	-- Zones de Layout.ZONES -> leurs morceaux calmes et leurs entraînants, à tour de rôle
 	ZONES = {
@@ -86,8 +92,7 @@ AudioMix.MUSIC = {
 		docks = { calm = { "cruiser", "accordion" }, lively = { "bossa", "around" } },
 		fair = { calm = { "toymaker", "schemes" }, lively = { "gnomes", "halloween" } },
 		hill = { calm = { "exploration", "marimba" }, lively = { "mongoose", "jolly" } },
-		-- Empruntés à la colline et à la fête, jamais aux quais voisins, en attendant les siens
-		deep = { calm = { "exploration", "schemes" }, lively = { "jolly", "gnomes" } },
+		deep = { calm = { "shoal", "gliding" }, lively = { "bouncer", "coins" } },
 	},
 }
 
