@@ -102,6 +102,22 @@ Troisième retour du bêta-testeur : boombox à x3 « à l'infini quasiment », 
 - **Revenu de la première heure** (9 parties, deux boulettes comprises, erreur type 59) : 3 238 d'encre par minute avant, **2 302 aujourd'hui (- 29 %)**. Il était tombé à 1 890 avant qu'on relève les
   coups. Le reste vient des règles, des pages riches qui s'ouvrent plus tard, du retour à pied et des KO (#103). Aucun prix n'a bougé.
 
+### La dernière case de la vanne (#115)
+
+La porte à 14 s'ouvrait à 86 min au milieu, et jamais en 150 min dans 4 parties sur 36. Ce n'est pas l'encre : passé 11 gribouillis, presque tout est doublon, et les boulettes 10 à 14 coûtent 19, 29, 43, 65 puis 97 k. Deux doublons de suite y prennent jusqu'à une demi-heure.
+Règle ajoutée : **à 13 trouvés, vanne fermée, la boulette suivante est nouvelle** (`Balance.boulettes.late`, `Upgrades.newAfter`). Jamais un néon promis, et la garantie ordinaire revient à l'ouverture.
+
+`tools/depart.luau`, joueur moyen, mêmes graines, 115 min :
+
+| Essai | Parties | Porte à 14, au milieu | Ouverte en 110 min | Première heure |
+|---|---:|---:|---:|---:|
+| Sans rien | 24 | 71 min | 18 sur 24 | |
+| Un seul doublon dès 11 trouvés | 36 | 62 | 32 sur 36 | + 5,6 % |
+| **À 13, la suivante** | 36 | **58** (38 à 100) | **36 sur 36** | **+ 2,8 ± 1,2 %** |
+
+- Portes à 4, 8 et 11 : 10, 19 et 43 min, aux mêmes minutes dans chaque partie, puisque la règle ne joue qu'après.
+- **Baisser le prix, rejeté** : essayé sur les 7 parties les plus lentes. Plafond à 15 000 (`cap` 30) : 2 encore au-delà de 110 min. À 10 000 (`cap` 20) : aucune, mais 20 boulettes achetées en 110 min au lieu de 12.
+
 ### Une petite page peut être en fête sans fin
 
 Sur une page petite et ramassée, une troupe forte finit une boombox dès que le calme cesse, et un seul cran donne le calme le plus court (15 s de fête, 20 de calme, soit 43 % au plus). Sur la langue de la baleine, ni 3, ni 4, ni 5 dessins

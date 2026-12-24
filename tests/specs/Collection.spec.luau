@@ -82,11 +82,14 @@ return function(T, Loader)
 					character.move
 				)
 				local count = (Balance.moves :: any)[character.id].count
-				T.expect(not count or string.find(character.move, tostring(count)), character.move)
+				-- La vague de Splaf traverse toute la page : ses douze dessins sont un plafond, pas une promesse
+				local isSaid = character.id == "splaf" or string.find(character.move, tostring(count)) ~= nil
+				T.expect(not count or isSaid, character.move)
 			end
 		end)
 
 		T.it("seize, chacun avec un nom, une rareté, une famille ; ceux du présentoir ont leurs images", function()
+			local Characters = require("../lib/Deep").closed():require("src/shared/Characters")
 			T.expectEqual(#Characters.LIST, 16)
 			local count, seen = {}, {}
 			for _, character in Characters.LIST do
@@ -216,7 +219,7 @@ return function(T, Loader)
 		end)
 
 		T.it("un de plus s'ajoute dans la table, sans toucher aux règles", function()
-			local other = Loader.new()
+			local other = require("../lib/Deep").closed()
 			local list = other:require("src/shared/Characters")
 			local new = { id = "new", name = "New", rarity = "neon", ink = 1, family = "peintre", height = 5 }
 			table.insert(list.LIST, new)
@@ -405,9 +408,15 @@ return function(T, Loader)
 		T.it(
 			"offerte : toujours un nouveau tant qu'il en reste, quelle que soit la graine ; ensuite un doublon",
 			function()
+				-- Sans zone ouverte : ceux qui vivent derrière une porte ne sortent pas
+				local reachable = 0
+				for _, character in Characters.LIST do
+					reachable += if Characters.isOut(character, nil) then 1 else 0
+				end
+				T.expectEqual(reachable, 16)
 				for seed = 1, 200 do
 					local collection, random = newCollection(1), dice(seed)
-					for index = 1, #Characters.LIST - 1 do
+					for index = 1, reachable - 1 do
 						T.expect(Collection.open(collection, random, "any").isNew, `graine {seed}, boulette {index}`)
 						T.expect(collection.pity < SURE_AFTER)
 					end

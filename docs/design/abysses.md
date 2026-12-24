@@ -109,6 +109,9 @@ Une case de la vanne = un gribouillis différent trouvé. La vanne suit donc la 
 Kado et Plouf sortent du kiosque dès le début : il y a alors 14 gribouillis sans aucun néon, donc **la porte reste atteignable par tous**. Ils ne dérangent pas la colline : 42 min au milieu contre 44 sans eux (mêmes 9 graines).
 Méduz et Splaf ne sortent d'une boulette qu'une fois la zone ouverte.
 
+**À treize trouvés, la boulette suivante est nouvelle** (`Balance.boulettes.late`), tant que la vanne est fermée ; le carnet et le kiosque l'annoncent. Sans cela, 86 min au milieu et 4 parties sur 36 jamais ouvertes en 150 min. Avec : **58 min au milieu, 38 au plus tôt, 100 au pire,
+36 parties sur 36**. Détail dans `equilibrage.md`, « La dernière case de la vanne ».
+
 ### Les pages
 
 | | `reef` | `tongue` |
