@@ -5,6 +5,11 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+-- Le ciel à l'essai, dans Studio seulement : avant tout ce qui lit la liste des zones et des pages
+local Sky = require(Shared:WaitForChild("Sky"))
+if RunService:IsStudio() then
+	Sky.install()
+end
 local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local PaintHold = require(Shared:WaitForChild("PaintHold"))
@@ -34,7 +39,7 @@ local EARNED_EVERY = 1
 -- Du milieu du corps aux pieds, en studs : la taille d'un avatar ordinaire
 local FEET = 3
 -- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
-local PUBLIC = { scribble = true, boost = true, sling = true, sneeze = true }
+local PUBLIC = { scribble = true, boost = true, sling = true, sneeze = true, road = true, caught = true }
 
 -- Après une vraie mort (chute hors du monde, réinitialisation), il revient aussi vite qu'après un KO
 Players.RespawnTime = Balance.health.fall
@@ -292,6 +297,12 @@ Remotes.Stroke.OnServerEvent:Connect(function(player, x, z, dirX, dirZ)
 	end
 end)
 
+Remotes.Road.OnServerEvent:Connect(function(player, list)
+	if PaintHold.isUp(player.Character) then
+		sim:pave(player.UserId, list)
+	end
+end)
+
 Remotes.Collection.OnServerEvent:Connect(function(player, action, a, b)
 	sim:request(player.UserId, action, a, b)
 end)
@@ -359,6 +370,8 @@ local function flush()
 				holdCamera(player, "ko")
 			elseif event.type == "home" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
+			elseif event.type == "skyHome" and event.playerId == player.UserId and player.Character then
+				player.Character:PivotTo(CFrame.new(Sky.START.x, Sky.Y + FEET + 0.5, Sky.START.z))
 			elseif event.type == "wake" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
 				task.spawn(freeCamera, player, "ko")
@@ -391,6 +404,11 @@ RunService.Heartbeat:Connect(function(dt)
 		readPositions()
 		sim:step(pending)
 		pending = 0
+		if Sky.isOn() and math.floor(sim.now) ~= workspace:GetAttribute("StormSecond") then
+			-- L'horloge de l'orage, une fois par seconde : tous le voient au même endroit (client/RoadView)
+			workspace:SetAttribute("StormSecond", math.floor(sim.now))
+			workspace:SetAttribute("StormClock", sim.now)
+		end
 	end
 	-- À chaque image : un coup de pinceau reçu se voit sans attendre le prochain pas
 	flush()
