@@ -59,10 +59,10 @@ for _, rarity in Balance.boulettes.rarities do
 	end
 end
 
--- Cette méthode permet de savoir si une boulette peut encore promettre un nouveau, selon les exemplaires (`copies`) du joueur.
-function Upgrades.promisesNew(copies: { [string]: number }): boolean
+-- Cette méthode permet de savoir si une boulette peut encore promettre un nouveau, selon les exemplaires (`copies`) et les zones ouvertes du joueur.
+function Upgrades.promisesNew(copies: { [string]: number }, zones: { [string]: boolean }?): boolean
 	for _, character in Characters.LIST do
-		if PROMISED[character.rarity] and not copies[character.id] then
+		if PROMISED[character.rarity] and not copies[character.id] and Characters.isOut(character, zones) then
 			return true
 		end
 	end

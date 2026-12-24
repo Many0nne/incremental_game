@@ -23,6 +23,7 @@ local Pocket = require(script:WaitForChild("Pocket"))
 local Quests = require(script:WaitForChild("Quests"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
+local Sneeze = require(script:WaitForChild("Sneeze"))
 local Wallet = require(script:WaitForChild("Wallet"))
 local World = require(script:WaitForChild("World"))
 
@@ -32,7 +33,7 @@ local EARNED_EVERY = 1
 -- Du milieu du corps aux pieds, en studs : la taille d'un avatar ordinaire
 local FEET = 3
 -- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
-local PUBLIC = { scribble = true, boost = true, sling = true }
+local PUBLIC = { scribble = true, boost = true, sling = true, sneeze = true }
 
 -- Après une vraie mort (chute hors du monde, réinitialisation), il revient aussi vite qu'après un KO
 Players.RespawnTime = Balance.health.fall
@@ -74,6 +75,11 @@ local function publish(player: Player, state)
 		-- Les autres effets que montre l'écran (shared/Buffs) : le cri de Zippy, et le mur d'enceintes à portée
 		HasteLeft = math.max(0, math.ceil(state.hasteUntil - sim.now)),
 		Loud = Perks.isLoud(state, state.x, state.z),
+		-- Pinceau géant de Méduz, en secondes
+		WideLeft = math.max(0, math.ceil(state.wideUntil - sim.now)),
+		-- Sa baleine : dessins qui la chatouillent, sur Balance.sneeze.drawings, et la tête qu'elle fait (Sneeze.mood)
+		Tickle = state.sneeze.count,
+		WhaleMood = Sneeze.mood(state.sneeze, sim.now),
 		-- La poche (shared/Pocket) : combien de chaque, panneau posé, attente avant le suivant, pochoir en cours
 		Pocket = Pocket.describe(state),
 		SignLeft = signLeft,
@@ -328,7 +334,8 @@ local function flush()
 	for _, player in Players:GetPlayers() do
 		local list = {}
 		for _, event in events do
-			if event.type == "sling" and event.ok and event.playerId == player.UserId then
+			local isLaunched = event.type == "sling" and event.ok or event.type == "sneeze" and event.flies
+			if isLaunched and event.playerId == player.UserId then
 				-- Le lieu d'arrivée se charge pendant le vol
 				task.spawn(player.RequestStreamAroundAsync, player, Vector3.new(event.toX, event.toY, event.toZ))
 			elseif event.type == "ko" and event.playerId == player.UserId and player.RespawnLocation then

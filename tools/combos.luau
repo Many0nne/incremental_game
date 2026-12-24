@@ -1,21 +1,23 @@
 -- Cherche les combinaisons de gribouillis qui jouent à la place du joueur, avec les vraies règles (tests/lib/Combo : ce qu'on mesure, les limites, et
 -- où ajouter un objet). À lancer pour tout nouveau gribouillis, coup ou objet. Depuis la racine :
 --   lune run tools/combos.luau seuls <40min|3h> <page> [ajout]     chacun seul à faire son coup
---   lune run tools/combos.luau paires <40min|3h> <page> [ajout] [gribouillis]   toutes les paires ; ou seulement celles d'un gribouillis
+--   lune run tools/combos.luau paires <40min|3h> <page> [ajout] [gribouillis,…] [graines]   toutes les paires ; ou seulement celles de ces
+--     gribouillis, ou celles qu'on nomme (`boucan+meduz`) ; `graines` : parties par paire (1)
 --   lune run tools/combos.luau equipes <40min|3h> <page> [ajout]   équipes entières, tous les coups : les plus prometteuses, et des ordinaires
 -- `ajout` : une entrée de Combo.EXTRAS ("decor" par défaut : pizza, enceintes et château d'eau). Pages : celles de shared/Fields.
 -- Sort en code 1 si une combinaison dépasse une limite. Au plus 6 processus (JOBS).
 local process = require("@lune/process")
 
 local Combo = require("../tests/lib/Combo")
+local Deep = require("../tests/lib/Deep")
 local Jobs = require("./lib/Jobs")
-local Loader = require("../tests/lib/Loader")
 
 Jobs.reply(Combo.play)
 
 local kind, stage, field = process.args[1], process.args[2] or "", process.args[3] or ""
-local extra, wanted = process.args[4] or "decor", process.args[5]
-local loader = Loader.new()
+local extra, wanted = process.args[4] or "decor", process.args[5] and string.split(process.args[5], ",")
+local seeds = tonumber(process.args[6]) or 1
+local loader = Deep.new()
 local isKnown = Combo.STAGES[stage] and loader:require("src/shared/Fields").find(field) and Combo.EXTRAS[extra]
 if not isKnown or not table.find({ "seuls", "paires", "equipes" }, kind) then
 	print("lune run tools/combos.luau <seuls|paires|equipes> <40min|3h> <page> [ajout] [gribouillis]")
@@ -65,8 +67,13 @@ if kind == "seuls" then
 elseif kind == "paires" then
 	for index, one in ids do
 		for other = index + 1, #ids do
-			if not wanted or one == wanted or ids[other] == wanted then
-				add({ one, ids[other] }, Combo.crew({ one, ids[other] }, size))
+			local two = ids[other]
+			local isWanted = not wanted
+			for _, name in wanted or {} do
+				isWanted = isWanted or name == one or name == two or name == `{one}+{two}` or name == `{two}+{one}`
+			end
+			for seed = 1, if isWanted then seeds else 0 do
+				add({ one, two }, Combo.crew({ one, two }, size), seed)
 			end
 		end
 	end

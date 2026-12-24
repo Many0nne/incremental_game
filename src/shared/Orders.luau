@@ -152,8 +152,7 @@ local LIST: { any } = {
 		counts = { 2, 3 },
 		on = "pop",
 		where = { monster = "punch" },
-		-- Images de remplacement, en attendant monstres/perfo
-		icon = { "monstres/crayosaure_repos", "monstres/crayosaure_touche" },
+		icon = { "monstres/perfo_repos", "monstres/perfo_touche" },
 		task = "Beat {count} monsters in the deep",
 		ask = "Punch Fish made holes in my coat. Beat {count} of them, down in the deep.",
 	},

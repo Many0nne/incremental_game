@@ -89,7 +89,7 @@ reste à finir (« Finish 2 more giant drawings »), jamais un numéro de page. 
 - À 5 pages, la quête 6 tomberait 3 min plus tôt. 10 doubles tombaient seuls dès la
   première page ; 15 en demandent deux. La 2e petite rampe reste libre, à 140 encre, avec le même élan. Une quête déjà remplie se valide dès l'accord.
 
-## 3. Collection : 14 gribouillis
+## 3. Collection : 16 gribouillis, puis 18
 
 **Une règle pour tous :** *quand un gribouillis finit un dessin que tu as touché, il fait son coup.* Sans ta touche, pas de
 coup : rester immobile n'en lance aucun, et un coup n'en lance jamais un autre. **La couleur dit où il court d'abord** :
@@ -112,6 +112,11 @@ chaque couleur a aussi un signe : flamme, goutte, éclair.
 | **Piko** | aquarelle | rouge | Bagarreur | cactus rond en gants cloutés | câlin, personne n'ose ; tend les bras | ses piquants touchent tous les dessins autour |
 | **Volt** | néon | jaune | Supporter | anguille en zigzag | insolent ; fait sauter la lumière | un éclair finit les 17 dessins les plus proches |
 | **Mégalo** | néon | rouge | Bagarreur | mini-dinosaure à cape et couronne | se croit énorme ; rugit, tout petit | devient géant 7 s et peint ce qu'il piétine |
+
+| **Kado** | feutre | rouge | Porteur | bernard-l'ermite dans un pot à crayons | ne voyage jamais léger ; fouille dans son pot | 2 taches d'encre tombent autour du dessin : au joueur d'aller les ramasser, en 15 s |
+| **Plouf** | aquarelle | jaune | Bagarreur | blobfish en maillot | fait des plats partout | éclabousse tous les dessins autour ; un monstre touché reste étourdi 2,5 s |
+
+Méduz (aquarelle) et Splaf (néon) ne sortent du kiosque qu'une fois The Deep End ouverte : [abysses.md](abysses.md).
 
 ✔ : déjà dessiné. La **famille** se voit à l'objet tenu ; elle range le carnet, sans bonus, mais les coups des Bagarreurs
 frappent aussi les gommes. La **rareté** se voit au bord : gris crayonné, trait épais, halo délavé, tube lumineux.

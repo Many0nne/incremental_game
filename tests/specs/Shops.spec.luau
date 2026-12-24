@@ -1,4 +1,6 @@
 -- Boutiques : ce qui est sur les étagères, où, ce qu'on en lit, ce que la caméra en voit, et ce que le serveur refuse.
+local Deep = require("../lib/Deep")
+
 return function(T, Loader)
 	-- `CFrame.lookAt` de Lune tourne le dos à sa cible, à l'inverse de Roblox : refait ici, comme dans Framing.spec
 	local roblox = require("@lune/roblox")
@@ -10,7 +12,8 @@ return function(T, Loader)
 			return RealCFrame.fromMatrix(at, right, back:Cross(right), back)
 		end,
 	}, { __index = RealCFrame })
-	local loader = Loader.new(nil, { CFrame = CFrame })
+	-- The Deep End ouverte : son épave est jugée comme les autres boutiques
+	local loader = Deep.new(nil, { CFrame = CFrame })
 	local Layout = loader:require("src/shared/Layout")
 	local Balance = loader:require("src/shared/Balance")
 	local Upgrades = loader:require("src/shared/Upgrades")
@@ -21,8 +24,6 @@ return function(T, Loader)
 	local Format = loader:require("src/client/Format")
 	local Fields = loader:require("src/shared/Fields")
 	local Sim = loader:require("src/server/Sim")
-	-- L'épave de The Deep End est jugée comme les autres : ici, sa zone n'est plus en chantier
-	loader:require("src/shared/Zones").BY_ID.deep.need = 14
 
 	local ROOMS = { "art", "prize", "fossil", "wreck" }
 	-- PC large, PC ancien, Galaxy A06 couché, téléphone debout
@@ -45,7 +46,7 @@ return function(T, Loader)
 		T.it("chaque boutique montre toujours tous ses articles, dans leur état", function()
 			local counts = { art = 6, prize = 5, fossil = 4, wreck = 3, kiosk = 5 }
 			for shop, count in counts do
-				for _, tiers in { {}, { pot = 8, brush = 3, notch = 4, scribble = 14, shoes = 3 } } do
+				for _, tiers in { {}, { pot = 8, brush = 3, notch = 4, scribble = 18, shoes = 3 } } do
 					T.expectEqual(#Upgrades.shelf(shop, reader(tiers)), count, shop)
 				end
 			end
@@ -86,8 +87,8 @@ return function(T, Loader)
 					{ pot = 4, brush = 2, notch = 2 },
 					{ pot = 5, brush = 2, notch = 4, shoes = 1 },
 					{ pot = 7, brush = 3, notch = 3, scribble = 9, shoes = 2 },
-					{ pot = 8, brush = 3, notch = 4, scribble = 14, shoes = 3 },
-					{ pot = 9, brush = 4, notch = 2, scribble = 14, shoes = 3 },
+					{ pot = 8, brush = 3, notch = 4, scribble = 18, shoes = 3 },
+					{ pot = 9, brush = 4, notch = 2, scribble = 18, shoes = 3 },
 				}
 			do
 				local tierOf = reader(tiers)
@@ -338,7 +339,7 @@ return function(T, Loader)
 			T.expectEqual(button("art", "Triple Jars", {}, 1e6), "Twin Jars first, wait")
 			T.expectEqual(button("kiosk", "Paper Ball", {}, 1e6), "Open one, buy")
 			T.expectEqual(button("kiosk", "Slot 3: Grumpf", {}, 1e6), "Slot 2 first, wait")
-			T.expectEqual(button("kiosk", "Empty slot 14", { scribble = 14 }, 1e9), "Yours, mine")
+			T.expectEqual(button("kiosk", "Empty slot 18", { scribble = 18 }, 1e9), "Yours, mine")
 		end)
 
 		T.it("tout ce qu'affiche une fiche reste court", function()
@@ -436,7 +437,7 @@ return function(T, Loader)
 					{ count = Upgrades.MAX_SLOTS, wide = leftWide, tall = 656 - 72, under = CrewLayout.SLOT_NAME },
 					{ count = 1, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
 					{ count = 7, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
-					{ count = 14, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
+					{ count = 18, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
 				}
 			do
 				local side, cells = CrewLayout.grid(case.count, case.wide, case.tall, case.under, 150)

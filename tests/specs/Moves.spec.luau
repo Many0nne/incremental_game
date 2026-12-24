@@ -1,5 +1,8 @@
+local Deep = require("../lib/Deep")
+
 return function(T, Loader)
-	local loader = Loader.new()
+	-- The Deep End ouverte : ses quatre gribouillis suivent les mêmes règles
+	local loader = Deep.new()
 	-- Sans monstres : ils ont leurs propres tests (Monsters.spec)
 	table.clear(loader:require("src/shared/Species").PAGES)
 	local Balance = loader:require("src/shared/Balance")
@@ -612,6 +615,107 @@ return function(T, Loader)
 				T.expectEqual(other.state, "rest")
 			end
 			T.expectEqual(player.stats.pops, 1 + settings.volt.count)
+		end)
+
+		T.it(
+			"Kado laisse deux taches d'encre au sol : au joueur d'aller les prendre, et elles sont à son nom",
+			function()
+				local sim, player, scribble, item = setup("kado")
+				sim:paint(player, item.index, 1, "brush")
+				sim:paint(player, item.index, 1e6, "scribble", scribble)
+				local drop = nil
+				for _, event in sim:drainEvents() do
+					drop = if event.type == "drop" then event else drop
+				end
+				T.expectEqual(#drop.list, settings.kado.drops)
+				T.expectEqual(drop.by, "kado")
+				T.expectEqual(drop.seconds, settings.kado.lasts)
+				local worth, ink = 0, player.wallet.Ink
+				for _, token in drop.list do
+					T.expectEqual(token.kind, "ink")
+					worth += token.amount
+				end
+				T.expectNear(worth, settings.kado.work * player.page:workOf("small") * player.page.inkPerWork, 1)
+				run(sim, 1)
+				T.expectEqual(player.wallet.Ink, ink, "rien sans aller les chercher")
+				local before = player.collection.earned.kado
+				for _, token in drop.list do
+					player.x, player.z = token.x, token.z
+					run(sim, 0.1)
+				end
+				T.expectEqual(player.wallet.Ink - ink, worth)
+				T.expectNear(player.collection.earned.kado - before, worth)
+				T.expectEqual(player.stats.monsters.ink, 0, "ce n'est pas un butin")
+				-- Pas ramassées, elles s'effacent
+				local other = player.page.items[2]
+				finish(sim, player, scribble, other, true)
+				player.x, player.z = -60, 40
+				run(sim, settings.kado.lasts + 0.1)
+				T.expectEqual(#player.drops, 0)
+			end
+		)
+
+		T.it("Plouf éclabousse tous les dessins autour, et aucun plus loin", function()
+			local hits, player, event, item = strike("plouf")
+			T.expect(#event.targets > 0)
+			for _, other in player.page.items do
+				if other ~= item and other.state ~= "draw" then
+					local isNear = Page.distance(other, item.x, item.z) <= settings.plouf.radius
+					T.expectEqual(table.find(hits, other) ~= nil, isNear)
+				end
+			end
+		end)
+
+		T.it("Méduz rend géant le pinceau du joueur, un moment ; puis un temps de souffle", function()
+			local Brush = loader:require("src/server/Brush")
+			for tier = 1, #Balance.brushes do
+				local own, giant = Brush.held(tier, false), Brush.held(tier, true)
+				T.expectEqual(giant.work, own.work * settings.meduz.layers)
+				local size = if own.shape == "nearest" then "reach" else "width"
+				T.expectNear(giant[size], own[size] * settings.meduz.wide)
+				T.expect(own.shape ~= "nearest" or giant.count > own.count, `pinceau {tier}`)
+			end
+			local sim, player, scribble, item = setup("meduz")
+			local event = finish(sim, player, scribble, item, true)
+			T.expectEqual(event.seconds, settings.meduz.seconds)
+			local goal = player.page.items[2]
+			player.x, player.z = goal.x, goal.z + Balance.stroke.offset
+			run(sim, 0.1)
+			local earned = player.collection.earned.meduz or 0
+			T.expect(sim:stroke(1, player.x, player.z, 0, -1))
+			T.expectEqual(goal.painted, math.min(Balance.brushes[1].work * settings.meduz.layers, goal.work))
+			-- Ce qu'elle a fait poser de plus est à elle, une fois le dessin payé
+			sim:paint(player, goal.index, 1e6, "rain")
+			T.expectNear(
+				(player.collection.earned.meduz or 0) - earned,
+				goal.by.brush * (1 - 1 / settings.meduz.layers),
+				0.01
+			)
+			-- Ni prolongé, ni relancé pendant le souffle
+			local untilAt = player.wideUntil
+			T.expectEqual(finish(sim, player, scribble, player.page.items[3], true), nil)
+			T.expectEqual(player.wideUntil, untilAt)
+			run(sim, settings.meduz.seconds)
+			local plain = player.page.items[4]
+			player.x, player.z = plain.x, plain.z + Balance.stroke.offset
+			sim:stroke(1, player.x, player.z, 0, -1)
+			T.expectEqual(plain.painted, Balance.brushes[1].work, "redevenu normal")
+			T.expectEqual(finish(sim, player, scribble, player.page.items[5], true), nil, "elle souffle")
+			run(sim, settings.meduz.rest)
+			T.expect(finish(sim, player, scribble, player.page.items[6], true) ~= nil, "elle repart")
+		end)
+
+		T.it("Splaf traverse toute la page à la hauteur du dessin fini, sans en sortir", function()
+			local hits, _, event, item = strike("splaf")
+			T.expect(#event.targets > 0 and #event.targets <= settings.splaf.count)
+			for _, other in hits do
+				T.expect(math.abs(other.z - item.z) <= settings.splaf.width / 2, `à {other.z - item.z} studs`)
+			end
+			local far = 0
+			for _, index in event.targets do
+				far = math.max(far, math.abs(hits[1].x - item.x))
+			end
+			T.expect(far > 0)
 		end)
 
 		T.it("Mégalo, géant, piétine plusieurs dessins sans quitter la page, puis redevient petit", function()

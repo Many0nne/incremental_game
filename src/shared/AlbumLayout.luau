@@ -31,7 +31,7 @@ local function members(rarities: { string }): { any }
 	return list
 end
 
--- Cette méthode permet de placer les quatorze autocollants dans une page de `width` sur `height` unités. Renvoie, par `id`, le centre de
+-- Cette méthode permet de placer tous les autocollants dans une page de `width` sur `height` unités. Renvoie, par `id`, le centre de
 -- l'autocollant (x, y), son côté (`side`), et la rangée (`row`) ; et le côté d'un autocollant ordinaire (`base`).
 function AlbumLayout.cells(width: number, height: number)
 	local total = 0

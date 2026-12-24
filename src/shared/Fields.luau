@@ -227,7 +227,9 @@ Fields.LIST = {
 		y = -11.6,
 		small = 9,
 		medium = 4,
-		kinds = DEEP,
+		-- Ceux du récif, sans la boombox : sur une page si ramassée, une troupe forte y passait 42 % du temps en fête, pour 38 permis (tests/lib/Combo).
+		-- Ici, la fête, c'est l'éternuement
+		kinds = { "oyster", "jelly", "puffer", "diver", "sub", "shark", "spray" },
 		work = 3.4,
 		gain = 3,
 	},

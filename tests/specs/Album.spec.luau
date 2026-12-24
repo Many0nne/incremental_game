@@ -1,3 +1,5 @@
+local Deep = require("../lib/Deep")
+
 return function(T, Loader)
 	local loader = Loader.new()
 	local Album = loader:require("src/shared/Album")
@@ -194,7 +196,7 @@ return function(T, Loader)
 				if random(2) == 1 then
 					choice, slot, id = Album.touchSlot(now, choice, random(now.slots + 1))
 				else
-					choice, slot, id = Album.touchSticker(now, choice, Characters.LIST[random(14)].id)
+					choice, slot, id = Album.touchSticker(now, choice, Characters.LIST[random(#Characters.LIST)].id)
 				end
 				if slot then
 					asked += 1
@@ -338,9 +340,9 @@ return function(T, Loader)
 		end)
 
 		T.it(
-			"les quatorze ont un tic, une phrase et toutes leurs images ; un tic part du repos et y revient",
+			"les dix-huit ont un tic, une phrase et toutes leurs images ; un tic part du repos et y revient",
 			function()
-				for _, character in Characters.LIST do
+				for _, character in Deep.new():require("src/shared/Characters").LIST do
 					local id = character.id
 					T.expect(character.perk and character.every and character.lasts, id)
 					for _, name in { character.rest, character.paint, `bords/{id}_repos_bord` } do

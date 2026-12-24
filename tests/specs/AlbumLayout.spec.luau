@@ -1,4 +1,4 @@
--- La page de gauche de l'album : les quatorze autocollants tiennent, sans se toucher, et restent gros sur un téléphone.
+-- La page de gauche de l'album : tous les autocollants tiennent, sans se toucher, et restent gros sur un téléphone.
 return function(T, Loader)
 	local loader = Loader.new()
 	local AlbumLayout = loader:require("src/shared/AlbumLayout")
@@ -12,7 +12,7 @@ return function(T, Loader)
 	}
 
 	T.describe("Album : page des autocollants", function()
-		T.it("place les quatorze gribouillis, chacun une fois", function()
+		T.it("place les seize gribouillis, chacun une fois", function()
 			local cells = AlbumLayout.cells(700, 592)
 			local count = 0
 			for _ in cells do
@@ -63,11 +63,12 @@ return function(T, Loader)
 		end)
 
 		T.it(
-			"sur un Galaxy A06, la rangée du bas fait au moins 58 px (51 sur la maquette), et son nom 11 px",
+			-- 58 px à quatorze. À seize, trois rangées ne permettent pas plus de 54 ; la mise en page à dix-huit reste à faire (docs/design/abysses.md, lot 5)
+			"sur un Galaxy A06, la rangée du bas fait au moins 50 px, et son nom 11 px",
 			function()
 				local page = PAGES[1]
 				local cells, base = AlbumLayout.cells(page[1], page[2])
-				T.expect(cells.blot.side * page[3] >= 58, `{cells.blot.side * page[3]} px`)
+				T.expect(cells.blot.side * page[3] >= 50, `{cells.blot.side * page[3]} px`)
 				T.expectNear(base, cells.blot.side, 0.001)
 				-- Le nom est écrit 5 unités plus petit que sa ligne
 				T.expect((AlbumLayout.NAME - 5) * page[3] >= 11, `{(AlbumLayout.NAME - 5) * page[3]} px`)
