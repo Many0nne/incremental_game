@@ -24,6 +24,7 @@ local Quests = require(script:WaitForChild("Quests"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
 local Sneeze = require(script:WaitForChild("Sneeze"))
+local TrialStart = require(script:WaitForChild("TrialStart"))
 local Wallet = require(script:WaitForChild("Wallet"))
 local World = require(script:WaitForChild("World"))
 
@@ -47,6 +48,8 @@ end)
 -- Studio a ses propres sauvegardes : un essai ne touche jamais celles des vrais joueurs
 local saves = PlayerSaves.new(ProfileStore, sim, if RunService:IsStudio() then "PlayerDataStudio" else "PlayerData")
 local ready: { [Player]: boolean } = {}
+-- Le panneau « TEST » du bêta-testeur : dans Studio seulement
+TrialStart.start(sim, saves, Remotes)
 
 -- Cette méthode permet de publier l'état d'un joueur en attributs lorsqu'il a changé : l'interface et les autres joueurs
 -- (bocaux, pinceau) les lisent directement.
@@ -77,8 +80,9 @@ local function publish(player: Player, state)
 		Loud = Perks.isLoud(state, state.x, state.z),
 		-- Pinceau géant de Méduz, en secondes
 		WideLeft = math.max(0, math.ceil(state.wideUntil - sim.now)),
-		-- Sa baleine : dessins qui la chatouillent, sur Balance.sneeze.drawings, et la tête qu'elle fait (Sneeze.mood)
+		-- Sa baleine : dessins qui la chatouillent, combien il en faut cette fois, et la tête qu'elle fait (Sneeze.mood)
 		Tickle = state.sneeze.count,
+		TickleNeed = Sneeze.goal(state.sneeze),
 		WhaleMood = Sneeze.mood(state.sneeze, sim.now),
 		-- La poche (shared/Pocket) : combien de chaque, panneau posé, attente avant le suivant, pochoir en cours
 		Pocket = Pocket.describe(state),

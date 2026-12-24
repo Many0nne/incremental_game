@@ -109,6 +109,9 @@ Une case de la vanne = un gribouillis différent trouvé. La vanne suit donc la 
 Kado et Plouf sortent du kiosque dès le début : il y a alors 14 gribouillis sans aucun néon, donc **la porte reste atteignable par tous**. Ils ne dérangent pas la colline : 42 min au milieu contre 44 sans eux (mêmes 9 graines).
 Méduz et Splaf ne sortent d'une boulette qu'une fois la zone ouverte.
 
+**À treize trouvés, la boulette suivante est nouvelle** (`Balance.boulettes.late`), tant que la vanne est fermée ; le carnet et le kiosque l'annoncent. Sans cela, 86 min au milieu et 4 parties sur 36 jamais ouvertes en 150 min. Avec : **58 min au milieu, 38 au plus tôt, 100 au pire,
+36 parties sur 36**. Détail dans `equilibrage.md`, « La dernière case de la vanne ».
+
 ### Les pages
 
 | | `reef` | `tongue` |
@@ -131,7 +134,7 @@ Avec le même outil et la même équipe : prairie 16 070, nid 11 240, chapiteau 
 
 ### La mécanique : faire éternuer la baleine
 
-1. **Elle ne parle pas, elle montre.** Chaque dessin fini sur sa langue la chatouille. À 28, elle louche. À 56, ses joues gonflent. À 84, elle inspire.
+1. **Elle ne parle pas, elle montre.** Chaque dessin fini sur sa langue la chatouille. À 28, elle louche. À 56, ses joues gonflent. À 84, elle inspire. **Le premier de chaque partie n'en demande que 28** (9, 19, 28) : le moment le plus drôle de la zone vient vite.
 2. **L'annonce, 3 s** : « AAAH… », la langue ondule, des traits de vent filent vers sa gueule. Qui veut rester sort de la langue.
 3. **« TCHOUM ! »** : qui est sur la langue s'envole avec sa troupe jusqu'au bout du récif, (-84 ; -270). Six jetons tombent autour de lui : 5 200 pièces et 2 600 d'encre en tout, deux fois un Punch Fish.
 4. **Elle se mouche, 20 s** : rien ne la chatouille. Puis on recommence.
@@ -140,6 +143,7 @@ Avec le même outil et la même équipe : prairie 16 070, nid 11 240, chapiteau 
 |---|---|
 | Seuls comptent les dessins que le joueur a touchés, tant qu'il peint (`Page.isInHand`) | la troupe seule ne la fait jamais éternuer (règle 1 d'`equilibrage.md`) |
 | Le compte attend le joueur, et se perd s'il quitte le jeu | rien ne part sans lui (règle 6) |
+| Le premier, court, paie à proportion (1 733 et 867). Rien dans la sauvegarde : il revient à chaque partie | le refaire en quittant ne rapporte rien de plus |
 | Un calme après chaque éternuement | un effet a une fin (règle 3) |
 | L'encre des jetons va dans les pots ; pleins, elle reste au sol | jamais de contournement (règle 4) |
 | Sorti de la langue à temps, il ne vole pas et les jetons tombent autour de lui | l'éviter ne punit pas |
@@ -148,7 +152,8 @@ Avec le même outil et la même équipe : prairie 16 070, nid 11 240, chapiteau 
 | Chacun a sa baleine | comme ses dessins et ses monstres ; les autres le voient seulement voler |
 
 - **84 dessins, et non 70** : un vol imposé toutes les 50 s lasserait. Visé : un éternuement toutes les 75 à 90 s passées à peindre sur la langue. Mesuré (`tools/baleine.luau`) : 79 s, 244 éternuements sur 24 parties entières (de 59 à 111 s selon la partie). À 70, 76 s sur cinq parties, au ras de la cible.
-- **Il dépend beaucoup de l'équipement** : un toutes les 258 s en arrivant, 117 s à 2 h 30, 54 s avec l'Airbrush. Sa part du revenu sur la langue, trajets compris : 9, 14 et 17 % (14 visés). Allonger le calme de 20 à 30 s n'y changeait presque rien.
+- **Le premier** (`tools/baleine.luau rythme`, 6 parties) : après 70 s de peinture en arrivant (36 à 81 ; 60 à 100 visées), 26 s à 2 h 30, 24 s avec l'Airbrush. Il fallait 258 s en arrivant quand il demandait 84 dessins.
+- **Les suivants dépendent beaucoup de l'équipement** : un toutes les 258 s en arrivant, 117 s à 2 h 30, 54 s avec l'Airbrush. Sa part du revenu sur la langue, trajets compris : 9, 14 et 17 % (14 visés). Allonger le calme de 20 à 30 s n'y changeait presque rien.
 - **Troupe seule pendant 10 min** : zéro éternuement, zéro dessin compté, à ces trois moments ; un test le garde.
 - **Le vol** reprend la courbe de `shared/Sling` (2,4 s, sans l'élastique) avec un point de départ libre, et non `Boost`, attaché aux décors à colorier.
 
@@ -206,8 +211,8 @@ Une épave renversée, sa coque pour façade. Trois articles, tous dans des fami
 |---|---|---:|---:|
 | Kado | 2 taches d'encre au sol, 10 S en tout, 15 s pour les ramasser | 4,7 ± 0,8 et 4,2 ± 0,8 % | 5,0 et 7,7 |
 | Plouf | rayon 16, 5 S par dessin ; un monstre touché reste étourdi 2,5 s, puis tient bon 5 s | 6,9 ± 1,2 et 9,3 ± 1,1 % | 7,1 et 6,9 |
-| Méduz | 10 s : pinceau 2,2 fois plus large, 3 fois plus de couches ; puis 10 s de souffle | 5,1 ± 1,2 % ; à 3 h, mesure en cours | 7,1 et 6,9 |
-| Splaf | bande de 14 studs sur toute la largeur, 12 dessins au plus, 8 S | mesure en cours (à 5 S : 10,8 ± 1,2 et 7,6 ± 0,9 %) | 9,9 et 13,0 |
+| Méduz | 10 s : pinceau 2,2 fois plus large, 3 fois plus de couches ; puis 10 s de souffle | 4,9 ± 0,8 et 6,2 ± 0,9 % | 7,1 et 6,9 |
+| Splaf | bande de 14 studs sur toute la largeur, 12 dessins au plus, 8 S | 11,4 ± 1,3 et 9,5 ± 1,0 % (à 5 S : 10,8 et 7,6 %) | 9,9 et 13,0 |
 
 - **Kado et Méduz sont les plus neufs** : l'un fait bouger le joueur, l'autre renforce **sa** main. Aucun des quatorze premiers ne le fait.
 - **30 parties de 20 min** par ligne, vrais coups, sur la première page, sans monstres (`tools/moves.luau`) : l'étourdissement n'y compte donc pas.
@@ -308,7 +313,7 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 | Monstre | `punch` (`Species`, `MonsterStyles`) |
 | Gribouillis | `kado`, `plouf` dans `Characters.LIST` ; `meduz`, `splaf` dans `Characters.COMING` tant que la zone est en chantier ; tics `rummage`, `flop`, `buzz`, `surf` |
 | Coups | `Balance.moves` : `kado` { drops, work, lasts }, `plouf` { radius, work, stun, rest }, `meduz` { seconds, wide, layers, rest }, `splaf` { count, width, work } |
-| Éternuement | `Balance.sneeze` : `field`, `drawings`, `faces`, `warn`, `flight`, `calm`, `coins`, `ink`, `tokens` |
+| Éternuement | `Balance.sneeze` : `field`, `drawings`, `faces`, `first` (dessins du premier d'une partie), `warn`, `flight`, `calm`, `coins`, `ink`, `tokens` |
 | Articles | `Balance.brushes[4]` (Airbrush), `Balance.pots[9]` (Bathtub), `Balance.notches.shops[4]` ; places dans `Shelves` |
 | Quêtes de Bob | récompenses dans `Balance.quests`, textes dans `QuestList` |
 | Trombones, commandes | `wreckBack`, `reefEnd`, `bathPlug`, `bigAnchor`, `whaleCheek` ; commandes `tongue`, `punch` |
@@ -320,12 +325,13 @@ boulette, même offerte, ne les donne à un joueur qui ne l'a pas ouverte (`Char
 
 | Nom | Genre | Contenu |
 |---|---|---|
-| `Tickle` | attribut du joueur | dessins comptés, de 0 à `drawings` |
-| `WhaleMood` | attribut du joueur | l'étape : `rest`, `squint` (dès `faces[1]`), `puff` (dès `faces[2]`), `warn` (dès `faces[3]`, l'annonce), `calm` (elle se mouche) |
+| `Tickle` | attribut du joueur | dessins comptés, de 0 à `TickleNeed` ; pour l'étape, lire `WhaleMood` |
+| `TickleNeed` | attribut du joueur | dessins que demande cet éternuement-ci : `first` pour le premier d'une partie, `drawings` ensuite |
+| `WhaleMood` | attribut du joueur | l'étape : `rest`, `squint` (dès `faces[1]`), `puff` (dès `faces[2]`), `warn` (dès `faces[3]`, l'annonce), à proportion pour le premier, `calm` (elle se mouche) |
 | `sneezeWarn` | événement | l'annonce : `seconds` |
 | `sneeze` | événement, vu de tous | elle éternue : `flies` (vrai s'il s'envole), `seconds` du vol, départ `x`, `y`, `z`, arrivée `toX`, `toY`, `toZ` (absents sans vol), `coins`, `ink` |
 | `drop`, `take` | événements de `Drops` | ses jetons, comme ceux d'un monstre ; `drop` porte `by` = `sneeze`, et `seconds` compte le vol en plus. Il part en même temps que `sneeze` : à montrer quand le joueur retombe |
-| `player.sneeze` | état du serveur | `count`, `warnUntil`, `calmUntil` ; en vol, `player.flyingUntil`, celui des lance-pierres |
+| `player.sneeze` | état du serveur | `count`, `warnUntil`, `calmUntil`, `hasSneezed` ; en vol, `player.flyingUntil`, celui des lance-pierres |
 | `WideLeft` | attribut du joueur | secondes de pinceau géant (Méduz) ; son événement `move` a aussi `seconds` |
 | `drop`, `by` = `kado` | événement | les taches de Kado, juste avant son `move` |
 | `monster`, `act` = `stun` | événement | étourdi par Plouf pendant `seconds` ; le coup qu'il annonçait est annulé |
@@ -335,6 +341,10 @@ But de quête : `{ on = "sneeze" }`, et `{ on = "sneeze", where = { flies = true
 
 **Le lieu, bâti** (lot 4) : `server/World/Deep` (le fond, le même pour tous ; le modèle `Whale` porte la carte dont le visage changera), `client/SeaView` (la nappe, l'écume, la scène) et `client/SluiceView` (la vanne). `Sluice.opening` donne le déroulé.
 La scène attend qu'aucune goutte ne vole plus vers la vanne ; le panneau « 14 » (`SluiceNumber`) descend dans le barrage avec elle.
+
+**Le départ d'essai** (`server/TrialStart`), dans Studio seulement et une fois la zone ouverte : un panneau jaune et noir « TEST », devant à droite de son atelier. `E` ou le doigt : le joueur prend la partie de `server/TrialSave` (joueur moyen simulé, à deux heures,
+treize gribouillis), son encre déjà versée, reçoit une boulette qui donne toujours le quatorzième, et se retrouve sur le quai face à la vanne. Studio n'enregistre rien : relancer la partie le remet à zéro. Refaire la sauvegarde : `tools/depart.luau`, puis `tools/depart.mjs`.
+À retirer avant une sortie : ces deux modules, `TrialStart.spec`, et la ligne `TrialStart.start` d'`init.server`.
 
 **Fait par le lot 5a** : Punch Fish (8,8 studs, il se perfore en trois trous), Captain Bob (`dry`, puis `floats`, l'allure que donne `bobFly`), l'Airbrush et la Bathtub, la fiche « a long band », le moment du léviathan et sa cinquième affiche.
 Le mur garde sa largeur : à cinq, une affiche fait 8,6 studs au lieu de 11. Le carnet garde une rangée par rareté jusqu'à seize ; à dix-huit, les raretés se suivent sur trois rangées de six, 45 px sur Galaxy A06 (34 avec une rangée par rareté), et des noms de 11 px. Mesures prises dans Studio : cet appareil ne laisse que 280 px de haut au carnet, pas 338.
@@ -376,6 +386,7 @@ Le mur garde sa largeur : à cinq, une affiche fait 8,6 studs au lieu de 11. Le 
 - `Sluice` compte des pages (`Balance.sluice.pages`, attribut `PagesTurned`) : passer à `Found`. `monde.md` et `carte.md` disent l'inverse, à corriger dans la même PR.
 - `Quay.spec` attend 12 cases.
 - `Drops.loot` garde les jetons sur la page du joueur : après le vol, sa page doit déjà être `reef`.
+- Tout ce qui est posé près du barrage, côté mer, doit rester sous la ligne de vue de qui est en haut de la rampe, ou s'y voir en entier : un coin du conteneur couché dépassait seul (`WorldDeep.spec`).
 - `Layout.JETTY.north` sert aussi à `QuayView` (bittes au bout de la jetée) : elles gêneraient le passage.
 
 ## 6. Ce qui peut rater
