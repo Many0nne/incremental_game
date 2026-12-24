@@ -878,6 +878,10 @@ function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?
 		return true
 	elseif action == "seen" then
 		return self:see(id, a)
+	elseif player and action == "kiosk" then
+		-- Il l'a ouvert : la leçon du kiosque est finie pour toujours (server/Guide)
+		player.seenKiosk = true
+		return true
 	end
 	local handler = if type(action) == "string" then REQUESTS[action] else nil
 	if not player or not handler then

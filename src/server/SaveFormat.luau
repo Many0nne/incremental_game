@@ -397,6 +397,8 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.seen = readZones(data, "seen", {}, repairs)
 	progress.welcomed = readWelcomed(data, progress)
 	progress.poured = readPoured(data, progress)
+	-- Écrit seulement une fois le kiosque ouvert : absent, il ne l'a pas vu
+	progress.seenKiosk = data.kiosk == true
 	-- Trombones, calque et commande : lus et bornés par server/Clips
 	progress.clips = data
 	-- Coupée seulement si c'est écrit : une sauvegarde d'avant la musique l'entend
@@ -431,6 +433,7 @@ function SaveFormat.restore(sim, state, progress)
 		state.welcome = nil
 	end
 	state.hasPoured = progress.poured
+	state.seenKiosk = progress.seenKiosk
 	state.isMusicOff = progress.isMusicOff
 	Quests.restore(state.quests, progress.quests)
 	Clips.restore(sim, state, progress.clips)
@@ -476,6 +479,9 @@ function SaveFormat.write(data, state)
 	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
 	result.poured = Guide.hasPoured(state)
+	if state.seenKiosk then
+		result.kiosk = true
+	end
 	result.musicOff = state.isMusicOff == true
 	result.pages = result.pages or {}
 	for id, page in state.pages do

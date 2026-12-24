@@ -1,6 +1,6 @@
 -- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces (HudLayout), et la vie dessous quand il en manque (LifeGauge) ; à gauche, trois
 -- petits boutons dessinés (carnet, quêtes, boulette offerte s'il y en a une) et celui de la musique, plus petit (MusicView) ; à droite, ce qui agit sur le
--- joueur (BuffView) ; la consigne en bas, et le bouton de peinture au pouce. Le milieu reste libre : aucun texte ne s'y pose.
+-- joueur (BuffView) ; en bas, la barre des objets (PocketView) et la consigne au-dessus, et le bouton de peinture au pouce. Le milieu reste libre.
 -- Rien ne bat ni ne réclame : le joueur doit pouvoir jouer sans qu'on lui demande rien.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
@@ -11,7 +11,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
-local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -145,11 +144,7 @@ local function buildButtons(root: Instance, on: { [string]: () -> () })
 	ui.gift.picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	ui.gift.picture.Size, ui.gift.picture.Position = UDim2.fromScale(1.7, 1.7), UDim2.fromScale(0.5, 0.12)
 	ui.giftCount = dot(ui.gift.button, "")
-	-- La poche n'existe qu'avec un objet dedans ; avant la boulette, qui va et vient
-	ui.pocket = drawnButton(root, "PocketButton", ClipArt.stencil, on.pocket)
-	ui.pocketCount = dot(ui.pocket.button, "")
-	ui.pocket.button.Visible = false
-	ui.buttons = { ui.notebook, ui.quests, ui.pocket, ui.gift }
+	ui.buttons = { ui.notebook, ui.quests, ui.gift }
 end
 
 -- Cette méthode permet de construire le message d'attente de la sauvegarde.
@@ -233,14 +228,7 @@ local function layout(scale: UIScale)
 	ui.notebook.key.Text = if isPad then "Y" else "N"
 	ui.quests.key.Text = if isPad then "←" else "J"
 	ui.gift.key.Text = if isPad then "↑" else "G"
-	-- Au clavier, 1, 2 et 3 s'en servent directement
-	ui.pocket.key.Text = if isPad then "L1" else "1-3"
-	-- Sous son bouton : à gauche, celui de la musique reste découvert. Au doigt, à côté : dessous, un petit téléphone coupait la dernière ligne
-	local pocketX = ui.pocket.button.Position.X.Offset
-	PocketView.layout(
-		if touch then pocketX + side + BUTTON_GAP else pocketX,
-		if touch then BUTTONS_TOP else BUTTONS_TOP + side + 22
-	)
+	PocketView.layout(scale.Scale)
 	local lesser = HudLayout.thumb(MUSIC, scale.Scale)
 	local _, musicKey = Keys.of("M")
 	MusicView.layout(
@@ -251,8 +239,8 @@ local function layout(scale: UIScale)
 	)
 end
 
--- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, quests, gift, pocket, les fonctions de ses
--- boutons, et use, qui reçoit l'objet de poche choisi ; `saveMusic` : garde le choix de la musique. Renvoie le bouton tactile du pinceau.
+-- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, quests, gift, les fonctions de ses
+-- boutons, et use, qui reçoit l'objet choisi dans la barre ; `saveMusic` : garde le choix de la musique. Renvoie le bouton tactile du pinceau.
 function Hud.start(on: { [string]: (...any) -> () }, saveMusic: (boolean) -> ()): GuiButton
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
@@ -393,7 +381,7 @@ end
 
 -- Cette méthode permet de rafraîchir l'interface à chaque image ; `view` : objective, painting, loading (secondes d'attente de la sauvegarde, ou nil),
 -- quests (quêtes acceptées : quest, count, isReady), album, isOpening (une boulette s'ouvre : le bas de l'écran lui laisse la place), isReading (un panneau
--- est ouvert : il a ses propres consignes).
+-- est ouvert : il a ses propres consignes), isTalking (un personnage parle).
 function Hud.step(dt: number, view)
 	-- Un chargement court ne montre rien : le message clignoterait
 	ui.loading.Visible = view.loading ~= nil and view.loading > 1
@@ -446,9 +434,10 @@ function Hud.step(dt: number, view)
 
 	LifeGauge.set(ui.life, player:GetAttribute("Health") or Balance.health.most, Balance.health.most, dt)
 	BuffView.step(dt, readAttribute, view.isReading or view.isOpening)
-	local pocket = PocketView.step(readAttribute, view.isReading or view.isOpening)
-	ui.pocket.button.Visible = pocket > 0 and not view.isReading
-	ui.pocketCount.Visible, ui.pocketCount.Text = pocket > 0, tostring(pocket)
+	-- La barre d'objets prend le bas de l'écran : la consigne monte au-dessus d'elle
+	local barTop =
+		PocketView.step(dt, readAttribute, view.isReading or view.isOpening or view.isTalking, ui.objective.Visible)
+	ui.objective.Position = UDim2.new(0.5, 0, 1, if barTop > 0 then -(barTop + 14) else -26)
 	MusicView.step(dt, view.isReading)
 end
 

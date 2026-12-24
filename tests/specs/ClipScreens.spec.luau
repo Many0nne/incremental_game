@@ -235,98 +235,54 @@ return function(T)
 		)
 	end)
 
-	T.describe("La poche à l'écran", function()
+	T.describe("La barre d'objets", function()
 		T.it(
-			"vide, elle n'existe pas ; ouverte, chaque ligne dit ce que fait l'objet ; un appui s'en sert et referme",
+			"rien sans objet ; épuisé, sa case reste ; l'attente se lit ; un appui sert, un doigt qui reste lit",
 			function()
-				for _, size in { { 1280, 720 }, { 839, 378 }, { 705, 338 } } do
-					local stage = setup(nil, size[1], size[2])
-					local PocketView = stage.loader:require("src/client/PocketView")
-					local root, used = Stage.instance("Frame"), {}
-					PocketView.start(root, function(id)
-						table.insert(used, id)
-					end)
-					PocketView.layout(12, 200)
-					local function get(name: string): any
-						return stage.player:GetAttribute(name)
-					end
-					T.expectEqual(PocketView.step(get, false), 0)
-					PocketView.toggle()
-					PocketView.use("sign")
-					T.expect(not PocketView.isOpen and #used == 0, "rien dedans")
-					stage.player:SetAttribute("Pocket", "sign=2,stencil=0,mustache=1")
-					stage.player:SetAttribute("SignWait", 40)
-					T.expectEqual(PocketView.step(get, false), 3)
-					PocketView.toggle()
-					PocketView.step(get, false)
-					local text = words(root)
-					T.expect(string.find(text, "Ready in 40 s", 1, true), text)
-					T.expect(string.find(text, "x2", 1, true) and string.find(text, "it gets ANGRY", 1, true), text)
-					-- Une ligne se touche au pouce sur le plus petit écran
-					T.expect(find(root, "sign").Size.Y.Offset * 0.58 >= 46)
-					find(root, "mustache").Activated.fire()
-					T.expectEqual(table.concat(used, ","), "mustache")
-					T.expect(not PocketView.isOpen and not find(root, "Pocket").Visible)
-					PocketView.toggle()
-					PocketView.step(get, true)
-					T.expect(not PocketView.isOpen, "un écran s'ouvre : elle se referme")
+				local stage = setup()
+				local PocketView = stage.loader:require("src/client/PocketView")
+				local root, used = Stage.instance("Frame"), {}
+				PocketView.start(root, function(id)
+					table.insert(used, id)
+				end)
+				PocketView.layout(0.58)
+				local function get(name: string): any
+					return stage.player:GetAttribute(name)
 				end
-			end
-		)
-
-		T.it(
-			"sa liste ne couvre ni le carnet, ni la musique, et tient dans l'écran, sur PC comme sur Galaxy A06",
-			function()
-				for _, case in
-					{
-						{ 1280, 720, "KeyboardAndMouse" },
-						{ 1920, 1080, "KeyboardAndMouse" },
-						{ 839, 378, "Touch" },
-						{ 705, 338, "Touch" },
-					}
-				do
-					local stage = setup({ Pocket = "sign=1,stencil=1,mustache=1", Health = 100 }, case[1], case[2])
-					stage.input.PreferredInput = stage.enum.PreferredInput[case[3]]
-					local starter = Stage.instance("StarterGui")
-					starter.SetCoreGuiEnabled = function() end
-					stage.loader.services.StarterGui = starter
-					local screen = stage.loader.services.GuiService
-					screen.TopbarInset = { Min = { X = 200, Y = 0 }, Width = case[1] - 400, Height = 58 }
-					screen.GetGuiInset = function()
-						return roblox.Vector2.new(0, 36)
-					end
-					local Hud = stage.loader:require("src/client/Hud")
-					Hud.start({
-						notebook = function() end,
-						quests = function() end,
-						gift = function() end,
-						pocket = function() end,
-						use = function() end,
-					}, function() end)
-					-- Cette méthode permet de lire le rectangle d'un élément, en unités de l'interface.
-					local function box(name: string)
-						local item = find(stage.gui, name)
-						T.expect(item, name)
-						local at, size = item.Position, item.Size
-						return {
-							left = at.X.Offset,
-							top = at.Y.Offset,
-							right = at.X.Offset + size.X.Offset,
-							bottom = at.Y.Offset + size.Y.Offset,
-						}
-					end
-					local tray = box("Pocket")
-					for _, name in { "NotebookButton", "QuestsButton", "PocketButton", "MusicButton" } do
-						local other = box(name)
-						local isApart = tray.left >= other.right
-							or tray.right <= other.left
-							or tray.top >= other.bottom
-							or tray.bottom <= other.top
-						T.expect(isApart, `{case[1]} : la liste couvre {name}`)
-					end
-					local scale = math.clamp(math.min(case[2] / 720, case[1] / 1060), 0.58, 1.25)
-					T.expect(tray.right * scale < case[1] * 0.6 and tray.bottom * scale < case[2] - 73, "dans l'écran")
+				-- Cette méthode permet de faire passer une image.
+				local function step(dt: number?, isHidden: boolean?): number
+					return PocketView.step(dt or STEP, get, isHidden == true, false)
 				end
+				stage.player:SetAttribute("Pocket", "sign=0,stencil=0,mustache=0")
+				stage.player:SetAttribute("PocketHad", "")
+				T.expectEqual(step(), 0)
+				PocketView.use("sign")
+				T.expectEqual(#used, 0, "jamais eu")
+				stage.player:SetAttribute("Pocket", "sign=2,stencil=0,mustache=0")
+				stage.player:SetAttribute("PocketHad", "sign,stencil")
+				stage.player:SetAttribute("SignWait", 40)
+				T.expect(step() > 0)
+				local text = words(root)
+				T.expect(string.find(text, "40s", 1, true) and string.find(text, "x2", 1, true), text)
+				-- La phrase d'un objet nouveau s'annonce ; elle part après quelques secondes
+				local told = find(root, "PocketWords")
+				T.expect(told.Visible)
+				step(6)
+				step(6)
+				T.expect(not told.Visible)
+				T.expect(find(root, "stencil").Visible, "épuisé, sa case reste")
+				T.expect(not find(root, "mustache").Visible, "jamais eu, pas de case")
+				-- Une case se touche au pouce sur le plus petit écran
+				T.expect(find(root, "sign").Size.Y.Offset * 0.58 >= 44)
+				find(root, "sign").Activated.fire()
+				T.expectEqual(table.concat(used, ","), "sign")
+				find(root, "sign").InputBegan.fire({ UserInputType = stage.enum.UserInputType.Touch })
+				step(0.5)
+				T.expect(told.Visible and string.find(words(told), "pay x4", 1, true), words(told))
+				find(root, "sign").Activated.fire()
+				T.expectEqual(#used, 1, "resté appuyé : il lisait")
+				T.expectEqual(step(STEP, true), 0, "un écran ouvert la cache")
+				T.expect(not find(root, "Pocket").Visible and not told.Visible)
 			end
 		)
 

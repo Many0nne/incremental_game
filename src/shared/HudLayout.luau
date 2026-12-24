@@ -11,6 +11,10 @@ local HudLayout = {
 	-- Effets du joueur (client/BuffView), en unités : écart avec le bord droit, et avec le bandeau de Roblox
 	BUFF_EDGE = 14,
 	BUFF_TOP = 12,
+	-- Barre d'objets (client/PocketView), en unités : côté d'une case, écart entre deux, et marge sous elles
+	SLOT = 64,
+	SLOT_GAP = 10,
+	BAR_MARGIN = 12,
 }
 
 -- Côté d'un carré d'effet, écart entre deux, et part de la largeur de l'écran qu'une rangée prend au plus
@@ -66,6 +70,17 @@ end
 -- Cette méthode permet de donner à un bouton prévu à `units` au moins la taille d'un pouce, une fois à l'échelle de l'écran.
 function HudLayout.thumb(units: number, scale: number): number
 	return math.max(units, HudLayout.THUMB / scale)
+end
+
+-- Cette méthode permet de ranger la barre de `count` objets au milieu du bas de l'écran ; `scale` : échelle de l'interface. Renvoie `side` (côté
+-- d'une case), `wide` (largeur de la barre) et `top` (distance de son haut au bas de l'écran), en unités.
+function HudLayout.bar(count: number, scale: number)
+	local side = HudLayout.thumb(HudLayout.SLOT, scale)
+	return {
+		side = side,
+		wide = math.max(count * (side + HudLayout.SLOT_GAP) - HudLayout.SLOT_GAP, 0),
+		top = HudLayout.BAR_MARGIN + side,
+	}
 end
 
 -- Cette méthode permet de ranger `count` carrés d'effets en haut à droite, sous le bandeau : du bord vers le milieu, puis sur une autre rangée. `width` :

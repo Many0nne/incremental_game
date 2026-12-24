@@ -86,6 +86,7 @@ local function publish(player: Player, state)
 		WhaleMood = Sneeze.mood(state.sneeze, sim.now),
 		-- La poche (shared/Pocket) : combien de chaque, panneau posé, attente avant le suivant, pochoir en cours
 		Pocket = Pocket.describe(state),
+		PocketHad = Pocket.describeHad(state),
 		SignLeft = signLeft,
 		SignWait = signWait,
 		StencilLeft = stencilLeft,

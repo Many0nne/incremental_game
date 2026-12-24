@@ -23,6 +23,8 @@ local Pocket = {}
 function Pocket.join(player)
 	player.pocket = {
 		items = { sign = 0, stencil = 0, mustache = 0 },
+		-- Ceux qu'il a déjà eus : leur case reste dans sa barre, même vide
+		had = {},
 		-- Panneau posé : { x, z, page, untilAt } ; et les secondes avant de pouvoir en poser un autre
 		sign = nil,
 		signWait = 0,
@@ -183,6 +185,7 @@ function Pocket.request(sim, id: number, item: any): (boolean, string?)
 	local isUp = Health.isCrewUp(player, sim.now)
 	local reason = if items[item] < 1 then "empty" elseif not isUp then "rest" else use(sim, player, event)
 	if not reason then
+		player.pocket.had[item] = true
 		items[item] -= 1
 	end
 	event.ok, event.reason = reason == nil, reason
@@ -195,6 +198,28 @@ function Pocket.describe(player): string
 	local list = {}
 	for _, item in Data.LIST do
 		table.insert(list, `{item.id}={player.pocket.items[item.id]}`)
+	end
+	return table.concat(list, ",")
+end
+
+-- Cette méthode permet de nommer les objets qu'il a déjà eus, ceux qu'il a en ce moment compris : { [objet] = true }.
+function Pocket.had(player): { [string]: boolean }
+	local pocket = player.pocket
+	for _, item in Data.LIST do
+		if pocket.items[item.id] > 0 then
+			pocket.had[item.id] = true
+		end
+	end
+	return pocket.had
+end
+
+-- Cette méthode permet de résumer en un attribut les objets déjà eus (« sign,mustache »).
+function Pocket.describeHad(player): string
+	local had, list = Pocket.had(player), {}
+	for _, item in Data.LIST do
+		if had[item.id] then
+			table.insert(list, item.id)
+		end
 	end
 	return table.concat(list, ",")
 end
@@ -221,10 +246,11 @@ local function count(value: any, high: number): number
 end
 
 -- Cette méthode permet de rendre sa poche à un joueur ; `items` et `wait` : ce que dit sa sauvegarde. Ce qui était posé ne l'est plus, mais l'attente du
--- panneau continue : quitter et revenir ne l'efface pas.
-function Pocket.restore(player, items: any, wait: any)
+-- panneau continue : quitter et revenir ne l'efface pas. `had` : les objets déjà eus.
+function Pocket.restore(player, items: any, wait: any, had: any)
 	for _, item in Data.LIST do
 		player.pocket.items[item.id] = count(if type(items) == "table" then items[item.id] else nil, Data.most)
+		player.pocket.had[item.id] = if type(had) == "table" and had[item.id] == true then true else nil
 	end
 	player.pocket.signWait = count(wait, Data.sign.wait)
 end

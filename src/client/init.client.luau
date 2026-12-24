@@ -109,6 +109,8 @@ local ASK_SECONDS = 1.5
 -- Ce que le joueur a déjà fait, pour ne lui montrer que la consigne suivante
 local progress = { pops = 0, doubles = 0 }
 local said, isOnPage = Objective.memory(), false
+-- Le moins cher de ce que vend le kiosque à qui n'y a jamais rien acheté : la première case, ou la première boulette
+local KIOSK_PRICE = math.min(Upgrades.slotPrice(Upgrades.START.scribble + 1) :: number, Upgrades.boulettePrice(0))
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
 -- Dessins que le dernier coup vient de finir
 local wave = Wave.new()
@@ -358,10 +360,15 @@ local function closePanels()
 	CoatView.close()
 end
 
--- Cette méthode permet de commencer à regarder les étagères d'une boutique, si rien d'autre n'est ouvert.
+-- Cette méthode permet de commencer à regarder les étagères d'une boutique, si rien d'autre n'est ouvert. Le kiosque ouvert est découvert : sa
+-- consigne ne reviendra jamais.
 local function openShop(shop: string)
 	if not openPanel() and not OpeningView.isBusy() and not DialogueView.isOpen() then
 		ShopView.open(shop)
+		if ShopView.isOpen and shop == Upgrades.KIOSK and (player:GetAttribute("Lesson") or "") ~= "" then
+			Remotes.Collection:FireServer("kiosk")
+			Objective.done(said)
+		end
 	end
 end
 
@@ -821,6 +828,7 @@ local function describe(root: BasePart?)
 		help = help,
 		device = deviceName(),
 		lesson = player:GetAttribute("Lesson") or "",
+		kioskPrice = KIOSK_PRICE,
 		onPage = isOnPage,
 		ink = player:GetAttribute("Ink") or 0,
 		capacity = player:GetAttribute("Capacity") or 1,
@@ -965,7 +973,6 @@ PaintInput.start(
 		notebook = toggleNotebook,
 		quests = toggleQuests,
 		gift = openGift,
-		pocket = PocketView.toggle,
 		use = useItem,
 	}, saveMusic),
 	canPaint
@@ -981,7 +988,7 @@ CollectionInput.start({
 	toggle = toggleNotebook,
 	quests = toggleQuests,
 	gift = openGift,
-	pocket = PocketView.toggle,
+	pocket = PocketView.focus,
 	item1 = function()
 		PocketView.use(Pocket.LIST[1].id)
 	end,
@@ -1268,5 +1275,6 @@ RunService.RenderStepped:Connect(function(dt)
 		album = album,
 		isOpening = OpeningView.isBusy(),
 		isReading = openPanel() ~= nil,
+		isTalking = DialogueView.isOpen(),
 	})
 end)
