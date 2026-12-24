@@ -207,6 +207,7 @@ Un par zone, en autocollant, de face, sol au bas de l'image, centré. Trois pose
 - `gomme_repos` est le même dessin que `gommes/gomme_maigre_trait` (appel de `gomme('maigre', 'trait')`). Dans son image, la gomme
   au repos est plus petite qu'à l'attaque : elle se dresse.
 - Punch Fish (`src/abysses_vivants.mjs`) : **la machine cache vite le poisson**. Ce sont la queue et la nageoire du dos qui le disent en ombre : ne pas les réduire.
+  Il est dessiné à 0,84 dans son image (au lieu de 0,92) pour leur laisser la place : donner **8,8 × 8,8 studs** à l'image lui rend le corps qu'il aurait à 8 studs.
 - Les cinq couleurs (rose, orange, bleu pâle, vert, bleu nuit) évitent celles des gribouillis voisins et se distinguent en ombre.
 
 ## Zaza et Rocky, personnages des zones hautes (`png/personnages/`, 512 × 640, `src/personnages2.mjs`)
