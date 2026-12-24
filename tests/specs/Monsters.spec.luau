@@ -633,6 +633,7 @@ return function(T, Loader)
 						if not isPainting then
 							T.expectEqual(count, 0, `{character.id} a peint seul`)
 							T.expect(player.hasteUntil < 0 and player.wideUntil < 0, character.id)
+							T.expect(player.dampUntil < 0, character.id)
 							T.expect(#player.drops == 0, `{character.id} a laissé de l'encre`)
 							T.expectEqual(player.wallet.Sheets, 0, character.id)
 							T.expect(player.stats.monsters.hurt.scribble > 0, `{character.id} doit se battre`)

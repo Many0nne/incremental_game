@@ -468,6 +468,8 @@ function Page:reset(item)
 	item.crew = {}
 	item.wetBy = nil
 	item.freshUntil = 0
+	-- Instant où la peinture du joueur aurait séché d'elle-même : au-delà, le double est dû à Ouate (Sim:paint)
+	item.dryAt = math.huge
 	item.wasFresh = false
 	item.claims = 0
 end
@@ -519,8 +521,9 @@ function Page:wet(index: number, seconds: number, now: number, who: string?)
 end
 
 -- Cette méthode permet de passer des couches sur un dessin lorsque le joueur ("brush"), sa troupe ("scribble"), une bombe de
--- peinture ("rain") ou un coup ("move") le touche. Renvoie, s'il vient d'être fini (sinon nil), l'encre gagnée et si elle est doublée.
-function Page:paint(index: number, work: number, source: string, now: number): (number?, boolean)
+-- peinture ("rain") ou un coup ("move") le touche ; `dries` : secondes que met à sécher la peinture du joueur, si ce n'est pas comme d'habitude. Renvoie,
+-- s'il vient d'être fini (sinon nil), l'encre gagnée et si elle est doublée.
+function Page:paint(index: number, work: number, source: string, now: number, dries: number?): (number?, boolean)
 	local item = self.items[index]
 	if not Page.isAlive(item) then
 		return nil, false
@@ -535,7 +538,8 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 	if item.painted < item.work then
 		if not byTroop then
 			item.wetBy = nil
-			item.freshUntil = math.max(item.freshUntil, now + settings.freshSeconds)
+			item.freshUntil = math.max(item.freshUntil, now + (dries or settings.freshSeconds))
+			item.dryAt = now + settings.freshSeconds
 			item.wasFresh = true
 		end
 		return nil, false
@@ -733,6 +737,7 @@ function Page:resume(now: number, troopSize: number)
 	local away = now - self.pausedAt
 	for _, item in self.items do
 		item.freshUntil += if item.wasFresh then away else 0
+		item.dryAt += away
 	end
 	for _, strike in self.strikes do
 		strike.at += away

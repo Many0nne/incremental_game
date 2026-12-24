@@ -165,6 +165,9 @@ function Sim:addPlayer(id: number)
 		-- Pinceau géant jusque-là, et le gribouillis à qui il le doit (Méduz)
 		wideUntil = -math.huge,
 		wideBy = nil,
+		-- Sa peinture sèche lentement jusque-là, et le gribouillis à qui il le doit (Ouate)
+		dampUntil = -math.huge,
+		dampBy = nil,
 		-- Sa baleine (voir Sneeze)
 		sneeze = Sneeze.new(),
 		-- Nouvelle page à qui le château d'eau doit son averse (voir Perks.onPage)
@@ -545,7 +548,8 @@ end
 function Sim:paint(player, index: number, work: number, source: string, scribble: any?): boolean
 	local item = player.page.items[index]
 	local before = item.painted
-	local ink, double = player.page:paint(index, work, source, self.now)
+	local dries = if self.now < player.dampUntil then Balance.moves.ouate.dries else nil
+	local ink, double = player.page:paint(index, work, source, self.now, dries)
 	if scribble and item.painted > before then
 		self:credit(player, item, item.painted - before, source, scribble.id)
 	elseif source == "brush" and self.now < player.wideUntil then
@@ -589,8 +593,8 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	stats.ink[source] += bonus * kept
 	stats.ink[if isGold then source else "move"] += (due - ink) * kept
 	self:payCrew(player, item.crew, rate)
-	-- Le double revient à celui dont le coup a mouillé ce dessin, sinon à qui le finit
-	local doubler = item.wetBy or scribble and scribble.id
+	-- Le double revient à celui dont le coup a mouillé ce dessin, ou l'a gardé frais plus longtemps ; sinon à qui le finit
+	local doubler = item.wetBy or self.now > item.dryAt and player.dampBy or scribble and scribble.id
 	if double and doubler then
 		Collection.earn(player.collection, doubler, bonus * kept)
 	end

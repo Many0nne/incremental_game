@@ -1,8 +1,8 @@
 local Deep = require("../lib/Deep")
 
 return function(T, Loader)
-	-- The Deep End ouverte : ses quatre gribouillis suivent les mêmes règles
-	local loader = Deep.new()
+	-- The Deep End et la cité du ciel ouvertes : leurs gribouillis suivent les mêmes règles
+	local loader = Deep.city()
 	-- Sans monstres : ils ont leurs propres tests (Monsters.spec)
 	table.clear(loader:require("src/shared/Species").PAGES)
 	local Balance = loader:require("src/shared/Balance")
@@ -753,6 +753,97 @@ return function(T, Loader)
 			end
 			T.expect(far > 0)
 		end)
+
+		T.it("Vrill perce un couloir droit, du dessin fini au dernier touché, et n'en sort pas", function()
+			local hits, _, event, item = strike("vrill")
+			T.expect(#event.targets > 1 and #event.targets <= settings.vrill.most, `{#event.targets} dessins`)
+			local wayX, wayZ = event.toX - item.x, event.toZ - item.z
+			local long = math.sqrt(wayX ^ 2 + wayZ ^ 2)
+			T.expect(long <= settings.vrill.long + 4 + 1e-6, `{long} studs`)
+			for _, other in hits do
+				local dx, dz = other.x - item.x, other.z - item.z
+				local across = math.abs(dx * wayZ - dz * wayX) / long
+				T.expect(across - other.radius <= settings.vrill.width / 2 + 1e-6, `à {across} studs du trait`)
+				T.expect(dx * wayX + dz * wayZ >= 0, "derrière lui")
+			end
+		end)
+
+		T.it("Flash touche ses dessins de proche en proche dans un large couloir", function()
+			local _, player, event, item = strike("flash")
+			T.expect(#event.targets > 3 and #event.targets <= settings.flash.most, `{#event.targets} dessins`)
+			for _, index in event.targets do
+				local other = player.page.items[index]
+				local away = math.sqrt((other.x - item.x) ^ 2 + (other.z - item.z) ^ 2)
+				T.expect(away <= math.sqrt(settings.flash.long ^ 2 + (settings.flash.width / 2) ^ 2), `à {away}`)
+			end
+		end)
+
+		T.it("Bizou pique les cinq dessins les plus proches", function()
+			local _, player, event, item = strike("bizou")
+			T.expectEqual(#event.targets, settings.bizou.count)
+			local far = 0
+			for _, index in event.targets do
+				far = math.max(far, Page.distance(player.page.items[index], item.x, item.z))
+			end
+			for index, other in player.page.items do
+				if other ~= item and other.state ~= "draw" and not table.find(event.targets, index) then
+					T.expect(Page.distance(other, item.x, item.z) >= far - 1e-6, `dessin {index} oublié`)
+				end
+			end
+		end)
+
+		T.it(
+			"Ouate peint à peine ; ses dessins restent mouillés longtemps, et la peinture du joueur aussi",
+			function()
+				local fresh, set = Balance.page.freshSeconds, settings.ouate
+				local sim, player, scribble, item = setup("ouate")
+				local event = finish(sim, player, scribble, item, true)
+				T.expectEqual(event.seconds, set.seconds)
+				-- Son geste fini, elle se remettrait à peindre
+				scribble.busyUntil = math.huge
+				run(sim, settings.lands + 0.05)
+				for _, other in touched(player, item) do
+					T.expect(
+						Page.isAlive(other) and other.painted < other.work / 2,
+						"un soupçon de couleur, rien de fini"
+					)
+				end
+				T.expect(#event.targets >= set.near, `{#event.targets} dessins`)
+				local wet = player.page.items[event.targets[1]]
+				-- Ce que le joueur peint pendant la brume sèche plus tard que d'habitude ; ce double-là est à elle
+				local own = nil
+				for _, other in player.page.items do
+					if
+						Page.isAlive(other)
+						and other.class == "medium"
+						and not table.find(event.targets, other.index)
+					then
+						own = own or other
+					end
+				end
+				sim:paint(player, own.index, 1, "brush")
+				run(sim, fresh + 1)
+				T.expect(Page.isFresh(wet, sim.now) and Page.isFresh(own, sim.now), "encore mouillés")
+				local before = player.collection.earned.ouate or 0
+				sim:paint(player, own.index, 1e6, "scribble", nil)
+				T.expect(
+					(player.collection.earned.ouate or 0) > before,
+					"le double de ce qui aurait séché est à elle"
+				)
+				-- Ni prolongé, ni relancé avant son souffle ; après la brume, tout sèche comme d'habitude
+				T.expectEqual(finish(sim, player, scribble, player.page.items[3], true), nil)
+				run(sim, set.seconds - fresh)
+				local plain = nil
+				for _, other in player.page.items do
+					if Page.isAlive(other) and other.class == "medium" and not other.wasFresh then
+						plain = plain or other
+					end
+				end
+				sim:paint(player, plain.index, 1, "brush")
+				run(sim, fresh + 0.2)
+				T.expect(not Page.isFresh(plain, sim.now), "sec comme d'habitude")
+			end
+		)
 
 		T.it("Mégalo, géant, piétine plusieurs dessins sans quitter la page, puis redevient petit", function()
 			local sim, player, scribble, item = setup("megalo", true)

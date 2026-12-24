@@ -91,6 +91,8 @@ local function publish(player: Player, state)
 		Loud = Perks.isLoud(state, state.x, state.z),
 		-- Pinceau géant de Méduz, en secondes
 		WideLeft = math.max(0, math.ceil(state.wideUntil - sim.now)),
+		-- Peinture qui sèche lentement, grâce à Ouate, en secondes
+		DampLeft = math.max(0, math.ceil(state.dampUntil - sim.now)),
 		-- Sa baleine : dessins qui la chatouillent, combien il en faut cette fois, et la tête qu'elle fait (Sneeze.mood)
 		Tickle = state.sneeze.count,
 		TickleNeed = Sneeze.goal(state.sneeze),

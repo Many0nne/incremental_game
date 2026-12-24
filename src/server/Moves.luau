@@ -65,6 +65,52 @@ local function nearest(turn, count: number, accepts: ((any, number) -> boolean)?
 	return list
 end
 
+-- Cette méthode permet de trouver le couloir droit qui part du dessin fini et croise le plus de cibles, `set.most` au plus, sur `set.long` studs de long et
+-- `set.width` de large. Renvoie ces cibles, de la plus proche à la plus lointaine, et le bout du couloir (`x`, `z`), juste après la dernière.
+local HEADINGS = 16
+local function lane(turn)
+	local set, from = turn.set, turn.item
+	local spots = {}
+	for index, item in turn.player.page.items do
+		if Page.isAlive(item) then
+			table.insert(spots, { item = item, index = index })
+		end
+	end
+	for _, monster in Monsters.awake(turn.player.page) do
+		table.insert(spots, { item = monster, index = -monster.id })
+	end
+	local best, bestX, bestZ = {}, 1, 0
+	for heading = 1, HEADINGS do
+		local angle = heading / HEADINGS * math.pi * 2
+		local dirX, dirZ = math.cos(angle), math.sin(angle)
+		local found = {}
+		for _, spot in spots do
+			local dx, dz = spot.item.x - from.x, spot.item.z - from.z
+			local along = dx * dirX + dz * dirZ
+			-- Il touche ce que son trait croise : le bord du dessin suffit
+			local across = math.abs(dx * dirZ - dz * dirX) - spot.item.radius
+			if along >= 0 and along <= set.long and across <= set.width / 2 then
+				table.insert(found, { item = spot.item, along = along, index = spot.index })
+			end
+		end
+		table.sort(found, function(a, b)
+			return if a.along == b.along then a.index < b.index else a.along < b.along
+		end)
+		for at = #found, set.most + 1, -1 do
+			found[at] = nil
+		end
+		if #found > #best then
+			best, bestX, bestZ = found, dirX, dirZ
+		end
+	end
+	local list = {}
+	for at, spot in best do
+		list[at] = spot.item
+	end
+	local long = if #best > 0 then best[#best].along + 4 else 0
+	return list, from.x + bestX * long, from.z + bestZ * long
+end
+
 -- Cette méthode permet de connaître la vie qu'un coup enlève à un monstre ; `work` en S, absent : un coup qui finirait un dessin.
 local function damage(work: number?): number
 	return (work or Balance.monsters.whole) * Balance.monsters.move
@@ -375,6 +421,59 @@ LIST.splaf = {
 	end,
 }
 
+-- Vrill perce tout droit, foret en avant : le couloir où il croise le plus de dessins
+LIST.vrill = {
+	start = function(turn)
+		local list, x, z = lane(turn)
+		turn.toX, turn.toZ = x, z
+		return hitAll(turn, list, turn.set.work)
+	end,
+}
+
+-- Ouate brumise : la peinture de son joueur sèche bien plus lentement (Sim:paint) ; ses dessins commencés, et les plus proches, deviennent frais, et prennent
+-- un soupçon de couleur. Comme le cri de Zippy : rien ne le prolonge, puis un temps de souffle
+LIST.ouate = {
+	hurtsNone = true,
+	isReady = function(sim, player): boolean
+		return sim.now >= player.dampUntil + settings.ouate.rest
+	end,
+	start = function(turn)
+		turn.player.dampUntil, turn.player.dampBy = turn.sim.now + turn.set.seconds, turn.scribble.id
+		turn.seconds = turn.set.seconds
+		-- Les plus proches d'abord : ce sont eux qui ont une goutte à l'écran
+		local list = nearest(turn, turn.set.near, function(item)
+			return not item.zone
+		end)
+		for _, item in turn.player.page.items do
+			if Page.isAlive(item) and item.by.brush > 0 and not table.find(list, item) then
+				table.insert(list, item)
+			end
+		end
+		local hits = {}
+		for _, item in list do
+			-- La brume ne blesse aucun monstre
+			if not item.species then
+				table.insert(hits, { item = item, work = layers(turn, turn.set.work), wet = turn.set.dries })
+			end
+		end
+		return hits
+	end,
+}
+
+-- Bizou plante sa trompe dans les dessins les plus proches, l'un après l'autre
+LIST.bizou = {
+	start = function(turn)
+		return hitAll(turn, nearest(turn, turn.set.count), turn.set.work)
+	end,
+}
+
+-- Flash part en éclair : d'un bord à l'autre d'un large couloir, de dessin en dessin
+LIST.flash = {
+	start = function(turn)
+		return hitAll(turn, (lane(turn)), turn.set.work)
+	end,
+}
+
 -- Cette méthode permet de réunir ce dont un coup a besoin ; nil si ce gribouillis n'en a pas.
 local function turnOf(sim, player, scribble, item)
 	local move = LIST[scribble.id]
@@ -410,7 +509,8 @@ end
 
 -- Cette méthode permet de lancer un coup : le gribouillis s'arrête le temps de son geste, et ses effets touchent les dessins un peu
 -- après, quand on les voit arriver. Événement "move" : `x`, `z` d'où il part, `index` du dessin fini, `targets` les dessins
--- touchés, `monsters` les monstres touchés, `seconds` la durée d'un coup qui se prolonge. Face à un monstre, `index` est absent.
+-- touchés, `monsters` les monstres touchés, `seconds` la durée d'un coup qui se prolonge, `toX`, `toZ` là où finit une ligne droite. Face à un
+-- monstre, `index` est absent.
 -- `isBlunt` : le joueur ne peint pas, rien ne se peint non plus.
 function Moves.start(sim, player, scribble, item, isBlunt: boolean?)
 	local move, turn = turnOf(sim, player, scribble, item)
@@ -456,6 +556,8 @@ function Moves.start(sim, player, scribble, item, isBlunt: boolean?)
 		targets = targets,
 		monsters = if #struck > 0 then struck else nil,
 		seconds = turn.seconds,
+		toX = turn.toX,
+		toZ = turn.toZ,
 	})
 end
 

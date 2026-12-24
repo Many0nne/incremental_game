@@ -9,7 +9,8 @@
 -- `height` : hauteur de l'autocollant en studs (5 par défaut). `tic` : ce qu'il fait à l'arrêt (client/Tics), `every` /
 -- `lasts` : en secondes ; sans tic, il respire.
 -- `zone` : il ne sort d'une boulette qu'une fois cette zone (shared/Zones) ouverte ; absent : dès le début. Tant qu'elle est en chantier (Zones.isComing),
--- il va dans COMING, pas dans LIST ni BY_ID : le jeu ne le connaît pas (ni boulette, ni carnet, ni case, ni sauvegarde).
+-- ou absente de cette partie (la cité du ciel hors de Studio, shared/Sky), il va dans COMING, pas dans LIST ni BY_ID : le jeu ne le connaît pas (ni
+-- boulette, ni carnet, ni case, ni sauvegarde).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -235,6 +236,58 @@ local ALL: { any } = {
 		every = 2.6,
 		lasts = 1.8,
 	},
+	-- Les trois suivants sortent dès The Deep End : dix-huit sans aucun néon, pour les 17 que demande la cité du ciel (docs/design/ciel.md, partie 5)
+	{
+		id = "vrill",
+		name = "Vrill",
+		rarity = "feutre",
+		ink = 2,
+		family = "peintre",
+		zone = "deep",
+		perk = "Dizzy since day one",
+		move = "Drills straight through a few drawings",
+		tic = "dizzy",
+		every = 2.6,
+		lasts = 1.8,
+	},
+	{
+		id = "ouate",
+		name = "Ouate",
+		rarity = "aquarelle",
+		family = "supporter",
+		zone = "deep",
+		perk = "Rains on every party",
+		move = "Keeps your paint wet much longer",
+		tic = "wring",
+		every = 2.8,
+		lasts = 2,
+	},
+	{
+		id = "bizou",
+		name = "Bizou",
+		rarity = "aquarelle",
+		ink = 1,
+		family = "bagarreur",
+		zone = "deep",
+		perk = "Pirate with a sweet nose",
+		move = "Stings the {count} closest drawings",
+		tic = "kiss",
+		every = 2.4,
+		lasts = 1.6,
+	},
+	{
+		id = "flash",
+		name = "Flash",
+		rarity = "neon",
+		ink = 3,
+		family = "peintre",
+		zone = "sky",
+		perk = "Trips on his own laces",
+		move = "Zigzags across the page like lightning",
+		tic = "ready",
+		every = 2.2,
+		lasts = 1.4,
+	},
 }
 
 local Characters = { LIST = {} :: { any }, BY_ID = {}, COMING = {} :: { any } }
@@ -249,7 +302,7 @@ end
 
 for _, character in ALL do
 	finish(character)
-	if Zones.isComing(character.zone) then
+	if character.zone and (not Zones.BY_ID[character.zone] or Zones.isComing(character.zone)) then
 		table.insert(Characters.COMING, character)
 	else
 		table.insert(Characters.LIST, character)

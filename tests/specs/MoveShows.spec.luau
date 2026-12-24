@@ -1,4 +1,4 @@
--- Les coups des quatre gribouillis de The Deep End, joués en entier hors Studio : dans le monde (client/Moves) et dans le carnet (MoveDemo). Chacun a son
+-- Les coups des gribouillis de The Deep End et de la cité du ciel, joués en entier hors Studio : dans le monde (client/Moves) et dans le carnet (MoveDemo). Chacun a son
 -- spectacle, et rien n'en reste une fois fini.
 return function(T, _Loader)
 	local roblox = require("@lune/roblox")
@@ -51,6 +51,9 @@ return function(T, _Loader)
 			at = function(index: number)
 				return HITS[index]
 			end,
+			list = function()
+				return { 1, 2, 3 }
+			end,
 			splash = function(index: number)
 				splashed[index] = (splashed[index] or 0) + 1
 			end,
@@ -71,7 +74,7 @@ return function(T, _Loader)
 		-- Cette méthode permet de lancer un coup, puis de compter ce qui en reste, `seconds` plus tard ; `most` : le plus de pièces vues à la fois.
 		function stage.play(id: string)
 			shows[id].play({
-				event = { id = id, x = 0, z = 3, index = 1, targets = { 1, 2, 3 } },
+				event = { id = id, x = 0, z = 3, index = 1, targets = { 1, 2, 3 }, toX = 28, toZ = 3 },
 				id = id,
 				owner = 1,
 				at = V(0, 4, 3),
@@ -97,15 +100,27 @@ return function(T, _Loader)
 
 	T.describe("Coups de The Deep End", function()
 		T.it("chacun se voit, touche ses dessins une seule fois, puis disparaît", function()
-			for id, family in { kado = "Carriers", plouf = "Fighters", splaf = "Painters" } do
+			for id, family in
+				{
+					kado = "Carriers",
+					plouf = "Fighters",
+					splaf = "Painters",
+					vrill = "Painters",
+					flash = "Painters",
+					bizou = "Fighters",
+					ouate = "Supporters",
+				}
+			do
 				local stage = open(family)
 				stage.play(id)
 				local left, most = stage.run(4)
-				T.expect(most > 3, `{id} : {most} pièces`)
+				-- Le trait de Vrill, seul, en fait deux
+				T.expect(most >= 2, `{id} : {most} pièces`)
 				-- Le plus chargé des coups d'avant, l'éclair de Volt, en montre 72
 				T.expect(most <= 80, `{id} : {most} pièces à la fois`)
 				T.expectEqual(left, 0, `{id} : il en reste`)
-				if id ~= "kado" then
+				-- Kado laisse des taches, Ouate mouille : ni l'un ni l'autre n'éclabousse
+				if id ~= "kado" and id ~= "ouate" then
 					for index in HITS do
 						T.expectEqual(stage.splashed[index], 1, `{id}, dessin {index}`)
 					end
@@ -133,6 +148,53 @@ return function(T, _Loader)
 			T.expectEqual(stage.size, 1)
 		end)
 
+		T.it(
+			"Vrill, Bizou et Flash partent de chez eux, passent par leurs dessins, et y reviennent à leur taille",
+			function()
+				local at = V(-8, 0, 3)
+				for id, family in { vrill = "Painters", flash = "Painters", bizou = "Fighters" } do
+					local stage = open(family)
+					local ride = stage.shows[id].ride({ x = -8, z = 3, toX = 28, toZ = 3 }, at)
+					T.expectEqual((ride.at(0.05)).Magnitude, 0, `{id} prend d'abord son élan`)
+					local near, bent = {}, 0
+					for step = 0, 120 do
+						local away, size = ride.at(step / 200)
+						T.expect(away.Y >= -1e-4 and size > 0 and size <= 1, `{id}, à {step / 200} s`)
+						bent = math.max(bent, math.abs(away.Z))
+						for index, heart in HITS do
+							local gap = V(at.X + away.X - heart.X, 0, at.Z + away.Z - heart.Z).Magnitude
+							near[index] = math.min(near[index] or math.huge, gap)
+						end
+					end
+					if id == "vrill" then
+						T.expect(bent < 1e-3, `Vrill va tout droit : {bent}`)
+					else
+						for index, gap in near do
+							T.expect(gap < 2.5, `{id} passe à {gap} studs du dessin {index}`)
+						end
+					end
+					stage.play(id)
+					stage.run(3)
+					T.expectEqual(stage.size, 1, id)
+				end
+			end
+		)
+
+		T.it("rien à toucher : ils jouent quand même leur coup, sans erreur", function()
+			for id, family in { vrill = "Painters", flash = "Painters", bizou = "Fighters", ouate = "Supporters" } do
+				local stage = open(family)
+				stage.shows[id].play({
+					event = { id = id, x = -8, z = 3, targets = {} },
+					id = id,
+					owner = 1,
+					at = V(-8, 4, 3),
+					color = roblox.Color3.new(1, 0, 0),
+					hits = {},
+				})
+				T.expectEqual((stage.run(3)), 0, id)
+			end
+		end)
+
 		T.it("Méduz : la décharge s'éteint ; le pinceau se dégonfle une fois, quand l'effet finit", function()
 			local stage = open("Supporters")
 			stage.play("meduz")
@@ -151,7 +213,12 @@ return function(T, _Loader)
 	T.describe("Coups dans le carnet", function()
 		T.it("chaque gribouillis a sa propre animation, qui tourne en boucle sans erreur", function()
 			local stage = Stage.new({}, 1280, 720, {}) :: any
-			stage.loader:require("src/shared/Zones").BY_ID.deep.need = 14
+			-- Toutes les zones ouvertes, cité du ciel comprise
+			stage.loader:require("src/shared/Sky").install()
+			for _, zone in stage.loader:require("src/shared/Zones").LIST do
+				zone.need = math.min(zone.need, 17)
+			end
+			T.expect(stage.loader:require("src/shared/Characters").BY_ID.flash ~= nil)
 			local Demo = stage.loader:require("src/client/MoveDemo")
 			Demo.start(stage.gui)
 			for _, character in stage.loader:require("src/shared/Characters").LIST do
