@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Glide = require(Shared:WaitForChild("Glide"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Sky = require(Shared:WaitForChild("Sky"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Health = require(Server:WaitForChild("Health"))
@@ -28,6 +29,8 @@ local SETTLE, HOP = 0.6, 9
 -- Posé : pieds à moins de tant de studs du sol, ou immobile en hauteur depuis tant de secondes, planeur replié. Jamais tout de suite : au début, on le voit
 -- encore au bord d'où il vient de sauter
 local FLOOR, STILL, SOONEST = 2, 0.35, 1
+-- À pied depuis tant de secondes là où l'on ne marche pas : le nuage vient aussi
+local LOST = 1
 -- Le nuage : durée de son vol, puis patience avant de reposer le joueur nous-mêmes ; arrivé, il est à moins de tant de studs
 local RIDE, PATIENCE, NEAR = 1.7, 1.5, 12
 -- Il va d'ordinaire à tant de studs de là où il s'envole
@@ -121,14 +124,15 @@ function Glider.request(sim, id: number, isOpen: any, yaw: any): boolean
 	local isFree = owns
 		and not (glide and (glide.goal or glide.isOpen))
 		and sim.now >= (player.nextGlideAt or 0)
-		-- Ni en plein saut de rampe, ni au lance-pierres ; son propre vol, lui, se rouvre
+		-- Ni en plein saut de rampe, ni au lance-pierres ; son propre vol, lui, se rouvre
 		and (glide ~= nil or sim.now >= math.max(player.boostUntil, player.flyingUntil) - Balance.boost.graceSeconds)
 	player.nextGlideAt = sim.now + REST
 	local canOpen = isValid
 		and isFree
 		and Glide.canOpen(player.x, player.z, sim.feet(player), math.sin(yaw), math.cos(yaw), LOW)
 	if not canOpen then
-		if owns and not glide then
+		-- Au ciel, un autre nuage veille déjà (Paving)
+		if owns and not glide and not Sky.covers(player.x, player.z) then
 			follow(sim, player, false)
 		end
 		sim:emit({ type = "glideNo", playerId = id })
@@ -166,10 +170,28 @@ local function stepRide(sim, player, glide)
 	end
 end
 
+-- Cette méthode permet de sortir un joueur d'un endroit d'où l'on ne revient pas à pied, même longtemps après son vol : descendu d'une clôture dans la
+-- rivière, par exemple.
+local function rescue(sim, player)
+	local y = sim.feet(player)
+	local isLost = player.wallet.GliderTier > 0
+		and not Health.isDown(player)
+		and sim.now >= math.max(player.flyingUntil, player.boostUntil)
+		and y <= Layout.groundAt(player.x, player.z) + FLOOR
+		and Glide.isLost(player.zones, player.x, player.z)
+	player.lostAt = if isLost then player.lostAt or sim.now else nil
+	if isLost and sim.now - player.lostAt >= LOST then
+		player.lostAt = nil
+		follow(sim, player, false)
+		catch(sim, player, Glide.refuge(player.zones, player.x, player.z))
+	end
+end
+
 -- Cette méthode permet de juger un vol à chaque pas de la partie, jusqu'à ce que son joueur soit posé là où il en a le droit.
 function Glider.step(sim, player)
 	local glide = player.glide
 	if not glide then
+		rescue(sim, player)
 		return
 	elseif Health.isDown(player) then
 		player.glide = nil

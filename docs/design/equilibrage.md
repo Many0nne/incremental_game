@@ -23,7 +23,7 @@ Cinquième retour du bêta-testeur : 18 000 d'encre remplis en 30 s, « autant d
 - **L'écart entre deux portes grandit** : 22, 36 puis 47 min. Avant : 8, 25 puis 17.
 - **Les quêtes aident sans être obligatoires** : la dernière porte s'ouvre un tiers plus tôt à qui les fait.
 - **Limites** : les médianes bougent encore de 5 min environ d'un lot de parties à l'autre. Le « bon » joueur reste plus lent que le testeur : il met une part fixe de ses pièces dans les boulettes (un quart, puis tout quand il n'y a plus rien d'autre à vendre).
-- **Point faible** : la 2e heure garde une attente de 10 à 12 min juste avant la vanne, où il ne reste presque que des boulettes à acheter.
+- **Point faible, réduit par #147** : la 2e heure gardait une attente de 10 à 12 min juste avant la vanne, où il ne restait presque que des boulettes à acheter. Avec les deux articles du Fossil Shop et les trois dernières boulettes à 45 000, 60 000 et 80 000 : 9,0 min (6 à 12), porte à 14 à 103,5 min (92 à 117), sur les mêmes 18 parties. Le tableau ci-dessus date d'avant ; détail : [fossil.md](fossil.md).
 
 ### Remplir et verser
 

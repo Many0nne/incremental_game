@@ -36,7 +36,7 @@ local INKS = ModelKit.PAINTS
 -- Un rien au-dessus de la planche : au ras, leur contour la traverse en éclats noirs
 local CLEAR = 0.05
 -- Le planeur exposé est ouvert, bien plus petit que le vrai ; la queue, un peu moins grande
-local WING_SCALE, TAIL_SCALE = 0.47, 0.78
+local WING_SCALE, TAIL_SCALE = 0.47, 0.8
 -- L'article acheté : temps du saut vers le joueur, puis de l'étagère vide, puis du suivant qui se pose
 local LEAP, GONE, SETTLE = 0.5, 0.25, 0.18
 
@@ -109,7 +109,7 @@ local function build(article, wide: number): ({ model: Model, pieces: { any } },
 	elseif kind == "tail" then
 		local kit = TailModel.build(true)
 		rescale(kit.pieces, TAIL_SCALE)
-		return kit, CFrame.new(-0.4, 1.5 * TAIL_SCALE + CLEAR, 0) * CFrame.Angles(0, math.rad(62), 0)
+		return kit, CFrame.new(-1.7 * TAIL_SCALE, 1.09 * TAIL_SCALE + CLEAR, 0) * CFrame.Angles(0, math.rad(82), 0)
 	elseif kind == "shoes" then
 		local model = Instance.new("Model")
 		local pieces = Paper.cutout(SHOES[tier], wide * 64 / Art.size(SHOES[tier]).X)

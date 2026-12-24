@@ -23,7 +23,7 @@ local Zones = {
 }
 
 -- Dans l'ordre où elles s'ouvrent : les cases du kiosque suffisent aux quatre premières. Bon joueur simulé, au milieu : 8, 30 et
--- 67 min. The Deep End, à 14 : 114 min (docs/design/equilibrage.md, « Le rythme d'aujourd'hui »)
+-- 67 min. The Deep End, à 14 : 103 min (docs/design/equilibrage.md, « Le rythme d'aujourd'hui »)
 Zones.LIST = {
 	{ id = "downtown", name = "Downtown", need = 0, shop = "art" },
 	{ id = "docks", name = "The Docks", need = 4 },

@@ -9,21 +9,21 @@ local TailModel = {}
 
 local SKIN, PLATE, BELT = Color3.fromRGB(92, 208, 92), Color3.fromRGB(255, 150, 40), Color3.fromRGB(150, 92, 46)
 local LINE = 0.09
--- Anneaux, de la ceinture à la pointe : rayon, et ce qui le sépare du suivant ; `tilt` : combien il se relève par rapport au précédent (degrés), portée puis
--- dressée sur l'étagère
+-- Anneaux, de la ceinture à la pointe : rayon, et ce qui le sépare du suivant ; combien il se relève par rapport au précédent (degrés) : `worn`, portée ;
+-- `shown`, couchée sur l'étagère, la pointe qui rebique
 local RINGS = {
-	{ radius = 0.86, step = 0.5, worn = -26, shown = 84 },
-	{ radius = 0.84, step = 0.52, worn = 0, shown = 10 },
-	{ radius = 0.8, step = 0.54, worn = 2, shown = 10 },
-	{ radius = 0.75, step = 0.56, worn = 3, shown = 2 },
-	{ radius = 0.69, step = 0.57, worn = 5, shown = -14 },
-	{ radius = 0.62, step = 0.57, worn = 7, shown = -20 },
-	{ radius = 0.55, step = 0.56, worn = 9, shown = -22 },
-	{ radius = 0.47, step = 0.54, worn = 11, shown = -22 },
-	{ radius = 0.39, step = 0.5, worn = 12, shown = -20 },
-	{ radius = 0.31, step = 0.44, worn = 13, shown = -18 },
-	{ radius = 0.23, step = 0.36, worn = 13, shown = -14 },
-	{ radius = 0.15, step = 0, worn = 13, shown = -10 },
+	{ radius = 0.86, step = 0.5, worn = -26, shown = -6 },
+	{ radius = 0.84, step = 0.52, worn = 0, shown = 1 },
+	{ radius = 0.8, step = 0.54, worn = 2, shown = 2 },
+	{ radius = 0.75, step = 0.56, worn = 3, shown = 4 },
+	{ radius = 0.69, step = 0.57, worn = 5, shown = 8 },
+	{ radius = 0.62, step = 0.57, worn = 7, shown = 13 },
+	{ radius = 0.55, step = 0.56, worn = 9, shown = 17 },
+	{ radius = 0.47, step = 0.54, worn = 11, shown = 20 },
+	{ radius = 0.39, step = 0.5, worn = 12, shown = 22 },
+	{ radius = 0.31, step = 0.44, worn = 13, shown = 22 },
+	{ radius = 0.23, step = 0.36, worn = 13, shown = 20 },
+	{ radius = 0.15, step = 0, worn = 13, shown = 16 },
 }
 -- Une plaque tous les deux anneaux, plus petite vers la pointe
 local PLATES = { [2] = 1, [4] = 1.12, [6] = 1, [8] = 0.78, [10] = 0.52 }
@@ -42,7 +42,8 @@ local function chain(name: string, swing: (number) -> number): { CFrame }
 end
 
 -- Cette méthode permet de construire la queue, avec ce qui la rattache à ses anneaux (`TailModel.sway`). `waist` : la taille du bassin qui la porte, pour
--- sa ceinture ; absent, elle est dressée, pour l'étagère. `anchored` : faux, portée.
+-- sa ceinture ; absent, elle est posée pour l'étagère, une manchette à la
+-- place de la ceinture. `anchored` : faux, portée.
 function TailModel.build(anchored: boolean?, waist: Vector3?)
 	local isShown = waist == nil
 	local kit = ModelKit.new("Tail", anchored)
@@ -77,7 +78,16 @@ function TailModel.build(anchored: boolean?, waist: Vector3?)
 			owners[piece] = { ring = index, offset = rings[index]:Inverse() * kit.pieces[piece].offset }
 		end
 	end
-	if waist then
+	if not waist then
+		kit:add({
+			name = "Cuff",
+			shape = "tube",
+			size = Vector3.new(0.5, 1.94, 1.94),
+			at = CFrame.new(0, 0, -0.35) * ModelKit.FORWARD,
+			color = BELT,
+			outline = LINE,
+		})
+	else
 		kit:add({
 			name = "Belt",
 			shape = "box",

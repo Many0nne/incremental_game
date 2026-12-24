@@ -19,6 +19,12 @@ local Glide = {
 local AHEAD = 14
 -- On n'y mène pas : on descend au fond de la mer par sa vanne
 local NEVER = { deep = true, [Sky.ID] = true }
+-- Les deux seuls endroits de la carte, toits compris, d'où un joueur tombé du ciel ne sortirait pas à pied (tests/specs/GliderWorld) : la cour derrière les
+-- ateliers, et le pied de la colline, derrière ses immeubles
+local PITS = {
+	{ minX = -14, maxX = 26, minZ = 134, maxZ = 150 },
+	{ minX = 191, maxX = 250, minZ = -88, maxZ = -47 },
+}
 -- Le nuage repose un joueur sur une page, à tant de studs de son bord
 local INSET = 4
 
@@ -59,7 +65,7 @@ function Glide.speedAt(age: number, from: number): number
 end
 
 -- Cette méthode permet de savoir si un joueur a le droit de se poser en (x, z) : une zone ouverte, là où l'on marche. Ni la rivière, ni le ravin, ni le
--- bassin, ni les terrains des immeubles, d'où l'on ne ressortirait pas à pied.
+-- bassin, ni les deux trous de PITS, d'où l'on ne ressortirait pas à pied.
 function Glide.canLand(open: { [string]: boolean }, x: number, z: number): boolean
 	local zone = Layout.zoneAt(x, z)
 	if not zone then
@@ -72,8 +78,8 @@ function Glide.canLand(open: { [string]: boolean }, x: number, z: number): boole
 	elseif zone == "docks" and not Layout.onQuay(x, z) and not Layout.hasFloor(x, z) then
 		return false
 	end
-	for _, block in Layout.BLOCKS do
-		if x >= block.minX and x <= block.maxX and z >= block.minZ and z <= block.maxZ then
+	for _, pit in PITS do
+		if x >= pit.minX and x <= pit.maxX and z >= pit.minZ and z <= pit.maxZ then
 			return false
 		end
 	end
@@ -88,6 +94,13 @@ function Glide.isForbidden(open: { [string]: boolean }, x: number, z: number): b
 	end
 	local zone = Layout.zoneAt(x, z)
 	return zone ~= nil and (NEVER[zone] == true or not open[zone])
+end
+
+-- Cette méthode permet de savoir si un joueur est à pied là où l'on ne marche jamais (la rivière, le ravin…) : un vol l'y a laissé. Une zone fermée ou le fond
+-- de la mer ne regardent pas le planeur.
+function Glide.isLost(open: { [string]: boolean }, x: number, z: number): boolean
+	local zone = Layout.zoneAt(x, z)
+	return (zone == nil or not NEVER[zone] and open[zone] == true) and not Glide.canLand(open, x, z)
 end
 
 -- Cette méthode permet de trouver où le nuage repose un joueur tombé là où l'on ne marche pas : au plus près, sur une page d'une zone ouverte. Rien de

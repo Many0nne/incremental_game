@@ -55,6 +55,8 @@ local DOZE_WIDE, DOZE_TALL, DOZE_FADE = 2.4, 1.3, 0.2
 local HEAD = 3.4
 -- Derrière un planeur : part du chemin qu'il rattrape par seconde
 local SKY_PACE = 5
+-- Rangs du V, et studs d'un V au suivant
+local SKY_ROWS, SKY_WING = 4, 9
 -- Il se bat dès qu'il est à tant de studs de sa place contre le monstre, même si celui-ci bouge
 local GRIPS = 2.6
 
@@ -289,9 +291,12 @@ local function soar(scribble, root: BasePart, dt: number)
 			return
 		end
 	else
-		local row, side = math.ceil(scribble.index / 2), if scribble.index % 2 == 0 then 1 else -1
+		-- Quatre rangs, pas plus : au-delà, ils passeraient entre le joueur et sa caméra. Les suivants élargissent le V
+		local pair, side = math.ceil(scribble.index / 2) - 1, if scribble.index % 2 == 0 then 1 else -1
+		local row, wing = pair % SKY_ROWS + 1, pair // SKY_ROWS
 		local right = Vector3.new(-look.Z, 0, look.X)
-		local spot = right * (side * (2.6 + 2.2 * row)) - look * (3 + 3.4 * row) - Vector3.new(0, 2.4 + 0.3 * row, 0)
+		local aside, back = 2.6 + 2.2 * row + SKY_WING * wing, 3 + 3.4 * row
+		local spot = right * (side * aside) - look * back - Vector3.new(0, 2.4 + 0.3 * row, 0)
 		-- Depuis son joueur : à cette vitesse, courir après un point du monde le laisserait loin derrière
 		sky.from = (sky.from or sky.at - root.Position):Lerp(spot, 1 - math.exp(-dt * SKY_PACE))
 		local sway = math.sin(clock * 2.6 + scribble.index * 1.7)

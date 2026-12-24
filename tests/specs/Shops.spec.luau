@@ -252,7 +252,7 @@ return function(T, Loader)
 		T.it("elle glisse de gauche à droite, et commence par ce qu'on peut vouloir", function()
 			for _, shop in ROOMS do
 				local list = Shelves.sort(shop, Upgrades.shelf(shop, reader({ pot = 3 })))
-				local last = { wreck = "pot", fossil = "glider" }
+				local last = { wreck = "pot", fossil = "tail" }
 				T.expectEqual(list[#list].kind, last[shop] or "shoes", shop)
 				T.expectEqual(list[1].kind, if shop == "fossil" then "pot" else "notch", shop)
 			end

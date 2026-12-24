@@ -21,7 +21,14 @@ return function(T, Loader)
 
 	-- Cette méthode permet de monter une scène : un joueur en l'air au bord du nid, le planeur acheté, et un mur qui s'ouvre pendant le vol.
 	local function setup(tier: number?)
-		local jump, physics = signal(), signal()
+		local jump, physics, keys, touch = signal(), signal(), signal(), signal()
+		local button = {
+			Name = "JumpButton",
+			InputBegan = touch,
+			IsA = function()
+				return true
+			end,
+		}
 		local wall = { CanCollide = true, CFrame = roblox.CFrame.new(172.5, 45, -230), Size = V(5, 130, 210) }
 		local scene: any = { asked = {}, wall = wall, ground = math.huge, glides = {}, sounds = 0 }
 		local humanoid = {
@@ -47,6 +54,14 @@ return function(T, Loader)
 		}
 		local player = {
 			UserId = 1,
+			WaitForChild = function()
+				return {
+					DescendantAdded = signal(),
+					GetDescendants = function()
+						return { button }
+					end,
+				}
+			end,
 			GetAttribute = function(_, name: string)
 				return if name == "GliderTier" then tier or 1 else nil
 			end,
@@ -59,7 +74,13 @@ return function(T, Loader)
 				end,
 			},
 			RunService = { PreSimulation = physics },
-			UserInputService = { JumpRequest = jump },
+			UserInputService = {
+				JumpRequest = jump,
+				InputBegan = keys,
+				GetFocusedTextBox = function()
+					return scene.textBox
+				end,
+			},
 			CollectionService = {
 				GetTagged = function()
 					return { wall }
@@ -117,11 +138,16 @@ return function(T, Loader)
 			table.insert(scene.asked, { isOpen = isOpen, yaw = yaw })
 		end)
 		scene.view, scene.root, scene.humanoid = view, root, humanoid
+		scene.keys, scene.touch = keys, touch
 		-- Cette méthode permet de laisser passer des images ; `isHeld` : le saut est tenu ; `canOpen` : vrai par défaut.
 		function scene.run(frames: number, isHeld: boolean?, canOpen: boolean?)
 			for _ = 1, frames do
 				if isHeld then
 					jump.fire()
+				end
+				-- La physique : ce qu'il avance vraiment, bloqué ou non
+				if scene.moves then
+					root.Position += scene.moves * FRAME
 				end
 				view.step(FRAME, root, canOpen ~= false)
 				physics.fire(FRAME)
@@ -134,6 +160,7 @@ return function(T, Loader)
 	T.describe("Planeur vu par son joueur", function()
 		T.it("un second appui l'ouvre, le même geste le replie ; un appui tenu n'en vaut qu'un", function()
 			local scene = setup()
+			scene.moves = V(-45, -5, 0)
 			scene.run(40, true)
 			T.expect(scene.view.isFlying() and scene.humanoid.PlatformStand)
 			T.expectEqual(#scene.asked, 1, "un seul ordre, bouton tenu")
@@ -141,7 +168,7 @@ return function(T, Loader)
 			T.expectNear(scene.asked[1].yaw, math.atan2(-1, 0), 1e-3)
 			T.expect(not scene.wall.CanCollide, "le mur du bord s'ouvre")
 			-- Loin de tout, à sa vitesse
-			scene.root.Position, scene.root.AssemblyLinearVelocity = V(120, 40, -100), V(-45, -5, 0)
+			scene.root.Position = V(120, 40, -100)
 			scene.run(20)
 			scene.run(1, true)
 			T.expect(not scene.view.isFlying() and not scene.humanoid.PlatformStand, "la main lui est rendue")
@@ -149,6 +176,44 @@ return function(T, Loader)
 			scene.run(1)
 			T.expect(scene.wall.CanCollide, "le mur se referme derrière lui")
 		end)
+
+		T.it(
+			"au doigt, à la manette, au clavier : l'appui lui-même suffit, sans demande de saut de Roblox",
+			function()
+				local PRESSES = {
+					doigt = function(scene)
+						scene.touch.fire({ UserInputType = "UserInputType.Touch" })
+					end,
+					manette = function(scene)
+						scene.keys.fire({ KeyCode = "KeyCode.ButtonA" })
+					end,
+					clavier = function(scene)
+						scene.keys.fire({ KeyCode = "KeyCode.Space" })
+					end,
+				}
+				for name, press in PRESSES do
+					local scene = setup()
+					scene.moves = V(-45, -5, 0)
+					press(scene)
+					scene.run(1)
+					T.expect(scene.view.isFlying(), `{name} : ouvert`)
+					scene.run(30)
+					T.expect(scene.view.isFlying(), `{name} : il le reste`)
+					press(scene)
+					scene.run(1)
+					T.expect(not scene.view.isFlying(), `{name} : replié`)
+				end
+				-- Espace en écrivant dans le tchat, ou une autre touche : rien
+				local scene = setup()
+				scene.textBox = {}
+				PRESSES.clavier(scene)
+				scene.run(1)
+				scene.textBox = nil
+				scene.keys.fire({ KeyCode = "KeyCode.F" })
+				scene.run(1)
+				T.expect(not scene.view.isFlying())
+			end
+		)
 
 		T.it("rien ne s'ouvre : au sol, près du sol, sans planeur, sur une rampe ou un écran ouvert", function()
 			local scene = setup()
@@ -173,16 +238,21 @@ return function(T, Loader)
 
 		T.it("bloqué contre un mur, ou au ras du sol, il se replie seul", function()
 			local scene = setup()
-			scene.run(1, true)
-			scene.root.AssemblyLinearVelocity = V(-45, -5, 0)
-			scene.run(60)
-			T.expect(scene.view.isFlying(), "rien ne le gêne")
-			scene.root.AssemblyLinearVelocity = V(0, -5, 0)
-			scene.run(20)
-			T.expect(not scene.view.isFlying(), "contre un mur")
+			-- Contre un mur ; en glissant le long d'une façade ; le ventre sur un auvent. Le moteur, lui, annonce toujours la vitesse demandée
+			for name, blocked in { mur = V(0, -5, 0), facade = V(0, -5, 20), auvent = V(-45, 0, 0) } do
+				scene = setup()
+				scene.moves, scene.root.AssemblyLinearVelocity = V(-45, -5, 0), V(-45, -5, 0)
+				scene.run(1, true)
+				scene.run(60)
+				T.expect(scene.view.isFlying(), "rien ne le gêne")
+				scene.moves = blocked
+				scene.run(20)
+				T.expect(not scene.view.isFlying(), name)
+			end
 			scene = setup()
+			scene.moves = V(-45, -5, 0)
 			scene.run(1, true)
-			scene.root.AssemblyLinearVelocity, scene.ground = V(-45, -5, 0), 0.4
+			scene.ground = 0.4
 			scene.run(40)
 			T.expect(not scene.view.isFlying(), "au sol")
 			T.expect(not scene.asked[#scene.asked].isOpen, "le serveur le sait")

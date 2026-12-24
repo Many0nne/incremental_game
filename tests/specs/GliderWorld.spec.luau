@@ -90,7 +90,8 @@ return function(T)
 		T.it("là où l'on a le droit de se poser, toits compris, on rentre toujours chez soi à pied", function()
 			local walls = Zones.walls()
 			local map = Walk.survey(solids, Layout.EDGE, walls, Layout.groundAt)
-			local back = Walk.flood(map, { Walk.cellAt(map, 15, 92) }, true, {})
+			local home = Walk.cellAt(map, 15, 92)
+			local back = Walk.flood(map, { home }, true, {})
 			-- Ce qui arrête une chute dans chaque case, et ce qu'on enjambe d'un saut ; plus haut que `SOLID`, un bloc invisible : on n'y entre pas
 			local JUMP, SOLID = 5, 100
 			local open = { downtown = true, docks = true, fair = true, hill = true, deep = true }
@@ -141,6 +142,11 @@ return function(T)
 						first = first or `{x}, {z}`
 					end
 				end
+			end
+			-- Et partout où l'on va à pied, jamais le nuage ne vient chercher un propriétaire de planeur
+			for cell in Walk.flood(map, { home }, false, {}) do
+				local x, z = Walk.place(map, cell)
+				T.expect(not Glide.isLost(open, x, z), `le nuage viendrait en {x}, {z}`)
 			end
 			T.expect(free > 30000, `{free} cases seulement`)
 			T.expectEqual(stuck, 0, `{stuck} cases sans retour sur {free}, dont {first}`)

@@ -18,18 +18,21 @@ local GearView = require(script.Parent:WaitForChild("GearView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
 
 local settings = Balance.glide
--- Tenu, le saut est redemandé sans cesse : c'est un nouvel appui après tant de secondes de silence
+-- Les touches du saut ; au doigt, son bouton. `JumpRequest` ne suffit pas : pour un appui en l'air, Roblox ne l'envoie qu'au clavier (vu sur Galaxy A06). Il
+-- sert de secours ; un saut tenu y revient sans cesse, c'est un nouvel appui après tant de secondes de silence
+local KEYS = { [Enum.KeyCode.Space] = true, [Enum.KeyCode.ButtonA] = true }
 local QUIET = 0.1
 -- Pas deux gestes à moins de tant de secondes, comme sur le serveur
 local REST = 0.2
 -- Sous ses pieds, à tant de studs, le sol : il se pose
 local TOUCH = 0.7
--- Bloqué : sa vitesse tombe sous cette part de la sienne pendant tant de secondes, une fois lancé
-local SLOW, STUCK = 0.4, 0.15
+-- Bloqué : il avance de moins que cette part de ce qu'il devrait, ou ne descend presque plus, pendant tant de secondes, une fois lancé. On compare ses
+-- places : contre un mur, le moteur continue d'annoncer la vitesse demandée
+local SLOW, FLAT, STUCK = 0.6, 0.3, 0.15
 -- Champ de vision en plus, et roulis quand il tourne (radians)
 local FOV, BANK = 8, 0.5
 -- Les murs se referment quand il en est à tant de studs
-local CLEAR = 3
+local CLEAR = 1.5
 
 local GlideView = {}
 local player = Players.LocalPlayer
@@ -42,10 +45,21 @@ local areOpen = false
 -- [joueur] = son planeur est ouvert à l'écran
 local shown: { [Player]: any } = {}
 
--- Cette méthode permet de noter un appui sur le saut, quel que soit l'appareil ; un appui tenu n'en fait qu'un.
-local function onJump()
-	isPressed = isPressed or clock - askedAt > QUIET
+-- Cette méthode permet de noter un appui sur le saut ; `isSure` : c'est la touche ou le bouton lui-même, donc un nouvel appui.
+local function onJump(isSure: boolean)
+	isPressed = isPressed or isSure or clock - askedAt > QUIET
 	askedAt = clock
+end
+
+-- Cette méthode permet d'écouter le bouton de saut de Roblox dès qu'il apparaît à l'écran d'un téléphone.
+local function listen(item: Instance)
+	if item.Name == "JumpButton" and item:IsA("GuiObject") then
+		item.InputBegan:Connect(function(input: InputObject)
+			if input.UserInputType == Enum.UserInputType.Touch then
+				onJump(true)
+			end
+		end)
+	end
 end
 
 -- Cette méthode permet d'ouvrir ou de refermer les murs invisibles qu'un vol traverse. Pendant le vol, à chaque image : un morceau du monde peut arriver
@@ -172,6 +186,7 @@ local function open(root: BasePart, humanoid: Humanoid)
 		dirZ = flat.Z,
 		from = Vector3.new(speed.X, 0, speed.Z).Magnitude,
 		bank = 0,
+		last = at,
 		slow = 0,
 		age = 0,
 	}
@@ -215,9 +230,10 @@ RunService.PreSimulation:Connect(function(dt)
 	flight.turn.CFrame = CFrame.Angles(0, math.atan2(-flight.dirX, -flight.dirZ), 0)
 		* CFrame.Angles(-math.rad(GliderModel.LEAN), 0, 0)
 		* CFrame.Angles(0, 0, -flight.bank)
-	local moved = root.AssemblyLinearVelocity
-	local isSlow = flight.age > settings.launch + 0.1 and math.sqrt(moved.X ^ 2 + moved.Z ^ 2) < speed * SLOW
-	flight.slow = if isSlow then flight.slow + dt else 0
+	local moved = (root.Position - flight.last) / math.max(dt, 1e-3)
+	flight.last = root.Position
+	local isSlow = math.sqrt(moved.X ^ 2 + moved.Z ^ 2) < speed * SLOW or moved.Y > -settings.sink * FLAT
+	flight.slow = if isSlow and flight.age > settings.launch + 0.1 then flight.slow + dt else 0
 	if flight.slow > STUCK or flight.age > 0.3 and gapBelow() < TOUCH then
 		close()
 	end
@@ -226,7 +242,19 @@ end)
 -- Cette méthode permet de brancher le planeur lorsque le client démarre ; `request` prévient le serveur : ouvert ou non, et le cap pris.
 function GlideView.start(request: (boolean, number?) -> ())
 	ask = request
-	UserInputService.JumpRequest:Connect(onJump)
+	UserInputService.JumpRequest:Connect(function()
+		onJump(false)
+	end)
+	UserInputService.InputBegan:Connect(function(input: InputObject)
+		if KEYS[input.KeyCode] and not UserInputService:GetFocusedTextBox() then
+			onJump(true)
+		end
+	end)
+	local gui = player:WaitForChild("PlayerGui")
+	gui.DescendantAdded:Connect(listen)
+	for _, item in gui:GetDescendants() do
+		listen(item)
+	end
 end
 
 -- Cette méthode permet de suivre l'appui sur le saut, les murs et les autres joueurs à chaque image ; `root` : corps du joueur ; `canOpen` : ni rampe, ni

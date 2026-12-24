@@ -165,6 +165,42 @@ return function(T, Loader)
 			expectBack({ from = NEST, to = door(1), cheat = cruise(20, 0), most = 6 }, "à plat, lentement")
 		end)
 
+		T.it(
+			"sauver d'une chute dans le ciel : il y reste plié, et c'est le nuage de la route qui vient, une seule fois",
+			function()
+				local own = Loader.new()
+				local Sky = own:require("src/shared/Sky")
+				Sky.install()
+				local sim, player = Flight.setup(own)
+				player.zones[Sky.ID] = true
+				local SkyGlide = own:require("src/shared/Glide")
+				-- Au bord de l'île de départ, vers le vide ; puis déjà dans le vide
+				local x, z = Sky.START.x + 39, Sky.START.z
+				for _, at in { { x, 5 }, { x + 12, 5 }, { x + 12, -5 } } do
+					T.expect(not SkyGlide.canOpen(at[1], z, Sky.Y + at[2], 1, 0), `{at[1]}, {at[2]}`)
+				end
+				for _ = 1, 5 do
+					sim:locate(player, x, Sky.Y, z)
+					sim:step(1 / 30)
+				end
+				sim:drainEvents()
+				sim:locate(player, x + 12, Sky.Y + 5, z)
+				T.expect(not sim:request(1, "glide", true, math.pi / 2))
+				T.expectEqual(player.glide, nil)
+				for step = 1, 30 do
+					if not player.paving.rideUntil then
+						sim:locate(player, x + 12, Sky.Y - step, z)
+					end
+					sim:step(1 / 30)
+				end
+				local events = sim:drainEvents()
+				T.expectEqual(Flight.count(events, "glideNo"), 1)
+				local count, event = Flight.count(events, "caught")
+				T.expectEqual(count, 1)
+				T.expect(event.toX == Sky.START.x and event.toZ == Sky.START.z)
+			end
+		)
+
 		T.it("aller trop vite, ou plus loin que sa pente", function()
 			expectBack({ from = NEST, to = door(1), cheat = cruise(90, 5), most = 4 }, "deux fois trop vite")
 			expectBack({ from = NEST, to = door(1), cheat = cruise(70, 8), most = 5 }, "trop vite, en descendant")
@@ -320,6 +356,29 @@ return function(T, Loader)
 				T.expectEqual(player.glide, nil)
 			end
 		end)
+
+		T.it(
+			"posé sur une clôture, puis descendu dans la rivière : le nuage vient encore ; sans planeur, rien ne change",
+			function()
+				for _, tier in { 1, 0 } do
+					local sim, player = Flight.setup(loader)
+					player.wallet.GliderTier = tier
+					Flight.stand(loader, sim, player, 142, -80)
+					for _ = 1, 90 do
+						sim:locate(player, 142, 5, -87)
+						sim:step(1 / 30)
+					end
+					T.expectEqual(Flight.count(sim:drainEvents(), "caught"), 0, "sur la clôture, il est libre")
+					for _ = 1, 45 do
+						sim:locate(player, 142, 0.1, -95)
+						sim:step(1 / 30)
+					end
+					local count, event = Flight.count(sim:drainEvents(), "caught")
+					T.expectEqual(count, tier)
+					T.expect(not event or Fields.onAny(event.toX, event.toZ, -3))
+				end
+			end
+		)
 
 		T.it("refusé alors qu'il a déjà sauté dans le vide : on regarde quand même où il tombe", function()
 			local sim, player = Flight.setup(loader)
