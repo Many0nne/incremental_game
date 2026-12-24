@@ -1,6 +1,7 @@
 -- Les lance-pierres : une fourche et son élastique sur un disque. On monte dessus, « E », l'élastique se tend, et l'on retombe pile à l'arrivée ; la
 -- troupe suit en file. Le serveur a accepté le vol (Sim:sling) ; le client de son joueur le fait voler. Zone encore fermée : une ligne, sur le
 -- disque, et rien d'autre.
+-- L'éternuement de la baleine (WhaleView) fait voler de la même façon, sans élastique, d'où que l'on soit.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -167,11 +168,12 @@ function SlingView.cancel()
 	end
 end
 
--- Cette méthode permet de lancer un joueur lorsque le serveur l'a accepté : sa troupe vole derrière lui, chez tout le monde.
-function SlingView.onEvent(event, root: BasePart?)
+-- Cette méthode permet de lancer un joueur lorsque le serveur l'a accepté : sa troupe vole derrière lui, chez tout le monde. `isBlown` : la baleine
+-- l'a soufflé, il part d'un coup.
+function SlingView.onEvent(event, root: BasePart?, isBlown: boolean?)
 	local from = Vector3.new(event.x, event.y, event.z)
 	local to = Vector3.new(event.toX, event.toY, event.toZ)
-	TroopView.ride(event.playerId, from, to)
+	TroopView.ride(event.playerId, from, to, isBlown)
 	if event.playerId ~= player.UserId or not root or flight then
 		return
 	end
@@ -179,7 +181,9 @@ function SlingView.onEvent(event, root: BasePart?)
 	if not humanoid or humanoid.Health <= 0 then
 		return
 	end
-	Audio.play("rise", 0.7)
+	if not isBlown then
+		Audio.play("rise", 0.7)
+	end
 	humanoid.PlatformStand = true
 	local ahead = to - from
 	flight = {
@@ -189,6 +193,7 @@ function SlingView.onEvent(event, root: BasePart?)
 		to = to + Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0),
 		turn = math.atan2(-ahead.X, -ahead.Z),
 		back = Vector3.new(ahead.X, 0, ahead.Z).Unit * -BACK,
+		pull = if isBlown then 0 else Sling.PULL,
 		age = 0,
 		nextDrop = 0,
 	}
@@ -205,7 +210,7 @@ RunService.PreSimulation:Connect(function(dt)
 		return
 	end
 	flight.age += dt
-	local t = (flight.age - Sling.PULL) / Sling.FLIGHT
+	local t = (flight.age - flight.pull) / Sling.FLIGHT
 	if t < 0 then
 		-- L'élastique se tend : il recule et s'accroupit
 		local pull = math.sin(flight.age / Sling.PULL * math.pi / 2)

@@ -180,7 +180,7 @@ local cameras: { [Player]: any } = {}
 -- Temps que met sa caméra à se poser après le réveil
 local SETTLE = 1
 
--- Cette méthode permet de tenir la caméra d'un joueur KO, puis de lui rendre son réglage un peu après son réveil : en « Follow », celui des téléphones,
+-- Cette méthode permet de tenir la caméra d'un joueur KO, ou soufflé par la baleine, puis de lui rendre son réglage un peu après : en « Follow », celui des téléphones,
 -- Roblox la tourne vers lui depuis là où elle était ; ramené au sud, il se réveillait face aux ateliers. Le serveur seul peut changer ces réglages.
 local function steadyCamera(player: Player, isDown: boolean)
 	if isDown then
@@ -338,6 +338,11 @@ local function flush()
 			if isLaunched and event.playerId == player.UserId then
 				-- Le lieu d'arrivée se charge pendant le vol
 				task.spawn(player.RequestStreamAroundAsync, player, Vector3.new(event.toX, event.toY, event.toZ))
+				if event.type == "sneeze" then
+					-- Il ne l'a pas demandé : sa caméra regarde toujours du même côté, même au téléphone
+					steadyCamera(player, true)
+					task.delay(event.seconds, steadyCamera, player, false)
+				end
 			elseif event.type == "ko" and event.playerId == player.UserId and player.RespawnLocation then
 				-- Son atelier se charge pendant qu'il est à terre
 				task.spawn(player.RequestStreamAroundAsync, player, player.RespawnLocation.Position)
