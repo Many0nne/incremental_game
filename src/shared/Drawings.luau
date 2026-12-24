@@ -21,9 +21,6 @@ local BIG_TITLES =
 	{ dragon = "DRAGON", roirat = "RAT KING", gorille = "DJ GORILLA", tyranno = "T. REX", leviathan = "LEVIATHAN" }
 -- Zone de leur visage : un griffonnage ne s'y pose que si le joueur n'a rien d'autre à portée ; sans entrée ici, partout
 local BIG_FACES = { dragon = 1, roirat = 2, gorille = 1, tyranno = 1, leviathan = 1 }
--- Grands dessins cités par une page avant d'être importés, et celui qui prête ses images. Absents de BIGS : ni affiche au mur, ni sauvegarde. Une fois au
--- manifeste (ArtBigs), le vrai l'emporte de lui-même
-local STAND_INS = { leviathan = "tyranno" }
 
 local Drawings = {
 	-- Côté du carré de papier qu'occupe un dessin, en studs
@@ -204,10 +201,6 @@ for index, source in ArtBigs do
 	end
 	Drawings.BIGS[index] = source.id
 	Drawings.BIG_ART[source.id] = describeBig(source.id, source.line, source.fill, zones)
-end
-for id, lender in STAND_INS do
-	local art = Drawings.BIG_ART[lender]
-	Drawings.BIG_ART[id] = Drawings.BIG_ART[id] or describeBig(id, art.line, art.fill, art.zones)
 end
 
 -- Cette méthode permet de savoir quelle zone d'un grand dessin est dessinée en (x, z), en studs depuis son centre, lorsqu'un

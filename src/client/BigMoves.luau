@@ -1,5 +1,5 @@
 -- Le moment de chaque grand dessin quand il se lève : le dragon s'ébroue, le Roi Rat brandit sa ventouse, le Gorille lève le
--- poing et ses enceintes battent, le tyrannosaure pousse sur sa planche, glisse et rugit. Ses zones, déjà découpées dans son image, servent de membres. Calcul pur ; PuffView
+-- poing et ses enceintes battent, le tyrannosaure pousse sur sa planche, glisse et rugit, le léviathan voit une vague et panique. Ses zones, déjà découpées dans son image, servent de membres. Calcul pur ; PuffView
 -- l'affiche. Un grand dessin sans entrée ici se lève et bondit comme les autres.
 --
 -- `pieces[zone]` : point autour duquel elle tourne, en pixels de l'image. Une pièce qui porte un nom est la copie d'une zone (`zone`), en ombre,
@@ -24,6 +24,8 @@ local function raise(t: number, from: number, seconds: number): number
 end
 
 local BEATS = { 0.12, 0.44, 0.76 }
+-- Le léviathan : la base de son cou, dans la bouée, et la jointure de sa tête, que le cou emmène en se penchant
+local NECK, JAW = { x = 325, y = 385 }, { x = 330, y = 212 }
 
 BigMoves.MOVES = {
 	dragon = {
@@ -159,6 +161,63 @@ BigMoves.MOVES = {
 					[6] = { turn = 10 * kick + 16 * roar * math.sin(t * math.pi * 2 * 5), x = 0, y = 0, scale = 1 },
 					[8] = { turn = 6 * wind - 13 * kick, x = 0, y = 0, scale = 1 },
 					[9] = { turn = 6 * kick - 9 * roar + 2 * shake, x = 0, y = 0, scale = 1 },
+				},
+			}
+		end,
+	},
+	leviathan = {
+		pieces = {
+			[1] = JAW,
+			[2] = JAW,
+			[3] = JAW,
+			[4] = NECK,
+			[5] = { x = 325, y = 440 },
+			[6] = { x = 595, y = 446 },
+			[7] = { x = 810, y = 445 },
+			[8] = NECK,
+			[9] = { x = 915, y = 444 },
+			[10] = { x = 531, y = 505 },
+			-- L'eau derrière lui, un peu plus haute : elle bouche ce que la vague découvre au pied des boucles
+			deep = { zone = 10, x = 531, y = 505 },
+		},
+		cues = {
+			{ at = 0.08, sound = "splash", pitch = 0.85, burst = 10 },
+			{ at = 0.3, sound = "rise", pitch = 1.35 },
+			{ at = 0.56, sound = "splash", pitch = 1.15, burst = 18 },
+		},
+		-- Une vague court sous lui, de la queue à la bouée ; il la regarde venir, puis se rejette en arrière et tremble, les bras en l'air
+		pose = function(t: number)
+			local swell, second = pulse(t, 0, 0.46), pulse(t, 0.44, 0.94)
+			local look = pulse(t, 0, 0.3)
+			local panic = raise(t, 0.24, 0.16)
+			local shake = math.sin(t * math.pi * 2 * 10) * panic
+			local sea = -14 * swell - 22 * second
+			local neck = -3 * look + 3.8 * panic + 1.1 * shake
+			-- Ce que le cou, en se penchant, fait parcourir à la tête
+			local angle, reach = math.rad(neck), NECK.y - JAW.y
+			local headX, headY = reach * math.sin(angle), reach * (1 - math.cos(angle)) + sea * 0.6
+			local head = { turn = neck - 9 * look + 9 * panic + 3.4 * shake, x = headX, y = headY, scale = 1 }
+			local body = { turn = neck, x = 0, y = sea * 0.6, scale = 1 }
+			-- Cette méthode permet de gonfler une boucle au passage de la vague, posée sur l'eau.
+			local function hump(from: number)
+				local up = pulse(t, from, from + 0.34)
+				return { turn = 3 * up + 0.8 * shake, x = 0, y = sea, scale = 1 + 0.15 * up + 0.05 * second }
+			end
+			return {
+				roll = 0.03 * panic + 0.006 * shake,
+				lift = 0.5 * swell + 0.7 * second,
+				zones = {
+					[1] = head,
+					[2] = head,
+					[3] = head,
+					[4] = body,
+					[5] = { turn = -3 * swell + 3 * second, x = 0, y = sea, scale = 1 },
+					[6] = hump(0.16),
+					[7] = hump(0.08),
+					[8] = body,
+					[9] = { turn = 12 * pulse(t, 0, 0.32) + 7 * shake, x = 0, y = sea, scale = 1 },
+					[10] = { turn = 0.6 * swell - 0.6 * second, x = 0, y = sea, scale = 1 },
+					deep = { turn = 0, x = 0, y = sea - 12 * math.max(swell, second), scale = 1 },
 				},
 			}
 		end,

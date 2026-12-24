@@ -69,4 +69,21 @@ return {
 			{ image = "tyranno/tyranno_zone_10", ink = 3 },
 		},
 	},
+	{
+		id = "leviathan",
+		line = "leviathan/leviathan_trait",
+		fill = "leviathan/leviathan_rempli",
+		zones = {
+			{ image = "leviathan/leviathan_zone_01", ink = 1 },
+			{ image = "leviathan/leviathan_zone_02", ink = 3 },
+			{ image = "leviathan/leviathan_zone_03", ink = 2 },
+			{ image = "leviathan/leviathan_zone_04", ink = 2 },
+			{ image = "leviathan/leviathan_zone_05", ink = 3 },
+			{ image = "leviathan/leviathan_zone_06", ink = 1 },
+			{ image = "leviathan/leviathan_zone_07", ink = 3 },
+			{ image = "leviathan/leviathan_zone_08", ink = 1 },
+			{ image = "leviathan/leviathan_zone_09", ink = 1 },
+			{ image = "leviathan/leviathan_zone_10", ink = 2 },
+		},
+	},
 }

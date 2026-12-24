@@ -121,7 +121,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   répéter). Une page qui a le sien (`star`) le remet trois fois sur quatre (`Balance.page.guestBig`). Leurs zones,
   images et couleurs viennent du manifeste par `ArtBigs`, généré. En ajouter un : dix zones en 2:1 dans le manifeste, puis
   `import.mjs build` et `masks.luau`. Obligatoire : son moment dans `BigMoves` (test `Bigs`) ; facultatif : son nom et son visage
-  dans `Drawings`, et l'inscrire dans les `bigs` des pages où il vient ; le mur doit avoir un cadre pour lui (`Layout.WALL.slots`). Un grand dessin
+  dans `Drawings`, et l'inscrire dans les `bigs` des pages où il vient ; le mur doit avoir un cadre pour lui (`Layout.WALL.slots` ; `late` s'il attend l'ouverture d'une zone). Un grand dessin
   dont la page n'existe pas encore attend dans `EN_ATTENTE` (`import.mjs`) : ses images et ses masques sont générés, le jeu ne le propose pas.
   Régler un moment sans Studio : ses poses sont un calcul pur, on peut les composer avec les images des zones dans une page web.
   Le comparer aux autres : `lune run tools/pace.luau bigs <nom> average` (écart visé : 5 % d'encre au plus).

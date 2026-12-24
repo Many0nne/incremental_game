@@ -26,8 +26,7 @@ const ENCRES = { rouge: 1, bleu: 2, jaune: 3 };
 // Grands dessins livrés que le jeu ne propose pas encore : leur page n'existe pas. Images, identifiants et masques sont prêts.
 // En activer un : le retirer d'ici, relancer `build`, puis lui donner son moment (client/BigMoves) et, au besoin, son nom et
 // son visage (Drawings.BIG_NAMES, BIG_FACES) ; les tests Bigs, Coverage et Doodles le prennent alors en compte.
-// Le léviathan (#115) ajoutera une cinquième affiche : `Layout.WALL.slots` à 5, et `Drawings.STAND_INS` (avec son test dans Bigs) à retirer.
-const EN_ATTENTE = ['leviathan'];
+const EN_ATTENTE = [];
 
 // Cette méthode permet de décrire au jeu chaque famille du manifeste découpée en zones, dans l'ordre du manifeste : un grand
 // dessin de plus n'a besoin que de ses images.

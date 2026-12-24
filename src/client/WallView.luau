@@ -9,38 +9,55 @@ local Drawings = require(Shared:WaitForChild("Drawings"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
--- Quatre affiches entre l'arbre du parc et Pigeon : plus larges, elles passeraient derrière l'un ou l'autre
-local WIDTH, HEIGHT, GAP = 11, 5.84, 0.8
-local BASE = 3.2
+-- Ce que les affiches se partagent, entre l'arbre du parc et Pigeon : plus large, le mur passerait derrière l'un ou l'autre. À quatre, elles font 11 studs
+-- de large ; à cinq, 8,6. `RATIO` : leur hauteur pour cette largeur ; `TALL` : celle du panneau
+local SPAN, GAP, RATIO, TALL = 47.2, 0.8, 5.84 / 11, 7.84
+-- Hauteur de leur milieu
+local MIDDLE = 6.52
 local BOARD = Color3.fromRGB(255, 226, 170)
 local TAPE = Color3.fromRGB(255, 214, 51)
 local FLY_SECONDS, SLAP_SECONDS = 1.1, 0.35
-local TILTS = { -2.5, 1.5, -1, 2 }
+local TILTS = { -2.5, 1.5, -1, 2, -1.5 }
 
 -- `origin` : d'où s'arrache une affiche, le grand dessin de la dernière page tournée
 local WallView = { origin = Vector3.zero }
 local frames, flights = {}, {}
+-- Largeur et hauteur d'une affiche, selon leur nombre
+local width, height = 0, 0
 local known: { [string]: boolean }? = nil
 local folder = Instance.new("Folder")
 folder.Name = "Wall"
 
+-- Cette méthode permet de lister les grands dessins qui ont leur cadre : tous, sauf celui d'une zone que le joueur n'a pas encore ouverte (`late`).
+local function listed(): { string }
+	local open = Zones.read(Players.LocalPlayer:GetAttribute("Zones"))
+	local list = {}
+	for _, id in Drawings.BIGS do
+		local zone = (Layout.WALL.late :: any)[id]
+		if (not zone or open[zone]) and #list < Layout.WALL.slots then
+			table.insert(list, id)
+		end
+	end
+	return list
+end
+
 -- Cette méthode permet de situer le n-ième cadre du mur, face au sud.
 local function frameAt(index: number): CFrame
-	local x = Layout.WALL.x + (index - (Layout.WALL.slots + 1) / 2) * (WIDTH + GAP)
-	return CFrame.new(x, BASE + HEIGHT / 2 + 0.4, Layout.WALL.z + 0.6)
-		* CFrame.Angles(0, 0, math.rad(TILTS[index] or 0))
+	local x = Layout.WALL.x + (index - (#frames + 1) / 2) * (width + GAP)
+	return CFrame.new(x, MIDDLE, Layout.WALL.z + 0.6) * CFrame.Angles(0, 0, math.rad(TILTS[index] or 0))
 end
 
 -- Cette méthode permet de fabriquer une affiche : feuille jaunie, dessin en couleur, deux bouts de ruban adhésif.
 local function newPoster(id: string): BasePart
-	local part = Paper.part("Poster_" .. id, Vector3.new(WIDTH, HEIGHT, 0.05))
+	local part = Paper.part("Poster_" .. id, Vector3.new(width, height, 0.05))
 	-- Les deux faces : elle tourne en volant
 	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
-		local canvas = Paper.canvas(part, face, WIDTH, HEIGHT)
+		local canvas = Paper.canvas(part, face, width, height)
 		local sheet = Instance.new("Frame")
 		sheet.Size = UDim2.new(1, -8, 1, -8)
 		sheet.Position = UDim2.fromOffset(4, 4)
@@ -70,9 +87,9 @@ end
 
 -- Cette méthode permet de fabriquer un cadre vide : un rectangle au crayon et un gros point d'interrogation.
 local function newFrame(index: number)
-	local part = Paper.part("Empty", Vector3.new(WIDTH - 0.8, HEIGHT - 0.6, 0.05))
+	local part = Paper.part("Empty", Vector3.new(width - 0.8, height - 0.6, 0.05))
 	part.CFrame = frameAt(index) * CFrame.new(0, 0, -0.1)
-	local canvas = Paper.canvas(part, Enum.NormalId.Back, WIDTH - 0.8, HEIGHT - 0.6)
+	local canvas = Paper.canvas(part, Enum.NormalId.Back, width - 0.8, height - 0.6)
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.new(1, -12, 1, -12)
 	text.Position = UDim2.fromOffset(6, 6)
@@ -92,15 +109,35 @@ local function newFrame(index: number)
 	return part
 end
 
+-- Cette méthode permet de répartir les cadres sur le mur lorsque leur nombre change : au départ, puis à l'ouverture de la zone d'un de plus. Les
+-- affiches déjà collées rapetissent et se serrent.
+local function hang(list: { string })
+	width = SPAN / #list - GAP
+	height = width * RATIO
+	for index, id in list do
+		frames[index] = frames[index] or { id = id }
+	end
+	for index, frame in frames do
+		if frame.empty then
+			frame.empty:Destroy()
+		end
+		frame.empty = newFrame(index)
+		if frame.poster then
+			frame.empty.Parent = nil
+			frame.poster.Size, frame.poster.CFrame = Vector3.new(width, height, 0.05), frameAt(index)
+		end
+	end
+end
+
 -- Cette méthode permet de dresser le mur, ses poteaux et ses cadres vides lorsque le client démarre.
 function WallView.start()
 	local wall = Layout.WALL
-	local width = wall.slots * (WIDTH + GAP) + 1.4
+	local wide, post = SPAN + 1.4, MIDDLE + TALL / 2 + 1.2
 	local kit = ModelKit.new("WallBoard")
 	kit:add({
 		shape = "box",
-		size = Vector3.new(width, HEIGHT + 2, 0.8),
-		at = CFrame.new(wall.x, BASE + HEIGHT / 2 + 0.4, wall.z),
+		size = Vector3.new(wide, TALL, 0.8),
+		at = CFrame.new(wall.x, MIDDLE, wall.z),
 		color = BOARD,
 		outline = 0.3,
 		name = "Board",
@@ -109,24 +146,26 @@ function WallView.start()
 	for _, side in { -1, 0, 1 } do
 		kit:add({
 			shape = "tube",
-			size = Vector3.new(BASE + HEIGHT + 2.6, 1, 1),
-			at = CFrame.new(wall.x + side * (width / 2 - 1.5), (BASE + HEIGHT + 2.6) / 2, wall.z - 0.9)
-				* ModelKit.UPRIGHT,
+			size = Vector3.new(post, 1, 1),
+			at = CFrame.new(wall.x + side * (wide / 2 - 1.5), post / 2, wall.z - 0.9) * ModelKit.UPRIGHT,
 			color = ModelKit.PAINTS[if side == 0 then 3 else (side + 3) // 2],
 			outline = 0.24,
 			name = "WallPost",
 		})
 	end
 	kit.model.Parent = folder
-	for index = 1, wall.slots do
-		frames[index] = { empty = newFrame(index) }
-	end
+	hang(listed())
 	folder.Parent = workspace
+	Players.LocalPlayer:GetAttributeChangedSignal("Zones"):Connect(WallView.refresh)
 end
 
 -- Cette méthode permet de poser les affiches que le serveur annonce (attribut Posters) : tout de suite au chargement, en vol
--- pour une nouvelle. Une affiche dont le mur n'a pas la place est ignorée.
+-- pour une nouvelle ; et d'ajouter le cadre d'une zone qui vient de s'ouvrir. Une affiche dont le mur n'a pas la place est ignorée.
 function WallView.refresh()
+	local due = listed()
+	if #due > #frames then
+		hang(due)
+	end
 	local list = Players.LocalPlayer:GetAttribute("Posters")
 	if not list then
 		return
@@ -134,9 +173,9 @@ function WallView.refresh()
 	local isFirst = known == nil
 	local posters: { [string]: boolean } = known or {}
 	known = posters
-	for index, id in Drawings.BIGS do
-		local frame = frames[index]
-		if frame and not posters[id] and table.find(string.split(list, ","), id) then
+	for index, frame in frames do
+		local id = frame.id
+		if not posters[id] and table.find(string.split(list, ","), id) then
 			posters[id] = true
 			frame.poster = newPoster(id)
 			if isFirst then
@@ -167,7 +206,7 @@ function WallView.step(dt: number)
 				local spin = CFrame.Angles((1 - eased) * 1.1, 0, (1 - eased) * math.pi * 4)
 				poster.CFrame = CFrame.new(path) * spin
 				local size = 0.75 + 0.75 * math.sin(math.min(t * 1.2, 1) * math.pi) + 0.25 * eased
-				poster.Size = Vector3.new(WIDTH * size, HEIGHT * size, 0.05)
+				poster.Size = Vector3.new(width * size, height * size, 0.05)
 			else
 				if not flight.isStuck then
 					flight.isStuck = true
@@ -181,7 +220,7 @@ function WallView.step(dt: number)
 				-- Elle s'écrase contre le mur, puis reprend sa forme
 				local slap = math.min((flight.age - FLY_SECONDS) / SLAP_SECONDS, 1)
 				local size = 1 + 0.22 * math.sin(slap * math.pi * 2) * (1 - slap)
-				poster.Size = Vector3.new(WIDTH * size, HEIGHT / size, 0.05)
+				poster.Size = Vector3.new(width * size, height / size, 0.05)
 				poster.CFrame = goal
 				if slap >= 1 then
 					table.remove(flights, at)
