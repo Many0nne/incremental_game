@@ -220,11 +220,11 @@ return function(T)
 					local art = Layout.SHOPS.art.counter
 					body.Position = V(art.x, 3, art.z)
 					for _ = 1, 60 do
-						ShopView.step(STEP, { pity = 3, doubles = 1, copies = {} }, 1000, 0, false)
+						ShopView.step(STEP, { pity = 3, doubles = 1, copies = {} }, 1000, false)
 					end
 					ShopView.open("art")
 					for _ = 1, 40 do
-						ShopView.step(STEP, { pity = 3, doubles = 1, copies = {} }, 1000, 0, false)
+						ShopView.step(STEP, { pity = 3, doubles = 1, copies = {} }, 1000, false)
 					end
 					T.expect(find(panel, "Next").Visible)
 					T.expect(find(panel, "interface/piece"), "payé en pièces")

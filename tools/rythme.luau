@@ -156,7 +156,13 @@ local function measureIncome(profile, name: string, number: number, fieldId: str
 				lost = profile.lost,
 				stand = fieldId,
 				given = { "bus" },
-				gear = { brush = brush, notch = notch, pot = pot, page = number, team = table.move(TEAM, 1, size, 1, {}) },
+				gear = {
+					brush = brush,
+					notch = notch,
+					pot = pot,
+					page = number,
+					team = table.move(TEAM, 1, size, 1, {}),
+				},
 			})
 			total += log.income
 			ink += log.total

@@ -490,7 +490,11 @@ function Sim:turnPage(player)
 	local refund = Wallet.addInk(player.wallet, owed)
 	for _, crew in crews do
 		-- Rien de commencé : rien à rendre
-		self:payCrew(player, crew, if owed > 0 then refund / owed * player.page.inkPerWork / Balance.page.inkPerWork else 0)
+		self:payCrew(
+			player,
+			crew,
+			if owed > 0 then refund / owed * player.page.inkPerWork / Balance.page.inkPerWork else 0
+		)
 	end
 	player.stats.ink.brush += refund
 	table.clear(player.rains)
@@ -794,7 +798,7 @@ function Sim:buyBoulette(id: number): (boolean, string?)
 		return false, problem
 	end
 	local collection = player.collection
-	if not Wallet.spend(player.wallet, Upgrades.boulettePrice(collection.bought)) then
+	if not Wallet.spend(player.wallet, Upgrades.boulettePrice(collection.copies)) then
 		self:emit({ type = "boulette", playerId = id, ok = false, reason = "poor" })
 		return false, "poor"
 	end

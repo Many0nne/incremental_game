@@ -118,7 +118,7 @@ local sceneryKnown = false
 local progress = { pops = 0, doubles = 0 }
 local said, isOnPage = Objective.memory(), false
 -- Le moins cher de ce que vend le kiosque à qui n'y a jamais rien acheté : la première case, ou la première boulette
-local KIOSK_PRICE = math.min(Upgrades.slotPrice(Upgrades.START.scribble + 1) :: number, Upgrades.boulettePrice(0))
+local KIOSK_PRICE = math.min(Upgrades.slotPrice(Upgrades.START.scribble + 1) :: number, Upgrades.boulettePrice({}))
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
 -- Dessins que le dernier coup vient de finir
 local wave = Wave.new()
@@ -132,7 +132,7 @@ local album = Album.read(function()
 	return nil
 end)
 local askedUntil = 0
-local ALBUM_FIELDS = { "Slots", "Team", "Carnet", "Pity", "Doubles", "BoulettesBought", "BoulettesGifted" }
+local ALBUM_FIELDS = { "Slots", "Team", "Carnet", "Pity", "Doubles", "BoulettesGifted" }
 local albumKey, knownAlbum = "", album
 
 -- Carnet de quêtes du joueur (QuestBook), et celles qu'il mène (QuestBook.accepted) ; vides tant que la sauvegarde n'est pas là
@@ -787,7 +787,8 @@ local function paint(root: BasePart?)
 	end
 end
 
--- Cette méthode permet de faire couler l'encre des bocaux vers la cuve lorsque le joueur verse ; `vat` : laquelle (Layout.vatAt).
+-- Cette méthode permet de faire couler l'encre des bocaux vers la cuve lorsque le joueur verse, sa troupe avec lui : plus elle est grande, plus il en
+-- vole, et plus vite c'est fini (TroopView.nextPourer). `vat` : laquelle (Layout.vatAt).
 local function pourDrops(root: BasePart, vat: string)
 	if os.clock() < nextPourDrop then
 		return
@@ -800,6 +801,12 @@ local function pourDrops(root: BasePart, vat: string)
 	Effects.drop(top, function()
 		return root.Position
 	end, ModelKit.GOLD, 0.55, 4, 0.55)
+	local helper = TroopView.nextPourer(player.UserId)
+	if helper then
+		Effects.drop(helper, function()
+			return top
+		end, ModelKit.PAINTS[math.random(1, 3)], 0.6, 6, 0.8)
+	end
 end
 
 -- Cette méthode permet de relire le carnet, seulement si un de ses attributs a changé : c'est demandé à chaque image.
@@ -1229,7 +1236,7 @@ RunService.RenderStepped:Connect(function(dt)
 	KoView.step(dt)
 	ZoneView.step(dt, root)
 	TalkView.hush(ShopView.isOpen)
-	ShopView.step(dt, album, state.coins, read("BoulettesBought") or 0, OpeningView.isBusy())
+	ShopView.step(dt, album, state.coins, OpeningView.isBusy())
 	RoofView.step(dt, root and root.Position)
 	local camera = workspace.CurrentCamera
 	local screen = camera.ViewportSize

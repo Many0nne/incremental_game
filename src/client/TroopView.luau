@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local CrewPour = require(Shared:WaitForChild("CrewPour"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
@@ -34,6 +35,8 @@ folder.Parent = workspace
 
 local random = Random.new()
 local clock = 0
+-- Battements du versement (CrewPour)
+local pourBeat = 0
 local parts, frames = {}, {}
 -- [joueur] : sa trace dans le ciel, que suit sa troupe (Tail)
 local tails: { [number]: any } = {}
@@ -47,6 +50,8 @@ local SHADOW = 2.7
 local HASTE, LOST = 1.25, 70
 -- « Zzz » d'un gribouillis qui dort : taille en studs, transparence ; un sur deux seulement en a un
 local DOZE_WIDE, DOZE_TALL, DOZE_FADE = 2.4, 1.3, 0.2
+-- D'où part la goutte qu'il verse, au-dessus de ses pieds
+local HEAD = 3.4
 -- Il se bat dès qu'il est à tant de studs de sa place contre le monstre, même si celui-ci bouge
 local GRIPS = 2.6
 
@@ -300,6 +305,24 @@ end
 function TroopView.modeOf(playerId: number, id: string): string?
 	local scribble = (TroopView.troops[playerId] or {})[id]
 	return scribble and scribble.mode
+end
+
+-- Cette méthode permet de savoir d'où part la goutte suivante de la troupe, à chaque battement du versement (CrewPour) ; nil : aucune cette fois. Tous
+-- aident, sauf qui dort après un KO.
+function TroopView.nextPourer(playerId: number): Vector3?
+	local awake = {}
+	for id, scribble in TroopView.troops[playerId] or {} do
+		if scribble.mode ~= "rest" then
+			table.insert(awake, { id = id, index = scribble.index })
+		end
+	end
+	table.sort(awake, function(a, b)
+		return a.index < b.index
+	end)
+	pourBeat += 1
+	local rank = CrewPour.thrower(pourBeat, #awake)
+	local spot = if rank then TroopView.place(playerId, awake[rank].id) else nil
+	return spot and spot + Vector3.new(0, HEAD, 0)
 end
 
 -- Cette méthode permet de changer la taille d'un gribouillis lorsque son coup le rend géant.

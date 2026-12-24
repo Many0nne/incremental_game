@@ -260,7 +260,7 @@ return function(T, Loader)
 
 		T.it("pendant la leçon du kiosque, il s'ouvre sur ce qu'on peut payer : la case, sinon la boulette", function()
 			local kiosk = Shelves.sort("kiosk", Upgrades.shelf("kiosk", reader({})))
-			local slot, ball = Upgrades.slotPrice(2), Upgrades.boulettePrice(0)
+			local slot, ball = Upgrades.slotPrice(2), Upgrades.boulettePrice({})
 			-- Cette méthode permet de nommer l'article montré d'abord avec `coins` pièces.
 			local function seen(coins: number): string
 				local article = kiosk[Shelves.first(kiosk, coins)]
@@ -336,7 +336,7 @@ return function(T, Loader)
 					}
 				do
 					local article =
-						byName(Upgrades.shelf("kiosk", reader({ scribble = 3 }), 0, { plume = copies }))["Slot 4: Plume"]
+						byName(Upgrades.shelf("kiosk", reader({ scribble = 3 }), { plume = copies }))["Slot 4: Plume"]
 					T.expectEqual(ShopCard.effect(article, reader({ scribble = 3 })), words[1])
 					T.expectEqual(ShopCard.slotNews(article.gift, "plume"), words[2])
 				end

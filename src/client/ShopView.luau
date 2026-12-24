@@ -34,7 +34,6 @@ local ask: any = nil
 -- La visite : boutique, articles dans l'ordre des étagères, celui qu'on regarde (sa clé, puis son rang)
 local shop, list, at = "", {} :: { any }, 1
 local clock, openedAt, closedAt = 0, 0, -10
-local knownBought = 0
 local knownCopies: { [string]: number } = {}
 local knownScreen = Vector2.zero
 -- [pièce ou toile] = vrai : ce que la visite a caché chez les joueurs qui gênent
@@ -49,7 +48,7 @@ end
 
 -- Cette méthode permet de relire l'état des étagères du joueur.
 local function restock()
-	list = Shelves.sort(shop, Upgrades.shelf(shop, tierOf, knownBought, knownCopies))
+	list = Shelves.sort(shop, Upgrades.shelf(shop, tierOf, knownCopies))
 end
 
 -- Cette méthode permet de calculer la place de la caméra devant l'article regardé, à l'écran du moment.
@@ -244,7 +243,7 @@ end
 
 -- Cette méthode permet de faire vivre la visite à chaque image. `album` : le carnet lu (Album.read), `coins` : ses pièces, `isCovered` : une
 -- boulette s'ouvre par-dessus.
-function ShopView.step(dt: number, album, coins: number, bought: number, isCovered: boolean)
+function ShopView.step(dt: number, album, coins: number, isCovered: boolean)
 	clock += dt
 	local root = bodyOf()
 	if not root and (ShopView.isOpen or ShopCamera.isOn()) then
@@ -253,7 +252,7 @@ function ShopView.step(dt: number, album, coins: number, bought: number, isCover
 		ShopView.close()
 	end
 	if ShopView.isOpen then
-		knownBought, knownCopies = bought, album.copies
+		knownCopies = album.copies
 		local key = keyOf(list[at])
 		restock()
 		for index, article in list do

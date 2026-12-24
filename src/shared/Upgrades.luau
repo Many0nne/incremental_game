@@ -35,10 +35,19 @@ function Upgrades.slotPrice(slot: number): number?
 	return settings.prices[slot] or round(settings.prices[listed] * settings.ratio ^ (slot - listed))
 end
 
--- Cette méthode permet de connaître le prix de la prochaine boulette lorsque le joueur en a déjà acheté `bought`.
-function Upgrades.boulettePrice(bought: number): number
-	local settings = Balance.boulettes
-	return round(settings.price * math.min(settings.ratio ^ bought, settings.cap))
+-- Cette méthode permet de compter les gribouillis différents trouvés, selon les exemplaires (`copies`).
+function Upgrades.found(copies: { [string]: number }): number
+	local found = 0
+	for _, character in Characters.LIST do
+		found += if copies[character.id] then 1 else 0
+	end
+	return found
+end
+
+-- Cette méthode permet de connaître le prix de la prochaine boulette : il suit le nombre de gribouillis différents trouvés (Balance.boulettes.prices).
+function Upgrades.boulettePrice(copies: { [string]: number }): number
+	local prices = Balance.boulettes.prices
+	return prices[math.clamp(Upgrades.found(copies), 1, #prices)]
 end
 
 -- Cette méthode permet de compter les étoiles d'un gribouillis selon ses exemplaires : le premier n'est pas un doublon.
@@ -182,15 +191,15 @@ end
 -- Cette méthode permet de garnir les étagères d'une boutique : tous ses articles, toujours les mêmes, avec leur état pour ce joueur. "used" : il
 -- s'en sert ; "owned" : à lui, mais il a mieux ; "next" : à vendre ; "later" : il faut d'abord `before` ; "past" : crans d'un pinceau qu'il n'a plus.
 -- Chacun : { kind, tier, name, price, state, before, id, gift }, `id` étant le gribouillis d'une case, et `gift` ce qu'elle apporte
--- (Upgrades.slotGift). `bought` : boulettes déjà achetées ; `copies` : exemplaires de chaque gribouillis.
-function Upgrades.shelf(shop: string, tierOf: (kind: string) -> number, bought: number?, copies: { [string]: number }?)
+-- (Upgrades.slotGift). `copies` : exemplaires de chaque gribouillis.
+function Upgrades.shelf(shop: string, tierOf: (kind: string) -> number, copies: { [string]: number }?)
 	local shelf: { any } = {}
 	if shop == Upgrades.KIOSK then
 		table.insert(shelf, {
 			kind = "ball",
 			tier = 0,
 			name = "Paper Ball",
-			price = Upgrades.boulettePrice(bought or 0),
+			price = Upgrades.boulettePrice(copies or {}),
 			state = "next",
 		})
 	end

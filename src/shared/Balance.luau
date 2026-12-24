@@ -101,7 +101,7 @@ local Balance = {
 			name = "Airbrush",
 			shop = "wreck",
 			perk = "Paints far ahead of you",
-			price = 60000,
+			price = 45000,
 			shape = "band",
 			width = 14,
 			depth = 34,
@@ -135,16 +135,16 @@ local Balance = {
 		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400, pour = 2.5, shop = "art" },
 		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 450, capacity = 1000, pour = 3.5, shop = "art" },
 		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 1300, capacity = 2500, pour = 5, shop = "art" },
-		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 8000, capacity = 5000, pour = 8, shop = "art" },
+		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 5000, capacity = 5000, pour = 8, shop = "art" },
 		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 12000, capacity = 10000, pour = 11, shop = "prize" },
-		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 40000, capacity = 18000, pour = 15, shop = "fossil" },
+		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 32000, capacity = 18000, pour = 15, shop = "fossil" },
 		{
 			name = "Monster Tanks",
 			perk = "Holds 30,000 ink",
 			price = 120000,
 			capacity = 30000,
 			pour = 18,
-			shop = "fossil",
+			shop = "wreck",
 		},
 		{ name = "Bathtub", perk = "Holds 50,000 ink", price = 250000, capacity = 50000, pour = 22, shop = "wreck" },
 	},
@@ -161,12 +161,12 @@ local Balance = {
 		starters = { "blot", "zippy", "grumpf", "plume" },
 		onStand = 4,
 	},
-	-- Boulette : un gribouillis au hasard. Prix multiplié par `ratio` à chaque achat, au plus `cap` fois le premier.
+	-- Boulette : un gribouillis au hasard. `prices` : son prix quand on en a trouvé 1, 2, 3… différents, puis toujours
+	-- le dernier. Ni un doublon ni une boulette achetée ne le font monter : au nombre d'achats, qui ignorait les quêtes payait sept boulettes de plus en plus
+	-- chères là où un autre en payait trois.
 	-- `rarities` : de la plus courante à la plus rare, et leurs chances. La `sureAfter`-ième de suite sous la rareté `sure` la donne
 	boulettes = {
-		price = 3500,
-		ratio = 1.45,
-		cap = 18,
+		prices = { 1500, 1500, 1500, 1500, 2200, 3500, 5500, 9000, 15000, 25000, 55000, 75000, 90000 },
 		rarities = {
 			{ id = "crayon", odds = 0.6 },
 			{ id = "feutre", odds = 0.3 },

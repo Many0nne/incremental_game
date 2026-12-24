@@ -235,8 +235,8 @@ function Bot.play(loader, minutes: number, options)
 	local function canTreat(): boolean
 		return options.collect
 			and (tripShop == nil or tripShop == Upgrades.KIOSK)
-			and wallet.Coins >= Upgrades.boulettePrice(player.collection.bought)
-			and (purse >= Upgrades.boulettePrice(player.collection.bought) or not hasOther())
+			and wallet.Coins >= Upgrades.boulettePrice(player.collection.copies)
+			and (purse >= Upgrades.boulettePrice(player.collection.copies) or not hasOther())
 	end
 
 	-- Cette méthode permet de mettre dans les cases vides ceux qui attendent, lorsqu'il est chez lui.
@@ -255,7 +255,7 @@ function Bot.play(loader, minutes: number, options)
 		if isGift then
 			sim:openGift(1)
 		else
-			purse = math.max(purse - Upgrades.boulettePrice(player.collection.bought), 0)
+			purse = math.max(purse - Upgrades.boulettePrice(player.collection.copies), 0)
 			sim:buyBoulette(1)
 		end
 		table.insert(log.boulettes, { at = sim.now, isNew = album() > count, isGift = isGift })

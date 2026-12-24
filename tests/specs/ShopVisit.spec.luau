@@ -101,7 +101,7 @@ return function(T, Loader)
 		-- Cette méthode permet de laisser passer du temps ; `covered` : une boulette s'ouvre par-dessus.
 		local function pass(seconds: number, covered: boolean?)
 			for _ = 1, math.ceil(seconds / STEP) do
-				ShopView.step(STEP, { pity = 0, doubles = 0, copies = {} }, attributes.Coins, 0, covered == true, 60)
+				ShopView.step(STEP, { pity = 0, doubles = 0, copies = {} }, attributes.Coins, covered == true, 60)
 			end
 		end
 		pass(1)
