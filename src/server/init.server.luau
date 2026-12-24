@@ -91,6 +91,8 @@ local function publish(player: Player, state)
 		-- Gribouillis différents trouvés, et zones ouvertes (Zones.read)
 		Found = state.found,
 		Zones = Zones.describe(state.zones),
+		-- Zones dont il a vu la scène d'ouverture, séparées par des virgules ; le client le dit par la demande "seen", avec leur `id`
+		Seen = Zones.describe(state.seen),
 		-- Parts de pizza au comptoir du camion
 		Slices = state.slices,
 		ZonesDone = state.page.zonesDone,

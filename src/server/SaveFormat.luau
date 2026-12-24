@@ -172,11 +172,11 @@ local function readPosters(data, pagesTurned: number, repairs: { string })
 	return result
 end
 
--- Cette méthode permet de lire les zones déjà ouvertes : si le chiffre d'une porte monte un jour, personne n'est mis dehors.
-local function readZones(data, repairs: { string })
-	local result = Zones.new()
-	for id, isOpen in keepKeys(readTable(data, "zones", repairs), "string", "zones", repairs) do
-		if Zones.BY_ID[id] and isOpen == true then
+-- Cette méthode permet de compléter `result` avec les zones notées dans le champ `name` : les zones déjà ouvertes (si le chiffre d'une porte monte un
+-- jour, personne n'est mis dehors), ou celles dont il a vu la scène d'ouverture. Une zone inconnue reste dans `data`.
+local function readZones(data, name: string, result: { [string]: boolean }, repairs: { string })
+	for id, isMarked in keepKeys(readTable(data, name, repairs), "string", name, repairs) do
+		if Zones.BY_ID[id] and isMarked == true then
 			result[id] = true
 		end
 	end
@@ -393,7 +393,8 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.quests = readQuests(data, repairs)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
 	progress.pages = readPages(data, repairs)
-	progress.zones = readZones(data, repairs)
+	progress.zones = readZones(data, "zones", Zones.new(), repairs)
+	progress.seen = readZones(data, "seen", {}, repairs)
 	progress.welcomed = readWelcomed(data, progress)
 	progress.poured = readPoured(data, progress)
 	-- Trombones, calque et commande : lus et bornés par server/Clips
@@ -415,6 +416,7 @@ function SaveFormat.restore(sim, state, progress)
 	-- Ouvertes en silence : ce qu'il a déjà trouvé ne se fête pas à chaque retour
 	state.zones, state.found = progress.zones, Collection.found(state.collection)
 	Zones.open(state.zones, state.found)
+	state.seen = progress.seen
 	state.slices = progress.slices
 	for _, item in state.scenery do
 		local saved = progress.scenery[item.id]
@@ -486,6 +488,10 @@ function SaveFormat.write(data, state)
 	result.zones = result.zones or {}
 	for id in state.zones do
 		result.zones[id] = true
+	end
+	result.seen = result.seen or {}
+	for id in state.seen do
+		result.seen[id] = true
 	end
 	result.posters = result.posters or {}
 	for id in state.posters do

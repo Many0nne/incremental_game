@@ -117,7 +117,7 @@ chaque lot, même poste, même endroit.
 
 ## Construire une zone
 
-Un module par zone, dans `server/World` : `Downtown`, `Docks`, `Fair`, `Hill`. `init` est le sommaire. **Un décor = une ligne de données**, posée avec les
+Un module par zone, dans `server/World` : `Downtown`, `Docks`, `Fair`, `Hill`, `Deep`. `init` est le sommaire. **Un décor = une ligne de données**, posée avec les
 outils de `Build` ; les coordonnées des lieux viennent de `Layout`.
 
 | Outil de `Build` | Ce qu'il fait |
@@ -160,6 +160,8 @@ Les trois zones hautes ont en plus `Scenes` :
   personnage : la caméra ne bondit pas, mais il cache le joueur. `Built.between` le vérifie dans l'allée des fantômes et devant Zaza. Le chapiteau est relevé au nord, car la caméra de qui monte vers la colline est encore dessous.
 - **Un grand repère plat vu de profil n'est qu'un trait** : la grue et le volcan se tournent vers le joueur ; la roue, qui doit rester en place, est plus grande que son image conseillée
   (72 studs au lieu de 59) et sur une estrade, sinon le chapiteau la cache depuis les ateliers.
+- **Un sol sous zéro** (The Deep End) : rien ne doit partir de y = 0. Murs invisibles à `Layout.WALL_LOW`, dalle de la ville percée (`Downtown`), `plain` et collines reculées. Le décor étant commun à tous,
+  ce qu'un joueur ne doit pas encore voir est recouvert chez lui par une nappe (`SeaView`), et tient donc dessous.
 - **Un stand est ouvert dans son dos** (image d'un seul côté, comptoir, auvent mince) : la caméra placée derrière lui voit encore le joueur.
 - **`tests/specs/World.spec.luau` bâtit tout le décor** et vérifie que le sol solide est là où `Layout.groundAt` le dit, que rien ne flotte, et que rien de solide ne
   dépasse sur une page, un disque, une porte, une rampe ou la route d'un lance-pierres : `lune run tests/run.luau World` (6 s). Dans les zones hautes, il compte
