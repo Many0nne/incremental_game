@@ -10,6 +10,7 @@ local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Sluice = require(Shared:WaitForChild("Sluice"))
 local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
 local Build = require(Here:WaitForChild("Build"))
+local Docks = require(Here:WaitForChild("Docks"))
 local Scenes = require(Here:WaitForChild("Scenes"))
 
 local Deep = {}
@@ -37,24 +38,37 @@ local PLANTS = {
 	{ "abysses/algue", -9, -233, 11, 1.6 },
 	{ "abysses/corail", 25, -230, 12, 2 },
 	{ "abysses/algue", 33, -224, 9, 1.4 },
-	-- Le fond du récif
-	{ "abysses/algue", -94, -329, 15, 2 },
-	{ "abysses/corail", -74, -330, 15, 2.4 },
-	{ "abysses/algue", -52, -330, 13, 2 },
-	{ "abysses/corail", -28, -330, 13, 2 },
-	{ "abysses/algue", -8, -329, 15, 2 },
+	-- Le fond du récif : trois touffes de tailles inégales, et de vrais vides entre elles
+	{ "abysses/algue", -91, -331, 16.4, 2.2 },
+	{ "abysses/corail", -80.5, -327.5, 9, 1.4 },
+	{ "abysses/algue", -75, -330.5, 11, 1.6 },
+	{ "abysses/corail", -37, -330.5, 16, 2.6 },
+	{ "abysses/algue", -27, -327.5, 8.5, 1.4 },
 	-- Entre le récif et la langue
-	{ "abysses/bouchon", 24, -322, 15, 4.4 },
-	{ "abysses/algue", 41, -328, 14, 2 },
+	{ "abysses/algue", 4, -322.5, 12, 1.8 },
+	-- Un trombone est caché derrière (Clips, `bathPlug`) : on doit le voir de l'ouest et du sud-ouest
+	{ "abysses/bouchon", 25.5, -322.5, 12, 3.6 },
+	{ "abysses/algue", 42, -328, 15.5, 2 },
 	-- Autour de l'épave
 	{ "abysses/corail", -92, -212, 12, 2 },
 	{ "abysses/algue", -99, -222, 10, 1.6 },
 	{ "abysses/algue", -50, -204, 10, 1.6 },
 	-- Le coin de l'ancre
 	{ "abysses/ancre_geante", 137, -212, 17, 3.4 },
-	{ "abysses/algue", 118, -206, 12, 1.8 },
-	{ "abysses/corail", 88, -206, 13, 2.2 },
-	{ "docks/bouee", 44, -209, 9, 1.8 },
+	{ "abysses/algue", 122, -204, 12, 1.8 },
+	{ "docks/bouee", 40, -207, 9, 1.8 },
+	-- Ce que le port a laissé couler, en deux tas : autour d'un conteneur (RELICS), puis d'une grosse bouée
+	{ "ambiance/canape", 83, -217, 11, 2 },
+	{ "ambiance/pneus", 57, -219, 5 },
+	{ "docks/bouee", 105, -209, 12.4, 2.4 },
+	{ "ambiance/caddie", 96.5, -214.5, 7 },
+	{ "abysses/corail", 112, -217, 7.5, 1.2 },
+}
+
+-- Un conteneur tombé du quai, à demi enfoui, et un bidon : { x, y, z, tourné de, penché de }
+local RELICS = {
+	container = { 69, FLOOR - 1.6, -209, 17, 11 },
+	barrel = { 90.5, FLOOR + 1.6, -207, 52, 0 },
 }
 
 -- Flaques oubliées par la mer : { x, z, largeur, profondeur }
@@ -62,8 +76,8 @@ local PUDDLES = {
 	{ 30, -262, 15, 9 },
 	{ 22, -292, 20, 12 },
 	{ -22, -209, 16, 9 },
-	{ 70, -222, 22, 11 },
-	{ 112, -226, 15, 8 },
+	{ 72, -226, 24, 9 },
+	{ 122, -223, 13, 8 },
 	{ 145, -262, 6, 14 },
 	{ -104, -234, 11, 7 },
 	{ 36, -242, 9, 6 },
@@ -342,6 +356,33 @@ local function buildFloor(kit, reef)
 	end
 end
 
+-- Cette méthode permet de coucher dans le sable ce qui est tombé du port : le conteneur et le bidon de RELICS.
+local function buildRelics(stage)
+	-- Cette méthode permet de situer un objet couché, tourné puis penché.
+	local function lay(row: { number }): CFrame
+		return CFrame.new(row[1], row[2], row[3]) * CFrame.Angles(0, math.rad(row[4]), math.rad(row[5]))
+	end
+	local long = 23
+	Docks.container(
+		Build.object(stage, "Relic"),
+		lay(RELICS.container),
+		Vector3.new(long, long / 2.5, long / 2.5),
+		Color3.fromRGB(255, 51, 85),
+		{ Enum.NormalId.Front, Enum.NormalId.Left, Enum.NormalId.Right }
+	)
+	local barrel = Build.object(stage, "Relic")
+	for index, look in { { 4.4, 3.4, YELLOW }, { 0.6, 3.7, Color3.new(1, 1, 1) } } do
+		barrel:add({
+			shape = "tube",
+			size = Vector3.new(look[1], look[2], look[2]),
+			at = lay(RELICS.barrel),
+			color = look[3],
+			outline = if index == 1 then Build.THIN else nil,
+			name = "Barrel",
+		})
+	end
+end
+
 -- Cette méthode permet de bâtir la zone lorsque le serveur démarre ; `terraces` : celles de Layout, par leur nom.
 function Deep.build(stage, terraces)
 	local kit, pit = stage.ground, terraces.deep
@@ -356,6 +397,7 @@ function Deep.build(stage, terraces)
 	buildFloor(kit, Fields.find("reef") :: Fields.Field)
 	buildWhale(kit, Fields.find("tongue") :: Fields.Field)
 	buildShop(stage)
+	buildRelics(stage)
 	for _, row in PLANTS do
 		Build.cards(stage, { { image = row[1], x = row[2], z = row[3], width = row[4], solid = row[5] } })
 	end

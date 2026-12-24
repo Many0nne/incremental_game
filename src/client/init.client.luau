@@ -1199,7 +1199,13 @@ RunService.RenderStepped:Connect(function(dt)
 	PigeonHead.step(dt)
 	QuayView.step(dt, root and root.Position)
 	local at = root and root.Position
-	local show = SeaView.step(dt, at, ZoneView.open().deep == true, player:GetAttribute("Seen") :: string?)
+	local show = SeaView.step(
+		dt,
+		at,
+		ZoneView.open().deep == true,
+		player:GetAttribute("Seen") :: string?,
+		SluiceView.isSettled()
+	)
 	SluiceView.step(dt, at, show, OpeningView.isBusy())
 	QuestMarks.step(dt, neededKinds())
 	stepDialogue(dt, root)

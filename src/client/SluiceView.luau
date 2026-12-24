@@ -66,6 +66,11 @@ local clock, nextDrip, wasNear, isShivering = 0, 0, false, false
 local scale, home = 0, CFrame.identity
 -- La porte, de 0 (fermée) à 1 (levée) ; tours que l'ouverture ajoute au volant ; le joueur, d'où partent les gouttes
 local lift, spun, origin = 0, 0, Vector3.zero
+-- Le panneau du chiffre reste à mettre à sa hauteur
+local isNumberLate = false
+-- Le panneau du chiffre (World/Docks) : il descend de tant de studs dans le barrage pendant que la porte se lève. { pièce, sa place }
+local NUMBER_SINK = 17.6
+local number: { { part: BasePart, home: CFrame } }? = nil
 -- Ouverte, elle s'efface pour qui passe dessous : de 0 (pleine) à 1 (effacée), en tant de secondes
 local FADE_SECONDS = 0.2
 local faded = 0
@@ -228,9 +233,10 @@ function SluiceView.start()
 	kit.model.Parent = workspace
 end
 
--- Cette méthode permet de situer dans le monde un point du dessin, à la taille et à la place du moment.
-local function toWorld(at: Vector3): Vector3
-	return home * (at * scale)
+-- Cette méthode permet de situer dans le monde un point du dessin, à la taille et à la place du moment ; `isDoor` : il monte avec la porte.
+local function toWorld(at: Vector3, isDoor: boolean?): Vector3
+	local up = if isDoor then Sluice.LIFT * lift else 0
+	return home * ((at + Vector3.new(0, up, 0)) * scale)
 end
 
 -- Cette méthode permet de poser toutes les pièces, la porte à sa hauteur ; `shake` : le frisson du moment. `isNew` : la taille a changé.
@@ -279,7 +285,7 @@ local function land(index: number)
 	landed = math.max(landed, index)
 	Audio.play("splash", 0.75)
 	Audio.play("bass", 1.2)
-	Effects.burst(toWorld(cell.at), { cell.frame.BackgroundColor3, Color3.new(1, 1, 1) }, 18, 9)
+	Effects.burst(toWorld(cell.at, true), { cell.frame.BackgroundColor3, Color3.new(1, 1, 1) }, 18, 9)
 	if landed >= Balance.sluice.found then
 		sign.model.Parent = if Zones.isComing("deep") then workspace else nil
 		Audio.play("cheer", 0.7)
@@ -321,7 +327,7 @@ local function stepDrops(dt: number)
 			local from = origin + Vector3.new(0, 5, 0)
 			for tail = 0, 5 do
 				Effects.drop(from, function()
-					return toWorld(cell.at)
+					return toWorld(cell.at, true)
 				end, cell.frame.BackgroundColor3, FLY_SECONDS + tail * 0.05, 7, 5.5 - tail * 0.8)
 			end
 			Audio.play("rise", 0.7)
@@ -426,6 +432,34 @@ local function clear(dt: number, from: Vector3?)
 	end
 end
 
+-- Cette méthode permet de ranger le panneau du chiffre dans le barrage lorsque la porte se lève : passé la vanne, il ne ferait que cacher la vue. Faux
+-- s'il n'est pas encore arrivé chez ce joueur.
+local function sinkNumber(): boolean
+	if not number then
+		local world = workspace:FindFirstChild("World")
+		local model = world and world:FindFirstChild("SluiceNumber", true)
+		if not model then
+			return false
+		end
+		local list = {}
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				table.insert(list, { part = part, home = part.CFrame })
+			end
+		end
+		number = list
+	end
+	for _, item in number :: any do
+		item.part.CFrame = item.home - Vector3.new(0, NUMBER_SINK * lift, 0)
+	end
+	return true
+end
+
+-- Cette méthode permet de savoir si tout ce qui est trouvé est arrivé dans sa case : la porte ne se lève pas sous une goutte en route.
+function SluiceView.isSettled(): boolean
+	return known ~= nil and #flying == 0 and known == Sluice.filled(player:GetAttribute("Found") or 0)
+end
+
 -- Cette méthode permet d'animer la vanne à chaque image ; `from` : position du joueur ; `show` : où en est l'ouverture (SeaView) ; `isBusy` : une
 -- boulette s'ouvre.
 function SluiceView.step(dt: number, from: Vector3?, show: { turn: number, lift: number }, isBusy: boolean)
@@ -436,6 +470,10 @@ function SluiceView.step(dt: number, from: Vector3?, show: { turn: number, lift:
 	if show.lift ~= lift then
 		lift = show.lift
 		arrange(CFrame.identity, false)
+		isNumberLate = true
+	end
+	if isNumberLate then
+		isNumberLate = not sinkNumber()
 	end
 	clear(dt, from)
 	follow(isBusy)

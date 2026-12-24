@@ -108,70 +108,77 @@ return function(T, Loader)
 	end
 
 	T.describe("Les trente-cinq cachettes", function()
-		T.it(
-			"chacune se gagne et se quitte à pied, dans sa zone, hors des pages, sans rien au-dessus d'elle",
-			function()
-				local sight, folder, built = Sight.survey()
-				local Plan = built:require("src/shared/Layout")
-				built:require("src/shared/Fields")
-				local map = Walk.survey(Built.solids(folder), Plan.EDGE, Plan.WALLS, Plan.groundAt)
-				local home = Walk.cellAt(map, 15, 92)
-				local there, back = Walk.flood(map, { home }, false, {}), Walk.flood(map, { home }, true, {})
-				T.expectEqual(#Clips.SPOTS, 35)
-				local count = {}
-				for _, spot in Clips.SPOTS do
-					local cell = Walk.cellAt(map, spot.x, spot.z)
-					-- Pas de sol sous une zone en chantier : rien à y parcourir encore
-					T.expect(
-						Zones.isComing(spot.zone) or map.cells[cell] and there[cell] and back[cell],
-						`{spot.id} : on n'y va pas`
-					)
-					count[spot.zone] = (count[spot.zone] or 0) + 1
-					for _, field in Fields.LIST do
-						T.expect(Fields.distance(field, spot.x, spot.z) >= 3, `{spot.id} sur {field.id}`)
-					end
+		-- Cette méthode permet de juger les cachettes dans le monde bâti ; `deep` : avec The Deep End ouverte avant l'heure, et elle seule est regardée.
+		local function judge(deep: number?)
+			local sight, folder, built = Sight.survey(deep)
+			-- Cette méthode permet de savoir si une cachette attend encore sa zone.
+			local function isLater(spot): boolean
+				return deep == nil and Zones.isComing(spot.zone)
+			end
+			local Plan = built:require("src/shared/Layout")
+			built:require("src/shared/Fields")
+			local map =
+				Walk.survey(Built.solids(folder), Plan.EDGE, built:require("src/shared/Zones").walls(), Plan.groundAt)
+			local home = Walk.cellAt(map, 15, 92)
+			local there, back = Walk.flood(map, { home }, false, {}), Walk.flood(map, { home }, true, {})
+			T.expectEqual(#Clips.SPOTS, 35)
+			local count = {}
+			for _, spot in Clips.SPOTS do
+				local cell = Walk.cellAt(map, spot.x, spot.z)
+				-- Pas de sol sous une zone en chantier : rien à y parcourir encore
+				T.expect(isLater(spot) or map.cells[cell] and there[cell] and back[cell], `{spot.id} : on n'y va pas`)
+				count[spot.zone] = (count[spot.zone] or 0) + 1
+				for _, field in Fields.LIST do
+					T.expect(Fields.distance(field, spot.x, spot.z) >= 3, `{spot.id} sur {field.id}`)
 				end
-				local cell = Walk.cellAt(map, SMUDGE.x, SMUDGE.z)
-				T.expect(there[cell] and back[cell], "Smudge : on n'y va pas")
-				T.expectEqual(`{count.downtown} {count.docks} {count.fair} {count.hill} {count.deep}`, "10 6 7 7 5")
-				-- De deux côtés au moins, il la voit en entier, à dix pas ou à six : entre lui et elle, ni mur, ni feuillage, ni décor du client
-				local V = require("@lune/roblox").Vector3.new
-				for _, spot in Clips.SPOTS do
-					if Zones.isComing(spot.zone) then
-						continue
-					end
-					local seen, hidden = 0, {}
-					for turn = 0, 7 do
-						local dx, dz = math.sin(turn * math.pi / 4), -math.cos(turn * math.pi / 4)
-						local names = nil
-						for _, far in { 10, 6 } do
-							local x, z = spot.x + dx * far, spot.z + dz * far
-							local from = Walk.cellAt(map, x, z)
-							if
-								(names == nil or #names > 0)
-								and there[from]
-								and math.abs(map.cells[from] - spot.y) < 3
-							then
-								local back = far + Sight.BACK
-								local eye = V(spot.x + dx * back, spot.y + Sight.UP, spot.z + dz * back)
-								names = {}
-								for _, side in { 0, -1, 1 } do
-									local goal = V(spot.x - dz * side, spot.y + 1.75, spot.z + dx * side)
-									for _, name in Sight.between(sight, eye, V(x, spot.y + 4.5, z), goal) do
-										table.insert(names, name)
-									end
+			end
+			local cell = Walk.cellAt(map, SMUDGE.x, SMUDGE.z)
+			T.expect(there[cell] and back[cell], "Smudge : on n'y va pas")
+			T.expectEqual(`{count.downtown} {count.docks} {count.fair} {count.hill} {count.deep}`, "10 6 7 7 5")
+			-- De deux côtés au moins, il la voit en entier, à dix pas ou à six : entre lui et elle, ni mur, ni feuillage, ni décor du client
+			local V = require("@lune/roblox").Vector3.new
+			for _, spot in Clips.SPOTS do
+				if isLater(spot) or deep and spot.zone ~= "deep" then
+					continue
+				end
+				local seen, hidden = 0, {}
+				for turn = 0, 7 do
+					local dx, dz = math.sin(turn * math.pi / 4), -math.cos(turn * math.pi / 4)
+					local names = nil
+					for _, far in { 10, 6 } do
+						local x, z = spot.x + dx * far, spot.z + dz * far
+						local from = Walk.cellAt(map, x, z)
+						if (names == nil or #names > 0) and there[from] and math.abs(map.cells[from] - spot.y) < 3 then
+							local back = far + Sight.BACK
+							local eye = V(spot.x + dx * back, spot.y + Sight.UP, spot.z + dz * back)
+							names = {}
+							for _, side in { 0, -1, 1 } do
+								local goal = V(spot.x - dz * side, spot.y + 1.75, spot.z + dx * side)
+								for _, name in Sight.between(sight, eye, V(x, spot.y + 4.5, z), goal) do
+									table.insert(names, name)
 								end
 							end
 						end
-						seen += if names and #names == 0 then 1 else 0
-						if names and names[1] then
-							table.insert(hidden, names[1])
-						end
 					end
-					T.expect(seen >= 2, `{spot.id} : vu de {seen} côté(s), derrière {table.concat(hidden, ", ")}`)
+					seen += if names and #names == 0 then 1 else 0
+					if names and names[1] then
+						table.insert(hidden, names[1])
+					end
 				end
+				T.expect(seen >= 2, `{spot.id} : vu de {seen} côté(s), derrière {table.concat(hidden, ", ")}`)
+			end
+		end
+
+		T.it(
+			"chacune se gagne et se quitte à pied, dans sa zone, hors des pages, sans rien au-dessus d'elle",
+			function()
+				judge(nil)
 			end
 		)
+
+		T.it("The Deep End ouverte, ses cinq cachettes aussi", function()
+			judge(14)
+		end)
 
 		T.it("jamais deux au même endroit ; chaque devinette est unique, courte, et ne dit pas la zone", function()
 			local seen = {}

@@ -79,7 +79,7 @@ end
 
 -- Cette méthode permet de poser un conteneur : une boîte de couleur, imprimée sur les faces de `faces` ; `isFar` : la couleur
 -- seule, sans coins ni étiquette.
-local function addContainer(kit, at: CFrame, size: Vector3, color: Color3, faces: { Enum.NormalId }, isFar: boolean?)
+function Docks.container(kit, at: CFrame, size: Vector3, color: Color3, faces: { Enum.NormalId }, isFar: boolean?)
 	local part = kit:add({
 		shape = "box",
 		size = size,
@@ -120,7 +120,7 @@ local function buildRoof(kit, ground)
 			end
 			local x = ground.x - ground.halfX + (column - 0.5) * wide
 			local z = ground.z - ground.halfZ + (row - 0.5) * deep
-			addContainer(
+			Docks.container(
 				kit,
 				CFrame.new(x, base, z),
 				Vector3.new(wide, ground.y - base, deep),
@@ -143,7 +143,7 @@ local function buildStack(stage, row)
 	for level, name in row[4] do
 		local shift = if level % 2 == 0 then long * 0.05 else 0
 		local at = Build.place(row[1], row[2], row[6], floor + (level - 1) * tall) * CFrame.new(shift, 0, 0)
-		addContainer(kit, at, Vector3.new(long, tall, tall), PAINTS[name], faces, row[7])
+		Docks.container(kit, at, Vector3.new(long, tall, tall), PAINTS[name], faces, row[7])
 	end
 end
 
@@ -205,7 +205,11 @@ local function buildBoat(stage)
 end
 
 -- Cette méthode permet de planter sur le barrage le chiffre de la vanne : on sait dès le quai ce qu'il faudra pour aller plus loin.
-local function buildNumber(kit)
+-- Un modèle à part, « SluiceNumber » : la vanne ouverte, le client le range dans le barrage (SluiceView).
+local function buildNumber(ground)
+	local kit = ModelKit.new("SluiceNumber")
+	kit.model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	kit.model.Parent = ground.model
 	local need = Balance.sluice.found
 	local at = CFrame.new(Layout.SLUICE.x - 36, Layout.SLUICE.y - 0.8, Layout.SLUICE.z)
 	for _, side in { -1, 1 } do

@@ -132,7 +132,7 @@ QuayView.color(true)
 if deep then
 	local SeaView = loader:require("src/client/SeaView")
 	SeaView.start()
-	local show = SeaView.step(0, nil, process.args[3] == "open", "deep")
+	local show = SeaView.step(0, nil, process.args[3] == "open", "deep", true)
 	-- Lune ne connaît pas toutes les propriétés d'un dégradé : ici, tout est plein ou caché
 	local paper = table.clone(loader:require("src/shared/Paper"))
 	paper.gradient = function()

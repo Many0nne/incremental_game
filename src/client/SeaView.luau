@@ -17,6 +17,12 @@ local FOAM, STREAK = Color3.fromRGB(255, 255, 255), Color3.fromRGB(92, 108, 196)
 local GAP = { x1 = 0, x2 = 16, z1 = -198, z2 = -192.4 }
 -- L'écume des parois : longueur d'un rouleau
 local ROLL = 11
+local WHALE = { x = 0, z = 0 }
+for _, mark in Layout.LANDMARKS do
+	if mark.id == "whale" then
+		WHALE = { x = mark.x, z = mark.z }
+	end
+end
 
 export type Show = { turn: number, lift: number, sea: number, isOver: boolean }
 
@@ -29,6 +35,8 @@ local water, foam
 -- Ce qui flotte sur la nappe : { part, offset }
 local streaks = {}
 local plug: Part
+-- L'écume au ras de l'eau contre la baleine : { part, side (de -1 à 1), turn }
+local collar = {}
 -- nil : la vanne est fermée ; secondes depuis le début de la scène ; math.huge : ouverte
 local since: number? = nil
 local shown: number? = nil
@@ -72,6 +80,29 @@ local function buildWater()
 	})
 end
 
+-- Cette méthode permet de cerner d'écume la baleine à demi noyée : sans elle, la nappe couperait son dessin net.
+local function buildCollar()
+	for index = 0, 8 do
+		local isHigh = index % 2 == 0
+		local first = #water.pieces + 1
+		water:add({
+			shape = "box",
+			size = Vector3.new(13.4, if isHigh then 1.7 else 1.2, 2),
+			at = CFrame.identity,
+			color = FOAM,
+			outline = 0.22,
+			name = "Collar",
+		})
+		for at = first, #water.pieces do
+			table.insert(collar, {
+				part = water.pieces[at].part,
+				side = index / 4 - 1,
+				turn = CFrame.Angles(0, 0, math.rad(if isHigh then 3 else -4)),
+			})
+		end
+	end
+end
+
 -- Cette méthode permet de rouler l'écume en haut des trois parois : elle n'apparaît qu'avec la fosse, sinon elle en trahirait la forme.
 local function buildFoam()
 	local x1, x2, z1, z2 = edges()
@@ -109,6 +140,7 @@ function SeaView.start()
 		return
 	end
 	buildWater()
+	buildCollar()
 	buildFoam()
 	water.model.Parent = workspace
 end
@@ -129,6 +161,11 @@ local function draw(level: number)
 	for _, item in streaks do
 		item.part.CFrame = rise * item.offset
 	end
+	-- Demi-largeur de la baleine à cette hauteur, relevée sur son image : ses nageoires s'écartent sous l'eau
+	local half = 44.5 + 8.5 * math.clamp((1.6 - y) / 9, 0, 1)
+	for _, tuft in collar do
+		tuft.part.CFrame = CFrame.new(WHALE.x + tuft.side * (half - 5), y + 0.3, WHALE.z + 1.4) * tuft.turn
+	end
 	-- Le mur d'encre de la passe baisse avec elle, jusqu'au seuil
 	local sill = Layout.QUAY.y
 	local tall = math.max(y - sill, 0.05)
@@ -138,7 +175,8 @@ local function draw(level: number)
 end
 
 -- Cette méthode permet de décider si la scène commence : zone ouverte, sauvegarde lue (`seen` présent), et le joueur tout près.
-local function follow(from: Vector3?, isOpen: boolean, seen: string?)
+-- `isSettled` : plus aucune goutte en route vers la vanne.
+local function follow(from: Vector3?, isOpen: boolean, seen: string?, isSettled: boolean)
 	if since or not isOpen or not seen then
 		return
 	end
@@ -147,19 +185,23 @@ local function follow(from: Vector3?, isOpen: boolean, seen: string?)
 		return
 	end
 	local spot = Layout.SLUICE
-	if from and (Vector3.new(from.X, 0, from.Z) - Vector3.new(spot.x, 0, spot.z)).Magnitude < Sluice.OPENING.near then
+	if
+		from
+		and isSettled
+		and (Vector3.new(from.X, 0, from.Z) - Vector3.new(spot.x, 0, spot.z)).Magnitude < Sluice.OPENING.near
+	then
 		since = 0
 		SeaView.onSeen(ZONE)
 	end
 end
 
 -- Cette méthode permet de faire vivre la mer à chaque image, et de dire à la vanne où en est l'ouverture. `isOpen` : la zone est ouverte au joueur ;
--- `seen` : l'attribut du même nom, nil tant que la sauvegarde n'est pas lue.
-function SeaView.step(dt: number, from: Vector3?, isOpen: boolean, seen: string?): Show
+-- `seen` : l'attribut du même nom, nil tant que la sauvegarde n'est pas lue ; `isSettled` : la vanne a reçu toutes ses gouttes.
+function SeaView.step(dt: number, from: Vector3?, isOpen: boolean, seen: string?, isSettled: boolean): Show
 	if not isBuilt then
 		return SHUT
 	end
-	follow(from, isOpen, seen)
+	follow(from, isOpen, seen, isSettled)
 	local show = SHUT
 	if since == math.huge then
 		show = OPEN
