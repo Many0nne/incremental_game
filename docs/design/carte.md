@@ -21,12 +21,12 @@ Les écarts avec les tableaux ci-dessous sont listés à la fin.
 | Zone | Porte | Sol | Emprise (x ; z) | Thème | Repère géant | Boutique | Personnage | Monstre |
 |---|---:|---:|---|---|---|---|---|---|
 | **Downtown** | libre | 0 | -170..180 ; -88..150 | petite ville : rues, trottoirs, immeubles alignés, parc | la rangée d'ateliers | Art Shop | Sket | Gomme (Eraser) |
-| **The Docks** | 3 | +0,5 | -170..150 ; -190..-104 | port : grue, conteneurs, bateau, caisses | la grue | aucune | Pigeon (à la porte), Mamie Bombe | Crabe agrafeuse (Stapler Crab) |
-| **Haunted Fair** | 5 | +16 | 250..440 ; -60..155 | fête foraine hantée, de nuit : violet, orange, guirlandes | la grande roue | Prize Booth | Zaza, voyante fantôme | Ballon clown (Balloon Clown) |
-| **Dino Hill** | 8 | +36 | 175..440 ; -335..-130 | préhistoire : volcan, os, fougères | le volcan | Fossil Shop | Rocky, tout petit dinosaure très vieux | Taille-crayosaure (Sharpenosaur) |
-| The Deep End, **en chantier, fermée à tous** | 14 | -12 | -120..150 ; -335..-190 | au nord des Docks, derrière la vanne : le fond d'une mer vidée ([abysses.md](abysses.md)) | la baleine | Wreck Shop | Captain Bob | Poisson perforatrice (Punch Fish) |
+| **The Docks** | 4 | +0,5 | -170..150 ; -190..-104 | port : grue, conteneurs, bateau, caisses | la grue | aucune | Pigeon (à la porte), Mamie Bombe | Crabe agrafeuse (Stapler Crab) |
+| **Haunted Fair** | 8 | +16 | 250..440 ; -60..155 | fête foraine hantée, de nuit : violet, orange, guirlandes | la grande roue | Prize Booth | Zaza, voyante fantôme | Ballon clown (Balloon Clown) |
+| **Dino Hill** | 11 | +36 | 175..440 ; -335..-130 | préhistoire : volcan, os, fougères | le volcan | Fossil Shop | Rocky, tout petit dinosaure très vieux | Taille-crayosaure (Sharpenosaur) |
+| **The Deep End** | 14 | -12 | -120..150 ; -335..-190 | au nord des Docks, derrière la vanne : le fond d'une mer vidée ([abysses.md](abysses.md)) | la baleine | Wreck Shop | Captain Bob | Poisson perforatrice (Punch Fish) |
 
-**Le chiffre d'une porte est le nombre de gribouillis différents trouvés** (celui du carnet, « 9 / 16 found »). Assez : la vitre se traverse en marchant, sans rien payer.
+**Le chiffre d'une porte est le nombre de gribouillis différents trouvés** (celui du carnet, « 9 / 18 found »). Assez : la vitre se traverse en marchant, sans rien payer.
 
 ## Les pages
 
@@ -56,8 +56,8 @@ plus (`work`, `gain` de `Fields`).
 
 ## Monter et redescendre
 
-- **Vers la fête** : rampe large de (190 ; 60) à (250 ; 60), 16 studs de haut. Porte « 5 » en haut.
-- **Vers la colline** : rampe large au nord de la fête, de (320 ; -58) à (320 ; -130), 20 studs. Porte « 8 » en haut.
+- **Vers la fête** : rampe large de (190 ; 60) à (250 ; 60), 16 studs de haut. Porte « 8 » en haut.
+- **Vers la colline** : rampe large au nord de la fête, de (320 ; -58) à (320 ; -130), 20 studs. Porte « 11 » en haut.
 - **Conteneurs** : escalier depuis le quai. **Nid** : passerelle depuis la prairie.
 - **Lance-pierres** : sur la place, un par zone haute, avec son chiffre, pour y retourner. **Aucun ne ramène : on rentre à pied** (demande du bêta-testeur, #103). Du milieu d'une page à l'atelier
   du bout, par le plus court chemin (`lune run tools/walk.luau retour`), pieds nus puis avec les premières chaussures : chapiteau 20,3 et 18,1 s, fantômes 20,5 et 18,3, prairie 28,1 et
@@ -75,7 +75,7 @@ l'état (acheter, déjà à toi, « Too expensive »). Rien d'autre. On sort qua
   Fossil Shop, l'article vedette (rouleau, bottes-fusées) est au milieu du fond, dans l'axe de la porte, pour se voir de la rue. Tout y est, même ce qu'on a déjà ou ce qu'on ne peut pas payer.
 - **Le kiosque** suit le même principe, dehors : le distributeur de boulettes, puis l'étal des cases d'équipe (celles de Zippy, Grumpf et Plume, puis la case vide suivante).
 - **L'ordre des paliers se voit** : l'article d'après est sur l'étagère, son bouton dit lequel prendre d'abord (« Twin Jars first »).
-- **L'écran de l'équipe** (touche C, à son atelier seulement) ne vend rien : il montre les seize cases (une par gribouillis), les fermées comprises.
+- **L'écran de l'équipe** (touche C, à son atelier seulement) ne vend rien : il montre les dix-huit cases (une par gribouillis), les fermées comprises.
 
 | Boutique | Vend |
 |---|---|

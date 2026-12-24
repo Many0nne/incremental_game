@@ -5,7 +5,6 @@ return function(T, Loader)
 	local AudioMix = loader:require("src/shared/AudioMix")
 	local Layout = loader:require("src/shared/Layout")
 	local MusicBox = loader:require("src/shared/MusicBox")
-	local Zones = loader:require("src/shared/Zones")
 	local MUSIC = AudioMix.MUSIC
 	local FRAME = 1 / 60
 
@@ -53,11 +52,8 @@ return function(T, Loader)
 					T.expect(mood == "calm" or mood == "lively", `{zone} : {mood}`)
 					for _, name in list do
 						T.expect(MUSIC.TRACKS[name] ~= nil, name)
-						-- Une zone en chantier emprunte, en attendant ses morceaux à elle
-						if not Zones.isComing(zone) then
-							T.expect(used[name] == nil, `« {name} » sert deux fois`)
-							used[name] = true
-						end
+						T.expect(used[name] == nil, `« {name} » sert deux fois`)
+						used[name] = true
 					end
 				end
 			end

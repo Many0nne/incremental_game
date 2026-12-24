@@ -1,6 +1,6 @@
 # The Deep End : la suite du monde
 
-24 décembre 2026, issue #115. **Conception retenue, en construction** : les données sont en place, la zone reste fermée à tous (`need = Zones.NEVER`) jusqu'au dernier lot. « Mesuré » : simulé hors du jeu avec la zone ajoutée au chargeur de test (voir « Mesures »). « Estimé » : calculé. Le reste est un choix.
+24 décembre 2026, issue #115. **La zone est en jeu** : la vanne s'ouvre à 14 gribouillis trouvés. « Mesuré » : simulé hors du jeu avec la zone ajoutée au chargeur de test (voir « Mesures »). « Estimé » : calculé. Le reste est un choix.
 
 **En deux phrases** : la vanne des quais s'ouvre enfin, la mer d'encre se retire, et l'on descend à pied au fond. On y peint sur la langue d'une baleine enrhumée : on la chatouille, elle éternue, on s'envole avec ses pièces.
 
@@ -234,7 +234,7 @@ Une épave renversée, sa coque pour façade. Trois articles, tous dans des fami
 
 - **Commandes de Smudge**, deux de plus : « Finish {count} drawings on the tongue » (80 ; 240) et « Beat {count} monsters in the deep » (2 ; 3).
 - **Ciel** (`SkyView`) : clair, bleu profond au loin. Départ : `clock` 13, `light` 214, 224, 236, `haze` 70, 104, 190, `density` 0,2, `isNight` faux. Une zone sombre ferait oublier la page : rejeté.
-- **Musique** : deux morceaux lents et ronds, aux sources permises par `sons.md`, choisis par le lot musique. En attendant : `exploration` puis `schemes`.
+- **Musique** : deux calmes et deux entraînants à elle (`shoal`, `gliding`, `bouncer`, `coins`), choisis sans écoute ([sons.md](sons.md)).
 - **Sons, tous déjà dans le jeu** : « AAAH » = `rise` trois fois, de 0,75 à 1,2 ; « TCHOUM » = `bass` à 0,75 et `splash` ; la mer qui se vide = `POUR` ; la vanne = `bass` à 1,6, comme aujourd'hui.
 
 ## 3. Textes à l'écran
@@ -302,8 +302,8 @@ Le pilote commence par **figer le socle** : les `id` et les cotes de ce document
 
 ### Les noms du socle
 
-Les cotes et les nombres du § 2 sont dans le code, aux endroits ci-dessous. **Un seul nombre ouvre la zone** : `need` de `deep` dans `shared/Zones`, de `Zones.NEVER` (99) à 14, au dernier lot. Tant qu'il y est, `Zones.isComing("deep")` est vrai et
-le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du monde la sautent de même : à 14, ils l'exigent bâtie et atteinte à pied. Pour essayer un lot : `Zones.BY_ID.deep.need = 14` dans le test, avant `Sim.new`.
+Les cotes et les nombres du § 2 sont dans le code, aux endroits ci-dessous. **Le chiffre de la porte** est `need` de `deep` dans `shared/Zones` : 14. Une zone dont le chiffre est `Zones.NEVER` (99) est en chantier : `Zones.isComing(zone)` est vrai et
+le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du monde la sautent de même ; ouverte, ils l'exigent bâtie et atteinte à pied. `tests/lib/Deep` charge au choix le jeu avec la zone ouverte ou en chantier.
 
 | Quoi | Où, sous quel nom |
 |---|---|
@@ -311,15 +311,15 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 | Lieu | `Layout` : `TERRACES` `deepRamp` et `deep`, `LANDMARKS` `whale` (`wide`, `tall`), `CHARACTERS.bob`, `SNEEZE` (là où l'on retombe), `WALL_LOW`, murs `Deep` ; `Zones.walls()` : les murs du moment |
 | Pages et dessins | `reef`, `tongue` ; `oyster`, `jelly`, `puffer`, `diver`, `sub` ; grand dessin `leviathan`, sa cinquième affiche au mur une fois la zone ouverte (`Layout.WALL.late`) |
 | Monstre | `punch` (`Species`, `MonsterStyles`) |
-| Gribouillis | `kado`, `plouf` dans `Characters.LIST` ; `meduz`, `splaf` dans `Characters.COMING` tant que la zone est en chantier ; tics `rummage`, `flop`, `buzz`, `surf` |
+| Gribouillis | `kado`, `plouf` dans `Characters.LIST` ; `meduz`, `splaf`, qui iraient dans `Characters.COMING` si la zone était en chantier ; tics `rummage`, `flop`, `buzz`, `surf` |
 | Coups | `Balance.moves` : `kado` { drops, work, lasts }, `plouf` { radius, work, stun, rest }, `meduz` { seconds, wide, layers, rest }, `splaf` { count, width, work } |
 | Éternuement | `Balance.sneeze` : `field`, `drawings`, `faces`, `first` (dessins du premier d'une partie), `warn`, `flight`, `calm`, `coins`, `ink`, `tokens` |
 | Articles | `Balance.brushes[4]` (Airbrush), `Balance.pots[9]` (Bathtub), `Balance.notches.shops[4]` ; places dans `Shelves` |
 | Quêtes de Bob | récompenses dans `Balance.quests`, textes dans `QuestList` |
 | Trombones, commandes | `wreckBack`, `reefEnd`, `bathPlug`, `bigAnchor`, `whaleCheek` ; commandes `tongue`, `punch` |
 
-**Qui sort du kiosque** : Kado et Plouf dès le début, le carnet en compte donc seize. `zone = "deep"` fait attendre Méduz et Splaf. Zone en chantier, ils sont dans `Characters.COMING` : ni carnet, ni case, ni sauvegarde. Zone bâtie, le carnet en compte dix-huit, mais aucune
-boulette, même offerte, ne les donne à un joueur qui ne l'a pas ouverte (`Characters.isOut`). La liste se fait au chargement : dans un test, changer `need` avant de charger quoi que ce soit d'autre, ou partir de `tests/lib/Deep`.
+**Qui sort du kiosque** : Kado et Plouf dès le début, et `zone = "deep"` fait attendre Méduz et Splaf. Le carnet en compte dix-huit, mais aucune
+boulette, même offerte, ne donne ces deux-là à un joueur qui n'a pas ouvert la zone (`Characters.isOut`). La liste se fait au chargement : dans un test, changer `need` avant de charger quoi que ce soit d'autre, ou partir de `tests/lib/Deep`.
 
 **L'éternuement** (`server/Sneeze`), à lire par le lot 5 :
 

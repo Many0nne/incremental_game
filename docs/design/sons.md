@@ -66,11 +66,25 @@ estimé d'après l'onde, à la moitié ou au double près. Instruments d'après 
 | quais | Paris Accordion (Georges Bodossian) | 1835965718 | APMOfficial | 129 s | 70 | accordéon | 0,1150 | 0,010 | 1,1 dB |
 | fête | The Toy Maker (c) (KPM Main Series) | 9044773664 | APMOfficial | 177 s | 107 | cordes pincées, wood-block | 0,0665 | 0,017 | 1,6 dB |
 | fête | Sneaky Schemes, Alt4 NoPerc (Spot On) | 9045117617 | APMOfficial | 130 s | 111 | cordes pincées, sans percussion | 0,1437 | 0,015 | 2,9 dB |
-| colline | Exploration, Alternate A (The Box) | 9043326195 | APMOfficial | 112 s | 111 | cordes pincées, clochettes | 0,1003 | 0,015 | 5,8 dB |
-| colline | Calm Marimba (Philippe Guez) | 111140654260285 | APMOfficial | 99 s | 120 | marimba (d'après le titre) | 0,1559 | 0,015 | 4,8 dB |
+| colline | Exploration, Alternate A (The Box) | 9043326195 | APMOfficial | 112 s | 111 | cordes pincées, clochettes | 0,0845 | 0,018 | 5,8 dB |
+| colline | Calm Marimba (Philippe Guez) | 111140654260285 | APMOfficial | 99 s | 120 | marimba (d'après le titre) | 0,1330 | 0,018 | 4,8 dB |
 
-**The Deep End** (en chantier) emprunte ses morceaux en attendant les siens : Exploration et Sneaky Schemes au calme, Jolly Adventure et Gnomes pour l'entrain.
-Aucun ne vient des quais, d'où l'on y descend : sinon, le même morceau suivrait le joueur.
+**The Deep End** a ses quatre morceaux, **choisis sans écoute** (fiches et mesures), tous d'`APMOfficial`, chargés dans notre place en Edit. `mean` est
+mesuré à la sortie. Ni accordéon ni sifflement : c'est la couleur des quais, juste au-dessus. `Grave` : part de l'énergie sous 150 Hz.
+
+| Humeur | Titre (auteur) | Identifiant | Durée | Tempo (régularité) | Instruments | `mean` | Fort joué | Écart | Grave |
+|---|---|---|---|---|---|---|---|---|---|
+| calme | School Of Fish A (Mac Prindy) | 1847704115 | 154 s | 136 ou 68 (0,47) | synthé, sonar | 0,1759 | 0,011 | 4,5 dB | 13 % |
+| calme | Gliding Scene (Milan Pilar) | 1844553880 | 97 s | incertain | orgue électronique, synthé | 0,1439 | 0,011 | 4,6 dB | 6 % |
+| entraînant | Byte Sized Bouncer (b) (Jump) | 9041961753 | 142 s | 150 ou 75 (0,64) | percussions 8 bits, synthés | 0,1121 | 0,012 | 6,9 dB | 45 % |
+| entraînant | Coin Bonus (b) (Skip Armstrong) | 1837768652 | 118 s | 130 ou 65 (0,53) | chiptune, piano électrique | 0,1409 | 0,010 | 2,3 dB | 45 % |
+
+Pourquoi eux :
+
+- **School Of Fish** : album « UNDERWATER WORLDS », étiqueté « tender » et musique de jeu, avec des sonars : le fond de l'eau, et un nom drôle. Entre doucement.
+- **Gliding Scene** : album « Space & Underwater », orgue et synthé « ambient » et « tender » : rond et flottant.
+- **Byte Sized Bouncer** : « Cheeky 8 bit percussion and silly synths […] off kilter and kooky, but kidsy and cool » : le plus farceur, et le plus sautillant.
+- **Coin Bonus** : album « CHIPTUNE », comme quatre des autres entraînants ; le niveau le plus égal.
 
 ### Les entraînants
 
@@ -118,8 +132,11 @@ repose sur les descriptions.
 | fête, entraînant | Castle Level (b) (Skip Armstrong) | 1837768619 | 118 s | 115 | chiptune, boîte à rythmes | 0,1278 | 1,5 dB |
 | colline, entraînant | Ethnic Platform Game, Alt 2 (AXS) | 1836057513 | 137 s | 67 | cordes, synthé ; « works very well with platform games » | 0,1587 | 1,8 dB |
 | colline, entraînant | African Jam (Afro Musique) | 1845497586 | 108 s | 73 | marimba, glockenspiel, synthé | 0,1596 | 5,6 dB |
+| fond, calme | School Of Fish B (Mac Prindy) | 1847704171 | 101 s | 68 | synthé, sonar, boîte à rythmes | 0,1546 | 3,8 dB |
+| fond, calme | Deep Sea Diving A (Mac Prindy) | 1847688899 | 152 s | 73 | nappes, sonar ; 43 % de grave | 0,1839 | 4,5 dB |
+| fond, entraînant | My Feisty Friend, Underscore (Mpath) | 9045968929 | 114 s | 64 | piano électrique, synthé ; album « 8 Bit Days » | 0,1776 | 3,0 dB |
 
-Le `mean` des remplaçants calmes vient de l'onde : le remesurer à la sortie avant de s'en servir.
+Le `mean` des remplaçants calmes, hors ceux du fond, vient de l'onde : le remesurer à la sortie avant de s'en servir.
 
 ### Combien on en entend
 
@@ -138,9 +155,9 @@ Pixels (réglé 0,4 dB plus bas depuis).
 ### Le niveau réel
 
 L'onde de `GetWaveformAsync` n'a pas toujours le niveau du son joué : rapport de 0,84 (Exploration) à 1,59 (Mongoose, qui serait sorti 4 dB trop fort).
-`tools/studio/output.luau` lit donc le morceau entier à la sortie, sans le faire entendre. Les entraînants sont réglés ainsi, et Calm Music
-aussi : réglé d'après l'onde (0,0457), il sortait à 0,0096, soit 2,8 dB trop fort (#117). **Les sept autres calmes gardent le `mean` de l'onde** : ils sortent
-entre 0,0059 et 0,0074.
+`tools/studio/output.luau` lit donc le morceau entier à la sortie, sans le faire entendre. Les entraînants sont réglés ainsi, comme les deux calmes du fond et, depuis #117,
+Calm Music (réglé d'après l'onde, 0,0457, il sortait à 0,0096, soit 2,8 dB trop fort), Exploration et Calm Marimba (0,0059 et 0,0060). **Les cinq autres calmes
+gardent le `mean` de l'onde** : ils sortent entre 0,0067 et 0,0074.
 
 ### Énergie
 
@@ -162,6 +179,10 @@ entre 0,0059 et 0,0074.
 - Halloween Funk : 0,4 0,9 1,2 1,1 1,2 0,9 1,2 1,2 1,2 1,2 0,3 0,0
 - Mongoose : 0,8 1,0 1,2 1,2 0,9 0,7 0,7 1,2 1,2 1,2 0,9 0,7
 - Jolly Adventure : 1,1 1,0 0,9 1,0 1,0 1,0 1,0 1,2 1,0 1,1 1,0 0,7
+- School Of Fish : 0,4 0,9 1,0 1,1 1,2 1,1 1,0 0,7 1,1 1,3 1,2 0,7 (entre doucement)
+- Gliding Scene : 0,6 1,0 1,0 1,0 1,2 1,0 1,1 1,1 1,1 1,1 1,1 0,4
+- Byte Sized Bouncer : 0,5 0,7 0,9 0,9 1,1 1,2 1,2 1,2 1,2 0,9 1,2 0,7 (il monte)
+- Coin Bonus : 0,9 0,9 1,0 1,0 1,1 0,9 1,0 1,3 1,0 1,0 1,0 0,8
 
 En jeu, sortie mesurée au début d'une partie neuve : à peindre 22 s sans musique, niveau moyen 0,0011 ; 22 s avec, 0,0058 ; à l'arrêt avec, 0,0051.
 Les sons étaient plus nombreux pendant la deuxième mesure (10 contre 3) : l'écart n'est pas dû à la seule musique.
@@ -216,4 +237,5 @@ Peindre sans trop s'arrêter dans une zone : le premier morceau est calme, le de
 | quais | Bossa Me, puis On Or Around | pareil |
 | fête | Gnomes, puis Halloween Funk | pareil ; assez hanté ? trop ? |
 | colline | Mongoose, puis Jolly Adventure | pareil ; ça va avec les dinosaures ? |
+| fond de la mer | School Of Fish et Gliding Scene ; Byte Sized Bouncer et Coin Bonus | garder, changer ou retirer ; assez mystérieux ? assez drôle ? |
 | partout | les sons aigus de vieille console | agréables, ou fatigants à la longue ? |
