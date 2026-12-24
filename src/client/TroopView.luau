@@ -28,7 +28,15 @@ local Tics = require(script.Parent:WaitForChild("Tics"))
 -- `troops[joueur][id]` : gribouillis affichés ; `teams[joueur]` : l'équipe (attribut `Team`) qu'ils représentent ; `hidden` :
 -- celui que notre joueur découvre dans une boulette, et qui ne doit pas se montrer avant ; `veil` : { x, z, radius } où personne ne se montre, le temps de
 -- regarder une étagère ; `wall` : la marche du château que la nôtre peint en ce moment, où elle grimpe (client/CastleView)
-local TroopView = { troops = {}, teams = {}, hidden = nil :: string?, veil = nil :: any, wall = nil :: any }
+-- `flatAt(x, z)` : la hauteur où marcher là où le plan dit un escalier que notre joueur n'a pas encore peint ; nil ailleurs
+local TroopView = {
+	troops = {},
+	teams = {},
+	hidden = nil :: string?,
+	veil = nil :: any,
+	wall = nil :: any,
+	flatAt = nil :: ((number, number) -> number?)?,
+}
 
 local folder = Instance.new("Folder")
 folder.Name = "Scribbles"
@@ -62,6 +70,11 @@ local CLAMBER_PACE, CLAMBER_SWAY = 6, 0.9
 -- Il se bat dès qu'il est à tant de studs de sa place contre le monstre, même si celui-ci bouge
 local GRIPS = 2.6
 
+-- Cette méthode permet de connaître la hauteur où marche un gribouillis à l'écran : celle du plan, sauf sur un escalier du château encore à plat.
+local function treadAt(x: number, z: number): number
+	return TroopView.flatAt and TroopView.flatAt(x, z) or Layout.treadAt(x, z)
+end
+
 -- Cette méthode permet de faire naître un gribouillis près de son joueur lorsqu'il rejoint la troupe, dans la case `index`.
 local function spawnScribble(id: string, index: number, at: Vector3)
 	local sticker = StickerModel.build(id, false)
@@ -88,7 +101,7 @@ local function spawnScribble(id: string, index: number, at: Vector3)
 	}
 	-- Chacun son rythme : la troupe ne sautille pas d'un seul bloc
 	scribble.tempo = random:NextNumber(0.85, 1.15)
-	Gait.place(scribble, x, z, Layout.treadAt)
+	Gait.place(scribble, x, z, treadAt)
 	return scribble
 end
 
@@ -250,7 +263,7 @@ function TroopView.ride(playerId: number, from: Vector3, to: Vector3, isBlown: b
 			-- Vers la place qu'il aura derrière son joueur, une fois retombé
 			local x, z = Layout.followSpot(scribble.index, to.X, to.Z)
 			scribble.ride = {
-				from = Vector3.new(scribble.x, Layout.treadAt(scribble.x, scribble.z), scribble.z),
+				from = Vector3.new(scribble.x, treadAt(scribble.x, scribble.z), scribble.z),
 				to = Vector3.new(x, to.Y, z),
 				isBlown = true,
 				at = clock + 0.03 * scribble.index,
@@ -282,14 +295,14 @@ local function soar(scribble, root: BasePart, dt: number)
 	local at
 	if sky.isDown then
 		local x, z = Layout.followSpot(scribble.index, root.Position.X, root.Position.Z)
-		local goal = Vector3.new(x, Layout.treadAt(x, z), z)
+		local goal = Vector3.new(x, treadAt(x, z), z)
 		at = sky.at:Lerp(goal, 1 - math.exp(-dt * SKY_PACE))
 		if (goal - at).Magnitude < 1.2 then
 			scribble.sky = nil
 			if scribble.plane then
 				scribble.plane.model.Parent = nil
 			end
-			Gait.place(scribble, goal.X, goal.Z, Layout.treadAt)
+			Gait.place(scribble, goal.X, goal.Z, treadAt)
 			return
 		end
 	else
@@ -332,7 +345,7 @@ local function clamber(scribble, root: BasePart, wall: any, count: number, dt: n
 		end
 	else
 		local x, z = Layout.followSpot(scribble.index, root.Position.X, root.Position.Z)
-		goal = Vector3.new(x, Layout.treadAt(x, z), z)
+		goal = Vector3.new(x, treadAt(x, z), z)
 	end
 	-- Chacun son allure : ils n'arrivent pas d'un bloc
 	at = at:Lerp(goal, 1 - math.exp(-dt * CLAMBER_PACE * scribble.tempo))
@@ -342,7 +355,7 @@ local function clamber(scribble, root: BasePart, wall: any, count: number, dt: n
 	end)
 	if not wall and (goal - at).Magnitude < 1.2 then
 		scribble.clamber = nil
-		Gait.place(scribble, goal.X, goal.Z, Layout.treadAt)
+		Gait.place(scribble, goal.X, goal.Z, treadAt)
 	end
 end
 
@@ -659,7 +672,7 @@ local function pose(
 	table.insert(parts, scribble.shadow)
 	-- Couché, son ombre est sous son corps, pas sous ses pieds
 	local under = if isAsleep then Vector3.new(scribble.x, 0, scribble.z) else feet
-	local floor = if scribble.sky or scribble.clamber then Layout.groundAt(under.X, under.Z) else ground
+	local floor = if scribble.sky or scribble.clamber then treadAt(under.X, under.Z) else ground
 	table.insert(frames, CFrame.new(under.X, floor + 0.12, under.Z) * ModelKit.UPRIGHT)
 	local round = SHADOW * scribble.size
 	if math.abs(scribble.shadow.Size.Y - round) > 0.05 then
@@ -717,7 +730,7 @@ local function advance(scribble, root: BasePart, dt: number, isOurs: boolean, ta
 			if not course.isBlown then
 				x, z = Layout.followSpot(scribble.index, x, z)
 			end
-			Gait.place(scribble, x, z, Layout.treadAt)
+			Gait.place(scribble, x, z, treadAt)
 			return false
 		end
 		Gait.place(scribble, at.X, at.Z, function()
@@ -746,12 +759,12 @@ local function advance(scribble, root: BasePart, dt: number, isOurs: boolean, ta
 		scribble.isBrawling = (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 < GRIPS * GRIPS
 	end
 	if (goalX - scribble.x) ^ 2 + (goalZ - scribble.z) ^ 2 > LOST * LOST then
-		Gait.place(scribble, goalX, goalZ, Layout.treadAt)
+		Gait.place(scribble, goalX, goalZ, treadAt)
 		return false
 	end
 	local leap = if leapOf(scribble) then Balance.boost.troopPace else 1
 	local top = Balance.scribble.speed * scribble.pace * leap * HASTE
-	local hasLanded = Gait.walk(scribble, goalX, goalZ, manner, top, scribble.size, Layout.treadAt, dt)
+	local hasLanded = Gait.walk(scribble, goalX, goalZ, manner, top, scribble.size, treadAt, dt)
 	if hasLanded and scribble.onStep then
 		scribble.onStep(Vector3.new(scribble.x, scribble.ground, scribble.z), Vector3.new(scribble.vx, 0, scribble.vz))
 	end

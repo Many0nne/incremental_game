@@ -162,6 +162,8 @@ end
 
 -- Du milieu du corps à la tête, puis aux pieds ; effacée, une pièce attend que la vue passe à un stud d'elle
 local HEAD, FEET, CLEAR = 2, 2.5, 1
+-- La façade part dès qu'il est à tant de studs de la porte, pour ne pas le cacher le temps du fondu
+local EARLY = 5
 -- Un sol à moins de tant de studs au-dessus de ses pieds est encore le sien : il le porte
 local SOLE = 0.8
 
@@ -181,7 +183,11 @@ function Castle.isAway(piece: Piece, eye: Vector3, body: Vector3, wasAway: boole
 		if body.X > own.minX - 1 and body.X < own.maxX + 1 and body.Z > own.minZ - 1 and body.Z < own.maxZ + 1 then
 			return false
 		end
-	elseif piece.kind == "front" and math.abs(body.X) < HALF and body.Z < SOUTH and body.Z > NORTH then
+	elseif
+		piece.kind == "front"
+		and body.Z > NORTH
+		and (body.Z < SOUTH and math.abs(body.X) < HALF or body.Z < own.maxZ + EARLY and math.abs(body.X) < DOOR)
+	then
 		-- Entré, la caméra dehors : la salle se voit tout entière, pas seulement lui
 		if eye.Z > SOUTH - (if wasAway then CLEAR else 0) and eye.Y < own.maxY + 20 then
 			return true

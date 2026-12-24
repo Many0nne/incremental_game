@@ -617,6 +617,17 @@ local function refresh()
 	writeSigns()
 end
 
+-- Cette méthode permet de donner la hauteur du sol là où un escalier n'est encore qu'un dessin à plat ; nil partout ailleurs.
+local function flatAt(x: number, z: number): number?
+	for storey = (floors or 0) + 1, Castle.COUNT do
+		local own = Castle.BY_ID[`stair{storey}`].box
+		if x >= own.minX and x <= own.maxX and z >= own.minZ and z <= own.maxZ then
+			return own.minY
+		end
+	end
+	return nil
+end
+
 -- Cette méthode permet d'oublier la partie d'avant (départ d'essai) : ce qui arrive ensuite se pose sans fête.
 function CastleView.forget()
 	floors, known = nil, nil
@@ -656,6 +667,7 @@ function CastleView.start()
 	end
 	settle(0)
 	floors = nil
+	TroopView.flatAt = flatAt
 	writeSigns()
 	folder.Parent = workspace
 end

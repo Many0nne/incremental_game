@@ -1,6 +1,6 @@
 # La cité du ciel : un château que l'on peint pour y monter
 
-24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui.** Les règles sont écrites et testées (lot 1 : `shared/City`, `shared/Sky`, `server/City`, `Balance.city`), dans Studio seulement ; à l'écran, il n'y a encore que des îles et des gradins gris. Prochaine étape : une version grise à essayer (lot 2).
+24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui.** Les règles sont écrites et testées (lot 1 : `shared/City`, `shared/Sky`, `server/City`, `Balance.city`), dans Studio seulement. **Version grise (lot 2) en cours** : le château se peint et se gravit (`shared/Castle`, `client/CastleView`) ; restent le haricot, le moulin, les nuages et le départ d'essai.
 « Mesuré » : simulé avec les vraies règles, bon joueur (`hesitation = 1`, `lost = 0.3`), avec `tools/ciel.luau` pour la partie 4, par des scripts jetables hors du dépôt pour le reste. « Calculé » : tiré de ces mesures. Le reste est un choix, ou marqué « non mesuré ».
 
 > **« Dans les nuages, il y a un château tout blanc : chaque étage que je peins devient vrai, et je monte dessus voir ce qu'il y a plus haut. »**
@@ -61,6 +61,13 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 - **En redescendant**, elle est à 16,5 studs au-dessus du sol et 24,5 derrière : elle passe 4,5 studs au-dessus de la marche suivante, et n'atteint jamais celle d'après, 26 studs plus loin (calculé). **Ne pas réduire la profondeur ni augmenter la hauteur d'un gradin.**
 - **La façade s'efface** pour qui entre, comme un toit de boutique (`Roofs`, `RoofView`). Les murs de côté restent, à 84 studs l'un de l'autre : ce sont eux qui font l'intérieur.
 - **Les meubles sont contre les murs de côté.** Au milieu, rien au-dessus de 4 studs.
+
+**Ce que la version grise a appris** : passer au-dessus de la marche ne suffit pas. En redescendant, à moins de 15 studs d'une marche, la ligne de la caméra aux pieds du joueur la coupe, et la caméra de Roblox bondirait sur lui.
+
+- **Tout ce qui se dresse plus haut que ses pieds s'efface pour lui seul** quand il passe entre la caméra et lui : murs, façade, tours, meubles, marches (`Castle.isAway`, fondu de `RoofView`). La marche qui le porte, et celles d'en dessous, restent pleines et arrêtent la caméra.
+- **Ce qu'on voit n'arrête rien, ce qui arrête ne se voit pas** : les pièces visibles sont chez le joueur, sans collision ; les blocs solides sont au serveur, invisibles. Une seule pièce à la fois visible et solide au-dessus de lui, et la caméra bondit.
+- **Un escalier est plein dessous** (une cale, pas une planche) : sinon on y entre par le côté.
+- Mesuré, vestibule à étage 3, caméra derrière, devant et de chaque côté : caché 8 images sur 611, 0,13 s au plus, aucun bond.
 
 ### Volume et images
 

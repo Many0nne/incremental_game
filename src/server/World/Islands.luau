@@ -62,9 +62,9 @@ local function addVat(kit)
 end
 
 -- Cette méthode permet de poser un bloc invisible qui porte ou arrête le joueur : la caméra de Roblox passe au travers.
-local function addSolid(kit, name: string, size: Vector3, at: CFrame)
+local function addSolid(kit, name: string, size: Vector3, at: CFrame, form: string?)
 	kit:add({
-		shape = "box",
+		shape = form or "box",
 		size = size,
 		at = at,
 		color = SIDE,
@@ -88,6 +88,17 @@ local function addCastle(kit)
 			)
 		elseif not ground.isStep then
 			local slope = math.atan(ground.climbX)
+			local run = ground.halfX * 2
+			local rise = math.abs(ground.climbX) * run
+			-- Plein dessous : on n'y entre pas par le côté. La cale monte vers son +Z
+			addSolid(
+				kit,
+				"CastleStairBody",
+				Vector3.new(ground.halfZ * 2, rise, run),
+				CFrame.new(ground.x, ground.y - 0.2, ground.z)
+					* CFrame.Angles(0, if ground.climbX > 0 then math.pi / 2 else -math.pi / 2, 0),
+				"wedge"
+			)
 			addSolid(
 				kit,
 				"CastleStair",
