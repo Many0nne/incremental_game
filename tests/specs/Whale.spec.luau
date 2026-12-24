@@ -76,11 +76,12 @@ return function(T, _Loader)
 		-- Cette méthode permet de lire le visage montré.
 		function stage.face(): string
 			local seen = {}
-			for _, item in card:GetChildren() do
-				if item.Transparency == 0 then
+			for _, item in card:FindFirstChild("Faces"):GetChildren() do
+				if item.Visible and item.ImageTransparency == 0 then
 					table.insert(seen, (string.gsub(item.Name, "abysses/baleine_", "")))
 				end
 			end
+			T.expect(decal.Transparency == 1, "celle du serveur dépasse")
 			T.expectEqual(#seen, 1, "un seul visage à la fois")
 			return seen[1]
 		end
@@ -137,6 +138,21 @@ return function(T, _Loader)
 			T.expectEqual(stage.face(), "tchoum")
 			stage.run(1.5, "calm", TONGUE)
 			T.expectEqual(stage.face(), "repos", "puis elle se calme")
+		end)
+
+		T.it("une image qui tarde : elle garde son visage d'avant, avec les yeux et les joues de celui-là", function()
+			local stage = open()
+			stage.run(0.5, "squint", TONGUE)
+			local late = stage.card:FindFirstChild("Faces"):FindFirstChild("abysses/baleine_gonfle")
+			late.IsLoaded = false
+			stage.run(1, "puff", TONGUE)
+			T.expectEqual(stage.face(), "louche")
+			T.expectEqual(table.find(stage.left(), "Cheek"), nil, "des joues sans visage")
+			T.expect(late.Visible, "demandée, elle se charge")
+			late.IsLoaded = true
+			stage.run(0, "puff", TONGUE)
+			T.expectEqual(stage.face(), "gonfle")
+			T.expect(table.find(stage.left(), "Cheek"))
 		end)
 
 		T.it("elle regarde qui la chatouille, sans que ses pupilles sortent de ses yeux", function()

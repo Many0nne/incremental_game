@@ -12,6 +12,7 @@ local Balance = require(Shared:WaitForChild("Balance"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Paper = require(Shared:WaitForChild("Paper"))
 local Zones = require(Shared:WaitForChild("Zones"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
@@ -36,7 +37,7 @@ local NOSE = { 512, 330 }
 local PUPIL = { louche = 17, gonfle = 12 }
 -- De combien chaque œil vise à côté du joueur, vers le nez (studs)
 local CROSSED = 12
--- Une image presque transparente reste chargée : celle du visage suivant attend ainsi, sans quoi elle clignoterait
+-- Une image presque transparente reste chargée : celle du visage suivant attend ainsi
 local READY = 0.99
 -- Traits de vent pendant l'annonce : combien à chaque inspiration, et secondes d'un trait
 local WINDS, WIND_SECONDS = { 3, 5, 8 }, 0.75
@@ -68,15 +69,15 @@ local WORDS = {
 local SAID, SHOUT = { 2, 3, 7 }, 1.3
 -- Un mot s'écrit à cette taille, puis son cadre le met à celle de l'écran : au-delà de 100, Roblox ne grossit plus un texte
 local EM = 80
--- Part de la largeur laissée libre à côté des boutons, et de chaque côté du milieu
-local EDGE, MIDDLE = 0.1, 0.07
+-- Largeur laissée libre au bord, en part de l'écran et au moins en pixels (les boutons du carnet et des quêtes), et part de chaque côté du milieu
+local EDGE, BUTTONS, MIDDLE = 0.1, 135, 0.07
 
 local player = Players.LocalPlayer
 local isBuilt = false
 local spot = { x = 0, z = 0, wide = 1, tall = 1 }
 local floor = 0
 local clock, lookAgain = 0, 0
--- Sa carte, une fois trouvée : { part, home, size, decals }
+-- Sa carte, une fois trouvée : { part, home, size, print (l'image posée par le serveur), faces (les nôtres) } ; le visage qu'on voit
 local card: any = nil
 local shownFace: string? = nil
 -- Ce qui bouge avec elle : disques de ses yeux et de ses joues, mouchoir
@@ -254,13 +255,13 @@ function WhaleView.start()
 	buildWord("sneeze")
 	-- Avant les autres images du jeu : le premier éternuement ne doit pas en attendre une
 	task.spawn(function()
-		local decals = {}
+		local labels = {}
 		for index, face in FACES do
-			local decal = Instance.new("Decal")
-			decal.Texture = Art.id("abysses/baleine_" .. face)
-			decals[index] = decal
+			local label = Instance.new("ImageLabel")
+			label.Image = Art.id("abysses/baleine_" .. face)
+			labels[index] = label
 		end
-		ContentProvider:PreloadAsync(decals)
+		ContentProvider:PreloadAsync(labels)
 	end)
 end
 
@@ -282,41 +283,51 @@ local function findCard()
 	local world = workspace:FindFirstChild("World")
 	local model = world and world:FindFirstChild("Whale", true)
 	local part = model and model:FindFirstChild("Card") :: BasePart?
-	local first = part and part:FindFirstChild("abysses/baleine_repos")
-	if not part or not first then
+	if not part then
 		return
 	end
-	local decals = {}
+	local print
 	for _, item in part:GetChildren() do
 		if item:IsA("Decal") and item.Face == Enum.NormalId.Back then
-			decals.repos = item
+			print = item
 		end
 	end
-	for _, face in FACES do
-		if not decals[face] then
-			local decal = decals.repos:Clone()
-			decal.Name = "abysses/baleine_" .. face
-			decal.Texture = Art.id(decal.Name)
-			decal.Transparency = 1
-			decal.Parent = part
-			decals[face] = decal
-		end
-	end
-	card = { part = part, home = part.CFrame, size = part.Size, decals = decals }
-end
-
--- Cette méthode permet de changer son visage ; le suivant se tient prêt si le joueur est là.
-local function setFace(face: string, isNear: boolean)
-	local key = `{face}{isNear}`
-	if key == shownFace then
+	if not print then
 		return
 	end
-	shownFace = key
-	local ready = if isNear then WhalePoses.nextFace(face) else nil
-	for name, decal in card.decals do
-		decal.Transparency = if name == face then 0 elseif name == ready then READY else 1
-		decal.ZIndex = if name == face then 1 else 2
+	-- Des ImageLabel, et non d'autres Decal : eux seuls disent s'ils sont chargés
+	local canvas = Paper.canvas(part, Enum.NormalId.Back, 1, 1)
+	canvas.Name, canvas.CanvasSize, canvas.LightInfluence = "Faces", PIXELS, 1
+	local faces = {}
+	for order, face in FACES do
+		faces[face] = Paper.image(canvas, "abysses/baleine_" .. face, order)
+		faces[face].Visible = false
 	end
+	card = { part = part, home = part.CFrame, size = part.Size, print = print, faces = faces }
+end
+
+-- Cette méthode permet de lui donner un visage, et de tenir le suivant prêt si le joueur est là ; renvoie celui qu'on voit : l'ancien, tant que l'image
+-- du nouveau n'est pas arrivée. Sans lui, on verrait son corps nu.
+local function setFace(wanted: string, isNear: boolean): string
+	local faces = card.faces
+	if shownFace ~= wanted and faces[wanted].IsLoaded ~= false then
+		shownFace = wanted
+		-- La nôtre est là : celle du serveur se cache dessous
+		card.print.Transparency = 1
+	end
+	local ready = if isNear then WhalePoses.nextFace(wanted) else nil
+	for name, label in faces do
+		local isShown = name == shownFace
+		local isVisible = isShown or name == wanted or name == ready
+		if label.Visible ~= isVisible then
+			label.Visible = isVisible
+		end
+		local veil = if isShown then 0 else READY
+		if label.ImageTransparency ~= veil then
+			label.ImageTransparency = veil
+		end
+	end
+	return shownFace or "repos"
 end
 
 -- Cette méthode permet de poser un rond de son visage : (`x`, `y`) son milieu et `radius` son rayon, en pixels de l'image ; `layer` : son rang devant elle.
@@ -454,7 +465,9 @@ end
 local function placeWord(word, count: number, top: number, size: number, shake: number)
 	local camera = workspace.CurrentCamera
 	local view = camera.ViewportSize
-	local tall = math.clamp(view.Y * word.tall, 34, 150) * size
+	-- Entre les boutons et le milieu : sur un petit écran, il rapetisse pour y tenir
+	local edge, middle = math.max(view.X * EDGE, BUTTONS), view.X * (0.5 - MIDDLE)
+	local tall = math.min(math.clamp(view.Y * word.tall, 34, 150), (middle - edge) / word.width) * size
 	local half = Vector2.new(word.width * tall / 2, tall * 0.6)
 	local spots = {}
 	for index, side in { -1, 1 } do
@@ -476,7 +489,7 @@ local function placeWord(word, count: number, top: number, size: number, shake: 
 		end
 	end
 	-- Chacun sa moitié d'écran : le joueur est au milieu, en vol comme au sol
-	local out, inner = view.X * EDGE + half.X, view.X * (0.5 - MIDDLE) - half.X
+	local out, inner = edge + half.X, middle - half.X
 	local x = math.clamp(spots[1].X, math.min(out, inner), inner)
 	if word.side == 2 then
 		x = math.clamp(spots[2].X, view.X - inner, math.max(view.X - out, view.X - inner))
@@ -597,7 +610,7 @@ function WhaleView.step(dt: number, mood: string?, tickle: number?, from: Vector
 	local shown = if warn then "warn" elseif now == "warn" then "puff" else now
 	findCard()
 	if card then
-		local face = WhalePoses.face(shown, sneezed)
+		local face = setFace(WhalePoses.face(shown, sneezed), isNear)
 		local pose = WhalePoses.pose(
 			shown,
 			clock,
@@ -607,7 +620,6 @@ function WhaleView.step(dt: number, mood: string?, tickle: number?, from: Vector
 			calmed,
 			(tickle or 0) / Balance.sneeze.drawings
 		)
-		setFace(face, isNear)
 		if isNear or warn or sneezed then
 			local size = Vector3.new(card.size.X * pose.wide, card.size.Y * pose.tall, card.size.Z)
 			local home = card.home.Position
