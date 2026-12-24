@@ -472,7 +472,7 @@ local function drawFiche()
 	sheet.stamp.Visible = album.slotOf[id] ~= nil
 	if not isKnown then
 		sheet.aboutTitle.Text = "NOT FOUND YET"
-		sheet.perk.Text = `Hides in {rarity.chance} of paper balls`
+		sheet.perk.Text = `Hides in {Rarity.chanceOf(rarity.rank, album.neon)} of paper balls`
 		return
 	end
 	sheet.aboutTitle.Text = "ABOUT"

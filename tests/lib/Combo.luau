@@ -22,7 +22,7 @@ Combo.STAGES = {
 Combo.FIELDS = { "first", "skatepark", "quay", "bigtop", "ghosts", "hill", "tongue" }
 
 -- CE QUI S'AJOUTE À UNE ÉQUIPE. Un objet de plus dans le jeu = une entrée ici, puis `lune run tools/combos.luau paires 3h first <nom>`.
---   given : décors déjà coloriés ; hasMonsters : les monstres de la page sont là ;
+--   given : décors déjà coloriés ; city : étages finis dans la cité du ciel ; hasMonsters : les monstres de la page sont là ;
 --   step(sim, player, isPlaying, dt) : appelée à chaque pas ; c'est là qu'on pose ou lance l'objet, comme le ferait un joueur qui en abuse. `isPlaying` :
 --   faux pendant les pauses, où il ne touche à rien.
 Combo.EXTRAS = {
@@ -30,6 +30,8 @@ Combo.EXTRAS = {
 	decor = { given = { "truck", "speakers", "tower" } },
 	-- Les mêmes, avec les monstres de la page : la troupe se bat, et fait ses coups, même pendant les pauses du joueur
 	monstre = { given = { "truck", "speakers", "tower" }, hasMonsters = true },
+	-- La cité du ciel au plafond : troupe + 25 %, un dessin doré sur sept (Balance.city) ; avec tout ce qui précède
+	cite = { given = { "truck", "speakers", "tower" }, hasMonsters = true, city = { mill = 2, light = 2 } },
 } :: { [string]: any }
 
 -- La poche de Smudge (shared/Pocket), jamais vide : le joueur se sert de chaque objet dès qu'il le peut, tant qu'il joue. Grands décors compris, pour le
@@ -107,6 +109,11 @@ end
 -- Cette méthode permet de jouer une partie et d'en relever ce que jugent les limites.
 function Combo.play(job)
 	local loader = Deep.new()
+	if not loader:require("src/shared/Fields").find(job.field) then
+		-- Une page de la cité du ciel
+		loader = Deep.sky()
+	end
+	local isSky = loader:require("src/shared/Sky").isOn()
 	local stage, extra = Combo.STAGES[job.stage], Combo.EXTRAS[job.extra or "rien"]
 	assert(stage and extra, `moment ou ajout inconnu : {job.stage}, {job.extra}`)
 	local list = loader:require("src/server/Moves").LIST
@@ -123,6 +130,11 @@ function Combo.play(job)
 	options.gear.page = if field.big then options.gear.page else 1
 	options.fields, options.seed = { field }, (job.seed or 1) * 97
 	options.monsters = if extra.hasMonsters then nil else "none"
+	options.city = extra.city and table.clone(extra.city) or {}
+	if isSky then
+		-- Sans le haricot, rien ne se peint là-haut ; ni sur la terrasse, sans le château
+		options.city.bean, options.city.castle = 3, 6
+	end
 	options.given, options.rests = extra.given, { every = EVERY, lasts = LASTS }
 	-- Le pire cas : il cherche les boombox
 	options.seeks, options.shares = "boombox", true

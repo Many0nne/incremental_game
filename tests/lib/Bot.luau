@@ -53,7 +53,7 @@ local REACT = 0.4
 -- boulettes, TREAT par défaut), `decor` (noms des décors qu'il colorie, dans
 -- l'ordre : une fois les quêtes rendues, un au plus entre deux achats, quand il allait rentrer et que son encre paie le suivant),
 -- `loud` (peint du côté du mur d'enceintes tant qu'il y a de quoi), `given` (décors déjà coloriés, sans
--- rien payer : mesure ce que rend chacun), `gear` ({ brush, notch, pot, page, team } : équipement et équipe fixes, page toujours aussi dure, sans achat
+-- rien payer : mesure ce que rend chacun), `gear` ({ brush, notch, pot, page, team, tail } : équipement et équipe fixes, page toujours aussi dure, sans achat
 -- ni quête, trajets compris : compare des gains), `monsters` (par défaut, il continue de peindre et va ramasser jetons et flaques ;
 -- "ignore" : il ne ramasse que ce qu'il traverse ; "none" : aucun monstre), `dodge` (part des coups annoncés dont il s'écarte ; la moitié par
 -- défaut), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
@@ -61,7 +61,8 @@ local REACT = 0.4
 -- quitte jamais la première page du jeu), `explores` (il cherche les trombones, voit Smudge, fait ses commandes et les quêtes d'ExploreQuests, sauf celle de
 -- la rampe des quais : il ne saute pas ; sinon, il ignore tout cela), `bias(dessin)` (studs de détour en plus ou en moins pour ce dessin : tools/pocket),
 -- `seeks` (genre de dessin qu'il cherche avant tout ; il le finit lui-même, sauf `shares` : il en commence plusieurs, la troupe finit), `rests` ({ every, lasts } : sur
--- la page, il lâche tout pendant `lasts` secondes toutes les `every` ; `onStep` reçoit alors l'activité "rest"). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
+-- la page, il lâche tout pendant `lasts` secondes toutes les `every` ; `onStep` reçoit alors l'activité "rest"), `city` ({ [bâtiment] = étages déjà
+-- finis }, dans la cité du ciel), `tour` (il vit dans la cité et y fait sa tournée : tests/lib/Tour ; activité "tour"). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
 -- ([page] = secondes à y peindre), `log.zones` ([zone] = instant de son ouverture).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
@@ -143,6 +144,7 @@ function Bot.play(loader, minutes: number, options)
 	end
 	if gear then
 		wallet.PotTier, wallet.BrushTier, wallet.BrushNotch, wallet.Slots = gear.pot, gear.brush, gear.notch, #gear.team
+		wallet.TailTier = gear.tail or 0
 		for _, id in gear.team do
 			player.collection.copies[id] = 1
 		end
@@ -153,6 +155,13 @@ function Bot.play(loader, minutes: number, options)
 	end
 	for _, id in options.given or {} do
 		player.scenery[Layout.SCENERY_INDEX[id]].fill = 1
+	end
+	if options.city then
+		for id, floors in options.city do
+			player.city[id] = { floors = floors, spent = 0 }
+		end
+		loader:require("src/server/City").sync(player)
+		sim:syncTroop(player)
 	end
 	if options.troop then
 		wallet.Slots = options.troop
@@ -336,8 +345,28 @@ function Bot.play(loader, minutes: number, options)
 		return points
 	end
 
+	-- Sa tournée dans la cité du ciel, où il commence
+	local tour: any = nil
+	if options.tour then
+		loader:require("src/server/City").complete(player, "bean")
+		local start = loader:require("src/shared/Sky").START
+		player.x, player.z = start.x, start.z
+		tour = options.tour.make({
+			loader = loader,
+			sim = sim,
+			player = player,
+			step = step,
+			order = options.tour.order,
+			sells = options.tour.sells,
+			hesitation = options.hesitation,
+		})
+	end
+
 	-- Cette méthode permet d'avancer le joueur simulé vers un point, par les passages du monde ; renvoie vrai à l'arrivée, et sa direction.
 	local function walk(x: number, z: number): (boolean, number, number)
+		if tour then
+			return tour:walk(x, z)
+		end
 		if options.fields then
 			return step(x, z)
 		end
@@ -611,6 +640,7 @@ function Bot.play(loader, minutes: number, options)
 		if wasDown and not player.downUntil then
 			-- Réveillé chez lui : il refait son chemin
 			route, target, waitUntil = nil, nil, sim.now + (options.hesitation or 0)
+			flyUntil = if tour then tour:revive() else flyUntil
 			soaring = nil
 		end
 		wasDown = player.downUntil ~= nil
@@ -633,6 +663,10 @@ function Bot.play(loader, minutes: number, options)
 			step(player.x + dx / length * 10, player.z + dz / length * 10)
 		elseif sim.now < flyUntil then
 			-- en l'air : il ne fait rien d'autre
+		elseif mode == "tour" then
+			if tour:step() then
+				mode, bound, paintingSince = "paint", tour.field, sim.now
+			end
 		elseif mode == "paint" and sim.now >= readUntil and litter() then
 			local drop = litter()
 			walk(drop.x, drop.z)
@@ -696,7 +730,7 @@ function Bot.play(loader, minutes: number, options)
 					host = npc
 					coloring = Quests.current(player.quests, npc :: string).goal.scenery
 				end
-				mode = if coloring then "color" else "return"
+				mode = if tour then "tour" elseif coloring then "color" else "return"
 				-- De quoi acheter : à l'atelier ; sinon, à la cuve la plus proche
 				local mustShop = wanted and worth >= wanted.price or canTreat()
 				local hasBus = player.scenery[Layout.SCENERY_INDEX.bus].fill >= 1 and not options.noBus
@@ -851,7 +885,9 @@ function Bot.play(loader, minutes: number, options)
 		if mode == "paint" and isOnPage then
 			log.fields[player.page.field.id] = (log.fields[player.page.field.id] or 0) + dt
 		end
-		if stand and player.page.number ~= gear.page and not player.page.turnAt then
+		-- Dans sa tournée, une page sans grand dessin reste à son premier numéro, comme en vrai
+		local isHarder = not tour or player.page.field.big ~= nil
+		if stand and isHarder and player.page.number ~= gear.page and not player.page.turnAt then
 			-- Il y arrive : une page aussi avancée que `gear` le dit
 			player.page.number = gear.page
 			player.page:layout(sim.now, player.x, player.z)
@@ -880,16 +916,25 @@ function Bot.play(loader, minutes: number, options)
 				-- Il s'envole : le client de son joueur le porterait jusque-là
 				player.x, player.z, flyUntil = event.toX, event.toZ, sim.now + event.seconds
 				route, target = nil, nil
+			elseif event.type == "caught" then
+				player.x, player.z, flyUntil = event.toX, event.toZ, sim.now + event.seconds
+				target = nil
+				if tour then
+					tour:land()
+				end
 			end
 		end
 		player.page:drainChanges()
 		if options.onStep then
 			options.onStep(sim, player, if isResting then "rest" else mode, dt)
 		end
+		if tour and options.tour["until"] and tour.rank > #tour.order then
+			break
+		end
 	end
 
 	local ink = player.stats.ink
-	log.player = player
+	log.player, log.tour, log.minutes = player, tour, sim.now / 60 + dt
 	log.found = album()
 	log.stats = player.stats
 	log.total = ink.brush + ink.scribble + ink.rain + ink.move

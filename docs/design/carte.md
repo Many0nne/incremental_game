@@ -114,7 +114,7 @@ chaque lot, même poste, même endroit.
 - **Rampe de la colline** : elle part de z = -60, le bord de la fête, et non de -58.
 - **Ville** : le terrain va jusqu'au pied de la falaise (x = 250), les rues s'arrêtent à 180.
 - **Mur d'enceintes** : à la fête, entre ses deux pages. **Château d'eau, camion, panier** : en ville. **Coin de Sket** : entre le parc et le skatepark.
-- **Place commune de secours**, en (0 ; 78) : seulement quand les quatre ateliers sont pris.
+- **Place commune de secours**, en (30 ; 78), pour laisser le milieu de la place au haricot ([ciel.md](ciel.md)) : seulement quand les quatre ateliers sont pris.
 
 ## Construire une zone
 

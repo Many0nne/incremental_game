@@ -1,4 +1,5 @@
--- Les îles du ciel, en formes simples (issue #141, étape 1) : un plateau gris clair, des boules de nuage dessous, et le début de route déjà peint.
+-- Les îles du ciel, en formes simples (issue #141) : un plateau gris clair, des boules de nuage dessous, et les gradins nus du château, sans rien de ce
+-- que chaque joueur y peint.
 -- Bâti dans Studio seulement (shared/Sky). Aucun mur : on tombe, un nuage ramène (server/Paving).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -12,8 +13,8 @@ local Build = require(Here:WaitForChild("Build"))
 local Islands = {}
 
 local TOP, SIDE = Color3.fromRGB(226, 230, 240), Color3.fromRGB(190, 197, 214)
--- Épaisseur d'une île, et de la route
-local THICK, THIN = 6, 0.8
+-- Épaisseur d'une île
+local THICK = 6
 -- Une boule de nuage tous les tant de studs, sous le bord
 local PUFF = 17
 
@@ -63,19 +64,14 @@ end
 function Islands.build(stage)
 	local kit = stage.ground
 	for _, island in Sky.ISLANDS do
-		if island.isPaint then
-			-- Le début de la route : la même épaisseur et la même couleur que celle qu'on va peindre
-			kit:add({
-				shape = "box",
-				size = Vector3.new(island.halfX * 2, THIN, island.halfZ * 2),
-				at = CFrame.new(island.x, island.y - THIN / 2, island.z),
-				color = ModelKit.PAINTS[1],
-				name = "RoadStub",
-				collide = true,
-			})
-		else
-			Build.terrace(kit, island, island.y - THICK, TOP, SIDE)
-			addPuffs(kit, island)
+		Build.terrace(kit, island, island.y - THICK, TOP, SIDE)
+		addPuffs(kit, island)
+	end
+	for _, ground in Sky.CASTLE :: { any } do
+		if not ground.isStep then
+			Build.ramp(kit, ground, Sky.gradin(ground.storey - 1).y, TOP, SIDE)
+		elseif ground.storey > 0 then
+			Build.terrace(kit, ground, Sky.Y, TOP, SIDE)
 		end
 	end
 	addVat(kit)

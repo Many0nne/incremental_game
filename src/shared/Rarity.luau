@@ -20,6 +20,19 @@ function Rarity.percent(odds: number): string
 	return if tenths % 10 == 0 then `{tenths // 10}%` else `{tenths / 10}%`
 end
 
+-- Cette méthode permet de connaître la chance de la rareté de rang `rank` pour un joueur ; `neon` : ce que son beffroi ajoute à la plus rare, pris sur la
+-- plus courante. Le tirage (Collection.open) et ce qui est écrit au kiosque la lisent ici.
+function Rarity.oddsOf(rank: number, neon: number?): number
+	local list = Balance.boulettes.rarities
+	local more = neon or 0
+	return list[rank].odds + (if rank == #list then more elseif rank == 1 then -more else 0)
+end
+
+-- Cette méthode permet d'écrire cette chance.
+function Rarity.chanceOf(rank: number, neon: number?): string
+	return Rarity.percent(Rarity.oddsOf(rank, neon))
+end
+
 for rank, rarity in Balance.boulettes.rarities do
 	local style = STYLES[rarity.id]
 	local entry = {

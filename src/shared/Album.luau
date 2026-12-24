@@ -25,6 +25,8 @@ function Album.read(get: (name: string) -> any)
 		gifts = get("BoulettesGifted") or 0,
 		pity = get("Pity") or 0,
 		doubles = get("Doubles") or 0,
+		-- Chance de néon en plus (beffroi) : Rarity.chanceOf
+		neon = get("Neon") or 0,
 		price = 0,
 		slotPrice = Upgrades.slotPrice(slots + 1),
 		-- Certains ne sortent d'une boulette qu'une fois leur zone ouverte

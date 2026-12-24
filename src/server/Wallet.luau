@@ -31,6 +31,8 @@ function Wallet.new()
 		pourPart = 0,
 		-- Fraction de pièce déjà gagnée, pas encore payée
 		coinPart = 0,
+		-- Part de pièces en plus que donne le château de la cité (server/City)
+		CitySell = 0,
 	}
 end
 
@@ -40,6 +42,7 @@ function Wallet.sellBonus(wallet): number
 	local bonus = 0
 	local tail = Balance.tails[wallet.TailTier]
 	bonus += if tail then tail.sells else 0
+	bonus += wallet.CitySell
 	return bonus
 end
 
@@ -60,6 +63,12 @@ local function wring(wallet)
 	wallet.Sheets = math.min(wallet.Sheets, if over > 0 then math.ceil(over / (pot * SHEETS.share) - 1e-6) else 0)
 end
 
+-- Cette méthode permet de faire sortir de l'encre des pots lorsqu'on la verse, à la cuve ou dans un bâtiment de la cité.
+function Wallet.drain(wallet, amount: number)
+	wallet.Ink -= amount
+	wring(wallet)
+end
+
 -- Cette méthode permet d'ajouter de l'encre lorsqu'un dessin est fini ; renvoie ce qui est vraiment entré dans les pots.
 function Wallet.addInk(wallet, amount: number): number
 	local stored = math.clamp(Wallet.capacity(wallet) - wallet.Ink, 0, amount)
@@ -74,6 +83,11 @@ function Wallet.pourSeconds(wallet, crew: number?): number
 	return Balance.pots[wallet.PotTier].pour / (1 + Balance.workshop.pourHelp * helpers)
 end
 
+-- Cette méthode permet de connaître l'encre versée par seconde, celle qui vide des pots pleins en `pourSeconds`.
+function Wallet.flow(wallet, crew: number?): number
+	return Wallet.capacity(wallet) / Wallet.pourSeconds(wallet, crew)
+end
+
 -- Cette méthode permet de changer l'encre en pièces petit à petit lorsque le joueur se tient devant la cuve ;
 -- le débit est fixé au début du versement, pour vider des pots pleins en `pourSeconds`. `crew` : gribouillis qui versent avec lui. Renvoie les
 -- pièces gagnées.
@@ -83,14 +97,13 @@ function Wallet.pour(wallet, dt: number, crew: number?): number
 		return 0
 	end
 	if not wallet.pourRate then
-		wallet.pourRate = Wallet.capacity(wallet) / Wallet.pourSeconds(wallet, crew)
+		wallet.pourRate = Wallet.flow(wallet, crew)
 		wallet.pourPart = 0
 	end
 	wallet.pourPart += wallet.pourRate * dt
 	local poured = math.min(math.floor(wallet.pourPart), wallet.Ink)
 	wallet.pourPart -= poured
-	wallet.Ink -= poured
-	wring(wallet)
+	Wallet.drain(wallet, poured)
 	-- Les pièces restent entières : ce qui dépasse attend le pas suivant, et le versement d'après
 	wallet.coinPart += poured * Balance.workshop.coinsPerInk * (1 + Wallet.sellBonus(wallet)) * Balance.testCoinMultiplier
 	local coins = math.floor(wallet.coinPart + 1e-6)

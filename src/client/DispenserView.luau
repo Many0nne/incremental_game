@@ -40,6 +40,8 @@ local body: Model
 local home: CFrame
 local dots = {}
 local promise: TextLabel
+-- Les quatre chances écrites, de la plus courante à la plus rare
+local chances: { TextLabel } = {}
 local clock, shakeUntil, shownPity, popAt = 0, 0, -1, -10
 local isGhost = false
 
@@ -147,13 +149,14 @@ local function buildOdds(face: SurfaceGui)
 		}, row)
 		Ui.felt(mark, 9, 2)
 		for _, side in { Enum.TextXAlignment.Left, Enum.TextXAlignment.Right } do
-			Ui.text({
+			local label = Ui.text({
 				Position = UDim2.fromOffset(26, 0),
 				Size = UDim2.new(1, -26, 1, 0),
 				Text = if side == Enum.TextXAlignment.Left then rarity.name else rarity.chance,
 				TextSize = 19,
 				TextXAlignment = side,
 			}, row)
+			chances[index] = if side == Enum.TextXAlignment.Right then label else nil
 		end
 	end
 end
@@ -227,6 +230,9 @@ function DispenserView.step(dt: number, album, from: Vector3?)
 	end
 	fillDots(dots, album.pity)
 	promise.Text = Album.promise(album)
+	for rank, label in chances do
+		label.Text = Rarity.chanceOf(rank, album.neon)
+	end
 	-- Elle tremble quand on s'en sert ; le reste du temps, elle ne bouge pas, même quand on peut se l'offrir
 	local lean = if clock < shakeUntil then math.sin(clock * 70) * 0.03 else 0
 	if isGhost then

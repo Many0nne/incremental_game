@@ -158,7 +158,7 @@
 <rect x="332.8" y="855.4" width="52" height="46.800000000000004" rx="15.600000000000001" fill="#fffaf0"/>
 <ellipse cx="572" cy="938.6" rx="130" ry="88.4" fill="#8a90b8" opacity="0.32"/>
 <rect x="379.6" y="1102.4" width="312" height="197.6" rx="0" fill="#ffeec4" stroke="#26203a" stroke-width="2"/>
-<rect x="400.4" y="629.2" width="218.4" height="156" rx="0" fill="#ffeec4" stroke="#26203a" stroke-width="2"/>
+<rect x="400.4" y="624" width="218.4" height="156" rx="0" fill="#ffeec4" stroke="#26203a" stroke-width="2"/>
 <rect x="400.4" y="540.8" width="218.4" height="67.60000000000001" rx="0" fill="#fff3c4" stroke="#26203a" stroke-width="2"/>
 <rect x="408.2" y="540.8" width="78" height="15.600000000000001" rx="0" fill="#b8733a" stroke="#26203a" stroke-width="1.5"/>
 <text x="509.6" y="585" font-size="14" text-anchor="middle" dominant-baseline="middle" >vestibule, y 80</text>
@@ -251,8 +251,8 @@
 <polyline points="306.8,1102.4 161.2,899.6" fill="none" stroke="#1c9a36" stroke-width="5" stroke-dasharray="11 8"/>
 <text x="535.6" y="1201.2" font-size="17" text-anchor="middle" dominant-baseline="middle" >cerfs-volants (kites)</text>
 <text x="535.6" y="1227.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#6b6580">120 × 76</text>
-<text x="509.6" y="707.2" font-size="17" text-anchor="middle" dominant-baseline="middle" >la cour (court)</text>
-<text x="509.6" y="733.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#6b6580">84 × 60</text>
+<text x="509.6" y="702" font-size="17" text-anchor="middle" dominant-baseline="middle" >la cour (court)</text>
+<text x="509.6" y="728" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#6b6580">84 × 60</text>
 <text x="317.2" y="1136.2" font-size="14" text-anchor="middle" dominant-baseline="middle" >moulin</text>
 <text x="941.2" y="910" font-size="14" text-anchor="middle" dominant-baseline="middle" >phare</text>
 <text x="101.4" y="884" font-size="14" text-anchor="middle" dominant-baseline="middle" >beffroi</text>

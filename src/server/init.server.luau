@@ -11,6 +11,7 @@ if RunService:IsStudio() then
 	Sky.install()
 end
 local Balance = require(Shared:WaitForChild("Balance"))
+local City = require(Shared:WaitForChild("City"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local PaintHold = require(Shared:WaitForChild("PaintHold"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -112,6 +113,9 @@ local function publish(player: Player, state)
 		-- Gribouillis différents trouvés, et zones ouvertes (Zones.read)
 		Found = state.found,
 		Zones = Zones.describe(state.zones),
+		-- Sa cité du ciel (City.read), et la chance de néon que son beffroi ajoute (Rarity.chanceOf)
+		City = City.describe(state.city),
+		Neon = City.bonus(state.city, "neon"),
 		-- Zones dont il a vu la scène d'ouverture, séparées par des virgules ; le client le dit par la demande "seen", avec leur `id`
 		Seen = Zones.describe(state.seen),
 		-- Parts de pizza au comptoir du camion
@@ -379,7 +383,11 @@ local function flush()
 				holdCamera(player, "ko")
 			elseif event.type == "home" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
-			elseif event.type == "glideHome" and event.playerId == player.UserId and player.Character then
+			elseif
+				(event.type == "glideHome" or event.type == "cityBack")
+				and event.playerId == player.UserId
+				and player.Character
+			then
 				player.Character:PivotTo(CFrame.new(event.x, event.y + FEET + 0.5, event.z))
 			elseif event.type == "skyHome" and event.playerId == player.UserId and player.Character then
 				player.Character:PivotTo(CFrame.new(Sky.START.x, Sky.Y + FEET + 0.5, Sky.START.z))

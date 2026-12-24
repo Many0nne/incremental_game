@@ -1,4 +1,4 @@
--- Le ciel à l'essai (issue #141) : il n'existe pas tant qu'on ne l'installe pas ; l'encre de la route, ce qui est solide, la chute et le retour ; et une
+-- Le ciel (issue #141), ses îles et sa route ; ses bâtiments et ses étages : City.spec. Il n'existe pas tant qu'on ne l'installe pas ; l'encre de la route, ce qui est solide, la chute et le retour ; et une
 -- course entière, client et serveur séparés par de la latence.
 local fs = require("@lune/fs")
 
@@ -31,6 +31,7 @@ return function(T, Loader)
 		end)
 		local player = sim:addPlayer(1)
 		player.welcome, player.zones.sky = nil, true
+		loader:require("src/server/City").complete(player, "bean")
 		player.wallet.PotTier = 7
 		player.wallet.Ink = kit.Wallet.capacity(player.wallet)
 		player.x, player.y, player.z = Sky.START.x, Sky.Y, Sky.START.z
@@ -54,11 +55,11 @@ return function(T, Loader)
 		return list
 	end
 
-	-- Cette méthode permet de poser le joueur au bout du début de route, face au premier trou.
+	-- Cette méthode permet de poser le joueur au bord nord de l'île d'arrivée, face au vide et au château.
 	local function atEdge(kit)
-		local stub = kit.Sky.ISLANDS[2]
-		kit.player.x, kit.player.y, kit.player.z = stub.x, kit.Sky.Y, stub.z - stub.halfZ + 0.5
-		return kit.player.x, stub.z - stub.halfZ
+		local town = kit.Sky.ISLANDS[1]
+		kit.player.x, kit.player.y, kit.player.z = town.x, kit.Sky.Y, town.z - town.halfZ + 0.5
+		return kit.player.x, town.z - town.halfZ
 	end
 
 	T.describe("Le ciel", function()
@@ -113,7 +114,7 @@ return function(T, Loader)
 			T.expect(not open.sky)
 			local area = kit.Sky.AREA
 			for id, other in kit.Layout.ZONES do
-				T.expect(id == "sky" or area.minZ > other.maxZ, id)
+				T.expect(id == "sky" or area.maxZ < other.minZ, id)
 			end
 			local reach = kit.Balance.road.reach
 			for _, field in kit.Sky.PAGES do
@@ -121,8 +122,9 @@ return function(T, Loader)
 					local x, z = field.x + side[1] * field.halfX, field.z + side[2] * field.halfZ
 					T.expectNear(field.y - kit.Layout.floorAt(x, z), kit.Layout.PAGE_Y, 1e-6, field.id)
 					for _, way in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+						-- Du haut du château, on ne pose jamais de route : il est trop au-dessus d'elle (Paving.pave)
 						T.expect(
-							kit.Layout.hasFloor(x + way[1] * reach, z + way[2] * reach),
+							field.y > kit.Sky.Y + 12 or kit.Layout.hasFloor(x + way[1] * reach, z + way[2] * reach),
 							`{field.id} : on y pose une route`
 						)
 					end
@@ -161,14 +163,14 @@ return function(T, Loader)
 			"elle coûte la même part des pots à chaque palier, en encre entière, et les feuilles de Buvard n'y changent rien",
 			function()
 				local kit = setup()
-				-- Pastilles d'une ligne droite vers l'île lointaine
-				local count = 53
+				-- Pastilles d'une ligne droite vers le château
+				local count = 26
 				for tier, pot in kit.Balance.pots do
 					local cost = kit.Road.costFor(tier)
 					T.expect(cost >= 1 and cost == math.floor(cost), `palier {tier} : {cost}`)
 					if pot.capacity >= 1000 then
 						local share = cost * count / pot.capacity
-						T.expect(share > 0.25 and share < 0.35, `palier {tier} : {share}`)
+						T.expect(share > 0.12 and share < 0.18, `palier {tier} : {share}`)
 					end
 				end
 				local x, z = atEdge(kit)
@@ -279,6 +281,7 @@ return function(T, Loader)
 			local x, z = atEdge(kit)
 			local other = kit.sim:addPlayer(2)
 			other.welcome, other.zones.sky = nil, true
+			kit.loader:require("src/server/City").complete(other, "bean")
 			kit.sim:pave(1, { 1, x, z - 0.5, 2, x, z - 4 })
 			other.x, other.y, other.z = x, kit.Sky.Y, z - 5
 			local ink = other.wallet.Ink
@@ -334,7 +337,7 @@ return function(T, Loader)
 		end)
 	end)
 
-	-- Cette méthode permet de jouer une traversée tout droit vers l'île lointaine : le client court et peint, ses nouvelles arrivent `lag` secondes plus
+	-- Cette méthode permet de jouer une traversée tout droit vers le château : le client court et peint, ses nouvelles arrivent `lag` secondes plus
 	-- tard et les réponses autant après. `from` : où en est l'orage au départ ; `ink` : ce que portent ses pots. Renvoie ce qui s'est passé.
 	local function cross(shoes: number, lag: number, from: number, ink: number?)
 		local kit = setup()
@@ -342,9 +345,9 @@ return function(T, Loader)
 		player.wallet.ShoeTier, player.wallet.Ink = shoes, ink or player.wallet.Ink
 		kit.sim.now += from
 		local storm = kit.sim.now
-		local step, far = kit.Sky.ISLANDS[3], kit.Sky.ISLANDS[5]
-		local x, z = step.x, step.z
-		local goalX, goalZ = 137, far.z + far.halfZ - 4
+		local town, castle = kit.Sky.ISLANDS[1], kit.Sky.ISLANDS[2]
+		local x, z = town.x, town.z - town.halfZ + 9
+		local goalX, goalZ = castle.x, castle.z + castle.halfZ - 4
 		local length = math.sqrt((goalX - x) ^ 2 + (goalZ - z) ^ 2)
 		local dirX, dirZ = (goalX - x) / length, (goalZ - z) / length
 		local speed, before = kit.Upgrades.walkSpeed(shoes), player.wallet.Ink
@@ -438,28 +441,28 @@ return function(T, Loader)
 						end
 					end
 				end
-				T.expect(wettest > 1.5, `sous l'orage {wettest} s au plus : l'essai ne le traverse pas`)
+				T.expect(wettest > 1, `sous l'orage {wettest} s au plus : l'essai ne le traverse pas`)
 			end
 		)
 
-		T.it("l'île lointaine demande 25 à 35 % de pots de 18 000 en ligne directe", function()
+		T.it("le château demande 12 à 17 % des pots en ligne directe", function()
 			local result = cross(2, 0.1, 0)
 			local share = result.ink / 18000
 			print(
 				string.format(
-					"[route] île lointaine : %.1f s, %d encre (%.0f %%), %d pastilles au plus",
+					"[route] château : %.1f s, %d encre (%.0f %%), %d pastilles au plus",
 					result.seconds,
 					result.ink,
 					share * 100,
 					result.most
 				)
 			)
-			T.expect(share > 0.25 and share < 0.35, `{share}`)
+			T.expect(share > 0.12 and share < 0.17, `{share}`)
 		end)
 
 		T.it("pots presque vides : elle se rétrécit jusqu'à la panne, sans jamais manquer sous lui avant", function()
 			for _, lag in { 0, 0.1, 0.3 } do
-				local result = cross(3, lag, 20, 3000)
+				local result = cross(3, lag, 20, 1600)
 				T.expect(result.dryAt ~= nil, "il tombe en panne")
 				T.expectEqual(result.loose, 0, `{lag} s`)
 				T.expectEqual(result.refused, 0, `{lag} s`)
@@ -469,31 +472,28 @@ return function(T, Loader)
 	end)
 
 	T.describe("L'orage", function()
-		T.it(
-			"il passe sur la ligne droite, jamais sur le détour par les îlots de l'ouest, et va lentement",
-			function()
-				local kit = setup()
-				local radius, onLine, fastest = kit.Balance.road.storm.radius, 0, 0
-				local lastX, lastZ = kit.Sky.stormAt(0)
-				for second = 1, kit.Balance.road.storm.lap do
-					local x, z = kit.Sky.stormAt(second)
-					fastest = math.max(fastest, math.sqrt((x - lastX) ^ 2 + (z - lastZ) ^ 2))
-					lastX, lastZ = x, z
-					onLine += if math.abs(x - 136) < radius then 1 else 0
-					for _, stone in kit.Sky.ISLANDS do
-						if stone.isStone and stone.x < 136 then
-							local dx = math.max(math.abs(x - stone.x) - stone.halfX, 0)
-							local dz = math.max(math.abs(z - stone.z) - stone.halfZ, 0)
-							local gap = math.sqrt(dx * dx + dz * dz)
-							T.expect(gap > radius, `{stone.id} mouillé à {second} s`)
-						end
+		T.it("il passe sur la ligne droite, jamais sur le détour par les îlots, et va lentement", function()
+			local kit = setup()
+			local radius, onLine, fastest = kit.Balance.road.storm.radius, 0, 0
+			local lastX, lastZ = kit.Sky.stormAt(0)
+			for second = 1, kit.Balance.road.storm.lap do
+				local x, z = kit.Sky.stormAt(second)
+				fastest = math.max(fastest, math.sqrt((x - lastX) ^ 2 + (z - lastZ) ^ 2))
+				lastX, lastZ = x, z
+				onLine += if math.abs(x) < radius then 1 else 0
+				for _, stone in kit.Sky.ISLANDS do
+					if stone.isStone then
+						local dx = math.max(math.abs(x - stone.x) - stone.halfX, 0)
+						local dz = math.max(math.abs(z - stone.z) - stone.halfZ, 0)
+						local gap = math.sqrt(dx * dx + dz * dz)
+						T.expect(gap > radius, `{stone.id} mouillé à {second} s`)
 					end
 				end
-				local share = onLine / kit.Balance.road.storm.lap
-				T.expect(share > 0.25 and share < 0.6, `sur la ligne droite {share} du temps`)
-				T.expect(fastest < 10, `{fastest} studs par seconde`)
 			end
-		)
+			local share = onLine / kit.Balance.road.storm.lap
+			T.expect(share > 0.25 and share < 0.6, `sur la ligne droite {share} du temps`)
+			T.expect(fastest < 10, `{fastest} studs par seconde`)
+		end)
 
 		T.it("sous lui, la route tient trois fois et demie moins longtemps ; ailleurs, rien ne change", function()
 			local kit = setup()
@@ -538,8 +538,9 @@ return function(T, Loader)
 				kit.player.wallet.Slots, kit.player.wallet.ShoeTier = 9, 2
 				kit.player.collection.team = team
 				kit.sim:syncTroop(kit.player)
-				local stub = kit.Sky.ISLANDS[2]
-				local x, z, heading, seq, outside, looks = stub.x + 5, stub.z, -math.pi / 2, 0, 0, 0
+				-- Du rocher du beffroi, vers le grand vide : ailleurs, il croiserait une page, et sa troupe irait y peindre
+				local rock = kit.Sky.ISLANDS[4]
+				local x, z, heading, seq, outside, looks = rock.x, rock.z - rock.halfZ + 4, -math.pi / 2, 0, 0, 0
 				local speed = kit.Upgrades.walkSpeed(2)
 				for _, scribble in kit.player.scribbles do
 					scribble.x, scribble.z = x, z + 3
@@ -586,7 +587,7 @@ return function(T, Loader)
 
 		T.it("il s'arrête et la route tombe derrière lui : elle se serre sur ce qui tient encore", function()
 			local kit = setup()
-			local road, x, z = kit.sim.road, 215, 560
+			local road, x, z = kit.sim.road, 0, -680
 			local tail = kit.Tail.new()
 			for step = 0, 30 do
 				kit.Tail.push(tail, x, z + 30 - step)
