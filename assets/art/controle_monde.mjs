@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { lire } from './lire_png.mjs';
 
 const RACINE = dirname(fileURLToPath(import.meta.url));
-const GROUPES = ['atelier', 'porte', 'ville', 'fete', 'prehistoire', 'docks', 'objets', 'monde'];
+const GROUPES = ['atelier', 'porte', 'ville', 'fete', 'prehistoire', 'docks', 'objets', 'monde', 'abysses'];
 const manifeste = JSON.parse(readFileSync(join(RACINE, 'manifest.json'), 'utf8')).images;
 const miennes = Object.keys(manifeste).filter((k) => GROUPES.includes(k.split('/')[0]));
 const image = (cle) => lire(join(RACINE, manifeste[cle].fichier));

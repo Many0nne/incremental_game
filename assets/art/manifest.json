@@ -3469,51 +3469,59 @@
 			"reperes": {
 				"cases": [
 					[
-						312,
+						296,
 						455
 					],
 					[
-						392,
+						368,
 						455
 					],
 					[
-						472,
+						440,
 						455
 					],
 					[
-						552,
+						512,
 						455
 					],
 					[
-						632,
+						584,
 						455
 					],
 					[
-						712,
+						656,
 						455
 					],
 					[
-						312,
+						728,
+						455
+					],
+					[
+						296,
 						565
 					],
 					[
-						392,
+						368,
 						565
 					],
 					[
-						472,
+						440,
 						565
 					],
 					[
-						552,
+						512,
 						565
 					],
 					[
-						632,
+						584,
 						565
 					],
 					[
-						712,
+						656,
+						565
+					],
+					[
+						728,
 						565
 					]
 				],
@@ -3546,51 +3554,59 @@
 			"reperes": {
 				"cases": [
 					[
-						312,
+						296,
 						455
 					],
 					[
-						392,
+						368,
 						455
 					],
 					[
-						472,
+						440,
 						455
 					],
 					[
-						552,
+						512,
 						455
 					],
 					[
-						632,
+						584,
 						455
 					],
 					[
-						712,
+						656,
 						455
 					],
 					[
-						312,
+						728,
+						455
+					],
+					[
+						296,
 						565
 					],
 					[
-						392,
+						368,
 						565
 					],
 					[
-						472,
+						440,
 						565
 					],
 					[
-						552,
+						512,
 						565
 					],
 					[
-						632,
+						584,
 						565
 					],
 					[
-						712,
+						656,
+						565
+					],
+					[
+						728,
 						565
 					]
 				],
@@ -7560,9 +7576,9 @@
 			"pose": "repos",
 			"reperes": {
 				"gueule": [
-					168,
+					132,
 					374,
-					688,
+					760,
 					180
 				],
 				"oeilGauche": [
@@ -7604,9 +7620,9 @@
 			"pose": "louche",
 			"reperes": {
 				"gueule": [
-					168,
+					132,
 					374,
-					688,
+					760,
 					180
 				],
 				"oeilGauche": [
@@ -7648,9 +7664,9 @@
 			"pose": "gonfle",
 			"reperes": {
 				"gueule": [
-					168,
+					132,
 					374,
-					688,
+					760,
 					180
 				],
 				"oeilGauche": [
@@ -7692,9 +7708,9 @@
 			"pose": "tchoum",
 			"reperes": {
 				"gueule": [
-					168,
+					132,
 					374,
-					688,
+					760,
 					180
 				],
 				"oeilGauche": [
@@ -7720,6 +7736,101 @@
 				9,
 				992,
 				556
+			]
+		},
+		"abysses/dent": {
+			"fichier": "png/abysses/dent.png",
+			"px": [
+				256,
+				256
+			],
+			"studs": [
+				4,
+				4
+			],
+			"usage": "silhouette",
+			"famille": "dent",
+			"boite": [
+				11,
+				42,
+				234,
+				208
+			]
+		},
+		"abysses/algue": {
+			"fichier": "png/abysses/algue.png",
+			"px": [
+				640,
+				660
+			],
+			"studs": [
+				14,
+				14.4
+			],
+			"usage": "silhouette",
+			"famille": "algue",
+			"boite": [
+				30,
+				24,
+				583,
+				623
+			]
+		},
+		"abysses/corail": {
+			"fichier": "png/abysses/corail.png",
+			"px": [
+				640,
+				660
+			],
+			"studs": [
+				14,
+				14.4
+			],
+			"usage": "silhouette",
+			"famille": "corail",
+			"boite": [
+				66,
+				27,
+				550,
+				623
+			]
+		},
+		"abysses/bouchon": {
+			"fichier": "png/abysses/bouchon.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				12,
+				12
+			],
+			"usage": "silhouette",
+			"famille": "bouchon",
+			"boite": [
+				33,
+				79,
+				581,
+				548
+			]
+		},
+		"abysses/ancre_geante": {
+			"fichier": "png/abysses/ancre_geante.png",
+			"px": [
+				640,
+				740
+			],
+			"studs": [
+				18,
+				20.8
+			],
+			"usage": "silhouette",
+			"famille": "ancre_geante",
+			"boite": [
+				52,
+				124,
+				563,
+				601
 			]
 		},
 		"abysses/wreckshop_devanture": {
@@ -7754,6 +7865,264 @@
 				77,
 				979,
 				784
+			]
+		},
+		"leviathan/leviathan_trait": {
+			"fichier": "png/leviathan/leviathan_trait.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "leviathan",
+			"version": "trait",
+			"boite": [
+				9,
+				7,
+				977,
+				504
+			]
+		},
+		"leviathan/leviathan_rempli": {
+			"fichier": "png/leviathan/leviathan_rempli.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "leviathan",
+			"version": "rempli",
+			"boite": [
+				8,
+				5,
+				980,
+				507
+			]
+		},
+		"leviathan/leviathan_zone_01": {
+			"fichier": "png/leviathan/leviathan_zone_01.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "tete",
+			"famille": "leviathan",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 1,
+			"boite": [
+				45,
+				40,
+				287,
+				190
+			]
+		},
+		"leviathan/leviathan_zone_02": {
+			"fichier": "png/leviathan/leviathan_zone_02.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "crete",
+			"famille": "leviathan",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 2,
+			"boite": [
+				160,
+				5,
+				236,
+				188
+			]
+		},
+		"leviathan/leviathan_zone_03": {
+			"fichier": "png/leviathan/leviathan_zone_03.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "masque et tuba",
+			"famille": "leviathan",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 3,
+			"boite": [
+				8,
+				10,
+				324,
+				223
+			]
+		},
+		"leviathan/leviathan_zone_04": {
+			"fichier": "png/leviathan/leviathan_zone_04.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "cou",
+			"famille": "leviathan",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 4,
+			"boite": [
+				82,
+				88,
+				436,
+				301
+			]
+		},
+		"leviathan/leviathan_zone_05": {
+			"fichier": "png/leviathan/leviathan_zone_05.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "bouee canard",
+			"famille": "leviathan",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 5,
+			"boite": [
+				80,
+				310,
+				390,
+				145
+			]
+		},
+		"leviathan/leviathan_zone_06": {
+			"fichier": "png/leviathan/leviathan_zone_06.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "boucle 1",
+			"famille": "leviathan",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 6,
+			"boite": [
+				467,
+				167,
+				256,
+				279
+			]
+		},
+		"leviathan/leviathan_zone_07": {
+			"fichier": "png/leviathan/leviathan_zone_07.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "boucle 2",
+			"famille": "leviathan",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 7,
+			"boite": [
+				718,
+				267,
+				183,
+				178
+			]
+		},
+		"leviathan/leviathan_zone_08": {
+			"fichier": "png/leviathan/leviathan_zone_08.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "brassards",
+			"famille": "leviathan",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 8,
+			"boite": [
+				171,
+				207,
+				300,
+				149
+			]
+		},
+		"leviathan/leviathan_zone_09": {
+			"fichier": "png/leviathan/leviathan_zone_09.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "queue",
+			"famille": "leviathan",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 9,
+			"boite": [
+				829,
+				127,
+				159,
+				317
+			]
+		},
+		"leviathan/leviathan_zone_10": {
+			"fichier": "png/leviathan/leviathan_zone_10.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "eclaboussures",
+			"famille": "leviathan",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 10,
+			"boite": [
+				77,
+				367,
+				909,
+				145
 			]
 		}
 	}
