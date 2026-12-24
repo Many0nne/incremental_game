@@ -37,6 +37,9 @@ local NOSE = { 512, 330 }
 local PUPIL = { louche = 17, gonfle = 12 }
 -- De combien chaque œil vise à côté du joueur, vers le nez (studs)
 local CROSSED = 12
+-- De combien ces ronds passent devant son image, et l'un devant l'autre (studs) : Roblox dessine une toile un peu en avant de sa pièce, à moins d'un demi-stud
+-- la pupille dessinée ressortait
+local FRONT, STEP = 0.8, 0.2
 -- Une image presque transparente reste chargée : celle du visage suivant attend ainsi
 local READY = 0.99
 -- Traits de vent pendant l'annonce : combien à chaque inspiration, et secondes d'un trait
@@ -336,7 +339,7 @@ local function placeDisc(disc: Part, frame: CFrame, size: Vector3, x: number, y:
 	if math.abs(disc.Size.Y - wide) > 0.01 then
 		disc.Size = Vector3.new(0.1, wide, wide)
 	end
-	local at = Vector3.new((x / PIXELS.X - 0.5) * size.X, (0.5 - y / PIXELS.Y) * size.Y, 0.1 + layer * 0.12)
+	local at = Vector3.new((x / PIXELS.X - 0.5) * size.X, (0.5 - y / PIXELS.Y) * size.Y, FRONT + layer * STEP)
 	move(disc, frame * CFrame.new(at) * ModelKit.FORWARD)
 	disc.Parent = extras
 end

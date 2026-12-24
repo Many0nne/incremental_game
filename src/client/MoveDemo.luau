@@ -355,7 +355,8 @@ local PLAYS: { [string]: (number) -> any } = {
 		local x = 108 + 160 * math.clamp((g - 0.95) / 1.1, 0, 1)
 		local got, bump = 0, 0
 		for _, spot in spots do
-			local since = if x >= spot[1] then (x - spot[1]) / 160 * 1.1 else -1
+			-- Depuis qu'il est passé dessus : la goutte finit sa route même s'il s'arrête
+			local since = g - 0.95 - (spot[1] - 108) / 160 * 1.1
 			local flyX, flyY = fly(g, 0.42, 0.85, MOUTH, spot, 46)
 			if flyX then
 				scene.ball(flyX, flyY, 20, RED)
@@ -440,6 +441,10 @@ local PLAYS: { [string]: (number) -> any } = {
 		end
 		scene.finish(1, g, 0.5 + (SPOTS[1][1] - FEET_X - 30) / 196)
 		scene.finish(3, g, 0.5 + (SPOTS[3][1] - FEET_X - 30) / 196)
+		if g > 1.7 then
+			-- De retour à sa place : au bout de sa course, il cachait le dernier dessin
+			return nil
+		end
 		local rides = t > 0 and t < 1
 		return {
 			x = x,
