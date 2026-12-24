@@ -197,6 +197,9 @@ end
 -- Cette méthode permet de poser l'invite « E » au comptoir de chaque boutique.
 local function addPrompts(onTalk: (shop: string) -> ())
 	for id, place in Layout.SHOPS do
+		if Zones.isShopComing(id) then
+			continue
+		end
 		local spot = Instance.new("Part")
 		spot.Name = "Counter_" .. id
 		spot.Size = Vector3.one

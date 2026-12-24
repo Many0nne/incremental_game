@@ -17,6 +17,7 @@ local SKY = Color3.fromRGB(110, 190, 240)
 local GREEN = Color3.fromRGB(76, 214, 84)
 local STEEL = Color3.fromRGB(200, 206, 222)
 local WOOD = Color3.fromRGB(255, 222, 170)
+local NIGHT = Color3.fromRGB(58, 74, 140)
 
 export type Style = {
 	art: string,
@@ -31,6 +32,8 @@ export type Style = {
 	-- Fausse moustache (#77) : son milieu, sa largeur et son penché, en pixels de l'image `_attaque` (512) et en degrés
 	mustache: { x: number, y: number, wide: number, turn: number },
 	chips: { Color3 },
+	-- Allure empruntée à une autre espèce, le temps de recevoir la sienne : la seule qui ait le droit de lui ressembler (test MonsterPoses)
+	isStandIn: boolean?,
 }
 
 local STYLES: { [string]: Style } = {
@@ -86,6 +89,20 @@ local STYLES: { [string]: Style } = {
 		death = "grind",
 		tint = GREEN,
 		chips = { WOOD, WOOD, ModelKit.PAINTS[1], ModelKit.PAINTS[3] },
+	},
+	-- Punch Fish. ALLURE DE REMPLACEMENT : les images et la mort du taille-crayosaure, en attendant monstres/perfo
+	punch = {
+		mustache = { x = 240, y = 176, wide = 176, turn = -6 },
+		art = "monstres/crayosaure",
+		side = 11,
+		faces = -1,
+		gait = "stomp",
+		perStud = 0.34,
+		lunge = 3,
+		death = "grind",
+		tint = NIGHT,
+		chips = { NIGHT, ModelKit.PAINTS[3], WHITE },
+		isStandIn = true,
 	},
 }
 

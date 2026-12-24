@@ -86,6 +86,8 @@ AudioMix.MUSIC = {
 		docks = { calm = { "cruiser", "accordion" }, lively = { "bossa", "around" } },
 		fair = { calm = { "toymaker", "schemes" }, lively = { "gnomes", "halloween" } },
 		hill = { calm = { "exploration", "marimba" }, lively = { "mongoose", "jolly" } },
+		-- Empruntés à la colline et à la fête, jamais aux quais voisins, en attendant les siens
+		deep = { calm = { "exploration", "schemes" }, lively = { "jolly", "gnomes" } },
 	},
 }
 

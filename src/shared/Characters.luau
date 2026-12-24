@@ -8,6 +8,9 @@
 -- `move` : son coup en six mots au plus, dans le carnet ; `{count}` : nombre de dessins, lu dans Balance.moves.
 -- `height` : hauteur de l'autocollant en studs (5 par défaut). `tic` : ce qu'il fait à l'arrêt (client/Tics), `every` /
 -- `lasts` : en secondes ; sans tic, il respire.
+-- `zone` : il ne sort d'une boulette qu'une fois cette zone (shared/Zones) ouverte ; absent : dès le début.
+-- `isComing` : pas encore prêt. Il va dans COMING, pas dans LIST ni BY_ID : le jeu ne le connaît pas (ni boulette, ni carnet, ni case, ni sauvegarde).
+-- `looks` : emprunte les images d'un autre, tant que les siennes ne sont pas importées.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Balance = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Balance"))
@@ -182,14 +185,86 @@ local LIST = {
 	},
 }
 
-local Characters = { LIST = LIST, BY_ID = {} }
+-- Ceux de The Deep End : leurs coups et leurs tics sont à écrire. Un gribouillis prêt perd son `isComing` : il rejoint alors LIST, à la suite
+local ARRIVALS: { any } = {
+	{
+		id = "kado",
+		name = "Kado",
+		rarity = "feutre",
+		ink = 1,
+		family = "porteur",
+		perk = "Never travels light",
+		move = "Drops ink blobs for you to grab",
+		tic = "rummage",
+		every = 2.6,
+		lasts = 1.8,
+		looks = "buvard",
+		isComing = true,
+	},
+	{
+		id = "plouf",
+		name = "Plouf",
+		rarity = "aquarelle",
+		ink = 3,
+		family = "bagarreur",
+		perk = "Belly flops everywhere",
+		move = "Belly flops on everything around",
+		tic = "flop",
+		every = 2.4,
+		lasts = 1.6,
+		looks = "piko",
+		isComing = true,
+	},
+	{
+		id = "meduz",
+		name = "Méduz",
+		rarity = "aquarelle",
+		ink = 2,
+		family = "supporter",
+		zone = "deep",
+		perk = "Hair by lightning",
+		move = "Makes YOUR brush giant",
+		tic = "buzz",
+		every = 2.4,
+		lasts = 1.6,
+		looks = "boucan",
+		isComing = true,
+	},
+	{
+		id = "splaf",
+		name = "Splaf",
+		rarity = "neon",
+		family = "peintre",
+		zone = "deep",
+		perk = "Thinks he is a tsunami",
+		move = "Rides a wave across the page",
+		tic = "surf",
+		every = 2.6,
+		lasts = 1.8,
+		looks = "skwiz",
+		isComing = true,
+	},
+}
 
-for _, character: any in LIST do
+local Characters = { LIST = LIST :: { any }, BY_ID = {}, COMING = {} :: { any } }
+
+-- Cette méthode permet de compléter une fiche : hauteur, phrase de son coup, images.
+local function finish(character: any)
 	character.height = character.height or 5
 	character.move = string.gsub(character.move, "{count}", tostring((Balance.moves :: any)[character.id].count))
-	character.rest = `gribouillis/{character.id}_repos`
-	character.paint = `gribouillis/{character.id}_peinture`
+	character.rest = `gribouillis/{character.looks or character.id}_repos`
+	character.paint = `gribouillis/{character.looks or character.id}_peinture`
+end
+
+for _, character in ARRIVALS do
+	table.insert(if character.isComing then Characters.COMING else Characters.LIST, character)
+end
+for _, character in Characters.LIST do
+	finish(character)
 	Characters.BY_ID[character.id] = character
+end
+for _, character in Characters.COMING do
+	finish(character)
 end
 
 -- Cette méthode permet de savoir si un gribouillis est un Bagarreur : lui et ses coups visent d'abord les monstres.

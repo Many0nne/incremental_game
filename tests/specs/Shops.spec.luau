@@ -21,8 +21,10 @@ return function(T, Loader)
 	local Format = loader:require("src/client/Format")
 	local Fields = loader:require("src/shared/Fields")
 	local Sim = loader:require("src/server/Sim")
+	-- L'épave de The Deep End est jugée comme les autres : ici, sa zone n'est plus en chantier
+	loader:require("src/shared/Zones").BY_ID.deep.need = 14
 
-	local ROOMS = { "art", "prize", "fossil" }
+	local ROOMS = { "art", "prize", "fossil", "wreck" }
 	-- PC large, PC ancien, Galaxy A06 couché, téléphone debout
 	local SCREENS = { 16 / 9, 4 / 3, 839 / 378, 9 / 19 }
 
@@ -41,7 +43,7 @@ return function(T, Loader)
 
 	T.describe("Étagères", function()
 		T.it("chaque boutique montre toujours tous ses articles, dans leur état", function()
-			local counts = { art = 6, prize = 5, fossil = 4, kiosk = 5 }
+			local counts = { art = 6, prize = 5, fossil = 4, wreck = 3, kiosk = 5 }
 			for shop, count in counts do
 				for _, tiers in { {}, { pot = 8, brush = 3, notch = 4, scribble = 14, shoes = 3 } } do
 					T.expectEqual(#Upgrades.shelf(shop, reader(tiers)), count, shop)
@@ -85,6 +87,7 @@ return function(T, Loader)
 					{ pot = 5, brush = 2, notch = 4, shoes = 1 },
 					{ pot = 7, brush = 3, notch = 3, scribble = 9, shoes = 2 },
 					{ pot = 8, brush = 3, notch = 4, scribble = 14, shoes = 3 },
+					{ pot = 9, brush = 4, notch = 2, scribble = 14, shoes = 3 },
 				}
 			do
 				local tierOf = reader(tiers)
@@ -242,7 +245,8 @@ return function(T, Loader)
 		T.it("elle glisse de gauche à droite, et commence par ce qu'on peut vouloir", function()
 			for _, shop in ROOMS do
 				local list = Shelves.sort(shop, Upgrades.shelf(shop, reader({ pot = 3 })))
-				T.expectEqual(list[#list].kind, if shop == "fossil" then "pot" else "shoes", shop)
+				local hasShoes = shop == "art" or shop == "prize"
+				T.expectEqual(list[#list].kind, if hasShoes then "shoes" else "pot", shop)
 				T.expect(list[1].kind == "notch", shop)
 			end
 			local art = Shelves.sort("art", Upgrades.shelf("art", reader({ pot = 2 })))

@@ -11,6 +11,7 @@ local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
 local Build = require(Here:WaitForChild("Build"))
 local Docks = require(Here:WaitForChild("Docks"))
@@ -162,7 +163,9 @@ function World.build()
 	-- Les pages, toujours là : on les voit de partout
 	local pages = Build.stage(folder, "pages").ground
 	for _, field in Fields.LIST do
-		buildPage(pages, field)
+		if not Zones.isComing(field.zone) then
+			buildPage(pages, field)
+		end
 	end
 	local terraces = {}
 	for _, ground in Layout.TERRACES do

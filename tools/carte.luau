@@ -16,7 +16,7 @@ local EDGE = Layout.EDGE
 local WIDTH = (EDGE.maxX - EDGE.minX + MARGIN * 2) * SCALE
 local HEIGHT = (EDGE.maxZ - EDGE.minZ + MARGIN * 2) * SCALE
 
-local TINTS = { downtown = "#f1ead8", docks = "#cfe3ee", fair = "#e0d2f2", hill = "#d6ebc4" }
+local TINTS = { downtown = "#f1ead8", docks = "#cfe3ee", fair = "#e0d2f2", hill = "#d6ebc4", deep = "#b9b3e6" }
 local lines = {}
 
 -- Cette méthode permet de situer un point du monde sur le dessin : le nord (-z) est en haut.

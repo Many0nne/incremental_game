@@ -1,4 +1,4 @@
--- Catalogue des dessins à peindre, ville, docks, fête et colline (Fields dit lesquels vont sur chaque page) : taille, effet, couleur de l'encre, images, et zones des grands dessins.
+-- Catalogue des dessins à peindre, ville, docks, fête, colline et fond de la mer (Fields dit lesquels vont sur chaque page) : taille, effet, couleur de l'encre, images, et zones des grands dessins.
 -- Les noms d'images sont ceux de assets/art/ (voir Art.luau).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,12 +9,21 @@ local ArtMasks = require(Shared:WaitForChild("ArtMasks"))
 local Balance = require(Shared:WaitForChild("Balance"))
 
 -- Nom des grands dessins dans les consignes ; sans entrée ici, un nouveau s'appelle « the big drawing »
-local BIG_NAMES =
-	{ dragon = "the big dragon", roirat = "the Rat King", gorille = "DJ Gorilla", tyranno = "the skating T. rex" }
+local BIG_NAMES = {
+	dragon = "the big dragon",
+	roirat = "the Rat King",
+	gorille = "DJ Gorilla",
+	tyranno = "the skating T. rex",
+	leviathan = "the sea monster",
+}
 -- Les mêmes en un mot ou deux, pour le grand mot qui salue leur page finie : plus long, il se coupe mal
-local BIG_TITLES = { dragon = "DRAGON", roirat = "RAT KING", gorille = "DJ GORILLA", tyranno = "T. REX" }
+local BIG_TITLES =
+	{ dragon = "DRAGON", roirat = "RAT KING", gorille = "DJ GORILLA", tyranno = "T. REX", leviathan = "LEVIATHAN" }
 -- Zone de leur visage : un griffonnage ne s'y pose que si le joueur n'a rien d'autre à portée ; sans entrée ici, partout
-local BIG_FACES = { dragon = 1, roirat = 2, gorille = 1, tyranno = 1 }
+local BIG_FACES = { dragon = 1, roirat = 2, gorille = 1, tyranno = 1, leviathan = 1 }
+-- Grands dessins cités par une page avant d'être importés, et celui qui prête ses images. Absents de BIGS : ni affiche au mur, ni sauvegarde. Une fois au
+-- manifeste (ArtBigs), le vrai l'emporte de lui-même
+local STAND_INS = { leviathan = "tyranno" }
 
 local Drawings = {
 	-- Côté du carré de papier qu'occupe un dessin, en studs
@@ -57,6 +66,12 @@ local Drawings = {
 		flint = { class = "small", ink = 2, line = "page/silex_trait", fill = "page/silex_rempli" },
 		ptero = { class = "medium", ink = 3, line = "page/ptero_trait", fill = "page/ptero_rempli" },
 		mammoth = { class = "medium", ink = 2, line = "page/mammouth_trait", fill = "page/mammouth_rempli" },
+		-- Le fond de la mer. IMAGES DE REMPLACEMENT, même taille et même couleur, en attendant huitre, meduse, diodon, scaphandre et sousmarin
+		oyster = { class = "small", ink = 1, line = "page/os_trait", fill = "page/os_rempli" },
+		jelly = { class = "small", ink = 2, line = "page/silex_trait", fill = "page/silex_rempli" },
+		puffer = { class = "small", ink = 3, line = "page/oeuf_trait", fill = "page/oeuf_rempli" },
+		diver = { class = "medium", ink = 3, line = "page/ptero_trait", fill = "page/ptero_rempli" },
+		sub = { class = "medium", ink = 1, line = "page/poulpe_trait", fill = "page/poulpe_rempli" },
 	},
 
 	-- Grands dessins : leurs noms dans la sauvegarde (affiches du mur), dans l'ordre du mur, et le premier qu'on rencontre
@@ -170,20 +185,29 @@ local function zoneOf(source)
 	return zone
 end
 
+-- Cette méthode permet de décrire un grand dessin : ses mots, et ses images et ses zones.
+local function describeBig(id: string, line: string, fill: string, zones)
+	return {
+		name = BIG_NAMES[id] or "the big drawing",
+		title = BIG_TITLES[id] or "PAGE",
+		face = BIG_FACES[id],
+		line = line,
+		fill = fill,
+		zones = zones,
+	}
+end
+
 for index, source in ArtBigs do
 	local zones = {}
 	for zone, entry in source.zones do
 		zones[zone] = zoneOf(entry)
 	end
 	Drawings.BIGS[index] = source.id
-	Drawings.BIG_ART[source.id] = {
-		name = BIG_NAMES[source.id] or "the big drawing",
-		title = BIG_TITLES[source.id] or "PAGE",
-		face = BIG_FACES[source.id],
-		line = source.line,
-		fill = source.fill,
-		zones = zones,
-	}
+	Drawings.BIG_ART[source.id] = describeBig(source.id, source.line, source.fill, zones)
+end
+for id, lender in STAND_INS do
+	local art = Drawings.BIG_ART[lender]
+	Drawings.BIG_ART[id] = Drawings.BIG_ART[id] or describeBig(id, art.line, art.fill, art.zones)
 end
 
 -- Cette méthode permet de savoir quelle zone d'un grand dessin est dessinée en (x, z), en studs depuis son centre, lorsqu'un
