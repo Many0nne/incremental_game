@@ -23,13 +23,13 @@ local Zones = {
 }
 
 -- Dans l'ordre où elles s'ouvrent : les cases du kiosque suffisent aux quatre premières. Joueur moyen simulé (tools/portes.luau), au milieu : 10, 19 et
--- 43 min. The Deep End s'ouvrira à 14 une fois complète (docs/design/abysses.md) : ce seul nombre change alors, le reste suit
+-- 43 min. The Deep End, à 14 : 58 min au milieu (docs/design/equilibrage.md, « La dernière case de la vanne »)
 Zones.LIST = {
 	{ id = "downtown", name = "Downtown", need = 0, shop = "art" },
 	{ id = "docks", name = "The Docks", need = 4 },
 	{ id = "fair", name = "Haunted Fair", need = 8, shop = "prize" },
 	{ id = "hill", name = "Dino Hill", need = 11, shop = "fossil" },
-	{ id = "deep", name = "The Deep End", need = Zones.NEVER, shop = "wreck" },
+	{ id = "deep", name = "The Deep End", need = 14, shop = "wreck" },
 } :: { Zone }
 
 -- Nom des boutiques à l'écran (Layout.SHOPS)

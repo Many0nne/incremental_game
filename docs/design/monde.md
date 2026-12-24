@@ -54,7 +54,7 @@ crache une averse sur la page à ses pieds, le panier recrache de la peinture, l
   quai, elle tient entière sous les jauges. Aucune taille fixe ne fait les deux : elle rapetisse à mesure qu'on approche (`Sluice.pose`),
   sans jamais paraître plus petite à l'écran. Au trait
   d'abord, sauf son volant rouge ; chaque gribouillis différent trouvé y envoie une goutte, remplit une de ses 14 cases, fait monter la couleur et tourne le
-  volant d'un cran. Pleine, elle frémit : tant que la zone est en chantier, un petit « COMING SOON » apparaît ; ensuite, elle s'ouvre à qui s'approche.
+  volant d'un cran. Pleine, elle frémit et s'ouvre à qui s'approche.
 
 ## Retiré ou remplacé
 
