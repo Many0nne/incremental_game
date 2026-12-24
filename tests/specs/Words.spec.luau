@@ -1,6 +1,7 @@
+local Deep = require("../lib/Deep")
+
 return function(T, Loader)
 	local loader = Loader.new()
-	local Characters = loader:require("src/shared/Characters")
 	local Gestures = loader:require("src/client/Moves/Gestures")
 	local Words = loader:require("src/client/Words")
 
@@ -53,7 +54,7 @@ return function(T, Loader)
 
 	T.describe("Gestes des coups", function()
 		T.it("un par gribouillis ; il part de sa pose normale, y revient, et reste mesuré", function()
-			for _, character in Characters.LIST do
+			for _, character in Deep.new():require("src/shared/Characters").LIST do
 				local gesture = Gestures.MOVES[character.id]
 				T.expect(gesture, "geste absent : " .. character.id)
 				for step = 0, 60 do

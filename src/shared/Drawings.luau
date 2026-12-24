@@ -66,12 +66,12 @@ local Drawings = {
 		flint = { class = "small", ink = 2, line = "page/silex_trait", fill = "page/silex_rempli" },
 		ptero = { class = "medium", ink = 3, line = "page/ptero_trait", fill = "page/ptero_rempli" },
 		mammoth = { class = "medium", ink = 2, line = "page/mammouth_trait", fill = "page/mammouth_rempli" },
-		-- Le fond de la mer. IMAGES DE REMPLACEMENT, même taille et même couleur, en attendant huitre, meduse, diodon, scaphandre et sousmarin
-		oyster = { class = "small", ink = 1, line = "page/os_trait", fill = "page/os_rempli" },
-		jelly = { class = "small", ink = 2, line = "page/silex_trait", fill = "page/silex_rempli" },
-		puffer = { class = "small", ink = 3, line = "page/oeuf_trait", fill = "page/oeuf_rempli" },
-		diver = { class = "medium", ink = 3, line = "page/ptero_trait", fill = "page/ptero_rempli" },
-		sub = { class = "medium", ink = 1, line = "page/poulpe_trait", fill = "page/poulpe_rempli" },
+		-- Le fond de la mer
+		oyster = { class = "small", ink = 1, line = "page/huitre_trait", fill = "page/huitre_rempli" },
+		jelly = { class = "small", ink = 2, line = "page/meduse_trait", fill = "page/meduse_rempli" },
+		puffer = { class = "small", ink = 3, line = "page/diodon_trait", fill = "page/diodon_rempli" },
+		diver = { class = "medium", ink = 3, line = "page/scaphandre_trait", fill = "page/scaphandre_rempli" },
+		sub = { class = "medium", ink = 1, line = "page/sousmarin_trait", fill = "page/sousmarin_rempli" },
 	},
 
 	-- Grands dessins : leurs noms dans la sauvegarde (affiches du mur), dans l'ordre du mur, et le premier qu'on rencontre

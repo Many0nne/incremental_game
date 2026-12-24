@@ -141,7 +141,8 @@ Avec le même outil et la même équipe : prairie 16 070, nid 11 240, chapiteau 
 | Un calme après chaque éternuement | un effet a une fin (règle 3) |
 | L'encre des jetons va dans les pots ; pleins, elle reste au sol | jamais de contournement (règle 4) |
 | Sorti de la langue à temps, il ne vole pas et les jetons tombent autour de lui | l'éviter ne punit pas |
-| À terre, en pleine fiche de boutique ou en dialogue : pas de vol | ne jamais lui arracher un écran |
+| À terre pendant l'annonce, elle se retient : un seul dessin de plus la relance | ses jetons seraient perdus, il se réveille à l'atelier |
+| Ni boutique ni personnage à portée de la langue (test) | le vol n'arrache jamais une fiche ni un dialogue |
 | Chacun a sa baleine | comme ses dessins et ses monstres ; les autres le voient seulement voler |
 
 - **70 dessins, décision du pilote** : un vol imposé toutes les 50 s lasserait. Visé : un éternuement toutes les 75 à 90 s passées à peindre sur la langue ; 78 s par simple proportion, **à mesurer** par le lot 3.
@@ -193,7 +194,7 @@ Une épave renversée, sa coque pour façade. Trois articles, tous dans des fami
 
 | `id`, nom | Rareté, encre, famille | Caractère (`perk`) | Tic | Coup (`move`) |
 |---|---|---|---|---|
-| `kado` Kado, bernard-l'ermite dans un pot à crayons | feutre, rouge, porteur | Never travels light | `rummage` : fouille dans son pot, tout tombe | Drops ink blobs for you to grab |
+| `kado` Kado, bernard-l'ermite dans un pot à crayons | feutre, rouge, porteur | Never travels light | `rummage` : fouille dans son pot, tout tombe | Drops ink blobs: go grab them! |
 | `plouf` Plouf, blobfish en maillot | aquarelle, jaune, bagarreur | Belly flops everywhere | `flop` : saute, s'aplatit, se regonfle | Belly flops on everything around |
 | `meduz` Méduz, méduse électrique à crête | aquarelle, bleu, supporter | Hair by lightning | `buzz` : ses mèches se dressent | Makes YOUR brush giant |
 | `splaf` Splaf, vaguelette sur une planche | néon, violet, peintre | Thinks he is a tsunami | `surf` : prend une vague de 10 cm | Rides a wave across the page |
@@ -302,17 +303,17 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 | Lieu | `Layout` : `TERRACES` `deepRamp` et `deep`, `LANDMARKS` `whale` (`wide`, `tall`), `CHARACTERS.bob`, `SNEEZE` (là où l'on retombe), `JETTY.far`, `WALL_LOW`, murs `Deep` |
 | Pages et dessins | `reef`, `tongue` ; `oyster`, `jelly`, `puffer`, `diver`, `sub` ; grand dessin `leviathan` (images du tyrannosaure tant qu'il n'est pas au manifeste) |
 | Monstre | `punch` (`Species`, `MonsterStyles`) |
-| Gribouillis | `kado`, `plouf`, `meduz`, `splaf`, dans `Characters.COMING` ; tics `rummage`, `flop`, `buzz`, `surf` |
-| Coups | `Balance.moves` : `kado` { drops, work, lasts }, `plouf` { radius, work, stun }, `meduz` { seconds, wide, layers, rest }, `splaf` { count, width, work } |
+| Gribouillis | `kado`, `plouf` dans `Characters.LIST` ; `meduz`, `splaf` dans `Characters.COMING` tant que la zone est en chantier ; tics `rummage`, `flop`, `buzz`, `surf` (simples, à reprendre par le lot 5) |
+| Coups | `Balance.moves` : `kado` { drops, work, lasts }, `plouf` { radius, work, stun, rest }, `meduz` { seconds, wide, layers, rest }, `splaf` { count, width, work } |
 | Éternuement | `Balance.sneeze` : `field`, `drawings`, `faces`, `warn`, `flight`, `calm`, `coins`, `ink`, `tokens` |
 | Articles | `Balance.brushes[4]` (Airbrush), `Balance.pots[9]` (Bathtub), `Balance.notches.shops[4]` ; places dans `Shelves` |
-| Quêtes de Bob | récompenses dans `Balance.quests` ; textes à écrire dans `QuestList` |
+| Quêtes de Bob | récompenses dans `Balance.quests`, textes dans `QuestList` ; `icon` du requin et du tyrannosaure en attendant la baleine et le léviathan |
 | Trombones, commandes | `wreckBack`, `reefEnd`, `bathPlug`, `bigAnchor`, `whaleCheek` ; commandes `tongue`, `punch` |
 
-**Kado et Plouf ne sortent pas du kiosque avant leurs coups** : `isComing = true` les range dans `Characters.COMING`, hors de `LIST` et de `BY_ID`. Ni boulette, ni carnet, ni case de plus, ni sauvegarde. Le lot 3 retire ce champ avec leurs coups ;
-`zone = "deep"` dit que Méduz et Splaf attendent l'ouverture, règle à écrire dans `Collection`. `looks` leur prête les images d'un autre jusqu'au lot 2.
+**Qui sort du kiosque** : Kado et Plouf dès le début, le carnet en compte donc seize. `zone = "deep"` fait attendre Méduz et Splaf. Zone en chantier, ils sont dans `Characters.COMING` : ni carnet, ni case, ni sauvegarde. Zone bâtie, le carnet en compte dix-huit, mais aucune
+boulette, même offerte, ne les donne à un joueur qui ne l'a pas ouverte (`Characters.isOut`). La liste se fait au chargement : dans un test, changer `need` avant de charger quoi que ce soit d'autre, ou partir de `tests/lib/Deep`.
 
-**L'éternuement, déclaré ici, à écrire par le lot 3** (`server/Sneeze`) et à lire par le lot 5 :
+**L'éternuement** (`server/Sneeze`), à lire par le lot 5 :
 
 | Nom | Genre | Contenu |
 |---|---|---|
@@ -320,8 +321,11 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 | `WhaleMood` | attribut du joueur | l'étape : `rest`, `squint` (dès `faces[1]`), `puff` (dès `faces[2]`), `warn` (dès `faces[3]`, l'annonce), `calm` (elle se mouche) |
 | `sneezeWarn` | événement | l'annonce : `seconds` |
 | `sneeze` | événement, vu de tous | elle éternue : `flies` (vrai s'il s'envole), `seconds` du vol, départ `x`, `y`, `z`, arrivée `toX`, `toY`, `toZ` (absents sans vol), `coins`, `ink` |
-| `drop`, `take` | événements de `Drops` | ses jetons, comme ceux d'un monstre |
+| `drop`, `take` | événements de `Drops` | ses jetons, comme ceux d'un monstre ; `drop` porte `by` = `sneeze`, et `seconds` compte le vol en plus. Il part en même temps que `sneeze` : à montrer quand le joueur retombe |
 | `player.sneeze` | état du serveur | `count`, `warnUntil`, `calmUntil` ; en vol, `player.flyingUntil`, celui des lance-pierres |
+| `WideLeft` | attribut du joueur | secondes de pinceau géant (Méduz) ; son événement `move` a aussi `seconds` |
+| `drop`, `by` = `kado` | événement | les taches de Kado, juste avant son `move` |
+| `monster`, `act` = `stun` | événement | étourdi par Plouf pendant `seconds` ; le coup qu'il annonçait est annulé |
 | `seen.deep` | sauvegarde | la scène d'ouverture a été vue ; attribut `Seen`, zones séparées par des virgules. L'écran l'annonce par `Remotes.Collection:FireServer("seen", "deep")` : sans réponse, sans délai entre deux demandes, refusée si la zone est fermée |
 
 But de quête : `{ on = "sneeze" }`, et `{ on = "sneeze", where = { flies = true } }` pour `bobFly`.
@@ -350,11 +354,13 @@ But de quête : `{ on = "sneeze" }`, et `{ on = "sneeze", where = { flies = true
 - `Docks` pose des collines d'horizon et un sol sombre (`plain`) **à l'emplacement de la fosse** : à reculer au nord de z = -400 et à découper.
 - La dalle `Ground` de la ville (`Downtown`) couvre aussi la fosse, à y 0 : les tests, porte à 14, butent dessus partout. À arrêter avant z -198.
 - De l'atelier 1, le bateau amarré (`Docks`, `buildBoat`) cache le milieu de la baleine : le test « La vue depuis les ateliers » le dit. À déplacer ou à baisser.
-- Le joueur simulé n'a pas de tournée pour `deep` (`ROUNDS` de `tests/lib/Bot`) : porte à 14, il s'arrête en erreur. À ajouter par le lot 3, le montage du § 7 en a une.
+- Le bout de la bande de l'Airbrush, plus longue que large, ne peignait rien : `Brush.targets` cherchait les dessins à sa largeur près. Corrigé.
+- Une quête qui demande vingt dessins d'un genre (`needs`) en aurait rempli la page : quatre à la fois au plus (`Quests.wanted`).
 - `ZoneView` lit `panes[id].gate` pour chaque zone fermée : une porte sans vitre doit y être prévue.
 - `Upgrades.MAX_SLOTS` vaut le nombre de gribouillis : les cases 15 à 18 s'ouvrent d'elles-mêmes, à 770 000 pièces et plus. Voulu.
 - `Sluice` compte des pages (`Balance.sluice.pages`, attribut `PagesTurned`) : passer à `Found`. `monde.md` et `carte.md` disent l'inverse, à corriger dans la même PR.
-- Des tests attendent « 14 » : `Collection.spec`, `AlbumLayout.spec`, `ShopScreens.spec`, `Album.spec`, `Quay.spec` (12 cases).
+- Le carnet à seize tient sur trois rangées, mais l'autocollant du bas passe de 58 à 50 px sur un Galaxy A06 ; à dix-huit, la rangée du haut descendrait sous les 44 px d'un doigt : `AlbumLayout` est à refaire (lot 5) avant d'ouvrir la zone.
+- `Quay.spec` attend 12 cases.
 - `Drops.loot` garde les jetons sur la page du joueur : après le vol, sa page doit déjà être `reef`.
 - `Layout.JETTY.north` sert aussi à `QuayView` (bittes au bout de la jetée) : elles gêneraient le passage.
 

@@ -10,7 +10,7 @@
 -- `lasts` : en secondes ; sans tic, il respire.
 -- `zone` : il ne sort d'une boulette qu'une fois cette zone (shared/Zones) ouverte ; absent : dès le début. Tant qu'elle est en chantier (Zones.isComing),
 -- il va dans COMING, pas dans LIST ni BY_ID : le jeu ne le connaît pas (ni boulette, ni carnet, ni case, ni sauvegarde).
--- `looks` : emprunte les images d'un autre, tant que les siennes ne sont pas importées.
+
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -193,11 +193,10 @@ local ALL: { any } = {
 		ink = 1,
 		family = "porteur",
 		perk = "Never travels light",
-		move = "Drops ink blobs for you to grab",
+		move = "Drops ink blobs: go grab them!",
 		tic = "rummage",
 		every = 2.6,
 		lasts = 1.8,
-		looks = "buvard",
 	},
 	{
 		id = "plouf",
@@ -210,7 +209,6 @@ local ALL: { any } = {
 		tic = "flop",
 		every = 2.4,
 		lasts = 1.6,
-		looks = "piko",
 	},
 	{
 		id = "meduz",
@@ -224,7 +222,6 @@ local ALL: { any } = {
 		tic = "buzz",
 		every = 2.4,
 		lasts = 1.6,
-		looks = "boucan",
 	},
 	{
 		id = "splaf",
@@ -237,7 +234,6 @@ local ALL: { any } = {
 		tic = "surf",
 		every = 2.6,
 		lasts = 1.8,
-		looks = "skwiz",
 	},
 }
 
@@ -247,8 +243,8 @@ local Characters = { LIST = {} :: { any }, BY_ID = {}, COMING = {} :: { any } }
 local function finish(character: any)
 	character.height = character.height or 5
 	character.move = string.gsub(character.move, "{count}", tostring((Balance.moves :: any)[character.id].count))
-	character.rest = `gribouillis/{character.looks or character.id}_repos`
-	character.paint = `gribouillis/{character.looks or character.id}_peinture`
+	character.rest = `gribouillis/{character.id}_repos`
+	character.paint = `gribouillis/{character.id}_peinture`
 end
 
 for _, character in ALL do

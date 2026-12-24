@@ -286,8 +286,8 @@ local QuestList: { any } = {
 		remind = "Every bit of the giant drawing on the prairie! In my day, we only did the toes.",
 		thanks = { "You did it! I'm not crying, it's the volcano. Here: my best paper ball." },
 	},
-	-- Captain Bob, canard de bain et pirate : c'est le joueur qui a vidé sa mer. Images de remplacement (`icon`) en attendant celles de la baleine, de
-	-- l'huître, de Punch Fish et du léviathan
+	-- Captain Bob, canard de bain et pirate : c'est le joueur qui a vidé sa mer. IMAGES DE REMPLACEMENT (`icon`) : le requin, en attendant
+	-- abysses/baleine_tchoum, et le tyrannosaure, en attendant leviathan/leviathan
 	{
 		id = "bobSneeze",
 		npc = "bob",
@@ -310,7 +310,7 @@ local QuestList: { any } = {
 		npc = "bob",
 		goal = { on = "pop", where = { monster = "punch" }, count = 4 },
 		zone = "deep",
-		icon = { "monstres/crayosaure_repos", "monstres/crayosaure_touche" },
+		icon = { "monstres/perfo_repos", "monstres/perfo_touche" },
 		clips = 3,
 		offer = {
 			"Punch Fish! They punch holes in everything. My sails. My maps. My hat!",
@@ -327,7 +327,7 @@ local QuestList: { any } = {
 		goal = { on = "pop", where = { kind = "oyster" }, count = 20 },
 		needs = { "oyster" },
 		zone = "deep",
-		icon = "page/os",
+		icon = "page/huitre",
 		clips = 3,
 		offer = {
 			"A captain needs treasure. Mine sank. Everything sank. Thanks to you.",
