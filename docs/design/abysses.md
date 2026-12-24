@@ -208,8 +208,8 @@ Une épave renversée, sa coque pour façade. Trois articles, tous dans des fami
 |---|---|---:|---:|
 | Kado | 2 taches d'encre au sol, 10 S en tout, 15 s pour les ramasser | 4,7 ± 0,8 et 4,2 ± 0,8 % | 5,0 et 7,7 |
 | Plouf | rayon 16, 5 S par dessin ; un monstre touché reste étourdi 2,5 s, puis tient bon 5 s | 6,9 ± 1,2 et 9,3 ± 1,1 % | 7,1 et 6,9 |
-| Méduz | 10 s : pinceau 2,2 fois plus large, 3 fois plus de couches ; puis 10 s de souffle | 5,1 ± 1,2 % ; à 3 h, mesure en cours | 7,1 et 6,9 |
-| Splaf | bande de 14 studs sur toute la largeur, 12 dessins au plus, 8 S | mesure en cours (à 5 S : 10,8 ± 1,2 et 7,6 ± 0,9 %) | 9,9 et 13,0 |
+| Méduz | 10 s : pinceau 2,2 fois plus large, 3 fois plus de couches ; puis 10 s de souffle | 4,9 ± 0,8 et 6,2 ± 0,9 % | 7,1 et 6,9 |
+| Splaf | bande de 14 studs sur toute la largeur, 12 dessins au plus, 8 S | 11,4 ± 1,3 et 9,5 ± 1,0 % (à 5 S : 10,8 et 7,6 %) | 9,9 et 13,0 |
 
 - **Kado et Méduz sont les plus neufs** : l'un fait bouger le joueur, l'autre renforce **sa** main. Aucun des quatorze premiers ne le fait.
 - **30 parties de 20 min** par ligne, vrais coups, sur la première page, sans monstres (`tools/moves.luau`) : l'étourdissement n'y compte donc pas.

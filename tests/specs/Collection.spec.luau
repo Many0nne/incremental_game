@@ -321,6 +321,60 @@ return function(T, Loader)
 			end
 		)
 
+		T.it(
+			"dès onze trouvés, un seul doublon suffit, jusqu'à ce que la vanne s'ouvre ; le carnet dit la même chose",
+			function()
+				local own = require("../lib/Deep").new()
+				local Rules, Prices = own:require("src/server/Collection"), own:require("src/shared/Upgrades")
+				local Album, List = own:require("src/shared/Album"), own:require("src/shared/Characters").LIST
+				local late = own:require("src/shared/Balance").boulettes.late
+				for _, case in { { 10, false, 2 }, { 11, false, 1 }, { 13, false, 1 }, { 13, true, 2 } } do
+					local found, isOpen, after = case[1] :: number, case[2] :: boolean, case[3] :: number
+					local collection, zones = Rules.new(), { downtown = true, deep = isOpen or nil }
+					local left = found
+					for _, character in List do
+						if left > 0 and character.rarity ~= "neon" and not character.zone then
+							collection.copies[character.id], left = 1, left - 1
+						end
+					end
+					T.expectEqual(Prices.newAfter(collection.copies, zones), after, `{found} trouvés`)
+					local album = Album.read(function(name: string): any
+						return if name == "Zones"
+							then (if isOpen then "downtown,deep" else "downtown")
+							else Rules.describe(collection)[name]
+					end)
+					T.expectEqual(
+						Album.promise(album),
+						if after == 1 then "Double? Next is NEW!" else "2 doubles? Next is NEW!"
+					)
+					-- Un tirage à zéro : un crayon déjà trouvé, tant que rien n'est promis
+					local function zero(): number
+						return 0
+					end
+					for opened = 1, after do
+						T.expect(
+							not Rules.open(collection, zero, nil, zones).isNew,
+							`{found} trouvés, doublon {opened}`
+						)
+					end
+					T.expect(
+						Rules.open(collection, zero, nil, zones).isNew,
+						`{found} trouvés : la suivante est nouvelle`
+					)
+				end
+				T.expectEqual(late.from, 11)
+				-- Zone en chantier : personne ne l'ouvrira, la garantie ordinaire reste
+				local closed = Loader.new()
+				closed:require("src/shared/Zones").BY_ID.deep.need = 99
+				T.expectEqual(closed:require("src/shared/Upgrades").newAfter({}, {}), 2)
+				local all = {}
+				for _, character in closed:require("src/shared/Characters").LIST do
+					all[character.id] = 1
+				end
+				T.expectEqual(closed:require("src/shared/Upgrades").newAfter(all, {}), 2)
+			end
+		)
+
 		T.it("la douzième de suite sans aquarelle ni néon en est une, et le compteur repart", function()
 			local collection = newCollection(1)
 			-- Tous trouvés : la garantie contre les doublons ne s'en mêle pas

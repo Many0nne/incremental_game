@@ -34,9 +34,10 @@ local HULL, PLANK = Color3.fromRGB(184, 115, 58), Color3.fromRGB(160, 96, 46)
 -- Décors : { image, x, z, largeur, rayon qui arrête }. Pas plus de 16 studs de haut : la mer d'une zone encore fermée doit les recouvrir. Hauts, ils
 -- restent au nord des pages : au sud, ils passeraient entre le joueur et sa caméra
 local PLANTS = {
-	-- Au pied de la rampe, de part et d'autre : le fond se lit dès le haut
-	{ "abysses/algue", -9, -233, 11, 1.6 },
-	{ "abysses/corail", 25, -230, 12, 2 },
+	-- Au pied de la rampe, de part et d'autre : le fond se lit dès le haut. À l'écart des chemins : près d'eux, elles cachaient le joueur à sa caméra
+	-- (WorldDeep.spec le garde)
+	{ "abysses/algue", -10, -217, 9, 1.4 },
+	{ "abysses/corail", 28, -228, 11, 1.8 },
 	{ "abysses/algue", 33, -224, 9, 1.4 },
 	-- Le fond du récif : trois touffes de tailles inégales, et de vrais vides entre elles
 	{ "abysses/algue", -91, -331, 16.4, 2.2 },

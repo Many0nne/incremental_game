@@ -137,7 +137,9 @@ return function(T, Loader)
 				local faces = {}
 				for _, item in stage.world:FindFirstChild("Sluice"):GetDescendants() do
 					if item.Name == "Cell" and item.Visible then
-						local side = if item.Parent.Face == stage.loader.globals.Enum.NormalId.Back then "Back" else "Front"
+						local side = if item.Parent.Face == stage.loader.globals.Enum.NormalId.Back
+							then "Back"
+							else "Front"
 						faces[side] = (faces[side] or 0) + 1
 					end
 				end

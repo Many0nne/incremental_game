@@ -214,8 +214,8 @@ compris, 12 à 30 parties de 20 min. Erreur type : 1 à 1,5 point. Ce tableau pr
 | Piko | aquarelle | 7 % environ | 10 % environ | rayon 25, 2,1 S (20 ; 1,2) ; mesuré à 2 S (5,9 à 7,6) et 2,3 S (9,2) |
 | Kado (#115) | feutre | 4,7 % | 4,2 % | 2 taches d'encre au sol, 10 S en tout |
 | Plouf (#115) | aquarelle | 6,9 % | 9,3 % | rayon 16, 5 S |
-| Méduz (#115) | aquarelle | 5,1 % | en cours | pinceau du joueur : 2,2 fois plus large, 3 fois plus de couches, 10 s, puis 10 s de souffle (essai à 1,7 et 2 : 2,7 et 4,0 %) |
-| Splaf (#115) | néon | en cours | en cours | bande de 14 studs, 12 dessins, 8 S (essai à 5 S : 10,8 et 7,6 %) |
+| Méduz (#115) | aquarelle | 4,9 % | 6,2 % | pinceau du joueur : 2,2 fois plus large, 3 fois plus de couches, 10 s, puis 10 s de souffle (essai à 1,7 et 2 : 2,7 et 4,0 %) |
+| Splaf (#115) | néon | 11,4 % | 9,5 % | bande de 14 studs, 12 dessins, 8 S (essai à 5 S : 10,8 et 7,6 %) |
 | Volt | néon | 9,6 % | 11,5 % | 17 dessins (6) |
 | Mégalo | néon | 10,1 % | 14,4 % | 7 s, rayon 7, 1,4 S (5 ; 6 ; 0,8) |
 

@@ -69,6 +69,17 @@ function Upgrades.promisesNew(copies: { [string]: number }, zones: { [string]: b
 	return false
 end
 
+-- Cette méthode permet de savoir après combien de doublons de suite une boulette donne un nouveau, selon les exemplaires (`copies`) et les zones ouvertes du
+-- joueur : un seul en fin de collection, tant que la dernière porte est fermée (Balance.boulettes.late).
+function Upgrades.newAfter(copies: { [string]: number }, zones: { [string]: boolean }?): number
+	local late, found = Balance.boulettes.late, 0
+	for _, character in Characters.LIST do
+		found += if copies[character.id] then 1 else 0
+	end
+	local isShut = not Zones.isComing(late.zone) and not (zones and zones[late.zone])
+	return if isShut and found >= late.from then late.newAfter else Balance.boulettes.newAfter
+end
+
 -- Cette méthode permet de dire ce qu'apporte une case à qui a déjà `copies` exemplaires de son gribouillis : "empty" (elle est vide), "new",
 -- "star" (un exemplaire de plus, donc une étoile) ou "more" (un exemplaire de plus, sans étoile cette fois).
 function Upgrades.slotGift(slot: number, copies: number): string

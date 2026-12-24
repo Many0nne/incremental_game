@@ -65,6 +65,59 @@ return function(T, Loader)
 			end
 		)
 
+		T.it(
+			"sur les chemins du fond, aucune algue ni corail ne cache le joueur à sa caméra, où qu'elle regarde",
+			function()
+				local V, Sight = (require("@lune/roblox") :: any).Vector3.new, require("../lib/Sight")
+				local sight = Sight.survey(14)
+				local plants = {}
+				for _, piece in sight.pieces do
+					if piece.name == "abysses/algue" or piece.name == "abysses/corail" then
+						piece.name = `{piece.name} en {math.round(piece.x)}, {math.round(piece.z)}`
+						table.insert(plants, piece)
+					end
+				end
+				T.expect(#plants > 10, "le test ne regarde rien")
+				sight.pieces = plants
+				-- La rampe et les chemins (server/World/Deep, buildFloor) : { x de ... à, z de ... à }
+				local paths = {
+					{ 0, 16, -240, -205 },
+					{ -75, 14, -236.5, -229 },
+					{ -75, -65, -229, -221 },
+					{ 2, 14, -262, -236.5 },
+					{ 14, 44, -262, -252 },
+				}
+				for _, path in paths do
+					for x = path[1] + 1, path[2] - 1, 3 do
+						for z = path[3] + 1, path[4] - 1, 3 do
+							local ground = Layout.groundAt(x, z)
+							for turn = 0, 15 do
+								local angle = turn / 16 * math.pi * 2
+								local eye = V(
+									x + math.sin(angle) * Sight.BACK,
+									ground + Sight.UP,
+									z + math.cos(angle) * Sight.BACK
+								)
+								local hidden = {}
+								-- Ses jambes, son corps, sa tête : en cacher un seul se tolère
+								for _, up in { 1.2, 3, 4.8 } do
+									for _, name in
+										Sight.between(sight, eye, V(x, ground + 4.5, z), V(x, ground + up, z))
+									do
+										hidden[name] = (hidden[name] or 0) + 1
+										T.expect(
+											hidden[name] < 2,
+											`{name} cache un joueur en {x}, {z}, tourné de {turn * 22.5}°`
+										)
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		)
+
 		T.it("tant qu'elle est fermée, la mer recouvre tout, sauf la baleine et l'enseigne de l'épave", function()
 			for _, part in folder:FindFirstChild("deepDecor"):GetDescendants() do
 				if not part:IsA("BasePart") or part.Transparency >= 1 and part.Name ~= "Card" then
