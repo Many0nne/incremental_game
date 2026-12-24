@@ -66,8 +66,8 @@ estimé d'après l'onde, à la moitié ou au double près. Instruments d'après 
 | quais | Paris Accordion (Georges Bodossian) | 1835965718 | APMOfficial | 129 s | 70 | accordéon | 0,1150 | 0,010 | 1,1 dB |
 | fête | The Toy Maker (c) (KPM Main Series) | 9044773664 | APMOfficial | 177 s | 107 | cordes pincées, wood-block | 0,0665 | 0,017 | 1,6 dB |
 | fête | Sneaky Schemes, Alt4 NoPerc (Spot On) | 9045117617 | APMOfficial | 130 s | 111 | cordes pincées, sans percussion | 0,1437 | 0,015 | 2,9 dB |
-| colline | Exploration, Alternate A (The Box) | 9043326195 | APMOfficial | 112 s | 111 | cordes pincées, clochettes | 0,1003 | 0,015 | 5,8 dB |
-| colline | Calm Marimba (Philippe Guez) | 111140654260285 | APMOfficial | 99 s | 120 | marimba (d'après le titre) | 0,1559 | 0,015 | 4,8 dB |
+| colline | Exploration, Alternate A (The Box) | 9043326195 | APMOfficial | 112 s | 111 | cordes pincées, clochettes | 0,0845 | 0,018 | 5,8 dB |
+| colline | Calm Marimba (Philippe Guez) | 111140654260285 | APMOfficial | 99 s | 120 | marimba (d'après le titre) | 0,1330 | 0,018 | 4,8 dB |
 
 **The Deep End** a ses quatre morceaux, **choisis sans écoute** (fiches et mesures), tous d'`APMOfficial`, chargés dans notre place en Edit. `mean` est
 mesuré à la sortie. Ni accordéon ni sifflement : c'est la couleur des quais, juste au-dessus. `Grave` : part de l'énergie sous 150 Hz.
@@ -155,9 +155,9 @@ Pixels (réglé 0,4 dB plus bas depuis).
 ### Le niveau réel
 
 L'onde de `GetWaveformAsync` n'a pas toujours le niveau du son joué : rapport de 0,84 (Exploration) à 1,59 (Mongoose, qui serait sorti 4 dB trop fort).
-`tools/studio/output.luau` lit donc le morceau entier à la sortie, sans le faire entendre. Les entraînants sont réglés ainsi, et Calm Music
-aussi : réglé d'après l'onde (0,0457), il sortait à 0,0096, soit 2,8 dB trop fort (#117). Les deux calmes du fond le sont aussi. **Les sept autres calmes gardent le `mean` de l'onde** : ils sortent
-entre 0,0059 et 0,0074.
+`tools/studio/output.luau` lit donc le morceau entier à la sortie, sans le faire entendre. Les entraînants sont réglés ainsi, comme les deux calmes du fond et, depuis #117,
+Calm Music (réglé d'après l'onde, 0,0457, il sortait à 0,0096, soit 2,8 dB trop fort), Exploration et Calm Marimba (0,0059 et 0,0060). **Les cinq autres calmes
+gardent le `mean` de l'onde** : ils sortent entre 0,0067 et 0,0074.
 
 ### Énergie
 
