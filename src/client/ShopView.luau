@@ -105,15 +105,15 @@ local function veil()
 	end
 end
 
--- Cette méthode permet d'entrer en visite dans la boutique `id`, devant le premier article à vendre.
-function ShopView.open(id: string)
+-- Cette méthode permet d'entrer en visite dans la boutique `id`, devant le premier article à vendre ; `budget` : voir Shelves.first.
+function ShopView.open(id: string, budget: number?)
 	local root = bodyOf()
 	if ShopView.isOpen or not root or clock - closedAt < REST then
 		return
 	end
 	shop = id
 	restock()
-	at = Shelves.first(list)
+	at = Shelves.first(list, budget)
 	ShopView.isOpen, openedAt, veilAt = true, clock, 0
 	ShopCamera.go(viewpoint(), root)
 	ShopPanel.setShown(true)

@@ -257,6 +257,22 @@ return function(T, Loader)
 			T.expectEqual(kiosk[#kiosk].name, "Empty slot 5")
 			T.expectEqual(Shelves.first(kiosk), 1)
 		end)
+
+		T.it("pendant la leçon du kiosque, il s'ouvre sur ce qu'on peut payer : la case, sinon la boulette", function()
+			local kiosk = Shelves.sort("kiosk", Upgrades.shelf("kiosk", reader({})))
+			local slot, ball = Upgrades.slotPrice(2), Upgrades.boulettePrice(0)
+			-- Cette méthode permet de nommer l'article montré d'abord avec `coins` pièces.
+			local function seen(coins: number): string
+				local article = kiosk[Shelves.first(kiosk, coins)]
+				return `{article.kind} {article.tier}`
+			end
+			T.expectEqual(seen(slot), "scribble 2")
+			T.expectEqual(seen(math.max(slot, ball) * 4), "scribble 2")
+			T.expectEqual(seen(0), "ball 0", "rien à sa portée : comme hors leçon")
+			if ball < slot then
+				T.expectEqual(seen(ball), "ball 0")
+			end
+		end)
 	end)
 
 	T.describe("Comptoirs", function()

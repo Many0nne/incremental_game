@@ -120,4 +120,25 @@ return function(T, Loader)
 			end
 		)
 	end)
+
+	T.describe("Barre d'objets", function()
+		T.it("au milieu, des cases au pouce, sans toucher le bouton de peinture ni celui du saut", function()
+			for _, screen in SCREENS do
+				local width, height = screen[1], screen[2]
+				local scale = scaleOf(width, height)
+				local bar = HudLayout.bar(3, scale)
+				T.expect(bar.side * scale >= 44, `{screen.name} : case de {bar.side * scale} px`)
+				local right = width / 2 + bar.wide * scale / 2
+				-- Le bouton de peinture (Hud.layout) et le saut de Roblox, dans le coin
+				local small = math.min(width, height) <= 500
+				local paint = width - (if small then 112 else 186) - 136 * scale
+				T.expect(
+					right < paint - 8,
+					`{screen.name} : la barre va jusqu'à {right} px, le bouton commence à {paint}`
+				)
+				-- Elle reste sous le milieu de l'écran, où est le personnage
+				T.expect(height - bar.top * scale > height * 0.7, `{screen.name} : elle monte trop`)
+			end
+		end)
+	end)
 end

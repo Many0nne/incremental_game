@@ -69,6 +69,15 @@ return function(T, Loader)
 			expectPick({ lesson = "pour", coins = 150, ink = 180 }, "Pour your ink!", "pour")
 		end)
 
+		T.it("le kiosque : montré seulement quand il peut y acheter quelque chose", function()
+			expectPick({ lesson = "kiosk", kioskPrice = 80, coins = 79 }, "", nil)
+			for _, onPage in { true, false } do
+				expectPick({ lesson = "kiosk", kioskPrice = 80, coins = 80, onPage = onPage }, "at the kiosk", "kiosk")
+			end
+			-- Même riche, pas de « Get your … » : l'achat est appris
+			expectPick({ lesson = "kiosk", kioskPrice = 1e9, coins = 500 }, "", nil)
+		end)
+
 		T.it("ensuite, plus jamais de flèche ni de rappel du quotidien", function()
 			local daily = {
 				{ ink = 180 },
