@@ -1,7 +1,7 @@
 # La cité du ciel : un château que l'on peint pour y monter
 
 24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui.** Les règles sont écrites et testées (lot 1 : `shared/City`, `shared/Sky`, `server/City`, `Balance.city`), dans Studio seulement ; à l'écran, il n'y a encore que des îles et des gradins gris. Prochaine étape : une version grise à essayer (lot 2).
-« Mesuré » : simulé avec les vraies règles, bon joueur (`hesitation = 1`, `lost = 0.3`), par des scripts jetables hors du dépôt. « Calculé » : tiré de ces mesures. Le reste est un choix, ou marqué « non mesuré ».
+« Mesuré » : simulé avec les vraies règles, bon joueur (`hesitation = 1`, `lost = 0.3`), avec `tools/ciel.luau` pour la partie 4, par des scripts jetables hors du dépôt pour le reste. « Calculé » : tiré de ces mesures. Le reste est un choix, ou marqué « non mesuré ».
 
 > **« Dans les nuages, il y a un château tout blanc : chaque étage que je peins devient vrai, et je monte dessus voir ce qu'il y a plus haut. »**
 
@@ -72,8 +72,8 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 
 | Bâtiment | Étages, encre | Ce qu'il donne | Où |
 |---|---|---|---|
-| Moulin (Windmill) | 30 000 ; 60 000 | la troupe peint 15 % plus vite par étage, 30 % au plus ; s'ajoute aux étoiles, sans les multiplier | île d'arrivée, **sans route** |
-| Phare (Lighthouse) | 50 000 ; 120 000 | **dessin doré** : 8 % de chance par étage qu'un dessin paie 5 fois plus, 16 % au plus | rocher de l'est |
+| Moulin (Windmill) | 30 000 ; 60 000 | la troupe peint 15 % plus vite, puis 25 % ; s'ajoute aux étoiles, sans les multiplier | île d'arrivée, **sans route** |
+| Phare (Lighthouse) | 50 000 ; 120 000 | **dessin doré** : 8 % de chance, puis 14, qu'un dessin paie 5 fois plus | rocher de l'est |
 | Beffroi (Bell Tower) | 150 000 ; 400 000 | chance de néon dans une boulette : 1,5 puis **2 %**, au lieu de 1 ; le chiffre du kiosque suit | rocher de l'ouest |
 
 Pas d'intérieur : une image qui se colore de bas en haut, comme le décor d'aujourd'hui. Fini, un bâtiment s'anime : les ailes tournent, le phare éclaire l'orage, la cloche sonne.
@@ -90,30 +90,30 @@ Trois modèles partagés, au trait et en couleur : 6 images, 26 pièces (une ima
 
 ## 4. Ce que cela vaut
 
-**Plafond décidé : revenu total x1,5, articles de [fossil.md](fossil.md) compris.** Tout au maximum (troupe + 30 %, doré 16 %, encre vendue + 32 % dont 12 du Fossil Shop) : 20 400 à 29 700 pièces par minute, soit **x1,46** (mesuré, 6 parties).
+**Plafond décidé : revenu total x1,5, articles de [fossil.md](fossil.md) compris.** Tout au maximum (troupe + 25 %, doré 14 %, encre vendue + 32 % dont 12 du Fossil Shop) : 21 400 à 31 100 pièces par minute, soit **x1,45** (mesuré, 48 parties de chaque côté, erreur 0,01). Avec les + 30 % et 16 % prévus d'abord, x1,51 : les seconds étages du moulin et du phare ont baissé.
 
 - Les parts d'encre vendue **s'additionnent**. Un dessin doré emplit les pots, il ne donne pas de pièces à côté. Il paie cinq fois ce qu'il aurait payé, peinture fraîche comprise ; avec le x7 de Radin ou le panneau de Smudge (x4), le plus grand compte, jamais le produit (`City.gild`).
-- **Limites de `tests/lib/Combo`**, troupe + 30 % et doré à 20 %, 2 équipes fortes sur 5 pages : aucun dépassement. **À + 40 %, la troupe dépasse** (27 % du temps à x3 sur le quai, 25 permis) : ne rien ajouter ailleurs à cette statistique.
+- **Limites de `tests/lib/Combo`** (`tools/combos.luau equipes 3h <page> cite`, 16 équipes sur 10 pages) : 2 parties sur 160 dépassent, sur le quai (27 % du temps à x3, 25 permis) et au parc (ruée 3,1 pour 3). Rejouées sur 8 graines, ces équipes sont à 21 % en moyenne et sous 1,7 sept fois sur huit ; sans la cité, aucun dépassement. **La marge est mince** : ne rien ajouter ailleurs à la vitesse de la troupe. À + 30 %, la moyenne du quai monte à 23 %.
 - **Écartée : la contenance des pots.** + 40 % ne rapportent que 3 % (mesuré).
 
-Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop (calculé ; remboursement : l'encre versée, au prix où on l'aurait vendue, divisée par les pièces gagnées en plus) :
+Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » : du dernier étage à celui-ci, trajets compris, sans rien vendre (mesuré). Remboursement (calculé sur des revenus mesurés, 48 parties par ligne : l'encre versée, au prix où on l'aurait vendue, divisée par les pièces gagnées en plus) :
 
-| Étage | Encre | À peindre | Remboursé en |
+| Étage | Encre | Dure | Remboursé en |
 |---|---:|---:|---:|
-| Moulin 1 | 30 000 | 2 min | **27 min** |
-| Phare 1 | 50 000 | 4 min | 37 min |
-| Château 1 | 60 000 | 2 min | une salle |
-| Moulin 2 | 60 000 | 4 min | 1 h 40 |
-| Château 2 | 150 000 | 5 min | 1 h 40 |
-| Beffroi 1 | 150 000 | 10 min | chance de néon |
-| Phare 2 | 120 000 | 8 min | 2 h 05 |
-| Château 3 | 300 000 | 9 min | une salle |
-| Beffroi 2 | 400 000 | 25 min | chance de néon |
-| Château 4 | 500 000 | 16 min | une salle |
-| Château 5 | 900 000 | 28 min | 10 h |
-| Château 6 | 1 500 000 | 47 min | une salle |
+| Moulin 1 | 30 000 | 3 min | **34 min** |
+| Phare 1 | 50 000 | 5 min | 34 min |
+| Château 1 | 60 000 | 3 min | une salle |
+| Moulin 2 | 60 000 | 4 min | 1 h 05 |
+| Château 2 | 150 000 | 7 min | 1 h 40 |
+| Beffroi 1 | 150 000 | 9 min | chance de néon |
+| Phare 2 | 120 000 | 7 min | 3 h 30 |
+| Château 3 | 300 000 | 12 min | une salle |
+| Beffroi 2 | 400 000 | 22 min | chance de néon |
+| Château 4 | 500 000 | 23 min | une salle |
+| Château 5 | 900 000 | 35 min | 10 h 30 |
+| Château 6 | 1 500 000 | 1 h 02 | une salle |
 
-**4,3 millions d'encre, route comprise** : 2 h 40 à ne faire que cela, 5 h 20 en vendant la moitié du temps. Les longs remboursements sont acceptés : en haut, on peint pour monter. L'erreur de mesure est de 1 à 2 % du revenu : les temps des petits étages sont des ordres de grandeur.
+**4,4 millions d'encre, route comprise** : 3 h 15 à ne faire que cela, 6 h 15 en vendant la moitié du temps (93 voyages pour peindre, 64 pour vendre ; deux parties chacun). Les longs remboursements sont acceptés : en haut, on peint pour monter. Le gain d'un étage est connu à 170 à 250 pièces par minute près : pour les petits, le remboursement est un ordre de grandeur.
 
 **Une tournée**, pots de 30 000 (mesuré) :
 
@@ -129,7 +129,7 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop (calculé ; r
 ### Ce qui peut rater
 
 1. **« C'est le décor à colorier, en plus grand. »** Le décor (`Balance.scenery`) coûte 50 à 3 500 encre, une fois, sans y penser. Ici, douze étages, un chargement que l'on peut perdre, un choix à chaque pot plein, et un sol qui apparaît. **Si, à l'essai, il ne se demande jamais s'il vend ou s'il peint, il faut revoir la boucle.**
-2. **« Et quand tout est peint ? »** Le château se réveille, et il reste la terrasse, l'orage et la collection, après 8 h de jeu environ. Prolongement simple si des joueurs y arrivent avant la zone suivante : une couche d'or sur les mêmes étages, sans bonus de plus.
+2. **« Et quand tout est peint ? »** Le château se réveille, et il reste la terrasse, l'orage et la collection, après 9 h de jeu environ. Prolongement simple si des joueurs y arrivent avant la zone suivante : une couche d'or sur les mêmes étages, sans bonus de plus.
 
 **Écartées après comparaison** : un marché du ciel qui achète l'encre plus cher (la route mange 14 % : payée x1,2, personne ne monte ; à x1,5, personne ne redescend ; rien ne se voit changer) ; une chasse à l'orage qui dore les dessins (une boombox qui se déplace, sans but long).
 
@@ -168,7 +168,7 @@ Vers le château : 14 % des pots tout droit, au bord de l'orage ; 11 % par deux 
 | `court`, la cour, en (0 ; -760) | 84 × 60 | 10 petits, 5 moyens | 5 ; 1,70 ; - | 22 800, si elle avait une cuve |
 | `roof`, la terrasse | 60 × 34 | 7 petits, 3 moyens | 5 ; 1,70 ; - | comme la cour, à 2 % près |
 
-Mesuré avec deux monstres par page et les dessins de la mer à la place des nouveaux. Ni boombox ni grand dessin sur `court` et `roof` (`equilibrage.md`, « Une petite page peut être en fête sans fin »). `kites` est à ajouter au test `Pay`.
+Mesuré avec deux monstres par page et les dessins de la mer à la place des nouveaux. Ni boombox ni grand dessin sur `court` et `roof` (`equilibrage.md`, « Une petite page peut être en fête sans fin »). À vendre aux cerfs-volants sans avoir rien peint, on gagne plus qu'au récif : le test `Pay` le vérifie.
 
 - **Dessins** : cerf-volant, avion en papier, montgolfière, oiseau à casquette, soucoupe. **Grand dessin** : un dragon-cerf-volant qui a le vertige.
 - **Loopy**, aviatrice dans un avion en papier, qui a le vertige elle aussi. À l'arrivée, puis dans son hangar (`places`, dans `Layout.CHARACTERS`). Cinq quêtes : un étage du moulin ; atteindre la cour ; livrer des pots pleins sans tomber ; battre 4 Kite Bullies ; battre Big Grumble.
