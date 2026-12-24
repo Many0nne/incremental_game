@@ -1,6 +1,8 @@
 -- Le rythme vu par un bon joueur : temps pour remplir ses pots, et parties entières. Depuis la racine, une commande par processus :
 --   lune run tools/rythme.luau pots <profil> <étape,étape… ou tout> <graines> [réglage=valeur …]
 --   lune run tools/rythme.luau pages <profil> <étape> <page,page…> <graines> [réglage=valeur …]   le même équipement, page par page
+--   lune run tools/rythme.luau revenu <profil> <étape:numéro de page> <page,page…> <graines> [réglage=valeur …]   pièces par minute à équipement égal,
+--      tout compris : trajets par les vrais passages, versement, monstres, grands dessins, éternuement
 --   lune run tools/rythme.luau partie <profil> <première graine> <dernière> <minutes> <fichier.jsonl> [sans] [explore] [réglage=valeur …]
 --   lune run tools/rythme.luau bilan <fichier.jsonl> [fichier.jsonl …]
 -- `sans` : il ignore les quêtes ; `explore` : il fait aussi celles d'ExploreQuests et cherche les trombones. Un réglage s'essaie sans toucher au
@@ -138,6 +140,39 @@ local function measurePots(profile, stage, seeds: number)
 			#fills,
 			if pour then string.format("%.1f", pour) else "-",
 			table.concat(parts, ", ")
+		)
+	)
+end
+
+-- Cette méthode permet de mesurer tout ce que rapporte une page à la minute, équipement fixe, à un joueur qui ne quitte cette page que pour verser.
+local function measureIncome(profile, name: string, number: number, fieldId: string, seeds: number)
+	local total, ink, minutes, onPage = 0, 0, 15, 0
+	for _, stage in STAGES do
+		for seed = 1, if stage[1] == name then seeds else 0 do
+			local _, brush, notch, pot, _, size = table.unpack(stage)
+			local log = Bot.play(newGame(), minutes, {
+				seed = seed * 97,
+				hesitation = profile.hesitation,
+				lost = profile.lost,
+				stand = fieldId,
+				given = { "bus" },
+				gear = { brush = brush, notch = notch, pot = pot, page = number, team = table.move(TEAM, 1, size, 1, {}) },
+			})
+			total += log.income
+			ink += log.total
+			onPage += log.fields[fieldId] or 0
+		end
+	end
+	local all = seeds * minutes
+	print(
+		string.format(
+			"%-9s %-10s page %2d : %6d pièces/min tout compris, dont encre %6d ; sur la page %d %% du temps",
+			name,
+			fieldId,
+			number,
+			total / all,
+			ink / all,
+			onPage / all / 60 * 100
 		)
 	)
 end
@@ -367,6 +402,14 @@ elseif args[1] == "pages" then
 			own[1], own[7] = id, id
 			measurePots(PROFILES[args[2]], own, tonumber(args[5]) :: number)
 		end
+	end
+elseif args[1] == "revenu" then
+	for index = 6, #args do
+		addSet(args[index])
+	end
+	local stage, number = string.match(args[3], "^(%w+):(%d+)$")
+	for _, id in string.split(args[4], ",") do
+		measureIncome(PROFILES[args[2]], stage :: string, tonumber(number) :: number, id, tonumber(args[5]) :: number)
 	end
 elseif args[1] == "partie" then
 	local noQuests, explores, lines = false, false, {}

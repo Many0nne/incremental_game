@@ -69,17 +69,6 @@ function Upgrades.promisesNew(copies: { [string]: number }, zones: { [string]: b
 	return false
 end
 
--- Cette méthode permet de savoir après combien de doublons de suite une boulette donne un nouveau, selon les exemplaires (`copies`) et les zones ouvertes du
--- joueur : aucun quand il ne manque qu'une case à la vanne, tant qu'elle est fermée (Balance.boulettes.late).
-function Upgrades.newAfter(copies: { [string]: number }, zones: { [string]: boolean }?): number
-	local late, found = Balance.boulettes.late, 0
-	for _, character in Characters.LIST do
-		found += if copies[character.id] then 1 else 0
-	end
-	local isShut = not Zones.isComing(late.zone) and not (zones and zones[late.zone])
-	return if isShut and found >= late.from then late.newAfter else Balance.boulettes.newAfter
-end
-
 -- Cette méthode permet de dire ce qu'apporte une case à qui a déjà `copies` exemplaires de son gribouillis : "empty" (elle est vide), "new",
 -- "star" (un exemplaire de plus, donc une étoile) ou "more" (un exemplaire de plus, sans étoile cette fois).
 function Upgrades.slotGift(slot: number, copies: number): string
@@ -149,9 +138,15 @@ function Upgrades.walkSpeed(tier: number): number
 	return Balance.walk * (1 + (if shoes then shoes.gain else 0))
 end
 
--- Cette méthode permet de décrire les crans vendus dans une boutique : un seul chronomètre, pour le pinceau `brush` qu'elle accélère.
+-- Cette méthode permet de décrire les crans vendus dans une boutique : un seul chronomètre, pour le pinceau tenu si elle l'accélère ; sinon pour le
+-- plus proche de ceux qu'elle accélère.
 local function notchArticle(shop: string, tierOf: (kind: string) -> number)
-	local brush = table.find(Balance.notches.shops, shop)
+	local brush: number? = nil
+	for index, own in Balance.notches.shops do
+		if own == shop and (not brush or index <= tierOf("brush")) then
+			brush = index
+		end
+	end
 	if not brush then
 		return nil
 	end

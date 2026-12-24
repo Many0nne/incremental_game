@@ -2,6 +2,8 @@
 -- boulette offerte qui donne le quatorzième, et le dépose sur le quai, face à la vanne de The Deep End. Studio n'enregistre rien : sans lui, le testeur
 -- repartirait de zéro à chaque partie. Rien ne change tant qu'il ne s'en sert pas.
 --
+-- À côté, un second panneau « TEST » mène au ciel (shared/Sky, issue #141), avec le même équipement et des pots pleins ; il ressert autant qu'on veut.
+--
 -- À retirer avant une sortie : ce fichier, TrialSave, leur test, et la ligne `TrialStart.start` d'init.server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,6 +11,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
+local Sky = require(Shared:WaitForChild("Sky"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
 local Collection = require(Server:WaitForChild("Collection"))
@@ -22,6 +25,8 @@ local TrialStart = {
 	SPOT = { x = 8, z = -163 },
 	-- Le panneau, par rapport au milieu de l'atelier : devant à droite, dans la vue de qui arrive, hors du chemin de la page
 	BESIDE = { x = 12, z = -17 },
+	-- Celui du ciel, juste à sa droite
+	SKY_BESIDE = { x = 21, z = -17 },
 }
 
 local INK, YELLOW, STEEL = Color3.fromRGB(26, 20, 32), Color3.fromRGB(255, 214, 10), Color3.fromRGB(142, 151, 173)
@@ -32,8 +37,8 @@ function TrialStart.isOn(): boolean
 end
 
 -- Cette méthode permet de remplacer la partie d'un joueur par celle de TrialSave, comme s'il venait de se reconnecter avec cette sauvegarde ; il garde
--- son atelier et sa musique. Renvoie son nouvel état, ou nil si le départ d'essai n'existe pas ici.
-function TrialStart.use(sim, saves, id: number): any
+-- son atelier et sa musique. `isSky` : il part pour le ciel, pots pleins. Renvoie son nouvel état, ou nil si le départ d'essai n'existe pas ici.
+function TrialStart.use(sim, saves, id: number, isSky: boolean?): any
 	local old, session = sim.players[id], saves.sessions[id]
 	if not TrialStart.isOn() or not old or not session then
 		return nil
@@ -44,11 +49,17 @@ function TrialStart.use(sim, saves, id: number): any
 	local state = sim:addPlayer(id)
 	SaveFormat.restore(sim, state, progress)
 	state.isMusicOff = old.isMusicOff
-	Collection.give(state.collection)
-	-- Comme s'il venait de verser : pots pleins, peindre en bas ne lui rapporterait rien
-	Wallet.pour(state.wallet, Wallet.pourSeconds(state.wallet) + 1)
-	Wallet.stopPour(state.wallet)
-	state.x, state.z = TrialStart.SPOT.x, TrialStart.SPOT.z
+	local spot = if isSky then Sky.START else TrialStart.SPOT
+	if isSky then
+		state.zones[Sky.ID] = true
+		Wallet.addInk(state.wallet, math.huge)
+	else
+		Collection.give(state.collection)
+		-- Comme s'il venait de verser : pots pleins, peindre en bas ne lui rapporterait rien
+		Wallet.pour(state.wallet, Wallet.pourSeconds(state.wallet) + 1)
+		Wallet.stopPour(state.wallet)
+	end
+	state.x, state.z = spot.x, spot.z
 	state.lastX, state.lastZ, state.solidX, state.solidZ = state.x, state.z, state.x, state.z
 	for _, scribble in state.scribbles do
 		scribble.x, scribble.z = Layout.followSpot(scribble.index, state.x, state.z)
@@ -67,11 +78,11 @@ end
 
 -- Cette méthode permet de planter le panneau d'un joueur : jaune et noir, « TEST » en grand, pour qu'on ne le prenne pas pour le jeu ; renvoie son modèle
 -- et son invite.
-local function buildSign(index: number): (Model, ProximityPrompt)
+local function buildSign(index: number, beside, words: string, does: string): (Model, ProximityPrompt)
 	local Build = require(Server:WaitForChild("World"):WaitForChild("Build")) :: any
 	local ModelKit = require(Shared:WaitForChild("ModelKit"))
 	local shop = Layout.workshop(index)
-	local at = Build.place(shop.x + TrialStart.BESIDE.x, shop.z + TrialStart.BESIDE.z)
+	local at = Build.place(shop.x + beside.x, shop.z + beside.z)
 	local kit = ModelKit.new("TrialSign")
 	for _, side in { -1, 1 } do
 		kit:add({
@@ -100,10 +111,10 @@ local function buildSign(index: number): (Model, ProximityPrompt)
 		outline = 0.2,
 		name = "Note",
 	})
-	Build.write(note, Enum.NormalId.Back, "SKIP TO 2 HOURS", YELLOW)
+	Build.write(note, Enum.NormalId.Back, words, YELLOW)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ObjectText = "TEST"
-	prompt.ActionText = "Skip to 2 hours"
+	prompt.ActionText = does
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
@@ -114,14 +125,15 @@ local function buildSign(index: number): (Model, ProximityPrompt)
 end
 
 -- Cette méthode permet de déposer le personnage d'un joueur sur le quai, face à la vanne : son client l'y pose et tourne sa caméra comme après un réveil.
-local function drop(player: Player, remotes)
-	local spot = TrialStart.SPOT
+local function drop(player: Player, remotes, spot)
 	local ground = Vector3.new(spot.x, Layout.groundAt(spot.x, spot.z), spot.z)
 	local character = player.Character
 	if character then
 		character:PivotTo(CFrame.new(ground + Vector3.new(0, 3.5, 0)))
 	end
 	remotes.Events:FireClient(player, {
+		-- Avant le reste : son écran sait que tout ce qui arrive était déjà fait
+		{ type = "trial", playerId = player.UserId },
 		{ type = "wake", playerId = player.UserId, x = ground.X, y = ground.Y, z = ground.Z, seconds = 0 },
 	})
 end
@@ -132,14 +144,14 @@ function TrialStart.start(sim, saves, remotes)
 		return
 	end
 	local Players = game:GetService("Players")
-	local signs: { [Player]: Model } = {}
+	local signs: { [Player]: { Model } } = {}
 
 	-- Cette méthode permet d'enlever le panneau d'un joueur.
 	local function clear(player: Player)
-		if signs[player] then
-			signs[player]:Destroy()
-			signs[player] = nil
+		for _, model in (signs[player] or {}) :: { Model } do
+			model:Destroy()
 		end
+		signs[player] = nil
 	end
 
 	-- Cette méthode permet de planter le panneau d'un joueur, à son seul usage.
@@ -148,8 +160,21 @@ function TrialStart.start(sim, saves, remotes)
 		if not index or signs[player] then
 			return
 		end
-		local model, prompt = buildSign(index)
-		signs[player] = model
+		local model, prompt = buildSign(index, TrialStart.BESIDE, "SKIP TO 2 HOURS", "Skip to 2 hours")
+		signs[player] = { model }
+		if Sky.isOn() then
+			local skyModel, skyPrompt = buildSign(index, TrialStart.SKY_BESIDE, "THE SKY", "Fly to the sky")
+			table.insert(signs[player], skyModel)
+			skyPrompt.Triggered:Connect(function(by: Player)
+				if by ~= player or not saves.sessions[player.UserId] then
+					return
+				end
+				player:RequestStreamAroundAsync(Vector3.new(Sky.START.x, Sky.Y, Sky.START.z), 5)
+				if player.Parent and TrialStart.use(sim, saves, player.UserId, true) then
+					drop(player, remotes, Sky.START)
+				end
+			end)
+		end
 		local isUsed = false
 		prompt.Triggered:Connect(function(by: Player)
 			if by ~= player or isUsed or not saves.sessions[player.UserId] then
@@ -160,8 +185,8 @@ function TrialStart.start(sim, saves, remotes)
 			local spot = TrialStart.SPOT
 			player:RequestStreamAroundAsync(Vector3.new(spot.x, 0, spot.z), 5)
 			if player.Parent and TrialStart.use(sim, saves, player.UserId) then
-				drop(player, remotes)
-				clear(player)
+				drop(player, remotes, spot)
+				model:Destroy()
 			end
 		end)
 	end

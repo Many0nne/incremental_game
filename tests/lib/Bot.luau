@@ -54,7 +54,7 @@ local REACT = 0.4
 -- ni quête, trajets compris : compare des gains), `monsters` (par défaut, il continue de peindre et va ramasser jetons et flaques ;
 -- "ignore" : il ne ramasse que ce qu'il traverse ; "none" : aucun monstre), `dodge` (part des coups annoncés dont il s'écarte ; la moitié par
 -- défaut), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
--- `fields` (ces pages seulement : il reste sur la première, et y revient si la baleine l'en chasse), `tune(loader)` (change des réglages avant la partie), `stays` (il ne
+-- `stand` (avec `gear`, toutes portes ouvertes : il ne peint que cette page, et rentre verser par les vrais passages), `fields` (ces pages seulement : il reste sur la première, et y revient si la baleine l'en chasse), `tune(loader)` (change des réglages avant la partie), `stays` (il ne
 -- quitte jamais la première page du jeu), `explores` (il cherche les trombones, voit Smudge, fait ses commandes et les quêtes d'ExploreQuests, sauf celle de
 -- la rampe des quais : il ne saute pas ; sinon, il ignore tout cela), `bias(dessin)` (studs de détour en plus ou en moins pour ce dessin : tools/pocket),
 -- `seeks` (genre de dessin qu'il cherche avant tout ; il le finit lui-même, sauf `shares` : il en commence plusieurs, la troupe finit), `rests` ({ every, lasts } : sur
@@ -156,12 +156,19 @@ function Bot.play(loader, minutes: number, options)
 		sim:syncTroop(player)
 	end
 	local mode, heading, target, leaveAt, choices = "paint", -1, nil, 0, 0
-	local roams = hasQuests and not options.stays and not options.fields
+	local stand = options.stand
+	local roams = (hasQuests or stand ~= nil) and not options.stays and not options.fields
 	-- Page où il va peindre, et rang de son prochain choix ; boutique de ce retour-ci ; passages qui restent à prendre, et fin d'un vol
 	local bound, round, tripShop = "first", 0, nil
 	local route: any, flyUntil = nil, 0
 	-- Zones où il a déjà mis les pieds : il connaît alors leur lance-pierres
 	local visited = { downtown = true }
+	if stand then
+		for _, zone in Zones.LIST do
+			player.zones[zone.id], visited[zone.id] = true, true
+		end
+		bound = stand
+	end
 	-- Personnage qu'il va voir
 	local host: string? = nil
 	-- Cuve où il va verser : la plus proche. Une case achetée au kiosque se remplit au prochain passage chez soi
@@ -358,7 +365,7 @@ function Bot.play(loader, minutes: number, options)
 
 	-- Cette méthode permet de choisir la page où il va peindre : celle que demande une quête une fois sur deux, sinon la suivante de sa ronde.
 	local function pickField()
-		if not roams then
+		if not roams or stand then
 			return
 		end
 		round += 1
@@ -788,6 +795,11 @@ function Bot.play(loader, minutes: number, options)
 			+ (if isMoving and (mode ~= "paint" or not isOnPage) then dt / 60 else 0)
 		if mode == "paint" and isOnPage then
 			log.fields[player.page.field.id] = (log.fields[player.page.field.id] or 0) + dt
+		end
+		if stand and player.page.number ~= gear.page and not player.page.turnAt then
+			-- Il y arrive : une page aussi avancée que `gear` le dit
+			player.page.number = gear.page
+			player.page:layout(sim.now, player.x, player.z)
 		end
 		if gear and player.page.turnAt then
 			player.page.number = gear.page - 1

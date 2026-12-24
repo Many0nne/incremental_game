@@ -32,6 +32,8 @@ export type Field = {
 	-- Difficulté et gain, par rapport à la première page : couches à passer, et encre par couche
 	work: number,
 	gain: number,
+	-- Pièces en plus pour le grand dessin fini : une zone plus haute paie mieux sans remplir les pots plus vite (docs/design/equilibrage.md)
+	prize: number?,
 	-- Un carnet : sa spirale est au nord. Absent : une simple feuille
 	hasSpiral: boolean?,
 }
@@ -115,7 +117,7 @@ Fields.LIST = {
 		medium = 6,
 		kinds = { "anchor", "bottle", "gull", "octopus", "shark", "boombox", "spray" },
 		work = 1.5,
-		gain = 1.1,
+		gain = 1.2,
 	},
 	-- Sur le toit des conteneurs : de gros dessins
 	{
@@ -130,7 +132,7 @@ Fields.LIST = {
 		medium = 5,
 		kinds = { "anchor", "bottle", "gull", "octopus", "truck", "boombox", "spray" },
 		work = 1.7,
-		gain = 1.15,
+		gain = 1.2,
 	},
 	-- Sous le chapiteau, carrée
 	{
@@ -147,7 +149,8 @@ Fields.LIST = {
 		bigs = TOWN_BIGS,
 		kinds = FAIR,
 		work = 2.2,
-		gain = 1.1,
+		gain = 1.25,
+		prize = 1200,
 	},
 	-- Un couloir entre les stands
 	{
@@ -162,7 +165,7 @@ Fields.LIST = {
 		medium = 4,
 		kinds = FAIR,
 		work = 2.2,
-		gain = 1.05,
+		gain = 1.2,
 	},
 	-- La plus grande de toutes
 	{
@@ -180,7 +183,8 @@ Fields.LIST = {
 		star = "tyranno",
 		kinds = HILL,
 		work = 3.2,
-		gain = 1.15,
+		gain = 1.3,
+		prize = 9000,
 	},
 	-- Perchée, avec vue sur toute la ville
 	{
@@ -195,7 +199,7 @@ Fields.LIST = {
 		medium = 2,
 		kinds = HILL,
 		work = 3.2,
-		gain = 1.05,
+		gain = 1.25,
 	},
 	-- Au fond de la mer vidée
 	{
@@ -215,6 +219,7 @@ Fields.LIST = {
 		kinds = DEEP,
 		work = 4,
 		gain = 1.05,
+		prize = 6000,
 	},
 	-- Sur la langue de la baleine : on la chatouille en y peignant (Balance.sneeze)
 	{

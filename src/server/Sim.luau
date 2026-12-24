@@ -9,6 +9,7 @@ local Boost = require(Shared:WaitForChild("Boost"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Road = require(Shared:WaitForChild("Road"))
 local Sling = require(Shared:WaitForChild("Sling"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
@@ -23,6 +24,7 @@ local Health = require(Server:WaitForChild("Health"))
 local Monsters = require(Server:WaitForChild("Monsters"))
 local Moves = require(Server:WaitForChild("Moves"))
 local Page = require(Server:WaitForChild("Page"))
+local Paving = require(Server:WaitForChild("Paving"))
 local Perks = require(Server:WaitForChild("Perks"))
 local Pocket = require(Server:WaitForChild("Pocket"))
 local Quests = require(Server:WaitForChild("Quests"))
@@ -48,7 +50,7 @@ function Sim.new(random: () -> number, fields: { Fields.Field }?)
 	if fields then
 		Layout.setSheets(fields :: any)
 	end
-	return setmetatable({
+	local self = setmetatable({
 		now = 0,
 		random = random,
 		players = {},
@@ -56,7 +58,13 @@ function Sim.new(random: () -> number, fields: { Fields.Field }?)
 		fields = fields or Fields.LIST,
 		-- Qui occupe quel atelier (Workshops)
 		workshops = Workshops.new(),
+		-- La route du ciel, commune à tous (Paving)
+		road = Road.new(),
 	}, Sim)
+	Layout.setRoad(function(x: number, z: number): boolean
+		return self.road:holds(x, z, self.now)
+	end)
+	return self
 end
 
 -- Cette méthode permet de donner son atelier à un joueur dès qu'il se connecte, avant même sa sauvegarde : c'est là qu'il apparaît.
@@ -206,6 +214,7 @@ function Sim:addPlayer(id: number)
 		},
 	}
 	Health.setup(player, player.x, player.z)
+	Paving.setup(player)
 	Clips.join(player)
 	self.players[id] = player
 	self:syncTroop(player)
@@ -481,7 +490,7 @@ function Sim:turnPage(player)
 	local refund = Wallet.addInk(player.wallet, owed)
 	for _, crew in crews do
 		-- Rien de commencé : rien à rendre
-		self:payCrew(player, crew, if owed > 0 then refund / owed * player.page.field.gain else 0)
+		self:payCrew(player, crew, if owed > 0 then refund / owed * player.page.inkPerWork / Balance.page.inkPerWork else 0)
 	end
 	player.stats.ink.brush += refund
 	table.clear(player.rains)
@@ -490,7 +499,7 @@ function Sim:turnPage(player)
 	Perks.onTurn(player)
 	-- `workOf` vaut encore pour la page finie : son numéro ne change qu'à l'arrivée de la suivante
 	local ink = math.round(Balance.page.turnCoins * player.page:workOf("small") * player.page.inkPerWork)
-	local coins = ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+	local coins = (ink * Balance.workshop.coinsPerInk + (player.page.field.prize or 0)) * Balance.testCoinMultiplier
 	player.wallet.Coins += coins
 	table.insert(player.stats.pageTurns, self.now)
 	self:emit({ type = "turn", playerId = player.id, coins = coins, big = big })
@@ -634,6 +643,10 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	if not player or not (length > 0.01 and length < 10) or Health.isDown(player) then
 		return false
 	end
+	-- Dans le ciel, ni sur une île ni sur la route : il n'est nulle part
+	if not Paving.trusts(player, self.now) then
+		return false
+	end
 	-- Mieux chaussé, il prend plus d'avance sur ce que voit le serveur
 	local drift = Balance.stroke.maxDrift * Sim.stridePace(player)
 	if self.now < player.boostUntil then
@@ -677,6 +690,11 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 		self:strokeScenery(player, tipX, tipZ)
 	end
 	return true
+end
+
+-- Cette méthode permet de peindre la route du ciel devant un joueur (Paving.pave).
+function Sim:pave(id: number, list: any)
+	Paving.pave(self, id, list)
 end
 
 -- Cette méthode permet de retrouver un joueur lorsqu'il achète dans une boutique (Layout.SHOPS) ; sinon nil et la raison : "far", ou
@@ -1076,10 +1094,12 @@ end
 function Sim:step(dt: number)
 	self.now += dt
 	self:stepOpening()
+	Paving.dry(self, dt)
 	for _, player in self.players do
 		self:stepZones(player)
 		self:stepField(player)
 		Health.step(self, player, dt, Sim.feet(player))
+		Paving.step(self, player, dt)
 		self:driftPages(player)
 		player.page:want(Quests.wanted(player.quests), self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then

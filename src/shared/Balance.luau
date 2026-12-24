@@ -22,7 +22,9 @@ local Balance = {
 		inkPerWork = 1,
 		-- Chaque page est plus riche que la précédente : ses dessins demandent plus de couches et rapportent autant de plus.
 		-- Sans cela, un joueur bien équipé vide la page plus vite que le crayon ne la remplit
-		growth = { drawing = 0.1, zone = 0.75, max = 8 },
+		-- `pays` : au-delà de cette page, un dessin demande toujours plus de couches mais ne rapporte plus davantage. Sans cela, rester en ville avec un
+		-- gros équipement payait autant que d'aller derrière une nouvelle porte
+		growth = { drawing = 0.1, zone = 0.75, max = 8, pays = 8 },
 		-- Peinture fraîche : durée de brillance, et gain si un gribouillis finit le dessin pendant ce temps
 		freshSeconds = 6,
 		freshMultiplier = 2,
@@ -109,7 +111,7 @@ local Balance = {
 	-- Crans : entre deux pinceaux, on accélère celui qu'on tient. Prix en progression régulière du prix du pinceau tenu
 	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier). Ils repartent de
 	-- zéro au pinceau suivant. `shops` : où ils se vendent, selon le pinceau tenu
-	notches = { count = 4, gain = 0.12, first = 200, after = 250000, shops = { "art", "prize", "fossil", "wreck" } },
+	notches = { count = 4, gain = 0.12, first = 200, after = 250000, shops = { "art", "art", "prize", "wreck" } },
 	-- Chaussures : elles font marcher plus vite que `walk` (studs/s, celle de default.project.json), de la part `gain`
 	walk = 20,
 	shoes = {
@@ -133,13 +135,13 @@ local Balance = {
 		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400, pour = 2.5, shop = "art" },
 		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 450, capacity = 1000, pour = 3.5, shop = "art" },
 		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 1300, capacity = 2500, pour = 5, shop = "art" },
-		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 4000, capacity = 5000, pour = 8, shop = "prize" },
-		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 15000, capacity = 10000, pour = 11, shop = "prize" },
+		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 8000, capacity = 5000, pour = 8, shop = "art" },
+		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 12000, capacity = 10000, pour = 11, shop = "prize" },
 		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 40000, capacity = 18000, pour = 15, shop = "fossil" },
 		{
 			name = "Monster Tanks",
 			perk = "Holds 30,000 ink",
-			price = 60000,
+			price = 120000,
 			capacity = 30000,
 			pour = 18,
 			shop = "fossil",
@@ -176,9 +178,6 @@ local Balance = {
 		-- Contre la malchance : après tant de doublons de suite, la boulette suivante donne un nouveau, tant qu'il en manque un jusqu'à la
 		-- rareté `sure`. Jamais un néon promis : son 1 % resterait écrit, et serait faux
 		newAfter = 1,
-		-- La dernière case de la vanne : dès `from` gribouillis trouvés, la boulette suivante est nouvelle, tant que la zone `zone` est fermée. Presque tout est
-		-- alors doublon, et chère : la porte à 14 ne s'ouvrait jamais en 150 min dans une partie sur neuf (Upgrades.newAfter)
-		late = { from = 13, newAfter = 1, zone = "deep" },
 	},
 	-- Doublons qu'il faut pour chaque étoile, et vitesse de peinture gagnée par étoile
 	stars = { at = { 1, 3, 7, 15 }, gain = 0.1 },
@@ -297,6 +296,29 @@ local Balance = {
 		take = 4,
 		-- Sa place et sa vie sont envoyées au client à ce rythme
 		tellEvery = 0.25,
+	},
+
+	-- LA ROUTE DU CIEL (shared/Road), à l'essai. `width` : sa largeur, qui descend à `narrow` quand les pots passent sous la part `low` ; `reach` : jusqu'où
+	-- le pinceau la pose devant soi ; `gap` : une pastille tous les tant de studs ; `share` : ce que coûte un stud, en part de la contenance des pots ; `dries` : secondes avant qu'elle tombe, les `cracks` dernières elle craque ; `rush` : studs posés par seconde au
+	-- plus ; `again` : en marche, on repasse sur ce à quoi il reste moins que cette part de sa vie
+	road = {
+		width = 10,
+		narrow = 5,
+		low = 0.2,
+		reach = 16,
+		gap = 3.5,
+		share = 0.0016,
+		dries = 6,
+		cracks = 1.6,
+		rush = 60,
+		again = 0.4,
+		-- Tombé de `drop` studs, ou en l'air depuis `hover` secondes, un nuage ramène au départ en `ride` secondes ; la chute renverse la même part de
+		-- l'encre qu'un KO (`health.spill`), perdue
+		drop = 9,
+		hover = 1.6,
+		ride = 1.7,
+		-- Le nuage d'orage : sous lui, à `radius` studs, elle vieillit `pace` fois plus vite ; il fait son tour en `lap` secondes (chemin : Sky.STORM)
+		storm = { radius = 28, pace = 3.5, lap = 45 },
 	},
 
 	-- La vie du joueur (server/Health) ; ce qu'un coup enlève : `hit` de shared/Species
