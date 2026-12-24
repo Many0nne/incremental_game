@@ -5,8 +5,17 @@ return function(T, _Loader)
 	local Sight = require("../lib/Sight")
 	local V = roblox.Vector3.new
 
-	local BARRIER =
-		{ "Quay/Dam", "Quay/DamSill", "Quay/Buttress", "Quay/Basin", "deepGround/DamFoot", "deepGround/DamRib" }
+	local BARRIER = {
+		"Quay/Dam",
+		"Quay/DamSill",
+		"Quay/Buttress",
+		"Quay/Basin",
+		"deepGround/DamFoot",
+		"deepGround/DamRib",
+		"downtownGround/DamBank",
+	}
+	-- Ce qui ne s'efface pas, au bord du barrage : rien de cela ne doit cacher non plus
+	local KEPT = { "downtownGround/Ground", "Quay/Plank", "deepGround/Deck" }
 	-- La caméra d'origine, puis celle relevée en jeu au comptoir du Wreck Shop : { recul, hauteur au-dessus du sol }
 	local CAMERAS = { { Sight.BACK, Sight.UP }, { 31, 22 } }
 
@@ -31,7 +40,7 @@ return function(T, _Loader)
 			local function pop(focus: any, eye: any, isFaded: boolean): any
 				local best = 1
 				for _, part in solids do
-					if isFaded and part.Name == "DamFoot" then
+					if isFaded and (part.Name == "DamFoot" or part.Name == "DamBank") then
 						continue
 					end
 					local a, b = part.CFrame:PointToObjectSpace(focus), part.CFrame:PointToObjectSpace(eye)
@@ -52,18 +61,24 @@ return function(T, _Loader)
 				return if best < 1 then focus + (eye - focus).Unit * ((eye - focus).Magnitude * best - 0.5) else eye
 			end
 
-			-- Cette méthode permet de savoir si le barrage cache au moins deux des trois : ses jambes, son corps, sa tête.
-			local function isHidden(eye: any, x: number, ground: number, z: number): boolean
-				local count = 0
-				for _, up in { 1.2, 3, 4.8 } do
-					for _, name in Sight.between(sight, eye, V(x, ground + 4.5, z), V(x, ground + up, z)) do
-						if table.find(BARRIER, name) then
-							count += 1
-							break
+			-- Cette méthode permet de savoir si le barrage cache le joueur (deux sur trois de ses jambes, son corps, sa tête) ou sa troupe, qui le suit
+			-- à quelques studs côté caméra ; `isFaded` : effacé, seul compte ce qui reste.
+			local function isHidden(eye: any, x: number, ground: number, z: number, isFaded: boolean?): boolean
+				-- Cette méthode permet de savoir si un point est caché, vu de là.
+				local function isCovered(at: any): boolean
+					for _, name in Sight.between(sight, eye, V(x, ground + 4.5, z), at) do
+						if table.find(KEPT, name) or (not isFaded and table.find(BARRIER, name)) then
+							return true
 						end
 					end
+					return false
 				end
-				return count >= 2
+				local count = 0
+				for _, up in { 1.2, 3, 4.8 } do
+					count += if isCovered(V(x, ground + up, z)) then 1 else 0
+				end
+				local troop = V(x, Layout.groundAt(x, z + 6) + 1.5, z + 6)
+				return count >= 2 or (z + 6 < -198 and isCovered(troop))
 			end
 
 			local before, after, total = 0, 0, 0
@@ -80,6 +95,7 @@ return function(T, _Loader)
 							-- Effacé, la caméra reprend sa place : la décision doit tenir
 							local free = pop(focus, far, true)
 							T.expect(Roofs.isDamAway(free, body, true), `clignote en {x}, {z}`)
+							after += if isHidden(free, x, ground, z, true) then 1 else 0
 						elseif isHidden(eye, x, ground, z) then
 							after += 1
 						end
@@ -131,7 +147,7 @@ return function(T, _Loader)
 			end
 			local world = fake(workspace, "Folder", "World")
 			local ground = fake(world, "Model", "deepGround")
-			for _, name in { "DamFoot", "DamFootLine", "DamRib", "Sand" } do
+			for _, name in { "DamFoot", "DamFootLine", "DamRib", "DamBank", "Sand" } do
 				fake(ground, "Part", name)
 			end
 			fake(fake(world, "Model", "SluiceNumber"), "Part", "SignBoard")
@@ -140,7 +156,18 @@ return function(T, _Loader)
 				found[item.Name] = true
 			end
 			for _, name in
-				{ "Dam", "DamLine", "DamSill", "Buttress", "Basin", "DamFoot", "DamFootLine", "DamRib", "SignBoard" }
+				{
+					"Dam",
+					"DamLine",
+					"DamSill",
+					"Buttress",
+					"Basin",
+					"DamFoot",
+					"DamFootLine",
+					"DamRib",
+					"DamBank",
+					"SignBoard",
+				}
 			do
 				T.expect(found[name], `{name} manque`)
 			end

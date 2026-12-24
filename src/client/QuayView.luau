@@ -256,9 +256,9 @@ local function buildBasin()
 	end
 end
 
--- Ce qui fait le barrage vu du fond de la mer : bâti ici ; son pied, ses renforts et son chiffre rangé, par le serveur (World)
+-- Ce qui fait le barrage vu du fond de la mer : bâti ici ; son pied, ses renforts, la berge et son chiffre rangé, par le serveur (World)
 local DAM_HERE = { "Dam", "DamSill", "Buttress", "Basin", "Wave" }
-local DAM_THERE = { "DamFoot", "DamRib" }
+local DAM_THERE = { "DamFoot", "DamRib", "DamBank" }
 local damPieces: { Instance }? = nil
 
 -- Cette méthode permet de relever les pièces du barrage, traits compris ; gardées dès que le décor du serveur est arrivé.
