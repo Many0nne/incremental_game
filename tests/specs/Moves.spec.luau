@@ -684,9 +684,13 @@ return function(T, Loader)
 			local earned = player.collection.earned.meduz or 0
 			T.expect(sim:stroke(1, player.x, player.z, 0, -1))
 			T.expectEqual(goal.painted, math.min(Balance.brushes[1].work * settings.meduz.layers, goal.work))
-			-- La moitié de plus est à elle, une fois le dessin payé
+			-- Ce qu'elle a fait poser de plus est à elle, une fois le dessin payé
 			sim:paint(player, goal.index, 1e6, "rain")
-			T.expectNear((player.collection.earned.meduz or 0) - earned, goal.by.brush / 2, 0.01)
+			T.expectNear(
+				(player.collection.earned.meduz or 0) - earned,
+				goal.by.brush * (1 - 1 / settings.meduz.layers),
+				0.01
+			)
 			-- Ni prolongé, ni relancé pendant le souffle
 			local untilAt = player.wideUntil
 			T.expectEqual(finish(sim, player, scribble, player.page.items[3], true), nil)

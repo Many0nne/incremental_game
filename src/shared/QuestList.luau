@@ -286,14 +286,13 @@ local QuestList: { any } = {
 		remind = "Every bit of the giant drawing on the prairie! In my day, we only did the toes.",
 		thanks = { "You did it! I'm not crying, it's the volcano. Here: my best paper ball." },
 	},
-	-- Captain Bob, canard de bain et pirate : c'est le joueur qui a vidé sa mer. IMAGES DE REMPLACEMENT (`icon`) : le requin, en attendant
-	-- abysses/baleine_tchoum, et le tyrannosaure, en attendant leviathan/leviathan
+	-- Captain Bob, canard de bain et pirate : c'est le joueur qui a vidé sa mer
 	{
 		id = "bobSneeze",
 		npc = "bob",
 		goal = { on = "sneeze" },
 		zone = "deep",
-		icon = "page/requin",
+		icon = { "abysses/baleine_repos", "abysses/baleine_tchoum" },
 		clips = 3,
 		offer = {
 			"I'm Captain Bob. I bob. That's my whole job. And YOU drained my SEA!",
@@ -343,7 +342,7 @@ local QuestList: { any } = {
 		npc = "bob",
 		goal = { on = "turn", where = { field = "reef" }, count = 3 },
 		zone = "deep",
-		icon = "tyranno/tyranno",
+		icon = "leviathan/leviathan",
 		clips = 4,
 		offer = {
 			"There's a sea monster on the reef. It can't swim. Don't laugh.",
@@ -359,7 +358,7 @@ local QuestList: { any } = {
 		npc = "bob",
 		goal = { on = "sneeze", where = { flies = true }, count = 5 },
 		zone = "deep",
-		icon = "page/requin",
+		icon = { "abysses/baleine_repos", "abysses/baleine_tchoum" },
 		pose = "floats",
 		clips = 4,
 		offer = {

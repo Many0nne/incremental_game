@@ -219,24 +219,24 @@ local Balance = {
 		-- `stun` : un monstre touché reste étourdi ; puis, `rest` secondes, il tient bon : une grande troupe l'empêcherait sinon de jamais frapper
 		plouf = { radius = 16, work = 5, stun = 2.5, rest = 5 },
 		-- Le pinceau du joueur pendant `seconds` : `wide` fois plus large, `layers` fois plus de couches ; puis `rest` de souffle
-		meduz = { seconds = 10, wide = 1.7, layers = 2, rest = 10 },
+		meduz = { seconds = 10, wide = 2.2, layers = 3, rest = 10 },
 		-- Une bande de `width` studs sur toute la largeur de la page
-		splaf = { count = 12, width = 14, work = 5 },
+		splaf = { count = 12, width = 14, work = 8 },
 	},
 
 	-- L'ÉTERNUEMENT de la baleine (docs/design/abysses.md), sur la page `field`. Seuls comptent les dessins que le joueur a touchés, tant qu'il peint
 	-- (Page.isInHand). `drawings` : combien il en faut ; `faces` : à combien elle louche, gonfle les joues, puis inspire
 	sneeze = {
 		field = "tongue",
-		drawings = 70,
-		faces = { 23, 47, 70 },
+		drawings = 84,
+		faces = { 28, 56, 84 },
 		-- Secondes d'annonce (« AAAH… »), pour sortir de la langue ; de vol, pour qui y est resté ; puis de calme, où rien ne la chatouille
 		warn = 3,
 		flight = 2.4,
 		calm = 20,
 		-- Ce que valent ses jetons, en tout, et combien il en tombe autour du joueur ; leur cercle et leur durée : ceux d'un monstre (`monsters`)
-		coins = 1250,
-		ink = 620,
+		coins = 5200,
+		ink = 2600,
 		tokens = { coins = 4, ink = 2 },
 	},
 

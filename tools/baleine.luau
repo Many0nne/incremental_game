@@ -118,6 +118,7 @@ function PLAY.partie(job)
 	end
 	if before then
 		local all = gained(log.player) - before
+		row.tongue = tongue
 		row.every = tongue / math.max(sneeze.count, 1)
 		row.share = (sneeze.coins + sneeze.ink) / all * 100
 		row.income = all / minutes
@@ -176,6 +177,18 @@ if kind == "partie" then
 			print(string.format(line, name, Jobs.median(list), list[1], list[#list], #list))
 		end
 	end
+	-- Toutes parties réunies : une partie où la zone s'ouvre tard compte moins
+	local seconds, times = 0, 0
+	for _, row in rows do
+		seconds, times = seconds + (row.tongue or 0), times + row.sneezes
+	end
+	print(
+		string.format(
+			"  en tout, un éternuement toutes les %.0f s de peinture sur la langue (%d)",
+			seconds / times,
+			times
+		)
+	)
 	process.exit(0)
 end
 for index, stage in ORDER do
