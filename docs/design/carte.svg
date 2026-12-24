@@ -24,6 +24,8 @@
 <rect x="860" y="408" width="60" height="20" fill="#ffe08a" stroke="#26203a"/>
 <rect x="738" y="288" width="122" height="146" fill="#c4b79a" stroke="#26203a"/>
 <rect x="388" y="238" width="32" height="86" fill="#ffe08a" stroke="#26203a"/>
+<rect x="388" y="324" width="32" height="14" fill="#c4b79a" stroke="#26203a"/>
+<rect x="394" y="338" width="20" height="12" fill="#c4b79a" stroke="#26203a"/>
 <rect x="248" y="610" width="280" height="216" fill="#fff6d6" stroke="#26203a" stroke-width="2.5"/>
 <rect x="326" y="647" width="124" height="62" fill="none" stroke="#e0576a" stroke-dasharray="5 4"/>
 <text x="388" y="710" font-size="17" fill="#26203a" text-anchor="middle" dominant-baseline="middle">first</text>
