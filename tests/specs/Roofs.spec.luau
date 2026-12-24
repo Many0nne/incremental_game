@@ -58,7 +58,7 @@ return function(T, Loader)
 
 	T.describe("Toits des boutiques", function()
 		T.it("plein pour qui est dans la rue, effacé pour qui est dedans, à tous les zooms", function()
-			for _, shop in { "art", "prize", "fossil" } do
+			for _, shop in { "art", "prize", "fossil", "wreck" } do
 				local _, _, Roofs, frame = setup(shop)
 				for _, zoom in { 8, 15, 27, 60 } do
 					for _, tilt in { 0.15, 0.45, 0.9, 1.3 } do
@@ -108,7 +108,7 @@ return function(T, Loader)
 		)
 
 		T.it("un pas en avant, un pas en arrière sur le seuil : il ne clignote pas", function()
-			for _, shop in { "art", "prize", "fossil" } do
+			for _, shop in { "art", "prize", "fossil", "wreck" } do
 				local step, _, Roofs = setup(shop)
 				local door = Roofs.BOX[shop].door
 				for _ = 1, 60 do
@@ -132,7 +132,7 @@ return function(T, Loader)
 		T.it(
 			"on entre et on ressort : parti avant de le cacher, revenu une seule fois, sans saut d'une image à l'autre",
 			function()
-				for _, shop in { "art", "prize", "fossil" } do
+				for _, shop in { "art", "prize", "fossil", "wreck" } do
 					-- La marche du jeu, puis avec les bottes-fusées
 					for _, speed in { 20, 28 } do
 						local step, items, Roofs, frame = setup(shop)

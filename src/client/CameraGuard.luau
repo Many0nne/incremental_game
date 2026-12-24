@@ -13,7 +13,9 @@ local overlap: OverlapParams
 
 -- Cette méthode permet de savoir si une pièce arrête la caméra : pleine, visible, et qui n'est pas le corps d'un joueur.
 function CameraGuard.isWall(part): boolean
-	if not part.CanCollide or part.Transparency >= CLEAR then
+	-- Une façade effacée pour ce joueur (RoofView) ne compte plus, comme pour la caméra de Roblox
+	local through = 1 - (1 - part.Transparency) * (1 - part.LocalTransparencyModifier)
+	if not part.CanCollide or through >= CLEAR then
 		return false
 	end
 	local model = part:FindFirstAncestorWhichIsA("Model")

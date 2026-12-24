@@ -1346,5 +1346,129 @@
 	"objets/moustache": {
 		"id": "132552288275298",
 		"empreinte": "a01986638118"
+	},
+	"gribouillis/kado_repos": {
+		"id": "115254115604448",
+		"empreinte": "a03c23518924"
+	},
+	"gribouillis/kado_peinture": {
+		"id": "86393246245267",
+		"empreinte": "27d53f165c03"
+	},
+	"gribouillis/plouf_repos": {
+		"id": "98430960911803",
+		"empreinte": "ecf906060f15"
+	},
+	"gribouillis/plouf_peinture": {
+		"id": "76324009118185",
+		"empreinte": "883137276522"
+	},
+	"gribouillis/meduz_repos": {
+		"id": "86388420607175",
+		"empreinte": "f2499f45ce45"
+	},
+	"gribouillis/meduz_peinture": {
+		"id": "82795649713955",
+		"empreinte": "9381a28af4db"
+	},
+	"gribouillis/splaf_repos": {
+		"id": "75823354707355",
+		"empreinte": "acd88ca58248"
+	},
+	"gribouillis/splaf_peinture": {
+		"id": "121139179102970",
+		"empreinte": "2ed25d022eba"
+	},
+	"bords/kado_repos_bord": {
+		"id": "78526715458686",
+		"empreinte": "41df1ad63b07"
+	},
+	"bords/kado_peinture_bord": {
+		"id": "138137427632927",
+		"empreinte": "ae11b4650783"
+	},
+	"bords/plouf_repos_bord": {
+		"id": "100743309739336",
+		"empreinte": "4e795c81e153"
+	},
+	"bords/plouf_peinture_bord": {
+		"id": "101395661449106",
+		"empreinte": "8f7833f4e8e8"
+	},
+	"bords/meduz_repos_bord": {
+		"id": "105441380745099",
+		"empreinte": "a83b1013ecc2"
+	},
+	"bords/meduz_peinture_bord": {
+		"id": "85042766677107",
+		"empreinte": "f69ae016459b"
+	},
+	"bords/splaf_repos_bord": {
+		"id": "82968715801291",
+		"empreinte": "8fee08e0948f"
+	},
+	"bords/splaf_peinture_bord": {
+		"id": "75920890704799",
+		"empreinte": "64bfd2063f3e"
+	},
+	"monstres/perfo_repos": {
+		"id": "127967825652729",
+		"empreinte": "c54d97754eb6"
+	},
+	"monstres/perfo_attaque": {
+		"id": "83195623028885",
+		"empreinte": "f99fc1fa4251"
+	},
+	"monstres/perfo_touche": {
+		"id": "78455563582983",
+		"empreinte": "8513f83e65dc"
+	},
+	"personnages/bob": {
+		"id": "99691086651182",
+		"empreinte": "8c15102d89c8"
+	},
+	"personnages/bob_flotte": {
+		"id": "95899672992032",
+		"empreinte": "0f3c43f9f709"
+	},
+	"page/huitre_trait": {
+		"id": "103928202202476",
+		"empreinte": "56efb0810a06"
+	},
+	"page/huitre_rempli": {
+		"id": "104229904962371",
+		"empreinte": "f0101949ed11"
+	},
+	"page/meduse_trait": {
+		"id": "122455016746225",
+		"empreinte": "124eb1ff492e"
+	},
+	"page/meduse_rempli": {
+		"id": "130869326868794",
+		"empreinte": "503d7169d9c5"
+	},
+	"page/diodon_trait": {
+		"id": "98178325102367",
+		"empreinte": "54cb7be20e8b"
+	},
+	"page/diodon_rempli": {
+		"id": "106171935344613",
+		"empreinte": "403591b14394"
+	},
+	"page/scaphandre_trait": {
+		"id": "114577234119441",
+		"empreinte": "b9b5fd944386"
+	},
+	"page/scaphandre_rempli": {
+		"id": "88783451853843",
+		"empreinte": "72f162b64bbf"
+	},
+	"page/sousmarin_trait": {
+		"id": "132420848735326",
+		"empreinte": "f57e09aef8c0"
+	},
+	"page/sousmarin_rempli": {
+		"id": "126840028865349",
+		"empreinte": "2241d84c5c62"
 	}
 }
