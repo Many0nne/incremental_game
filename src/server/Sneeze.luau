@@ -3,6 +3,7 @@
 -- (`player.sneeze`). Règles pures, sans service Roblox ; réglages dans Balance.sneeze.
 --
 -- Seuls comptent les dessins qu'il a touchés, tant qu'il peint (Page.isInHand) : la troupe seule ne la fait jamais éternuer. Le compte l'attend s'il s'en va.
+-- Le premier éternuement d'une partie demande moins de dessins, et paie à proportion : revenir au jeu pour le refaire ne rapporte rien.
 --
 -- Événements : "sneezeWarn", `seconds` avant l'éternuement ; "sneeze", vu de tous : `flies` (il s'envole), `seconds` du vol, `x`, `y`, `z` d'où il part,
 -- `toX`, `toY`, `toZ` où il retombe, pieds au sol (absents s'il ne vole pas), `coins` et `ink` de tous ses jetons, qui suivent par "drop" (`by` = "sneeze").
@@ -22,9 +23,20 @@ local settings = Balance.sneeze
 
 local Sneeze = {}
 
--- Cette méthode permet de donner sa baleine à un joueur qui arrive : `count` dessins comptés, fin de l'annonce en cours (nil : aucune), et fin du calme.
+-- Cette méthode permet de donner sa baleine à un joueur qui arrive : `count` dessins comptés, fin de l'annonce en cours (nil : aucune), fin du calme, et
+-- `hasSneezed` : elle a déjà éternué dans cette partie.
 function Sneeze.new()
-	return { count = 0, warnUntil = nil :: number?, calmUntil = 0 }
+	return { count = 0, warnUntil = nil :: number?, calmUntil = 0, hasSneezed = false }
+end
+
+-- Cette méthode permet de connaître le nombre de dessins que demande le prochain éternuement.
+function Sneeze.goal(state): number
+	return if state.hasSneezed then settings.drawings else settings.first
+end
+
+-- Cette méthode permet de mettre à la mesure du prochain éternuement un nombre réglé pour un éternuement ordinaire : une étape du visage, un butin.
+local function scaled(state, amount: number): number
+	return math.round(amount * Sneeze.goal(state) / settings.drawings)
 end
 
 -- Cette méthode permet de connaître la tête de la baleine, que montre le client : "rest", "squint", "puff", "warn" (l'annonce) ou "calm" (elle se mouche).
@@ -33,10 +45,10 @@ function Sneeze.mood(state, now: number): string
 		return "warn"
 	elseif now < state.calmUntil then
 		return "calm"
-	elseif state.count >= settings.faces[2] then
+	elseif state.count >= scaled(state, settings.faces[2]) then
 		return "puff"
 	end
-	return if state.count >= settings.faces[1] then "squint" else "rest"
+	return if state.count >= scaled(state, settings.faces[1]) then "squint" else "rest"
 end
 
 -- Cette méthode permet de chatouiller la baleine lorsqu'un dessin vient d'être fini sur sa langue, de la main du joueur ; au dernier, elle s'annonce. Rien
@@ -48,7 +60,7 @@ function Sneeze.tickle(sim, player, item)
 		return
 	end
 	state.count += 1
-	if state.count >= settings.drawings then
+	if state.count >= Sneeze.goal(state) then
 		state.warnUntil = sim.now + settings.warn
 		sim:emit({ type = "sneezeWarn", playerId = player.id, seconds = settings.warn })
 	end
@@ -75,7 +87,8 @@ end
 -- Cette méthode permet de faire éternuer la baleine : le joueur s'envole s'il est encore sur sa langue, et les jetons tombent là où il sera.
 local function blow(sim, player, isOn: boolean)
 	local state = player.sneeze
-	state.count, state.warnUntil, state.calmUntil = 0, nil, sim.now + settings.calm
+	local coins, ink = scaled(state, settings.coins), scaled(state, settings.ink)
+	state.count, state.warnUntil, state.calmUntil, state.hasSneezed = 0, nil, sim.now + settings.calm, true
 	local field = if isOn then landingField(sim) else nil
 	local event: any = {
 		type = "sneeze",
@@ -85,8 +98,8 @@ local function blow(sim, player, isOn: boolean)
 		x = player.x,
 		y = sim.feet(player),
 		z = player.z,
-		coins = settings.coins,
-		ink = settings.ink,
+		coins = coins,
+		ink = ink,
 	}
 	local x, z, seconds = player.x, player.z, Balance.monsters.lootSeconds
 	if field then
@@ -108,8 +121,8 @@ local function blow(sim, player, isOn: boolean)
 		sim:enterField(player, field)
 	end
 	Drops.scatter(sim, player, {
-		coins = settings.coins,
-		ink = settings.ink,
+		coins = coins,
+		ink = ink,
 		tokens = settings.tokens,
 		x = x,
 		z = z,
@@ -125,7 +138,7 @@ function Sneeze.step(sim, player)
 	if not state.warnUntil then
 		return
 	elseif Health.isDown(player) then
-		state.count, state.warnUntil = settings.drawings - 1, nil
+		state.count, state.warnUntil = Sneeze.goal(state) - 1, nil
 		return
 	end
 	local isOn = isOnTongue(sim, player)

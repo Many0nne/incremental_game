@@ -260,11 +260,11 @@ return function(T, Loader)
 	end)
 
 	T.describe("Zone en chantier", function()
-		-- Cette méthode permet de charger un jeu à part ; `need` : le chiffre de la porte de The Deep End, celui du jeu sinon.
+		-- Cette méthode permet de charger un jeu à part ; `need` : le chiffre de la porte de The Deep End, en chantier sinon.
 		local function world(need: number?)
 			local own = Loader.new()
 			local list = own:require("src/shared/Zones")
-			list.BY_ID.deep.need = need or list.BY_ID.deep.need
+			list.BY_ID.deep.need = need or list.NEVER
 			local sim = own:require("src/server/Sim").new(dice(5))
 			local player = sim:addPlayer(1)
 			player.welcome = nil
@@ -278,16 +278,18 @@ return function(T, Loader)
 		end
 
 		T.it("une seule, The Deep End ; sa porte est nue, et personne n'aura jamais assez de gribouillis", function()
-			for _, zone in Zones.LIST do
-				T.expectEqual(Zones.isComing(zone.id), zone.id == "deep", zone.id)
+			local own = world()
+			local list = own:require("src/shared/Zones")
+			for _, zone in list.LIST do
+				T.expectEqual(list.isComing(zone.id), zone.id == "deep", zone.id)
 			end
-			T.expect(not Zones.isComing(nil), "entre deux zones")
+			T.expect(not list.isComing(nil), "entre deux zones")
 			for shop in Layout.SHOPS do
-				T.expectEqual(Zones.isShopComing(shop), shop == "wreck", shop)
+				T.expectEqual(list.isShopComing(shop), shop == "wreck", shop)
 			end
 			T.expect(Layout.ZONES.deep.gate.isBare)
-			local Characters = loader:require("src/shared/Characters")
-			T.expect(#Characters.LIST + #Characters.COMING < Zones.NEVER)
+			local Characters = own:require("src/shared/Characters")
+			T.expect(#Characters.LIST + #Characters.COMING < list.NEVER)
 		end)
 
 		T.it("le mur qui bouche la jetée tombe quand elle est bâtie, et lui seul", function()

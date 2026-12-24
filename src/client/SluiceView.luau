@@ -46,6 +46,8 @@ local PANELS = {
 	{ rect = { 40, 96, 392, 204 }, front = 3.6 },
 	{ rect = { 632, 90, 985, 204 }, front = 3.6 },
 }
+-- Le dos de la porte, qu'on voit du fond de la mer une fois levée : sa façade arrière
+local DOOR_BACK = 3 - 4.6
 -- Une goutte part un peu après l'ouverture de la boulette, qui a toute l'attention
 local DROP_AFTER = 0.8
 local FLY_SECONDS, FILL_SECONDS, SPIN_SECONDS = 1.25, 0.6, 1.1
@@ -83,18 +85,19 @@ local function remember(part: Part, offset: CFrame, isDoor: boolean?)
 	)
 end
 
--- Cette méthode permet de poser un morceau du dessin sur une façade, au trait et en couleur ; renvoie sa toile, en pixels du dessin.
-local function addPanel(rect: { number }, z: number, isDoor: boolean?)
+-- Cette méthode permet de poser un morceau du dessin sur une façade, au trait et en couleur ; `isBack` : à l'arrière, retourné pour tomber sur les mêmes
+-- volumes. Renvoie sa toile, en pixels du dessin.
+local function addPanel(rect: { number }, z: number, isDoor: boolean?, isBack: boolean?)
 	local width, height = rect[3] - rect[1], rect[4] - rect[2]
 	local size = Vector3.new(width * frame.unit, height * frame.unit, 0.05)
 	local part = Paper.part("SluicePanel", size)
-	local canvas = Paper.canvas(part, Enum.NormalId.Back, 1, 1)
+	local canvas = Paper.canvas(part, if isBack then Enum.NormalId.Front else Enum.NormalId.Back, 1, 1)
 	canvas.CanvasSize = Vector2.new(width, height)
 	local images = {}
 	for index, name in { LINE, FILL } do
 		local image = Paper.image(canvas, name, index)
-		image.ImageRectOffset = Vector2.new(rect[1], rect[2])
-		image.ImageRectSize = Vector2.new(width, height)
+		image.ImageRectOffset = Vector2.new(if isBack then rect[3] else rect[1], rect[2])
+		image.ImageRectSize = Vector2.new(if isBack then -width else width, height)
 		images[index] = image
 	end
 	part.Parent = kit.model
@@ -104,13 +107,14 @@ local function addPanel(rect: { number }, z: number, isDoor: boolean?)
 	return canvas, images[2], gradient
 end
 
--- Cette méthode permet de dessiner une case sur la porte : un rond d'encre qui montera, son trait et son reflet.
-local function addCell(canvas: SurfaceGui, rect: { number }, index: number)
+-- Cette méthode permet de dessiner une case sur une face de la porte : un rond d'encre qui montera, son trait et son reflet ; `isBack` : au dos, à
+-- l'envers.
+local function addCell(canvas: SurfaceGui, rect: { number }, index: number, isBack: boolean?)
 	local spot, side = Sluice.CELLS[index], Sluice.CELL_RADIUS * 2
 	local cell = Instance.new("Frame")
 	cell.Name = "Cell"
 	cell.AnchorPoint = Vector2.new(0.5, 0.5)
-	cell.Position = UDim2.fromOffset(spot.x - rect[1], spot.y - rect[2])
+	cell.Position = UDim2.fromOffset(if isBack then rect[3] - spot.x else spot.x - rect[1], spot.y - rect[2])
 	cell.Size = UDim2.fromOffset(side, side)
 	cell.BackgroundColor3 = INKS[(index - 1) % #INKS + 1]
 	cell.BorderSizePixel = 0
@@ -137,7 +141,8 @@ local function addCell(canvas: SurfaceGui, rect: { number }, index: number)
 	shine.Parent = cell
 	cell.Parent = canvas
 	local at = Vector3.new(frame.x(spot.x), frame.y(spot.y), 4)
-	cells[index] = { frame = cell, gradient = gradient, shine = shine, side = side, at = at, fillAt = nil }
+	cells[index] = cells[index] or { faces = {}, color = cell.BackgroundColor3, side = side, at = at, fillAt = nil }
+	table.insert(cells[index].faces, { frame = cell, gradient = gradient, shine = shine })
 end
 
 -- Cette méthode permet de monter le volant : un disque épais et son dessin découpé en rond. Toujours en couleur : c'est lui qu'on voit
@@ -222,9 +227,17 @@ function SluiceView.start()
 	for _, panel in PANELS do
 		local canvas, fill, gradient = addPanel(panel.rect, panel.front + OUTLINE + 0.05, panel.isDoor)
 		table.insert(panels, { rect = panel.rect, fill = fill, gradient = gradient })
+		local back
+		if panel.isDoor then
+			local behind = DOOR_BACK - OUTLINE - 0.05
+			local other, otherFill, otherGradient = addPanel(panel.rect, behind, true, true)
+			back = other
+			table.insert(panels, { rect = panel.rect, fill = otherFill, gradient = otherGradient })
+		end
 		if panel.hasCells then
 			for index = 1, Balance.sluice.found do
 				addCell(canvas, panel.rect, index)
+				addCell(back, panel.rect, index, true)
 			end
 		end
 	end
@@ -285,7 +298,7 @@ local function land(index: number)
 	landed = math.max(landed, index)
 	Audio.play("splash", 0.75)
 	Audio.play("bass", 1.2)
-	Effects.burst(toWorld(cell.at, true), { cell.frame.BackgroundColor3, Color3.new(1, 1, 1) }, 18, 9)
+	Effects.burst(toWorld(cell.at, true), { cell.color, Color3.new(1, 1, 1) }, 18, 9)
 	if landed >= Balance.sluice.found then
 		sign.model.Parent = if Zones.isComing("deep") then workspace else nil
 		Audio.play("cheer", 0.7)
@@ -301,7 +314,8 @@ local function follow(isBusy: boolean)
 		return
 	end
 	local count = Sluice.filled(found)
-	if not known then
+	-- Plusieurs d'un coup, jamais en jouant : le départ d'essai (server/TrialStart). Comme au chargement, seule la suivante se verra tomber
+	if not known or count - known > 3 then
 		landed, level, wheelFrom = count, count, count
 		for index = 1, count do
 			cells[index].fillAt = -10
@@ -328,7 +342,7 @@ local function stepDrops(dt: number)
 			for tail = 0, 5 do
 				Effects.drop(from, function()
 					return toWorld(cell.at, true)
-				end, cell.frame.BackgroundColor3, FLY_SECONDS + tail * 0.05, 7, 5.5 - tail * 0.8)
+				end, cell.color, FLY_SECONDS + tail * 0.05, 7, 5.5 - tail * 0.8)
 			end
 			Audio.play("rise", 0.7)
 		end
@@ -344,11 +358,13 @@ local function stepCells()
 	for _, cell in cells do
 		if cell.fillAt and not cell.isDone then
 			local t = math.min((clock - cell.fillAt) / FILL_SECONDS, 1)
-			cell.frame.Visible = true
-			Paper.wipe(cell.gradient, t)
-			cell.shine.Visible = t >= 1
 			local side = cell.side * (1 + 0.35 * math.sin(t * math.pi) * (1 - t * 0.4))
-			cell.frame.Size = UDim2.fromOffset(side, side)
+			for _, face in cell.faces do
+				face.frame.Visible = true
+				Paper.wipe(face.gradient, t)
+				face.shine.Visible = t >= 1
+				face.frame.Size = UDim2.fromOffset(side, side)
+			end
 			cell.isDone = t >= 1
 		end
 	end

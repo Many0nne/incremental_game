@@ -33,7 +33,7 @@ function Collection.new()
 		team = {},
 		-- Compteur garanti : boulettes de suite sans aquarelle ni néon
 		pity = 0,
-		-- Doublons de suite : au bout de `newAfter`, la suivante donne un nouveau
+		-- Doublons de suite : au bout de Upgrades.newAfter, la suivante donne un nouveau
 		doubles = 0,
 		-- Boulettes achetées (leur prix en dépend), et boulettes offertes pas encore ouvertes : la rareté promise, ou "any"
 		bought = 0,
@@ -184,7 +184,7 @@ function Collection.open(collection, random: () -> number, gift: string?, zones:
 		rank = SURE
 	end
 	local isDue = gift == nil
-		and collection.doubles >= settings.newAfter
+		and collection.doubles >= Upgrades.newAfter(collection.copies, zones)
 		and Upgrades.promisesNew(collection.copies, zones)
 	local list = pool(collection, rank, gift ~= nil or isDue, zones)
 	-- Les deux garanties à la fois, aquarelles toutes trouvées : l'aquarelle d'abord, le nouveau reste dû à la suivante
