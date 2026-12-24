@@ -1,6 +1,6 @@
 -- Les zones fermées, vues de leur seul joueur : des murs invisibles, et sous l'arche une vitre hachurée avec le chiffre à atteindre, qui laisse
 -- voir la suite. Une zone qui s'ouvre laisse passer tout de suite ; sa vitre attend son joueur, et se brise en papier la première fois qu'il la
--- traverse, sans l'arrêter. C'est le serveur qui refuse tout ce qu'on ferait dans une zone fermée (Sim).
+-- traverse, sans l'arrêter. Une porte nue (Layout, `isBare`) n'a pas de vitre : la vanne en tient lieu. C'est le serveur qui refuse tout ce qu'on ferait dans une zone fermée (Sim).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,8 +13,8 @@ local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 
--- Épaisseur et hauteur d'un mur : assez haut pour arrêter le plus grand saut
-local THICK, TALL = 0.4, 130
+-- Épaisseur d'un mur, et son haut : assez pour arrêter le plus grand saut ; il part de sous le fond de la mer (Layout.WALL_LOW)
+local THICK, TOP = 0.4, 130
 -- Loin de la porte, un mur se devine quand on le touche presque : à tant de studs, et sa transparence tout contre
 local NEAR, CLEAR = 9, 0.72
 -- Les éclats : combien, combien de temps, et la pesanteur du papier
@@ -27,6 +27,8 @@ local random = Random.new()
 -- [zone] = ses murs, tant qu'elle est fermée ; [zone] = sa vitre, jusqu'à ce qu'on la traverse
 local walls: { [string]: { any } } = {}
 local panes: { [string]: any } = {}
+-- [zone] = sa porte (Gate.describe), avec ou sans vitre
+local gates: { [string]: any } = {}
 local shards = {}
 -- Faux tant que la sauvegarde n'est pas là : ce qui est déjà ouvert l'est sans rien montrer
 local isKnown = false
@@ -50,9 +52,10 @@ end
 
 -- Cette méthode permet de dresser un mur de la zone, d'un coin à l'autre.
 local function addWall(list, x1: number, x2: number, z1: number, z2: number)
-	local size = Vector3.new(math.max(x2 - x1, THICK), TALL, math.max(z2 - z1, THICK))
+	local low = Layout.WALL_LOW
+	local size = Vector3.new(math.max(x2 - x1, THICK), TOP - low, math.max(z2 - z1, THICK))
 	local part = newPart("Wall", size, ModelKit.RIVER)
-	part.CFrame = CFrame.new((x1 + x2) / 2, TALL / 2, (z1 + z2) / 2)
+	part.CFrame = CFrame.new((x1 + x2) / 2, (TOP + low) / 2, (z1 + z2) / 2)
 	part.Transparency = 1
 	part.CanCollide = true
 	part.Parent = folder
@@ -127,11 +130,11 @@ local function refresh()
 				wall.part:Destroy()
 			end
 			walls[zone.id] = nil
-			if not isKnown then
+			if not isKnown and panes[zone.id] then
 				panes[zone.id].model:Destroy()
 				panes[zone.id] = nil
 			end
-		elseif not open[zone.id] and not own then
+		elseif not open[zone.id] and not own and not Zones.isComing(zone.id) then
 			local area = (Layout.ZONES :: any)[zone.id]
 			local list = {}
 			addWall(list, area.minX, area.maxX, area.maxZ, area.maxZ)
@@ -139,7 +142,10 @@ local function refresh()
 			addWall(list, area.minX, area.minX, area.minZ, area.maxZ)
 			addWall(list, area.maxX, area.maxX, area.minZ, area.maxZ)
 			walls[zone.id] = list
-			panes[zone.id] = panes[zone.id] or newPane(zone)
+			gates[zone.id] = Gate.describe(zone.id)
+			if not area.gate.isBare then
+				panes[zone.id] = panes[zone.id] or newPane(zone)
+			end
 		end
 	end
 	isKnown = player:GetAttribute("Zones") ~= nil
@@ -155,7 +161,7 @@ end
 -- Cette méthode permet de faire deviner un mur au joueur qui s'y cogne ; devant la porte, la vitre suffit.
 local function stepWalls(from: Vector3)
 	for id, list in walls do
-		local gate = panes[id].gate
+		local gate = gates[id]
 		local isAtGate = (from - gate.at.Position).Magnitude < gate.width
 		for _, wall in list do
 			local dx = math.max(wall.x1 - from.X, from.X - wall.x2, 0)

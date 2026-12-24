@@ -1,17 +1,18 @@
 -- Quand s'ouvrent les portes, joueur moyen simulé (tests/lib/Bot) : au milieu, au plus tôt et au plus tard. Depuis la racine :
---   lune run tools/portes.luau [parties] [minutes] [portes=3,6,10] [doublons=4] [offertes=30,45] [main=10] [balade=1]
--- `portes` : gribouillis demandés par les quais, la fête et la colline ; `doublons` : la boulette qui suit tant de doublons donne un nouveau
+--   lune run tools/portes.luau [parties] [minutes] [portes=3,6,10] [doublons=4] [offertes=30,45] [main=10] [balade=1] [fond=1]
+-- `fond` : The Deep End s'ouvre à 14 ; `portes` : gribouillis demandés par les quais, la fête et la colline ; `doublons` : la boulette qui suit tant de doublons donne un nouveau
 -- (0 : pas de garantie) ; `offertes` : minutes de boulettes offertes en plus de celles du jeu ; `main` : Balance.page.handSeconds ; `balade` : il
 -- cherche les trombones, voit Smudge et fait toutes les quêtes, et on suit ses calques (sinon il les ignore). Sans
 -- réglage : ceux du jeu. Au plus 6 processus (JOBS).
 local process = require("@lune/process")
 
 local Bot = require("../tests/lib/Bot")
+local Deep = require("../tests/lib/Deep")
 local Jobs = require("./lib/Jobs")
 local Loader = require("../tests/lib/Loader")
 
-local DOORS = { "docks", "fair", "hill" }
-local MOST = 14
+local DOORS = { "docks", "fair", "hill", "deep" }
+local MOST = 18
 
 -- Cette méthode permet de lire une liste de nombres : « 3,6,10 ».
 local function numbers(text: string): { number }
@@ -36,7 +37,7 @@ Jobs.reply(function(job)
 	for index = 1, math.ceil(job.minutes / 60) do
 		clips[index], orders[index] = 0, 0
 	end
-	local log = Bot.play(Loader.new(), job.minutes, {
+	local log = Bot.play((if job.hasDeep then Deep else Loader).new(), job.minutes, {
 		seed = job.seed * 97,
 		hesitation = 3,
 		lost = 0.7,
@@ -64,7 +65,7 @@ Jobs.reply(function(job)
 			end
 			local Zones = loader:require("src/shared/Zones")
 			for index, id in if job.doors then DOORS else {} do
-				Zones.BY_ID[id].need = job.doors[index]
+				Zones.BY_ID[id].need = job.doors[index] or Zones.BY_ID[id].need
 			end
 			for _, quest in if job.doors then loader:require("src/shared/QuestList") else {} do
 				if quest.goal.stat == "found" then
@@ -154,6 +155,7 @@ for seed = 1, games do
 		gifts = sets.offertes,
 		hand = if sets.main then sets.main[1] else nil,
 		explores = sets.balade ~= nil,
+		hasDeep = sets.fond ~= nil,
 	})
 end
 local rows = Jobs.playAll("tools/portes.luau", jobs)

@@ -98,10 +98,15 @@ Autocollants à bord blanc, toujours face caméra. Taille conseillée : **3,4 st
 | `buvard` (fantôme de papier taché) | Porteur | se cache derrière sa feuille, on ne voit que ses yeux | un seau plein au bout de chaque bras |
 | `piko` (cactus rond en gants cloutés) | Bagarreur | tend les bras, plein d'espoir | se serre tout seul, ses piquants partent dans tous les sens |
 | `volt` (anguille en zigzag) | Supporter | dressée sur sa queue, langue tirée, l'ampoule saute | lancée en éclair, un éclair sort du mégaphone |
+| `kado` (bernard-l'ermite dans un pot à crayons) | Porteur | fouille : une pince au fond du pot, une gomme saute, le seau dans l'autre | un seau plein à bout de pinces, au trot |
+| `plouf` (blobfish en maillot rayé) | Bagarreur | en garde, l'air d'avoir déjà perdu | à plat ventre, les pieds en l'air, la peinture gicle en couronne ; enfin heureux |
+| `meduz` (méduse à crête d'éclairs) | Supporter | vient de prendre le jus, crête dressée, bouche en zigzag | hurle dans son mégaphone, crête couchée |
+| `splaf` (vaguelette sur une planche) | Peintre | pose, pinceau planté comme un trident, sur sa flaque | surfe sur un trait de peinture, le pinceau en gouvernail |
 
 Zippy est en l'air dans `zippy_peinture` (c'est un saut) : ses pieds ne touchent pas le bas de l'image, le sol reste le bas.
 **Mégalo est dessiné plus petit que les autres** dans la même image (c'est son caractère) : ne pas le grossir pour
 compenser. Skwiz, bas et allongé, paraît lui aussi plus petit. Buvard flotte : son bas dentelé ne touche pas le sol.
+Méduz flotte aussi : ses filaments s'arrêtent avant le sol. Kado, Plouf, Méduz et Splaf viennent de `src/abysses_vivants.mjs`.
 
 ## Bords de rareté (`png/bords/`, 640 × 640)
 
@@ -113,11 +118,11 @@ s'applique à n'importe quel gribouillis sans le redessiner. Chaque fonction de 
 | Rareté | Bord | Couleur | Gribouillis |
 |---|---|---|---|
 | `crayon` | gris crayonné : deux passes de mine, grenues et décalées | gris `#8a8a99` | Blot, Zippy, Grumpf, Plume, Mine |
-| `feutre` | trait épais, plein, lisière plus foncée | vert `#3ddc55` | Krok, Skwiz, Radin, Boucan |
-| `aquarelle` | halo délavé : le bord bave et pâlit vers l'extérieur | turquoise `#2fc9ba` | Tako, Buvard, Piko |
-| `neon` | tube lumineux : lueur, tube, cœur blanc | magenta `#ff3df2` | Volt, Mégalo |
+| `feutre` | trait épais, plein, lisière plus foncée | vert `#3ddc55` | Krok, Skwiz, Radin, Boucan, Kado |
+| `aquarelle` | halo délavé : le bord bave et pâlit vers l'extérieur | turquoise `#2fc9ba` | Tako, Buvard, Piko, Plouf, Méduz |
+| `neon` | tube lumineux : lueur, tube, cœur blanc | magenta `#ff3df2` | Volt, Mégalo, Splaf |
 
-- `bords/<nom>_<pose>_bord` : le bord d'un gribouillis à sa rareté (28 images), `pour` et `rarete` dans le manifeste.
+- `bords/<nom>_<pose>_bord` : le bord d'un gribouillis à sa rareté (36 images), `pour` et `rarete` dans le manifeste.
 - `bords/boulette_<etat>_bord_<rarete>` : les quatre bords de chaque boulette (12 images), puisque la boulette prend la
   couleur de ce qu'elle contient.
 - Les couleurs des raretés évitent exprès le rouge, le bleu, le jaune et le violet, qui disent déjà où court un gribouillis.
@@ -195,12 +200,15 @@ Un par zone, en autocollant, de face, sol au bas de l'image, centré. Trois pose
 | `crabe` | Stapler Crab | The Docks | galette orange, une agrafeuse bleue dressée | l'agrafeuse entrouverte, il vous toise | dressé sur ses pattes, l'agrafeuse grande ouverte, les agrafes volent | aplati, l'agrafeuse pend, fermée |
 | `clown` | Balloon Clown | Haunted Fair | boule bleu pâle, touffes orange, ficelle qui traîne | sourire trop large, dents serrées, il tient sa propre ficelle | gueule jusqu'aux oreilles, deux rangées de dents, gants en l'air | il se dégonfle, la rustine se décolle |
 | `crayosaure` | Sharpenosaur | Dino Hill | tête carrée verte sur un petit corps à queue | il mâchonne un crayon, un copeau entre les dents | la gueule (le trou du taille-crayon) s'élargit, les copeaux volent | tête de travers, la lame a sauté, la vis s'envole |
+| `perfo` | Punch Fish | The Deep End | grosse queue, voile à piquants, lampe de bureau, socle plat | sa langue est une feuille de classeur à deux trous | le levier et la lampe se lèvent, les poinçons sortent, les confettis volent | levier de travers, lampe éteinte |
 
 - Un monstre **touché** porte toujours la même grammaire : un œil en croix, l'autre en spirale, des étoiles, et une éclaboussure
-  de peinture (c'est le pinceau du joueur). Chaque espèce a la sienne : bleu, bleu, jaune, rouge.
+  de peinture (c'est le pinceau du joueur). Chaque espèce a la sienne : bleu, bleu, jaune, rouge, bleu (dans l'ordre du tableau).
 - `gomme_repos` est le même dessin que `gommes/gomme_maigre_trait` (appel de `gomme('maigre', 'trait')`). Dans son image, la gomme
   au repos est plus petite qu'à l'attaque : elle se dresse.
-- Les quatre couleurs (rose, orange, bleu pâle, vert) évitent celles des gribouillis voisins et se distinguent en ombre.
+- Punch Fish (`src/abysses_vivants.mjs`) : **la machine cache vite le poisson**. Ce sont la queue et la nageoire du dos qui le disent en ombre : ne pas les réduire.
+  Il est dessiné à 0,84 dans son image (au lieu de 0,92) pour leur laisser la place : donner **8,8 × 8,8 studs** à l'image lui rend le corps qu'il aurait à 8 studs.
+- Les cinq couleurs (rose, orange, bleu pâle, vert, bleu nuit) évitent celles des gribouillis voisins et se distinguent en ombre.
 
 ## Zaza et Rocky, personnages des zones hautes (`png/personnages/`, 512 × 640, `src/personnages2.mjs`)
 
@@ -218,6 +226,15 @@ La carte de Zaza n'est pas une image : le jeu pose un dessin de page sur un cart
 
 Rocky est **dessiné en grand** dans son image : c'est sa taille en studs qui le rend minuscule, et son portrait reste net.
 Zaza flotte : son ourlet ne touche pas le sol. En jeu (`Cast`) : 8 × 10 studs pour elle, 4,4 × 5,5 pour lui.
+
+## Captain Bob (`png/personnages/`, 512 × 640, `src/abysses_vivants.mjs`)
+
+Un canard en plastique minuscule sous un chapeau de pirate immense, dans sa baignoire. Taille conseillée : **5,6 × 7 studs** (non mesurée en jeu). `tete` : `[131, 243, 250, 250]`, le même pour les deux.
+
+| Nom | Quand | Ce qu'on voit |
+|---|---|---|
+| `bob` | par défaut | vexé, cache-œil, une brosse à dents en guise de sabre ; la baignoire est à sec, la bonde pend au bout de sa chaîne |
+| `bob_flotte` | sa dernière quête rendue | ravi, les ailes ouvertes, le chapeau soulevé ; une flaque sous sa baignoire |
 
 ## Smudge, le vendeur de la ruelle (`png/personnages/`, 512 × 640, `src/explorer.mjs`)
 
@@ -328,8 +345,13 @@ trois dessins de la ville.
 | Dino Hill | `silex` | petit | bleu | hache de pierre taillée ficelée à son manche, de mauvaise humeur, deux étincelles |
 | Dino Hill | `ptero` | moyen | jaune | ptérodactyle au bec plus long que lui, crête, écharpe rouge au vent |
 | Dino Hill | `mammouth` | moyen | bleu | mammouth à crête rose, anneau dans la trompe, bracelet clouté, le poil qui pend |
+| The Deep End | `huitre` | petit | rouge | huître avare, une dent en or, sa perle serrée à deux mains |
+| The Deep End | `meduse` | petit | bleu | méduse à casque rouge, paupières tombantes ; ni crête ni éclair, pour ne pas la prendre pour Méduz |
+| The Deep End | `diodon` | petit | jaune | poisson-ballon qui retient sa colère, joues pleines, lunettes noires, nageoires bleues |
+| The Deep End | `scaphandre` | moyen | jaune | vieux casque de cuivre, un poisson rouge à la barre derrière le hublot |
+| The Deep End | `sousmarin` | moyen | rouge | sous-marin en boîte de conserve, couvercle roulé, dents, périscope qui louche |
 
-`controle_recouvre.mjs` : **0 px** à découvert pour les treize (règles de construction en tête de `dessins3.mjs`).
+`controle_recouvre.mjs` : **0 px** à découvert pour les dix-huit (règles de construction en tête de `dessins3.mjs`). Ceux de The Deep End sont dans `src/abysses_vivants.mjs`.
 
 ## Grands dessins (1024 × 512, 36 × 18 studs conseillés)
 
@@ -381,7 +403,21 @@ Il suit les règles ci-dessous (`controle.mjs tyranno` : 0 trou, 0 chevauchement
 il pousse, glisse et rugit. Ses zones étant découpées au pixel près, une gueule qui s'ouvre laisse voir le ciel : une copie de la
 mâchoire, réduite à une ombre d'encre, comble le vide derrière la tête.
 
-Règles du Roi Rat, du Gorille DJ et du tyrannosaure :
+**Le léviathan** (`leviathan`, `src/abysses.mjs`), pour le récif de The Deep End : un serpent de mer qui a peur de l'eau. Masque, tuba, bouée
+canard, brassards, et les dents qui claquent.
+
+| Zone | Partie | Couleur | Studs | | Zone | Partie | Couleur | Studs |
+|---|---|---|---|---|---|---|---|---|
+| 01 | tête | rouge | 10,1 × 6,7 | | 06 | boucle 1 | rouge | 9,0 × 9,8 |
+| 02 | crête | jaune | 8,3 × 6,6 | | 07 | boucle 2 | jaune | 6,4 × 6,3 |
+| 03 | masque et tuba | bleu | 11,4 × 7,8 | | 08 | brassards | rouge | 10,5 × 5,2 |
+| 04 | cou | bleu | 15,3 × 10,6 | | 09 | queue | rouge | 5,6 × 11,1 |
+| 05 | bouée canard | jaune | 13,7 × 5,1 | | 10 | éclaboussures | bleu | 32,0 × 5,1 |
+
+`controle.mjs leviathan` : 0 trou, 0 chevauchement, 0 écart de couleur, 14 paires voisines, aucune de même couleur ; `controle_recouvre.mjs leviathan` : 0 px.
+Le tuba et la main gauche sont tous deux bleus : la main reste loin du tuba, comme la pointe de la boucle reste loin du brassard rouge.
+
+Règles du Roi Rat, du Gorille DJ, du tyrannosaure et du léviathan :
 
 - **Aucune zone sous 4 × 4 studs** (tailles ci-dessus : boîte des pixels de la zone, mesurée par `controle.mjs`).
 - **Deux zones qui se touchent n'ont jamais la même couleur** (vérifié par `controle.mjs` : contours à moins de 3 px).
@@ -406,7 +442,7 @@ Le pied du décor est au bas de l'image.
 | `bus` (carcasse de bus tagué) | 1024 × 620 | 28 × 17 |
 | `pont` (pont en ferraille) | 1024 × 600 | 24 × 14 |
 | `distributeur` (distributeur de boulettes) | 640 × 800 | 8 × 10 |
-| `vanne` (vanne géante du quai) | 1024 × 720 | 32 × 22,5 (50 × 35 en jeu) |
+| `vanne` (vanne géante du quai, `src/lieux.mjs`) | 1024 × 720 | 32 × 22,5 (50 × 35 en jeu) |
 | `silo` | 1024 × 1024 | 40 × 40 |
 | `fresque` (la fresque de Mamie Bombe, à poser sur le silo) | 1024 × 1024 | 40 × 40 |
 | `panier` (panier de basket monstrueux) | 800 × 640 | 20 × 16 |
@@ -423,8 +459,8 @@ studs **non mesurées en jeu** pour le silo et la fresque ; la vanne fait 50 stu
 la même ombre de papier que le `_trait` (option `ombre` de `dessin`) : empilé, il recouvre tout le trait, ombre comprise.
 
 - **`vanne`** : porte d'écluse bleue entre deux piliers, gros volant rouge, une fuite d'encre que deux pansements ne
-  retiennent pas. Ni mot ni chiffre. `reperes` donne le centre des 12 `cases` vides que le jeu remplit (deux rangées de six :
-  y = 455 et y = 565, de x = 312 à x = 712, `rayonCase` 29) et le `volant` (centre `[512, 206]`, rayon 136) pour le faire tourner.
+  retiennent pas. Ni mot ni chiffre. `reperes` donne le centre des 14 `cases` vides que le jeu remplit, une par gribouillis (deux rangées de
+  sept : y = 455 et y = 565, x = 296 + 72 × rang, `rayonCase` 29) et le `volant` (centre `[512, 206]`, rayon 136) pour le faire tourner.
 - **`silo`** : gris, toit rouge, échelle et tuyau, avec les repères à la craie et les trois essais de couleur de Mamie.
 - **`fresque_trait`, `fresque_rempli`** : au cadrage exact du silo, fond transparent, à poser par-dessus `silo_rempli`
   (`pour` dans le manifeste). Un pavillon de pirate à sa façon : sa propre tête couronnée, langue tirée, sur deux bombes
@@ -561,6 +597,24 @@ répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
 | `bateau`, `bouee`, `bitte` | | 44 × 28,4 ; 7 × 10 ; 5 × 4,6 | |
 | `caisse` | 512 × 512 | 5 | une face de planches, pour les six faces d'une boîte |
 
+### The Deep End (`png/abysses/`, `src/abysses.mjs`)
+
+| Nom | Image | Studs | Ce qu'on voit |
+|---|---|---|---|
+| `baleine_repos`, `_louche`, `_gonfle`, `_tchoum` | 1024 × 576 | 110 × 62 | repère géant, Moby Sick : malade ; elle louche sur son nez ; elle retient tout, joues en ballons ; elle éternue |
+| `dent` | 256 × 256 | 4 × 4 | molaire ébréchée dans sa gencive, à aligner au bord de la langue |
+| `algue`, `corail` | 640 × 660 | 14 × 14,4 | une tignasse à barrette, deux yeux entre les mèches ; une main en branches qui fait le signe rock |
+| `bouchon` | 640 × 640 | 12 × 12 | la bonde de la mer, chaîne cassée, l'air de n'avoir rien fait |
+| `ancre_geante` | 640 × 740 | 18 × 20,8 | plantée de travers, un œil blasé |
+| `wreckshop_devanture` | 1024 × 880 | 26 × 22,3 | coque retournée, quille en l'air ; porte percée et enseigne vierge aux repères exacts du Fossil Shop |
+
+- **Quatre visages, un seul corps** : seuls les yeux, les joues et le nez changent (et le souffle dans la gueule de `_tchoum`). On passe de l'un à l'autre
+  sans que rien d'autre ne bouge ; `_gonfle` est le seul à déborder du contour. `reperes` : `gueule` (boîte), `oeilGauche`, `oeilDroit`, `nez`, `event`.
+- Son bleu est celui de la palette : derrière elle, prévoir des parois plus foncées.
+- Un bouchon dont le dessus est clair se lit comme un pot de fleurs ouvert : il a un dôme plein.
+- Un éclat blanc sous le nez se lit comme une moustache : l'éternuement sort de la gueule, derrière les dents.
+- `eclat` prend deux rayons (extérieur, intérieur), pas une largeur et une hauteur : pour un éclat ovale, `eclatOvale`.
+
 ### Lance-pierres (`png/monde/`) et chaussures (`png/objets/`)
 
 `lancepierre_support` et `lancepierre_elastique` ont le même cadrage (512 × 700, 8 × 11 studs) : on les empile, l'élastique
@@ -649,6 +703,7 @@ aussi `bord`.
 - **Une tête de face ne dit pas l'animal** : sans crête ni queue à plaques, Rocky se lisait comme une tortue en gilet. Des
   sourcils en étoile (`eclat`) se lisaient comme des paillettes : un sourcil est une bande.
 - **Un trou rond cerclé se lit comme un objectif** : la gueule du taille-crayosaure n'a pas de bague intérieure, seulement des dents.
+- **Une boule jaune à longs rayons est un soleil**, même avec une queue : les épines du diodon sont courtes, espacées, et ses nageoires bleues.
 - **Les modules ajoutés par deux tâches en même temps** se suivent en fin de liste : après la fusion, relancer un rendu complet
   remet d'accord les identifiants internes des SVG (les PNG, eux, ne changent pas).
 - Les PNG sont suivis par Git LFS (règle `*.png` de `.gitattributes`).

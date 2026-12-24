@@ -10,6 +10,9 @@ local QuestList = require(Shared:WaitForChild("QuestList"))
 
 local Quests = {}
 
+-- Dessins demandés au plus à la fois : pour vingt huîtres, la page entière n'aurait plus montré qu'elles
+local MOST_WANTED = 4
+
 -- Cette méthode permet de commencer les quêtes lorsqu'un joueur arrive ; `list` remplace QuestList dans les tests.
 function Quests.new(list)
 	return {
@@ -111,12 +114,13 @@ local function measure(goal, player): number
 end
 
 -- Cette méthode permet de savoir ce que la page doit contenir pour les quêtes acceptées : une liste de { kinds, count }, les genres demandés
--- et le nombre de dessins qui manquent encore ; vide s'il n'en faut aucun.
+-- et le nombre de dessins qui manquent encore, MOST_WANTED au plus ; vide s'il n'en faut aucun.
 function Quests.wanted(state): { { kinds: { string }, count: number } }
 	local demands = {}
 	for _, entry in state.active do
 		if entry.quest.needs and not entry.isReady then
-			table.insert(demands, { kinds = entry.quest.needs, count = Quests.target(entry.quest) - entry.count })
+			local left = Quests.target(entry.quest) - entry.count
+			table.insert(demands, { kinds = entry.quest.needs, count = math.min(left, MOST_WANTED) })
 		end
 	end
 	return demands

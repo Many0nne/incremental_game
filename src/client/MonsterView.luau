@@ -15,6 +15,7 @@ local Species = require(Shared:WaitForChild("Species"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local DrawingView = require(script.Parent:WaitForChild("DrawingView"))
+local DizzyStars = require(script.Parent:WaitForChild("DizzyStars"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local MonsterPoses = require(script.Parent:WaitForChild("MonsterPoses"))
 local MonsterStyles = require(script.Parent:WaitForChild("MonsterStyles"))
@@ -118,6 +119,9 @@ local function destroy(monster)
 	if monster.zone then
 		monster.zone.part:Destroy()
 	end
+	if monster.stars then
+		monster.stars:hide()
+	end
 end
 
 -- Cette méthode permet de nommer le repaire d'un monstre, sur la page où est le joueur.
@@ -174,6 +178,9 @@ local function appear(event)
 		flinchAt = -10,
 		dazedAt = -10,
 		chipAt = -10,
+		-- Étourdi par Plouf : depuis quand, et jusqu'à quand
+		stunnedAt = -math.huge,
+		stunnedUntil = -math.huge,
 		-- Dernier coup donné ou reçu
 		foughtAt = -math.huge,
 		armedUntil = -math.huge,
@@ -186,10 +193,41 @@ local function appear(event)
 	Audio.play("rise", 0.75)
 end
 
+-- Cette méthode permet de préparer, cachés, les trous qu'un mourant se fait (MonsterStyles, `holes`) : des ronds de papier cernés d'encre.
+local function newHoles(monster)
+	monster.holes = {}
+	for index, hole in monster.style.holes do
+		local disc = Instance.new("Frame")
+		disc.Name, disc.ZIndex = "Hole", 3
+		disc.AnchorPoint = Vector2.new(0.5, 0.5)
+		disc.BackgroundColor3, disc.BorderSizePixel = ModelKit.PAGE, 0
+		disc.Position = UDim2.fromScale((if monster.isFlipped then 512 - hole.x else hole.x) / 512, hole.y / 512)
+		disc.Size = UDim2.fromScale(hole.wide / 512, hole.wide / 512)
+		disc.Visible = false
+		local rim = Instance.new("UIStroke")
+		rim.Thickness, rim.Color = 5, ModelKit.INK
+		rim.Parent = disc
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = disc
+		disc.Parent = monster.sticker.images.touche.Parent
+		monster.holes[index] = disc
+	end
+end
+
 -- Cette méthode permet de détacher un monstre de la page : il finit son geste, et ne compte plus.
 local function dismiss(monster, name: string)
+	if name == monster.style.death and monster.style.holes then
+		newHoles(monster)
+	end
 	monsters[monster.id] = nil
 	monster.armedUntil, monster.foughtAt = -math.huge, -math.huge
+	-- Il finit son geste sans ses étoiles
+	monster.stunnedUntil = -math.huge
+	if monster.stars then
+		monster.stars:hide()
+		monster.stars = nil
+	end
 	act(monster, name)
 	table.insert(leaving, monster)
 end
@@ -263,6 +301,12 @@ function MonsterView.onEvent(event, onBurst: (Vector3) -> ())
 		act(monster, if event.isHit then "hit" else "miss")
 		monster.act.from = from
 		Audio.play(if event.isHit then "bass" else "swish", if event.isHit then 0.9 else 1.3)
+	elseif event.act == "stun" then
+		-- Le coup qu'il armait ne partira pas
+		monster.armedUntil, monster.foughtAt = -math.huge, clock
+		monster.act = nil
+		monster.stunnedAt, monster.stunnedUntil = clock, clock + event.seconds
+		monster.stars = monster.stars or DizzyStars.new(1.9, math.max(monster.tall * 0.34, 2))
 	elseif event.act == "left" then
 		dismiss(monster, "left")
 	elseif event.act == "dead" then
@@ -453,6 +497,11 @@ local function poseOf(monster): (any, string)
 		end
 		monster.act = nil
 	end
+	if clock < monster.stunnedUntil then
+		-- Sonné : il tangue sur place, tassé
+		local since = clock - monster.stunnedAt
+		return { roll = 0.16 * math.sin(since * 5), squash = 0.08 + 0.04 * math.sin(since * 10) }, "touche"
+	end
 	local isDazed = clock - monster.dazedAt < MonsterPoses.DAZED
 	return MonsterPoses.GAITS[monster.style.gait](monster.stride, monster.pace, clock),
 		if isDazed then "touche" else "repos"
@@ -528,8 +577,23 @@ local function pose(monster, view, dt: number, facingCamera: CFrame, right: Vect
 	return true
 end
 
+-- Cette méthode permet de faire tourner des étoiles au-dessus d'un monstre étourdi.
+local function stepStars(monster)
+	if not monster.stars then
+		return
+	elseif clock < monster.stunnedUntil then
+		monster.stars:pose(feet(monster) + Vector3.new(0, monster.tall * 0.98, 0), clock - monster.stunnedAt)
+	else
+		monster.stars:hide()
+		monster.stars = nil
+	end
+end
+
 -- Cette méthode permet de lâcher derrière un mourant de quoi il est fait, tant que son geste dure.
 local function crumble(monster)
+	for index, disc in monster.holes or {} do
+		disc.Visible = (clock - monster.act.from) / monster.act.seconds >= monster.style.holes[index].at
+	end
 	if monster.act.name ~= "left" and clock - monster.chipAt > 0.09 then
 		monster.chipAt = clock
 		local at = monster.sticker.part.Position
@@ -552,6 +616,7 @@ function MonsterView.step(dt: number, view)
 		monster.front = MonsterPoses.front(monster.front, math.atan2(eye.X - monster.x, eye.Z - monster.z), dt)
 		pose(monster, view, dt, facingCamera, right)
 		stepZone(monster, dt)
+		stepStars(monster)
 		MonsterTag.step(
 			monster.tag,
 			dt,

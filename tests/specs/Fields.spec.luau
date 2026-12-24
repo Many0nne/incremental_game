@@ -212,6 +212,7 @@ return function(T, Loader)
 			docks = { "anchor", "bottle", "gull", "octopus" },
 			fair = { "ghost", "popcorn", "ticket", "train" },
 			hill = { "egg", "bone", "flint", "ptero", "mammoth" },
+			deep = { "oyster", "jelly", "puffer", "diver", "sub" },
 		}
 
 		T.it("tous les siens y sont, et aucun d'une autre zone", function()
@@ -250,8 +251,14 @@ return function(T, Loader)
 						T.expect(own / total > 0.45, `{field.id} : {own / total} du lieu`)
 					end
 					-- Environ autant d'effets partout qu'au Parc (26 %), où ils ont été réglés ; un peu plus dans le nid, où deux moyens tiennent à
-					-- peine. La ruelle n'en a pas
-					if field.id ~= "alley" then
+					-- peine. La ruelle n'en a pas ; la langue n'a que des bombes : sa fête à elle, c'est l'éternuement
+					if field.id == "tongue" then
+						T.expect(
+							not table.find(field.kinds, "boombox"),
+							"une troupe forte y serait en fête 42 % du temps"
+						)
+						T.expect(effects / total > 0.1 and effects / total < 0.36, `{effects / total} d'effets`)
+					elseif field.id ~= "alley" then
 						T.expect(
 							effects / total > 0.2 and effects / total < 0.36,
 							`{field.id} : {effects / total} d'effets`

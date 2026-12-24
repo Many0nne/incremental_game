@@ -22,6 +22,9 @@ local COUNT_DENSITY = 64
 -- Le sien grossit tant qu'il ferait moins de tant de pixels à l'écran, jusqu'à ce nombre de fois : sur un petit téléphone, 9 px ne se lisaient pas
 local COUNT_PIXELS, COUNT_MOST = 16, 1.9
 
+-- Le pinceau géant de Méduz (attribut `WideLeft`) : sa taille, et la vitesse à laquelle il grandit puis rapetisse
+local GIANT, GROW = 2.1, 9
+
 -- `isPainting` : notre joueur peint en ce moment (les autres : attribut `Painting`)
 local GearView = { gears = {}, isPainting = false }
 
@@ -98,6 +101,7 @@ local function newGear(character: Model, root: BasePart)
 		sweep = 1,
 		sweepAt = -10,
 		painting = 0,
+		wide = 1,
 		color = ModelKit.PAINTS[1],
 	}
 end
@@ -170,6 +174,31 @@ function GearView.spin(player: Player, spin: CFrame?)
 	end
 end
 
+-- Cette méthode permet de connaître le bout du pinceau d'un joueur lorsqu'un effet doit l'atteindre ; nil s'il n'en a pas.
+function GearView.brushTip(player: Player): Vector3?
+	local gear = GearView.gears[player]
+	local root = gear and gear.brush and gear.brush.model.PrimaryPart
+	return root and (root.CFrame * CFrame.new(0, 0, -3.8 * gear.wide)).Position
+end
+
+-- Cette méthode permet de faire grandir le pinceau tant que Méduz l'électrise, puis de le ramener à sa taille.
+local function growBrush(gear, isGiant: boolean, dt: number)
+	local goal = if isGiant then GIANT else 1
+	if gear.wide == goal and gear.wideBrush == gear.brush then
+		return
+	end
+	gear.wide += (goal - gear.wide) * math.min(dt * GROW, 1)
+	if math.abs(goal - gear.wide) < 0.01 then
+		gear.wide = goal
+	end
+	-- Un pinceau acheté entre-temps prend la même taille
+	gear.wideBrush = gear.brush
+	for _, piece in gear.brush.pieces do
+		ModelKit.resize(piece, piece.size * gear.wide)
+		piece.weld.C0 = CFrame.new(piece.offset.Position * gear.wide) * piece.offset.Rotation
+	end
+end
+
 -- Cette méthode permet de connaître le haut des bocaux lorsqu'une goutte d'encre doit y tomber.
 function GearView.potTop(player: Player): Vector3
 	local gear = GearView.gears[player]
@@ -238,7 +267,9 @@ function GearView.step(dt: number)
 			local t = math.clamp((os.clock() - gear.sweepAt) / (interval * 0.8), 0, 1)
 			local eased = t * t * (3 - 2 * t)
 			local yaw = gear.sweep * (0.95 - 1.9 * eased)
-			local dip = -0.62 - 0.12 * math.sin(t * math.pi)
+			growBrush(gear, (player:GetAttribute("WideLeft") or 0) > 0, dt)
+			-- Géant, il se couche : sa pointe reste au ras du papier
+			local dip = (-0.62 - 0.12 * math.sin(t * math.pi)) / (1 + 0.85 * (gear.wide - 1))
 			local paint = CFrame.new(0.75, -0.55, -1.35) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(dip, 0, 0)
 			if gear.brushWeld then
 				local held = CARRY:Lerp(paint, gear.painting)

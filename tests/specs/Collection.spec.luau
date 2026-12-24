@@ -1,3 +1,5 @@
+local Deep = require("../lib/Deep")
+
 return function(T, Loader)
 	local loader = Loader.new()
 	-- Sans monstres : ils ont leurs propres tests (Monsters.spec)
@@ -80,12 +82,15 @@ return function(T, Loader)
 					character.move
 				)
 				local count = (Balance.moves :: any)[character.id].count
-				T.expect(not count or string.find(character.move, tostring(count)), character.move)
+				-- La vague de Splaf traverse toute la page : ses douze dessins sont un plafond, pas une promesse
+				local isSaid = character.id == "splaf" or string.find(character.move, tostring(count)) ~= nil
+				T.expect(not count or isSaid, character.move)
 			end
 		end)
 
-		T.it("quatorze, chacun avec un nom, une rareté, une famille ; ceux du présentoir ont leurs images", function()
-			T.expectEqual(#Characters.LIST, 14)
+		T.it("seize, chacun avec un nom, une rareté, une famille ; ceux du présentoir ont leurs images", function()
+			local Characters = require("../lib/Deep").closed():require("src/shared/Characters")
+			T.expectEqual(#Characters.LIST, 16)
 			local count, seen = {}, {}
 			for _, character in Characters.LIST do
 				T.expect(not seen[character.id], `{character.id} en double`)
@@ -99,31 +104,131 @@ return function(T, Loader)
 				local style = Characters.BY_ID[id]
 				T.expect(ArtIds[style.rest].id ~= "" and ArtIds[style.paint].id ~= "", `{id} : images`)
 			end
-			for rank, expected in { 5, 4, 3, 2 } do
+			for rank, expected in { 5, 5, 4, 2 } do
 				T.expectEqual(count[RARITIES[rank].id], expected, RARITIES[rank].id)
+			end
+		end)
+
+		T.it("deux de plus attendent leur zone, au complet, sans que le jeu les connaisse", function()
+			local closed = require("../lib/Deep").closed()
+			local Characters, Collection =
+				closed:require("src/shared/Characters"), closed:require("src/server/Collection")
+			local ids = {}
+			for _, character in Characters.COMING do
+				table.insert(ids, character.id)
+				T.expectEqual(Characters.BY_ID[character.id], nil, `{character.id} : ni sauvegarde, ni équipe`)
+				T.expect(Collection.RANKS[character.rarity], `{character.id} : rareté`)
+				T.expect((Balance.moves :: any)[character.id], `{character.id} : réglages de son coup`)
+				T.expect(ArtIds[character.rest] and ArtIds[character.paint], `{character.id} : images`)
+				T.expect(character.perk and character.tic and character.height == 5, character.id)
+			end
+			T.expectEqual(table.concat(ids, " "), "meduz splaf")
+			T.expectEqual(#Characters.LIST + #ids, 18)
+			-- Boulettes par milliers, au hasard comme offertes : jamais l'un d'eux
+			local random = dice(8)
+			local collection = Collection.new()
+			for index = 1, 4000 do
+				local won = Collection.open(collection, random, if index % 5 == 0 then "aquarelle" else nil)
+				T.expect(not table.find(ids, won.id), won.id)
+			end
+			T.expectEqual(Collection.found(collection), 16, "le carnet se remplit sans eux")
+			T.expectEqual(closed:require("src/shared/Upgrades").MAX_SLOTS, 16, "ni case de plus")
+		end)
+
+		-- Le même jeu, The Deep End ouverte à 14
+		local deep = Deep.new()
+		local Open = deep:require("src/server/Collection")
+
+		T.it("quatorze sans aucun néon : la porte de The Deep End n'attend jamais une chance à 1 %", function()
+			local count = 0
+			for _, character in deep:require("src/shared/Characters").LIST do
+				count += if character.rarity ~= "neon" and not character.zone then 1 else 0
+			end
+			T.expect(count >= Deep.NEED, `{count} sans néon`)
+			-- Le pire hasard, néons refusés : la garantie contre les doublons les donne tous
+			for seed = 1, 40 do
+				local collection, random = Open.new(), dice(seed)
+				Open.fill(collection, 1)
+				local bought = 0
+				while Open.found(collection) < Deep.NEED and bought < 200 do
+					bought += 1
+					Open.open(collection, function()
+						return math.min(random(), 0.98)
+					end)
+				end
+				T.expect(not collection.copies.volt and not collection.copies.megalo)
+				T.expectEqual(Open.found(collection), Deep.NEED, `graine {seed}, {bought} boulettes`)
+			end
+		end)
+
+		T.it(
+			"Méduz et Splaf ne sortent pas zone fermée, même d'une boulette offerte ; ouverte, dix-huit en tout",
+			function()
+				local random, closed = dice(8), { downtown = true, docks = true, fair = true, hill = true }
+				local collection = Open.new()
+				for index = 1, 4000 do
+					local gift = if index % 5 == 0
+						then "aquarelle"
+						elseif index % 7 == 0 then "neon"
+						elseif index % 11 == 0 then "any"
+						else nil
+					local won = Open.open(collection, random, gift, closed)
+					T.expect(won.id ~= "meduz" and won.id ~= "splaf", won.id)
+				end
+				T.expectEqual(Open.found(collection), 16)
+				T.expect(
+					not deep:require("src/shared/Upgrades").promisesNew(collection.copies, closed),
+					"plus rien à promettre"
+				)
+				local open = table.clone(closed)
+				open.deep = true
+				T.expect(deep:require("src/shared/Upgrades").promisesNew(collection.copies, open), "Méduz est promise")
+				T.expectEqual(Open.open(collection, random, "aquarelle", open).id, "meduz")
+				T.expectEqual(Open.open(collection, random, "neon", open).id, "splaf")
+				T.expectEqual(Open.found(collection), 18)
+				T.expectEqual(deep:require("src/shared/Upgrades").MAX_SLOTS, 18)
+			end
+		)
+
+		T.it("dans la partie, ce sont les zones du joueur qui comptent", function()
+			local Rules = deep:require("src/server/Sim")
+			for _, isOpen in { false, true } do
+				local sim = Rules.new(dice(2))
+				local player = sim:addPlayer(1)
+				for _, character in deep:require("src/shared/Characters").LIST do
+					player.collection.copies[character.id] = if character.zone then nil else 1
+				end
+				player.zones.deep = isOpen or nil
+				Open.give(player.collection, "aquarelle")
+				sim:openGift(1)
+				T.expectEqual(player.collection.copies.meduz, if isOpen then 1 else nil)
 			end
 		end)
 
 		T.it("mêmes rareté et couleur que dans le simulateur du document", function()
 			for index, character in Characters.LIST do
 				local model = config.characters[index]
+				-- Il s'arrête aux quatorze premiers ; la suite y est supposée
+				if index > 14 then
+					break
+				end
 				T.expectEqual(character.id, model.id)
 				T.expectEqual(Collection.RANKS[character.rarity], model.rarity, character.id)
 				T.expectEqual(character.ink, model.color, character.id)
 			end
 		end)
 
-		T.it("un quinzième s'ajoute dans la table, sans toucher aux règles", function()
-			local other = Loader.new()
+		T.it("un de plus s'ajoute dans la table, sans toucher aux règles", function()
+			local other = require("../lib/Deep").closed()
 			local list = other:require("src/shared/Characters")
 			local new = { id = "new", name = "New", rarity = "neon", ink = 1, family = "peintre", height = 5 }
 			table.insert(list.LIST, new)
 			list.BY_ID.new = new
 			local rules = other:require("src/server/Collection")
-			T.expectEqual(other:require("src/shared/Upgrades").MAX_SLOTS, 15)
+			T.expectEqual(other:require("src/shared/Upgrades").MAX_SLOTS, 17)
 			local collection = rules.new()
 			rules.fill(collection, 1)
-			for _ = 1, 14 do
+			for _ = 1, 16 do
 				rules.open(collection, dice(3), "any")
 			end
 			T.expect(collection.copies.new, "trouvé dans une boulette")
@@ -222,6 +327,64 @@ return function(T, Loader)
 			end
 		)
 
+		T.it(
+			"treize trouvés et la vanne fermée : la suivante est nouvelle, et le carnet le dit ; ouverte, la garantie ordinaire revient",
+			function()
+				local own = require("../lib/Deep").new()
+				local Rules, Prices = own:require("src/server/Collection"), own:require("src/shared/Upgrades")
+				local Album, List = own:require("src/shared/Album"), own:require("src/shared/Characters").LIST
+				local late = own:require("src/shared/Balance").boulettes.late
+				for _, case in { { 11, false, 2 }, { 12, false, 2 }, { 13, false, 0 }, { 13, true, 2 } } do
+					local found, isOpen, after = case[1] :: number, case[2] :: boolean, case[3] :: number
+					local collection, zones = Rules.new(), { downtown = true, deep = isOpen or nil }
+					local left = found
+					for _, character in List do
+						if left > 0 and character.rarity ~= "neon" and not character.zone then
+							collection.copies[character.id], left = 1, left - 1
+						end
+					end
+					T.expectEqual(Prices.newAfter(collection.copies, zones), after, `{found} trouvés`)
+					local album = Album.read(function(name: string): any
+						return if name == "Zones"
+							then (if isOpen then "downtown,deep" else "downtown")
+							else Rules.describe(collection)[name]
+					end)
+					T.expectEqual(
+						Album.promise(album),
+						if after == 0 then "Next one is NEW!" else "2 doubles? Next is NEW!"
+					)
+					-- Un tirage à zéro : un crayon déjà trouvé, tant que rien n'est promis
+					local function zero(): number
+						return 0
+					end
+					for opened = 1, after do
+						T.expect(
+							not Rules.open(collection, zero, nil, zones).isNew,
+							`{found} trouvés, doublon {opened}`
+						)
+					end
+					T.expect(
+						Rules.open(collection, zero, nil, zones).isNew,
+						`{found} trouvés : la suivante est nouvelle`
+					)
+				end
+				T.expectEqual(
+					late.from,
+					own:require("src/shared/Balance").sluice.found - 1,
+					"la dernière case de la vanne"
+				)
+				-- Zone en chantier : personne ne l'ouvrira, la garantie ordinaire reste
+				local closed = Loader.new()
+				closed:require("src/shared/Zones").BY_ID.deep.need = 99
+				T.expectEqual(closed:require("src/shared/Upgrades").newAfter({}, {}), 2)
+				local all = {}
+				for _, character in closed:require("src/shared/Characters").LIST do
+					all[character.id] = 1
+				end
+				T.expectEqual(closed:require("src/shared/Upgrades").newAfter(all, {}), 2)
+			end
+		)
+
 		T.it("la douzième de suite sans aquarelle ni néon en est une, et le compteur repart", function()
 			local collection = newCollection(1)
 			-- Tous trouvés : la garantie contre les doublons ne s'en mêle pas
@@ -245,9 +408,15 @@ return function(T, Loader)
 		T.it(
 			"offerte : toujours un nouveau tant qu'il en reste, quelle que soit la graine ; ensuite un doublon",
 			function()
+				-- Sans zone ouverte : ceux qui vivent derrière une porte ne sortent pas
+				local reachable = 0
+				for _, character in Characters.LIST do
+					reachable += if Characters.isOut(character, nil) then 1 else 0
+				end
+				T.expectEqual(reachable, 16)
 				for seed = 1, 200 do
 					local collection, random = newCollection(1), dice(seed)
-					for index = 1, #Characters.LIST - 1 do
+					for index = 1, reachable - 1 do
 						T.expect(Collection.open(collection, random, "any").isNew, `graine {seed}, boulette {index}`)
 						T.expect(collection.pity < SURE_AFTER)
 					end
@@ -260,7 +429,7 @@ return function(T, Loader)
 			"offerte avec une rareté promise : elle est tenue ; complète, on passe à la plus rare suivante",
 			function()
 				local collection, random = newCollection(1), dice(2)
-				for _ = 1, 4 do
+				for _ = 1, 5 do
 					T.expectEqual(Collection.open(collection, random, "feutre").rarity, "feutre")
 				end
 				T.expectEqual(Collection.open(collection, random, "feutre").rarity, "aquarelle")

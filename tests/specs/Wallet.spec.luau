@@ -3,6 +3,8 @@ return function(T, Loader)
 	local Balance = loader:require("src/shared/Balance")
 	local Upgrades = loader:require("src/shared/Upgrades")
 	local Wallet = loader:require("src/server/Wallet")
+	-- Tout le catalogue se juge, celui de The Deep End compris : ici, sa zone n'est plus en chantier
+	loader:require("src/shared/Zones").BY_ID.deep.need = 14
 
 	T.describe("Wallet", function()
 		T.it("les feuilles de Buvard se vident les premières, et repartent toutes avec l'encre", function()
@@ -87,8 +89,8 @@ return function(T, Loader)
 			wallet.Coins = 1e9
 			while Wallet.buy(wallet, "pot") do
 			end
-			T.expectEqual(wallet.PotTier, 8)
-			T.expectEqual(Wallet.capacity(wallet), 30000)
+			T.expectEqual(wallet.PotTier, 9)
+			T.expectEqual(Wallet.capacity(wallet), 50000)
 		end)
 
 		T.it("annonce le prochain achat le moins cher, puis rien quand tout est acheté", function()

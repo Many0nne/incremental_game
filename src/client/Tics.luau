@@ -107,6 +107,33 @@ Tics.MOVES = {
 			poke = 0.9 * roar,
 		}
 	end,
+	-- Kado plonge dans son pot, fouille à droite et à gauche, puis tout retombe
+	rummage = function(t: number)
+		local dig = swell(t, 0, 0.8)
+		return {
+			squash = 0.24 * dig - 0.14 * swell(t, 0.8, 1),
+			roll = 0.2 * dig * math.sin(t * 42),
+			slide = 0.25 * dig * math.sin(t * 21),
+		}
+	end,
+	-- Plouf saute, s'aplatit de tout son long, puis se regonfle
+	flop = function(t: number)
+		return { hop = 1.9 * swell(t, 0, 0.4), squash = 0.5 * swell(t, 0.36, 0.95) - 0.12 * swell(t, 0, 0.36) }
+	end,
+	-- Méduz se charge : elle grésille de plus en plus fort, et ses mèches se dressent
+	buzz = function(t: number)
+		local charge = swell(t, 0, 1)
+		return { slide = 0.12 * charge * math.sin(t * 150), squash = -0.2 * charge, hop = 0.4 * charge }
+	end,
+	-- Splaf prend une toute petite vague, bras écartés
+	surf = function(t: number)
+		local ride = swell(t, 0, 1)
+		return {
+			slide = 0.8 * ride * math.sin(t * math.pi * 2),
+			roll = -0.28 * ride * math.cos(t * math.pi * 2),
+			hop = 0.5 * ride,
+		}
+	end,
 }
 
 -- Cette méthode permet de courir en rond pendant un tic "circle" ; renvoie le décalage au sol (studs) et le sens du regard.

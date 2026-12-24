@@ -75,11 +75,17 @@ return function(T, _Loader)
 			function()
 				local me = newPlayer(1, "Lina", {})
 				local loader, _, _, calls = world({ me })
+				local Zones = loader:require("src/shared/Zones")
+				Zones.BY_ID.deep.need = Zones.NEVER
 				local ZoneView = loader:require("src/client/ZoneView")
 				local Gate = loader:require("src/shared/Gate")
 				ZoneView.start()
 				local closed = ZoneView.state()
 				T.expect(closed.docks.isSolid and closed.fair.isSolid and closed.hill.isSolid)
+				T.expect(
+					not closed.deep.isSolid and not closed.deep.hasPane,
+					"en chantier : ni mur, ni vitre, ni chiffre"
+				)
 				me.set("Zones", "downtown,docks")
 				local open = ZoneView.state()
 				T.expect(not open.docks.isSolid and not open.docks.hasPane, "la sauvegarde l'avait déjà")

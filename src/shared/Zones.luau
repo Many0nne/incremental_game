@@ -11,28 +11,57 @@ export type Zone = {
 	id: string,
 	-- Son nom à l'écran
 	name: string,
-	-- Gribouillis différents à avoir trouvés : c'est aussi le chiffre écrit sur sa porte. 0 : libre
+	-- Gribouillis différents à avoir trouvés : c'est aussi le chiffre écrit sur sa porte. 0 : libre ; NEVER : pas encore bâtie
 	need: number,
 	-- Sa boutique (Layout.SHOPS), s'il y en a une ; le kiosque aux boulettes, en ville, est à part
 	shop: string?,
 }
 
-local Zones = {}
+local Zones = {
+	-- Chiffre d'une zone en chantier : personne ne l'atteint, et rien d'elle ne se bâtit ni ne s'affiche (Zones.isComing)
+	NEVER = 99,
+}
 
--- De la plus basse à la plus haute. Quatre : les cases du kiosque y suffisent. Joueur moyen simulé (tools/portes.luau), au milieu : 10, 19 et 43 min
+-- Dans l'ordre où elles s'ouvrent : les cases du kiosque suffisent aux quatre premières. Joueur moyen simulé (tools/portes.luau), au milieu : 10, 19 et
+-- 43 min. The Deep End, à 14 : 58 min au milieu (docs/design/equilibrage.md, « La dernière case de la vanne »)
 Zones.LIST = {
 	{ id = "downtown", name = "Downtown", need = 0, shop = "art" },
 	{ id = "docks", name = "The Docks", need = 4 },
 	{ id = "fair", name = "Haunted Fair", need = 8, shop = "prize" },
 	{ id = "hill", name = "Dino Hill", need = 11, shop = "fossil" },
+	{ id = "deep", name = "The Deep End", need = 14, shop = "wreck" },
 } :: { Zone }
 
 -- Nom des boutiques à l'écran (Layout.SHOPS)
-Zones.SHOPS = { art = "Art Shop", kiosk = "Kiosk", prize = "Prize Booth", fossil = "Fossil Shop" }
+Zones.SHOPS = { art = "Art Shop", kiosk = "Kiosk", prize = "Prize Booth", fossil = "Fossil Shop", wreck = "Wreck Shop" }
 
 Zones.BY_ID = {} :: { [string]: Zone }
 for _, zone in Zones.LIST do
 	Zones.BY_ID[zone.id] = zone
+end
+
+-- Cette méthode permet de savoir si une zone est encore en chantier : ses données existent, mais le jeu n'en montre rien. nil : pas de zone, donc non.
+function Zones.isComing(id: string?): boolean
+	local zone = Zones.BY_ID[id or ""]
+	return zone ~= nil and zone.need >= Zones.NEVER
+end
+
+-- Cette méthode permet de savoir si une boutique (Layout.SHOPS) est dans une zone en chantier : ni étagères, ni invite, ni article annoncé.
+function Zones.isShopComing(shop: string): boolean
+	local place = (Layout.SHOPS :: any)[shop]
+	return place ~= nil and Zones.isComing(Layout.zoneAt(place.x, place.z))
+end
+
+-- Cette méthode permet de lister les murs invisibles du moment (Layout.WALLS) : ceux qui bouchent l'entrée d'une zone en chantier tombent une fois bâtie.
+function Zones.walls()
+	local list = {}
+	for _, wall in Layout.WALLS do
+		local zone = (wall :: any).untilBuilt
+		if not zone or Zones.isComing(zone) then
+			table.insert(list, wall)
+		end
+	end
+	return list
 end
 
 -- Cette méthode permet de préparer les zones d'un nouveau joueur : seules les libres sont ouvertes.

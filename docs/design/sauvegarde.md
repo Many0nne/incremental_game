@@ -33,6 +33,8 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
   ce serveur ne connaît pas est conservée. Ajouter une page : rien à faire, mais ne jamais changer ni réutiliser un `id`.
 - **Zones** (#73) : `zones` = `{ [id de shared/Zones] = true }`, celles qu'il a ouvertes. Absent : elles s'ouvrent selon les gribouillis trouvés, sans rien annoncer. Une
   zone inconnue est conservée.
+- **Scènes d'ouverture vues** (#115) : `seen` = `{ [id de shared/Zones] = true }`. Absent : aucune, la scène se joue à la prochaine approche. Le client l'annonce par la
+  demande `seen`, que le serveur refuse pour une zone inconnue ou fermée.
 - **Version 3, monde ouvert** (#73) : le pont ne se colorie plus. Qui l'avait colorié garde les quais ouverts, même avec un seul gribouillis ; « colorier le pont »
   (`pigeonBridge`) est devenue « trouver 3 gribouillis » (`pigeonThree`), et personne ne la refait. Le pont et l'ancienne quête restent notés. Tout le reste passe tel quel.
 - **Quêtes en parallèle** : le format n'a pas changé (`quests[id]` = { done, count, accepted }), il y a seulement plusieurs quêtes acceptées à la fois.

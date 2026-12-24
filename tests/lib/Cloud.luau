@@ -125,8 +125,8 @@ local function fakeStore(cloud, server, name: string)
 end
 
 -- Cette méthode permet de démarrer un serveur : son horloge, ses services, ProfileStore, une partie et ses sauvegardes.
--- `options.studio` : serveur de test dans Studio.
-function Cloud:server(Loader, options: { studio: boolean? }?)
+-- `options.studio` : serveur de test dans Studio ; `options.deep` : le chiffre à donner à la porte de The Deep End, celui du jeu sinon.
+function Cloud:server(Loader, options: { studio: boolean?, deep: number? }?)
 	local cloud = self
 	local server = setmetatable({
 		cloud = cloud,
@@ -244,6 +244,9 @@ function Cloud:server(Loader, options: { studio: boolean? }?)
 		},
 	})
 	server.loader = loader
+	if options and options.deep then
+		loader:require("src/shared/Zones").BY_ID.deep.need = options.deep
+	end
 	server.library = loader:require("vendor/ProfileStore")
 	server.sim = loader:require("src/server/Sim").new(function()
 		return 0.5

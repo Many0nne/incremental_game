@@ -65,8 +65,8 @@ AudioMix.MUSIC = {
 		toymaker = { id = 9044773664, mean = 0.0665 },
 		schemes = { id = 9045117617, mean = 0.1437 },
 		-- Exploration (cordes pincées, clochettes) ; Calm Marimba
-		exploration = { id = 9043326195, mean = 0.1003 },
-		marimba = { id = 111140654260285, mean = 0.1559 },
+		exploration = { id = 9043326195, mean = 0.0845 },
+		marimba = { id = 111140654260285, mean = 0.1330 },
 		-- Les entraînants, électroniques. Painting With Pixels (piano électrique, orgue) ; Pocketful of Peanuts (chiptune, clochettes)
 		pixels = { id = 1842912176, mean = 0.212 },
 		peanuts = { id = 1837768536, mean = 0.1634 },
@@ -79,6 +79,12 @@ AudioMix.MUSIC = {
 		-- Mongoose (synthés, glockenspiel) ; Jolly Adventure (chiptune)
 		mongoose = { id = 1838784945, mean = 0.1514 },
 		jolly = { id = 1837768333, mean = 0.1767 },
+		-- Le fond de la mer. School Of Fish (synthé, sonar) ; Gliding Scene (orgue électronique)
+		shoal = { id = 1847704115, mean = 0.1759 },
+		gliding = { id = 1844553880, mean = 0.1439 },
+		-- Byte Sized Bouncer (percussions 8 bits, synthés farceurs) ; Coin Bonus (chiptune)
+		bouncer = { id = 9041961753, mean = 0.1121 },
+		coins = { id = 1837768652, mean = 0.1409 },
 	},
 	-- Zones de Layout.ZONES -> leurs morceaux calmes et leurs entraînants, à tour de rôle
 	ZONES = {
@@ -86,6 +92,7 @@ AudioMix.MUSIC = {
 		docks = { calm = { "cruiser", "accordion" }, lively = { "bossa", "around" } },
 		fair = { calm = { "toymaker", "schemes" }, lively = { "gnomes", "halloween" } },
 		hill = { calm = { "exploration", "marimba" }, lively = { "mongoose", "jolly" } },
+		deep = { calm = { "shoal", "gliding" }, lively = { "bouncer", "coins" } },
 	},
 }
 

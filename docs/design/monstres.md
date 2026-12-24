@@ -16,6 +16,7 @@ Le même soir, #103 : un coup enlève de la vie au lieu de faire lâcher de l'en
 - **La vie du joueur** : 100 points. Après 5 s sans coup, elle remonte de 25 points par seconde. À zéro, KO (ci-dessous).
 - **La troupe se bat seule** : la moitié accourt, quatre au plus, les Bagarreurs d'abord ; les autres peignent. Un combattant fait son coup tous les 12 coups portés. Le
   pinceau blesse aussi, sans rien peindre de moins.
+- **Étourdi** par le plat de Plouf : 2,5 s sans bouger, et le coup qu'il annonçait est oublié. Il tient ensuite bon 5 s : une grande troupe l'empêcherait sinon de jamais frapper.
 - **Joueur parti** (hors de la page, ou immobile sans peindre depuis 20 s) : le monstre rentre, disparaît au bout de 4 s, et reviendra guéri. Il ne vole rien dans le dos.
 - **Battu**, il éclate en jetons (4 de pièces, 2 d'encre, rarement une boulette), 15 s pour les ramasser, et revient après son délai.
 - Une page qui se tourne ne l'emporte pas : il est debout dessus, pas dessiné dedans.

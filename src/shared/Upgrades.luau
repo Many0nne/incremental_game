@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local Upgrades = {
 	KINDS = { "pot", "brush", "notch", "scribble", "shoes" },
@@ -58,14 +59,25 @@ for _, rarity in Balance.boulettes.rarities do
 	end
 end
 
--- Cette méthode permet de savoir si une boulette peut encore promettre un nouveau, selon les exemplaires (`copies`) du joueur.
-function Upgrades.promisesNew(copies: { [string]: number }): boolean
+-- Cette méthode permet de savoir si une boulette peut encore promettre un nouveau, selon les exemplaires (`copies`) et les zones ouvertes du joueur.
+function Upgrades.promisesNew(copies: { [string]: number }, zones: { [string]: boolean }?): boolean
 	for _, character in Characters.LIST do
-		if PROMISED[character.rarity] and not copies[character.id] then
+		if PROMISED[character.rarity] and not copies[character.id] and Characters.isOut(character, zones) then
 			return true
 		end
 	end
 	return false
+end
+
+-- Cette méthode permet de savoir après combien de doublons de suite une boulette donne un nouveau, selon les exemplaires (`copies`) et les zones ouvertes du
+-- joueur : aucun quand il ne manque qu'une case à la vanne, tant qu'elle est fermée (Balance.boulettes.late).
+function Upgrades.newAfter(copies: { [string]: number }, zones: { [string]: boolean }?): number
+	local late, found = Balance.boulettes.late, 0
+	for _, character in Characters.LIST do
+		found += if copies[character.id] then 1 else 0
+	end
+	local isShut = not Zones.isComing(late.zone) and not (zones and zones[late.zone])
+	return if isShut and found >= late.from then late.newAfter else Balance.boulettes.newAfter
 end
 
 -- Cette méthode permet de dire ce qu'apporte une case à qui a déjà `copies` exemplaires de son gribouillis : "empty" (elle est vide), "new",
@@ -110,12 +122,13 @@ local function nextNotch(brush: number, notch: number)
 end
 
 -- Cette méthode permet d'obtenir le prochain article d'une famille (nil au maximum) : { name, perk, price, shop }, `shop` étant la boutique
--- qui le vend ; `tierOf` renvoie le palier possédé de n'importe quelle famille, car le prix d'un cran dépend du pinceau tenu.
+-- qui le vend ; `tierOf` renvoie le palier possédé de n'importe quelle famille, car le prix d'un cran dépend du pinceau tenu. Celui d'une boutique
+-- en chantier n'existe pas encore.
 function Upgrades.next(kind: string, tierOf: (kind: string) -> number)
-	if kind == "notch" then
-		return nextNotch(tierOf("brush"), tierOf("notch"))
-	end
-	return Upgrades.LISTS[kind][tierOf(kind) + 1]
+	local item: any = if kind == "notch"
+		then nextNotch(tierOf("brush"), tierOf("notch"))
+		else Upgrades.LISTS[kind][tierOf(kind) + 1]
+	return if item and Zones.isShopComing(item.shop) then nil else item
 end
 
 -- Cette méthode permet de lire les paliers d'un joueur dans ses attributs lorsque l'interface en a besoin.

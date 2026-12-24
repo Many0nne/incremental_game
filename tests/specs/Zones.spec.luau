@@ -78,6 +78,7 @@ return function(T, Loader)
 					then "docks"
 					elseif id == "zaza" then "fair"
 					elseif id == "rocky" then "hill"
+					elseif id == "bob" then "deep"
 					else "downtown"
 			)
 		end
@@ -91,7 +92,7 @@ return function(T, Loader)
 	end
 
 	T.describe("Plan du monde", function()
-		T.it("quatre zones sans se chevaucher ; chaque page est dans la sienne, posée à plat sur son sol", function()
+		T.it("cinq zones sans se chevaucher ; chaque page est dans la sienne, posée à plat sur son sol", function()
 			for a, one in Zones.LIST do
 				local area = Layout.ZONES[one.id]
 				T.expect(area, one.id)
@@ -104,7 +105,8 @@ return function(T, Loader)
 					T.expect(isApart, `{one.id} et {Zones.LIST[b].id}`)
 				end
 			end
-			T.expectEqual(#Fields.LIST, 9)
+			T.expectEqual(#Zones.LIST, 5)
+			T.expectEqual(#Fields.LIST, 11)
 			for _, field in Fields.LIST do
 				for _, side in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
 					local x, z = field.x + side[1] * field.halfX, field.z + side[2] * field.halfZ
@@ -165,6 +167,8 @@ return function(T, Loader)
 						hillRamp = { { 320, -59.9 }, { 320, -130.1 } },
 						nestWalk = { { 266.1, -150 }, { 235.9, -150 } },
 						stairs = { { 65, -107.9 }, { 65, -150.1 } },
+						-- Du bout de la jetée, sous la vanne
+						deepRamp = { { 8, -240.1 }, { 8, -183 } },
 					}
 				do
 					local steps, last = 400, nil
@@ -228,23 +232,116 @@ return function(T, Loader)
 					{ x = ground.x, z = ground.z, halfX = ground.halfX, halfZ = ground.halfZ, name = ground.id }
 				)
 			end
-			for _, zone in Layout.ZONES do
-				if zone.gate then
+			for id, zone in Layout.ZONES do
+				-- Celle d'une zone en chantier est murée
+				if zone.gate and not Zones.isComing(id) then
 					table.insert(spots, { x = zone.gate.x, z = zone.gate.z, halfX = 2, halfZ = 2, name = "porte" })
 				end
 			end
 			for _, wall in Layout.WALLS do
 				for _, spot in spots do
+					-- Celui-là bouche l'entrée d'une zone en chantier, et tombe avec elle
+					if wall.untilBuilt then
+						continue
+					end
 					local isApart = wall.maxX <= spot.x - spot.halfX
 						or wall.minX >= spot.x + spot.halfX
 						or wall.maxZ <= spot.z - spot.halfZ
 						or wall.minZ >= spot.z + spot.halfZ
 					-- Les murs longent le bord des deux grandes terrasses, un pas dedans tout au plus
+					-- Au fond de la mer, un mur ferme la bande qui passe derrière la baleine
 					T.expect(
-						isApart or spot.name == "fair",
+						isApart or spot.name == "fair" or spot.name == "deep",
 						`mur {wall.name} en {wall.minX}, {wall.minZ} sur {spot.name}`
 					)
 				end
+			end
+		end)
+	end)
+
+	T.describe("Zone en chantier", function()
+		-- Cette méthode permet de charger un jeu à part ; `need` : le chiffre de la porte de The Deep End, en chantier sinon.
+		local function world(need: number?)
+			local own = Loader.new()
+			local list = own:require("src/shared/Zones")
+			list.BY_ID.deep.need = need or list.NEVER
+			local sim = own:require("src/server/Sim").new(dice(5))
+			local player = sim:addPlayer(1)
+			player.welcome = nil
+			for _, character in own:require("src/shared/Characters").LIST do
+				player.collection.copies[character.id] = 1
+			end
+			for _ = 1, 20 / STEP do
+				sim:step(STEP)
+			end
+			return own, player, sim
+		end
+
+		T.it("une seule, The Deep End ; sa porte est nue, et personne n'aura jamais assez de gribouillis", function()
+			local own = world()
+			local list = own:require("src/shared/Zones")
+			for _, zone in list.LIST do
+				T.expectEqual(list.isComing(zone.id), zone.id == "deep", zone.id)
+			end
+			T.expect(not list.isComing(nil), "entre deux zones")
+			for shop in Layout.SHOPS do
+				T.expectEqual(list.isShopComing(shop), shop == "wreck", shop)
+			end
+			T.expect(Layout.ZONES.deep.gate.isBare)
+			local Characters = own:require("src/shared/Characters")
+			T.expect(#Characters.LIST + #Characters.COMING < list.NEVER)
+		end)
+
+		T.it("le mur qui bouche la jetée tombe quand elle est bâtie, et lui seul", function()
+			local own = world()
+			local list = own:require("src/shared/Zones")
+			T.expectEqual(#list.walls(), #Layout.WALLS)
+			list.BY_ID.deep.need = 14
+			T.expectEqual(#list.walls(), #Layout.WALLS - 1)
+			for _, wall in list.walls() do
+				local isAcross = wall.minX < 8 and wall.maxX > 8 and wall.minZ > -240 and wall.maxZ < -104
+				T.expect(not isAcross, `{wall.name} en travers du passage`)
+			end
+		end)
+
+		T.it(
+			"tous les gribouillis trouvés : elle reste fermée, ses pages ne se préparent pas, rien ne s'y vend",
+			function()
+				local own, player = world()
+				T.expect(player.isWorldOpen, "les autres sont prêtes")
+				T.expect(not player.zones.deep and player.zones.hill)
+				T.expect(player.pages.nest and not player.pages.reef and not player.pages.tongue)
+				-- Au bout de chaque famille, plus rien à annoncer ; et le dernier cran du Rouleau garde son prix
+				local Up = own:require("src/shared/Upgrades")
+				local tiers = { pot = 8, brush = 3, notch = 3, scribble = 14, shoes = 3 }
+				local function tierOf(kind: string): number
+					return tiers[kind]
+				end
+				T.expectEqual(Up.next("brush", tierOf), nil)
+				T.expectEqual(Up.next("pot", tierOf), nil)
+				T.expectEqual(Up.next("notch", tierOf).price, 40000)
+				T.expectEqual(Up.next("notch", tierOf).shop, "fossil")
+				tiers.notch = 4
+				T.expectEqual(Up.cheapest(tierOf), nil)
+			end
+		)
+
+		T.it("un seul nombre l'ouvre : à 14, ses pages, ses monstres et sa boutique sont là", function()
+			local own, player, sim = world(14)
+			T.expect(player.zones.deep and player.pages.reef and player.pages.tongue)
+			T.expectEqual(
+				own:require("src/shared/Upgrades").next("brush", function()
+					return 3
+				end).name,
+				"Airbrush"
+			)
+			for _, id in { "reef", "tongue" } do
+				local field = own:require("src/shared/Fields").find(id)
+				player.x, player.z = field.x, field.z
+				for _ = 1, 3 / STEP do
+					sim:step(STEP)
+				end
+				T.expectEqual(player.page.field.id, id)
 			end
 		end)
 	end)
@@ -299,6 +396,35 @@ return function(T, Loader)
 				T.expect(table.find(repairs, "zones"))
 			end
 		)
+
+		T.it("scène d'ouverture vue : zone connue et ouverte seulement, et elle ne se rejoue pas au retour", function()
+			local sim, player = setup(4)
+			sim:step(STEP)
+			T.expectEqual(Zones.describe(player.seen), "")
+			for _, odd in { "abyss", 3, {}, true } do
+				T.expectEqual(select(2, sim:request(1, "seen", odd)), "unknown")
+			end
+			T.expectEqual(select(2, sim:request(1, "seen", nil)), "unknown")
+			T.expectEqual(select(2, sim:request(1, "seen", "hill")), "closed")
+			-- Sans délai : une demande faite dans la foulée d'une autre n'est pas perdue
+			T.expect(sim:request(1, "seen", "docks"))
+			T.expect(sim:request(1, "seen", "docks"))
+			T.expectEqual(Zones.describe(player.seen), "docks")
+
+			local saved = SaveFormat.write({ scenery = {}, seen = { abyss = true } }, player)
+			local progress, data, repairs = SaveFormat.read(saved)
+			T.expectEqual(#repairs, 0, repairs[1])
+			local other = Sim.new(dice(3))
+			local after = other:addPlayer(1)
+			SaveFormat.restore(other, after, progress)
+			T.expectEqual(Zones.describe(after.seen), "docks")
+			T.expectEqual(SaveFormat.write(data, after).seen.abyss, true, "une zone inconnue est gardée")
+			-- Sauvegarde d'avant, ou abîmée : la scène se jouera
+			T.expectEqual(next(SaveFormat.read({}).seen), nil)
+			local empty, _, wrong = SaveFormat.read({ version = 3, seen = "?" })
+			T.expectEqual(next(empty.seen), nil)
+			T.expect(table.find(wrong, "seen"))
+		end)
 
 		T.it("lu par le client : la même chose que le serveur, et seulement la ville avant la sauvegarde", function()
 			local open = { downtown = true, fair = true }

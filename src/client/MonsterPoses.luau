@@ -53,6 +53,16 @@ MonsterPoses.GAITS = {
 			squash = 0.13 * (1 - air) ^ 2 * pace + (1 - pace) * 0.03 * math.sin(clock * 2.4),
 		}
 	end,
+	-- Un poisson hors de l'eau : il bascule d'une patte sur l'autre, et à l'arrêt il bâille, à court d'air
+	waddle = function(stride: number, pace: number, clock: number)
+		local gasp = math.max(math.sin(clock * 2.6), 0) ^ 3
+		return {
+			roll = 0.2 * math.sin(stride) * pace + (1 - pace) * 0.03 * math.sin(clock * 1.7),
+			hop = 0.45 * math.abs(math.sin(stride)) * pace,
+			slide = 0.35 * math.sin(stride) * pace,
+			squash = 0.05 * math.cos(stride * 2) * pace - (1 - pace) * 0.08 * gasp,
+		}
+	end,
 } :: { [string]: (number, number, number) -> any }
 
 -- Gestes d'un seul élan : `t` de 0 à 1 pendant `seconds` (absent : le serveur le dit) ; `look(t)` : l'image à montrer ; `isLast` : il n'est plus
@@ -203,6 +213,25 @@ MonsterPoses.ACTS = {
 				squash = -0.2 * swell(t, 0, 0.7),
 				scale = 1 - 0.35 * ease(t, 0.3, 1),
 				sink = ease(t, 0.2, 1),
+			}
+		end,
+	},
+	-- Punch Fish se mord : trois coups de perforatrice, trois trous (MonsterStyles, `holes`), et il ne reste que des confettis
+	punch = {
+		seconds = 1.25,
+		isLast = true,
+		look = function(t: number): string
+			return if t < 0.13 then "attaque" else "touche"
+		end,
+		move = function(t: number)
+			local bite = swell(t, 0.06, 0.24) + swell(t, 0.3, 0.48) + swell(t, 0.54, 0.72)
+			local gone = ease(t, 0.8, 1)
+			return {
+				squash = 0.27 * bite - 0.18 * swell(t, 0.74, 0.92),
+				hop = 1.1 * (swell(t, 0.18, 0.32) + swell(t, 0.42, 0.56)) + 1.8 * swell(t, 0.7, 1),
+				roll = 0.16 * swell(t, 0.06, 0.3) - 0.2 * swell(t, 0.3, 0.54) + 0.1 * swell(t, 0.54, 0.76),
+				spin = math.pi * 1.5 * gone,
+				scale = (1 - 0.12 * ease(t, 0.14, 0.2) - 0.12 * ease(t, 0.38, 0.44)) * (1 - gone),
 			}
 		end,
 	},

@@ -47,19 +47,23 @@ local Shelves = {
 			{ x = 0, z = -8.5, top = 2.2, wide = 23.6, deep = 3 },
 			{ x = -10.3, z = -2.2, top = 2.2, wide = 3.4, deep = 6 },
 		},
+		wreck = {
+			{ x = 0, z = -8.5, top = 2.2, wide = 23.6, deep = 3 },
+			{ x = -10.3, z = -2.2, top = 2.2, wide = 3.4, deep = 6 },
+		},
 	},
 	-- Famille de l'article vedette, au milieu du fond, face à la porte
-	STARS = { prize = "brush", fossil = "shoes" },
+	STARS = { prize = "brush", fossil = "shoes", wreck = "brush" },
 	-- Panneau contre le mur du fond, derrière la vedette, quand sa couleur se perdrait dans celle du mur : largeur, bas et haut
 	PANELS = { prize = { wide = 7, low = 2.2, high = 9.9, color = Color3.fromRGB(70, 38, 120) } },
 }
 
 -- Milieu de chaque bocal sur la planche du fond, par palier : deux ou trois par boutique
-local POT_X = { [2] = -6.2, [3] = -1.9, [4] = 4.4, [5] = -7, [6] = 7.1, [7] = -7.1, [8] = 7.1 }
+local POT_X = { [2] = -6.2, [3] = -1.9, [4] = 4.4, [5] = -7, [6] = 7.1, [7] = -7.1, [8] = 7.1, [9] = 6.6 }
 -- Largeur et hauteur d'une paire de chaussures ; la vedette est plus grosse, pour se voir de la rue
 local SHOE, SHOE_STAR = { wide = 3.5, tall = 2.9 }, { wide = 5.6, tall = 4.7 }
--- Un pinceau debout, manche dans son pied : le dernier est un rouleau, bien plus large
-local BRUSHES = { [2] = { wide = 2.6, tall = 6.6 }, [3] = { wide = 5.8, tall = 6.6 } }
+-- Un pinceau debout, manche dans son pied : le troisième est un rouleau, bien plus large ; le quatrième un aérographe, godet sur le côté
+local BRUSHES = { [2] = { wide = 2.6, tall = 6.6 }, [3] = { wide = 5.8, tall = 6.6 }, [4] = { wide = 3.4, tall = 6.6 } }
 -- Part de la hauteur, puis de la largeur de l'écran que prend l'article regardé : ses voisins dépassent, la fiche tient à droite
 local SHARE = { tall = 0.44, wide = 0.38 }
 -- Distances de la caméra : jamais dans l'article, jamais dans le mur d'en face

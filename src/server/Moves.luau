@@ -5,7 +5,7 @@
 -- Une entrée a au moins une de ces fonctions ; `turn` = { sim, player, scribble, item (le dessin fini), set (ses réglages) } :
 --   pay(turn, ink)   change ce que rapporte le dessin fini ; renvoie son encre, qui va toujours dans les pots
 --   start(turn)      le coup part ; renvoie les dessins à toucher, { item, work (en couches), wet (secondes de peinture fraîche) }, et
---                    les monstres, { item, hurt (vie enlevée) } ; `item` du tour est alors parfois un monstre
+--                    les monstres, { item, hurt (vie enlevée), stun (secondes d'étourdissement) } ; `item` du tour est alors parfois un monstre
 --   step(turn, act, dt)   suite d'un coup qui dure, tant que `scribble.act` existe ; vrai s'il conduit lui-même le gribouillis
 --   isReady(sim, player)  faux tant que ce coup ne peut pas repartir
 -- `hurtsNone` : ce coup ne blesse aucun monstre ; face à l'un d'eux, il ne part que si le joueur peint. `turn.isBlunt` : le joueur ne peint pas, le coup
@@ -16,6 +16,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Server = ServerScriptService:WaitForChild("Server")
+local Drops = require(Server:WaitForChild("Drops"))
 local Monsters = require(Server:WaitForChild("Monsters"))
 local Page = require(Server:WaitForChild("Page"))
 local Stride = require(Server:WaitForChild("Stride"))
@@ -309,6 +310,66 @@ LIST.megalo = {
 	end,
 }
 
+-- Kado fouille dans son pot : des taches d'encre tombent autour du dessin fini. À son joueur d'aller les ramasser ; pots pleins, elles restent au sol
+LIST.kado = {
+	hurtsNone = true,
+	start = function(turn)
+		local page = turn.player.page
+		Drops.scatter(turn.sim, turn.player, {
+			ink = math.round(layers(turn, turn.set.work) * page.inkPerWork),
+			tokens = { ink = turn.set.drops },
+			x = turn.item.x,
+			z = turn.item.z,
+			seconds = turn.set.lasts,
+			by = turn.scribble.id,
+		})
+		return nil
+	end,
+}
+
+-- Plouf fait un plat : tous les dessins autour sont éclaboussés, et les monstres restent étourdis un moment
+LIST.plouf = {
+	start = function(turn)
+		local hits = hitAll(
+			turn,
+			nearest(turn, 99, function(_, distance)
+				return distance <= turn.set.radius
+			end),
+			turn.set.work
+		)
+		for _, hit in hits do
+			hit.stun = if hit.hurt then turn.set.stun else nil
+		end
+		return hits
+	end,
+}
+
+-- Méduz électrise le pinceau de son joueur, qui devient géant (Brush.held). Comme le cri de Zippy : rien ne le prolonge, puis un temps de souffle
+LIST.meduz = {
+	hurtsNone = true,
+	isReady = function(sim, player): boolean
+		return sim.now >= player.wideUntil + settings.meduz.rest
+	end,
+	start = function(turn)
+		turn.player.wideUntil, turn.player.wideBy = turn.sim.now + turn.set.seconds, turn.scribble.id
+		turn.seconds = turn.set.seconds
+		return nil
+	end,
+}
+
+-- Splaf surfe d'un bord à l'autre de la page : une bande à la hauteur du dessin fini, les plus proches de lui d'abord
+LIST.splaf = {
+	start = function(turn)
+		return hitAll(
+			turn,
+			nearest(turn, turn.set.count, function(item)
+				return math.abs(item.z - turn.item.z) <= turn.set.width / 2
+			end),
+			turn.set.work
+		)
+	end,
+}
+
 -- Cette méthode permet de réunir ce dont un coup a besoin ; nil si ce gribouillis n'en a pas.
 local function turnOf(sim, player, scribble, item)
 	local move = LIST[scribble.id]
@@ -413,6 +474,9 @@ function Moves.land(sim, player)
 			table.remove(player.strikes, at)
 			for _, hit in strike.hits do
 				if hit.hurt then
+					if hit.stun then
+						Monsters.stun(sim, player, hit.item, hit.stun, settings[strike.scribble.id].rest)
+					end
 					Monsters.hurt(sim, player, hit.item, hit.hurt, "move")
 				elseif player.page.items[hit.item.index] == hit.item and Page.isAlive(hit.item) then
 					if hit.wet then

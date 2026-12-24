@@ -50,11 +50,11 @@ crache une averse sur la page à ses pieds, le panier recrache de la peinture, l
 - **Le quai** est en papier blanc, et la couleur le gagne depuis le pont quand la zone s'ouvre. On y trouve un coin pêche, des barils d'encre, et une rampe à
   colorier (400 encre) qui renvoie **sur la page, par-dessus la rivière** : le raccourci pour rentrer. C'est le même élan que les autres,
   en plus long (`leap` dans `Layout`).
-- **La vanne** retient la mer d'encre des Abysses. Elle dépasse le mur et la palissade, donc se voit de la page dès l'arrivée ; du
+- **La vanne** retient la mer d'encre de The Deep End ([abysses.md](abysses.md)). Elle dépasse le mur et la palissade, donc se voit de la page dès l'arrivée ; du
   quai, elle tient entière sous les jauges. Aucune taille fixe ne fait les deux : elle rapetisse à mesure qu'on approche (`Sluice.pose`),
   sans jamais paraître plus petite à l'écran. Au trait
-  d'abord, sauf son volant rouge ; chaque page tournée y envoie une goutte, remplit une case, fait monter la couleur et tourne le volant
-  d'un cran. À 12 pages, elle frémit et un petit « COMING SOON » apparaît : la zone suivante n'existe pas encore.
+  d'abord, sauf son volant rouge ; chaque gribouillis différent trouvé y envoie une goutte, remplit une de ses 14 cases, fait monter la couleur et tourne le
+  volant d'un cran. Pleine, elle frémit et s'ouvre à qui s'approche.
 
 ## Retiré ou remplacé
 

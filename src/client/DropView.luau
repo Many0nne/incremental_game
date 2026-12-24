@@ -113,8 +113,8 @@ local function wipe(drop)
 end
 
 -- Cette méthode permet de faire gicler les jetons d'un monstre, ou jaillir l'encre du dos du joueur ; `back` : le haut de ses pots, `color` :
--- celle de son encre.
-function DropView.onDrop(event, back: Vector3, color: Color3)
+-- celle de son encre. `launch`, s'ils viennent d'ailleurs que d'un monstre : { from, d'où ils partent, wait et seconds, l'attente et le vol }.
+function DropView.onDrop(event, back: Vector3, color: Color3, launch: any?)
 	for order, data in event.list do
 		local ground = Layout.groundAt(data.x, data.z)
 		local drop: any = {
@@ -140,8 +140,11 @@ function DropView.onDrop(event, back: Vector3, color: Color3)
 			end
 			Audio.play("splash", 1.2)
 		else
-			drop.from = clock + BURST + APART * order
-			drop.start = Vector3.new(event.x, Layout.groundAt(event.x, event.z) + 3, event.z)
+			drop.from = clock + (if launch then launch.wait else BURST) + APART * order
+			drop.flight = if launch then launch.seconds else FLIGHT
+			drop.start = if launch
+				then launch.from
+				else Vector3.new(event.x, Layout.groundAt(event.x, event.z) + 3, event.z)
 			drop.sticker = takeSticker(data.kind)
 			drop.at = drop.start
 		end
@@ -198,13 +201,13 @@ end
 
 -- Cette méthode permet de faire voler puis attendre un jeton, debout sur le papier.
 local function stepToken(drop, facingCamera: CFrame)
-	local t = math.clamp((clock - drop.from) / FLIGHT, 0, 1)
+	local t = math.clamp((clock - drop.from) / drop.flight, 0, 1)
 	local left = drop.untilAt - clock
 	local size = SMALLEST + (1 - SMALLEST) * math.clamp(left / SHRINK, 0, 1)
 	local half = drop.sticker.side * size * 0.5
 	local rest = Vector3.new(drop.x, drop.ground + half + FLOAT, drop.z)
 	-- Un seul petit rebond en se posant
-	local after = math.clamp((clock - drop.from - FLIGHT) / 0.22, 0, 1)
+	local after = math.clamp((clock - drop.from - drop.flight) / 0.22, 0, 1)
 	local arc = ARC * 4 * t * (1 - t) + 0.9 * 4 * after * (1 - after)
 	drop.at = drop.start:Lerp(rest, t) + Vector3.new(0, arc, 0)
 	-- Pas encore parti : rien à voir

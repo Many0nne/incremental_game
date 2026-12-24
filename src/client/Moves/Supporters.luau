@@ -1,4 +1,5 @@
--- Les coups des Supporters : Zippy, Boucan, Volt. Même forme que Painters.
+-- Les coups des Supporters : Zippy, Boucan, Volt, Méduz. Même forme que Painters.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -9,6 +10,7 @@ local Paper = require(Shared:WaitForChild("Paper"))
 local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
 local Effects = require(Client:WaitForChild("Effects"))
+local GearView = require(Client:WaitForChild("GearView"))
 local TroopView = require(Client:WaitForChild("TroopView"))
 local MoveKit = require(script.Parent:WaitForChild("MoveKit"))
 local Target = require(script.Parent:WaitForChild("Target"))
@@ -20,6 +22,8 @@ local ARC_PIXELS, ARC_FROM, ARC_TO, ARC_REACH = 220, 3.5, 11, 13
 -- Fin, bref et mat : il traverse l'écran, il ne doit que dire quels dessins il touche
 local BOLT, BOLT_LINKED, BOLT_SECONDS, BOLT_JITTER, BOLT_THICK = 6, 0.28, 0.41, 0.07, 0.42
 local LIGHTNING = Color3.fromRGB(255, 232, 110)
+-- Durée de la décharge de Méduz
+local ZAP = 0.5
 -- Dessins qu'il relie et tache, les plus proches ; les autres sursautent : à 17, toute la page devenait jaune
 local BOLT_MOST = 6
 local WHITE = Color3.new(1, 1, 1)
@@ -208,6 +212,58 @@ Supporters.volt = {
 				end
 			end)
 		end
+	end,
+}
+
+-- Méduz décharge ses mèches dans le pinceau de son joueur, qui devient géant (GearView, attribut `WideLeft`) ; à la fin, il se dégonfle
+Supporters.meduz = {
+	play = function(show)
+		local player = Players.LocalPlayer
+		local line = MoveKit.takeLine(BOLT)
+		local bends, nextBend, isLinked, wasWide = {}, 0, false, false
+		MoveKit.after(0.12, function()
+			Audio.play("bass", 2.4)
+		end)
+		MoveKit.run(function(age): boolean
+			local tip = GearView.brushTip(player)
+			if line and (age > ZAP or not tip) then
+				MoveKit.give(line)
+				line = nil
+			elseif line and tip and age > 0.1 then
+				if age >= nextBend then
+					nextBend = age + BOLT_JITTER
+					for at = 1, BOLT do
+						bends[at] = random:NextNumber(0.5, 1.2) * (if at % 2 == 0 then 1 else -1)
+					end
+				end
+				local last = show.at
+				local across = MoveKit.right()
+				for part = 1, BOLT do
+					local u = part / BOLT
+					local spot = show.at:Lerp(tip, u) + Vector3.new(0, 3 * u * (1 - u), 0)
+					spot += if part < BOLT then across * bends[part] else Vector3.zero
+					MoveKit.segment(line, part, last, spot, BOLT_THICK, LIGHTNING)
+					last = spot
+				end
+			end
+			if tip and not isLinked and age > 0.3 then
+				isLinked = true
+				Audio.play("rise", 1.3)
+				Effects.burst(tip, { LIGHTNING, show.color, WHITE }, 8, 5)
+			end
+			local isWide = (player:GetAttribute("WideLeft") or 0) > 0
+			if wasWide and not isWide then
+				if tip then
+					-- Il se dégonfle d'un coup, comme Mégalo
+					Audio.play("deny", 1.8)
+					Effects.burst(tip, { show.color, WHITE }, 8, 5)
+				end
+				return false
+			end
+			wasWide = wasWide or isWide
+			-- L'attribut arrive un rien après le coup ; s'il ne vient pas, on n'attend pas pour rien
+			return wasWide or age < 2
+		end)
 	end,
 }
 

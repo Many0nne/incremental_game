@@ -95,6 +95,22 @@ local LIST: { Species } = {
 		ink = 600,
 		boulette = 0.03,
 	},
+	-- Le poisson perforatrice du fond de la mer
+	{
+		id = "punch",
+		name = "Punch Fish",
+		level = 10,
+		health = 130,
+		speed = 12,
+		radius = 3,
+		windup = 0.8,
+		every = 2.4,
+		hit = 33,
+		back = 240,
+		coins = 2600,
+		ink = 1300,
+		boulette = 0.04,
+	},
 }
 
 local Species = {
@@ -122,6 +138,11 @@ local Species = {
 			{ species = "sharpener", level = 8, x = 0.6, z = 0.4 },
 			{ species = "sharpener", level = 9, x = -0.6, z = -0.4 },
 		},
+		reef = {
+			{ species = "punch", level = 10, x = 0.6, z = 0.4 },
+			{ species = "punch", level = 11, x = -0.6, z = -0.4 },
+		},
+		tongue = { { species = "punch", level = 10, x = 0.5, z = 0.2 } },
 	} :: { [string]: { Lair } },
 }
 

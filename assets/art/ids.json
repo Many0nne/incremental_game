@@ -672,12 +672,12 @@
 		"empreinte": "8dd55377a3ab"
 	},
 	"decor/vanne_trait": {
-		"id": "125091600586982",
-		"empreinte": "31ffd7a9680e"
+		"id": "119522639839478",
+		"empreinte": "7105f73dce63"
 	},
 	"decor/vanne_rempli": {
-		"id": "136452252169828",
-		"empreinte": "93411d967dbf"
+		"id": "124599572905980",
+		"empreinte": "c208fc961a59"
 	},
 	"personnages/mamie_un_bras": {
 		"id": "74545236555732",
@@ -1346,5 +1346,217 @@
 	"objets/moustache": {
 		"id": "132552288275298",
 		"empreinte": "a01986638118"
+	},
+	"gribouillis/kado_repos": {
+		"id": "115254115604448",
+		"empreinte": "a03c23518924"
+	},
+	"gribouillis/kado_peinture": {
+		"id": "86393246245267",
+		"empreinte": "27d53f165c03"
+	},
+	"gribouillis/plouf_repos": {
+		"id": "98430960911803",
+		"empreinte": "ecf906060f15"
+	},
+	"gribouillis/plouf_peinture": {
+		"id": "76324009118185",
+		"empreinte": "883137276522"
+	},
+	"gribouillis/meduz_repos": {
+		"id": "86388420607175",
+		"empreinte": "f2499f45ce45"
+	},
+	"gribouillis/meduz_peinture": {
+		"id": "82795649713955",
+		"empreinte": "9381a28af4db"
+	},
+	"gribouillis/splaf_repos": {
+		"id": "75823354707355",
+		"empreinte": "acd88ca58248"
+	},
+	"gribouillis/splaf_peinture": {
+		"id": "121139179102970",
+		"empreinte": "2ed25d022eba"
+	},
+	"bords/kado_repos_bord": {
+		"id": "78526715458686",
+		"empreinte": "41df1ad63b07"
+	},
+	"bords/kado_peinture_bord": {
+		"id": "138137427632927",
+		"empreinte": "ae11b4650783"
+	},
+	"bords/plouf_repos_bord": {
+		"id": "100743309739336",
+		"empreinte": "4e795c81e153"
+	},
+	"bords/plouf_peinture_bord": {
+		"id": "101395661449106",
+		"empreinte": "8f7833f4e8e8"
+	},
+	"bords/meduz_repos_bord": {
+		"id": "105441380745099",
+		"empreinte": "a83b1013ecc2"
+	},
+	"bords/meduz_peinture_bord": {
+		"id": "85042766677107",
+		"empreinte": "f69ae016459b"
+	},
+	"bords/splaf_repos_bord": {
+		"id": "82968715801291",
+		"empreinte": "8fee08e0948f"
+	},
+	"bords/splaf_peinture_bord": {
+		"id": "75920890704799",
+		"empreinte": "64bfd2063f3e"
+	},
+	"monstres/perfo_repos": {
+		"id": "127967825652729",
+		"empreinte": "c54d97754eb6"
+	},
+	"monstres/perfo_attaque": {
+		"id": "83195623028885",
+		"empreinte": "f99fc1fa4251"
+	},
+	"monstres/perfo_touche": {
+		"id": "78455563582983",
+		"empreinte": "8513f83e65dc"
+	},
+	"personnages/bob": {
+		"id": "99691086651182",
+		"empreinte": "8c15102d89c8"
+	},
+	"personnages/bob_flotte": {
+		"id": "95899672992032",
+		"empreinte": "0f3c43f9f709"
+	},
+	"page/huitre_trait": {
+		"id": "103928202202476",
+		"empreinte": "56efb0810a06"
+	},
+	"page/huitre_rempli": {
+		"id": "104229904962371",
+		"empreinte": "f0101949ed11"
+	},
+	"page/meduse_trait": {
+		"id": "122455016746225",
+		"empreinte": "124eb1ff492e"
+	},
+	"page/meduse_rempli": {
+		"id": "130869326868794",
+		"empreinte": "503d7169d9c5"
+	},
+	"page/diodon_trait": {
+		"id": "98178325102367",
+		"empreinte": "54cb7be20e8b"
+	},
+	"page/diodon_rempli": {
+		"id": "106171935344613",
+		"empreinte": "403591b14394"
+	},
+	"page/scaphandre_trait": {
+		"id": "114577234119441",
+		"empreinte": "b9b5fd944386"
+	},
+	"page/scaphandre_rempli": {
+		"id": "88783451853843",
+		"empreinte": "72f162b64bbf"
+	},
+	"page/sousmarin_trait": {
+		"id": "132420848735326",
+		"empreinte": "f57e09aef8c0"
+	},
+	"page/sousmarin_rempli": {
+		"id": "126840028865349",
+		"empreinte": "2241d84c5c62"
+	},
+	"abysses/baleine_repos": {
+		"id": "70609559793871",
+		"empreinte": "35a16736c6cd"
+	},
+	"abysses/baleine_louche": {
+		"id": "128995135022603",
+		"empreinte": "d651c01f9896"
+	},
+	"abysses/baleine_gonfle": {
+		"id": "94323068601911",
+		"empreinte": "36c86a4c9fdd"
+	},
+	"abysses/baleine_tchoum": {
+		"id": "114420099616864",
+		"empreinte": "14fa809a467e"
+	},
+	"abysses/dent": {
+		"id": "135946195031820",
+		"empreinte": "d9b4caf2c656"
+	},
+	"abysses/algue": {
+		"id": "120144202196493",
+		"empreinte": "a12efaced044"
+	},
+	"abysses/corail": {
+		"id": "73399982702965",
+		"empreinte": "d1df7767c2c3"
+	},
+	"abysses/bouchon": {
+		"id": "99921777825985",
+		"empreinte": "206e4b6c978d"
+	},
+	"abysses/ancre_geante": {
+		"id": "89736940759533",
+		"empreinte": "798407ee8e92"
+	},
+	"abysses/wreckshop_devanture": {
+		"id": "120507787932144",
+		"empreinte": "b8b300d3b856"
+	},
+	"leviathan/leviathan_trait": {
+		"id": "120618450124910",
+		"empreinte": "9c55cb0d1903"
+	},
+	"leviathan/leviathan_rempli": {
+		"id": "103594283885815",
+		"empreinte": "ef274e2cdc2c"
+	},
+	"leviathan/leviathan_zone_01": {
+		"id": "71448625628892",
+		"empreinte": "7cae620c7454"
+	},
+	"leviathan/leviathan_zone_02": {
+		"id": "76176114595305",
+		"empreinte": "dd8dd2e3b0f8"
+	},
+	"leviathan/leviathan_zone_03": {
+		"id": "103149204015242",
+		"empreinte": "668ed5af2f7f"
+	},
+	"leviathan/leviathan_zone_04": {
+		"id": "112823245183539",
+		"empreinte": "d455a4d81dde"
+	},
+	"leviathan/leviathan_zone_05": {
+		"id": "132035952601491",
+		"empreinte": "874d16a58977"
+	},
+	"leviathan/leviathan_zone_06": {
+		"id": "129585162266854",
+		"empreinte": "6386351bfd32"
+	},
+	"leviathan/leviathan_zone_07": {
+		"id": "89448079736257",
+		"empreinte": "12ff95f00f9a"
+	},
+	"leviathan/leviathan_zone_08": {
+		"id": "108905651761596",
+		"empreinte": "577d0891173b"
+	},
+	"leviathan/leviathan_zone_09": {
+		"id": "77093820184536",
+		"empreinte": "4e7eaeb77935"
+	},
+	"leviathan/leviathan_zone_10": {
+		"id": "131936071399526",
+		"empreinte": "ed30e064cc67"
 	}
 }

@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local Album = {}
 
@@ -26,6 +27,8 @@ function Album.read(get: (name: string) -> any)
 		doubles = get("Doubles") or 0,
 		price = Upgrades.boulettePrice(get("BoulettesBought") or 0),
 		slotPrice = Upgrades.slotPrice(slots + 1),
+		-- Certains ne sortent d'une boulette qu'une fois leur zone ouverte
+		zones = Zones.read(get("Zones")),
 	}
 	local names = string.split(get("Team") or "", ",")
 	for slot = 1, slots do
@@ -78,10 +81,10 @@ function Album.call(album, coins: number): string?
 	return if isFree and album.slotPrice and coins >= album.slotPrice then "buy" else nil
 end
 
--- Cette méthode permet d'annoncer la garantie contre les doublons (Balance.boulettes.newAfter) ; "" quand elle n'a plus rien à promettre.
+-- Cette méthode permet d'annoncer la garantie contre les doublons (Upgrades.newAfter) ; "" quand elle n'a plus rien à promettre.
 function Album.promise(album): string
-	local left = Balance.boulettes.newAfter - album.doubles
-	if not Upgrades.promisesNew(album.copies) then
+	local left = Upgrades.newAfter(album.copies, album.zones) - album.doubles
+	if not Upgrades.promisesNew(album.copies, album.zones) then
 		return ""
 	elseif left <= 0 then
 		return "Next one is NEW!"

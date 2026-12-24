@@ -102,6 +102,27 @@ Troisième retour du bêta-testeur : boombox à x3 « à l'infini quasiment », 
 - **Revenu de la première heure** (9 parties, deux boulettes comprises, erreur type 59) : 3 238 d'encre par minute avant, **2 302 aujourd'hui (- 29 %)**. Il était tombé à 1 890 avant qu'on relève les
   coups. Le reste vient des règles, des pages riches qui s'ouvrent plus tard, du retour à pied et des KO (#103). Aucun prix n'a bougé.
 
+### La dernière case de la vanne (#115)
+
+La porte à 14 s'ouvrait à 86 min au milieu, et jamais en 150 min dans 4 parties sur 36. Ce n'est pas l'encre : passé 11 gribouillis, presque tout est doublon, et les boulettes 10 à 14 coûtent 19, 29, 43, 65 puis 97 k. Deux doublons de suite y prennent jusqu'à une demi-heure.
+Règle ajoutée : **à 13 trouvés, vanne fermée, la boulette suivante est nouvelle** (`Balance.boulettes.late`, `Upgrades.newAfter`). Jamais un néon promis, et la garantie ordinaire revient à l'ouverture.
+
+`tools/depart.luau`, joueur moyen, mêmes graines, 115 min :
+
+| Essai | Parties | Porte à 14, au milieu | Ouverte en 110 min | Première heure |
+|---|---:|---:|---:|---:|
+| Sans rien | 24 | 71 min | 18 sur 24 | |
+| Un seul doublon dès 11 trouvés | 36 | 62 | 32 sur 36 | + 5,6 % |
+| **À 13, la suivante** | 36 | **58** (38 à 100) | **36 sur 36** | **+ 2,8 ± 1,2 %** |
+
+- Portes à 4, 8 et 11 : 10, 19 et 43 min, aux mêmes minutes dans chaque partie, puisque la règle ne joue qu'après.
+- **Baisser le prix, rejeté** : essayé sur les 7 parties les plus lentes. Plafond à 15 000 (`cap` 30) : 2 encore au-delà de 110 min. À 10 000 (`cap` 20) : aucune, mais 20 boulettes achetées en 110 min au lieu de 12.
+
+### Une petite page peut être en fête sans fin
+
+Sur une page petite et ramassée, une troupe forte finit une boombox dès que le calme cesse, et un seul cran donne le calme le plus court (15 s de fête, 20 de calme, soit 43 % au plus). Sur la langue de la baleine, ni 3, ni 4, ni 5 dessins
+moyens ne passaient sous les 38 % permis. **Pour toute nouvelle petite page : essayer `tools/combos.luau equipes` sur plusieurs graines, et se passer de boombox si elle dépasse.**
+
 ### Ce qu'un coup n'a pas le droit de faire
 
 « Il ne faut pas qu'il y ait des combinaisons […] complètement abusées », mais fortes, oui, surtout avec les plus rares. **Pour tout nouveau gribouillis, coup ou objet** :
@@ -207,6 +228,10 @@ compris, 12 à 30 parties de 20 min. Erreur type : 1 à 1,5 point. Ce tableau pr
 | Tako | aquarelle | 7,7 % | 8,6 % | 14 dessins, 0,9 S (7 ; 0,3). Sous 1 S : un petit dessin reste à finir, la troupe y court |
 | Buvard | aquarelle | 6,5 % | 2,0 % | nouveau coup : feuilles de 12 %, 6 au plus. À 3 h, les trajets ne pèsent plus que 5 % du temps : il ne peut pas mieux |
 | Piko | aquarelle | 7 % environ | 10 % environ | rayon 25, 2,1 S (20 ; 1,2) ; mesuré à 2 S (5,9 à 7,6) et 2,3 S (9,2) |
+| Kado (#115) | feutre | 4,7 % | 4,2 % | 2 taches d'encre au sol, 10 S en tout |
+| Plouf (#115) | aquarelle | 6,9 % | 9,3 % | rayon 16, 5 S |
+| Méduz (#115) | aquarelle | 4,9 % | 6,2 % | pinceau du joueur : 2,2 fois plus large, 3 fois plus de couches, 10 s, puis 10 s de souffle (essai à 1,7 et 2 : 2,7 et 4,0 %) |
+| Splaf (#115) | néon | 11,4 % | 9,5 % | bande de 14 studs, 12 dessins, 8 S (essai à 5 S : 10,8 et 7,6 %) |
 | Volt | néon | 9,6 % | 11,5 % | 17 dessins (6) |
 | Mégalo | néon | 10,1 % | 14,4 % | 7 s, rayon 7, 1,4 S (5 ; 6 ; 0,8) |
 

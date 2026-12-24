@@ -63,6 +63,8 @@ return function(T)
 			local Upgrades = stage.loader:require("src/shared/Upgrades")
 			local Shelves = stage.loader:require("src/shared/Shelves")
 			local Layout = stage.loader:require("src/shared/Layout")
+			-- L'épave de The Deep End aussi, comme si sa zone n'était plus en chantier
+			stage.loader:require("src/shared/Zones").BY_ID.deep.need = 14
 			ShopView.start(function() end, function() end)
 			local shelves = stage.world:FindFirstChild("Shelves")
 			local lowest = 0
@@ -103,8 +105,23 @@ return function(T)
 						T.expect(wide * 2 <= place.wide + 0.5, `{name} : {wide * 2} de large, {place.wide} prévus`)
 					end
 				end
-				T.expect(count >= 4, shop)
+				T.expect(count >= 3, shop)
 			end
+		end)
+
+		T.it("une boutique en chantier ne montre rien : ni étagères, ni articles, ni invite", function()
+			local stage = setup()
+			local Zones = stage.loader:require("src/shared/Zones")
+			Zones.BY_ID.deep.need = Zones.NEVER
+			stage.loader:require("src/client/ShopView").start(function() end, function() end)
+			T.expect(stage.world:FindFirstChild("Counter_art"))
+			T.expect(not stage.world:FindFirstChild("Counter_wreck"))
+			local count = 0
+			for _, model in stage.world:FindFirstChild("Shelves"):GetChildren() do
+				T.expect(not string.find(model.Name, "^wreck"), model.Name)
+				count += 1
+			end
+			T.expect(count > 20, `{count}`)
 		end)
 
 		T.it("ouvrir, parcourir, trop cher, acheter, sortir : la fiche suit, sur PC comme sur téléphone", function()
@@ -112,6 +129,7 @@ return function(T)
 				local stage = setup(nil, size[1], size[2])
 				local ShopView = stage.loader:require("src/client/ShopView")
 				local Layout = stage.loader:require("src/shared/Layout")
+				stage.loader:require("src/shared/Zones").BY_ID.deep.need = 14
 				local asked = {}
 				ShopView.start(function(...)
 					table.insert(asked, table.concat({ ... }, " "))
@@ -212,13 +230,14 @@ return function(T)
 				CrewView.step(1 / 60, album, true)
 				local panel = stage.gui:FindFirstChild("Crew")
 				T.expect(panel.Enabled)
-				T.expect(string.find(words(panel), "4 / 14 slots", 1, true), words(panel))
+				local most = stage.loader:require("src/shared/Upgrades").MAX_SLOTS
+				T.expect(string.find(words(panel), `4 / {most} slots`, 1, true), words(panel))
 				T.expect(not string.find(words(panel), "coins", 1, true) and not find(panel, "Buy"), "rien à acheter")
 				local locks = 0
 				for _, item in panel:GetDescendants() do
 					locks += if item.Name == "atelier/case_verrou" then 1 else 0
 				end
-				T.expectEqual(locks, 10)
+				T.expectEqual(locks, most - 4)
 				-- Krok attend : il est déjà choisi, une case suffit
 				find(panel, "Slot2").Activated.fire()
 				T.expectEqual(asked[1], "equip 2 krok")
@@ -276,6 +295,8 @@ return function(T)
 					"piko",
 					"volt",
 					"megalo",
+					"kado",
+					"plouf",
 				}
 			do
 				table.insert(all, `{id}=1`)
@@ -284,7 +305,7 @@ return function(T)
 				{
 					{ Slots = 1, Team = "blot", Carnet = "blot=1" },
 					{ Slots = 6, Team = "blot,zippy,grumpf,plume,,", Carnet = "blot=1,zippy=1,grumpf=1,plume=1" },
-					{ Slots = 14, Team = "blot,,,,,,,,,,,,,", Carnet = table.concat(all, ",") },
+					{ Slots = 16, Team = "blot,,,,,,,,,,,,,,,", Carnet = table.concat(all, ",") },
 				}
 			do
 				local stage = setup(case)
@@ -298,7 +319,7 @@ return function(T)
 				end)
 				CrewView.step(1 / 60, album, true)
 				CrewView.open()
-				for slot = 1, 14 do
+				for slot = 1, 16 do
 					CrewView.step(1 / 60, album, true)
 					find(stage.gui, `Slot{slot}`).Activated.fire()
 				end

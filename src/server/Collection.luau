@@ -12,6 +12,9 @@ local RARITIES = settings.rarities
 
 local Collection = {}
 
+-- Zones ouvertes d'un joueur (Zones) ; nil : aucune de celles qui gardent un gribouillis
+type Open = { [string]: boolean }?
+
 -- [id de rareté] = son rang, de la plus courante à la plus rare
 Collection.RANKS = {}
 for rank, rarity in RARITIES do
@@ -30,7 +33,7 @@ function Collection.new()
 		team = {},
 		-- Compteur garanti : boulettes de suite sans aquarelle ni néon
 		pity = 0,
-		-- Doublons de suite : au bout de `newAfter`, la suivante donne un nouveau
+		-- Doublons de suite : au bout de Upgrades.newAfter, la suivante donne un nouveau
 		doubles = 0,
 		-- Boulettes achetées (leur prix en dépend), et boulettes offertes pas encore ouvertes : la rareté promise, ou "any"
 		bought = 0,
@@ -142,11 +145,13 @@ local function roll(random: () -> number): number
 	return #RARITIES
 end
 
--- Cette méthode permet de lister les gribouillis d'une rareté, seulement ceux qui manquent au joueur si `onlyNew`.
-local function pool(collection, rank: number, onlyNew: boolean): { string }
+-- Cette méthode permet de lister les gribouillis d'une rareté qui peuvent sortir, zones ouvertes `zones` ; seulement ceux qui manquent au joueur si
+-- `onlyNew`.
+local function pool(collection, rank: number, onlyNew: boolean, zones: Open): { string }
 	local list = {}
 	for _, character in Characters.LIST do
-		if character.rarity == RARITIES[rank].id and not (onlyNew and collection.copies[character.id]) then
+		local isOut = character.rarity == RARITIES[rank].id and Characters.isOut(character, zones)
+		if isOut and not (onlyNew and collection.copies[character.id]) then
 			table.insert(list, character.id)
 		end
 	end
@@ -155,11 +160,11 @@ end
 
 -- Cette méthode permet de trouver un nouveau gribouillis lorsqu'une boulette qui en promet un est tombée sur une rareté complète : on
 -- monte vers les plus rares, jusqu'au rang `top`, puis on redescend. Liste vide s'il n'en reste aucun.
-local function anyNew(collection, from: number, top: number): ({ string }, number)
+local function anyNew(collection, from: number, top: number, zones: Open): ({ string }, number)
 	for step = 1, 2 * #RARITIES do
 		local rank = if step <= #RARITIES then from + step else from - (step - #RARITIES)
 		if RARITIES[rank] and rank <= top then
-			local list = pool(collection, rank, true)
+			local list = pool(collection, rank, true, zones)
 			if #list > 0 then
 				return list, rank
 			end
@@ -169,22 +174,25 @@ local function anyNew(collection, from: number, top: number): ({ string }, numbe
 end
 
 -- Cette méthode permet d'ouvrir une boulette ; `gift` : elle est offerte, donc donne un nouveau tant qu'il en reste (sa rareté
--- promise, ou "any") ; celle qui suit trop de doublons aussi. Renvoie ce qui en sort : { id, rarity, isNew, copies, stars, hasStar, isSure }.
-function Collection.open(collection, random: () -> number, gift: string?)
+-- promise, ou "any") ; celle qui suit trop de doublons aussi. `zones` : celles du joueur ; qui vit dans une zone fermée ne sort jamais, pas même d'une
+-- offerte. Renvoie ce qui en sort : { id, rarity, isNew, copies, stars, hasStar, isSure }.
+function Collection.open(collection, random: () -> number, gift: string?, zones: Open)
 	local rank = roll(random)
 	rank = gift and Collection.RANKS[gift] or rank
 	local isSure = rank < SURE and collection.pity + 1 >= settings.sureAfter
 	if isSure then
 		rank = SURE
 	end
-	local isDue = gift == nil and collection.doubles >= settings.newAfter and Upgrades.promisesNew(collection.copies)
-	local list = pool(collection, rank, gift ~= nil or isDue)
+	local isDue = gift == nil
+		and collection.doubles >= Upgrades.newAfter(collection.copies, zones)
+		and Upgrades.promisesNew(collection.copies, zones)
+	local list = pool(collection, rank, gift ~= nil or isDue, zones)
 	-- Les deux garanties à la fois, aquarelles toutes trouvées : l'aquarelle d'abord, le nouveau reste dû à la suivante
 	if #list == 0 and not (isDue and isSure) then
-		list, rank = anyNew(collection, rank, if isDue then SURE else #RARITIES)
+		list, rank = anyNew(collection, rank, if isDue then SURE else #RARITIES, zones)
 	end
 	if #list == 0 then
-		list = pool(collection, rank, false)
+		list = pool(collection, rank, false, zones)
 	end
 	-- Une offerte peut redescendre sous l'aquarelle si toutes sont trouvées : la garantie reste alors due à la suivante
 	collection.pity = if rank >= SURE then 0 else math.min(collection.pity + 1, settings.sureAfter - 1)

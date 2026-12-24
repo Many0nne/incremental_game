@@ -35,6 +35,7 @@ Build.ZONES = {
 	docks = Color3.fromRGB(31, 143, 255),
 	fair = Color3.fromRGB(143, 91, 255),
 	hill = Color3.fromRGB(75, 224, 75),
+	deep = Color3.fromRGB(255, 94, 174),
 }
 
 local LINE, THIN = Build.LINE, Build.THIN

@@ -91,14 +91,20 @@ local function playBig(event, at: Vector3, view)
 	-- Devant le joueur, il fait un pas de côté : on doit toujours voir où l'on marche
 	local tall = character.height * (1 + grow)
 	local shift = Framing.aside(view, at, tall * 0.5)
+	-- Son coup l'emporte ailleurs (la vague de Splaf) : `ride.at(t)` donne son écart et sa taille
+	local ride = show.ride and show.ride(event, at)
 	TroopView.act(player.UserId, event.id, function(t: number)
 		local pose = gesture(t)
 		local part = Gestures.hold(t)
 		pose.scale = (1 + grow * part) * (pose.scale or 1)
 		pose.poke = (pose.poke or 0) + STEP_OUT * part
 		pose.shift = shift * part
+		if ride then
+			local away, size = ride.at(t * settings.seconds)
+			pose.shift, pose.scale = away, pose.scale * size
+		end
 		return pose
-	end, settings.seconds, toward)
+	end, settings.seconds, if ride then ride.toward else toward)
 	if event.id == "krok" then
 		for _, index in hits do
 			eaten[index] = clock + EATEN_SECONDS

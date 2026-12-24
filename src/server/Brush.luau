@@ -6,6 +6,23 @@ local Balance = require(Shared:WaitForChild("Balance"))
 
 local Brush = {}
 
+-- Cette méthode permet de connaître le pinceau que tient un joueur ; `isWide` : Méduz vient de le rendre géant (Balance.moves.meduz).
+function Brush.held(tier: number, isWide: boolean?): any
+	local brush = Balance.brushes[tier]
+	if not isWide then
+		return brush
+	end
+	local set = Balance.moves.meduz
+	local giant: any = table.clone(brush :: any)
+	giant.work = brush.work * set.layers
+	if brush.shape == "nearest" then
+		giant.count, giant.reach = math.ceil(giant.count * set.wide), giant.reach * set.wide
+	else
+		giant.width *= set.wide
+	end
+	return giant
+end
+
 -- Cette méthode permet de situer la pointe du pinceau lorsque le joueur est en (x, z) et regarde vers (dirX, dirZ).
 function Brush.tip(x: number, z: number, dirX: number, dirZ: number): (number, number)
 	return x + dirX * Balance.stroke.offset, z + dirZ * Balance.stroke.offset
@@ -20,9 +37,17 @@ local function isInBand(brush, tipX: number, tipZ: number, dirX: number, dirZ: n
 	return gapForward ^ 2 + gapSide ^ 2 <= disk.radius ^ 2
 end
 
--- Cette méthode permet de savoir si un coup touche un monstre : debout sur la page, il ne prend la place d'aucun dessin.
-function Brush.touches(tier: number, x: number, z: number, dirX: number, dirZ: number, monster): boolean
-	local brush = Balance.brushes[tier]
+-- Cette méthode permet de savoir si un coup touche un monstre : debout sur la page, il ne prend la place d'aucun dessin. `isWide` : voir Brush.held.
+function Brush.touches(
+	tier: number,
+	x: number,
+	z: number,
+	dirX: number,
+	dirZ: number,
+	monster,
+	isWide: boolean?
+): boolean
+	local brush = Brush.held(tier, isWide)
 	local tipX, tipZ = Brush.tip(x, z, dirX, dirZ)
 	if brush.shape == "nearest" then
 		return (monster.x - tipX) ^ 2 + (monster.z - tipZ) ^ 2 <= (monster.radius + brush.reach) ^ 2
@@ -31,9 +56,17 @@ function Brush.touches(tier: number, x: number, z: number, dirX: number, dirZ: n
 end
 
 -- Cette méthode permet de lister les dessins touchés par un coup, direction normalisée. Seuls les dessins à peindre
--- comptent : un coup ne se perd pas sur un dessin fini.
-function Brush.targets(page, tier: number, x: number, z: number, dirX: number, dirZ: number): { number }
-	local brush = Balance.brushes[tier]
+-- comptent : un coup ne se perd pas sur un dessin fini. `isWide` : voir Brush.held.
+function Brush.targets(
+	page,
+	tier: number,
+	x: number,
+	z: number,
+	dirX: number,
+	dirZ: number,
+	isWide: boolean?
+): { number }
+	local brush = Brush.held(tier, isWide)
 	local tipX, tipZ = Brush.tip(x, z, dirX, dirZ)
 	local targets = {}
 	if brush.shape == "nearest" then
@@ -44,7 +77,8 @@ function Brush.targets(page, tier: number, x: number, z: number, dirX: number, d
 			end
 		end
 	else
-		for _, near in page:near(tipX, tipZ, brush.width) do
+		-- La bande de l'Airbrush est plus longue que large : son bout compte aussi
+		for _, near in page:near(tipX, tipZ, math.max(brush.width, brush.depth)) do
 			-- Une bande touche un dessin dès qu'elle mord sur un de ses disques
 			for _, disk in page.disks(page.items[near.index]) do
 				if isInBand(brush, tipX, tipZ, dirX, dirZ, disk) then

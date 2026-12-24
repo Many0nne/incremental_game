@@ -41,7 +41,7 @@ local Clips = {
 	},
 	-- Pièces d'un trombone caché, et d'une devinette rendue, selon la zone de la cachette : se balader ne doit pas appauvrir. Un nombre fixe, petit en ville
 	-- pour ne pas bousculer les premiers achats : plus tard dans le jeu, peindre rapporte bien plus
-	coins = { downtown = 60, docks = 200, fair = 500, hill = 1000 } :: { [string]: number },
+	coins = { downtown = 60, docks = 200, fair = 500, hill = 1000, deep = 2000 } :: { [string]: number },
 	SPOTS = {} :: { Spot },
 	BY_ID = {} :: { [string]: Spot },
 }
@@ -82,6 +82,12 @@ local PLACES: { { any } } = {
 	{ "bigRock", 435, -304, "Behind a rock too big to kick." },
 	{ "skeleton", 331, -332, "Under the ribs of someone very, very dead." },
 	{ "volcano", 185, -310, "Behind the mountain that smokes." },
+	-- Le fond de la mer
+	{ "wreckBack", -113, -204, "Deep down, past the shop that forgot how to float." },
+	{ "reefEnd", -112, -329, "The far corner of a sea with no water." },
+	{ "bathPlug", 24, -330, "Behind the plug somebody pulled." },
+	{ "bigAnchor", 143, -206, "Behind an anchor that holds nothing." },
+	{ "whaleCheek", 143, -238, "Next to a whale. Bring a tissue." },
 }
 
 for index, place in PLACES do

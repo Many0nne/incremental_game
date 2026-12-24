@@ -1,6 +1,9 @@
 -- Les monstres des pages (#84, docs/design/monstres.md) : une règle, un test.
+local Deep = require("../lib/Deep")
+
 return function(T, Loader)
-	local loader = Loader.new()
+	-- The Deep End ouverte : ses gribouillis se battent comme les autres
+	local loader = Deep.new()
 	local testing = Loader.new()
 	local Bot = testing:require("tests/lib/Bot")
 	local TrialWorld = testing:require("tests/lib/TrialWorld")
@@ -33,7 +36,7 @@ return function(T, Loader)
 		player.welcome, player.scribbles = nil, {}
 		player.wallet.PotTier = #Balance.pots
 		-- Toutes les portes ouvertes : ici, ce sont les monstres qu'on juge
-		player.zones.docks, player.zones.fair, player.zones.hill = true, true, true
+		player.zones.docks, player.zones.fair, player.zones.hill, player.zones.deep = true, true, true, true
 		local field = player.page.field
 		player.x, player.z = field.x, field.z
 		return sim, player, Monsters.of(player.page)
@@ -89,8 +92,8 @@ return function(T, Loader)
 	end
 
 	T.describe("Monstres : les données", function()
-		T.it("quatre espèces, une par zone, un ou deux monstres par page, aucun dans la ruelle", function()
-			T.expectEqual(#Species.LIST, 4)
+		T.it("cinq espèces, une par zone, un ou deux monstres par page, aucun dans la ruelle", function()
+			T.expectEqual(#Species.LIST, 5)
 			T.expectEqual(Species.PAGES.alley, nil)
 			for id, lairs in Species.PAGES do
 				T.expect(#lairs == 1 or #lairs == 2, id)
@@ -566,7 +569,30 @@ return function(T, Loader)
 			end
 		end)
 
-		T.it("face à lui, chacun des quatorze fait son coup de temps en temps, sans rester bloqué", function()
+		T.it("Plouf l'étourdit : il ne bouge plus, oublie son coup, puis tient bon un moment", function()
+			local sim, player, monster = meet(2)
+			monster.health, monster.most, player.health = 1e6, 1e6, 1e6
+			run(sim, 0.2)
+			T.expectEqual(monster.state, "windup")
+			local plouf = Balance.moves.plouf
+			local scribble = { id = "plouf", isFighter = true, x = monster.x, z = monster.z, busyUntil = 0 }
+			Moves.start(sim, player, scribble, monster, true)
+			local told = run(sim, Balance.moves.lands + 0.1, "stun")
+			T.expectEqual(#told, 1)
+			T.expectEqual(told[1].seconds, plouf.stun)
+			local x, z = monster.x, monster.z
+			player.x += 12
+			T.expectEqual(#run(sim, plouf.stun - 0.2, "strike"), 0, "son coup annoncé est oublié")
+			T.expect(monster.x == x and monster.z == z, "il a bougé")
+			-- Une grande troupe ne le garde pas étourdi pour toujours
+			T.expect(not Monsters.stun(sim, player, monster, plouf.stun, plouf.rest))
+			player.x = monster.x - monster.radius - 1
+			T.expect(#run(sim, plouf.rest, "strike") >= 1, "il refrappe")
+			run(sim, 0.5)
+			T.expect(Monsters.stun(sim, player, monster, plouf.stun, plouf.rest))
+		end)
+
+		T.it("face à lui, chacun des dix-huit fait son coup de temps en temps, sans rester bloqué", function()
 			for _, character in Characters.LIST do
 				local sim, player, monster = meet()
 				crew(sim, player, { character.id })
@@ -606,7 +632,8 @@ return function(T, Loader)
 						painted += count
 						if not isPainting then
 							T.expectEqual(count, 0, `{character.id} a peint seul`)
-							T.expect(player.hasteUntil < 0, character.id)
+							T.expect(player.hasteUntil < 0 and player.wideUntil < 0, character.id)
+							T.expect(#player.drops == 0, `{character.id} a laissé de l'encre`)
 							T.expectEqual(player.wallet.Sheets, 0, character.id)
 							T.expect(player.stats.monsters.hurt.scribble > 0, `{character.id} doit se battre`)
 						end

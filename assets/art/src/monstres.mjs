@@ -23,16 +23,16 @@ function spirale(cx, cy, r, tours = 2.1) {
 	return d;
 }
 const globe = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${ENCRE}" stroke-width="5.5"/>`;
-const oeilSonne = (x, y, r) => globe(x, y, r) + encre(spirale(x, y, r * 0.74), 4.5);
-const oeilCroix = (x, y, r) => globe(x, y, r) + encre(`M ${f(x - r * 0.5)} ${f(y - r * 0.5)} L ${f(x + r * 0.5)} ${f(y + r * 0.5)} M ${f(x + r * 0.5)} ${f(y - r * 0.5)} L ${f(x - r * 0.5)} ${f(y + r * 0.5)}`, 6.5);
+export const oeilSonne = (x, y, r) => globe(x, y, r) + encre(spirale(x, y, r * 0.74), 4.5);
+export const oeilCroix = (x, y, r) => globe(x, y, r) + encre(`M ${f(x - r * 0.5)} ${f(y - r * 0.5)} L ${f(x + r * 0.5)} ${f(y + r * 0.5)} M ${f(x + r * 0.5)} ${f(y - r * 0.5)} L ${f(x - r * 0.5)} ${f(y + r * 0.5)}`, 6.5);
 
 // Cette methode permet de poser une eclaboussure de peinture sur un monstre touche : c'est le pinceau du joueur qui l'a eu.
-function eclaboussure(x, y, R, teinte, seed) {
+export function eclaboussure(x, y, R, teinte, seed) {
 	const d = eclat(x, y, R, R * 0.56, 9, seed, 0.3);
 	return { plein: [d], art: plat(d, TEINTE[teinte].base, 6) + reflet(`M ${f(x - R * 0.42)} ${f(y - R * 0.2)} C ${f(x - R * 0.3)} ${f(y - R * 0.46)}, ${f(x)} ${f(y - R * 0.5)}, ${f(x + R * 0.26)} ${f(y - R * 0.36)}`, 5) };
 }
-const etoile = (x, y, R, seed) => { const d = eclat(x, y, R, R * 0.45, 5, seed, -1.57, 0.05); return { plein: [d], art: plat(d, JAUNE, 5) }; };
-const gouttes = (liste, couleur) => { const G = liste.map(([x, y, k]) => goutte(x, y, k)); return { plein: G, art: G.map((d) => plat(d, couleur, 4.5)).join('') }; };
+export const etoile = (x, y, R, seed) => { const d = eclat(x, y, R, R * 0.45, 5, seed, -1.57, 0.05); return { plein: [d], art: plat(d, JAUNE, 5) }; };
+export const gouttes = (liste, couleur) => { const G = liste.map(([x, y, k]) => goutte(x, y, k)); return { plein: G, art: G.map((d) => plat(d, couleur, 4.5)).join('') }; };
 
 // Cette methode permet de tracer une rangee de dents pointues le long d'un bord courbe : de x1 a x2, le bord descend de
 // « fleche » en son milieu ; h > 0 : pointes vers le bas.

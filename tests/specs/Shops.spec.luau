@@ -1,4 +1,6 @@
 -- Boutiques : ce qui est sur les étagères, où, ce qu'on en lit, ce que la caméra en voit, et ce que le serveur refuse.
+local Deep = require("../lib/Deep")
+
 return function(T, Loader)
 	-- `CFrame.lookAt` de Lune tourne le dos à sa cible, à l'inverse de Roblox : refait ici, comme dans Framing.spec
 	local roblox = require("@lune/roblox")
@@ -10,7 +12,8 @@ return function(T, Loader)
 			return RealCFrame.fromMatrix(at, right, back:Cross(right), back)
 		end,
 	}, { __index = RealCFrame })
-	local loader = Loader.new(nil, { CFrame = CFrame })
+	-- The Deep End ouverte : son épave est jugée comme les autres boutiques
+	local loader = Deep.new(nil, { CFrame = CFrame })
 	local Layout = loader:require("src/shared/Layout")
 	local Balance = loader:require("src/shared/Balance")
 	local Upgrades = loader:require("src/shared/Upgrades")
@@ -22,7 +25,7 @@ return function(T, Loader)
 	local Fields = loader:require("src/shared/Fields")
 	local Sim = loader:require("src/server/Sim")
 
-	local ROOMS = { "art", "prize", "fossil" }
+	local ROOMS = { "art", "prize", "fossil", "wreck" }
 	-- PC large, PC ancien, Galaxy A06 couché, téléphone debout
 	local SCREENS = { 16 / 9, 4 / 3, 839 / 378, 9 / 19 }
 
@@ -41,9 +44,9 @@ return function(T, Loader)
 
 	T.describe("Étagères", function()
 		T.it("chaque boutique montre toujours tous ses articles, dans leur état", function()
-			local counts = { art = 6, prize = 5, fossil = 4, kiosk = 5 }
+			local counts = { art = 6, prize = 5, fossil = 4, wreck = 3, kiosk = 5 }
 			for shop, count in counts do
-				for _, tiers in { {}, { pot = 8, brush = 3, notch = 4, scribble = 14, shoes = 3 } } do
+				for _, tiers in { {}, { pot = 8, brush = 3, notch = 4, scribble = 18, shoes = 3 } } do
 					T.expectEqual(#Upgrades.shelf(shop, reader(tiers)), count, shop)
 				end
 			end
@@ -84,7 +87,8 @@ return function(T, Loader)
 					{ pot = 4, brush = 2, notch = 2 },
 					{ pot = 5, brush = 2, notch = 4, shoes = 1 },
 					{ pot = 7, brush = 3, notch = 3, scribble = 9, shoes = 2 },
-					{ pot = 8, brush = 3, notch = 4, scribble = 14, shoes = 3 },
+					{ pot = 8, brush = 3, notch = 4, scribble = 18, shoes = 3 },
+					{ pot = 9, brush = 4, notch = 2, scribble = 18, shoes = 3 },
 				}
 			do
 				local tierOf = reader(tiers)
@@ -242,7 +246,8 @@ return function(T, Loader)
 		T.it("elle glisse de gauche à droite, et commence par ce qu'on peut vouloir", function()
 			for _, shop in ROOMS do
 				local list = Shelves.sort(shop, Upgrades.shelf(shop, reader({ pot = 3 })))
-				T.expectEqual(list[#list].kind, if shop == "fossil" then "pot" else "shoes", shop)
+				local hasShoes = shop == "art" or shop == "prize"
+				T.expectEqual(list[#list].kind, if hasShoes then "shoes" else "pot", shop)
 				T.expect(list[1].kind == "notch", shop)
 			end
 			local art = Shelves.sort("art", Upgrades.shelf("art", reader({ pot = 2 })))
@@ -298,6 +303,7 @@ return function(T, Loader)
 			T.expectEqual(card("art", "Twin Jars", { pot = 3 }), "1,000 ink")
 			T.expectEqual(card("art", "Wide Brush", {}), "1 drawing → 2 drawings")
 			T.expectEqual(card("prize", "Paint Roller", { brush = 2 }), "2 drawings → a whole band")
+			T.expectEqual(card("wreck", "Airbrush", { brush = 3 }), "a whole band → a long band")
 			T.expectEqual(card("art", "Brush Speed +2", { notch = 1 }), "+12% → +24% paint speed")
 			T.expectEqual(card("prize", "Roller Skates", { shoes = 1 }), "+12% → +25% walk speed")
 			T.expectEqual(card("kiosk", "Empty slot 6", { scribble = 5 }), "5 → 6 in your crew")
@@ -334,11 +340,11 @@ return function(T, Loader)
 			T.expectEqual(button("art", "Triple Jars", {}, 1e6), "Twin Jars first, wait")
 			T.expectEqual(button("kiosk", "Paper Ball", {}, 1e6), "Open one, buy")
 			T.expectEqual(button("kiosk", "Slot 3: Grumpf", {}, 1e6), "Slot 2 first, wait")
-			T.expectEqual(button("kiosk", "Empty slot 14", { scribble = 14 }, 1e9), "Yours, mine")
+			T.expectEqual(button("kiosk", "Empty slot 18", { scribble = 18 }, 1e9), "Yours, mine")
 		end)
 
 		T.it("tout ce qu'affiche une fiche reste court", function()
-			for _, tiers in { {}, { pot = 7, brush = 2, notch = 3, scribble = 13, shoes = 2 } } do
+			for _, tiers in { {}, { pot = 7, brush = 2, notch = 3, scribble = 13, shoes = 2 }, { pot = 8, brush = 3 } } do
 				local tierOf = reader(tiers)
 				for shop in Layout.SHOPS do
 					for _, article in Upgrades.shelf(shop, tierOf) do
@@ -432,7 +438,7 @@ return function(T, Loader)
 					{ count = Upgrades.MAX_SLOTS, wide = leftWide, tall = 656 - 72, under = CrewLayout.SLOT_NAME },
 					{ count = 1, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
 					{ count = 7, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
-					{ count = 14, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
+					{ count = 18, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
 				}
 			do
 				local side, cells = CrewLayout.grid(case.count, case.wide, case.tall, case.under, 150)

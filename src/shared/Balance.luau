@@ -94,11 +94,22 @@ local Balance = {
 			depth = 9,
 			work = 5,
 		},
+		-- Étroite et très longue : on peint loin devant soi
+		{
+			name = "Airbrush",
+			shop = "wreck",
+			perk = "Paints far ahead of you",
+			price = 60000,
+			shape = "band",
+			width = 14,
+			depth = 34,
+			work = 7,
+		},
 	},
 	-- Crans : entre deux pinceaux, on accélère celui qu'on tient. Prix en progression régulière du prix du pinceau tenu
-	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier : le prix du futur Aérographe). Ils repartent de
+	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier). Ils repartent de
 	-- zéro au pinceau suivant. `shops` : où ils se vendent, selon le pinceau tenu
-	notches = { count = 4, gain = 0.12, first = 200, after = 60000, shops = { "art", "prize", "fossil" } },
+	notches = { count = 4, gain = 0.12, first = 200, after = 350000, shops = { "art", "prize", "fossil", "wreck" } },
 	-- Chaussures : elles font marcher plus vite que `walk` (studs/s, celle de default.project.json), de la part `gain`
 	walk = 20,
 	shoes = {
@@ -125,6 +136,7 @@ local Balance = {
 		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 10000, capacity = 10000, shop = "prize" },
 		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 50000, capacity = 18000, shop = "fossil" },
 		{ name = "Monster Tanks", perk = "Holds 30,000 ink", price = 200000, capacity = 30000, shop = "fossil" },
+		{ name = "Bathtub", perk = "Holds 50,000 ink", price = 600000, capacity = 50000, shop = "wreck" },
 	},
 
 	-- COLLECTION (premiere-heure.md, section 3) ; les gribouillis eux-mêmes sont dans Characters
@@ -156,6 +168,9 @@ local Balance = {
 		-- Contre la malchance : après tant de doublons de suite, la boulette suivante donne un nouveau, tant qu'il en manque un jusqu'à la
 		-- rareté `sure`. Jamais un néon promis : son 1 % resterait écrit, et serait faux
 		newAfter = 2,
+		-- La dernière case de la vanne : dès `from` gribouillis trouvés, la boulette suivante est nouvelle, tant que la zone `zone` est fermée. Presque tout est
+		-- alors doublon, et chère : la porte à 14 ne s'ouvrait jamais en 150 min dans une partie sur neuf (Upgrades.newAfter)
+		late = { from = 13, newAfter = 0, zone = "deep" },
 	},
 	-- Doublons qu'il faut pour chaque étoile, et vitesse de peinture gagnée par étoile
 	stars = { at = { 1, 3, 7, 15 }, gain = 0.1 },
@@ -202,6 +217,32 @@ local Balance = {
 		piko = { radius = 25, work = 2.1 },
 		volt = { count = 17 },
 		megalo = { seconds = 7, radius = 7, speed = 30, work = 1.4 },
+		-- `drops` : taches d'encre au sol, qui valent `work` en tout ; `lasts` : le temps de les ramasser
+		kado = { drops = 2, work = 10, lasts = 15 },
+		-- `stun` : un monstre touché reste étourdi ; puis, `rest` secondes, il tient bon : une grande troupe l'empêcherait sinon de jamais frapper
+		plouf = { radius = 16, work = 5, stun = 2.5, rest = 5 },
+		-- Le pinceau du joueur pendant `seconds` : `wide` fois plus large, `layers` fois plus de couches ; puis `rest` de souffle
+		meduz = { seconds = 10, wide = 2.2, layers = 3, rest = 10 },
+		-- Une bande de `width` studs sur toute la largeur de la page
+		splaf = { count = 12, width = 14, work = 8 },
+	},
+
+	-- L'ÉTERNUEMENT de la baleine (docs/design/abysses.md), sur la page `field`. Seuls comptent les dessins que le joueur a touchés, tant qu'il peint
+	-- (Page.isInHand). `drawings` : combien il en faut ; `faces` : à combien elle louche, gonfle les joues, puis inspire
+	sneeze = {
+		field = "tongue",
+		drawings = 84,
+		faces = { 28, 56, 84 },
+		-- Le premier de chaque partie en demande bien moins : le moment le plus drôle de la zone vient vite. Visages et butin à proportion (Sneeze.goal)
+		first = 28,
+		-- Secondes d'annonce (« AAAH… »), pour sortir de la langue ; de vol, pour qui y est resté ; puis de calme, où rien ne la chatouille
+		warn = 3,
+		flight = 2.4,
+		calm = 20,
+		-- Ce que valent ses jetons, en tout, et combien il en tombe autour du joueur ; leur cercle et leur durée : ceux d'un monstre (`monsters`)
+		coins = 5200,
+		ink = 2600,
+		tokens = { coins = 4, ink = 2 },
 	},
 
 	-- MONSTRES : les règles communes (server/Monsters, server/Drops). Leur vie, leur vitesse, leur butin et leurs pages : shared/Species
@@ -279,8 +320,8 @@ local Balance = {
 		planks = { name = "Plank walk", ink = 700 },
 		ladder = { name = "Cliff ladder", ink = 1200 },
 	},
-	-- La vanne du quai : une case par page tournée
-	sluice = { pages = 12 },
+	-- La vanne du quai : une case par gribouillis différent trouvé ; pleine, c'est la porte de The Deep End (Zones, `need`)
+	sluice = { found = 14 },
 	-- Ce que rend un grand décor une fois colorié (server/Perks). Le panier emploie `boost`
 	perks = {
 		-- La troupe peint `pace` fois plus vite à moins de `radius` studs du mur d'enceintes
@@ -321,6 +362,9 @@ local Balance = {
 			zazaClowns = 4000,
 			rockyNest = 12000,
 			rockySharp = 15000,
+			bobSneeze = 20000,
+			bobPunch = 30000,
+			bobReef = 40000,
 		},
 		-- Boulettes offertes, par `id` de QuestList : la rareté promise, ou "any"
 		boulettes = {
@@ -330,6 +374,8 @@ local Balance = {
 			zazaGhosts = "any",
 			zazaFriends = "aquarelle",
 			rockyPage = "aquarelle",
+			bobPearls = "any",
+			bobFly = "aquarelle",
 		},
 	},
 

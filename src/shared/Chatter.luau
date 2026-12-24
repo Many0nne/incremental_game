@@ -53,4 +53,11 @@ return table.freeze({
 			"I'm not small. Everything else got big.",
 		},
 	},
+	bob = {
+		start = {
+			"No sea, no bob. I just sit now.",
+			"My ship is a bathtub. It never sank. It never moved, either.",
+			"Big hat, big captain. That's the law of the sea.",
+		},
+	},
 })

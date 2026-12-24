@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -21,7 +22,7 @@ local BEAM = Color3.fromRGB(150, 98, 62)
 local STEEL, CONCRETE = Color3.fromRGB(96, 106, 138), Color3.fromRGB(188, 194, 212)
 local ROPE = Color3.fromRGB(250, 214, 140)
 local GREEN = Color3.fromRGB(64, 200, 120)
--- Ce que retient le barrage : l'encre des Abysses, sombre dès le début
+-- Ce que retient le barrage tant que The Deep End est en chantier ; bâtie, la mer est à SeaView
 local INK_SEA = Color3.fromRGB(40, 34, 92)
 -- Planches : largeur visée et fente entre elles, en studs
 local PITCH, GAP = 4.3, 0.3
@@ -121,8 +122,11 @@ local function buildEdge()
 			end
 		end
 	end
-	for _, side in { -1, 1 } do
-		addBollard(JETTY.x + side * (JETTY.halfWidth - 1.3), JETTY.north + 1.5)
+	if Zones.isComing("deep") then
+		-- Le bout de la jetée ; plus tard, elles gêneraient qui passe sous la vanne
+		for _, side in { -1, 1 } do
+			addBollard(JETTY.x + side * (JETTY.halfWidth - 1.3), JETTY.north + 1.5)
+		end
 	end
 end
 
@@ -202,23 +206,35 @@ local function buildBasin()
 			name = "Wave",
 		})
 	end
-	add({
-		shape = "box",
-		size = Vector3.new(wide, SLUICE.y - 0.8, 4),
-		at = CFrame.new(middle, (SLUICE.y - 0.8) / 2, SLUICE.z),
-		color = CONCRETE,
-		outline = 0.3,
-		name = "Dam",
-	})
-	-- Le seuil de la vanne, au ras de l'eau, et les contreforts
-	add({
-		shape = "box",
-		size = Vector3.new(32, 1, 6),
-		at = CFrame.new(SLUICE.x, 0.5, SLUICE.z + 2.6),
-		color = CONCRETE,
-		outline = 0.24,
-		name = "DamSill",
-	})
+	-- D'un seul tenant, ou percé sous la vanne quand on y passe ; de même pour le seuil, au ras de l'eau
+	local isWhole = Zones.isComing("deep")
+	local west, east = SLUICE.x - 8, SLUICE.x + 8
+	local dams: { { number } } = { { QUAY.minX, QUAY.maxX } }
+	local sills: { { number } } = { { west - 8, east + 8 } }
+	if not isWhole then
+		dams, sills = { { QUAY.minX, west }, { east, QUAY.maxX } }, { { west - 8, west }, { east, east + 8 } }
+	end
+	for _, span in dams do
+		add({
+			shape = "box",
+			size = Vector3.new(span[2] - span[1], SLUICE.y - 0.8, 4),
+			at = CFrame.new((span[1] + span[2]) / 2, (SLUICE.y - 0.8) / 2, SLUICE.z),
+			color = CONCRETE,
+			outline = 0.3,
+			name = "Dam",
+		})
+	end
+	for _, span in sills do
+		add({
+			shape = "box",
+			size = Vector3.new(span[2] - span[1], 1, 6),
+			at = CFrame.new((span[1] + span[2]) / 2, 0.5, SLUICE.z + 2.6),
+			color = CONCRETE,
+			outline = 0.24,
+			name = "DamSill",
+		})
+	end
+	-- Les contreforts
 	for _, x in { -100, -62, 78, 116 } do
 		add({
 			shape = "box",
@@ -229,13 +245,52 @@ local function buildBasin()
 			name = "Buttress",
 		})
 	end
-	kit:add({
-		shape = "box",
-		size = Vector3.new(wide, 0.1, 66),
-		at = CFrame.new(middle, SLUICE.y - 1.6, SLUICE.z - 34),
-		color = INK_SEA,
-		name = "InkSea",
-	})
+	if isWhole then
+		kit:add({
+			shape = "box",
+			size = Vector3.new(wide, 0.1, 66),
+			at = CFrame.new(middle, SLUICE.y - 1.6, SLUICE.z - 34),
+			color = INK_SEA,
+			name = "InkSea",
+		})
+	end
+end
+
+-- Ce qui fait le barrage vu du fond de la mer : bâti ici ; son pied, ses renforts, la berge et son chiffre rangé, par le serveur (World)
+local DAM_HERE = { "Dam", "DamSill", "Buttress", "Basin", "Wave" }
+local DAM_THERE = { "DamFoot", "DamRib", "DamBank" }
+local damPieces: { Instance }? = nil
+
+-- Cette méthode permet de relever les pièces du barrage, traits compris ; gardées dès que le décor du serveur est arrivé.
+function QuayView.dam(): { Instance }
+	if damPieces then
+		return damPieces
+	end
+	local list = {}
+	-- Cette méthode permet de retenir ce qui porte l'un de ces noms, ou son trait.
+	local function keep(item: Instance, names: { string })
+		if table.find(names, (string.gsub(item.Name, "Line$", ""))) then
+			table.insert(list, item)
+		end
+	end
+	for _, item in kit.model:GetChildren() do
+		keep(item, DAM_HERE)
+	end
+	local here = #list
+	local world = workspace:FindFirstChild("World")
+	if world then
+		for _, item in world:GetDescendants() do
+			keep(item, DAM_THERE)
+		end
+		local number = world:FindFirstChild("SluiceNumber", true)
+		if number and #list > here then
+			for _, item in number:GetDescendants() do
+				table.insert(list, item)
+			end
+			damPieces = list
+		end
+	end
+	return list
 end
 
 -- Cette méthode permet de construire tout le quai en papier lorsque le client démarre.
@@ -244,6 +299,20 @@ function QuayView.start()
 	local random = Random.new(5)
 	addDeck(QUAY.minX, QUAY.maxX, QUAY.north, QUAY.south, random)
 	addDeck(JETTY.x - JETTY.halfWidth, JETTY.x + JETTY.halfWidth, JETTY.north, QUAY.north, random)
+	if not Zones.isComing("deep") then
+		-- Jusque sous la vanne (Layout.TERRACES)
+		for _, ground in Layout.TERRACES do
+			if ground.id == "deepJetty" or ground.id == "deepSill" then
+				addDeck(
+					ground.x - ground.halfX,
+					ground.x + ground.halfX,
+					ground.z - ground.halfZ,
+					ground.z + ground.halfZ,
+					random
+				)
+			end
+		end
+	end
 	buildBasin()
 	buildEdge()
 	buildScenes()

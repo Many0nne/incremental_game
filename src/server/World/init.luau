@@ -1,6 +1,6 @@
 -- Décor commun à tous, construit au lancement d'après Layout ; rien n'est enregistré dans la place. Ce fichier n'est que le sommaire : la lumière, les
--- pages, les murs invisibles et les points d'apparition ; chaque zone a son module (Downtown, Docks, Fair, Hill) et tous se servent dans Build (Scenes en plus, pour
--- les trois zones hautes).
+-- pages, les murs invisibles et les points d'apparition ; chaque zone a son module (Downtown, Docks, Fair, Hill, Deep) et tous se servent dans Build (Scenes en plus,
+-- hors de la ville).
 -- Les silhouettes à colorier, les vitres des portes et les lance-pierres sont au client (SceneryView, ZoneView, SlingView).
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,8 +11,10 @@ local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
 local Build = require(Here:WaitForChild("Build"))
+local Deep = require(Here:WaitForChild("Deep"))
 local Docks = require(Here:WaitForChild("Docks"))
 local Downtown = require(Here:WaitForChild("Downtown"))
 local Fair = require(Here:WaitForChild("Fair"))
@@ -122,11 +124,14 @@ local function buildWalls(folder: Folder)
 	local walls = Instance.new("Model")
 	walls.Name = "Walls"
 	walls.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	for _, wall in Layout.WALLS do
+	-- Du fond de la mer jusqu'au ciel : partis de 0, on passerait dessous
+	local tall = WALL_TOP - Layout.WALL_LOW
+	for _, wall in Zones.walls() do
 		local part = Instance.new("Part")
 		part.Name = wall.name
-		part.Size = Vector3.new(wall.maxX - wall.minX, WALL_TOP, wall.maxZ - wall.minZ)
-		part.Position = Vector3.new((wall.minX + wall.maxX) / 2, WALL_TOP / 2, (wall.minZ + wall.maxZ) / 2)
+		part.Size = Vector3.new(wall.maxX - wall.minX, tall, wall.maxZ - wall.minZ)
+		part.Position =
+			Vector3.new((wall.minX + wall.maxX) / 2, Layout.WALL_LOW + tall / 2, (wall.minZ + wall.maxZ) / 2)
 		part.Transparency = 1
 		part.Anchored = true
 		part.CanQuery = false
@@ -162,7 +167,9 @@ function World.build()
 	-- Les pages, toujours là : on les voit de partout
 	local pages = Build.stage(folder, "pages").ground
 	for _, field in Fields.LIST do
-		buildPage(pages, field)
+		if not Zones.isComing(field.zone) then
+			buildPage(pages, field)
+		end
 	end
 	local terraces = {}
 	for _, ground in Layout.TERRACES do
@@ -172,6 +179,9 @@ function World.build()
 	Docks.build(Build.stage(folder, "docks"), terraces)
 	Fair.build(Build.stage(folder, "fair"), terraces)
 	Hill.build(Build.stage(folder, "hill"), terraces)
+	if not Zones.isComing("deep") then
+		Deep.build(Build.stage(folder, "deep"), terraces)
+	end
 	buildWalls(folder)
 	addSpawn(0, folder)
 	for index in Layout.WORKSHOPS do

@@ -17,6 +17,7 @@ local SKY = Color3.fromRGB(110, 190, 240)
 local GREEN = Color3.fromRGB(76, 214, 84)
 local STEEL = Color3.fromRGB(200, 206, 222)
 local WOOD = Color3.fromRGB(255, 222, 170)
+local NIGHT = Color3.fromRGB(58, 74, 140)
 
 export type Style = {
 	art: string,
@@ -31,6 +32,8 @@ export type Style = {
 	-- Fausse moustache (#77) : son milieu, sa largeur et son penché, en pixels de l'image `_attaque` (512) et en degrés
 	mustache: { x: number, y: number, wide: number, turn: number },
 	chips: { Color3 },
+	-- Trous qu'il se fait en mourant : milieu et largeur, en pixels de l'image `_touche` (512), et moment, en part de sa mort
+	holes: { { x: number, y: number, wide: number, at: number } }?,
 }
 
 local STYLES: { [string]: Style } = {
@@ -86,6 +89,26 @@ local STYLES: { [string]: Style } = {
 		death = "grind",
 		tint = GREEN,
 		chips = { WOOD, WOOD, ModelKit.PAINTS[1], ModelKit.PAINTS[3] },
+	},
+	-- Punch Fish se dandine sur deux pattes trop courtes, et se perfore lui-même jusqu'au dernier confetti. Dessiné un peu plus petit dans son
+	-- image que les autres, pour y loger sa queue : 8,8 studs ici en valent 8
+	punch = {
+		mustache = { x = 232, y = 288, wide = 190, turn = 0 },
+		art = "monstres/perfo",
+		side = 8.8,
+		faces = -1,
+		gait = "waddle",
+		perStud = 0.5,
+		lunge = 3,
+		death = "punch",
+		tint = NIGHT,
+		chips = { NIGHT, ModelKit.PAINTS[1], ModelKit.PAINTS[2], ModelKit.PAINTS[3], WHITE },
+		-- La queue, le flanc, puis le front
+		holes = {
+			{ x = 432, y = 262, wide = 66, at = 0.14 },
+			{ x = 326, y = 292, wide = 48, at = 0.38 },
+			{ x = 228, y = 246, wide = 74, at = 0.62 },
+		},
 	},
 }
 

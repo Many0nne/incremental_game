@@ -27,6 +27,7 @@ local Perks = require(Server:WaitForChild("Perks"))
 local Pocket = require(Server:WaitForChild("Pocket"))
 local Quests = require(Server:WaitForChild("Quests"))
 local Scenery = require(Server:WaitForChild("Scenery"))
+local Sneeze = require(Server:WaitForChild("Sneeze"))
 local Stride = require(Server:WaitForChild("Stride"))
 local Troop = require(Server:WaitForChild("Troop"))
 local Wallet = require(Server:WaitForChild("Wallet"))
@@ -105,6 +106,8 @@ function Sim:addPlayer(id: number)
 		-- Zones ouvertes, pour toujours (Zones), et gribouillis différents trouvés
 		zones = Zones.new(),
 		found = 0,
+		-- Zones dont il a vu la scène d'ouverture : elle ne se rejoue jamais (voir Sim:see)
+		seen = {},
 		wallet = Wallet.new(),
 		collection = Collection.new(),
 		-- Ses pages, par `id` de Fields, créées à la première visite ; `page` : celle où il est, ou la dernière quittée, seule à vivre ;
@@ -146,6 +149,11 @@ function Sim:addPlayer(id: number)
 		hasteUntil = -math.huge,
 		hastePace = 0,
 		hasteBy = nil,
+		-- Pinceau géant jusque-là, et le gribouillis à qui il le doit (Méduz)
+		wideUntil = -math.huge,
+		wideBy = nil,
+		-- Sa baleine (voir Sneeze)
+		sneeze = Sneeze.new(),
 		-- Nouvelle page à qui le château d'eau doit son averse (voir Perks.onPage)
 		showerOn = nil,
 		-- Parts de pizza qui attendent au comptoir du camion
@@ -187,6 +195,8 @@ function Sim:addPlayer(id: number)
 				boulettes = 0,
 				hurt = { brush = 0, scribble = 0, move = 0 },
 			},
+			-- Éternuements, vols, et ce qu'il a ramassé de leurs jetons
+			sneeze = { count = 0, flown = 0, coins = 0, ink = 0 },
 			quests = {},
 			onPage = 0,
 			blank = 0,
@@ -248,7 +258,7 @@ function Sim:stepOpening()
 		end
 		local page = player.opening
 		for _, field in if page then {} else self.fields do
-			if not player.pages[field.id] then
+			if not player.pages[field.id] and not Zones.isComing(field.zone) then
 				page = self:newPage(player, field)
 				player.opening = page
 				break
@@ -348,6 +358,18 @@ function Sim:stepZones(player)
 	for _, zone in Zones.open(player.zones, player.found) do
 		self:emit({ type = "zone", playerId = player.id, id = zone.id, need = zone.need })
 	end
+end
+
+-- Cette méthode permet de noter qu'un joueur a vu s'ouvrir la zone `zoneId`, quand son écran le dit ; faux si elle est inconnue ou encore fermée.
+function Sim:see(id: number, zoneId: any): (boolean, string?)
+	local player = self.players[id]
+	if not player or type(zoneId) ~= "string" or not Zones.BY_ID[zoneId] then
+		return false, "unknown"
+	elseif not player.zones[zoneId] then
+		return false, "closed"
+	end
+	player.seen[zoneId] = true
+	return true, nil
 end
 
 -- Cette méthode permet de mettre la troupe à jour lorsqu'une case, l'équipe ou les étoiles changent : ceux qui restent
@@ -504,6 +526,10 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	local ink, double = player.page:paint(index, work, source, self.now)
 	if scribble and item.painted > before then
 		self:credit(player, item, item.painted - before, source, scribble.id)
+	elseif source == "brush" and self.now < player.wideUntil then
+		-- Ce que le pinceau géant pose de plus est au nom de qui l'a grossi
+		local own = (item.painted - before) * (1 - 1 / Balance.moves.meduz.layers)
+		item.crew[player.wideBy] = (item.crew[player.wideBy] or 0) + own
 	end
 	if source == "brush" then
 		-- Il a compris le geste : l'accueil est fini
@@ -570,6 +596,7 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 			else nil,
 		effect = effect,
 	})
+	Sneeze.tickle(self, player, item)
 	if item.zone then
 		if player.page:isComplete() then
 			self:turnPage(player)
@@ -630,17 +657,19 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	local tier = player.wallet.BrushTier
 	-- Au pied d'une page perchée, son bord est à portée de pinceau, mais pas à portée de bras
 	local isInReach = Fields.isInReach(player.page.field, Sim.feet(player))
-	local targets = if isInReach then Brush.targets(player.page, tier, x, z, dirX, dirZ) else {}
+	local isWide = self.now < player.wideUntil
+	local work = Brush.held(tier, isWide).work
+	local targets = if isInReach then Brush.targets(player.page, tier, x, z, dirX, dirZ, isWide) else {}
 	for _, index in targets do
-		self:paint(player, index, Balance.brushes[tier].work, "brush")
+		self:paint(player, index, work, "brush")
 	end
 	-- Le même coup blesse les monstres qui sont devant lui : il peint toujours autant
 	local hasHit = false
 	for _, monster in if isInReach then Monsters.awake(player.page) else {} do
-		if Brush.touches(tier, x, z, dirX, dirZ, monster) then
+		if Brush.touches(tier, x, z, dirX, dirZ, monster, isWide) then
 			hasHit = true
 			player.lastPaintAt = self.now
-			Monsters.hurt(self, player, monster, Balance.brushes[tier].work * Balance.monsters.brush, "brush")
+			Monsters.hurt(self, player, monster, work * Balance.monsters.brush, "brush")
 		end
 	end
 	local tipX, tipZ = Brush.tip(x, z, dirX, dirZ)
@@ -732,7 +761,7 @@ end
 -- Cette méthode permet d'ouvrir une boulette et d'annoncer ce qui en sort ; le tirage est fait ici, et enregistré, avant
 -- que le client ne montre quoi que ce soit.
 function Sim:openBoulette(player, gift: string?)
-	local result = Collection.open(player.collection, self.random, gift)
+	local result = Collection.open(player.collection, self.random, gift, player.zones)
 	self:syncTroop(player)
 	local event: any = table.clone(result)
 	event.type, event.playerId, event.ok, event.isGift = "boulette", player.id, true, gift ~= nil
@@ -847,6 +876,8 @@ function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?
 	if player and action == "music" and type(a) == "boolean" then
 		player.isMusicOff = a
 		return true
+	elseif action == "seen" then
+		return self:see(id, a)
 	end
 	local handler = if type(action) == "string" then REQUESTS[action] else nil
 	if not player or not handler then
@@ -1040,7 +1071,7 @@ function Sim:locate(player, x: number, y: number, z: number)
 	end
 end
 
--- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, vie, boombox, gribouillis, coups, monstres, pluies, versement.
+-- Cette méthode permet d'avancer toute la partie de `dt` secondes : page, vie, boombox, gribouillis, coups, baleine, monstres, pluies, versement.
 function Sim:step(dt: number)
 	self.now += dt
 	self:stepOpening()
@@ -1063,6 +1094,7 @@ function Sim:step(dt: number)
 			Troop.step(self, player, scribble, dt)
 		end
 		Moves.land(self, player)
+		Sneeze.step(self, player)
 		Monsters.step(self, player, dt)
 		if not Health.isDown(player) then
 			Drops.step(self, player)

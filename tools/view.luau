@@ -1,5 +1,5 @@
 -- Aperçu du décor hors Studio, première moitié : écrit en JSON tout ce qui se voit du monde bâti (décor commun, ateliers, vitres, lance-pierres).
--- `lune run tools/view.luau <sortie.json> [x,y,z de la caméra]`, puis tools/view.py le dessine dans Blender. Une aide pour juger les masses, les couleurs et ce qui cache
+-- `lune run tools/view.luau <sortie.json> [x,y,z de la caméra] [open | shut]` (The Deep End bâtie, vanne ouverte ou fermée), puis tools/view.py le dessine dans Blender. Une aide pour juger les masses, les couleurs et ce qui cache
 -- quoi : la vraie lumière, les dessins des pages et les personnages n'y sont pas. Le rendu se juge toujours dans Studio.
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -98,10 +98,17 @@ local function read(folder: any)
 	end
 end
 
-local _, folder = Built.world()
+local deep = if process.args[3] then 14 else nil
+local _, folder = Built.world(deep)
 read(folder)
 -- Les ateliers : deux pris, quatre libres ; les portes telles qu'un nouveau joueur les voit
-local me = Client.newPlayer(1, "Lina_2015", { Workshop = 3, Team = "blot,zippy,grumpf,plume,krok", Slots = 6, Ink = 0 })
+local me = Client.newPlayer(1, "Lina_2015", {
+	Workshop = 3,
+	Team = "blot,zippy,grumpf,plume,krok",
+	Slots = 6,
+	Ink = 0,
+	Found = if process.args[3] then 14 else 5,
+})
 local other = Client.newPlayer(
 	2,
 	"PiouPiou",
@@ -113,11 +120,31 @@ local x, y, z = string.match(process.args[2] or "", "([^,]+),([^,]+),([^,]+)")
 if x then
 	(workspace :: any).CurrentCamera.CFrame = (roblox :: any).CFrame.new(tonumber(x), tonumber(y), tonumber(z))
 end
+loader:require("src/shared/Zones").BY_ID.deep.need = deep or loader:require("src/shared/Zones").BY_ID.deep.need
 local WorkshopView = loader:require("src/client/WorkshopView")
 WorkshopView.start()
 WorkshopView.step(1)
 loader:require("src/client/ZoneView").start()
 loader:require("src/client/SlingView").start(function() end)
+local QuayView = loader:require("src/client/QuayView")
+QuayView.start()
+QuayView.color(true)
+if deep then
+	local SeaView = loader:require("src/client/SeaView")
+	SeaView.start()
+	local show = SeaView.step(0, nil, process.args[3] == "open", "deep", true)
+	-- Lune ne connaît pas toutes les propriétés d'un dégradé : ici, tout est plein ou caché
+	local paper = table.clone(loader:require("src/shared/Paper"))
+	paper.gradient = function()
+		return {}
+	end
+	paper.wipe = function() end
+	loader.cache["src/shared/Paper.luau"] = paper
+	local SluiceView = loader:require("src/client/SluiceView")
+	SluiceView.start()
+	local eye = (workspace :: any).CurrentCamera.CFrame.Position
+	SluiceView.step(1, eye - (roblox :: any).Vector3.new(0, 14, 24.5), show, false)
+end
 read(workspace)
 fs.writeFile(out, serde.encode("json", parts))
 print(`{#parts} pièces visibles`)

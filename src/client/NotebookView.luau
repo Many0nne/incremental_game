@@ -1,4 +1,4 @@
--- Le carnet (touche N) : un album ouvert en grand, qui ne sert qu'à regarder. Page de gauche, les quatorze gribouillis en autocollants,
+-- Le carnet (touche N) : un album ouvert en grand, qui ne sert qu'à regarder. Page de gauche, tous les gribouillis en autocollants,
 -- les plus rares en haut, ceux qui manquent en ombre (AlbumLayout) ; page de droite, la fiche de celui qu'on touche, comme une page de
 -- croquis : son coup joué en boucle, son caractère, sa couleur, ses étoiles, l'encre qu'il a rapportée.
 -- Aucun prix, aucun achat, aucune case : l'équipe se change sur place (CrewView). Il ne demande rien au serveur.
@@ -330,7 +330,12 @@ function NotebookView.start()
 		buildCell(order, character)
 	end
 	for _, rarity in Rarity.LIST do
-		tags[rarity.id] = Ui.tag(left, rarity.name, rarity.color, 18, if rarity.rank % 2 == 0 then 3 else -3, 8)
+		-- La seconde sert quand ses gribouillis débordent sur la rangée du dessous
+		local tilt = if rarity.rank % 2 == 0 then 3 else -3
+		tags[rarity.id] = {}
+		for turn = 1, 2 do
+			tags[rarity.id][turn] = Ui.tag(left, rarity.name, rarity.color, 18, tilt, 8)
+		end
 	end
 	buildFiche()
 	Ui.close(book, 84, NotebookView.close).SelectionOrder = 40
@@ -382,7 +387,7 @@ function NotebookView.close()
 	Audio.play("page", 1.6)
 end
 
--- Cette méthode permet de coller les quatorze autocollants à leur place sur la page de gauche, et les étiquettes de rareté.
+-- Cette méthode permet de coller tous les autocollants à leur place sur la page de gauche, et les étiquettes de rareté.
 local function drawCells()
 	local wide, tall = left.Size.X.Offset, left.Size.Y.Offset - HEAD - 8
 	local places = AlbumLayout.cells(wide, tall)
@@ -423,13 +428,20 @@ local function drawCells()
 				Paper.setImage(image, face)
 			end
 		end
-		-- L'étiquette de la rareté se colle au-dessus du premier de son groupe
-		if not firstOf[character.rarity] then
-			firstOf[character.rarity] = true
-			tags[character.rarity].Position = UDim2.fromOffset(
+		-- L'étiquette de la rareté se colle au-dessus du premier de son groupe, sur chaque rangée où il s'étale
+		local rowsOf = firstOf[character.rarity] or {}
+		firstOf[character.rarity] = rowsOf
+		if not table.find(rowsOf, place.row) then
+			table.insert(rowsOf, place.row)
+			tags[character.rarity][#rowsOf].Position = UDim2.fromOffset(
 				math.max(place.x - side * 0.62, 6),
 				HEAD + place.top + math.max(place.tall - side - 84, 0)
 			)
+		end
+	end
+	for id, pair in tags do
+		for turn, tag in pair do
+			tag.Visible = firstOf[id] ~= nil and firstOf[id][turn] ~= nil
 		end
 	end
 	count.Text = `{album.found} / {#Characters.LIST} found`

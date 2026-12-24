@@ -69,6 +69,14 @@ Buffs.LIST = {
 		on = "Loud",
 	},
 	{
+		id = "giant",
+		icon = "gribouillis/meduz_peinture",
+		name = "Giant brush",
+		words = "Méduz zapped your brush: it paints a lot more!",
+		left = "WideLeft",
+		lasts = Balance.moves.meduz.seconds,
+	},
+	{
 		id = "sign",
 		icon = Pocket.BY_ID.sign.image,
 		name = "Wet paint",

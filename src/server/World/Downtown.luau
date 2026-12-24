@@ -7,6 +7,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local SceneryModel = require(Shared:WaitForChild("Models"):WaitForChild("SceneryModel"))
 local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
@@ -568,17 +569,26 @@ local function buildYardSale(stage)
 	end
 end
 
+-- Le terrain, en dalles { x de ... à, z de ... à } : d'un seul tenant, ou sans la mer, une fois The Deep End creusée derrière son barrage
+local WHOLE = { { -515, 785, -690, 510 } }
+-- La berge sous le bassin, entre le barrage et le plancher du quai, est à part : vue du fond, elle cache le joueur et s'efface avec lui (QuayView.dam)
+local BANK = { -515, 785, -193, Layout.QUAY.north }
+local PIERCED = { { -515, 785, Layout.QUAY.north, 510 }, BANK, { 152, 785, -690, -193 } }
+
 -- Cette méthode permet de bâtir la ville lorsque le serveur démarre.
 function Downtown.build(stage)
 	local kit = stage.ground
-	kit:add({
-		shape = "box",
-		size = Vector3.new(1300, 4, 1200),
-		at = CFrame.new(135, -2, -90),
-		color = SOIL,
-		name = "Ground",
-		collide = true,
-	})
+	local slabs = if Zones.isComing("deep") then WHOLE else PIERCED
+	for _, area in slabs do
+		kit:add({
+			shape = "box",
+			size = Vector3.new(area[2] - area[1], 4, area[4] - area[3]),
+			at = CFrame.new((area[1] + area[2]) / 2, -2, (area[3] + area[4]) / 2),
+			color = SOIL,
+			name = if area == BANK then "DamBank" else "Ground",
+			collide = true,
+		})
+	end
 	buildStreets(kit)
 	buildRiver(kit, stage.ground.model)
 	buildWorkshops(kit)
