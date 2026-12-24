@@ -21,9 +21,17 @@ return function(T, Loader)
 			-- La poche de Smudge, jamais vide
 			{ stage = "3h", field = "ghosts", extra = "poche" },
 			{ stage = "40min", field = "first", extra = "poche" },
+			-- The Deep End : le pire cas trouvé, les deux qui renforcent le joueur, et l'équipe de ses gribouillis
+			{ stage = "3h", field = "tongue", movers = { "boucan", "meduz" }, extra = "decor" },
+			{ stage = "3h", field = "tongue", movers = { "meduz", "splaf" }, extra = "decor" },
+			{ stage = "3h", field = "tongue", isDeep = true, extra = "decor" },
+			{ stage = "3h", field = "ghosts", isDeep = true, extra = "monstre" },
 		}, function(job)
 			local size = Combo.STAGES[job.stage].size
-			job.team = Combo.crew(job.movers or { "volt", "megalo", "tako", "buvard", "piko" }, size)
+			local best = if job.isDeep
+				then { "splaf", "volt", "meduz", "plouf", "tako", "kado" }
+				else { "volt", "megalo", "tako", "buvard", "piko" }
+			job.team = Combo.crew(job.movers or best, size)
 			local row = Combo.play(job)
 			row.extra = job.extra
 			row.name = `{table.concat(job.movers or { "équipe entière" }, " + ")}, {job.field}`

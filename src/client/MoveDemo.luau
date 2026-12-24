@@ -482,8 +482,9 @@ function MoveDemo.step(dt: number)
 		scene.paint(index, 0)
 	end
 	local g = (clock - WAIT) / GESTURE
-	local place = PLAYS[shown](g) or {}
-	local move: any = if g > 0 and g < 1 then Gestures.MOVES[shown](g) else {}
+	-- Un gribouillis dont l'animation n'est pas encore écrite emprunte celle de Blot
+	local place = (PLAYS[shown] or PLAYS.blot)(g) or {}
+	local move: any = if g > 0 and g < 1 then (Gestures.MOVES[shown] or Gestures.MOVES.blot)(g) else {}
 	if g <= 0 or g >= 1 then
 		move.squash = 0.03 * math.sin(clock * 6)
 	end

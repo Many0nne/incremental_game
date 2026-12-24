@@ -52,6 +52,18 @@ function Zones.isShopComing(shop: string): boolean
 	return place ~= nil and Zones.isComing(Layout.zoneAt(place.x, place.z))
 end
 
+-- Cette méthode permet de lister les murs invisibles du moment (Layout.WALLS) : ceux qui bouchent l'entrée d'une zone en chantier tombent une fois bâtie.
+function Zones.walls()
+	local list = {}
+	for _, wall in Layout.WALLS do
+		local zone = (wall :: any).untilBuilt
+		if not zone or Zones.isComing(zone) then
+			table.insert(list, wall)
+		end
+	end
+	return list
+end
+
 -- Cette méthode permet de préparer les zones d'un nouveau joueur : seules les libres sont ouvertes.
 function Zones.new(): { [string]: boolean }
 	local open = {}

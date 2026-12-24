@@ -139,18 +139,49 @@ return function(T, Loader)
 	end)
 
 	T.describe("Vanne", function()
-		T.it("une case par page, de 0 à 12, puis plus rien ne bouge", function()
-			T.expectEqual(#Sluice.CELLS, Balance.sluice.pages)
-			for pages = 0, 40 do
-				T.expectEqual(Sluice.filled(pages), math.min(pages, 12), `{pages} pages`)
-				T.expectEqual(Sluice.isFull(pages), pages >= 12, `{pages} pages`)
+		T.it("une case par gribouillis trouvé, de 0 à 14, puis plus rien ne bouge", function()
+			T.expectEqual(#Sluice.CELLS, Balance.sluice.found)
+			T.expectEqual(Balance.sluice.found, 14)
+			for found = 0, 40 do
+				T.expectEqual(Sluice.filled(found), math.min(found, 14), `{found} trouvés`)
+				T.expectEqual(Sluice.isFull(found), found >= 14, `{found} trouvés`)
 			end
+			-- Ouverte aux joueurs, la zone demande exactement ce que montre sa vanne
+			local Zones = loader:require("src/shared/Zones")
+			T.expect(Zones.isComing("deep") or Zones.BY_ID.deep.need == Balance.sluice.found)
+		end)
+
+		T.it("elle s'ouvre dans l'ordre : le volant, la porte, puis la mer ; rien ne revient en arrière", function()
+			local times = Sluice.OPENING
+			local last = Sluice.opening(0)
+			T.expect(last.turn == 0 and last.lift == 0 and last.sea == 1 and not last.isOver)
+			for step = 1, 130 do
+				local now = Sluice.opening(step / 20)
+				T.expect(now.turn >= last.turn and now.lift >= last.lift and now.sea <= last.sea, `à {step / 20} s`)
+				T.expect(now.lift == 0 or now.turn == 2, "la porte attend le volant")
+				T.expect(now.sea == 1 or now.lift == 1, "la mer attend la porte")
+				last = now
+			end
+			T.expect(last.lift == 1 and last.sea == 0 and last.isOver)
+			T.expect(times.turn + times.lift + times.sink <= 6, "pas plus de 6 s")
+		end)
+
+		T.it("levée, sa porte passe loin au-dessus de la tête ; la mer partie est sous le fond", function()
+			for z = -89, -260, -5 do
+				local scale, y = Sluice.pose(z)
+				-- Le bas de la porte : 20 pixels au-dessus du pied du dessin
+				local low = y + (20 * Layout.SLUICE.width / 1024 + Sluice.LIFT) * scale
+				T.expect(low > Layout.QUAY.y + 11, `{low} en {z}`)
+			end
+			T.expectEqual(Sluice.seaAt(1), Sluice.SEA.y)
+			T.expect(Sluice.seaAt(0) < Layout.floorAt(-58, -230), "sous le sable")
+			T.expect(Sluice.SEA.y < Layout.SLUICE.y - 0.8, "le barrage la retient")
 		end)
 
 		T.it("la couleur monte sans jamais redescendre ; vide au début, entière à la fin", function()
 			for _, rect in { { 204, 694 }, { 345, 692 }, { 96, 204 } } do
 				local last = 0
-				for count = 0, 12 do
+				for count = 0, Balance.sluice.found do
 					local amount = Sluice.wipe(count, rect[1], rect[2])
 					T.expect(amount >= last and amount <= 1, `{count} cases`)
 					last = amount
@@ -169,7 +200,7 @@ return function(T, Loader)
 					T.expect(gap > Sluice.CELL_RADIUS * 2, `cases {index} et {other}`)
 				end
 			end
-			T.expect(Sluice.CELLS[1].y > Sluice.CELLS[12].y)
+			T.expect(Sluice.CELLS[1].y > Sluice.CELLS[14].y)
 		end)
 
 		-- Caméra par défaut, relevée en jeu : 24,5 studs derrière le joueur, à 16,2 de haut

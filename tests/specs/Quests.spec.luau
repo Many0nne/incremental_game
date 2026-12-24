@@ -294,6 +294,10 @@ return function(T, Loader)
 				local function placeOf(goal): string?
 					local where = goal.where or {}
 					local best = nil
+					if goal.on == "sneeze" then
+						-- La baleine, et elle seule
+						return Fields.find(Balance.sneeze.field).zone
+					end
 					local function add(zone: string)
 						best = if best == nil or rank[zone] < rank[best] then zone else best
 					end
@@ -493,6 +497,19 @@ return function(T, Loader)
 				T.expect(changed > 60, `{changed} remplacements seulement`)
 			end
 		)
+
+		T.it("vingt huîtres demandées : quatre entourées à la fois, pas toute la page", function()
+			for seed = 1, 5 do
+				local goal = { on = "pop", where = { kind = "skate" }, count = 20 }
+				local sim, player = setup(seed, { { id = "test", npc = "sket", goal = goal, needs = { "skate" } } })
+				T.expectEqual(Quests.wanted(player.quests)[1].count, 4)
+				run(sim, 10)
+				local count = present(player, "skate")
+				T.expect(count >= 4 and count <= 8, `graine {seed} : {count}`)
+				player.quests.active.test.count = 18
+				T.expectEqual(Quests.wanted(player.quests)[1].count, 2, "les deux dernières")
+			end
+		end)
 
 		T.it("sans quête qui demande un dessin, la page ne change rien d'elle-même", function()
 			local sim, player = setup()

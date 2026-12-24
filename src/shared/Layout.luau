@@ -134,8 +134,8 @@ local Layout = {
 	BRIDGE = { x = 8, z = -96, halfWidth = 5, reach = 11 },
 	-- Les quais, de l'autre côté du pont : leur plancher et la hauteur de son dessus ; `north` : le bord du bassin, sur toute leur largeur
 	QUAY = { minX = -170, maxX = 150, south = -104, north = -172, y = 0.5 },
-	-- La jetée, dans l'axe du pont, mène au pied de la vanne ; `far` : jusqu'où elle ira, sous la vanne levée, à la rencontre de `deepRamp`
-	JETTY = { x = 8, halfWidth = 5, north = -184, far = -197 },
+	-- La jetée, dans l'axe du pont, mène au pied de la vanne ; la suite, une fois The Deep End bâtie : TERRACES, `deepJetty` et `deepSill`
+	JETTY = { x = 8, halfWidth = 5, north = -184 },
 	-- La vanne et son barrage (`y` : le dessus) ; `width` : largeur du dessin vu de la page (Sluice.pose)
 	SLUICE = { x = 8, y = 6.2, z = -194, width = 50 },
 
@@ -251,7 +251,9 @@ local Layout = {
 	-- `climbZ` : ce qu'on monte par stud vers +x et vers +z. Le premier qui porte un point l'emporte : du plus petit au plus grand ; `id`,
 	-- `zone` : pour le constructeur de la carte
 	TERRACES = {
-		-- Du bout de la jetée au fond de la mer
+		-- La jetée jusqu'à la vanne, le seuil sous elle, puis la descente au fond de la mer
+		{ id = "deepJetty", zone = "deep", x = 8, z = -187, halfX = 5, halfZ = 3, y = 0.5 },
+		{ id = "deepSill", zone = "deep", x = 8, z = -193.5, halfX = 8, halfZ = 3.5, y = 0.5 },
 		{ id = "deepRamp", zone = "deep", x = 8, z = -218.5, halfX = 8, halfZ = 21.5, y = -5.75, climbZ = 12.5 / 43 },
 		-- Le nid, perché au bord de la colline, et sa passerelle depuis la prairie
 		{ id = "nest", zone = "hill", x = 205.5, z = -178.5, halfX = 30.5, halfZ = 36.5, y = 43.6 },
@@ -270,7 +272,8 @@ local Layout = {
 
 	-- Le bas des murs invisibles, sous le fond de la mer : partis de 0, on passerait dessous
 	WALL_LOW = -20,
-	-- Murs invisibles, du sol au ciel : { name, x de ... à, z de ... à }. "Bank" s'ouvre le temps d'un saut par-dessus la rivière (BoostView)
+	-- Murs invisibles, du sol au ciel : { name, x de ... à, z de ... à }. "Bank" s'ouvre le temps d'un saut par-dessus la rivière (BoostView).
+	-- `untilBuilt` : tombe quand cette zone est bâtie. La liste du moment : Zones.walls
 	WALLS = {
 		{ name = "Edge", minX = -175, maxX = -170, minZ = -190, maxZ = 155 },
 		{ name = "Edge", minX = -170, maxX = 250, minZ = 150, maxZ = 155 },
@@ -283,7 +286,7 @@ local Layout = {
 		{ name = "Bank", minX = 13, maxX = 255, minZ = -103, maxZ = -89 },
 		{ name = "Basin", minX = -170, maxX = 3, minZ = -190, maxZ = -172 },
 		{ name = "Basin", minX = 13, maxX = 150, minZ = -190, maxZ = -172 },
-		{ name = "Basin", minX = 3, maxX = 13, minZ = -190, maxZ = -184 },
+		{ name = "Basin", minX = 3, maxX = 13, minZ = -190, maxZ = -184, untilBuilt = "deep" },
 		-- Le vide entre la ville, la fête et la colline
 		{ name = "Edge", minX = 250, maxX = 255, minZ = -89, maxZ = -60 },
 		{ name = "Edge", minX = 250, maxX = 308, minZ = -65, maxZ = -60 },
@@ -292,13 +295,14 @@ local Layout = {
 		{ name = "Edge", minX = 332, maxX = 337, minZ = -130, maxZ = -60 },
 		{ name = "Edge", minX = 175, maxX = 308, minZ = -130, maxZ = -125 },
 		{ name = "Edge", minX = 332, maxX = 440, minZ = -130, maxZ = -125 },
-		-- Autour du fond de la mer ; au sud, il ne s'ouvre que sous la vanne. Le dernier : on ne passe pas derrière la baleine, son image cacherait le joueur
+		-- Autour du fond de la mer ; au sud, il ne s'ouvre que sous la vanne. Le dernier : on ne passe pas derrière la baleine, son image cacherait le joueur ;
+		-- il s'arrête au bord de sa langue, là où elle monte dans sa gueule
 		{ name = "Deep", minX = -125, maxX = -120, minZ = -340, maxZ = -190 },
 		{ name = "Deep", minX = 150, maxX = 155, minZ = -340, maxZ = -190 },
 		{ name = "Deep", minX = -120, maxX = 150, minZ = -340, maxZ = -335 },
 		{ name = "Deep", minX = -120, maxX = 0, minZ = -198, maxZ = -190 },
 		{ name = "Deep", minX = 16, maxX = 150, minZ = -198, maxZ = -190 },
-		{ name = "Deep", minX = 37, maxX = 150, minZ = -335, maxZ = -311 },
+		{ name = "Deep", minX = 37, maxX = 150, minZ = -335, maxZ = -301 },
 	},
 }
 

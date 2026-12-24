@@ -288,6 +288,10 @@ function MonsterView.onEvent(event, onBurst: (Vector3) -> ())
 		act(monster, if event.isHit then "hit" else "miss")
 		monster.act.from = from
 		Audio.play(if event.isHit then "bass" else "swish", if event.isHit then 0.9 else 1.3)
+	elseif event.act == "stun" then
+		-- Le coup qu'il armait ne partira pas
+		monster.armedUntil, monster.foughtAt = -math.huge, clock
+		monster.act = nil
 	elseif event.act == "left" then
 		dismiss(monster, "left")
 	elseif event.act == "dead" then

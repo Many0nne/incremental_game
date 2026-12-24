@@ -1,11 +1,13 @@
 -- The Docks, le port : sa porte, la grue qui suit le joueur du regard, les conteneurs (la page haute est posée sur leur toit), le bateau amarré et
--- la vanne des Abysses, avec son chiffre. Les planches en couleur, les bittes et l'eau, propres à chaque joueur, sont au client (QuayView).
+-- le chiffre de la vanne, derrière laquelle est The Deep End (World/Deep). Les planches en couleur, les bittes et l'eau, propres à chaque joueur, sont au client (QuayView).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
+local Balance = require(Shared:WaitForChild("Balance"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Motion = require(Shared:WaitForChild("Motion"))
 local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
@@ -77,7 +79,7 @@ end
 
 -- Cette méthode permet de poser un conteneur : une boîte de couleur, imprimée sur les faces de `faces` ; `isFar` : la couleur
 -- seule, sans coins ni étiquette.
-local function addContainer(kit, at: CFrame, size: Vector3, color: Color3, faces: { Enum.NormalId }, isFar: boolean?)
+function Docks.container(kit, at: CFrame, size: Vector3, color: Color3, faces: { Enum.NormalId }, isFar: boolean?)
 	local part = kit:add({
 		shape = "box",
 		size = size,
@@ -118,7 +120,7 @@ local function buildRoof(kit, ground)
 			end
 			local x = ground.x - ground.halfX + (column - 0.5) * wide
 			local z = ground.z - ground.halfZ + (row - 0.5) * deep
-			addContainer(
+			Docks.container(
 				kit,
 				CFrame.new(x, base, z),
 				Vector3.new(wide, ground.y - base, deep),
@@ -141,7 +143,7 @@ local function buildStack(stage, row)
 	for level, name in row[4] do
 		local shift = if level % 2 == 0 then long * 0.05 else 0
 		local at = Build.place(row[1], row[2], row[6], floor + (level - 1) * tall) * CFrame.new(shift, 0, 0)
-		addContainer(kit, at, Vector3.new(long, tall, tall), PAINTS[name], faces, row[7])
+		Docks.container(kit, at, Vector3.new(long, tall, tall), PAINTS[name], faces, row[7])
 	end
 end
 
@@ -168,7 +170,8 @@ end
 local function buildBoat(stage)
 	local kit = Build.object(stage, "Boat")
 	local width = 40
-	local at = CFrame.new(52, -1.2, -182) * CFrame.Angles(0, math.rad(4), 0)
+	-- Au bout ouest : au milieu, il cachait la baleine de The Deep End à qui la regarde de son atelier
+	local at = CFrame.new(-143, -1.2, -182) * CFrame.Angles(0, math.rad(4), 0)
 	for _, back in { 0, math.pi } do
 		Build.card(kit, {
 			image = "docks/bateau",
@@ -201,9 +204,13 @@ local function buildBoat(stage)
 	end
 end
 
--- Cette méthode permet de planter sur le barrage le chiffre des Abysses : on sait dès le quai ce qu'il faudra pour aller plus loin.
-local function buildNumber(kit)
-	local need = 12
+-- Cette méthode permet de planter sur le barrage le chiffre de la vanne : on sait dès le quai ce qu'il faudra pour aller plus loin.
+-- Un modèle à part, « SluiceNumber » : la vanne ouverte, le client le range dans le barrage (SluiceView).
+local function buildNumber(ground)
+	local kit = ModelKit.new("SluiceNumber")
+	kit.model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	kit.model.Parent = ground.model
+	local need = Balance.sluice.found
 	local at = CFrame.new(Layout.SLUICE.x - 36, Layout.SLUICE.y - 0.8, Layout.SLUICE.z)
 	for _, side in { -1, 1 } do
 		kit:add({
@@ -258,7 +265,13 @@ function Docks.build(stage, terraces)
 	Build.cards(stage, { { image = "docks/bouee", x = -118, z = -181, y = -1, width = 8 } })
 	-- Le bord sud du toit donne sur la rivière
 	Build.fence(stage, 70.6, -106.6, 149.4, -106.6)
-	-- Au-delà de la vanne, les Abysses : des vagues sombres ferment la vue
+	if not Zones.isComing("deep") then
+		-- La mer et l'horizon reculé viennent avec elle (World/Deep)
+		Scenes.plain(stage, 150, 175, -192, -104, Docks.SOIL)
+		Scenes.plain(stage, -260, -170, -192, -104, Docks.SOIL)
+		return
+	end
+	-- Au-delà de la vanne, des vagues sombres ferment la vue
 	Scenes.plain(stage, -515, 175, -690, -260, DEEP[2])
 	Scenes.plain(stage, 150, 175, -260, -104, Docks.SOIL)
 	Scenes.plain(stage, -260, -170, -260, -104, Docks.SOIL)

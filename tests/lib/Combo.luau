@@ -3,7 +3,7 @@
 --
 -- Une partie (`job`) : { stage = "40min" | "3h", field = page, team = { ids }, movers = { ids } ou nil (tous), extra = nom d'EXTRAS, seed, minutes }.
 local Bot = require("./Bot")
-local Loader = require("./Loader")
+local Deep = require("./Deep")
 
 local Combo = {}
 
@@ -19,7 +19,7 @@ Combo.STAGES = {
 } :: { [string]: any }
 
 -- Une page par zone : là où l'on passe son temps, et les plus petites, où tout s'enchaîne le plus
-Combo.FIELDS = { "first", "skatepark", "quay", "bigtop", "ghosts", "hill" }
+Combo.FIELDS = { "first", "skatepark", "quay", "bigtop", "ghosts", "hill", "tongue" }
 
 -- CE QUI S'AJOUTE À UNE ÉQUIPE. Un objet de plus dans le jeu = une entrée ici, puis `lune run tools/combos.luau paires 3h first <nom>`.
 --   given : décors déjà coloriés ; hasMonsters : les monstres de la page sont là ;
@@ -77,7 +77,7 @@ Combo.LIMITS = {
 	full = 25,
 	-- Part du temps sous le cri de Zippy : 6 s, puis autant de souffle au moins
 	hasty = 50,
-	-- Pièces qui ne viennent ni de la cuve, ni d'une page tournée, ni d'un monstre
+	-- Pièces qui ne viennent ni de la cuve, ni d'une page tournée, ni d'un monstre, ni de la baleine
 	outside = 0,
 	-- Ce que gagne en dix minutes un joueur qui ne bouge plus, face au même joueur actif. Il ne va pas verser : ses pots pleins l'arrêtent.
 	-- Se juge sur une équipe entière : les compagnons d'une paire n'ont pas de coup, le joueur actif y gagne moins qu'en vrai
@@ -106,7 +106,7 @@ end
 
 -- Cette méthode permet de jouer une partie et d'en relever ce que jugent les limites.
 function Combo.play(job)
-	local loader = Loader.new()
+	local loader = Deep.new()
 	local stage, extra = Combo.STAGES[job.stage], Combo.EXTRAS[job.extra or "rien"]
 	assert(stage and extra, `moment ou ajout inconnu : {job.stage}, {job.extra}`)
 	local list = loader:require("src/server/Moves").LIST
@@ -226,8 +226,8 @@ function Combo.play(job)
 		party = party / onPage * 100,
 		full = full / onPage * 100,
 		hasty = hasty / onPage * 100,
-		-- Les jetons des monstres sont des pièces, et c'est voulu
-		outside = math.round(log.player.wallet.Coins - known - log.stats.monsters.coins),
+		-- Les jetons des monstres et de la baleine sont des pièces, et c'est voulu
+		outside = math.round(log.player.wallet.Coins - known - log.stats.monsters.coins - log.stats.sneeze.coins),
 		still = math.min(stillInk / math.max(stillSeconds, 1) * 60, room / STILL_MINUTES) / income,
 		isWhole = job.movers == nil or #job.movers == #job.team,
 		moves = log.stats.moves,

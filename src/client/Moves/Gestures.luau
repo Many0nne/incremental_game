@@ -128,6 +128,26 @@ Gestures.MOVES = {
 			poke = 0.6 * roar,
 		}
 	end,
+	-- Kado plonge dans son pot, puis tout en jaillit
+	kado = function(t: number)
+		local dig, burst = swell(t, 0, 0.5), swell(t, 0.42, 1)
+		return { squash = 0.36 * dig - 0.22 * burst, roll = 0.22 * dig * math.sin(t * 60), hop = 1.4 * burst }
+	end,
+	-- Plouf saute haut, puis s'écrase à plat
+	plouf = function(t: number)
+		local jump, splat = swell(t, 0.05, 0.6), swell(t, 0.52, 1)
+		return { hop = 2.8 * jump, squash = 0.54 * splat - 0.2 * jump, roll = -0.3 * jump }
+	end,
+	-- Méduz se charge en tremblant, mèches dressées, puis lâche tout
+	meduz = function(t: number)
+		local charge, zap = swell(t, 0, 0.6), swell(t, 0.5, 1)
+		return { slide = 0.24 * charge * math.sin(t * 150), squash = -0.26 * charge, hop = 1.2 * zap, poke = 0.7 * zap }
+	end,
+	-- Splaf se penche sur sa planche et part d'un trait
+	splaf = function(t: number)
+		local ride = swell(t, 0.1, 1)
+		return { slide = 2.2 * ride, roll = -0.4 * ride, hop = 0.8 * ride + 0.2 * ride * math.sin(t * 30) }
+	end,
 } :: { [string]: (number) -> any }
 
 return table.freeze(Gestures)

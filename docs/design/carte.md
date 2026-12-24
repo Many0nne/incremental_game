@@ -26,7 +26,7 @@ Les écarts avec les tableaux ci-dessous sont listés à la fin.
 | **Dino Hill** | 8 | +36 | 175..440 ; -335..-130 | préhistoire : volcan, os, fougères | le volcan | Fossil Shop | Rocky, tout petit dinosaure très vieux | Taille-crayosaure (Sharpenosaur) |
 | The Deep End, **en chantier, fermée à tous** | 14 | -12 | -120..150 ; -335..-190 | au nord des Docks, derrière la vanne : le fond d'une mer vidée ([abysses.md](abysses.md)) | la baleine | Wreck Shop | Captain Bob | Poisson perforatrice (Punch Fish) |
 
-**Le chiffre d'une porte est le nombre de gribouillis différents trouvés** (celui du carnet, « 9 / 14 found »). Assez : la vitre se traverse en marchant, sans rien payer.
+**Le chiffre d'une porte est le nombre de gribouillis différents trouvés** (celui du carnet, « 9 / 16 found »). Assez : la vitre se traverse en marchant, sans rien payer.
 
 ## Les pages
 
@@ -75,7 +75,7 @@ l'état (acheter, déjà à toi, « Too expensive »). Rien d'autre. On sort qua
   Fossil Shop, l'article vedette (rouleau, bottes-fusées) est au milieu du fond, dans l'axe de la porte, pour se voir de la rue. Tout y est, même ce qu'on a déjà ou ce qu'on ne peut pas payer.
 - **Le kiosque** suit le même principe, dehors : le distributeur de boulettes, puis l'étal des cases d'équipe (celles de Zippy, Grumpf et Plume, puis la case vide suivante).
 - **L'ordre des paliers se voit** : l'article d'après est sur l'étagère, son bouton dit lequel prendre d'abord (« Twin Jars first »).
-- **L'écran de l'équipe** (touche C, à son atelier seulement) ne vend rien : il montre les quatorze cases, les fermées comprises.
+- **L'écran de l'équipe** (touche C, à son atelier seulement) ne vend rien : il montre les seize cases (une par gribouillis), les fermées comprises.
 
 | Boutique | Vend |
 |---|---|
@@ -117,7 +117,7 @@ chaque lot, même poste, même endroit.
 
 ## Construire une zone
 
-Un module par zone, dans `server/World` : `Downtown`, `Docks`, `Fair`, `Hill`. `init` est le sommaire. **Un décor = une ligne de données**, posée avec les
+Un module par zone, dans `server/World` : `Downtown`, `Docks`, `Fair`, `Hill`, `Deep`. `init` est le sommaire. **Un décor = une ligne de données**, posée avec les
 outils de `Build` ; les coordonnées des lieux viennent de `Layout`.
 
 | Outil de `Build` | Ce qu'il fait |
@@ -160,6 +160,8 @@ Les trois zones hautes ont en plus `Scenes` :
   personnage : la caméra ne bondit pas, mais il cache le joueur. `Built.between` le vérifie dans l'allée des fantômes et devant Zaza. Le chapiteau est relevé au nord, car la caméra de qui monte vers la colline est encore dessous.
 - **Un grand repère plat vu de profil n'est qu'un trait** : la grue et le volcan se tournent vers le joueur ; la roue, qui doit rester en place, est plus grande que son image conseillée
   (72 studs au lieu de 59) et sur une estrade, sinon le chapiteau la cache depuis les ateliers.
+- **Un sol sous zéro** (The Deep End) : rien ne doit partir de y = 0. Murs invisibles à `Layout.WALL_LOW`, dalle de la ville percée (`Downtown`), `plain` et collines reculées. Le décor étant commun à tous,
+  ce qu'un joueur ne doit pas encore voir est recouvert chez lui par une nappe (`SeaView`), et tient donc dessous.
 - **Un stand est ouvert dans son dos** (image d'un seul côté, comptoir, auvent mince) : la caméra placée derrière lui voit encore le joueur.
 - **`tests/specs/World.spec.luau` bâtit tout le décor** et vérifie que le sol solide est là où `Layout.groundAt` le dit, que rien ne flotte, et que rien de solide ne
   dépasse sur une page, un disque, une porte, une rampe ou la route d'un lance-pierres : `lune run tests/run.luau World` (6 s). Dans les zones hautes, il compte

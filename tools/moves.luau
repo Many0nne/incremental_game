@@ -9,7 +9,7 @@ local serde = require("@lune/serde")
 local task = require("@lune/task")
 
 local Bot = require("../tests/lib/Bot")
-local Loader = require("../tests/lib/Loader")
+local Deep = require("../tests/lib/Deep")
 
 local AVERAGE = { hesitation = 3, lost = 0.7, walkSpeed = 16 }
 local COMPANIONS =
@@ -24,7 +24,7 @@ local GIFTS = { 18, 28, 36 }
 
 -- Cette méthode permet de préparer un jeu neuf : réglages à l'essai, et coups gardés (`only` : une liste ; nil : tous).
 local function newLoader(sets: { string }, only: { string }?)
-	local loader = Loader.new()
+	local loader = Deep.new()
 	local Balance = loader:require("src/shared/Balance")
 	for _, text in sets do
 		local id, name, value = string.match(text, "^(%w+)%.(%w+)=([%d%.]+)$")
@@ -186,7 +186,7 @@ end
 -- Cette méthode permet de mesurer la force des coups : la même partie avec et sans le coup d'un seul, les autres n'en ayant pas.
 local function reportForce()
 	local stage, games = words[1] or "heure", tonumber(words[2]) or 40
-	local Characters = Loader.new():require("src/shared/Characters")
+	local Characters = Deep.new():require("src/shared/Characters")
 	local ids = {}
 	for _, character in Characters.LIST do
 		if not words[3] or table.find(string.split(words[3], ","), character.id) then

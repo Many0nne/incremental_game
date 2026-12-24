@@ -69,6 +69,7 @@ local QuayView = require(script:WaitForChild("QuayView"))
 local QuestPanel = require(script:WaitForChild("QuestPanel"))
 local QuestMarks = require(script:WaitForChild("QuestMarks"))
 local SceneryView = require(script:WaitForChild("SceneryView"))
+local SeaView = require(script:WaitForChild("SeaView"))
 local SkyView = require(script:WaitForChild("SkyView"))
 local SketCorner = require(script:WaitForChild("SketCorner"))
 local ShopView = require(script:WaitForChild("ShopView"))
@@ -291,7 +292,7 @@ local function onTurn(event)
 	-- Le dessin debout met une image à se dessiner : celui du sol l'attend, sinon la page reste vide un instant
 	task.delay(LIFT_SECONDS, DrawingView.hideBig, id)
 	local center = DrawingView.center(id)
-	WallView.origin, SluiceView.origin = center, center
+	WallView.origin = center
 	PuffView.rise(Drawings.BIG_ART[event.big].fill, {
 		big = event.big,
 		at = center,
@@ -980,6 +981,10 @@ CardView.start()
 MotionView.start()
 QuayView.start()
 SluiceView.start()
+SeaView.start()
+SeaView.onSeen = function(zone: string)
+	Remotes.Collection:FireServer("seen", zone)
+end
 PigeonCorner.start()
 SiloView.start()
 SketCorner.start()
@@ -1130,7 +1135,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if root and isPouring then
 		pourDrops(root, state.vatIn)
 	end
-	Audio.pour(dt, if isPouring then state.ink / state.capacity else nil)
+	Audio.pour(dt, if isPouring then state.ink / state.capacity elseif SeaView.isPouring then 0.5 else nil)
 	local zone = root and Layout.zoneAt(root.Position.X, root.Position.Z)
 	Audio.music(dt, zone, MusicView.isOn(), GearView.isPainting and state.onPage)
 	-- Avant l'affichage : ils règlent le champ de vision et la place de la caméra, dont dépend le cadrage
@@ -1193,7 +1198,15 @@ RunService.RenderStepped:Connect(function(dt)
 	PigeonCorner.step(dt)
 	PigeonHead.step(dt)
 	QuayView.step(dt, root and root.Position)
-	SluiceView.step(dt, root and root.Position)
+	local at = root and root.Position
+	local show = SeaView.step(
+		dt,
+		at,
+		ZoneView.open().deep == true,
+		player:GetAttribute("Seen") :: string?,
+		SluiceView.isSettled()
+	)
+	SluiceView.step(dt, at, show, OpeningView.isBusy())
 	QuestMarks.step(dt, neededKinds())
 	stepDialogue(dt, root)
 	Cast.step(dt, root and root.Position, DialogueView.speaker(), DialogueView.isFree(), Hud.top())

@@ -14,7 +14,8 @@ function CrewLayout.grid(count: number, width: number, height: number, under: nu
 	local best, columns = 0, 1
 	for wide = 1, count do
 		local rows = math.ceil(count / wide)
-		local side = math.min(width / wide * 0.92, height / rows * 0.96 - under, most)
+		-- À peine 7 % d'air entre deux : à dix-huit, sur un petit téléphone, un pouce en a besoin
+		local side = math.min(width / wide * 0.93, height / rows * 0.96 - under, most)
 		if side > best + 0.01 then
 			best, columns = side, wide
 		end

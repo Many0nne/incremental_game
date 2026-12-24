@@ -78,7 +78,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   au milieu ne perd rien. Pendant un dialogue, `canPaint` refuse et oublie l'appui en cours ; les touches du pinceau ne sont
   pas gardées par le dialogue, sinon leur relâchement se perdrait et l'appui suivant serait avalé. Toutes les invites s'éteignent (`CollectionInput.show`) : E ne passe pas à la suite et n'achète pas en même temps.
 - **Dessins demandés** (#70) : `QuestMarks` entoure ceux dont le genre est dans `needs`, tels que `DrawingView` les affiche.
-- **Quai** (#55) : `QuayView` (planches, bassin, barrage), `SluiceView` (la vanne) et ses calculs dans `Sluice` ; plan dans `Layout`
+- **Quai** (#55) : `QuayView` (planches, bassin, barrage), `SluiceView` (la vanne), `SeaView` (la mer derrière elle) et leurs calculs dans `Sluice` ; plan dans `Layout`
   (`QUAY`, `JETTY`, `SLUICE`), murs invisibles dans `World`.
 - **Élan** : `Boost`, mêmes calculs pour le client, qui fait sauter le personnage, et le serveur, qui vérifie la traversée. Un `leap` (Layout)
   franchit la rivière et vise toujours le même point de chute, d'où que l'on parte entre les tours ; depuis la page, il attend le pont colorié.

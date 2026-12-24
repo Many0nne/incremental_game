@@ -50,6 +50,15 @@ local SKIES = {
 		density = 0.24,
 		isNight = false,
 	},
+	-- Clair, le bleu au loin seulement : au fond aussi, la page reste ce qu'on voit d'abord
+	deep = {
+		clock = 13,
+		brightness = 0.85,
+		light = Color3.fromRGB(214, 224, 236),
+		haze = Color3.fromRGB(70, 104, 190),
+		density = 0.2,
+		isNight = false,
+	},
 }
 
 local SkyView = {}

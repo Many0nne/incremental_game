@@ -1,4 +1,4 @@
--- Le carnet (touche N) : un album ouvert en grand, qui ne sert qu'à regarder. Page de gauche, les quatorze gribouillis en autocollants,
+-- Le carnet (touche N) : un album ouvert en grand, qui ne sert qu'à regarder. Page de gauche, tous les gribouillis en autocollants,
 -- les plus rares en haut, ceux qui manquent en ombre (AlbumLayout) ; page de droite, la fiche de celui qu'on touche, comme une page de
 -- croquis : son coup joué en boucle, son caractère, sa couleur, ses étoiles, l'encre qu'il a rapportée.
 -- Aucun prix, aucun achat, aucune case : l'équipe se change sur place (CrewView). Il ne demande rien au serveur.
@@ -387,7 +387,7 @@ function NotebookView.close()
 	Audio.play("page", 1.6)
 end
 
--- Cette méthode permet de coller les quatorze autocollants à leur place sur la page de gauche, et les étiquettes de rareté.
+-- Cette méthode permet de coller tous les autocollants à leur place sur la page de gauche, et les étiquettes de rareté.
 local function drawCells()
 	local wide, tall = left.Size.X.Offset, left.Size.Y.Offset - HEAD - 8
 	local places = AlbumLayout.cells(wide, tall)
