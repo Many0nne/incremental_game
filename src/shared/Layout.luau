@@ -1,5 +1,6 @@
 -- Plan du monde, partagé par la simulation, le décor et le client : une cuvette de papier. Au centre, la ville et sa page de carnet,
--- centrée sur l'origine ; au nord, la rivière et les quais ; à l'est, la fête foraine, plus haut ; au nord-est, la colline, plus haut encore.
+-- centrée sur l'origine ; au nord, la rivière et les quais, puis, sous le niveau de la mer, The Deep End ; à l'est, la fête foraine, plus haut ; au nord-est, la
+-- colline, plus haut encore.
 -- Toutes les coordonnées du jeu sont ici, et nulle part ailleurs : `lune run tools/carte.luau` en dessine le schéma (docs/design/carte.svg).
 -- Studs, le nord vers -z, `turn` en degrés : la façade regarde le sud à 0, l'est à 90, l'ouest à -90, le nord à 180.
 local Layout = {
@@ -31,6 +32,14 @@ local Layout = {
 		},
 		fair = { minX = 250, maxX = 440, minZ = -60, maxZ = 155, gate = { x = 250, z = 60, turn = -90, width = 20 } },
 		hill = { minX = 175, maxX = 440, minZ = -335, maxZ = -130, gate = { x = 320, z = -130, turn = 0, width = 24 } },
+		-- Le fond de la mer. `isBare` : sa porte est la vanne elle-même, sans arche ni vitre (Zones.isComing : pas encore bâtie)
+		deep = {
+			minX = -120,
+			maxX = 150,
+			minZ = -335,
+			maxZ = -190,
+			gate = { x = 8, z = -190, turn = 0, width = 14, isBare = true },
+		},
 	},
 
 	-- Ateliers : un par joueur, en rang au sud, façade à `door`. `x`, `z`, `radius` : le disque où l'on verse ; `spawn` : là où l'on arrive,
@@ -58,6 +67,7 @@ local Layout = {
 		kiosk = { x = -115, z = 96, turn = 90, counter = { x = -102, z = 94, radius = 17 } },
 		prize = { x = 290, z = 141, turn = 180, counter = { x = 290, z = 141, radius = 14 } },
 		fossil = { x = 401, z = -147, turn = -90, counter = { x = 401, z = -147, radius = 14 } },
+		wreck = { x = -70, z = -210, turn = 180, counter = { x = -70, z = -210, radius = 14 } },
 	},
 	-- Distributeur de boulettes, au kiosque ; `x`, `z` : sa façade, tournée vers la place comme celle du kiosque
 	DISPENSER = { x = -104, z = 106, turn = 90 },
@@ -108,7 +118,11 @@ local Layout = {
 		rocky = { name = "Rocky", x = 288, z = -147, radius = 9 },
 		-- À l'angle de l'immeuble vert, au bord de la ruelle : il n'est pas là (docs/design/explorer.md)
 		smudge = { name = "Smudge", x = -113.5, z = 33, radius = 7 },
+		-- En bas de la rampe, à gauche : la première chose qu'on voit au fond
+		bob = { name = "Captain Bob", x = -36, z = -224, radius = 9 },
 	},
+	-- Là où retombe qui s'envole quand la baleine éternue : au bout du récif, pas plus près de l'atelier que la langue (Balance.sneeze)
+	SNEEZE = { x = -84, z = -270 },
 	-- Le silo de Mamie Bombe, à l'ouest du bus. `width` : largeur du dessin en studs
 	SILO = { x = -152, z = -146, turn = 26, width = 34 },
 	-- Le mur des grands dessins, entre la page et la rivière, à gauche du chemin du pont
@@ -120,8 +134,8 @@ local Layout = {
 	BRIDGE = { x = 8, z = -96, halfWidth = 5, reach = 11 },
 	-- Les quais, de l'autre côté du pont : leur plancher et la hauteur de son dessus ; `north` : le bord du bassin, sur toute leur largeur
 	QUAY = { minX = -170, maxX = 150, south = -104, north = -172, y = 0.5 },
-	-- La jetée, dans l'axe du pont, mène au pied de la vanne
-	JETTY = { x = 8, halfWidth = 5, north = -184 },
+	-- La jetée, dans l'axe du pont, mène au pied de la vanne ; `far` : jusqu'où elle ira, sous la vanne levée, à la rencontre de `deepRamp`
+	JETTY = { x = 8, halfWidth = 5, north = -184, far = -197 },
 	-- La vanne et son barrage (`y` : le dessus) ; `width` : largeur du dessin vu de la page (Sluice.pose)
 	SLUICE = { x = 8, y = 6.2, z = -194, width = 50 },
 
@@ -130,6 +144,8 @@ local Layout = {
 		{ id = "crane", zone = "docks", x = -70, z = -164, radius = 7 },
 		{ id = "wheel", zone = "fair", x = 406, z = 2, radius = 28 },
 		{ id = "volcano", zone = "hill", x = 208, z = -280, radius = 30 },
+		-- Fixe et tournée vers le sud ; `wide`, `tall` : la taille de l'image, debout sur le fond
+		{ id = "whale", zone = "deep", x = 92, z = -309, radius = 9, wide = 110, tall = 62 },
 	},
 	-- Terrains réservés aux immeubles et aux décors de fond : ni page, ni passage, ni personnage n'y tombe
 	BLOCKS = {
@@ -235,6 +251,8 @@ local Layout = {
 	-- `climbZ` : ce qu'on monte par stud vers +x et vers +z. Le premier qui porte un point l'emporte : du plus petit au plus grand ; `id`,
 	-- `zone` : pour le constructeur de la carte
 	TERRACES = {
+		-- Du bout de la jetée au fond de la mer
+		{ id = "deepRamp", zone = "deep", x = 8, z = -218.5, halfX = 8, halfZ = 21.5, y = -5.75, climbZ = 12.5 / 43 },
 		-- Le nid, perché au bord de la colline, et sa passerelle depuis la prairie
 		{ id = "nest", zone = "hill", x = 205.5, z = -178.5, halfX = 30.5, halfZ = 36.5, y = 43.6 },
 		{ id = "nestWalk", zone = "hill", x = 251, z = -150, halfX = 15, halfZ = 5, y = 39.8, climbX = -7.6 / 30 },
@@ -247,8 +265,11 @@ local Layout = {
 		{ id = "hillRamp", x = 320, z = -95, halfX = 12, halfZ = 35, y = 26, climbZ = -20 / 70 },
 		{ id = "fair", zone = "fair", x = 345, z = 47.5, halfX = 95, halfZ = 107.5, y = 16 },
 		{ id = "hill", zone = "hill", x = 307.5, z = -232.5, halfX = 132.5, halfZ = 102.5, y = 36 },
+		{ id = "deep", zone = "deep", x = 15, z = -266.5, halfX = 135, halfZ = 68.5, y = -12 },
 	} :: { Terrace },
 
+	-- Le bas des murs invisibles, sous le fond de la mer : partis de 0, on passerait dessous
+	WALL_LOW = -20,
 	-- Murs invisibles, du sol au ciel : { name, x de ... à, z de ... à }. "Bank" s'ouvre le temps d'un saut par-dessus la rivière (BoostView)
 	WALLS = {
 		{ name = "Edge", minX = -175, maxX = -170, minZ = -190, maxZ = 155 },
@@ -271,6 +292,13 @@ local Layout = {
 		{ name = "Edge", minX = 332, maxX = 337, minZ = -130, maxZ = -60 },
 		{ name = "Edge", minX = 175, maxX = 308, minZ = -130, maxZ = -125 },
 		{ name = "Edge", minX = 332, maxX = 440, minZ = -130, maxZ = -125 },
+		-- Autour du fond de la mer ; au sud, il ne s'ouvre que sous la vanne. Le dernier : on ne passe pas derrière la baleine, son image cacherait le joueur
+		{ name = "Deep", minX = -125, maxX = -120, minZ = -340, maxZ = -190 },
+		{ name = "Deep", minX = 150, maxX = 155, minZ = -340, maxZ = -190 },
+		{ name = "Deep", minX = -120, maxX = 150, minZ = -340, maxZ = -335 },
+		{ name = "Deep", minX = -120, maxX = 0, minZ = -198, maxZ = -190 },
+		{ name = "Deep", minX = 16, maxX = 150, minZ = -198, maxZ = -190 },
+		{ name = "Deep", minX = 37, maxX = 150, minZ = -335, maxZ = -311 },
 	},
 }
 
@@ -351,9 +379,13 @@ function Layout.shopAt(x: number, z: number): string?
 	return nil
 end
 
+-- Au bord commun de deux zones, la plus lointaine l'emporte : c'est là qu'est sa porte
+local FAR_FIRST = { "deep", "hill", "fair", "docks", "downtown" }
+
 -- Cette méthode permet de savoir dans quelle zone est un point ; nil entre deux zones (pont, rampes).
 function Layout.zoneAt(x: number, z: number): string?
-	for id, zone in Layout.ZONES do
+	for _, id in FAR_FIRST do
+		local zone = (Layout.ZONES :: any)[id]
 		if x >= zone.minX and x <= zone.maxX and z >= zone.minZ and z <= zone.maxZ then
 			return id
 		end

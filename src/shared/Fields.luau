@@ -47,9 +47,10 @@ local STEP_UP = 5
 -- Les grands dessins de la ville et de la fête : le tyrannosaure ne quitte pas sa colline
 local TOWN_BIGS = { "dragon", "roirat", "gorille" }
 
--- Les dessins de la fête, puis ceux de la colline, avec leurs trois invités de la ville
+-- Les dessins de la fête, puis ceux de la colline et du fond de la mer, avec leurs trois invités de la ville
 local FAIR = { "ghost", "popcorn", "ticket", "train", "rat", "boombox", "spray" }
 local HILL = { "egg", "bone", "flint", "ptero", "mammoth", "rat", "boombox", "spray" }
+local DEEP = { "oyster", "jelly", "puffer", "diver", "sub", "shark", "boombox", "spray" }
 
 local Fields = {}
 
@@ -195,6 +196,40 @@ Fields.LIST = {
 		kinds = HILL,
 		work = 2.7,
 		gain = 2,
+	},
+	-- Au fond de la mer vidée
+	{
+		id = "reef",
+		zone = "deep",
+		x = -58,
+		z = -282,
+		halfX = 56,
+		halfZ = 40,
+		y = -11.6,
+		small = 12,
+		medium = 6,
+		-- Tout au nord : plus bas, les dessins posés n'auraient pas la place de s'écarter
+		big = { x = 0, z = -22 },
+		bigs = { "leviathan", "dragon", "roirat", "gorille" },
+		star = "leviathan",
+		kinds = DEEP,
+		work = 3.2,
+		gain = 3.6,
+	},
+	-- Sur la langue de la baleine : on la chatouille en y peignant (Balance.sneeze)
+	{
+		id = "tongue",
+		zone = "deep",
+		x = 92,
+		z = -272,
+		halfX = 40,
+		halfZ = 26,
+		y = -11.6,
+		small = 9,
+		medium = 4,
+		kinds = DEEP,
+		work = 3.4,
+		gain = 3,
 	},
 } :: { Field }
 Layout.setSheets(Fields.LIST)

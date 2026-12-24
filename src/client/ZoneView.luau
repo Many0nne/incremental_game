@@ -131,7 +131,7 @@ local function refresh()
 				panes[zone.id].model:Destroy()
 				panes[zone.id] = nil
 			end
-		elseif not open[zone.id] and not own then
+		elseif not open[zone.id] and not own and not Zones.isComing(zone.id) then
 			local area = (Layout.ZONES :: any)[zone.id]
 			local list = {}
 			addWall(list, area.minX, area.maxX, area.maxZ, area.maxZ)

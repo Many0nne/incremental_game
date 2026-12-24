@@ -10,6 +10,7 @@ local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Shelves = require(Shared:WaitForChild("Shelves"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Models = Shared:WaitForChild("Models")
 local BrushModel = require(Models:WaitForChild("BrushModel"))
 local PotModel = require(Models:WaitForChild("PotModel"))
@@ -25,6 +26,7 @@ local WOODS = {
 	art = Color3.fromRGB(184, 115, 58),
 	prize = Color3.fromRGB(143, 91, 255),
 	fossil = Color3.fromRGB(142, 151, 173),
+	wreck = Color3.fromRGB(150, 98, 62),
 	kiosk = Color3.fromRGB(176, 134, 255),
 }
 -- Encre des bocaux exposés : une couleur par palier, on ne les confond pas
@@ -224,8 +226,10 @@ end
 -- Cette méthode permet de garnir toutes les boutiques lorsque le client démarre ; `tierOf` : voir Upgrades.reader.
 function ShelfView.start(tierOf: (kind: string) -> number)
 	for shop in Layout.SHOPS do
-		furnish(shop)
-		stock(shop, tierOf)
+		if not Zones.isShopComing(shop) then
+			furnish(shop)
+			stock(shop, tierOf)
+		end
 	end
 	folder.Parent = workspace
 end

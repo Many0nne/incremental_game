@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local Upgrades = {
 	KINDS = { "pot", "brush", "notch", "scribble", "shoes" },
@@ -110,12 +111,13 @@ local function nextNotch(brush: number, notch: number)
 end
 
 -- Cette méthode permet d'obtenir le prochain article d'une famille (nil au maximum) : { name, perk, price, shop }, `shop` étant la boutique
--- qui le vend ; `tierOf` renvoie le palier possédé de n'importe quelle famille, car le prix d'un cran dépend du pinceau tenu.
+-- qui le vend ; `tierOf` renvoie le palier possédé de n'importe quelle famille, car le prix d'un cran dépend du pinceau tenu. Celui d'une boutique
+-- en chantier n'existe pas encore.
 function Upgrades.next(kind: string, tierOf: (kind: string) -> number)
-	if kind == "notch" then
-		return nextNotch(tierOf("brush"), tierOf("notch"))
-	end
-	return Upgrades.LISTS[kind][tierOf(kind) + 1]
+	local item: any = if kind == "notch"
+		then nextNotch(tierOf("brush"), tierOf("notch"))
+		else Upgrades.LISTS[kind][tierOf(kind) + 1]
+	return if item and Zones.isShopComing(item.shop) then nil else item
 end
 
 -- Cette méthode permet de lire les paliers d'un joueur dans ses attributs lorsque l'interface en a besoin.

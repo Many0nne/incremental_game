@@ -107,7 +107,7 @@ return function(T, Loader)
 		return sim, player
 	end
 
-	T.describe("Les trente cachettes", function()
+	T.describe("Les trente-cinq cachettes", function()
 		T.it(
 			"chacune se gagne et se quitte à pied, dans sa zone, hors des pages, sans rien au-dessus d'elle",
 			function()
@@ -117,11 +117,15 @@ return function(T, Loader)
 				local map = Walk.survey(Built.solids(folder), Plan.EDGE, Plan.WALLS, Plan.groundAt)
 				local home = Walk.cellAt(map, 15, 92)
 				local there, back = Walk.flood(map, { home }, false, {}), Walk.flood(map, { home }, true, {})
-				T.expectEqual(#Clips.SPOTS, 30)
+				T.expectEqual(#Clips.SPOTS, 35)
 				local count = {}
 				for _, spot in Clips.SPOTS do
 					local cell = Walk.cellAt(map, spot.x, spot.z)
-					T.expect(map.cells[cell] and there[cell] and back[cell], `{spot.id} : on n'y va pas`)
+					-- Pas de sol sous une zone en chantier : rien à y parcourir encore
+					T.expect(
+						Zones.isComing(spot.zone) or map.cells[cell] and there[cell] and back[cell],
+						`{spot.id} : on n'y va pas`
+					)
 					count[spot.zone] = (count[spot.zone] or 0) + 1
 					for _, field in Fields.LIST do
 						T.expect(Fields.distance(field, spot.x, spot.z) >= 3, `{spot.id} sur {field.id}`)
@@ -129,10 +133,13 @@ return function(T, Loader)
 				end
 				local cell = Walk.cellAt(map, SMUDGE.x, SMUDGE.z)
 				T.expect(there[cell] and back[cell], "Smudge : on n'y va pas")
-				T.expectEqual(`{count.downtown} {count.docks} {count.fair} {count.hill}`, "10 6 7 7")
+				T.expectEqual(`{count.downtown} {count.docks} {count.fair} {count.hill} {count.deep}`, "10 6 7 7 5")
 				-- De deux côtés au moins, il la voit en entier, à dix pas ou à six : entre lui et elle, ni mur, ni feuillage, ni décor du client
 				local V = require("@lune/roblox").Vector3.new
 				for _, spot in Clips.SPOTS do
+					if Zones.isComing(spot.zone) then
+						continue
+					end
 					local seen, hidden = 0, {}
 					for turn = 0, 7 do
 						local dx, dz = math.sin(turn * math.pi / 4), -math.cos(turn * math.pi / 4)

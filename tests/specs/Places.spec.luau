@@ -80,6 +80,10 @@ return function(T, _Loader)
 				ZoneView.start()
 				local closed = ZoneView.state()
 				T.expect(closed.docks.isSolid and closed.fair.isSolid and closed.hill.isSolid)
+				T.expect(
+					not closed.deep.isSolid and not closed.deep.hasPane,
+					"en chantier : ni mur, ni vitre, ni chiffre"
+				)
 				me.set("Zones", "downtown,docks")
 				local open = ZoneView.state()
 				T.expect(not open.docks.isSolid and not open.docks.hasPane, "la sauvegarde l'avait déjà")

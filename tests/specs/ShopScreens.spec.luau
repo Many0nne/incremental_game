@@ -63,6 +63,8 @@ return function(T)
 			local Upgrades = stage.loader:require("src/shared/Upgrades")
 			local Shelves = stage.loader:require("src/shared/Shelves")
 			local Layout = stage.loader:require("src/shared/Layout")
+			-- L'épave de The Deep End aussi, comme si sa zone n'était plus en chantier
+			stage.loader:require("src/shared/Zones").BY_ID.deep.need = 14
 			ShopView.start(function() end, function() end)
 			local shelves = stage.world:FindFirstChild("Shelves")
 			local lowest = 0
@@ -103,8 +105,21 @@ return function(T)
 						T.expect(wide * 2 <= place.wide + 0.5, `{name} : {wide * 2} de large, {place.wide} prévus`)
 					end
 				end
-				T.expect(count >= 4, shop)
+				T.expect(count >= 3, shop)
 			end
+		end)
+
+		T.it("une boutique en chantier ne montre rien : ni étagères, ni articles, ni invite", function()
+			local stage = setup()
+			stage.loader:require("src/client/ShopView").start(function() end, function() end)
+			T.expect(stage.world:FindFirstChild("Counter_art"))
+			T.expect(not stage.world:FindFirstChild("Counter_wreck"))
+			local count = 0
+			for _, model in stage.world:FindFirstChild("Shelves"):GetChildren() do
+				T.expect(not string.find(model.Name, "^wreck"), model.Name)
+				count += 1
+			end
+			T.expect(count > 20, `{count}`)
 		end)
 
 		T.it("ouvrir, parcourir, trop cher, acheter, sortir : la fiche suit, sur PC comme sur téléphone", function()
@@ -112,6 +127,7 @@ return function(T)
 				local stage = setup(nil, size[1], size[2])
 				local ShopView = stage.loader:require("src/client/ShopView")
 				local Layout = stage.loader:require("src/shared/Layout")
+				stage.loader:require("src/shared/Zones").BY_ID.deep.need = 14
 				local asked = {}
 				ShopView.start(function(...)
 					table.insert(asked, table.concat({ ... }, " "))

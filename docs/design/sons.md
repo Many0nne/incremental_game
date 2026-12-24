@@ -69,6 +69,9 @@ estimé d'après l'onde, à la moitié ou au double près. Instruments d'après 
 | colline | Exploration, Alternate A (The Box) | 9043326195 | APMOfficial | 112 s | 111 | cordes pincées, clochettes | 0,1003 | 0,015 | 5,8 dB |
 | colline | Calm Marimba (Philippe Guez) | 111140654260285 | APMOfficial | 99 s | 120 | marimba (d'après le titre) | 0,1559 | 0,015 | 4,8 dB |
 
+**The Deep End** (en chantier) emprunte ses morceaux en attendant les siens : Exploration et Sneaky Schemes au calme, Jolly Adventure et Gnomes pour l'entrain.
+Aucun ne vient des quais, d'où l'on y descend : sinon, le même morceau suivrait le joueur.
+
 ### Les entraînants
 
 **Choisis sans écoute**, d'après titre, album, description, étiquettes et mesures. Tous d'`APMOfficial`, sans étiquette de voix, chargés dans notre place
