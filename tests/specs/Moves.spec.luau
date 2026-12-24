@@ -760,6 +760,7 @@ return function(T, Loader)
 			local wayX, wayZ = event.toX - item.x, event.toZ - item.z
 			local long = math.sqrt(wayX ^ 2 + wayZ ^ 2)
 			T.expect(long <= settings.vrill.long + 4 + 1e-6, `{long} studs`)
+			T.expect(math.abs(wayX) > math.abs(wayZ), "de côté, jamais vers le fond de la page")
 			for _, other in hits do
 				local dx, dz = other.x - item.x, other.z - item.z
 				local across = math.abs(dx * wayZ - dz * wayX) / long

@@ -455,15 +455,16 @@ local PLAYS: { [string]: (number) -> any } = {
 		}
 	end,
 	vrill = function(g)
-		-- Son trait est mince et parfaitement droit ; il perce les deux dessins qui sont dessus
-		local t = math.clamp((g - 0.4) / 0.7, 0, 1)
+		-- Son trait est mince et parfaitement droit ; il perce les deux dessins qui sont dessus. Il arrive avant la fin de son geste : après, il
+		-- reprendrait sa pose de repos en pleine course
+		local t = math.clamp((g - 0.25) / 0.7, 0, 1)
 		local x = FEET_X + 206 * t
 		if t > 0 then
 			scene.bar(FEET_X, 118, x, 118, 11, BLUE, false, 1)
 		end
-		scene.finish(1, g, 0.4 + 0.7 * (SPOTS[1][1] - FEET_X) / 206)
-		scene.finish(3, g, 0.4 + 0.7 * (SPOTS[3][1] - FEET_X) / 206)
-		if g > 1.35 then
+		scene.finish(1, g, 0.25 + 0.7 * (SPOTS[1][1] - FEET_X) / 206)
+		scene.finish(3, g, 0.25 + 0.7 * (SPOTS[3][1] - FEET_X) / 206)
+		if g >= 1 then
 			return nil
 		end
 		return { x = x, y = if t > 0 then 150 else FEET_Y, side = if t > 0 then 74 else SIDE }
@@ -495,15 +496,15 @@ local PLAYS: { [string]: (number) -> any } = {
 	end,
 	bizou = function(g)
 		-- D'un bond à l'autre : il pique, la tache s'étale, il repart
-		local hop = math.clamp((g - 0.3) / 0.36, 0, 3)
+		local hop = math.clamp((g - 0.15) / 0.27, 0, 3)
 		local stops = { { FEET_X, FEET_Y }, { SPOTS[1][1], 140 }, { SPOTS[2][1], 76 }, { SPOTS[3][1], 146 } }
 		for index in SPOTS do
-			scene.finish(index, g, 0.3 + 0.36 * index)
+			scene.finish(index, g, 0.15 + 0.27 * index)
 			if hop >= index and g < 2 then
 				scene.ball(stops[index + 1][1], stops[index + 1][2], 15, RED)
 			end
 		end
-		if hop <= 0 or g > 1.6 then
+		if hop <= 0 or g >= 1 then
 			return nil
 		end
 		local leg = math.min(math.floor(hop), 2)
@@ -516,7 +517,7 @@ local PLAYS: { [string]: (number) -> any } = {
 		}
 	end,
 	flash = function(g)
-		local t = math.clamp((g - 0.4) / 0.6, 0, 1)
+		local t = math.clamp((g - 0.3) / 0.66, 0, 1)
 		-- Les dents de l'éclair passent par les trois dessins
 		local stops = { { FEET_X, 130 }, { 118, 74 }, SPOTS[1], { 172, 92 }, SPOTS[2], { 254, 74 }, SPOTS[3] }
 		local reach = t * (#stops - 1)
@@ -530,9 +531,9 @@ local PLAYS: { [string]: (number) -> any } = {
 			end
 		end
 		for index in SPOTS do
-			scene.finish(index, g, 0.4 + 0.2 * index)
+			scene.finish(index, g, 0.3 + 0.22 * index)
 		end
-		if t <= 0 or g > 1.3 then
+		if t <= 0 or g >= 1 then
 			return nil
 		end
 		return { x = x, y = y + 32, side = 72 }

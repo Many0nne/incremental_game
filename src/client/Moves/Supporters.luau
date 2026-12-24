@@ -28,7 +28,9 @@ local ZAP = 0.5
 local BOLT_MOST = 6
 -- Brume de Ouate : hauteur du nuage au-dessus des dessins, instants où il arrive puis s'en va, gouttes qui en tombent, dessins qui ont leur flaque (les
 -- autres brillent seulement), et couleur de l'eau
-local CLOUD_HIGH, CLOUD_IN, CLOUD_OUT, RAIN, PUDDLES = 9, 0.35, 1.5, 10, 6
+local CLOUD_HIGH, CLOUD_IN, CLOUD_OUT, RAIN, PUDDLES = 8, 0.35, 1.8, 10, 6
+-- Taille du nuage, et écart entre deux gouttes : assez gros pour qu'on le voie à l'autre bout de la page
+local CLOUD_SIZE, RAIN_GAP = 1.9, 1.35
 local WATER = Color3.fromRGB(143, 211, 255)
 local WHITE = Color3.new(1, 1, 1)
 
@@ -295,14 +297,14 @@ Supporters.ouate = {
 			local come = math.clamp(age / CLOUD_IN, 0, 1)
 			local size = math.clamp(math.min(come, (CLOUD_OUT - age) / 0.25), 0.05, 1)
 			local at = show.at:Lerp(over, 1 - (1 - come) ^ 2)
-			MoveKit.place(cloud, CFrame.new(at) * MoveKit.profile(), size * MoveKit.slim(at))
+			MoveKit.place(cloud, CFrame.new(at) * MoveKit.profile(), size * CLOUD_SIZE * MoveKit.slim(at))
 			for drop = 1, RAIN do
 				-- Chacune sa colonne et son départ : une pluie, pas un rideau
 				local fall = (age * 2.6 + drop * 0.37) % 1
-				local x = (drop - (RAIN + 1) / 2) * 0.85
+				local x = (drop - (RAIN + 1) / 2) * RAIN_GAP
 				local from = at + MoveKit.right() * x - Vector3.new(0, 1.2 + fall * (CLOUD_HIGH - 1), 0)
 				local isFalling = come >= 1 and age < CLOUD_OUT - 0.25
-				MoveKit.segment(line, drop, if isFalling then from else nil, from - Vector3.new(0, 1.1, 0), 0.4, WATER)
+				MoveKit.segment(line, drop, if isFalling then from else nil, from - Vector3.new(0, 1.6, 0), 0.65, WATER)
 			end
 			return true
 		end)

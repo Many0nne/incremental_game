@@ -31,8 +31,8 @@ local STEP, TRAIL_SECONDS, PATIENCE = 1.5, 2.2, 7
 -- hauteur où il surfe
 local START, CROSS, WASH, WASH_SECONDS, CREST = 0.05, 0.53, 6.5, 1.5, 6.4
 -- Trait que laissent Vrill (parfaitement droit) et Flash (en zigzag) : épaisseurs, écart des dents de l'éclair, hauteur au-dessus de la page, et instant
--- où il est effacé
-local DRILL_THICK, FLASH_THICK, TOOTH, LIFT, LINE_SECONDS = 1.5, 1.2, 2.6, 0.5, 1.5
+-- où il est effacé. Sous zéro, il s'enfonce à moitié : de la peinture à plat, pas une barrière
+local DRILL_THICK, FLASH_THICK, TOOTH, LIFT, LINE_SECONDS = 1.7, 1.5, 3, -0.45, 1.5
 
 local Painters = {}
 

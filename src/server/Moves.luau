@@ -67,7 +67,8 @@ end
 
 -- Cette méthode permet de trouver le couloir droit qui part du dessin fini et croise le plus de cibles, `set.most` au plus, sur `set.long` studs de long et
 -- `set.width` de large. Renvoie ces cibles, de la plus proche à la plus lointaine, et le bout du couloir (`x`, `z`), juste après la dernière.
-local HEADINGS = 16
+-- Il part de côté, à `SIDEWAYS` près : vers le fond de la page, on ne verrait que le dos de celui qui file, et son trait se tasserait
+local HEADINGS, SIDEWAYS = 9, math.rad(35)
 local function lane(turn)
 	local set, from = turn.set, turn.item
 	local spots = {}
@@ -80,9 +81,9 @@ local function lane(turn)
 		table.insert(spots, { item = monster, index = -monster.id })
 	end
 	local best, bestX, bestZ = {}, 1, 0
-	for heading = 1, HEADINGS do
-		local angle = heading / HEADINGS * math.pi * 2
-		local dirX, dirZ = math.cos(angle), math.sin(angle)
+	for heading = 1, HEADINGS * 2 do
+		local tilt = ((heading - 1) % HEADINGS / (HEADINGS - 1) * 2 - 1) * SIDEWAYS
+		local dirX, dirZ = math.cos(tilt) * (if heading > HEADINGS then -1 else 1), math.sin(tilt)
 		local found = {}
 		for _, spot in spots do
 			local dx, dz = spot.item.x - from.x, spot.item.z - from.z
