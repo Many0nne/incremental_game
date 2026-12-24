@@ -254,7 +254,7 @@ local Balance = {
 		ouate = { seconds = 10, dries = 14, near = 10, work = 0.35, rest = 10 },
 		bizou = { count = 5, work = 1.45, lands = 0.55 },
 		-- Comme Vrill, mais un large couloir où il va d'un dessin à l'autre en zigzag
-		flash = { most = 9, long = 70, width = 26, work = 2.4, lands = 0.55 },
+		flash = { most = 9, long = 70, width = 26, work = 2.2, lands = 0.55 },
 	},
 
 	-- L'ÉTERNUEMENT de la baleine (docs/design/abysses.md), sur la page `field`. Seuls comptent les dessins que le joueur a touchés, tant qu'il peint
