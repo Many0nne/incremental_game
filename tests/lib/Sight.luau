@@ -33,8 +33,9 @@ local function isDrawn(part: any): boolean
 end
 
 -- Cette méthode permet de relever le décor à regarder ; renvoie de quoi interroger `Sight.between`, avec le dossier et le chargeur du décor commun.
-function Sight.survey()
-	local loader, folder = Built.world()
+-- `deep` : le chiffre à donner à la porte de The Deep End (Built.world).
+function Sight.survey(deep: number?)
+	local loader, folder = Built.world(deep)
 	local Art = loader:require("src/shared/Art")
 	local CardModel = loader:require("src/shared/Models/CardModel")
 	local Layout = loader:require("src/shared/Layout")
@@ -92,6 +93,8 @@ function Sight.survey()
 
 	addAll(folder)
 	local client, workspace = Client.world({ Client.newPlayer(1, "Lina", { Workshop = 3 }) })
+	local zone = client:require("src/shared/Zones").BY_ID.deep
+	zone.need = deep or zone.need
 	for _, name in REAL do
 		client:require("src/client/" .. name).start(function() end)
 	end

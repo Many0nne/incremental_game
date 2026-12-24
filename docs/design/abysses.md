@@ -68,7 +68,7 @@ Studs, nord vers -z. Tient dans les bords actuels du monde (`Layout.EDGE` ne cha
 | Zone `deep`, nom à l'écran « The Deep End » | x -120..150 ; z -335..-190 |
 | Sol | **y = -12** : on descend, alors que toutes les autres zones montent |
 | Porte | la vanne elle-même, (8 ; -190), passage de 14. **Ni arche, ni vitre** (`gate.isBare`) |
-| Jetée | prolongée de z = -184 à -197, y 0,5 (`JETTY.north`). Le barrage (z -196 à -192) s'ouvre sur x 0..16 |
+| Jetée | prolongée de z = -184 à -197, y 0,5 (`TERRACES` `deepJetty` et `deepSill`). Le barrage (z -196 à -192) s'ouvre sur x 0..16 |
 | Rampe `deepRamp` | x 0..16, de (8 ; -197) y 0,5 à (8 ; -240) y -12. Pente 0,29, comme celle de la colline |
 | Terrasse `deep` | milieu (15 ; -266,5), demi-tailles 135 × 68,5, y -12 |
 | Parois ouest, nord, est | de -12 à 5,5 : **la mer debout**, en pans bleus, une crête blanche en haut |
@@ -81,7 +81,8 @@ Studs, nord vers -z. Tient dans les bords actuels du monde (`Layout.EDGE` ne cha
 - **L'éternuement ne ramène jamais** : il lance vers l'ouest, au bout du récif, à 442 studs de l'atelier pour 435 depuis la langue.
 - **Vue depuis la ville** (calculé) : des ateliers, conteneurs et barrage cachent la baleine sous y = 9. On en voit donc 41 studs : le front, les yeux et le jet. À contrôler avec la vanne devant, **non mesuré**.
 - **Caméra** : 24,5 studs derrière et 16,5 au-dessus. Au bord sud du récif (z -242) elle est à z -217,5 et y 4,5 : au-dessus de la boutique (façade de 13,4, sommet à 1,4). Au bord sud de la langue, rien derrière elle.
-- **On ne passe pas derrière la baleine** : son image cacherait le joueur. Un mur invisible ferme la bande z < -311 entre x 37 et 150.
+- **On ne passe pas derrière la baleine** : son image cacherait le joueur. Un mur invisible ferme la bande z < -301 entre x 37 et 150 : il s'arrête au bord de la page, là où la langue monte dans la gueule.
+- **Rien du décor ne dépasse y 4,4**, sauf la baleine et l'enseigne de l'épave : la nappe d'une zone fermée doit tout recouvrir, et le fond est le même pour tous (`WorldDeep.spec`).
 
 ### Avant et après l'ouverture
 
@@ -302,7 +303,7 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 | Quoi | Où, sous quel nom |
 |---|---|
 | Zone, porte, boutique | `deep`, `gate.isBare`, `wreck` ; `Zones.isComing(zone)`, `Zones.isShopComing(boutique)` |
-| Lieu | `Layout` : `TERRACES` `deepRamp` et `deep`, `LANDMARKS` `whale` (`wide`, `tall`), `CHARACTERS.bob`, `SNEEZE` (là où l'on retombe), `JETTY.far`, `WALL_LOW`, murs `Deep` |
+| Lieu | `Layout` : `TERRACES` `deepRamp` et `deep`, `LANDMARKS` `whale` (`wide`, `tall`), `CHARACTERS.bob`, `SNEEZE` (là où l'on retombe), `WALL_LOW`, murs `Deep` ; `Zones.walls()` : les murs du moment |
 | Pages et dessins | `reef`, `tongue` ; `oyster`, `jelly`, `puffer`, `diver`, `sub` ; grand dessin `leviathan` (images du tyrannosaure tant qu'il n'est pas au manifeste) |
 | Monstre | `punch` (`Species`, `MonsterStyles`) |
 | Gribouillis | `kado`, `plouf` dans `Characters.LIST` ; `meduz`, `splaf` dans `Characters.COMING` tant que la zone est en chantier ; tics `rummage`, `flop`, `buzz`, `surf` (simples, à reprendre par le lot 5) |
@@ -332,7 +333,10 @@ boulette, même offerte, ne les donne à un joueur qui ne l'a pas ouverte (`Char
 
 But de quête : `{ on = "sneeze" }`, et `{ on = "sneeze", where = { flies = true } }` pour `bobFly`.
 
-**Laissé aux lots suivants, car cela se verrait** : la vanne à 14 cases et `Balance.sluice` (lot 4), le bout de la jetée (`JETTY.north` vers `JETTY.far`) et le mur `Basin` qui le ferme, de z -190 à -184 (lot 4), la fiche de l'Airbrush, qui dirait « a whole band » comme le Rouleau
+**Le lieu, bâti** (lot 4) : `server/World/Deep` (le fond, le même pour tous ; le modèle `Whale` porte la carte dont le visage changera), `client/SeaView` (la nappe, l'écume, la scène) et `client/SluiceView` (la vanne). `Sluice.opening` donne le déroulé.
+La scène attend qu'aucune goutte ne vole plus vers la vanne ; le panneau « 14 » (`SluiceNumber`) descend dans le barrage avec elle.
+
+**Laissé aux lots suivants, car cela se verrait** : la fiche de l'Airbrush, qui dirait « a whole band » comme le Rouleau
 (`ShopCard`, lot 5), la cinquième affiche du mur quand `leviathan` entrera au manifeste (`Layout.WALL.slots` vaut 4, lots 1 et 5).
 
 **Critères visibles**

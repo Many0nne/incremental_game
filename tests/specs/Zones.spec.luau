@@ -167,8 +167,8 @@ return function(T, Loader)
 						hillRamp = { { 320, -59.9 }, { 320, -130.1 } },
 						nestWalk = { { 266.1, -150 }, { 235.9, -150 } },
 						stairs = { { 65, -107.9 }, { 65, -150.1 } },
-						-- Depuis son haut : la jetée n'ira jusqu'à elle (JETTY.far) qu'avec la vanne ouverte
-						deepRamp = { { 8, -240.1 }, { 8, -197.1 } },
+						-- Du bout de la jetée, sous la vanne
+						deepRamp = { { 8, -240.1 }, { 8, -183 } },
 					}
 				do
 					local steps, last = 400, nil
@@ -240,6 +240,10 @@ return function(T, Loader)
 			end
 			for _, wall in Layout.WALLS do
 				for _, spot in spots do
+					-- Celui-là bouche l'entrée d'une zone en chantier, et tombe avec elle
+					if wall.untilBuilt then
+						continue
+					end
 					local isApart = wall.maxX <= spot.x - spot.halfX
 						or wall.minX >= spot.x + spot.halfX
 						or wall.maxZ <= spot.z - spot.halfZ
@@ -284,6 +288,18 @@ return function(T, Loader)
 			T.expect(Layout.ZONES.deep.gate.isBare)
 			local Characters = loader:require("src/shared/Characters")
 			T.expect(#Characters.LIST + #Characters.COMING < Zones.NEVER)
+		end)
+
+		T.it("le mur qui bouche la jetée tombe quand elle est bâtie, et lui seul", function()
+			local own = world()
+			local list = own:require("src/shared/Zones")
+			T.expectEqual(#list.walls(), #Layout.WALLS)
+			list.BY_ID.deep.need = 14
+			T.expectEqual(#list.walls(), #Layout.WALLS - 1)
+			for _, wall in list.walls() do
+				local isAcross = wall.minX < 8 and wall.maxX > 8 and wall.minZ > -240 and wall.maxZ < -104
+				T.expect(not isAcross, `{wall.name} en travers du passage`)
+			end
 		end)
 
 		T.it(

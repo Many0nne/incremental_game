@@ -315,8 +315,8 @@ local Balance = {
 		planks = { name = "Plank walk", ink = 700 },
 		ladder = { name = "Cliff ladder", ink = 1200 },
 	},
-	-- La vanne du quai : une case par page tournée
-	sluice = { pages = 12 },
+	-- La vanne du quai : une case par gribouillis différent trouvé ; pleine, c'est la porte de The Deep End (Zones, `need`)
+	sluice = { found = 14 },
 	-- Ce que rend un grand décor une fois colorié (server/Perks). Le panier emploie `boost`
 	perks = {
 		-- La troupe peint `pace` fois plus vite à moins de `radius` studs du mur d'enceintes
