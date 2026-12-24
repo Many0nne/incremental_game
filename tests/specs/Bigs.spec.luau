@@ -167,6 +167,56 @@ return function(T, Loader)
 			T.expect(table.find(TOWN, back.page.big) ~= nil, back.page.big)
 		end)
 
+		T.it(
+			"fond de la mer fermé : aucune page ouverte ne sort le léviathan, même à qui a fini tous les autres",
+			function()
+				for _, field in Fields.LIST do
+					-- Sans liste, une page puiserait dans tout le catalogue
+					T.expect(
+						not field.big or field.bigs ~= nil,
+						`{field.id} ne dit pas quels grands dessins elle propose`
+					)
+					if field.big and field.zone ~= "deep" then
+						local random, finished, big =
+							dice(7), { dragon = true, roirat = true, gorille = true, tyranno = true }, "dragon"
+						for _ = 1, 500 do
+							big = Page.pickBig(finished, big, random, field)
+							T.expect(big ~= "leviathan", field.id)
+						end
+					end
+				end
+				-- Dans une partie, toutes les autres zones ouvertes ; puis d'une sauvegarde qui le mettrait partout
+				local pages = {}
+				for _, field in Fields.LIST do
+					pages[field.id] = { turned = 2, big = "leviathan" }
+				end
+				for seed = 1, 5 do
+					local data = { version = 3, pagesTurned = 2, pages = pages }
+					local progress = SaveFormat.read(data)
+					for _, isBack in { false, true } do
+						local sim = Sim.new(dice(seed))
+						local player = sim:addPlayer(1)
+						for _, id in { "dragon", "roirat", "gorille", "tyranno" } do
+							player.posters[id] = true
+						end
+						if isBack then
+							SaveFormat.restore(sim, player, progress)
+						end
+						for _, id in { "docks", "fair", "hill" } do
+							player.zones[id] = true
+						end
+						for _ = 1, 30 * 20 do
+							sim:step(1 / 30)
+						end
+						T.expect(player.isWorldOpen and player.pages.hill ~= nil)
+						for id, page in player.pages do
+							T.expect(page.big ~= "leviathan", `{id}, graine {seed}`)
+						end
+					end
+				end
+			end
+		)
+
 		T.it("le mur a un cadre pour chacun", function()
 			T.expect(Layout.WALL.slots >= #Drawings.BIGS)
 		end)

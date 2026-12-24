@@ -171,7 +171,7 @@ BigMoves.MOVES = {
 			[2] = JAW,
 			[3] = JAW,
 			[4] = NECK,
-			[5] = { x = 325, y = 440 },
+			[5] = NECK,
 			[6] = { x = 595, y = 446 },
 			[7] = { x = 810, y = 445 },
 			[8] = NECK,
@@ -179,45 +179,65 @@ BigMoves.MOVES = {
 			[10] = { x = 531, y = 505 },
 			-- L'eau derrière lui, un peu plus haute : elle bouche ce que la vague découvre au pied des boucles
 			deep = { zone = 10, x = 531, y = 505 },
+			-- Sa tête et son tuba, restés sur le cou : ils bouchent le jour sous son menton et sur sa main, coupée derrière le tuba
+			chin = { zone = 1, x = JAW.x, y = JAW.y },
+			tube = { zone = 3, x = JAW.x, y = JAW.y },
+			mane = { zone = 2, x = JAW.x, y = JAW.y },
+			-- La bouée et les boucles, telles qu'au repos, derrière celles qui bougent
+			float = { zone = 5, x = NECK.x, y = NECK.y },
+			front = { zone = 6, x = 595, y = 446 },
+			back = { zone = 7, x = 810, y = 445 },
 		},
 		cues = {
 			{ at = 0.08, sound = "splash", pitch = 0.85, burst = 10 },
 			{ at = 0.3, sound = "rise", pitch = 1.35 },
 			{ at = 0.56, sound = "splash", pitch = 1.15, burst = 18 },
 		},
-		-- Une vague court sous lui, de la queue à la bouée ; il la regarde venir, puis se rejette en arrière et tremble, les bras en l'air
+		-- Une vague court sous lui, de la queue à la bouée ; il la regarde venir, puis se redresse et tremble de partout, les bras en l'air. Les zones
+		-- sont coupées bord à bord : les voisines bougent ensemble, ou se recouvrent, sinon on verrait le jour entre elles
 		pose = function(t: number)
 			local swell, second = pulse(t, 0, 0.46), pulse(t, 0.44, 0.94)
 			local look = pulse(t, 0, 0.3)
 			local panic = raise(t, 0.24, 0.16)
 			local shake = math.sin(t * math.pi * 2 * 10) * panic
-			local sea = -14 * swell - 22 * second
-			local neck = -3 * look + 3.8 * panic + 1.1 * shake
+			local sea = -18 * swell - 30 * second
+			local neck = -1.5 * look + 3 * panic + 1.1 * shake
+			local nod = -1.6 * look + 3 * panic + 1.4 * shake
 			-- Ce que le cou, en se penchant, fait parcourir à la tête
 			local angle, reach = math.rad(neck), NECK.y - JAW.y
-			local headX, headY = reach * math.sin(angle), reach * (1 - math.cos(angle)) + sea * 0.6
-			local head = { turn = neck - 9 * look + 9 * panic + 3.4 * shake, x = headX, y = headY, scale = 1 }
-			local body = { turn = neck, x = 0, y = sea * 0.6, scale = 1 }
+			local headX, headY = reach * math.sin(angle), reach * (1 - math.cos(angle)) + sea
+			local head = { turn = neck + nod, x = headX, y = headY, scale = 1 }
+			-- L'ombre baisse la tête avec elle, mais ne la suit pas quand elle se relève
+			local shade = { turn = neck + 0.5 * math.min(nod, 0), x = headX, y = headY, scale = 1 }
+			local body = { turn = neck, x = 0, y = sea, scale = 1 }
+			local still = { turn = 0, x = 0, y = sea, scale = 1 }
 			-- Cette méthode permet de gonfler une boucle au passage de la vague, posée sur l'eau.
 			local function hump(from: number)
 				local up = pulse(t, from, from + 0.34)
-				return { turn = 3 * up + 0.8 * shake, x = 0, y = sea, scale = 1 + 0.15 * up + 0.05 * second }
+				return { turn = 0, x = 0, y = sea, scale = 1 + 0.11 * up + 0.05 * second + 0.015 * math.abs(shake) }
 			end
 			return {
-				roll = 0.03 * panic + 0.006 * shake,
-				lift = 0.5 * swell + 0.7 * second,
+				roll = 0.03 * panic + 0.012 * shake,
+				lift = 0.5 * swell + 0.9 * second,
 				zones = {
 					[1] = head,
 					[2] = head,
 					[3] = head,
 					[4] = body,
-					[5] = { turn = -3 * swell + 3 * second, x = 0, y = sea, scale = 1 },
+					[5] = body,
 					[6] = hump(0.16),
 					[7] = hump(0.08),
 					[8] = body,
-					[9] = { turn = 12 * pulse(t, 0, 0.32) + 7 * shake, x = 0, y = sea, scale = 1 },
-					[10] = { turn = 0.6 * swell - 0.6 * second, x = 0, y = sea, scale = 1 },
-					deep = { turn = 0, x = 0, y = sea - 12 * math.max(swell, second), scale = 1 },
+					-- Toujours vers la boucle, jamais à l'écart
+					[9] = { turn = -4 * pulse(t, 0.08, 0.34) - 4 * panic + 2.5 * shake, x = 0, y = sea, scale = 1 },
+					[10] = still,
+					deep = { turn = 0, x = 0, y = sea - 18 * math.max(swell, second, panic * 0.6), scale = 1 },
+					chin = shade,
+					tube = shade,
+					mane = shade,
+					float = { turn = 0.4 * neck, x = 0, y = sea, scale = 1 },
+					front = still,
+					back = still,
 				},
 			}
 		end,
