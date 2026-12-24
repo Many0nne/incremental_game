@@ -414,4 +414,11 @@ return {
 	["ciel/nuit_bas"] = { id = "75800091111743", width = 512, height = 512, box = { 0, 0, 512, 512 } },
 	["personnages/rocky_bouche"] = { id = "140412928757022", width = 512, height = 640, box = { 44, 21, 458, 614 } },
 	["personnages/rocky_dentier"] = { id = "107056257954966", width = 272, height = 128, box = { 13, 16, 245, 96 } },
+	["personnages/smudge"] = { id = "140298508176817", width = 512, height = 640, box = { 45, 41, 418, 593 } },
+	["personnages/smudge_ouvert"] = { id = "140486954761452", width = 512, height = 640, box = { 12, 41, 491, 593 } },
+	["butin/trombone"] = { id = "131446472097974", width = 128, height = 128, box = { 21, 4, 84, 119 } },
+	["objets/calque"] = { id = "92827107369742", width = 512, height = 512, box = { 38, 12, 442, 479 } },
+	["objets/panneau"] = { id = "138061689655287", width = 512, height = 512, box = { 38, 19, 437, 473 } },
+	["objets/pochoir"] = { id = "112667607481598", width = 512, height = 512, box = { 50, 31, 410, 451 } },
+	["objets/moustache"] = { id = "132552288275298", width = 512, height = 512, box = { 11, 161, 489, 193 } },
 }

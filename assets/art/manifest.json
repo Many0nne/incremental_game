@@ -7392,6 +7392,159 @@
 				245,
 				96
 			]
+		},
+		"personnages/smudge": {
+			"fichier": "png/personnages/smudge.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				6.4,
+				8
+			],
+			"role": "quete",
+			"lieu": "Downtown",
+			"quand": "la tache louche de la ruelle, manteau fermé par ses trombones",
+			"tete": [
+				96,
+				40,
+				330,
+				330
+			],
+			"famille": "smudge",
+			"boite": [
+				45,
+				41,
+				418,
+				593
+			]
+		},
+		"personnages/smudge_ouvert": {
+			"fichier": "png/personnages/smudge_ouvert.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				6.4,
+				8
+			],
+			"role": "quete",
+			"lieu": "Downtown",
+			"quand": "il montre sa marchandise : même cadrage, mêmes pieds, même tête",
+			"tete": [
+				96,
+				40,
+				330,
+				330
+			],
+			"famille": "smudge",
+			"boite": [
+				12,
+				41,
+				491,
+				593
+			]
+		},
+		"butin/trombone": {
+			"fichier": "png/butin/trombone.png",
+			"px": [
+				128,
+				128
+			],
+			"studs": [
+				2,
+				2
+			],
+			"usage": "monnaie de Smudge : à ramasser, et dans l'interface",
+			"boite": [
+				21,
+				4,
+				84,
+				119
+			]
+		},
+		"objets/calque": {
+			"fichier": "png/objets/calque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3,
+				3
+			],
+			"usage": "objet",
+			"bonus": "papier calque : un gribouillis se recopie",
+			"famille": "calque",
+			"boite": [
+				38,
+				12,
+				442,
+				479
+			]
+		},
+		"objets/panneau": {
+			"fichier": "png/objets/panneau.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				4,
+				4
+			],
+			"usage": "objet",
+			"bonus": "panneau « peinture fraîche » : posé sur la page",
+			"famille": "panneau",
+			"boite": [
+				38,
+				19,
+				437,
+				473
+			]
+		},
+		"objets/pochoir": {
+			"fichier": "png/objets/pochoir.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3,
+				3
+			],
+			"usage": "objet",
+			"bonus": "pochoir : le crayon redessine le dernier dessin",
+			"famille": "pochoir",
+			"boite": [
+				50,
+				31,
+				410,
+				451
+			]
+		},
+		"objets/moustache": {
+			"fichier": "png/objets/moustache.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3,
+				3
+			],
+			"usage": "objet",
+			"bonus": "fausse moustache : collée sur un monstre",
+			"pied": false,
+			"famille": "moustache",
+			"boite": [
+				11,
+				161,
+				489,
+				193
+			]
 		}
 	}
 }

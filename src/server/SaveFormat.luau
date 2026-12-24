@@ -13,6 +13,7 @@ local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
+local Clips = require(Server:WaitForChild("Clips"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Guide = require(Server:WaitForChild("Guide"))
 local Page = require(Server:WaitForChild("Page"))
@@ -395,6 +396,8 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.zones = readZones(data, repairs)
 	progress.welcomed = readWelcomed(data, progress)
 	progress.poured = readPoured(data, progress)
+	-- Trombones, calque et commande : lus et bornés par server/Clips
+	progress.clips = data
 	-- Coupée seulement si c'est écrit : une sauvegarde d'avant la musique l'entend
 	progress.isMusicOff = data.musicOff == true
 	return progress, data, repairs
@@ -428,6 +431,7 @@ function SaveFormat.restore(sim, state, progress)
 	state.hasPoured = progress.poured
 	state.isMusicOff = progress.isMusicOff
 	Quests.restore(state.quests, progress.quests)
+	Clips.restore(sim, state, progress.clips)
 	state.pagesTurned = progress.pagesTurned
 	state.savedPages = progress.pages
 	local home = state.home
@@ -452,6 +456,7 @@ function SaveFormat.write(data, state)
 	result.version = SaveFormat.VERSION
 	result.ink, result.coins, result.pagesTurned = wallet.Ink, wallet.Coins, state.pagesTurned
 	result.slices, result.sheets = state.slices, wallet.Sheets
+	Clips.write(result, state)
 	for name, tier in TIERS do
 		local owned = wallet[Upgrades.FIELDS[tier.kind]]
 		local isBeyond = isFinite(result[name]) and result[name] > tier.last

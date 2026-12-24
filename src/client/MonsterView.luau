@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
+local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
@@ -274,6 +275,27 @@ function MonsterView.onEvent(event, onBurst: (Vector3) -> ())
 	end
 end
 
+-- Cette méthode permet de coller une fausse moustache à un monstre (événement "pocket", server/Pocket) : il montre les dents jusqu'à la fin, sa barre
+-- s'allonge et son niveau monte.
+function MonsterView.anger(event)
+	local monster = monsters[event.monster]
+	if not monster then
+		return
+	end
+	local place = monster.style.mustache
+	local image = Paper.image(monster.sticker.images.attaque.Parent, ClipArt.mustache, 3)
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Size = UDim2.fromScale(place.wide / 512, place.wide / 512)
+	monster.mustache = image
+	-- Sa place dépend du côté où il regarde : `show` la recalcule
+	monster.isFlipped = nil
+	monster.most, monster.health = event.most, event.health
+	monster.tag.badge.Text = tostring(event.level)
+	monster.flinchAt, monster.foughtAt = clock, clock
+	Audio.play("bass", 0.7)
+	Effects.burst(middle(monster), { ModelKit.INK, WHITE }, 8, 6)
+end
+
 -- Cette méthode permet de renvoyer sous le papier les monstres de la page que le joueur vient de quitter.
 function MonsterView.enter()
 	for _, monster in table.clone(monsters) do
@@ -380,6 +402,12 @@ local function show(monster, look: string, isFlipped: boolean)
 		for name, image in images do
 			Paper.mirror(image, `{monster.style.art}_{name}`, isFlipped)
 		end
+		if monster.mustache then
+			local place = monster.style.mustache
+			local x = if isFlipped then 512 - place.x else place.x
+			monster.mustache.Position = UDim2.fromScale(x / 512, place.y / 512)
+			monster.mustache.Rotation = if isFlipped then -place.turn else place.turn
+		end
 	end
 end
 
@@ -447,6 +475,10 @@ local function pose(monster, view, dt: number, facingCamera: CFrame, right: Vect
 	if not move then
 		return false
 	end
+	if monster.mustache then
+		-- La moustache est calée sur cette image-là
+		look = "attaque"
+	end
 	local flinch, shake = MonsterPoses.flinch(clock - monster.flinchAt)
 	-- Son annonce ne se brouille pas : les coups qu'il prend ne la déforment plus
 	if monster.act then
@@ -490,6 +522,9 @@ local function pose(monster, view, dt: number, facingCamera: CFrame, right: Vect
 	local isVeiled = Framing.hides(view, at, monster.tall * 0.4, monster.tall)
 	monster.veil += ((if isVeiled then VEIL else 0) - monster.veil) * math.min(dt * 12, 1)
 	sticker.images[look].ImageTransparency = monster.veil
+	if monster.mustache then
+		monster.mustache.ImageTransparency = monster.veil
+	end
 	return true
 end
 

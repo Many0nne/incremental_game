@@ -22,6 +22,8 @@ local GREEN = Color3.fromRGB(86, 214, 110)
 local Key = Enum.KeyCode
 -- L'appui qui ouvre la boîte ne compte pas pour la première réplique
 local DEAF_SECONDS = 0.2
+-- Bord droit des boutons du haut de la boîte, et place que prend un nom, en unités
+local EDGE, NAME = 18, 110
 -- Après l'avoir fermée, l'invite « Talk » attend : le même appui ne la rouvre pas
 local REST_SECONDS = 0.5
 -- Temps que la boîte passe à couvrir celui qui parle avant de changer de côté
@@ -30,6 +32,9 @@ local HIDE_SECONDS = 0.4
 local gui: ScreenGui, scale: UIScale, box: TextButton
 local portrait: ImageLabel, name: TextLabel, words: TextLabel, nextKey: TextLabel
 local accept: TextButton, acceptText: TextLabel, acceptScale: UIScale
+-- Ce qu'on peut faire d'autre (Dialogue.extras) : [nom] = { button, key }
+local extras: { [string]: any } = {}
+local onExtra: any = nil
 local context: InputContext
 local send: any = nil
 local talk: any = nil
@@ -66,6 +71,48 @@ local function press()
 	end
 end
 
+-- Cette méthode permet de choisir une autre issue que la suite du dialogue : il se ferme, et `onExtra` s'en charge.
+local function choose(id: string)
+	if talk and not talk.waiting and clock - openedAt > DEAF_SECONDS and Dialogue.extras(talk, known)[id] then
+		Audio.play("coin", 0.7)
+		DialogueView.close()
+		onExtra(id)
+	end
+end
+
+-- Cette méthode permet de fabriquer un petit bouton à cheval sur le bord du haut, avec sa touche ; `right` : son bord droit, depuis celui de la boîte.
+local function newExtra(id: string, label: string, letter: string, right: number, wide: number, color: Color3)
+	local button = new("TextButton", {
+		Name = id,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -right, 0, -14),
+		Size = UDim2.fromOffset(wide, 50),
+		BackgroundColor3 = color,
+		AutoButtonColor = false,
+		Selectable = false,
+		Text = "",
+		Visible = false,
+		ZIndex = 6,
+	}, box)
+	felt(button, 16, 4)
+	text({ Size = UDim2.fromScale(1, 1), Text = label, TextSize = 24, ZIndex = 7 }, button, true)
+	local key = text({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(30, 26),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = ModelKit.PAPER,
+		Text = letter,
+		TextSize = 18,
+		ZIndex = 8,
+	}, button)
+	felt(key, 7, 2)
+	button.Activated:Connect(function()
+		choose(id)
+	end)
+	extras[id] = { button = button, key = key, letter = letter }
+end
+
 -- Cette méthode permet de déclarer les touches de la conversation. Celles du pinceau n'y sont pas : gardées ici, leur relâchement se
 -- perdrait et l'appui suivant serait avalé. C'est `canPaint` (init.client) qui arrête le pinceau.
 local function buildInputs()
@@ -75,13 +122,22 @@ local function buildInputs()
 		new("InputBinding", { Name = key.Name, KeyCode = key }, action)
 	end
 	action.Pressed:Connect(press)
+	for id, keys in { shop = { Key.Q, Key.ButtonY }, drop = { Key.R, Key.ButtonB } } do
+		local extra = new("InputAction", { Name = id, Type = Enum.InputActionType.Bool }, context)
+		for _, key in keys do
+			new("InputBinding", { Name = key.Name, KeyCode = key }, extra)
+		end
+		extra.Pressed:Connect(function()
+			choose(id)
+		end)
+	end
 	context.Parent = ReplicatedStorage
 end
 
 -- Cette méthode permet de construire la boîte, cachée, lorsque le client démarre ; `onOrder` : envoie au serveur « accept » ou « finish »
--- et le nom de la quête.
-function DialogueView.start(onOrder: (order: string, questId: string) -> ())
-	send = onOrder
+-- et le nom de la quête ; `onOther` : reçoit le bouton choisi à la place, "shop" ou "drop" (Dialogue.extras), la boîte déjà fermée.
+function DialogueView.start(onOrder: (order: string, questId: string) -> (), onOther: ((name: string) -> ())?)
+	send, onExtra = onOrder, onOther
 	gui = new("ScreenGui", {
 		Name = "Dialogue",
 		ResetOnSpawn = false,
@@ -116,6 +172,7 @@ function DialogueView.start(onOrder: (order: string, questId: string) -> ())
 	portrait.AnchorPoint = Vector2.new(0.5, 0.5)
 
 	name = text({
+		Name = "Who",
 		Position = UDim2.fromOffset(side + 28, -20),
 		Size = UDim2.fromOffset(0, 38),
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -166,6 +223,8 @@ function DialogueView.start(onOrder: (order: string, questId: string) -> ())
 	acceptScale = new("UIScale", {}, accept)
 	acceptText = text({ Size = UDim2.fromScale(1, 1), TextSize = 29, ZIndex = 7 }, accept, true)
 	accept.Activated:Connect(press)
+	newExtra("shop", "Show me", "Q", EDGE, 140, ModelKit.GOLD)
+	newExtra("drop", "Another one", "R", EDGE, 180, Color3.fromRGB(255, 150, 110))
 
 	buildInputs()
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -215,6 +274,12 @@ local function place(dt: number, body, roof: number)
 		then UDim2.new(0.5, 0, 0, math.max(inset, 0) + fit.margin + DialogueLayout.OVER * fit.scale - away)
 		else UDim2.new(0.5, 0, 1, away - fit.margin)
 	accept.Size = UDim2.fromOffset(212, DialogueLayout.thumb(56, fit.scale))
+	for id, extra in extras do
+		extra.button.Size = UDim2.fromOffset(extra.button.Size.X.Offset, DialogueLayout.thumb(50, fit.scale))
+		extra.key.Visible = not isTouch
+		local isPad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+		extra.key.Text = if not isPad then extra.letter elseif id == "shop" then "Y" else "B"
+	end
 	nextKey.Text = if isTouch
 		then "TAP"
 		elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "X"
@@ -264,6 +329,16 @@ function DialogueView.step(dt: number, view, isNear: boolean, face, body, roof: 
 		acceptText.Text = talk.button
 		acceptScale.Scale = if talk.waiting then 0.94 else 1 + 0.035 * math.sin(clock * 7)
 	end
+	local others = Dialogue.extras(talk, view)
+	for id, extra in extras do
+		extra.button.Visible = others[id] and not talk.waiting
+	end
+	-- Son étal se range à côté de l'autre bouton, ou prend sa place ; sur un petit téléphone, les deux ne laissent plus celle du nom
+	local beside = if canAccept then 212 elseif others.drop then 180 else 0
+	local right = EDGE + (if beside > 0 then beside + 14 else 0)
+	extras.shop.button.Position = UDim2.new(1, -right, 0, -14)
+	local free = box.Size.X.Offset - right - extras.shop.button.Size.X.Offset
+	name.Visible = not others.shop or free > name.Position.X.Offset + NAME
 	nextKey.Visible = isWritten and not talk.waiting
 	-- La touche se pose sur ce qu'elle fait : la suite, ou l'accord
 	nextKey.Position = if canAccept

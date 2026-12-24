@@ -14,6 +14,10 @@ return function(T, Loader)
 	local QuestLog = loader:require("src/shared/QuestLog")
 	local Story = loader:require("src/shared/Story")
 	local Page = loader:require("src/server/Page")
+	local QuestBook = loader:require("src/shared/QuestBook")
+	local Dialogue = loader:require("src/shared/Dialogue")
+	local Species = loader:require("src/shared/Species")
+	local Zones = loader:require("src/shared/Zones")
 	local Quests = loader:require("src/server/Quests")
 	local Sim = loader:require("src/server/Sim")
 
@@ -113,7 +117,8 @@ return function(T, Loader)
 					seen[quest.id] = true
 					T.expect(Layout.CHARACTERS[quest.npc] ~= nil, `{quest.id} : personnage sans place`)
 					local gift = Balance.quests.boulettes[quest.id]
-					T.expect(Balance.quests.coins[quest.id] or gift, `{quest.id} : sans récompense`)
+					local hasReward = Balance.quests.coins[quest.id] or gift or quest.clips or quest.sheets
+					T.expect(hasReward, `{quest.id} : sans récompense`)
 					T.expect(not gift or gift == "any" or Rarity.BY_ID[gift], `{quest.id} : rareté inconnue`)
 					-- Une image à montrer dans l'onglet, à faire comme faite
 					local icons = { QuestLog.icon(quest, false), QuestLog.icon(quest, true) }
@@ -228,7 +233,7 @@ return function(T, Loader)
 				turnPage(sim, player)
 				visit(sim, player)
 				T.expectEqual(#player.stats.quests, 5, "rien de plus à rendre")
-				T.expectEqual(quests.quest, nil, "Pigeon n'a plus rien à demander ; la suite : Mamie.spec")
+				T.expectEqual(quests.id, "pigeonCrabs", "Pigeon l'envoie sur les quais (ExploreQuests)")
 			end
 		)
 
@@ -278,6 +283,81 @@ return function(T, Loader)
 			T.expectEqual(#player.stats.quests, 2)
 		end)
 
+		T.it(
+			"une quête dont le but est ailleurs attend que sa zone s'ouvre ; en attendant, une phrase, sans signe",
+			function()
+				local rank = {}
+				for index, zone in Zones.LIST do
+					rank[zone.id] = index
+				end
+				-- Cette méthode permet de trouver la première zone où l'on peut remplir un but ; nil : partout.
+				local function placeOf(goal): string?
+					local where = goal.where or {}
+					local best = nil
+					local function add(zone: string)
+						best = if best == nil or rank[zone] < rank[best] then zone else best
+					end
+					local index = if goal.scenery then Layout.SCENERY_INDEX[goal.scenery] else where.index
+					if index then
+						add(Layout.zoneAt(Layout.SCENERY[index].x, Layout.SCENERY[index].z) :: string)
+					elseif where.field then
+						add(Fields.find(where.field).zone)
+					end
+					for _, field in Fields.LIST do
+						local has = where.kind and table.find(field.kinds, where.kind) ~= nil
+						for _, lair in if where.monster then Species.PAGES[field.id] or {} else {} do
+							has = has or lair.species == where.monster
+						end
+						if has then
+							add(field.zone)
+						end
+					end
+					return best
+				end
+				local waiting = 0
+				for _, quest in QuestList do
+					local zone = placeOf(quest.goal)
+					T.expectEqual(quest.zone, if zone == "downtown" then nil else zone, `{quest.id} : zone`)
+					local home = Layout.CHARACTERS[quest.npc]
+					local own = Layout.zoneAt(home.x, home.z) :: string
+					if quest.zone and rank[quest.zone] > rank[own] then
+						waiting += 1
+						local words = quest.wait
+						T.expect(
+							words and #words <= 112 and not string.find(words, "[{}]"),
+							`{quest.id} : que dit-il ?`
+						)
+						local sim, player = setup()
+						for _, other in QuestList do
+							if other == quest then
+								break
+							end
+							player.quests.done[other.id] = true
+						end
+						sim:step(0.1)
+						player.x, player.z =
+							Story.place(quest.npc, Quests.book(player.quests)).x,
+							Story.place(quest.npc, Quests.book(player.quests)).z
+						-- Sa zone à lui est ouverte, pas celle de la quête
+						player.zones = { downtown = true, [own] = true }
+						sim:step(0.01)
+						local book = QuestBook.read(Quests.describe(player.quests))
+						T.expectEqual(book[quest.id].state, "wait", quest.id)
+						T.expectEqual(Dialogue.sign(quest.npc, book), nil, `{quest.id} : pas de signe`)
+						T.expectEqual(Dialogue.open(quest.npc, book, 1).lines[1], words)
+						player.nextTalkAt = 0
+						T.expect(not sim:talk(1, "accept", quest.id), `{quest.id} : acceptée trop tôt`)
+						player.zones[quest.zone] = true
+						sim:emit({ type = "zone", playerId = 1, id = quest.zone, need = 0 })
+						book = QuestBook.read(Quests.describe(player.quests))
+						T.expectEqual(book[quest.id].state, "offer", quest.id)
+						T.expectEqual(Dialogue.sign(quest.npc, book), "offer")
+					end
+				end
+				T.expect(waiting >= 5, `{waiting} quêtes qui attendent`)
+			end
+		)
+
 		T.it("le serveur ne croit pas le client : trop loin, autre quête, ordre inconnu, double envoi", function()
 			local sim, player = setup()
 			color(player, "ramp1")
@@ -285,9 +365,11 @@ return function(T, Loader)
 			player.x, player.z = SKET.x, SKET.z
 			for _, order in { { "finish", "sketPages" }, { "finish", nil }, { "win", "sketRamp" }, { {}, "sketRamp" } } do
 				T.expect(not sim:talk(1, order[1], order[2]))
+				run(sim, 0.2)
 			end
 			T.expect(not sim:talk(2, "finish", "sketRamp"), "joueur absent")
 			T.expect(sim:talk(1, "finish", "sketRamp"))
+			run(sim, 0.2)
 			T.expect(not sim:talk(1, "finish", "sketRamp"))
 			T.expectEqual(#player.stats.quests, 1)
 		end)

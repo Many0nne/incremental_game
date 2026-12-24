@@ -29,6 +29,8 @@ local QUESTS_FROM_PAGE = 1
 local TREAT, TREAT_QUEST, OPEN_SECONDS = 0.25, "sketPages", 4
 -- Secondes pour lire une réplique et appuyer : une douzaine de mots, un enfant en lit deux à trois par seconde
 local READ_SECONDS = 4
+-- Studs dont il se détourne, d'un lieu à l'autre, pour vérifier une cachette qu'il connaît (`explores`) : une sur deux
+local HUNT = 90
 -- Secondes pour remarquer ce qui tombe au sol, et studs jusqu'où il se détourne pour le prendre ; sa flaque après un KO, il va la chercher où qu'elle soit
 local NOTICE, DETOUR = 0.8, 30
 -- Secondes qu'un enfant met à réagir à un coup annoncé
@@ -48,13 +50,17 @@ local REACT = 0.4
 -- "ignore" : il ne ramasse que ce qu'il traverse ; "none" : aucun monstre), `dodge` (part des coups annoncés dont il s'écarte ; la moitié par
 -- défaut), `big` (toujours ce grand dessin, pour les comparer ; "mix" : comme en jeu),
 -- `fields` (d'autres pages que celles du jeu : il reste sur la première), `tune(loader)` (change des réglages avant la partie), `stays` (il ne
--- quitte jamais la première page du jeu), `seeks` (genre de dessin qu'il cherche avant tout ; il le finit lui-même, sauf `shares` : il en commence plusieurs, la troupe finit), `rests` ({ every, lasts } : sur
+-- quitte jamais la première page du jeu), `explores` (il cherche les trombones, voit Smudge, fait ses commandes et les quêtes d'ExploreQuests, sauf celle de
+-- la rampe des quais : il ne saute pas ; sinon, il ignore tout cela), `bias(dessin)` (studs de détour en plus ou en moins pour ce dessin : tools/pocket),
+-- `seeks` (genre de dessin qu'il cherche avant tout ; il le finit lui-même, sauf `shares` : il en commence plusieurs, la troupe finit), `rests` ({ every, lasts } : sur
 -- la page, il lâche tout pendant `lasts` secondes toutes les `every` ; `onStep` reçoit alors l'activité "rest"). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
 -- ([page] = secondes à y peindre), `log.zones` ([zone] = instant de son ouverture).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
 	local Characters = loader:require("src/shared/Characters")
+	local Clips = loader:require("src/shared/Clips")
+	local Rules = loader:require("src/server/Clips")
 	local Sling = loader:require("src/shared/Sling")
 	local Fields = loader:require("src/shared/Fields")
 	local Layout = loader:require("src/shared/Layout")
@@ -335,17 +341,30 @@ function Bot.play(loader, minutes: number, options)
 		end
 		-- Avant son troisième achat, il ne connaît que le parc
 		bound = if #log.purchases < 3 then "first" else ROUNDS[top][(round - 1) % #ROUNDS[top] + 1]
-		for _, entry in if round % 2 == 0 then player.quests.active else {} do
+		-- Cette méthode permet de lui faire choisir la page que demande une quête, ou une commande de Smudge.
+		local function follow(entry)
 			local where = entry.quest.goal.where or {}
 			local field = if where.field
 				then where.field
 				elseif where.monster == "eraser" or entry.quest.goal.stat == "pagesTurned" then "first"
 				elseif where.monster == "clown" then "bigtop"
 				elseif where.monster == "sharpener" then "nest"
+				elseif where.monster == "crab" then "quay"
+				elseif where.kind == "train" then "ghosts"
+				elseif where.kind == "octopus" then "deck"
 				else nil
-			if field and not entry.isReady then
+			-- Une porte fermée l'arrête : la quête attend, il peint ailleurs
+			local page = if field then Fields.find(field) else nil
+			if page and player.zones[page.zone] and not entry.isReady then
 				bound = field
 			end
+		end
+		for _, entry in if round % 2 == 0 then player.quests.active else {} do
+			follow(entry)
+		end
+		local order = player.clips.orders.active.order
+		if options.explores and round % 2 == 0 and order then
+			follow(order)
 		end
 	end
 
@@ -368,6 +387,39 @@ function Bot.play(loader, minutes: number, options)
 		return best
 	end
 
+	local hunted: any = nil
+
+	-- Cette méthode permet de trouver la cachette garnie qu'il va vérifier en chemin : une qu'il connaît, tout près et au même endroit.
+	local function quarry(): any
+		-- Décidé, il y va : sinon il hésiterait au bord d'une page
+		if hunted and (player.clips.spots[hunted.id] or 1) <= 0 then
+			return hunted
+		end
+		local best, bestDistance = nil, HUNT
+		for index, spot in if options.explores then Clips.SPOTS else {} do
+			local isKnown = index % 2 == 1 and (player.clips.spots[spot.id] or 1) <= 0
+			local distance = math.sqrt((spot.x - player.x) ^ 2 + (spot.z - player.z) ^ 2)
+			if isKnown and distance < bestDistance and placeOf(spot.x, spot.z) == placeOf(player.x, player.z) then
+				best, bestDistance = spot, distance
+			end
+		end
+		return best
+	end
+
+	-- Cette méthode permet de faire à Smudge une seule chose de ce qui attend : rendre, accepter, acheter un calque ; renvoie ses répliques à lire, ou nil.
+	local function dealWithSmudge(isTrying: boolean): number?
+		local quest, entry = Quests.current(player.quests, "smudge")
+		local order = player.clips.orders.active.order
+		if quest and (not entry or entry.isReady) then
+			return if isTrying or sim:talk(1, if entry then "finish" else "accept", quest.id) then 2 else nil
+		elseif order and order.isReady or not order and player.clips.offer then
+			return if isTrying or sim:talk(1, if order then "finish" else "accept", "order") then 2 else nil
+		elseif player.clips.count >= Clips.sheet.price and player.clips.sheets == 0 then
+			return if isTrying or Rules.request(sim, 1, "buy", "sheet") then 1 else nil
+		end
+		return nil
+	end
+
 	-- Cette méthode permet de choisir le dessin suivant : le plus proche que personne n'a commencé, sinon le plus proche ;
 	-- une fois sur trois, une zone du grand dessin.
 	local function choose()
@@ -386,6 +438,7 @@ function Bot.play(loader, minutes: number, options)
 				then
 					score += 60
 				end
+				score += if options.bias then options.bias(item) else 0
 				if options.seeks and item.kind == options.seeks then
 					score -= if options.shares and Page.isFresh(item, sim.now) then 1000 else 2000
 				elseif wantsBig and not item.zone then
@@ -401,6 +454,11 @@ function Bot.play(loader, minutes: number, options)
 		return best
 	end
 
+	-- Cette méthode permet de savoir s'il passe à côté d'une quête : celles d'ExploreQuests, sauf s'il explore.
+	local function isIgnored(quest): boolean
+		return quest ~= nil and quest.isExtra == true and (not options.explores or quest.id == "sketPipe")
+	end
+
 	-- Cette méthode permet de savoir si une quête mérite de quitter la page, auprès de quelqu'un du même coin (ou de n'importe où, `isAnywhere`) :
 	-- "color" (son décor, l'encre est là), "visit" (elle est à accepter ou à rendre), et le personnage ; ou nil.
 	local function errand(isAnywhere: boolean): (string?, string?)
@@ -410,6 +468,9 @@ function Bot.play(loader, minutes: number, options)
 		local book, here = Quests.book(player.quests), placeOf(player.x, player.z)
 		for _, npc in { "sket", "pigeon", "mamie", "zaza", "rocky" } do
 			local quest, entry = Quests.current(player.quests, npc)
+			if isIgnored(quest) or quest and Quests.isWaiting(player.quests, quest) then
+				continue
+			end
 			local spot = Story.place(npc, book)
 			local isNear = isAnywhere or placeOf(spot.x, spot.z) == here
 			if not quest or not isNear or not Zones.allows(player.zones, spot.x, spot.z) then
@@ -486,6 +547,12 @@ function Bot.play(loader, minutes: number, options)
 		elseif mode == "paint" and sim.now >= readUntil and litter() then
 			local drop = litter()
 			walk(drop.x, drop.z)
+		elseif
+			(hunted or mode == "return" or mode == "paint" and not player.page:covers(player.x, player.z, 6))
+			and quarry()
+		then
+			hunted = quarry()
+			walk(hunted.x, hunted.z)
 		elseif sim.now < waitUntil then
 			-- hésitation simulée : le joueur regarde sans rien faire
 		elseif mode == "paint" then
@@ -572,7 +639,12 @@ function Bot.play(loader, minutes: number, options)
 		elseif mode == "visit" then
 			local quest, entry = Quests.current(player.quests, host :: string)
 			local book = Quests.book(player.quests)
-			if not quest or (entry and not entry.isReady) then
+			if
+				not quest
+				or isIgnored(quest)
+				or Quests.isWaiting(player.quests, quest)
+				or (entry and not entry.isReady)
+			then
 				mode = "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
 			elseif not Story.canTalk(quest.npc, book, player.x, player.z, -4) then
@@ -584,6 +656,24 @@ function Bot.play(loader, minutes: number, options)
 				sim:talk(1, if isReady then "finish" else "accept", quest.id)
 				waitUntil = sim.now + READ_SECONDS * #(if isReady then quest.thanks else quest.offer)
 				readUntil = waitUntil
+			end
+		elseif mode == "smudge" then
+			local smudge = Layout.CHARACTERS.smudge
+			if not Story.canTalk("smudge", {}, player.x, player.z, -4) then
+				walk(smudge.x, smudge.z)
+			else
+				local lines = dealWithSmudge(false)
+				waitUntil = sim.now + READ_SECONDS * (lines or 0)
+				readUntil = waitUntil
+				mode = if lines then "smudge" else "paint"
+			end
+		elseif mode == "riddle" then
+			local order = player.clips.orders.active.order
+			if order and not order.isReady then
+				local spot = Clips.BY_ID[order.quest.spot]
+				walk(spot.x, spot.z)
+			else
+				mode = "paint"
 			end
 		elseif mode == "return" then
 			local spot = if vat == "bus" then Layout.BUS_POUR else Layout.workshop(player.workshop)
@@ -597,6 +687,11 @@ function Bot.play(loader, minutes: number, options)
 			if wallet.Ink == 0 then
 				if vat == "home" then
 					fillTeam()
+					for _, id in if options.explores then player.collection.team else {} do
+						if Rules.request(sim, 1, "stick", id) then
+							break
+						end
+					end
 				end
 				-- On n'achète rien au bus : il repart aussitôt peindre
 				mode = if vat == "bus" then "paint" else "shop"
@@ -635,6 +730,12 @@ function Bot.play(loader, minutes: number, options)
 				-- Il retourne peindre, en passant voir ceux qui l'attendent
 				local leaving, npc = errand(true)
 				mode, host = if leaving == "visit" then "visit" else "paint", npc
+				local order = player.clips.orders.active.order
+				if mode == "paint" and options.explores and dealWithSmudge(true) then
+					mode = "smudge"
+				elseif mode == "paint" and options.explores and order and order.quest.spot and not order.isReady then
+					mode = "riddle"
+				end
 				paintingSince, tripShop = sim.now, nil
 				pickField()
 			end

@@ -18,13 +18,21 @@ local QuestLog = {
 	FOOT = 14,
 }
 
--- Cette méthode permet d'écrire ce que rapporte une quête : des pièces, ou une boulette de papier.
+-- Cette méthode permet d'écrire ce que rapporte une quête : des pièces, une boulette de papier, des trombones, un papier calque.
 function QuestLog.reward(quest): string
-	local coins = Balance.quests.coins[quest.id]
+	local coins, parts = Balance.quests.coins[quest.id] or quest.coins, {}
 	if coins then
-		return `{coins * Balance.testCoinMultiplier} coins`
+		table.insert(parts, `{coins * Balance.testCoinMultiplier} coins`)
+	elseif Balance.quests.boulettes[quest.id] then
+		table.insert(parts, "1 paper ball")
 	end
-	return if Balance.quests.boulettes[quest.id] then "1 paper ball" else ""
+	if quest.clips then
+		table.insert(parts, `{quest.clips} clips`)
+	end
+	if quest.sheets then
+		table.insert(parts, `{quest.sheets} tracing paper`)
+	end
+	return table.concat(parts, " + ")
 end
 
 -- Cette méthode permet de choisir l'image d'une quête : ce qu'elle demande, en couleur pour se lire en petit ; faite, un monstre est assommé

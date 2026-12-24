@@ -140,6 +140,20 @@ local REFUSALS = {
 	max = "No more for now",
 	order = "Not this one yet",
 	none = "No paper ball left",
+	-- Papier calque (server/Clips)
+	clips = "Not enough clips",
+	sheet = "No tracing paper",
+	tracing = "One at a time!",
+	stars = "Already has all stars",
+	-- Objets de poche (server/Pocket)
+	full = "Your pocket is full!",
+	empty = "You have none left",
+	rest = "Wait for your crew!",
+	page = "Put it on a page!",
+	wait = "The last one is still drying",
+	last = "Finish a drawing here first!",
+	busy = "Already using one!",
+	monster = "No monster close enough",
 }
 
 -- Cette méthode permet d'expliquer un refus au joueur en quelques mots.

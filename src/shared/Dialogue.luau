@@ -36,15 +36,27 @@ end
 -- Cette méthode permet de choisir le signe au-dessus d'un personnage : "offer" (« ! », une quête à donner), "ready" (« ? », une quête à
 -- rendre) ou nil. Quête acceptée et en cours : strictement rien.
 function Dialogue.sign(npc: string, book): string?
-	local _, state = Story.current(npc, book)
-	return if state == "offer" or state == "ready" then state else nil
+	local quest, state = Story.current(npc, book)
+	-- Une commande est toujours là à prendre : elle n'appelle pas
+	local isCalling = state == "ready" or (state == "offer" and not quest.isOrder)
+	return if isCalling then state else nil
+end
+
+-- Cette méthode permet de lister ce qu'on peut faire d'autre en parlant à un personnage : "shop" (Smudge ouvre son manteau), "drop" (renoncer à la commande
+-- dont il parle).
+function Dialogue.extras(talk, book): { [string]: boolean }
+	local order = book.order
+	return {
+		shop = talk.npc == "smudge",
+		drop = order ~= nil and order.state == "going" and talk.subject == "remind" and talk.questId == "order",
+	}
 end
 
 -- Ce dont on parle selon où en est sa quête
-local SUBJECTS = { offer = "offer", going = "remind", ready = "thanks" }
+local SUBJECTS = { offer = "offer", going = "remind", ready = "thanks", wait = "wait" }
 
--- Cette méthode permet de savoir de quoi un personnage va parler : "offer", "thanks", "remind" (la quête est en cours) ou "chat" (rien à
--- demander). Renvoie aussi la quête en question.
+-- Cette méthode permet de savoir de quoi un personnage va parler : "offer", "thanks", "remind" (la quête est en cours), "wait" (pas maintenant : Smudge
+-- boude, ou la zone de la quête est fermée) ou "chat" (rien à demander). Renvoie aussi la quête en question.
 function Dialogue.subject(npc: string, book): (string, any)
 	local quest, state = Story.current(npc, book)
 	return if quest then SUBJECTS[state :: string] else "chat", quest

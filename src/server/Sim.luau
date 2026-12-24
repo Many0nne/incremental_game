@@ -16,6 +16,7 @@ local Zones = require(Shared:WaitForChild("Zones"))
 
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
+local Clips = require(Server:WaitForChild("Clips"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Drops = require(Server:WaitForChild("Drops"))
 local Health = require(Server:WaitForChild("Health"))
@@ -23,6 +24,7 @@ local Monsters = require(Server:WaitForChild("Monsters"))
 local Moves = require(Server:WaitForChild("Moves"))
 local Page = require(Server:WaitForChild("Page"))
 local Perks = require(Server:WaitForChild("Perks"))
+local Pocket = require(Server:WaitForChild("Pocket"))
 local Quests = require(Server:WaitForChild("Quests"))
 local Scenery = require(Server:WaitForChild("Scenery"))
 local Stride = require(Server:WaitForChild("Stride"))
@@ -74,7 +76,9 @@ function Sim:emit(event)
 	local player = self.players[event.playerId]
 	if player then
 		event.field = player.page.field.id
+		Pocket.notify(self, player, event)
 		Quests.notify(player.quests, event)
+		Clips.notify(self, player, event)
 	end
 end
 
@@ -152,6 +156,7 @@ function Sim:addPlayer(id: number)
 		safeUntil = 0,
 		nextStrokeAt = 0,
 		nextAskAt = 0,
+		nextTalkAt = 0,
 		toldFastAt = -1,
 		lastStrokeAt = -math.huge,
 		-- Dernière fois que son pinceau a vraiment peint : allumé dans le vide, il ne compte pas
@@ -191,6 +196,7 @@ function Sim:addPlayer(id: number)
 		},
 	}
 	Health.setup(player, player.x, player.z)
+	Clips.join(player)
 	self.players[id] = player
 	self:syncTroop(player)
 	return player
@@ -507,6 +513,7 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	if not ink then
 		return false
 	end
+	ink = Pocket.finish(self, player, item, ink, double)
 	local hasMove = Moves.isEarned(self, player, item, source, scribble)
 	-- `due` : ce que vaut le dessin, coup compris ; `gained` : ce qui n'a pas débordé
 	local due = if hasMove then Moves.pay(self, player, scribble, item, ink) else ink
@@ -555,6 +562,12 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 		full = gained < due,
 		-- Qui fait son coup sur ce dessin (voir Moves), et l'effet qu'il déclenche
 		move = if hasMove then scribble.id else nil,
+		-- Qui l'a fini, si son joueur l'a commencé et peint encore ; même sans coup : Zippy souffle entre deux cris
+		helper = if source == "scribble"
+				and scribble
+				and Page.isInHand(item, player, self.now)
+			then scribble.id
+			else nil,
 		effect = effect,
 	})
 	if item.zone then
@@ -821,6 +834,8 @@ local REQUESTS = {
 	gift = Sim.openGift,
 	equip = Sim.equip,
 	sling = Sim.sling,
+	clips = Clips.request,
+	pocket = Pocket.request,
 }
 
 -- Cette méthode permet de traiter une demande d'un client (`action` de REQUESTS) au rythme où un joueur peut cliquer ; rien de
@@ -942,9 +957,17 @@ function Sim:stepQuest(player)
 end
 
 -- Cette méthode permet de répondre à un joueur qui parle au personnage de la quête `questId` : "accept" la commence, "finish" la rend et la
--- paie. Les quêtes des autres personnages continuent. Renvoie faux s'il est trop loin, ou si ce n'est pas le moment : rien ne change.
+-- paie. Les quêtes des autres personnages continuent. Renvoie faux s'il est trop loin, si ce n'est pas le moment, ou à une cadence impossible : rien
+-- ne change.
 function Sim:talk(id: number, action: any, questId: any): boolean
 	local player = self.players[id]
+	if not player or self.now < player.nextTalkAt then
+		return false
+	end
+	player.nextTalkAt = self.now + ASK_SECONDS
+	if questId == "order" then
+		return Clips.talk(self, player, action)
+	end
 	local asked = if type(questId) == "string" then Quests.find(player and player.quests, questId) else nil
 	if not asked or Quests.current(player.quests, asked.npc) ~= asked then
 		return false
@@ -1044,6 +1067,7 @@ function Sim:step(dt: number)
 		if not Health.isDown(player) then
 			Drops.step(self, player)
 		end
+		Clips.step(self, player, dt)
 		self:stepRains(player)
 		self:stepPour(player, dt)
 		self:stepWelcome(player)

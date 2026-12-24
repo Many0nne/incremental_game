@@ -18,6 +18,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local TraceTag = require(script.Parent:WaitForChild("TraceTag"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local CrewView = { isOpen = false }
@@ -202,6 +203,11 @@ local function buildFiche()
 	sheet.empty = Paper.image(card, "atelier/case_vide", 4)
 	sheet.empty.AnchorPoint, sheet.empty.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 	sheet.empty.Size = UDim2.fromScale(0.8, 0.8)
+	sheet.trace = TraceTag.new(card, function()
+		if sheet.trace.canStick then
+			ask("clips", "stick", choice.id)
+		end
+	end)
 	local side = 20 + CARD + 22
 	-- Cette méthode permet d'écrire une note à droite du papier.
 	local function note(y: number, tall: number, size: number, color: Color3): TextLabel
@@ -516,6 +522,7 @@ function CrewView.step(dt: number, now, isHere: boolean)
 		drawFiche()
 		drawNotice()
 	end
+	TraceTag.step(sheet.trace, choice.id, choice.id and album.copies[choice.id])
 	if choice.id then
 		-- Celui qu'on vient de toucher fait son tic, une fois
 		local part = (clock - joyAt) / Characters.BY_ID[choice.id].lasts

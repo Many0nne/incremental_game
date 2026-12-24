@@ -158,8 +158,9 @@ return function(T, Loader)
 					finish(sim, player, { boombox = true }, 3)
 					run(sim, 0.1)
 					visit(sim, player, "sketBoombox")
-					for _, npc in { "sket", "pigeon", "mamie" } do
-						T.expectEqual(Talk.of(player, npc).quest, nil, `{npc} n'a plus rien à demander`)
+					-- La suite de chacun envoie ailleurs que chez lui (ExploreQuests)
+					for npc, id in { sket = "sketTrains", pigeon = "pigeonCrabs", mamie = "mamieSkatepark" } do
+						T.expectEqual(Talk.of(player, npc).id, id, npc)
 					end
 					T.expectEqual(#player.stats.quests, 9)
 					T.expectEqual(table.concat(player.collection.gifts, ","), "any,any,feutre")

@@ -2,7 +2,7 @@
 -- Chaque personnage a sa propre suite (QuestList) ; on peut en mener autant qu'on veut à la fois. C'est tout ce qu'il faut à l'onglet des quêtes :
 -- `QuestBook.accepted` donne ce qu'il doit lister, dans l'ordre.
 --
--- Un carnet : [id] = { state, count }. `state` : "offer" (son personnage la propose), "going" (acceptée), "ready" (à rendre) ou "done". Une quête
+-- Un carnet : [id] = { state, count }. `state` : "offer" (son personnage la propose), "going" (acceptée), "ready" (à rendre), "done", ou "wait" (elle attend l'ouverture de sa zone). Une quête
 -- absente n'est pas encore proposée. `count` : cases cochées.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,7 +14,7 @@ export type Book = { [string]: Entry }
 
 local QuestBook = {}
 
-local STATES = { offer = true, going = true, ready = true, done = true }
+local STATES = { offer = true, going = true, ready = true, done = true, wait = true }
 
 -- Cette méthode permet d'écrire un carnet en un seul texte, « sketRamp=done;sketSkates=going:2 », dans l'ordre de `list` (QuestList sinon).
 function QuestBook.write(book: Book, list): string

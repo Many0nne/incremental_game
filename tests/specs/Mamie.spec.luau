@@ -448,7 +448,7 @@ return function(T, Loader)
 			visit(sim, player)
 			T.expectEqual(player.wallet.Coins, 1500 * Balance.testCoinMultiplier)
 			T.expectEqual(decor(player, "ramp3").fill, 1)
-			T.expectEqual(of(player).quest, nil, "plus rien à demander")
+			T.expectEqual(of(player).id, "sketTrains", "la suite l'envoie à la fête (ExploreQuests)")
 			turnPage(sim, player)
 			T.expectEqual(#player.stats.quests, 1, "et rien ne plante")
 		end)
@@ -571,7 +571,7 @@ return function(T, Loader)
 
 		T.it("bus et méga rampe déjà payés : ils restent, et le bus sert de cuve tout de suite", function()
 			local player, saved = load({ bus = { spent = 600, fill = 1 }, ramp3 = { spent = 300, fill = 1 } })
-			player.asker = "mamie"
+			player.asker, player.zones.docks = "mamie", true
 			T.expect(not of(player).isAccepted, "elle la propose, prête dès l'accord")
 			T.expect(Quests.accept(player.quests, "mamie", player) and of(player).isReady)
 			T.expectEqual(decor(player, "ramp3").fill, 1)

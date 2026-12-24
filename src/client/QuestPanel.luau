@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("Art"))
+local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local QuestLog = require(Shared:WaitForChild("QuestLog"))
@@ -24,7 +25,7 @@ local WIDE, PAD = 494, 14
 -- Portrait de celui qui demande
 local FACE = 56
 
-local gui, scale, panel, list, empty
+local gui, scale, panel, list, empty, purse
 local rows = {}
 local shownKey = ""
 -- Donne l'image et le cadre du portrait d'un personnage ; posée par `QuestPanel.start`
@@ -175,6 +176,19 @@ function QuestPanel.start(face: (npc: string) -> any)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Rotation = -2,
 	}, panel)
+	-- Ses trombones, dès le premier trouvé
+	purse = Ui.text({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -66, 0, 12),
+		Size = UDim2.fromOffset(150, 38),
+		TextSize = 28,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Visible = false,
+	}, panel)
+	local clip = Paper.image(purse, ClipArt.clip, 2)
+	clip.AnchorPoint, clip.Position = Vector2.new(1, 0.5), UDim2.new(1, 42, 0.5, 0)
+	clip.Size, clip.ScaleType = UDim2.fromOffset(38, 38), Enum.ScaleType.Fit
+	purse.Position -= UDim2.fromOffset(42, 0)
 	Ui.close(panel, 60, QuestPanel.close)
 	list = Ui.new("ScrollingFrame", {
 		Name = "List",
@@ -225,15 +239,17 @@ function QuestPanel.close()
 end
 
 -- Cette méthode permet de tenir la liste à jour tant que le panneau est ouvert ; `quests` : celles que le joueur a acceptées (quest, count,
--- isReady). Rien n'est réécrit tant que rien n'a changé.
-function QuestPanel.step(quests)
+-- isReady) ; `clips` : ses trombones, nil tant qu'il n'en a jamais trouvé. Rien n'est réécrit tant que rien n'a changé.
+function QuestPanel.step(quests, clips: number?)
 	if not QuestPanel.isOpen then
 		return
 	end
 	local key = ""
 	for _, item in quests do
-		key ..= `{item.quest.id}:{item.count}:{item.isReady};`
+		-- Les commandes de Smudge ont toutes le même nom : leurs mots les distinguent
+		key ..= `{item.quest.id}:{item.quest.task}:{item.count}:{item.isReady};`
 	end
+	purse.Visible, purse.Text = clips ~= nil, tostring(clips or 0)
 	key ..= `{gui.AbsoluteSize.X}x{gui.AbsoluteSize.Y}`
 	if key ~= shownKey then
 		shownKey = key

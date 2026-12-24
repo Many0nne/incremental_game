@@ -341,7 +341,16 @@ function Page:pickKind(class: string, previous: string?): string
 			end
 		end
 	end
-	return best or self.kinds[class][1]
+	local kind = best or self.kinds[class][1]
+	-- Le pochoir de Smudge (server/Pocket) prend la place d'un dessin sans effet. Boombox et bombes reviennent comme d'habitude : sans elles, il faisait
+	-- perdre de l'encre à qui l'essayait
+	local stencil = self.stencil
+	if stencil and stencil.class == class and not Drawings.KINDS[kind].effect then
+		stencil.left -= 1
+		self.stencil = if stencil.left > 0 then stencil else nil
+		return stencil.kind
+	end
+	return kind
 end
 
 -- Cette méthode permet de choisir ce que montre un griffonnage : un petit dessin sans effet, ni demandé par la quête en

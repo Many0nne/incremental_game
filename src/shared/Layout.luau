@@ -106,6 +106,8 @@ local Layout = {
 		zaza = { name = "Zaza", x = 266, z = 96, radius = 9 },
 		-- En haut de la rampe, sur le chemin du nid
 		rocky = { name = "Rocky", x = 288, z = -147, radius = 9 },
+		-- À l'angle de l'immeuble vert, au bord de la ruelle : il n'est pas là (docs/design/explorer.md)
+		smudge = { name = "Smudge", x = -113.5, z = 33, radius = 7 },
 	},
 	-- Le silo de Mamie Bombe, à l'ouest du bus. `width` : largeur du dessin en studs
 	SILO = { x = -152, z = -146, turn = 26, width = 34 },

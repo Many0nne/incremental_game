@@ -17,6 +17,8 @@ function Quests.new(list)
 		done = {},
 		-- [id] = { quest, count, isReady } : celles qu'il a acceptées et pas encore rendues ; `count` : cases cochées
 		active = {},
+		-- Zones ouvertes au joueur (Zones), pour ne rien proposer derrière une porte fermée ; nil : toutes
+		zones = nil :: any,
 		-- Vrai quand `describe` doit refaire son résumé
 		isChanged = true,
 	}
@@ -48,6 +50,12 @@ function Quests.current(state, npc: string): (any, any)
 	return nil, nil
 end
 
+-- Cette méthode permet de savoir si un personnage attend avant de proposer sa quête : ce qu'elle demande (`zone`) est derrière une porte fermée.
+function Quests.isWaiting(state, quest): boolean
+	local isClosed = quest.zone ~= nil and state.zones ~= nil and not state.zones[quest.zone]
+	return isClosed and state.active[quest.id] == nil and not state.done[quest.id]
+end
+
 -- Cette méthode permet de cocher des cases ; une fois toutes cochées, plus rien ne les décoche.
 local function setCount(state, entry, count: number)
 	if entry.isReady then
@@ -75,6 +83,8 @@ end
 
 -- Cette méthode permet de faire avancer toutes les quêtes acceptées que concerne ce qu'annonce la partie.
 function Quests.notify(state, event)
+	-- Une porte s'ouvre : quelqu'un a peut-être une quête à proposer
+	state.isChanged = state.isChanged or event.type == "zone"
 	for _, entry in state.active do
 		local goal = entry.quest.goal
 		if goal.on and goal.on == event.type and matches(event, goal.where) then
@@ -114,6 +124,9 @@ end
 
 -- Cette méthode permet de relever à chaque pas où en sont les quêtes acceptées dont le but se mesure.
 function Quests.step(state, player)
+	if state.zones ~= player.zones then
+		state.zones, state.isChanged = player.zones, true
+	end
 	for _, entry in state.active do
 		if not entry.quest.goal.on then
 			setCount(state, entry, measure(entry.quest.goal, player))
@@ -125,7 +138,7 @@ end
 -- rien à accepter.
 function Quests.accept(state, npc: string, player): boolean
 	local quest, entry = Quests.current(state, npc)
-	if not quest or entry then
+	if not quest or entry or Quests.isWaiting(state, quest) then
 		return false
 	end
 	state.active[quest.id] = { quest = quest, count = 0, isReady = false }
@@ -165,7 +178,7 @@ function Quests.restore(state, saved)
 	state.isChanged = true
 end
 
--- Cette méthode permet de dresser le carnet du joueur (QuestBook) : ce qu'il a rendu, ce qu'il mène, ce qu'on lui propose.
+-- Cette méthode permet de dresser le carnet du joueur (QuestBook) : ce qu'il a rendu, ce qu'il mène, ce qu'on lui propose ou qu'on lui proposera.
 function Quests.book(state)
 	local book, seen = {}, {}
 	for _, quest in state.list do
@@ -175,7 +188,11 @@ function Quests.book(state)
 			seen[quest.npc] = true
 			local entry = state.active[quest.id]
 			book[quest.id] = {
-				state = if not entry then "offer" elseif entry.isReady then "ready" else "going",
+				state = if Quests.isWaiting(state, quest)
+					then "wait"
+					elseif not entry then "offer"
+					elseif entry.isReady then "ready"
+					else "going",
 				count = if entry then entry.count else 0,
 			}
 		end

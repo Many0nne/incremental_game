@@ -11,6 +11,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -20,6 +21,7 @@ local Format = require(script.Parent:WaitForChild("Format"))
 local InkGauge = require(script.Parent:WaitForChild("InkGauge"))
 local LifeGauge = require(script.Parent:WaitForChild("LifeGauge"))
 local MusicView = require(script.Parent:WaitForChild("MusicView"))
+local PocketView = require(script.Parent:WaitForChild("PocketView"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local new, felt, text = Ui.new, Ui.felt, Ui.text
@@ -142,7 +144,11 @@ local function buildButtons(root: Instance, on: { [string]: () -> () })
 	ui.gift.picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	ui.gift.picture.Size, ui.gift.picture.Position = UDim2.fromScale(1.7, 1.7), UDim2.fromScale(0.5, 0.12)
 	ui.giftCount = dot(ui.gift.button, "")
-	ui.buttons = { ui.notebook, ui.quests, ui.gift }
+	-- La poche n'existe qu'avec un objet dedans ; avant la boulette, qui va et vient
+	ui.pocket = drawnButton(root, "PocketButton", ClipArt.stencil, on.pocket)
+	ui.pocketCount = dot(ui.pocket.button, "")
+	ui.pocket.button.Visible = false
+	ui.buttons = { ui.notebook, ui.quests, ui.pocket, ui.gift }
 end
 
 -- Cette méthode permet de construire le message d'attente de la sauvegarde.
@@ -226,6 +232,14 @@ local function layout(scale: UIScale)
 	ui.notebook.key.Text = if isPad then "Y" else "N"
 	ui.quests.key.Text = if isPad then "←" else "J"
 	ui.gift.key.Text = if isPad then "↑" else "G"
+	-- Au clavier, 1, 2 et 3 s'en servent directement
+	ui.pocket.key.Text = if isPad then "L1" else "1-3"
+	-- Sous son bouton : à gauche, celui de la musique reste découvert. Au doigt, à côté : dessous, un petit téléphone coupait la dernière ligne
+	local pocketX = ui.pocket.button.Position.X.Offset
+	PocketView.layout(
+		if touch then pocketX + side + BUTTON_GAP else pocketX,
+		if touch then BUTTONS_TOP else BUTTONS_TOP + side + 22
+	)
 	local lesser = HudLayout.thumb(MUSIC, scale.Scale)
 	MusicView.layout(
 		12 + (side - lesser) / 2,
@@ -235,9 +249,9 @@ local function layout(scale: UIScale)
 	)
 end
 
--- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, quests, gift, les fonctions de ses
--- boutons ; `saveMusic` : garde le choix de la musique. Renvoie le bouton tactile du pinceau.
-function Hud.start(on: { [string]: () -> () }, saveMusic: (boolean) -> ()): GuiButton
+-- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, quests, gift, pocket, les fonctions de ses
+-- boutons, et use, qui reçoit l'objet de poche choisi ; `saveMusic` : garde le choix de la musique. Renvoie le bouton tactile du pinceau.
+function Hud.start(on: { [string]: (...any) -> () }, saveMusic: (boolean) -> ()): GuiButton
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 	-- Le pinceau est toujours en main : rien à ranger
@@ -267,6 +281,7 @@ function Hud.start(on: { [string]: () -> () }, saveMusic: (boolean) -> ()): GuiB
 	buildPaint(scaled)
 	buildButtons(scaled, on)
 	BuffView.start(scaled)
+	PocketView.start(scaled, on.use)
 	MusicView.start(scaled, saveMusic)
 
 	-- Cette méthode permet de garder le cadre à la taille de l'écran malgré son échelle.
@@ -429,6 +444,9 @@ function Hud.step(dt: number, view)
 
 	LifeGauge.set(ui.life, player:GetAttribute("Health") or Balance.health.most, Balance.health.most, dt)
 	BuffView.step(dt, readAttribute, view.isReading or view.isOpening)
+	local pocket = PocketView.step(readAttribute, view.isReading or view.isOpening)
+	ui.pocket.button.Visible = pocket > 0 and not view.isReading
+	ui.pocketCount.Visible, ui.pocketCount.Text = pocket > 0, tostring(pocket)
 	MusicView.step(dt, view.isReading)
 end
 

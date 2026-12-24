@@ -125,6 +125,8 @@
 <text x="552" y="602" font-size="12" fill="#a8213a" text-anchor="middle" dominant-baseline="middle">Sket</text>
 <circle cx="920" cy="910" r="8" fill="#e0576a" stroke="#26203a"/>
 <text x="920" y="926" font-size="12" fill="#a8213a" text-anchor="middle" dominant-baseline="middle">Zaza</text>
+<circle cx="161" cy="784" r="8" fill="#e0576a" stroke="#26203a"/>
+<text x="161" y="800" font-size="12" fill="#a8213a" text-anchor="middle" dominant-baseline="middle">Smudge</text>
 <circle cx="119" cy="471" r="8" fill="#e0576a" stroke="#26203a"/>
 <text x="119" y="487" font-size="12" fill="#a8213a" text-anchor="middle" dominant-baseline="middle">Mamie Bombe</text>
 <circle cx="588" cy="842" r="10" fill="#8f6be0" stroke="#26203a"/>

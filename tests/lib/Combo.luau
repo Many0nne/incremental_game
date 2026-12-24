@@ -32,6 +32,39 @@ Combo.EXTRAS = {
 	monstre = { given = { "truck", "speakers", "tower" }, hasMonsters = true },
 } :: { [string]: any }
 
+-- La poche de Smudge (shared/Pocket), jamais vide : le joueur se sert de chaque objet dès qu'il le peut, tant qu'il joue. Grands décors compris, pour le
+-- pire cas ; "poche" : les trois à la fois
+for name, items in
+	{
+		panneau = { "sign" },
+		pochoir = { "stencil" },
+		moustache = { "mustache" },
+		poche = { "sign", "stencil", "mustache" },
+	}
+do
+	Combo.EXTRAS[name] = {
+		given = Combo.EXTRAS.decor.given,
+		hasMonsters = table.find(items, "mustache") ~= nil,
+		step = function(sim, player, isPlaying: boolean)
+			local pocket = player.pocket
+			for _, id in if isPlaying and sim.now >= player.nextAskAt then items else {} do
+				local isReady = if id == "sign"
+					then pocket.signWait <= 0
+					elseif id == "stencil" then player.page.stencil == nil and pocket.last ~= nil
+					else true
+				if isReady then
+					pocket.items[id] = 1
+					if sim:request(player.id, "pocket", id) then
+						player.stats.pocket = (player.stats.pocket or 0) + 1
+						break
+					end
+					player.nextAskAt = sim.now
+				end
+			end
+		end,
+	}
+end
+
 -- LIMITES. Au-delà de l'une d'elles, la combinaison joue à la place du joueur, ou écrase les autres
 Combo.LIMITS = {
 	-- Secondes après son dernier geste où un coup ou une averse peut encore finir un dessin : la main du joueur (Balance.page.handSeconds), puis une
@@ -138,6 +171,9 @@ function Combo.play(job)
 				paid = if event.type == "pop" or event.type == "turn" then earned() else paid
 				if event.type == "turn" then
 					known += event.coins
+				elseif event.type == "clip" then
+					-- Une cachette sur son chemin : ses pièces sont voulues
+					known += (event.coins or 0) * loader:require("src/shared/Balance").testCoinMultiplier
 				elseif event.type == "pop" and since > Combo.LIMITS.tail then
 					rush += if since <= CALM_AFTER then 1 else 0
 					calm += if since > CALM_AFTER then 1 else 0
@@ -195,6 +231,8 @@ function Combo.play(job)
 		still = math.min(stillInk / math.max(stillSeconds, 1) * 60, room / STILL_MINUTES) / income,
 		isWhole = job.movers == nil or #job.movers == #job.team,
 		moves = log.stats.moves,
+		-- Objets de poche utilisés
+		pocket = log.stats.pocket or 0,
 	}
 end
 

@@ -31,16 +31,23 @@ function Story.find(id: string)
 	return nil
 end
 
--- Cette méthode permet de trouver la quête du moment d'un personnage, et où elle en est ("offer", "going" ou "ready") ; nil s'il n'a plus rien
+-- Cette méthode permet de trouver la quête du moment d'un personnage, et où elle en est (QuestBook, sauf "done") ; nil s'il n'a plus rien
 -- à demander, ou si la sauvegarde n'est pas encore là.
 function Story.current(npc: string, book): (any, string?)
+	local asked, state = nil, nil
 	for _, quest in QuestList do
 		local entry = book[quest.id]
 		if quest.npc == npc and entry and entry.state ~= "done" then
-			return quest, entry.state
+			asked, state = quest, entry.state
+			break
 		end
 	end
-	return nil, nil
+	-- La commande de Smudge (Orders.join) passe après une quête à prendre ou à rendre, avant celle qui se fait en passant
+	local order = book.order
+	if order and order.quest.npc == npc and state ~= "offer" and state ~= "ready" then
+		return order.quest, order.state
+	end
+	return asked, state
 end
 
 -- Cette méthode permet de savoir si un personnage est le tout premier à rencontrer, et que le joueur ne lui a encore rien accepté.

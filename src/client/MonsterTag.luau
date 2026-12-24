@@ -109,7 +109,7 @@ function MonsterTag.new(name: string, level: number, parent: Instance)
 		ZIndex = 5,
 	}, board.frame)
 	Ui.felt(badge, 21, 4)
-	board.level = 1
+	board.level, board.badge = 1, badge
 	return hang(board, parent, NEAR, FAR)
 end
 

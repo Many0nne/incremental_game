@@ -12,12 +12,14 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
+local Clips = require(script:WaitForChild("Clips"))
 local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
 local Guide = require(script:WaitForChild("Guide"))
 local Health = require(script:WaitForChild("Health"))
 local Perks = require(script:WaitForChild("Perks"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
+local Pocket = require(script:WaitForChild("Pocket"))
 local Quests = require(script:WaitForChild("Quests"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
@@ -49,6 +51,8 @@ local ready: { [Player]: boolean } = {}
 -- (bocaux, pinceau) les lisent directement.
 local function publish(player: Player, state)
 	local wallet = state.wallet
+	local signLeft, signWait = Pocket.signTimes(state, sim.now)
+	local stencilLeft, stencilKind = Pocket.stencilOf(state)
 	local posters = {}
 	for _, id in Drawings.BIGS do
 		if state.posters[id] then
@@ -70,6 +74,12 @@ local function publish(player: Player, state)
 		-- Les autres effets que montre l'écran (shared/Buffs) : le cri de Zippy, et le mur d'enceintes à portée
 		HasteLeft = math.max(0, math.ceil(state.hasteUntil - sim.now)),
 		Loud = Perks.isLoud(state, state.x, state.z),
+		-- La poche (shared/Pocket) : combien de chaque, panneau posé, attente avant le suivant, pochoir en cours
+		Pocket = Pocket.describe(state),
+		SignLeft = signLeft,
+		SignWait = signWait,
+		StencilLeft = stencilLeft,
+		StencilKind = stencilKind,
 		-- Feuilles de Buvard sur ses pots : `Capacity` les compte déjà
 		BuvardSheets = wallet.Sheets,
 		PagesTurned = state.pagesTurned,
@@ -100,8 +110,8 @@ local function publish(player: Player, state)
 		state.earnedAt = sim.now + EARNED_EVERY
 		values.Earned = Collection.describeEarned(state.collection)
 	end
-	-- Équipe et carnet : voir Collection.describe
-	for _, list in { values, Collection.describe(state.collection) } do
+	-- Équipe et carnet : voir Collection.describe ; trombones, calque et commande de Smudge : Clips.describe
+	for _, list in { values, Collection.describe(state.collection), Clips.describe(state) } do
 		for name, value in list do
 			if player:GetAttribute(name) ~= value then
 				player:SetAttribute(name, value)
