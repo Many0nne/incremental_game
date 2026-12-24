@@ -4,7 +4,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Layout = require(Shared:WaitForChild("Layout"))
 local Shelves = require(Shared:WaitForChild("Shelves"))
+
+local SLUICE = Layout.SLUICE
 
 local Roofs = {
 	-- Étiquette du modèle qui s'efface, et l'attribut qui dit sa boutique
@@ -44,6 +47,42 @@ local function crosses(box, a: Vector3, b: Vector3, grow: number): boolean
 		end
 	end
 	return first <= last
+end
+
+-- Le barrage du quai, vu du fond de la mer : un pan de chaque côté de la passe, du pied au haut des contreforts, des renforts côté mer au seuil côté quai.
+-- `back` dépasse le pied plein : une caméra que Roblox y a arrêtée est dedans, et l'efface aussi.
+local DAMS = {}
+for _, span in { { Layout.QUAY.minX, SLUICE.x - 7 }, { SLUICE.x + 7, Layout.QUAY.maxX } } do
+	table.insert(DAMS, {
+		middle = (span[1] + span[2]) / 2,
+		wide = (span[2] - span[1]) / 2,
+		low = -12.5,
+		top = SLUICE.y + 1.3,
+		back = SLUICE.z - 5.6,
+		front = SLUICE.z + 5.6,
+	})
+end
+-- Le joueur est côté mer dès tant de studs derrière le milieu du barrage ; effacé, il attend qu'il soit remonté plus près
+local SEAWARD, RETURNED = 3, 1
+
+-- Cette méthode permet de décider si le barrage s'efface : le joueur est au fond, et le mur passe entre lui et sa caméra, placée plus au sud.
+function Roofs.isDamAway(eye: Vector3, body: Vector3, wasAway: boolean): boolean
+	-- Du quai, de la jetée, ou en regardant le barrage depuis la fosse : il reste plein
+	if body.Z > SLUICE.z - (if wasAway then RETURNED else SEAWARD) or eye.Z <= body.Z then
+		return false
+	end
+	local grow = if wasAway then CLEAR else 0
+	for _, box in DAMS do
+		local shift = Vector3.new(box.middle, 0, 0)
+		local from, at = eye - shift, body - shift
+		if
+			crosses(box, from, at + Vector3.new(0, 2, 0), grow)
+			or crosses(box, from, at - Vector3.new(0, 2.5, 0), grow)
+		then
+			return true
+		end
+	end
+	return false
 end
 
 -- Cette méthode permet de savoir si un point, dans le repère de la boutique, est dans la salle ou sur son seuil.

@@ -256,6 +256,43 @@ local function buildBasin()
 	end
 end
 
+-- Ce qui fait le barrage vu du fond de la mer : bâti ici ; son pied, ses renforts et son chiffre rangé, par le serveur (World)
+local DAM_HERE = { "Dam", "DamSill", "Buttress", "Basin", "Wave" }
+local DAM_THERE = { "DamFoot", "DamRib" }
+local damPieces: { Instance }? = nil
+
+-- Cette méthode permet de relever les pièces du barrage, traits compris ; gardées dès que le décor du serveur est arrivé.
+function QuayView.dam(): { Instance }
+	if damPieces then
+		return damPieces
+	end
+	local list = {}
+	-- Cette méthode permet de retenir ce qui porte l'un de ces noms, ou son trait.
+	local function keep(item: Instance, names: { string })
+		if table.find(names, (string.gsub(item.Name, "Line$", ""))) then
+			table.insert(list, item)
+		end
+	end
+	for _, item in kit.model:GetChildren() do
+		keep(item, DAM_HERE)
+	end
+	local here = #list
+	local world = workspace:FindFirstChild("World")
+	if world then
+		for _, item in world:GetDescendants() do
+			keep(item, DAM_THERE)
+		end
+		local number = world:FindFirstChild("SluiceNumber", true)
+		if number and #list > here then
+			for _, item in number:GetDescendants() do
+				table.insert(list, item)
+			end
+			damPieces = list
+		end
+	end
+	return list
+end
+
 -- Cette méthode permet de construire tout le quai en papier lorsque le client démarre.
 function QuayView.start()
 	kit = ModelKit.new("Quay")
