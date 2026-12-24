@@ -73,9 +73,9 @@ end
 
 -- Plus l'île est loin, plus elle rapporte : de quoi payer la route, et mieux que la proche pour qui passe par les îlots (tools/ciel.luau)
 Sky.PAGES = {
-	page("skyStart", 1, 24, 18, 6, 0, 1.5),
-	page("skyNear", 4, 28, 22, 8, 2, 1.6),
-	page("skyFar", 5, 36, 28, 12, 5, 6),
+	page("skyStart", 1, 24, 18, 6, 0, 1.1),
+	page("skyNear", 4, 28, 22, 8, 2, 1.2),
+	page("skyFar", 5, 36, 28, 12, 5, 7),
 }
 
 local isInstalled = false

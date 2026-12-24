@@ -791,14 +791,19 @@ function Sim:openBoulette(player, gift: string?)
 	return result
 end
 
--- Cette méthode permet d'acheter une boulette, ouverte aussitôt. Événement "boulette" : voir Collection.open.
-function Sim:buyBoulette(id: number): (boolean, string?)
+-- Cette méthode permet d'acheter une boulette, ouverte aussitôt. `seen` : le prix que le joueur a sous les yeux ; s'il a changé (il vient d'en ouvrir une
+-- offerte), "price" : il ne paie jamais que ce qu'il a lu. Événement "boulette" : voir Collection.open.
+function Sim:buyBoulette(id: number, seen: any): (boolean, string?)
 	local player, problem = self:atShop(id, Upgrades.KIOSK)
 	if not player then
 		return false, problem
 	end
 	local collection = player.collection
-	if not Wallet.spend(player.wallet, Upgrades.boulettePrice(collection.copies)) then
+	local price = Upgrades.boulettePrice(collection.copies)
+	if seen ~= nil and seen ~= price then
+		self:emit({ type = "boulette", playerId = id, ok = false, reason = "price" })
+		return false, "price"
+	elseif not Wallet.spend(player.wallet, price) then
 		self:emit({ type = "boulette", playerId = id, ok = false, reason = "poor" })
 		return false, "poor"
 	end

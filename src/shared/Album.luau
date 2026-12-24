@@ -143,6 +143,7 @@ local REFUSALS = {
 	fast = "Easy! Try again",
 	max = "No more for now",
 	order = "Not this one yet",
+	price = "New price! Look again",
 	none = "No paper ball left",
 	-- Papier calque (server/Clips)
 	clips = "Not enough clips",

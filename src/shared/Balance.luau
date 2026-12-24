@@ -166,7 +166,7 @@ local Balance = {
 	-- chères là où un autre en payait trois.
 	-- `rarities` : de la plus courante à la plus rare, et leurs chances. La `sureAfter`-ième de suite sous la rareté `sure` la donne
 	boulettes = {
-		prices = { 1500, 1500, 1500, 1500, 2200, 3500, 5500, 9000, 15000, 25000, 55000, 75000, 90000 },
+		prices = { 1500, 1500, 1500, 1500, 2200, 3500, 5500, 9000, 15000, 25000, 60000, 80000, 100000 },
 		rarities = {
 			{ id = "crayon", odds = 0.6 },
 			{ id = "feutre", odds = 0.3 },

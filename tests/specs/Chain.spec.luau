@@ -163,7 +163,7 @@ return function(T, Loader)
 						T.expectEqual(Talk.of(player, npc).id, id, npc)
 					end
 					T.expectEqual(#player.stats.quests, 9)
-					T.expectEqual(table.concat(player.collection.gifts, ","), "any,any,feutre")
+					T.expectEqual(table.concat(player.collection.gifts, ","), "any,feutre")
 					-- Tout ce qu'elles laissent sert : le bus est une cuve, la méga rampe mène au quai
 					T.expectEqual(Layout.vatAt(Layout.BUS_POUR.x, Layout.BUS_POUR.z, true), "bus")
 					T.expectEqual(player.scenery[Layout.SCENERY_INDEX.ramp3].fill, 1)
@@ -215,11 +215,15 @@ return function(T, Loader)
 			T.expect(not Talk.of(player, "rocky").isReady, "le parc n'est pas la colline")
 			player.x, player.z = Fields.find("hill").x, Fields.find("hill").z
 			run(sim, 0.1)
-			for zone = 1, Drawings.BIG_ZONES do
-				sim:paint(player, player.page.slots + zone, 1e6, "brush")
+			for _ = 1, Quests.target(Story.find("rockyPage")) do
+				T.expect(not Talk.of(player, "rocky").isReady, "pas avant la dernière")
+				for zone = 1, Drawings.BIG_ZONES do
+					sim:paint(player, player.page.slots + zone, 1e6, "brush")
+				end
+				run(sim, 5)
 			end
 			visit(sim, player, "rockyPage")
-			T.expectEqual(table.concat(player.collection.gifts, ","), "any,aquarelle,aquarelle")
+			T.expectEqual(table.concat(player.collection.gifts, ","), "", "Zaza et Rocky paient en pièces")
 		end)
 	end)
 
@@ -279,7 +283,7 @@ return function(T, Loader)
 				T.expect(saved.quests[QuestList[index].id].done, QuestList[index].id)
 			end
 			T.expectEqual(saved.pagesTurned, 9)
-			T.expectEqual(saved.version, 3)
+			T.expectEqual(saved.version, SaveFormat.VERSION)
 		end)
 
 		T.it(

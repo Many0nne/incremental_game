@@ -20,7 +20,7 @@ function write(value) {
 const fields = Object.keys(save).sort().map((key) => `\t${key} = ${write(save[key])},`);
 fs.writeFileSync(
 	"src/server/TrialSave.luau",
-	`-- Sauvegarde du départ d'essai (TrialStart), telle que le jeu l'a écrite après ${Math.round(at)} min : joueur moyen simulé, graine ${seed}. Ne pas la retoucher à la main :
+	`-- Sauvegarde du départ d'essai (TrialStart), telle que le jeu l'a écrite après ${Math.round(at)} min : bon joueur simulé, graine ${seed}. Ne pas la retoucher à la main :
 -- \`lune run tools/depart.luau\`, puis \`node tools/depart.mjs\`.
 return {
 ${fields.join("\n")}

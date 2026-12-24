@@ -79,7 +79,7 @@ return function(T, Loader)
 			T.expectEqual(album.slots, 1)
 			T.expectEqual(album.found, 0)
 			T.expectEqual(#album.waiting, 0)
-			T.expectEqual(album.price, 500)
+			T.expectEqual(album.price, 1500)
 		end)
 
 		T.it("équipe, exemplaires, qui attend, première case vide", function()
@@ -88,7 +88,6 @@ return function(T, Loader)
 				Team = "blot,zippy,,plume,,krok",
 				Carnet = "blot=2,zippy=1,plume=1,krok=1,tako=3,volt=1",
 				Pity = 4,
-				BoulettesBought = 2,
 				BoulettesGifted = 1,
 			})
 			T.expectEqual(album.empty, 3)
@@ -99,8 +98,8 @@ return function(T, Loader)
 			T.expect(
 				Album.isFree(album, "volt") and not Album.isFree(album, "krok") and not Album.isFree(album, "piko")
 			)
-			T.expectEqual(album.price, 1100)
-			T.expectEqual(album.slotPrice, 15000)
+			T.expectEqual(album.price, 3500)
+			T.expectEqual(album.slotPrice, 6500)
 		end)
 
 		T.it("étoiles : gagnées, doublons depuis la dernière, doublons à réunir", function()
@@ -234,9 +233,35 @@ return function(T, Loader)
 			local list = answers(sim, "boulette")
 			T.expectEqual(#list, 2, "une rafale ne multiplie pas les réponses")
 			T.expect(list[1].ok and not list[2].ok and list[2].reason == "fast")
-			T.expectEqual(player.wallet.Coins, 4500)
+			T.expectEqual(player.wallet.Coins, 3500)
 			T.expectEqual(player.collection.bought, 1)
 		end)
+
+		T.it(
+			"le prix du kiosque est celui qu'on paie, même juste après une boulette offerte ouverte sur place",
+			function()
+				local sim, player, screen, rest = setup(1e6)
+				for step = 1, 14 do
+					-- L'étiquette d'avant : il a la boutique sous les yeux, et ouvre une boulette offerte
+					local before = screen().price
+					player.collection.gifts = { "any" }
+					rest()
+					T.expect(sim:request(1, "gift"), `offerte {step}`)
+					local coins, now = player.wallet.Coins, screen().price
+					rest()
+					answers(sim, "boulette")
+					if now ~= before then
+						T.expect(not sim:request(1, "boulette", before), "l'ancienne étiquette ne débite rien")
+						T.expectEqual(answers(sim, "boulette")[1].reason, "price")
+						T.expectEqual(player.wallet.Coins, coins)
+						rest()
+					end
+					T.expect(sim:request(1, "boulette", now), `achetée {step}`)
+					T.expectEqual(player.wallet.Coins, coins - now, `payée {step}`)
+					answers(sim, "boulette")
+				end
+			end
+		)
 
 		T.it("boulette offerte demandée sans en avoir : un refus, sous le nom que l'écran attend", function()
 			local sim, _, _, rest = setup(0)
@@ -247,7 +272,7 @@ return function(T, Loader)
 		end)
 
 		T.it("départ juste après l'achat : la boulette est déjà dans la collection sauvegardée", function()
-			local sim, player, _, rest = setup(500)
+			local sim, player, _, rest = setup(1500)
 			rest()
 			sim:request(1, "boulette")
 			local result = answers(sim, "boulette")[1]

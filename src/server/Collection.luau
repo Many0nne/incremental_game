@@ -244,7 +244,6 @@ function Collection.describe(collection): { [string]: any }
 			Carnet = table.concat(carnet, ","),
 			Pity = collection.pity,
 			Doubles = collection.doubles,
-			BoulettesBought = collection.bought,
 			BoulettesGifted = #collection.gifts,
 		}
 	end

@@ -132,7 +132,7 @@ Fields.LIST = {
 		medium = 5,
 		kinds = { "anchor", "bottle", "gull", "octopus", "truck", "boombox", "spray" },
 		work = 1.7,
-		gain = 1.2,
+		gain = 1.25,
 	},
 	-- Sous le chapiteau, carrée
 	{
@@ -149,8 +149,8 @@ Fields.LIST = {
 		bigs = TOWN_BIGS,
 		kinds = FAIR,
 		work = 2.2,
-		gain = 1.25,
-		prize = 1200,
+		gain = 1.1,
+		prize = 2000,
 	},
 	-- Un couloir entre les stands
 	{
@@ -184,7 +184,7 @@ Fields.LIST = {
 		kinds = HILL,
 		work = 3.2,
 		gain = 1.3,
-		prize = 9000,
+		prize = 10000,
 	},
 	-- Perchée, avec vue sur toute la ville
 	{

@@ -486,7 +486,7 @@ return function(T, Loader)
 			run(sim, 1)
 			T.expectEqual(player.wallet.Coins, 0)
 			player.x, player.z = Layout.WORKSHOPS[player.workshop].x, Layout.WORKSHOPS[player.workshop].z
-			run(sim, Balance.workshop.pourSeconds)
+			run(sim, 1)
 			T.expectEqual(player.wallet.Coins, 50 * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier)
 		end)
 

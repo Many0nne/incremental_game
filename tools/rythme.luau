@@ -1,6 +1,5 @@
 -- Le rythme vu par un bon joueur : temps pour remplir ses pots, et parties entières. Depuis la racine, une commande par processus :
 --   lune run tools/rythme.luau pots <profil> <étape,étape… ou tout> <graines> [réglage=valeur …]
---   lune run tools/rythme.luau pages <profil> <étape> <page,page…> <graines> [réglage=valeur …]   le même équipement, page par page
 --   lune run tools/rythme.luau revenu <profil> <étape:numéro de page> <page,page…> <graines> [réglage=valeur …]   pièces par minute à équipement égal,
 --      tout compris : trajets par les vrais passages, versement, monstres, grands dessins, éternuement
 --   lune run tools/rythme.luau partie <profil> <première graine> <dernière> <minutes> <fichier.jsonl> [sans] [explore] [réglage=valeur …]
@@ -13,26 +12,7 @@ local serde = require("@lune/serde")
 
 local Bot = require("../tests/lib/Bot")
 local Deep = require("../tests/lib/Deep")
-
-local PROFILES = {
-	moyen = { hesitation = 3, lost = 0.7 },
-	bon = { hesitation = 1, lost = 0.3 },
-	robot = { hesitation = 0, lost = 0 },
-}
-local TEAM =
-	{ "blot", "zippy", "grumpf", "plume", "krok", "mine", "skwiz", "radin", "boucan", "tako", "piko", "kado", "plouf" }
--- Équipement habituel d'un palier : pinceau, crans, pots, numéro de la page, taille de l'équipe, page
-local STAGES = {
-	{ "debut", 1, 0, 2, 1, 2, "first" },
-	{ "large", 2, 0, 4, 4, 4, "first" },
-	{ "rouleau", 3, 0, 5, 8, 7, "bigtop" },
-	{ "mega", 3, 2, 6, 3, 8, "bigtop" },
-	{ "colline", 3, 4, 7, 5, 9, "hill" },
-	{ "fond", 4, 0, 7, 1, 10, "tongue" },
-	{ "fond13", 4, 2, 7, 1, 13, "tongue" },
-	{ "monstre", 4, 2, 8, 2, 10, "reef" },
-	{ "baignoire", 4, 4, 9, 6, 10, "reef" },
-}
+local Gear = require("../tests/lib/Gear")
 
 local sets: { { path: string, value: number } } = {}
 
@@ -80,62 +60,30 @@ end
 
 -- Cette méthode permet de mesurer le remplissage et le versement à un palier, équipement fixe, sans monstres, trajets non comptés.
 local function measurePots(profile, stage, seeds: number)
-	local name, brush, notch, pot, page, size, fieldId = table.unpack(stage)
-	local fills, pours, inks, painted = {}, {}, 0, 0
+	local fills, pours, ink, painted = {}, {}, 0, 0
 	local sources = { brush = 0, scribble = 0, rain = 0, move = 0 }
-	local worst = math.huge
 	for seed = 1, seeds do
-		local loader = newGame()
-		local Wallet = loader:require("src/server/Wallet")
-		local Fields = loader:require("src/shared/Fields")
-		local spent, wasFull, pouring = 0, true, nil
-		local log = Bot.play(loader, 20, {
-			seed = seed * 97,
-			hesitation = profile.hesitation,
-			lost = profile.lost,
-			monsters = "none",
-			fields = { Fields.find(fieldId) },
-			gear = { brush = brush, notch = notch, pot = pot, page = page, team = table.move(TEAM, 1, size, 1, {}) },
-			onStep = function(_, player, mode, dt)
-				local wallet = player.wallet
-				if mode == "paint" then
-					if wasFull and wallet.Ink < 1 then
-						wasFull, spent = false, 0
-					end
-					spent += dt
-					painted += dt
-				elseif mode == "return" and not wasFull then
-					if wallet.Ink >= Wallet.capacity(wallet) * 0.98 then
-						table.insert(fills, spent)
-						worst = math.min(worst, spent)
-					end
-					wasFull = true
-				end
-				if wallet.pourRate and wallet.Ink > 0 then
-					pouring = (pouring or 0) + dt
-				elseif pouring then
-					table.insert(pours, pouring)
-					pouring = nil
-				end
-			end,
-		})
-		inks += log.total
+		local result = Gear.pots(newGame(), profile, stage, seed, 20)
+		table.move(result.fills, 1, #result.fills, #fills + 1, fills)
+		table.move(result.pours, 1, #result.pours, #pours + 1, pours)
+		ink += result.ink
+		painted += result.painted
 		for source in sources do
-			sources[source] += log.stats.ink[source]
+			sources[source] += result.sources[source]
 		end
 	end
 	local parts = {}
 	for source, value in sources do
-		table.insert(parts, `{source} {math.round(value / inks * 100)} %`)
+		table.insert(parts, `{source} {math.round(value / ink * 100)} %`)
 	end
 	local half, pour = middle(fills), middle(pours)
 	print(
 		string.format(
 			"%-10s %7d encre/min ; pots pleins en %s s (%s à %s, %d fois) ; versés en %s s ; %s",
-			name,
-			inks / painted * 60,
+			stage.id,
+			ink / painted * 60,
 			if half then string.format("%d", half) else "plus de 1200",
-			if half then string.format("%d", worst) else "-",
+			if half then string.format("%d", fills[1]) else "-",
 			if half then string.format("%d", fills[#fills]) else "-",
 			#fills,
 			if pour then string.format("%.1f", pour) else "-",
@@ -144,41 +92,24 @@ local function measurePots(profile, stage, seeds: number)
 	)
 end
 
--- Cette méthode permet de mesurer tout ce que rapporte une page à la minute, équipement fixe, à un joueur qui ne quitte cette page que pour verser.
-local function measureIncome(profile, name: string, number: number, fieldId: string, seeds: number)
-	local total, ink, minutes, onPage = 0, 0, 15, 0
-	for _, stage in STAGES do
-		for seed = 1, if stage[1] == name then seeds else 0 do
-			local _, brush, notch, pot, _, size = table.unpack(stage)
-			local log = Bot.play(newGame(), minutes, {
-				seed = seed * 97,
-				hesitation = profile.hesitation,
-				lost = profile.lost,
-				stand = fieldId,
-				given = { "bus" },
-				gear = {
-					brush = brush,
-					notch = notch,
-					pot = pot,
-					page = number,
-					team = table.move(TEAM, 1, size, 1, {}),
-				},
-			})
-			total += log.income
-			ink += log.total
-			onPage += log.fields[fieldId] or 0
-		end
+-- Cette méthode permet de mesurer tout ce que rapporte une page à la minute, équipement fixe, à un joueur qui ne la quitte que pour verser.
+local function measureIncome(profile, stage, number: number, field: string, seeds: number)
+	local pay, ink, here = 0, 0, 0
+	for seed = 1, seeds do
+		local all, painted, share = Gear.income(newGame(), profile, stage, field, number, seed, 15)
+		pay += all / seeds
+		ink += painted / seeds
+		here += share / seeds
 	end
-	local all = seeds * minutes
 	print(
 		string.format(
 			"%-9s %-10s page %2d : %6d pièces/min tout compris, dont encre %6d ; sur la page %d %% du temps",
-			name,
-			fieldId,
+			stage.id,
+			field,
 			number,
-			total / all,
-			ink / all,
-			onPage / all / 60 * 100
+			pay,
+			ink,
+			here * 100
 		)
 	)
 end
@@ -393,29 +324,19 @@ elseif args[1] == "pots" then
 	for index = 5, #args do
 		addSet(args[index])
 	end
-	for _, stage in STAGES do
-		if args[3] == "tout" or table.find(string.split(args[3], ","), stage[1] :: string) then
-			measurePots(PROFILES[args[2]], stage, tonumber(args[4]) :: number)
-		end
-	end
-elseif args[1] == "pages" then
-	for index = 6, #args do
-		addSet(args[index])
-	end
-	for _, stage in STAGES do
-		for _, id in if stage[1] == args[3] then string.split(args[4], ",") else {} do
-			local own = table.clone(stage) :: any
-			own[1], own[7] = id, id
-			measurePots(PROFILES[args[2]], own, tonumber(args[5]) :: number)
+	for _, stage in Gear.STAGES do
+		if args[3] == "tout" or table.find(string.split(args[3], ","), stage.id) then
+			measurePots(Gear.PROFILES[args[2]], stage, tonumber(args[4]) :: number)
 		end
 	end
 elseif args[1] == "revenu" then
 	for index = 6, #args do
 		addSet(args[index])
 	end
-	local stage, number = string.match(args[3], "^(%w+):(%d+)$")
-	for _, id in string.split(args[4], ",") do
-		measureIncome(PROFILES[args[2]], stage :: string, tonumber(number) :: number, id, tonumber(args[5]) :: number)
+	local id, number = string.match(args[3], "^(%w+):(%d+)$")
+	for _, field in string.split(args[4], ",") do
+		local stage = Gear.stage(id :: string)
+		measureIncome(Gear.PROFILES[args[2]], stage, tonumber(number) :: number, field, tonumber(args[5]) :: number)
 	end
 elseif args[1] == "partie" then
 	local noQuests, explores, lines = false, false, {}
@@ -429,7 +350,7 @@ elseif args[1] == "partie" then
 		end
 	end
 	for seed = tonumber(args[3]) :: number, tonumber(args[4]) :: number do
-		local game = play(PROFILES[args[2]], seed, tonumber(args[5]) :: number, noQuests, explores)
+		local game = play(Gear.PROFILES[args[2]], seed, tonumber(args[5]) :: number, noQuests, explores)
 		table.insert(lines, serde.encode("json", game))
 		fs.writeFile(args[6], table.concat(lines, "\n"))
 	end

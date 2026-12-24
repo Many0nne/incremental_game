@@ -105,7 +105,7 @@ return function(T)
 						T.expect(wide * 2 <= place.wide + 0.5, `{name} : {wide * 2} de large, {place.wide} prévus`)
 					end
 				end
-				T.expect(count >= 3, shop)
+				T.expect(count >= 2, shop)
 			end
 		end)
 
@@ -141,7 +141,6 @@ return function(T)
 							1 / 60,
 							{ pity = 3, doubles = 1, copies = {} },
 							stage.player:GetAttribute("Coins"),
-							0,
 							false,
 							60
 						)

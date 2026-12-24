@@ -44,7 +44,7 @@ return function(T, Loader)
 
 	T.describe("Étagères", function()
 		T.it("chaque boutique montre toujours tous ses articles, dans leur état", function()
-			local counts = { art = 6, prize = 5, fossil = 4, wreck = 3, kiosk = 5 }
+			local counts = { art = 7, prize = 4, fossil = 2, wreck = 4, kiosk = 5 }
 			for shop, count in counts do
 				for _, tiers in { {}, { pot = 8, brush = 3, notch = 4, scribble = 18, shoes = 3 } } do
 					T.expectEqual(#Upgrades.shelf(shop, reader(tiers)), count, shop)
@@ -121,10 +121,16 @@ return function(T, Loader)
 				return nil
 			end
 			T.expectEqual(notchOf("prize", { brush = 1 }).state, "later")
-			T.expectEqual(notchOf("prize", { brush = 1 }).before, "Wide Brush")
-			T.expectEqual(notchOf("prize", { brush = 2, notch = 1 }).tier, 2)
-			T.expectEqual(notchOf("prize", { brush = 2, notch = 4 }).state, "used")
-			T.expectEqual(notchOf("prize", { brush = 3, notch = 1 }).state, "past")
+			T.expectEqual(notchOf("prize", { brush = 1 }).before, "Paint Roller")
+			T.expectEqual(notchOf("prize", { brush = 3, notch = 1 }).tier, 2)
+			T.expectEqual(notchOf("prize", { brush = 3, notch = 4 }).state, "used")
+			T.expectEqual(notchOf("prize", { brush = 4, notch = 1 }).state, "past")
+			-- L'Art Shop accélère les deux premiers pinceaux, l'un après l'autre, sur la même étagère
+			local small, wide = notchOf("art", { brush = 1, notch = 1 }), notchOf("art", { brush = 2 })
+			T.expect(small.state == "next" and small.tier == 2)
+			T.expect(wide.state == "next" and wide.tier == 1 and wide.price > small.price)
+			T.expectEqual(notchOf("art", { brush = 3 }).state, "past")
+			T.expectEqual(notchOf("fossil", { brush = 3 }), nil)
 		end)
 
 		T.it("rien ne se chevauche sur une planche, rien ne dépasse de la salle", function()
@@ -246,9 +252,8 @@ return function(T, Loader)
 		T.it("elle glisse de gauche à droite, et commence par ce qu'on peut vouloir", function()
 			for _, shop in ROOMS do
 				local list = Shelves.sort(shop, Upgrades.shelf(shop, reader({ pot = 3 })))
-				local hasShoes = shop == "art" or shop == "prize"
-				T.expectEqual(list[#list].kind, if hasShoes then "shoes" else "pot", shop)
-				T.expect(list[1].kind == "notch", shop)
+				T.expectEqual(list[#list].kind, if shop == "wreck" then "pot" else "shoes", shop)
+				T.expectEqual(list[1].kind, if shop == "fossil" then "pot" else "notch", shop)
 			end
 			local art = Shelves.sort("art", Upgrades.shelf("art", reader({ pot = 2 })))
 			T.expectEqual(art[Shelves.first(art)].name, "Twin Jars")
@@ -410,8 +415,8 @@ return function(T, Loader)
 			for _, tier in { 3, 0, -1, 2.5, 0 / 0, "2", true } do
 				T.expectEqual(select(2, sim:buy(1, "pot", tier)), "order", tostring(tier))
 			end
-			player.wallet.PotTier = 4
-			T.expectEqual(select(2, sim:buy(1, "pot", 5)), "far")
+			player.wallet.PotTier = 5
+			T.expectEqual(select(2, sim:buy(1, "pot", 6)), "far")
 			player.wallet.PotTier = 1
 			player.x += Layout.SHOPS.art.counter.radius + 1
 			T.expectEqual(select(2, sim:buy(1, "pot", 2)), "far")
@@ -423,7 +428,7 @@ return function(T, Loader)
 			player.wallet.PotTier = 4
 			for _, shop in { "prize", "fossil" } do
 				player.x, player.z = Layout.SHOPS[shop].counter.x, Layout.SHOPS[shop].counter.z
-				player.wallet.PotTier = if shop == "prize" then 4 else 6
+				player.wallet.PotTier = if shop == "prize" then 5 else 6
 				T.expectEqual(select(2, sim:buy(1, "pot", player.wallet.PotTier + 1)), "closed", shop)
 			end
 			T.expectEqual(player.wallet.Coins, 1e6)

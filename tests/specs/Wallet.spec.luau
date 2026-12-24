@@ -16,7 +16,7 @@ return function(T, Loader)
 			local share = Balance.moves.buvard.share
 			T.expectEqual(Wallet.addInk(wallet, 1e6), math.round(1000 * (1 + 3 * share)))
 			local coins = 0
-			for _ = 1, 200 do
+			for _ = 1, 240 do
 				coins += Wallet.pour(wallet, 1 / 60)
 				local over = math.max(wallet.Ink - 1000, 0)
 				T.expect(
@@ -39,20 +39,35 @@ return function(T, Loader)
 			T.expectEqual(Wallet.addInk(wallet, 6), 0)
 		end)
 
-		T.it("verse des pots pleins en pourSeconds, sans perdre ni créer de pièces, à tous les paliers", function()
-			for tier, pot in Balance.pots do
-				local wallet = Wallet.new()
-				wallet.PotTier = tier
-				wallet.Ink = pot.capacity
-				local elapsed, dt = 0, 1 / 30
-				while wallet.Ink > 0 and elapsed < 20 do
-					Wallet.pour(wallet, dt)
-					elapsed += dt
+		T.it(
+			"verse des pots pleins dans le temps de leur palier, plus vite avec une grande troupe, sans perdre ni créer de pièces",
+			function()
+				for tier, pot in Balance.pots do
+					local before = math.huge
+					for _, crew in { 1, 2, 5, 10, 18 } do
+						local wallet = Wallet.new()
+						wallet.PotTier = tier
+						wallet.Ink = pot.capacity
+						local elapsed, dt = 0, 1 / 30
+						while wallet.Ink > 0 and elapsed < 30 do
+							Wallet.pour(wallet, dt, crew)
+							elapsed += dt
+						end
+						T.expectEqual(
+							wallet.Coins,
+							pot.capacity * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+						)
+						T.expectNear(elapsed, pot.pour / (1 + Balance.workshop.pourHelp * (crew - 1)), 0.1)
+						T.expect(elapsed < before, `{pot.name}, {crew} gribouillis`)
+						before = elapsed
+					end
+					T.expect(
+						tier == 1 or pot.pour >= Balance.pots[tier - 1].pour,
+						"jamais plus court que le palier d'avant"
+					)
 				end
-				T.expectEqual(wallet.Coins, pot.capacity * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier)
-				T.expectNear(elapsed, Balance.workshop.pourSeconds, 0.1)
 			end
-		end)
+		)
 
 		T.it("achète le palier suivant et débite son prix", function()
 			local wallet = Wallet.new()

@@ -188,7 +188,7 @@ return function(T, Loader)
 			T.expectEqual(after.wallet.Ink, player.wallet.Ink)
 			T.expectEqual(after.collection.doubles, 1)
 			-- Sans feuilles, une encre trop haute reste corrigée
-			local _, _, wrong = SaveFormat.read({ version = 3, potTier = 3, ink = 1240 })
+			local _, _, wrong = SaveFormat.read({ version = SaveFormat.VERSION, potTier = 3, ink = 1240 })
 			T.expect(table.find(wrong, "ink"))
 		end)
 
@@ -332,6 +332,53 @@ return function(T, Loader)
 			T.expectEqual(recent.coins, 70)
 			SaveFormat.migrate(recent, steps, 3)
 			T.expectEqual(recent.coins, 70, "déjà à jour")
+		end)
+
+		T.it(
+			"version 3 : les quêtes de Rocky allongées gardent leur avancement, une quête prête le reste",
+			function()
+				local Quests = loader:require("src/server/Quests")
+				local cases = {
+					{ id = "rockyNest", old = 15, half = 6, kept = 16, before = {} },
+					{ id = "rockySharp", old = 2, half = 1, kept = 2, before = { "rockyNest" } },
+					{ id = "rockyPage", old = 1, half = 0, kept = 0, before = { "rockyNest", "rockySharp" } },
+				}
+				for _, case in cases do
+					for _, isReady in { true, false } do
+						local quests = {}
+						for _, id in case.before do
+							quests[id] = { done = true, count = 0 }
+						end
+						quests[case.id] =
+							{ done = false, count = if isReady then case.old else case.half, accepted = true }
+						local progress, data, repairs = SaveFormat.read({ version = 3, coins = 5, quests = quests })
+						T.expectEqual(#repairs, 0)
+						T.expectEqual(data.version, SaveFormat.VERSION)
+						local sim, state = newPlayer()
+						SaveFormat.restore(sim, state, progress)
+						local quest, entry = Quests.current(state.quests, "rocky")
+						T.expectEqual(quest.id, case.id)
+						T.expectEqual(entry.isReady, isReady, case.id)
+						T.expectEqual(entry.count, if isReady then Quests.target(quest) else case.kept, case.id)
+						-- Relue une deuxième fois, elle n'avance plus
+						local again = SaveFormat.read(SaveFormat.write(data, state))
+						T.expectEqual(again.quests[case.id].count, entry.count, case.id)
+					end
+				end
+				-- Abîmées, elles ne font rien planter
+				T.expect(SaveFormat.read({
+					version = 3,
+					quests = { rockyNest = 4, rockyPage = { count = "x" } },
+					collection = 7,
+				}))
+			end
+		)
+
+		T.it("version 3 : deux doublons de suite n'en comptent plus qu'un, sans être signalés", function()
+			local raw = { version = 3, collection = { owned = { blot = { copies = 3, ink = 0 } }, doubles = 2 } }
+			local progress, _, repairs = SaveFormat.read(raw)
+			T.expectEqual(#repairs, 0)
+			T.expectEqual(progress.collection.doubles, 1)
 		end)
 
 		T.it("migration : une étape existe pour chaque ancienne version", function()
@@ -513,7 +560,7 @@ return function(T, Loader)
 				T.expectEqual(player.wallet.Coins, 12345, "ni perdu, ni donné deux fois")
 				-- Réécrite puis relue : la même chose, et l'ancien reste noté
 				local saved = SaveFormat.write(data, player)
-				T.expectEqual(saved.version, 3)
+				T.expectEqual(saved.version, SaveFormat.VERSION)
 				T.expectEqual(saved.scenery.bridge.fill, 1)
 				T.expect(saved.quests.pigeonThree.done and saved.quests.pigeonBridge.done)
 				local again, _, wrong = SaveFormat.read(saved)
