@@ -259,6 +259,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 
 ## Pièges de rendu
 
+- **`Attachment` : attacher d'abord, placer ensuite.** Sans parent, `WorldPosition` est gardée comme place relative : une fois sous une
+  pièce tournée ou éloignée de l'origine, le point part ailleurs (le faisceau du lampadaire de Sket montait au ciel, #149). Sous
+  `workspace.Terrain`, à l'origine, l'ordre ne change rien.
 - **Une image posée à plat sur une autre** se met sur la même toile, avec un `ZIndex` plus haut (les griffonnages sur celle du
   grand dessin) : deux pièces transparentes superposées se trient selon leur distance à la caméra.
 - **Caméra qui bondit** : celle de Roblox se rapproche d'un coup quand une pièce visible, solide (`CanCollide`) passe entre elle et

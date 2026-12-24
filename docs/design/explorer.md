@@ -112,7 +112,7 @@ ou pavé numérique ; en AZERTY, `GetStringForKeyCode` rend « & é " », on éc
 - **À l'écran** : « The big pencil draws your last drawing 8 more times! »
 - Les 8 prochains dessins de la même taille que le crayon retrace sur cette page sont le dernier fini que sa main a touché. Il sert à finir une quête ou une commande, ou à nourrir les rouges de Mamie.
 - **Limites** : jamais une boombox, une bombe ni une zone du grand dessin. Boombox et bombes reviennent entre deux copies : quand il les remplaçait, l'essayer sans raison faisait perdre 3 à 5 s de travail, 1 s depuis. Il change le modèle, pas le nombre de dessins ni leur vitesse. Un à la fois, perdu si l'on change de page.
-- **Pire combinaison** : Mine, qui finit tous les jumeaux payés double. Mesuré avec une page réduite pour toujours à deux modèles, Mine dans l'équipe : prairie - 1 % (dans le bruit),
+- **Pire combinaison** : Mine, qui avance tous les jumeaux et les laisse payés double (elle ne finit que ceux que le joueur a entamés). Mesuré avec une page réduite pour toujours à deux modèles, Mine dans l'équipe : prairie - 1 % (dans le bruit),
   nid - 54 % (sans doute faute de bombes et de boombox). Il ne rend donc pas plus riche, il rend plus précis.
 
 ### 4. Fake mustache (fausse moustache), 2 trombones : on la colle sur un monstre

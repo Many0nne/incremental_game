@@ -12,12 +12,12 @@ local Album = require(Shared:WaitForChild("Album"))
 local AlbumLayout = require(Shared:WaitForChild("AlbumLayout"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local Format = require(Shared:WaitForChild("Format"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
-local Format = require(script.Parent:WaitForChild("Format"))
 local MoveDemo = require(script.Parent:WaitForChild("MoveDemo"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 

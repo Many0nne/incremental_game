@@ -8824,6 +8824,1003 @@
 				909,
 				145
 			]
+		},
+		"gribouillis/vrill_repos": {
+			"fichier": "png/gribouillis/vrill_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "feutre",
+			"famille": "vrill",
+			"couleur": "bleu",
+			"pose": "repos",
+			"boite": [
+				3,
+				57,
+				470,
+				451
+			]
+		},
+		"gribouillis/vrill_peinture": {
+			"fichier": "png/gribouillis/vrill_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "feutre",
+			"famille": "vrill",
+			"couleur": "bleu",
+			"pose": "peinture",
+			"boite": [
+				7,
+				86,
+				505,
+				410
+			]
+		},
+		"gribouillis/ouate_repos": {
+			"fichier": "png/gribouillis/ouate_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Supporter",
+			"rarete": "aquarelle",
+			"famille": "ouate",
+			"couleur": "violet",
+			"pose": "repos",
+			"boite": [
+				16,
+				63,
+				477,
+				445
+			]
+		},
+		"gribouillis/ouate_peinture": {
+			"fichier": "png/gribouillis/ouate_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Supporter",
+			"rarete": "aquarelle",
+			"famille": "ouate",
+			"couleur": "violet",
+			"pose": "peinture",
+			"boite": [
+				10,
+				125,
+				487,
+				383
+			]
+		},
+		"gribouillis/bizou_repos": {
+			"fichier": "png/gribouillis/bizou_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"rarete": "aquarelle",
+			"famille": "bizou",
+			"couleur": "rouge",
+			"pose": "repos",
+			"boite": [
+				17,
+				59,
+				472,
+				448
+			]
+		},
+		"gribouillis/bizou_peinture": {
+			"fichier": "png/gribouillis/bizou_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"rarete": "aquarelle",
+			"famille": "bizou",
+			"couleur": "rouge",
+			"pose": "peinture",
+			"boite": [
+				20,
+				37,
+				476,
+				472
+			]
+		},
+		"gribouillis/flash_repos": {
+			"fichier": "png/gribouillis/flash_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "neon",
+			"famille": "flash",
+			"couleur": "jaune",
+			"pose": "repos",
+			"boite": [
+				14,
+				95,
+				467,
+				407
+			]
+		},
+		"gribouillis/flash_peinture": {
+			"fichier": "png/gribouillis/flash_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "neon",
+			"famille": "flash",
+			"couleur": "jaune",
+			"pose": "peinture",
+			"boite": [
+				11,
+				16,
+				488,
+				494
+			]
+		},
+		"bords/vrill_repos_bord": {
+			"fichier": "png/bords/vrill_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/vrill_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "vrill",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				54,
+				108,
+				496,
+				476
+			]
+		},
+		"bords/vrill_peinture_bord": {
+			"fichier": "png/bords/vrill_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/vrill_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "vrill",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				58,
+				138,
+				535,
+				436
+			]
+		},
+		"bords/ouate_repos_bord": {
+			"fichier": "png/bords/ouate_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/ouate_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "ouate",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				42,
+				63,
+				551,
+				551
+			]
+		},
+		"bords/ouate_peinture_bord": {
+			"fichier": "png/bords/ouate_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/ouate_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "ouate",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				37,
+				151,
+				564,
+				461
+			]
+		},
+		"bords/bizou_repos_bord": {
+			"fichier": "png/bords/bizou_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/bizou_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "bizou",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				50,
+				83,
+				537,
+				528
+			]
+		},
+		"bords/bizou_peinture_bord": {
+			"fichier": "png/bords/bizou_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/bizou_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "bizou",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				48,
+				65,
+				547,
+				549
+			]
+		},
+		"bords/flash_repos_bord": {
+			"fichier": "png/bords/flash_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "neon",
+			"pour": "gribouillis/flash_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "flash",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				48,
+				129,
+				526,
+				467
+			]
+		},
+		"bords/flash_peinture_bord": {
+			"fichier": "png/bords/flash_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "neon",
+			"pour": "gribouillis/flash_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "flash",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				47,
+				50,
+				545,
+				553
+			]
+		},
+		"personnages/loopy": {
+			"fichier": "png/personnages/loopy.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				5.6,
+				7
+			],
+			"role": "quete",
+			"lieu": "Sky City",
+			"quand": "par défaut : cramponnée à son avion, qui n'a pas quitté le sol",
+			"tete": [
+				96,
+				72,
+				320,
+				320
+			],
+			"famille": "loopy",
+			"boite": [
+				17,
+				80,
+				488,
+				550
+			]
+		},
+		"monstres/kite_repos": {
+			"fichier": "png/monstres/kite_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Kite Bully",
+			"lieu": "Sky City",
+			"famille": "kite",
+			"pose": "repos",
+			"boite": [
+				63,
+				30,
+				366,
+				477
+			]
+		},
+		"monstres/kite_attaque": {
+			"fichier": "png/monstres/kite_attaque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Kite Bully",
+			"lieu": "Sky City",
+			"famille": "kite",
+			"pose": "attaque",
+			"boite": [
+				60,
+				43,
+				440,
+				414
+			]
+		},
+		"monstres/kite_touche": {
+			"fichier": "png/monstres/kite_touche.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Kite Bully",
+			"lieu": "Sky City",
+			"famille": "kite",
+			"pose": "touche",
+			"boite": [
+				42,
+				66,
+				426,
+				439
+			]
+		},
+		"monstres/grumble_repos": {
+			"fichier": "png/monstres/grumble_repos.png",
+			"px": [
+				768,
+				640
+			],
+			"studs": [
+				14.4,
+				12
+			],
+			"role": "mini-boss",
+			"anglais": "Big Grumble",
+			"lieu": "Sky City",
+			"famille": "grumble",
+			"pose": "repos",
+			"boite": [
+				35,
+				116,
+				693,
+				510
+			]
+		},
+		"monstres/grumble_attaque": {
+			"fichier": "png/monstres/grumble_attaque.png",
+			"px": [
+				768,
+				640
+			],
+			"studs": [
+				14.4,
+				12
+			],
+			"role": "mini-boss",
+			"anglais": "Big Grumble",
+			"lieu": "Sky City",
+			"famille": "grumble",
+			"pose": "attaque",
+			"boite": [
+				16,
+				26,
+				735,
+				600
+			]
+		},
+		"monstres/grumble_touche": {
+			"fichier": "png/monstres/grumble_touche.png",
+			"px": [
+				768,
+				640
+			],
+			"studs": [
+				14.4,
+				12
+			],
+			"role": "mini-boss",
+			"anglais": "Big Grumble",
+			"lieu": "Sky City",
+			"famille": "grumble",
+			"pose": "touche",
+			"boite": [
+				16,
+				60,
+				738,
+				580
+			]
+		},
+		"page/cerfvolant_trait": {
+			"fichier": "png/page/cerfvolant_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "ciel",
+			"famille": "cerfvolant",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				40,
+				53,
+				430,
+				426
+			]
+		},
+		"page/cerfvolant_rempli": {
+			"fichier": "png/page/cerfvolant_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "ciel",
+			"famille": "cerfvolant",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				39,
+				52,
+				432,
+				429
+			]
+		},
+		"page/montgolfiere_trait": {
+			"fichier": "png/page/montgolfiere_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "ciel",
+			"famille": "montgolfiere",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				101,
+				42,
+				310,
+				434
+			]
+		},
+		"page/montgolfiere_rempli": {
+			"fichier": "png/page/montgolfiere_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "ciel",
+			"famille": "montgolfiere",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				99,
+				41,
+				313,
+				437
+			]
+		},
+		"page/avionpapier_trait": {
+			"fichier": "png/page/avionpapier_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "ciel",
+			"famille": "avionpapier",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				29,
+				67,
+				322,
+				248
+			]
+		},
+		"page/avionpapier_rempli": {
+			"fichier": "png/page/avionpapier_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "ciel",
+			"famille": "avionpapier",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				28,
+				66,
+				326,
+				250
+			]
+		},
+		"page/oiseau_trait": {
+			"fichier": "png/page/oiseau_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "ciel",
+			"famille": "oiseau",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				44,
+				29,
+				294,
+				328
+			]
+		},
+		"page/oiseau_rempli": {
+			"fichier": "png/page/oiseau_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "ciel",
+			"famille": "oiseau",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				42,
+				28,
+				298,
+				330
+			]
+		},
+		"page/soucoupe_trait": {
+			"fichier": "png/page/soucoupe_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "ciel",
+			"famille": "soucoupe",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				33,
+				44,
+				318,
+				305
+			]
+		},
+		"page/soucoupe_rempli": {
+			"fichier": "png/page/soucoupe_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "ciel",
+			"famille": "soucoupe",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				32,
+				43,
+				320,
+				308
+			]
+		},
+		"dragonvolant/dragonvolant_trait": {
+			"fichier": "png/dragonvolant/dragonvolant_trait.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "dragonvolant",
+			"version": "trait",
+			"boite": [
+				7,
+				3,
+				1004,
+				501
+			]
+		},
+		"dragonvolant/dragonvolant_rempli": {
+			"fichier": "png/dragonvolant/dragonvolant_rempli.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"famille": "dragonvolant",
+			"version": "rempli",
+			"boite": [
+				6,
+				2,
+				1007,
+				503
+			]
+		},
+		"dragonvolant/dragonvolant_zone_01": {
+			"fichier": "png/dragonvolant/dragonvolant_zone_01.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "tete",
+			"famille": "dragonvolant",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 1,
+			"boite": [
+				92,
+				2,
+				219,
+				299
+			]
+		},
+		"dragonvolant/dragonvolant_zone_02": {
+			"fichier": "png/dragonvolant/dragonvolant_zone_02.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "criniere",
+			"famille": "dragonvolant",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 2,
+			"boite": [
+				6,
+				57,
+				368,
+				298
+			]
+		},
+		"dragonvolant/dragonvolant_zone_03": {
+			"fichier": "png/dragonvolant/dragonvolant_zone_03.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "poitrine et bras",
+			"famille": "dragonvolant",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 3,
+			"boite": [
+				20,
+				78,
+				493,
+				427
+			]
+		},
+		"dragonvolant/dragonvolant_zone_04": {
+			"fichier": "png/dragonvolant/dragonvolant_zone_04.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "toile 1",
+			"famille": "dragonvolant",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 4,
+			"boite": [
+				259,
+				129,
+				249,
+				352
+			]
+		},
+		"dragonvolant/dragonvolant_zone_05": {
+			"fichier": "png/dragonvolant/dragonvolant_zone_05.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "toile 2",
+			"famille": "dragonvolant",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 5,
+			"boite": [
+				412,
+				83,
+				285,
+				254
+			]
+		},
+		"dragonvolant/dragonvolant_zone_06": {
+			"fichier": "png/dragonvolant/dragonvolant_zone_06.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "toile 3",
+			"famille": "dragonvolant",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 6,
+			"boite": [
+				588,
+				245,
+				242,
+				172
+			]
+		},
+		"dragonvolant/dragonvolant_zone_07": {
+			"fichier": "png/dragonvolant/dragonvolant_zone_07.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "toile 4",
+			"famille": "dragonvolant",
+			"version": "zone",
+			"couleur": "rouge",
+			"zone": 7,
+			"boite": [
+				734,
+				163,
+				196,
+				215
+			]
+		},
+		"dragonvolant/dragonvolant_zone_08": {
+			"fichier": "png/dragonvolant/dragonvolant_zone_08.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "queue",
+			"famille": "dragonvolant",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 8,
+			"boite": [
+				877,
+				144,
+				136,
+				350
+			]
+		},
+		"dragonvolant/dragonvolant_zone_09": {
+			"fichier": "png/dragonvolant/dragonvolant_zone_09.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "aile",
+			"famille": "dragonvolant",
+			"version": "zone",
+			"couleur": "jaune",
+			"zone": 9,
+			"boite": [
+				391,
+				2,
+				214,
+				145
+			]
+		},
+		"dragonvolant/dragonvolant_zone_10": {
+			"fichier": "png/dragonvolant/dragonvolant_zone_10.png",
+			"px": [
+				1024,
+				512
+			],
+			"studs": [
+				36,
+				18
+			],
+			"partie": "nuage",
+			"famille": "dragonvolant",
+			"version": "zone",
+			"couleur": "bleu",
+			"zone": 10,
+			"boite": [
+				390,
+				359,
+				269,
+				146
+			]
 		}
 	}
 }
