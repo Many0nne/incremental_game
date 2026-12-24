@@ -60,6 +60,13 @@ return function(T, Loader)
 			T.expectEqual(state.zones.hill, true)
 			T.expectEqual(state.zones.deep, nil, "la vanne est encore fermée")
 			T.expectEqual(#state.collection.gifts, 1)
+			local save = server.loader:require("src/server/TrialSave")
+			T.expectEqual(state.wallet.Ink, 0, "pots vides : en bas, peindre rapporte tout de suite")
+			T.expectEqual(
+				state.wallet.Coins,
+				save.coins + save.ink,
+				"son encre est devenue des pièces, comme à la cuve"
+			)
 			local load = function(name: string)
 				return server.loader:require(name)
 			end

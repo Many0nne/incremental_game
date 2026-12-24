@@ -343,7 +343,7 @@ But de quête : `{ on = "sneeze" }`, et `{ on = "sneeze", where = { flies = true
 La scène attend qu'aucune goutte ne vole plus vers la vanne ; le panneau « 14 » (`SluiceNumber`) descend dans le barrage avec elle.
 
 **Le départ d'essai** (`server/TrialStart`), dans Studio seulement et une fois la zone ouverte : un panneau jaune et noir « TEST », devant à droite de son atelier. `E` ou le doigt : le joueur prend la partie de `server/TrialSave` (joueur moyen simulé, à deux heures,
-treize gribouillis), reçoit une boulette qui donne toujours le quatorzième, et se retrouve sur le quai face à la vanne. Studio n'enregistre rien : relancer la partie le remet à zéro. Refaire la sauvegarde : `tools/depart.luau`, puis `tools/depart.mjs`.
+treize gribouillis), son encre déjà versée, reçoit une boulette qui donne toujours le quatorzième, et se retrouve sur le quai face à la vanne. Studio n'enregistre rien : relancer la partie le remet à zéro. Refaire la sauvegarde : `tools/depart.luau`, puis `tools/depart.mjs`.
 À retirer avant une sortie : ces deux modules, `TrialStart.spec`, et la ligne `TrialStart.start` d'`init.server`.
 
 **Fait par le lot 5a** : Punch Fish (8,8 studs, il se perfore en trois trous), Captain Bob (`dry`, puis `floats`, l'allure que donne `bobFly`), l'Airbrush et la Bathtub, la fiche « a long band », le moment du léviathan et sa cinquième affiche.
