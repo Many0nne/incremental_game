@@ -2,12 +2,11 @@
 return function(T)
 	local Stage = require("../lib/Stage")
 
-	-- Cette méthode permet d'installer tout le monde ; `isBuilt` : comme si The Deep End n'était plus en chantier.
+	-- Cette méthode permet d'installer tout le monde ; `isBuilt` : The Deep End est ouverte, sinon en chantier, quel que soit son chiffre dans le jeu.
 	local function setup(isBuilt: boolean)
 		local stage: any = Stage.new({}, 1280, 720, { "Audio", "Effects", "TalkView" })
-		if isBuilt then
-			stage.loader:require("src/shared/Zones").BY_ID.deep.need = 14
-		end
+		local Zones = stage.loader:require("src/shared/Zones")
+		Zones.BY_ID.deep.need = if isBuilt then 14 else Zones.NEVER
 		local Cast = stage.loader:require("src/client/Cast")
 		Cast.start(function() end)
 		return stage, Cast

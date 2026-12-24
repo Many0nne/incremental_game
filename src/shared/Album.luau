@@ -81,9 +81,9 @@ function Album.call(album, coins: number): string?
 	return if isFree and album.slotPrice and coins >= album.slotPrice then "buy" else nil
 end
 
--- Cette méthode permet d'annoncer la garantie contre les doublons (Balance.boulettes.newAfter) ; "" quand elle n'a plus rien à promettre.
+-- Cette méthode permet d'annoncer la garantie contre les doublons (Upgrades.newAfter) ; "" quand elle n'a plus rien à promettre.
 function Album.promise(album): string
-	local left = Balance.boulettes.newAfter - album.doubles
+	local left = Upgrades.newAfter(album.copies, album.zones) - album.doubles
 	if not Upgrades.promisesNew(album.copies, album.zones) then
 		return ""
 	elseif left <= 0 then

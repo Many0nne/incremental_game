@@ -129,6 +129,25 @@ return function(T, Loader)
 			T.expectEqual(wheel().LocalTransparencyModifier, 0)
 		end)
 
+		T.it(
+			"levée, elle montre à qui est au fond ses planches et ses quatorze cases pleines, comme de face",
+			function()
+				local stage = open({ Found = 14, Zones = "downtown,docks,deep", Seen = "deep" })
+				stage.run(1, NEAR)
+				local faces = {}
+				for _, item in stage.world:FindFirstChild("Sluice"):GetDescendants() do
+					if item.Name == "Cell" and item.Visible then
+						local side = if item.Parent.Face == stage.loader.globals.Enum.NormalId.Back
+							then "Back"
+							else "Front"
+						faces[side] = (faces[side] or 0) + 1
+					end
+				end
+				T.expectEqual(faces.Back, 14)
+				T.expectEqual(faces.Front, 14)
+			end
+		)
+
 		T.it("zone en chantier : ni nappe, ni écume, et le panneau « 14 » ne bouge pas", function()
 			local stage = open({ Found = 14, Zones = "downtown,docks", Seen = "" }, 99)
 			local show = stage.run(8, NEAR)

@@ -51,12 +51,14 @@ return function(T, Loader)
 		return found
 	end
 
-	-- Cette méthode permet d'amener un joueur sans troupe au milieu de la langue, zone ouverte, pots immenses ; `fields` : d'autres pages que celles du jeu.
-	local function setup(fields)
+	-- Cette méthode permet d'amener un joueur sans troupe au milieu de la langue, zone ouverte, pots immenses ; `fields` : d'autres pages que celles du jeu ;
+	-- `isFirst` : la baleine n'a pas encore éternué dans cette partie.
+	local function setup(fields, isFirst: boolean?)
 		local sim = Sim.new(dice(4), fields)
 		local player = sim:addPlayer(1)
 		player.welcome, player.scribbles = nil, {}
 		player.wallet.PotTier = #Balance.pots
+		player.sneeze.hasSneezed = not isFirst
 		for id in Layout.ZONES do
 			player.zones[id] = true
 		end
@@ -82,7 +84,7 @@ return function(T, Loader)
 
 	-- Cette méthode permet de mener la baleine au bord de l'éternuement : l'annonce vient de partir.
 	local function tease(sim, player)
-		player.sneeze.count = settings.drawings - 1
+		player.sneeze.count = Sneeze.goal(player.sneeze) - 1
 		finish(sim, player, "brush", false)
 		return only(sim:drainEvents(), "sneezeWarn")[1]
 	end
@@ -139,6 +141,7 @@ return function(T, Loader)
 		T.it("son visage change aux nombres de Balance, dans l'ordre", function()
 			T.expectEqual(settings.faces[3], settings.drawings, "elle inspire au dernier")
 			local state = Sneeze.new()
+			state.hasSneezed = true
 			local moods = {}
 			for count = 0, settings.drawings - 1 do
 				state.count = count
@@ -152,12 +155,12 @@ return function(T, Loader)
 			T.expectEqual(table.concat(moods, " "), "rest squint puff")
 			state.warnUntil = 103
 			T.expectEqual(Sneeze.mood(state, 100), "warn")
-			T.expectEqual(Sneeze.mood({ count = 0, calmUntil = 101 }, 100), "calm")
+			T.expectEqual(Sneeze.mood({ count = 0, calmUntil = 101, hasSneezed = true }, 100), "calm")
 		end)
 
 		T.itSplit("troupe seule sur la langue pendant 10 min, même à un dessin de la fin : zéro éternuement", {
 			{ size = 8, count = 0 },
-			{ size = 11, count = settings.drawings - 1 },
+			{ size = 11, count = settings.first - 1 },
 		}, function(case)
 			local own = Deep.new()
 			local crew =
@@ -251,6 +254,56 @@ return function(T, Loader)
 			run(sim, settings.calm)
 			finish(sim, player, "brush", false)
 			T.expectEqual(player.sneeze.count, 1)
+		end)
+
+		T.it(
+			"le premier d'une partie vient bien plus vite : visages et butin à proportion, puis le compte ordinaire",
+			function()
+				local sim, player = setup(nil, true)
+				local ratio = settings.first / settings.drawings
+				local moods = {}
+				for count = 0, settings.first - 1 do
+					player.sneeze.count = count
+					local mood = Sneeze.mood(player.sneeze, sim.now)
+					moods[mood] = (moods[mood] or 0) + 1
+				end
+				for _, mood in { "rest", "squint", "puff" } do
+					T.expectNear(moods[mood], settings.first / 3, 1, mood)
+				end
+				player.sneeze.count = settings.first - 2
+				finish(sim, player, "brush", false)
+				T.expectEqual(player.sneeze.warnUntil, nil, "pas un dessin trop tôt")
+				finish(sim, player, "brush", false)
+				local events = run(sim, settings.warn + 1)
+				local sneeze, drop = only(events, "sneeze")[1], only(events, "drop")[1]
+				T.expect(sneeze and sneeze.flies)
+				local sums = { coins = 0, ink = 0 }
+				for _, token in drop.list do
+					T.expectEqual(token.amount, math.floor(token.amount), "des pièces entières")
+					sums[token.kind] += token.amount
+				end
+				T.expectNear(sums.coins, settings.coins * ratio, 1)
+				T.expectNear(sums.ink, settings.ink * ratio, 1)
+				T.expectEqual(sneeze.coins, sums.coins)
+				T.expectEqual(sneeze.ink, sums.ink)
+
+				T.expectEqual(Sneeze.goal(player.sneeze), settings.drawings)
+				player.x, player.z = TONGUE.x, TONGUE.z
+				run(sim, settings.calm + settings.flight)
+				player.sneeze.count = settings.first
+				finish(sim, player, "brush", false)
+				T.expectEqual(player.sneeze.warnUntil, nil, "le deuxième attend ses 84 dessins")
+			end
+		)
+
+		T.it("KO pendant le tout premier : un seul dessin de plus le relance", function()
+			local sim, player = setup(nil, true)
+			tease(sim, player)
+			run(sim, 1)
+			Health.knockOut(sim, player)
+			run(sim, 5)
+			T.expectEqual(player.sneeze.count, settings.first - 1)
+			T.expectEqual(player.sneeze.hasSneezed, false)
 		end)
 
 		T.it("sorti à temps, même tout juste vu du serveur : pas de vol, et tous les jetons autour de lui", function()

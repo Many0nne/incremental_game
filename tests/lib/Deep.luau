@@ -11,4 +11,12 @@ function Deep.new(services: { [string]: any }?, globals: { [string]: any }?)
 	return loader
 end
 
+-- Cette méthode permet de créer un chargeur dont la zone est encore en chantier, quel que soit son chiffre dans le jeu ; mêmes paramètres.
+function Deep.closed(services: { [string]: any }?, globals: { [string]: any }?)
+	local loader = Loader.new(services, globals)
+	local Zones = loader:require("src/shared/Zones")
+	Zones.BY_ID.deep.need = Zones.NEVER
+	return loader
+end
+
 return Deep

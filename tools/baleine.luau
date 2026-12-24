@@ -53,15 +53,18 @@ end
 function PLAY.rythme(job)
 	local loader, options = onTongue(job, { hesitation = 3, lost = 0.7, walkSpeed = 25 })
 	-- Peinture sur la langue : là, le pinceau en main, ni en vol ni en route
-	local painting = 0
+	local painting, first = 0, nil
 	options.onStep = function(_, player, mode, dt)
+		first = first or if player.sneeze.hasSneezed then painting else nil
 		local isThere = player.page.field.id == "tongue" and player.page:covers(player.x, player.z, 4)
 		painting += if mode == "paint" and isThere then dt else 0
 	end
 	local log = Bot.play(loader, 30, options)
 	local sneeze = log.stats.sneeze
 	return {
-		every = painting / math.max(sneeze.count, 1),
+		-- Le premier demande moins de dessins : à part
+		first = first,
+		every = (painting - (first or 0)) / math.max(sneeze.count - 1, 1),
 		perMinute = sneeze.count / 30,
 		loot = (sneeze.coins + sneeze.ink) / 30,
 		income = log.income / 30,
@@ -211,11 +214,16 @@ for index, stage in ORDER do
 		)
 	else
 		local every, error = Jobs.mean(pick(list, "every"))
+		local firsts = pick(list, "first")
+		table.sort(firsts)
 		local loot, income = Jobs.mean(pick(list, "loot")), Jobs.mean(pick(list, "income"))
 		print(
 			string.format(
-				"%-9s un toutes les %3.0f ± %.0f s de peinture (%.2f/min en tout) ; butin %4.0f sur %5.0f par min, soit %4.1f %% ; vols %3.0f %% ; KO %.2f/10 min",
+				"%-9s le premier après %3.0f s (%.0f à %.0f), puis un toutes les %3.0f ± %.0f s de peinture (%.2f/min en tout) ; butin %4.0f sur %5.0f par min, soit %4.1f %% ; vols %3.0f %% ; KO %.2f/10 min",
 				stage,
+				Jobs.median(firsts),
+				firsts[1],
+				firsts[#firsts],
 				every,
 				error,
 				(Jobs.mean(pick(list, "perMinute"))),
