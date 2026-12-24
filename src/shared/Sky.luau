@@ -36,6 +36,9 @@ local Sky = {
 	AREA = { minX = -260, maxX = 260, minZ = -1090, maxZ = -400 },
 	-- La cuve, sur l'île d'arrivée : on y vend son encre sans redescendre
 	VAT = { x = 64, z = -514, radius = 7 },
+	-- En ville, au pied du haricot : la feuille qui monte. Sur l'île d'arrivée, à côté de la cuve : le toboggan qui redescend (shared/Lift)
+	LEAF = { x = 0, z = 73, radius = 3.5 },
+	SLIDE = { x = 36, z = -506, radius = 4 },
 	-- Le chemin de l'orage : une boucle au bord de la ligne droite vers le château ; milieu et demi-axes
 	STORM = { x = 24, z = -669, halfX = 22, halfZ = 6 },
 }
@@ -86,12 +89,12 @@ for storey = 0, CASTLE.count do
 end
 
 -- Ce que l'on peint, bâtiment par bâtiment ; le château : `site`. `halfX`, `halfZ` : sa place au sol ; `reach` : portée du pinceau, si ce n'est pas celle
--- d'un décor. Celle du haricot est courte : il est sur le chemin des ateliers à la page
+-- d'un décor. Celle du haricot est courte : il est sur le chemin des ateliers à la page. `body` : rayon de ce qui arrête le joueur, au milieu
 Sky.SITES = {
-	bean = { x = 0, z = 66, halfX = 4, halfZ = 4, reach = 3 },
-	mill = { x = -74, z = -574, halfX = 9, halfZ = 9 },
-	light = { x = 156, z = -696, halfX = 8, halfZ = 8 },
-	bell = { x = -156, z = -706, halfX = 8, halfZ = 8 },
+	bean = { x = 0, z = 66, halfX = 4, halfZ = 4, reach = 3, body = 1.6 },
+	mill = { x = -74, z = -574, halfX = 9, halfZ = 9, body = 7 },
+	light = { x = 156, z = -696, halfX = 8, halfZ = 8, body = 5 },
+	bell = { x = -156, z = -706, halfX = 8, halfZ = 8, body = 5.5 },
 }
 
 -- Une page est à 16 studs au moins du bord de son île, plus loin que ne porte le pinceau : peindre un dessin ne pose jamais de route

@@ -1,6 +1,7 @@
 -- Le château du ciel, chez son seul joueur, en formes simples (docs/design/ciel.md, partie 2) : un étage peint est en couleur, le suivant est blanc avec un
 -- trait, les plus hauts ne sont que du trait. La couleur monte sur la marche que l'on peint, la troupe y grimpe ; pleine, l'étage devient vrai : la
--- couleur court sur son sol et ses murs, son escalier se déplie, une fois. L'encre qui reste à verser est écrite sur la marche, jamais à l'écran.
+-- couleur court sur son sol et ses murs, son escalier se déplie, une fois. En chemin, chaque voyage montre du neuf : les marches de l'escalier, encore à
+-- plat, se colorent une à une, et deux paliers habillent la salle (Castle.stage). L'encre qui reste à verser est sur une pancarte, au bord de la marche.
 -- Ce qui porte et ce qui arrête est au serveur (World/Islands), sauf le mur au pied d'un escalier pas encore peint. Places et effacement devant la
 -- caméra : shared/Castle.
 local Players = game:GetService("Players")
@@ -10,13 +11,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Castle = require(Shared:WaitForChild("Castle"))
 local City = require(Shared:WaitForChild("City"))
-local Format = require(Shared:WaitForChild("Format"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local GearView = require(script.Parent:WaitForChild("GearView"))
+local InkSign = require(script.Parent:WaitForChild("InkSign"))
 local RoofView = require(script.Parent:WaitForChild("RoofView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
 
@@ -39,6 +40,10 @@ local SWEEP, UNFOLD_AT, UNFOLD_GAP, UNFOLD, OPEN_AT = 0.6, 0.35, 0.06, 0.28, 1.1
 local CHEER, IDLE = 1.8, 0.9
 -- Un mot au plus tous les tant de secondes quand les pots sont vides
 local DRY_EVERY = 2.5
+-- La fenêtre d'un étage, avant et après son premier palier ; hauteur du bas des murs qui se colore alors
+local GLASS, GLOW, BAND = Color3.fromRGB(150, 208, 255), Color3.fromRGB(255, 226, 92), 7
+-- Hauteur de la pancarte au-dessus du bord de la marche
+local SIGN_LIFT = 3.4
 
 local folder = Instance.new("Folder")
 folder.Name = "Castle"
@@ -50,8 +55,11 @@ local views: { [string]: any } = {}
 local blockers: { [number]: Part } = {}
 -- La couleur qui monte : ses colonnes et leurs bosses, l'étage en cours, la part montrée
 local paint = { storey = 0, columns = {}, bumps = {}, shown = 0, goal = 0 }
--- Ce qui est écrit sur chaque marche : { gui, name, number }
+-- Ce qui est écrit sur chaque marche peinte : { gui, name, number } ; et la pancarte de l'étage en cours
 local signs: { [number]: any } = {}
+local inkSign: any = nil
+-- Palier montré de l'étage en cours, et marches de son escalier déjà en couleur
+local stage, treads = 0, 0
 -- L'étage qui devient vrai : { storey, age, unfolded }
 local party: any = nil
 local state: City.State = City.new()
@@ -59,6 +67,8 @@ local known: string? = nil
 -- Étages montrés comme peints ; nil : rien de connu, tout se pose sans fête
 local floors: number? = nil
 local lastPaintAt, nextDry, nextDrop = -math.huge, 0, 0
+-- La marche où la troupe grimpe, si c'est nous qui l'y avons envoyée
+local ownWall: any = nil
 
 -- Cette méthode permet de tendre une baguette d'un coin à l'autre d'une boîte, le long d'un axe.
 local function beam(kit, from: Vector3, to: Vector3)
@@ -137,10 +147,11 @@ local function buildFront(kit, own: Castle.Box, color: Color3, bodies: { Part })
 			color
 		)
 	)
-	for index = -3, 3 do
+	-- Des créneaux sur les deux pans seulement : au-dessus de la porte, ils cacheraient les étages
+	for _, x in { -39, -31, 31, 39 } do
 		table.insert(
 			bodies,
-			block(kit, "Merlon", Vector3.new(6, 4, size.Z), CFrame.new(index * 12, own.maxY + 2, middle.Z), color)
+			block(kit, "Merlon", Vector3.new(4.6, 4, size.Z), CFrame.new(x, own.maxY + 2, middle.Z), color)
 		)
 	end
 end
@@ -174,7 +185,7 @@ local function buildTower(kit, own: Castle.Box, color: Color3, bodies: { Part })
 end
 
 -- Cette méthode permet de bâtir un pan de mur de côté, percé d'une fenêtre ronde.
-local function buildWall(kit, piece: Castle.Piece, color: Color3, bodies: { Part })
+local function buildWall(kit, piece: Castle.Piece, color: Color3, bodies: { Part }, done: number)
 	local middle, size = shape(piece.box)
 	table.insert(bodies, block(kit, "Wall", size, CFrame.new(middle), color))
 	if piece.kind == "wall" then
@@ -182,15 +193,25 @@ local function buildWall(kit, piece: Castle.Piece, color: Color3, bodies: { Part
 			shape = "tube",
 			size = Vector3.new(size.X + 0.3, 7, 7),
 			at = CFrame.new(middle.X, piece.box.maxY - 6.5, middle.Z),
-			color = Color3.fromRGB(150, 208, 255),
+			color = if done > 0 then GLOW else GLASS,
 			outline = 0.3,
 			name = "Window",
 		})
+		if done == 1 then
+			-- Premier palier : le bas du mur, au-dessus du sol de la salle
+			kit:add({
+				shape = "box",
+				size = Vector3.new(size.X + 0.3, BAND, size.Z),
+				at = CFrame.new(middle.X, piece.box.maxY - 16 + BAND / 2, middle.Z),
+				color = tintOf(piece),
+				name = "Band",
+			})
+		end
 	end
 end
 
 -- Cette méthode permet de bâtir un escalier : ses marches s'il est peint, prêtes à se déplier ; sinon son dessin, à plat là où il servira.
-local function buildStair(kit, piece: Castle.Piece, isReal: boolean, color: Color3): { any }
+local function buildStair(kit, piece: Castle.Piece, isReal: boolean, color: Color3, colored: number): { any }
 	local own = piece.box
 	local middle, size = shape(own)
 	local run = size.X / STEPS
@@ -222,6 +243,15 @@ local function buildStair(kit, piece: Castle.Piece, isReal: boolean, color: Colo
 				color = INK,
 				name = "Rung",
 			})
+			if index <= colored then
+				kit:add({
+					shape = "box",
+					size = Vector3.new(run, 0.07, size.Z),
+					at = CFrame.new(x, own.minY + 0.03, middle.Z),
+					color = if index % 2 == 0 then tintOf(piece) else tintOf(piece):Lerp(WHITE, 0.4),
+					name = "Tread",
+				})
+			end
 		end
 	end
 	if not isReal then
@@ -245,11 +275,12 @@ local function buildStair(kit, piece: Castle.Piece, isReal: boolean, color: Colo
 	return steps
 end
 
--- Cette méthode permet de meubler une salle peinte : ce qu'on y découvre en montant. Rien ne s'y achète encore.
-local function buildGoods(kit, piece: Castle.Piece)
+-- Cette méthode permet de meubler une salle : ce qu'on y découvre en montant, au trait dès le second palier (`isDrawn`). Rien ne s'y achète encore.
+local function buildGoods(kit, piece: Castle.Piece, isDrawn: boolean)
 	local own = piece.box
 	local middle = shape(own)
 	local at = CFrame.new(middle.X, own.minY, middle.Z)
+	local gold = if isDrawn then WHITE else GOLD
 	if piece.storey == 1 then
 		-- Un avion en papier, nez vers la salle
 		local plane = at * CFrame.new(0, 3.4, 0) * CFrame.Angles(0, piece.side * math.rad(60), 0)
@@ -258,7 +289,7 @@ local function buildGoods(kit, piece: Castle.Piece)
 			block(kit, "Wing", Vector3.new(5, 0.4, 7), plane * wing, WHITE, nil, 0.2)
 		end
 		block(kit, "Keel", Vector3.new(0.6, 2.4, 9), plane * CFrame.new(0, -0.8, -0.6), WHITE, nil, 0.2)
-		block(kit, "Stand", Vector3.new(5, 1, 5), at * CFrame.new(0, 0.5, 0), GOLD, nil, 0.2)
+		block(kit, "Stand", Vector3.new(5, 1, 5), at * CFrame.new(0, 0.5, 0), gold, nil, 0.2)
 	elseif piece.storey == 2 then
 		-- Un tas d'or
 		for index, coin in
@@ -275,7 +306,7 @@ local function buildGoods(kit, piece: Castle.Piece)
 				"Gold",
 				Vector3.new(coin[4], coin[3], coin[3]),
 				at * CFrame.new(coin[1], coin[4] / 2, coin[2]) * ModelKit.UPRIGHT,
-				if index % 2 == 0 then GOLD:Lerp(WHITE, 0.35) else GOLD,
+				if index % 2 == 0 then gold:Lerp(WHITE, 0.35) else gold,
 				"tube",
 				0.2
 			)
@@ -290,19 +321,21 @@ local function buildGoods(kit, piece: Castle.Piece)
 				shape = "tube",
 				size = Vector3.new(0.5, 4.8, 4.8),
 				at = pot * CFrame.new(0, tall / 2 + 0.2, 0) * ModelKit.UPRIGHT,
-				color = Castle.TINTS[(piece.storey + index) % Castle.COUNT + 1],
+				color = if isDrawn then WHITE else Castle.TINTS[(piece.storey + index) % Castle.COUNT + 1],
 				name = "Paint",
 			})
 		end
 	end
 end
 
--- Cette méthode permet de rebâtir une pièce du château quand son allure change (Castle.look) ; déjà bonne, elle n'y touche pas.
-local function dress(view, look: string)
-	if view.look == look then
+-- Cette méthode permet de rebâtir une pièce du château quand son allure change (Castle.look) ; déjà bonne, elle n'y touche pas. `done`, `colored` : paliers
+-- passés, et marches d'escalier en couleur, pour l'étage en cours.
+local function dress(view, look: string, done: number?, colored: number?)
+	local passed, colors = done or 0, colored or 0
+	if view.look == look and view.passed == passed and (view.piece.kind ~= "stair" or view.colors == colors) then
 		return
 	end
-	view.look = look
+	view.look, view.passed, view.colors = look, passed, colors
 	if view.model then
 		view.model:Destroy()
 	end
@@ -310,16 +343,18 @@ local function dress(view, look: string)
 	local own = piece.box
 	local kit = ModelKit.new(piece.id)
 	local isReal = look == "real"
-	local color = if isReal then tintOf(piece) else WHITE
+	local color = if isReal or passed == 2 and piece.kind ~= "step" and piece.kind ~= "front"
+		then tintOf(piece)
+		else WHITE
 	view.bodies, view.steps, view.tint = {}, nil, tintOf(piece)
 	if piece.kind == "goods" then
-		-- La surprise : rien ne l'annonce
-		if isReal then
-			buildGoods(kit, piece)
+		-- La surprise : rien ne l'annonce avant le second palier
+		if isReal or passed == 2 then
+			buildGoods(kit, piece, not isReal)
 		end
 	elseif piece.kind == "stair" then
 		if look ~= "line" then
-			view.steps = buildStair(kit, piece, isReal, color)
+			view.steps = buildStair(kit, piece, isReal, if isReal then color else WHITE, colors)
 		end
 	elseif look == "line" then
 		local low = if piece.kind == "step" then Sky.gradin(piece.storey - 1).y else own.maxY - 16
@@ -343,14 +378,14 @@ local function dress(view, look: string)
 			})
 		end
 	else
-		buildWall(kit, piece, color, view.bodies)
+		buildWall(kit, piece, color, view.bodies, if isReal then 2 else passed)
 	end
 	kit.model.Parent = folder
 	view.model = kit.model
 	view.roof.isStale = true
 end
 
--- Cette méthode permet d'écrire sur la marche d'un étage : son nom, et en grand l'encre qui reste à verser, puis ce qu'il donne.
+-- Cette méthode permet d'écrire sur la marche d'un étage peint : son nom, et ce qu'il donne.
 local function newSign(storey: number)
 	local own = Castle.BY_ID[`step{storey}`].box
 	local low = Sky.gradin(storey - 1).y
@@ -373,7 +408,7 @@ local function newSign(storey: number)
 		label.BackgroundTransparency = 1
 		label.Font = Enum.Font.LuckiestGuy
 		label.TextScaled = true
-		label.TextColor3 = if index == 1 then WHITE else GOLD
+		label.TextColor3 = WHITE
 		label.Text = ""
 		local stroke = Instance.new("UIStroke")
 		stroke.Thickness, stroke.Color = 7, INK
@@ -392,17 +427,28 @@ local function giftOf(storey: number): string
 	return if entry.sell then `+{math.round(entry.sell * 100)}% INK PRICE` else ""
 end
 
--- Cette méthode permet de mettre à jour ce qui est écrit : l'étage en cours dit ce qui lui manque, un étage peint ce qu'il donne, les autres rien.
+-- Cette méthode permet de mettre à jour ce qui est écrit sur les marches : les étages peints, et eux seuls.
 local function writeSigns()
-	local done = floors or 0
 	for storey, sign in signs do
-		local isNext = storey == done + 1 and not party
-		sign.gui.Enabled = storey <= done or isNext
+		sign.gui.Enabled = storey <= (floors or 0)
 		sign.name.Text = string.upper(Castle.NAMES[storey])
-		sign.number.Text = if storey <= done
-			then giftOf(storey)
-			else `{Format.number(Balance.city.buildings.castle.floors[storey].ink - state.castle.spent)} INK`
+		sign.number.Text = giftOf(storey)
 	end
+end
+
+-- Cette méthode permet de tenir la pancarte de l'étage en cours : au bord de sa marche, là où le joueur la lit en peignant ; absent, trop loin ou en
+-- pleine fête, elle n'y est pas.
+local function stepSign(dt: number, root: BasePart?)
+	local storey, ink = City.next(state, "castle")
+	local left: number? = nil
+	local at = Vector3.zero
+	if root and storey and ink and not party and Sky.storeyAt(root.Position.X, root.Position.Z) then
+		local own = Castle.BY_ID[`step{storey}`].box
+		left = ink - state.castle.spent
+		local x = Castle.signAt(storey, workspace.CurrentCamera.CFrame.Position, root.Position)
+		at = Vector3.new(x, own.maxY + SIGN_LIFT, own.maxZ)
+	end
+	InkSign.set(inkSign, dt, at, left, storey and string.upper(Castle.NAMES[storey]))
 end
 
 -- Cette méthode permet de fermer le pied des escaliers qui mènent à un étage pas encore peint, et d'ouvrir les autres.
@@ -476,7 +522,7 @@ local function newWall(storey: number)
 	local z = Castle.BY_ID[`step{storey}`].box.maxZ
 	local wall = { storey = storey, isDone = false }
 	function wall.spot(index: number, count: number): Vector3
-		local x = Castle.perch(storey, index, count)
+		local x = Castle.perch(index, count)
 		if wall.isDone then
 			return Vector3.new(x, Sky.gradin(storey).y, z - 3)
 		end
@@ -485,13 +531,58 @@ local function newWall(storey: number)
 	return wall
 end
 
+-- Cette méthode permet de faire redescendre la troupe de la marche, si elle y est encore.
+local function leaveWall()
+	if ownWall and TroopView.wall == ownWall then
+		TroopView.wall = nil
+	end
+	ownWall = nil
+end
+
 -- Cette méthode permet de poser d'un coup l'état du château, sans fête : à l'arrivée, ou quand une autre partie remplace celle-ci.
 local function settle(done: number)
+	local _, ink = City.next(state, "castle")
+	local part = if ink then state.castle.spent / ink else 0
+	stage, treads = Castle.stage(part), Castle.treads(part, STEPS)
 	for _, view in views do
-		dress(view, Castle.look(view.piece.storey, done))
+		local isNext = view.piece.storey == done + 1
+		dress(view, Castle.look(view.piece.storey, done), if isNext then stage else 0, if isNext then treads else 0)
 	end
 	setBlockers(done)
-	floors, party, TroopView.wall = done, nil, nil
+	floors, party = done, nil
+	leaveWall()
+end
+
+-- Cette méthode permet d'habiller l'étage en cours à mesure que l'encre monte : une marche de plus en couleur, un palier passé. Petite joie à chaque
+-- palier, un simple tintement à chaque marche.
+local function advance(storey: number)
+	local newStage, newTreads = Castle.stage(paint.shown), Castle.treads(paint.shown, STEPS)
+	if newStage == stage and newTreads == treads then
+		return
+	end
+	local hasStage = newStage > stage
+	stage, treads = newStage, newTreads
+	for _, view in views do
+		if view.piece.storey == storey then
+			dress(view, Castle.look(storey, floors or 0), stage, treads)
+		end
+	end
+	if not hasStage then
+		Audio.play("double", 0.8 + treads * 0.05)
+		return
+	end
+	Audio.play("buy")
+	TroopView.cheer(player.UserId, 0.8)
+	local own = Castle.BY_ID[`step{storey}`].box
+	for _, side in { -1, 1 } do
+		Effects.burst(
+			Vector3.new(side * 36, own.maxY + 6, own.maxZ - 6),
+			{ Castle.TINTS[storey], GLOW, WHITE },
+			10,
+			9,
+			1.4
+		)
+	end
 end
 
 -- Cette méthode permet de lancer le moment où un étage devient vrai.
@@ -536,9 +627,9 @@ local function celebrate(storey: number)
 			1.6
 		)
 	end
-	local wall = TroopView.wall or newWall(storey)
-	wall.isDone = true
-	TroopView.wall = wall
+	ownWall = ownWall or newWall(storey)
+	ownWall.isDone = true
+	TroopView.wall = ownWall
 	TroopView.cheer(player.UserId, CHEER)
 	writeSigns()
 end
@@ -556,8 +647,10 @@ local function stepParty(dt: number)
 	for _, view in views do
 		local kind = view.piece.kind
 		if view.piece.storey == storey and view.look == "paper" and kind ~= "step" and kind ~= "goods" then
+			-- Ses murs ont pu prendre leur couleur au second palier
+			local from = if view.passed == 2 and kind ~= "front" then view.tint else WHITE
 			for _, body in view.bodies do
-				body.Color = WHITE:Lerp(view.tint, swept)
+				body.Color = from:Lerp(view.tint, swept)
 			end
 		end
 	end
@@ -665,6 +758,7 @@ function CastleView.start()
 	for storey = 1, Castle.COUNT do
 		signs[storey] = newSign(storey)
 	end
+	inkSign = InkSign.new(folder, Castle.NAMES[1])
 	settle(0)
 	floors = nil
 	TroopView.flatAt = flatAt
@@ -681,9 +775,10 @@ function CastleView.canPaint(at: Vector3, look: Vector3): boolean
 	return City.siteAt(state, at.X, at.Z, at.X + look.X * reach, at.Z + look.Z * reach) ~= nil
 end
 
--- Cette méthode permet de montrer un coup de pinceau accepté par le serveur : l'encre vole des pots au mur, celle de la troupe aussi ; pots vides, il le dit.
+-- Cette méthode permet de montrer un coup de pinceau accepté par le serveur : l'encre vole des pots au mur, celle de la troupe aussi ; pots vides, il le
+-- dit, quel que soit le bâtiment (les autres : SiteView).
 function CastleView.onCity(event)
-	if event.id ~= "castle" or not Sky.isOn() then
+	if not Sky.isOn() then
 		return
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -695,9 +790,13 @@ function CastleView.onCity(event)
 		end
 		return
 	end
+	if event.id ~= "castle" then
+		return
+	end
 	lastPaintAt = clock
 	if event.result == "paint" and not party and not TroopView.wall then
-		TroopView.wall = newWall(event.floor)
+		ownWall = newWall(event.floor)
+		TroopView.wall = ownWall
 	end
 end
 
@@ -738,6 +837,7 @@ function CastleView.step(dt: number, root: BasePart?)
 			end
 		end
 	end
+	stepSign(dt, root)
 	if party then
 		stepParty(dt)
 		return
@@ -751,12 +851,15 @@ function CastleView.step(dt: number, root: BasePart?)
 	elseif math.abs(goal - paint.shown) > 0.0002 then
 		paint.shown += (goal - paint.shown) * (1 - math.exp(-dt * PACE))
 		drawPaint()
+		if storey then
+			advance(storey)
+		end
 	end
 	local isPainting = clock - lastPaintAt < IDLE
 	if isPainting and root and storey then
 		throwInk(root)
-	elseif TroopView.wall then
-		TroopView.wall = nil
+	elseif ownWall then
+		leaveWall()
 	end
 end
 
@@ -766,7 +869,15 @@ function CastleView.state(): any
 	for storey = 1, Castle.COUNT do
 		closed[storey] = blockers[storey] ~= nil
 	end
-	return { floors = floors, shown = paint.shown, storey = paint.storey, isParty = party ~= nil, closed = closed }
+	return {
+		floors = floors,
+		shown = paint.shown,
+		storey = paint.storey,
+		isParty = party ~= nil,
+		closed = closed,
+		stage = stage,
+		treads = treads,
+	}
 end
 
 return CastleView

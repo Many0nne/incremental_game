@@ -13,7 +13,8 @@ return function(T, _Loader)
 		local loader = Deep.sky()
 		return loader:require("src/shared/Castle"),
 			loader:require("src/shared/Sky"),
-			loader:require("src/shared/Layout")
+			loader:require("src/shared/Layout"),
+			loader
 	end
 
 	-- Cette méthode permet de suivre le trajet d'un joueur, du vestibule au dernier étage par les escaliers : une liste de points { x, z }.
@@ -209,15 +210,71 @@ return function(T, _Loader)
 			end
 		end)
 
-		T.it("la troupe s'étale sur toute la marche, jamais devant l'encre qui reste", function()
-			local Castle = setup()
-			for storey = 1, 6 do
-				for _, count in { 1, 6, 13, 21 } do
-					for index = 1, count do
-						local x = Castle.perch(storey, index, count)
-						T.expect(math.abs(x) <= 40, `rang {index} en {x}`)
-						T.expect(math.abs(x - Castle.signX(storey)) >= 10.9, `rang {index} devant le nombre`)
+		T.it(
+			"à chaque voyage de 18 000, du neuf : une marche de plus en couleur, et deux paliers en chemin",
+			function()
+				local Castle, _, _, loader = setup()
+				for storey = 1, 3 do
+					local ink = loader:require("src/shared/Balance").city.buildings.castle.floors[storey].ink
+					local last, stages = 0, {}
+					for poured = 18000, ink - 1, 18000 do
+						local treads = Castle.treads(poured / ink, 12)
+						-- Au plus cher des trois, un voyage peut ne montrer que la couleur qui monte
+						T.expect(treads > last or storey == 3, `étage {storey}, {poured} versés : {treads}`)
+						last = treads
+						stages[Castle.stage(poured / ink)] = true
 					end
+					T.expect(last <= 11, "la dernière attend que l'étage soit plein")
+					T.expect(stages[0] and stages[1] and (stages[2] or storey == 1), `étage {storey}`)
+				end
+				T.expectEqual(Castle.stage(0.3333), 0)
+				T.expectEqual(Castle.stage(0.34), 1)
+				T.expectEqual(Castle.stage(0.67), 2)
+			end
+		)
+
+		T.it("de la cour, on voit la marche en cours sous le linteau, et celle d'au-dessus", function()
+			local Castle, Sky = setup()
+			local own = Castle.BY_ID.front.box
+			-- La caméra d'un joueur au milieu de la cour
+			local eye = V(0, 97, -729)
+			for storey = 1, 2 do
+				local step = Sky.gradin(storey)
+				local at = V(0, step.y - 6, step.z + step.halfZ)
+				local part = (eye.Z - own.maxZ) / (eye.Z - at.Z)
+				local high = eye.Y + (at.Y - eye.Y) * part
+				T.expect(high < own.minY + Castle.LINTEL, `marche {storey} : cachée, à {high}`)
+			end
+		end)
+
+		T.it(
+			"la pancarte est à l'opposé de l'escalier vue d'en face, et plus loin que le joueur vue de côté",
+			function()
+				local Castle = setup()
+				for storey = 1, 6 do
+					local body = V(0, 83, -815)
+					T.expectEqual(Castle.signAt(storey, body + V(0, 11, 24), body), Castle.signX(storey))
+					for _, side in { -1, 1 } do
+						for x = -35, 35, 7 do
+							local at = V(x, 83, -815)
+							local sign = Castle.signAt(storey, at + V(side * 24, 11, 4), at)
+							T.expect(math.abs(sign) <= 33)
+							local isBeyond = (sign - x) * side < 0
+							T.expect(isBeyond or math.abs(x) > 30, `joueur en {x}, pancarte en {sign}`)
+						end
+					end
+				end
+			end
+		)
+
+		T.it("la troupe s'étale sur toute la marche", function()
+			local Castle = setup()
+			for _, count in { 1, 6, 13, 21 } do
+				local last = -40
+				for index = 1, count do
+					local x = Castle.perch(index, count)
+					T.expect(x > last and x < 40, `rang {index} en {x}`)
+					last = x
 				end
 			end
 		end)

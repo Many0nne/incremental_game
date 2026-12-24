@@ -376,6 +376,107 @@ return function(T, Loader)
 		end)
 	end)
 
+	T.describe("La feuille et le toboggan", function()
+		-- Cette méthode permet de demander un vol, puis de le suivre comme le client ; renvoie les événements.
+		local function fly(kit, player, way: string)
+			local Lift = kit.loader:require("src/shared/Lift")
+			local ok, reason = kit.sim:request(player.id, "lift", way)
+			local events = kit.sim:drainEvents()
+			if not ok then
+				return ok, reason, events
+			end
+			local go = events[#events]
+			local V = require("@lune/roblox").Vector3.new
+			for step = 1, math.round(4 / STEP) do
+				local at = Lift.at(way, V(go.x, go.y, go.z), V(go.toX, go.toY, go.toZ), step * STEP / go.seconds)
+				player.x, player.y, player.z = at.X, at.Y, at.Z
+				kit.sim:step(STEP)
+				for _, event in kit.sim:drainEvents() do
+					table.insert(events, event)
+				end
+			end
+			return ok, reason, events
+		end
+
+		T.it(
+			"elle monte sur l'île d'arrivée, il ramène devant son atelier, sans une goutte perdue ni un nuage",
+			function()
+				local kit = setup()
+				local player = kit.player
+				player.x, player.y, player.z = kit.Sky.LEAF.x, 0, kit.Sky.LEAF.z
+				kit.sim:step(1)
+				local ok, _, events = fly(kit, player, "up")
+				T.expect(ok)
+				T.expectNear(player.x, kit.Sky.START.x, 0.1)
+				T.expectNear(player.y, kit.Sky.Y, 0.1)
+				player.x, player.z = kit.Sky.SLIDE.x, kit.Sky.SLIDE.z
+				kit.sim:step(1)
+				local down, _, more = fly(kit, player, "down")
+				T.expect(down)
+				local home = kit.Layout.workshop(player.workshop)
+				T.expectNear(player.x, home.x, 0.1)
+				T.expectNear(player.z, home.spawn, 0.1)
+				T.expect(math.abs(player.y - kit.Layout.groundAt(home.x, home.spawn)) < 0.2)
+				for _, list in { events, more } do
+					for _, event in list do
+						T.expect(event.type ~= "caught" and event.type ~= "cityBack", event.type)
+					end
+				end
+				T.expectEqual(player.wallet.Ink, 18000)
+			end
+		)
+
+		T.it("refusés de loin, haricot pas fini, porte fermée, ou à qui demande n'importe quoi", function()
+			local kit = setup()
+			local player = kit.player
+			player.x, player.y, player.z = 40, 0, 66
+			local ok, reason, events = fly(kit, player, "up")
+			T.expect(not ok)
+			T.expectEqual(reason, "far")
+			T.expectEqual(events[1].type, "lift")
+			kit.sim:step(2)
+			kit.sim:drainEvents()
+			player.x, player.z = kit.Sky.LEAF.x, kit.Sky.LEAF.z
+			player.city.bean = { floors = 2, spent = 39000 }
+			T.expectEqual(select(2, fly(kit, player, "up")), "closed")
+			kit.sim:step(2)
+			kit.Rules.complete(player, "bean")
+			player.zones.sky = nil
+			T.expectEqual(select(2, fly(kit, player, "up")), "closed")
+			for _, way in { "sideways", 4, {}, 0 / 0 } :: { any } do
+				kit.sim:step(2)
+				T.expect(not kit.sim:request(1, "lift", way))
+			end
+			T.expect(not kit.sim:request(1, "lift"))
+		end)
+
+		T.it(
+			"les deux courbes évitent la ville et les îles, et ne passent jamais sous la hauteur de la cité au-dessus d'elle",
+			function()
+				local kit = setup()
+				local Lift = kit.loader:require("src/shared/Lift")
+				local V = require("@lune/roblox").Vector3.new
+				for index = 0, 4 do
+					for _, way in { "up", "down" } do
+						local spot = Lift.spot(way)
+						local from = V(spot.x, kit.Layout.floorAt(spot.x, spot.z) + 3, spot.z)
+						local to = Lift.landing(way, index) + V(0, 3, 0)
+						local last = from
+						for step = 0, 300 do
+							local at = Lift.at(way, from, to, step / 300)
+							T.expect((at - last).Magnitude < 9, `{way} : un saut de {(at - last).Magnitude}`)
+							if kit.Sky.covers(at.X, at.Z) then
+								T.expect(at.Y > kit.Sky.Y - 1, `{way} : à {at.Y} dans la cité`)
+							end
+							last = at
+						end
+						T.expectNear((last - to).Magnitude, 0, 1e-3)
+					end
+				end
+			end
+		)
+	end)
+
 	T.describe("Ce que donnent les étages", function()
 		T.it("troupe + 25 %, doré 14 %, encre vendue + 20 %, néon 2 % : pas plus, et une seule table", function()
 			local kit = setup()

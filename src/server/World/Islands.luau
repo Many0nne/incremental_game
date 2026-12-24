@@ -1,4 +1,5 @@
--- Les îles du ciel, en formes simples (issue #141) : un plateau gris clair, des boules de nuage dessous. Du château, le serveur ne bâtit que ce qui porte
+-- Les îles du ciel, en formes simples (issue #141) : un sol mince, et des nuages qui en cachent le bord et le dessous (ciel.md, « Cacher le dessous des
+-- îles »). Du château, le serveur ne bâtit que ce qui porte
 -- et ce qui arrête, invisible : chacun a le sien, à moitié blanc ou tout en couleur (client/CastleView).
 -- Bâti dans Studio seulement (shared/Sky). Aucun mur : on tombe, un nuage ramène (server/Paving).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -6,6 +7,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Castle = require(Shared:WaitForChild("Castle"))
+local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Sky = require(Shared:WaitForChild("Sky"))
 local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
@@ -14,31 +16,93 @@ local Build = require(Here:WaitForChild("Build"))
 local Islands = {}
 
 local TOP, SIDE = Color3.fromRGB(226, 230, 240), Color3.fromRGB(190, 197, 214)
--- Épaisseur d'une île
-local THICK = 6
--- Une boule de nuage tous les tant de studs, sous le bord
-local PUFF = 17
+local CLOUD, SHADE = Color3.fromRGB(255, 255, 255), Color3.fromRGB(222, 233, 248)
+-- Épaisseur du sol, et de combien il est rentré sous les nuages ; ce qui porte va jusqu'au vrai bord de l'île, invisible
+local THICK, INSET = 1.5, 6
+-- Une touffe tous les tant de studs, sur deux rangs en quinconce ; de combien celui du haut dépasse le sol
+local GAP, OVER = 14, 2
+-- Sous une île, une grosse touffe par carré de ce côté
+local BELLY = 46
+-- La mer de nuages : à quelle profondeur sous les îles, et combien de touffes en long et en large
+local DEEP, SEA_X, SEA_Z = 26, 4, 6
 
--- Cette méthode permet de poser les boules de nuage sous le bord d'une île : on voit de loin qu'elle flotte.
-local function addPuffs(kit, island)
-	for _, side in { -1, 1 } do
-		for along = -island.halfX, island.halfX, PUFF do
-			kit:add({
-				shape = "ball",
-				size = Vector3.new(PUFF * 1.3, 11, PUFF * 1.1),
-				at = CFrame.new(island.x + along, island.y - 7.5, island.z + side * (island.halfZ - 3)),
-				color = TOP,
-				name = "Puff",
-			})
+-- Cette méthode permet de poser une touffe de nuage, ovale et sans trait.
+local function addTuft(kit, x: number, y: number, z: number, size: Vector3, color: Color3)
+	kit:add({ shape = "ball", size = size, at = CFrame.new(x, y, z), color = color, name = "Puff" })
+end
+
+-- Cette méthode permet de faire le tour d'une île : `each(x, z, along, index)` à chaque pas, `along` vrai le long d'un bord est ou ouest.
+local function goRound(island, shift: number, each: (number, number, boolean, number) -> ())
+	local index = 0
+	for _, isAlongZ in { false, true } do
+		local half, across = island.halfX, island.halfZ
+		if isAlongZ then
+			half, across = across, half
 		end
-		for along = -island.halfZ + PUFF, island.halfZ - PUFF, PUFF do
-			kit:add({
-				shape = "ball",
-				size = Vector3.new(PUFF * 1.1, 11, PUFF * 1.3),
-				at = CFrame.new(island.x + side * (island.halfX - 3), island.y - 7.5, island.z + along),
-				color = TOP,
-				name = "Puff",
-			})
+		local count = math.max(math.round(half * 2 / GAP), 2)
+		for _, side in { -1, 1 } do
+			for step = 0, count - 1 do
+				local along = -half + (step + 0.5 + shift) * half * 2 / count
+				index += 1
+				if isAlongZ then
+					each(island.x + side * across, island.z + along, true, index)
+				else
+					each(island.x + along, island.z + side * across, false, index)
+				end
+			end
+		end
+	end
+end
+
+-- Cette méthode permet de cacher le bord et le dessous d'une île : deux rangs de touffes en quinconce, puis de plus grosses qui pendent dessous.
+local function addPuffs(kit, island)
+	for rank, shift in { 0, 0.5 } do
+		local isHigh = rank == 1
+		goRound(island, shift - 0.25, function(x: number, z: number, isAlongZ: boolean, index: number)
+			-- Aucune n'a tout à fait la même taille
+			local swell = 1 + 0.18 * math.sin(index * 2.4)
+			local long, deep, tall = GAP * 1.45 * swell, 13 * swell, if isHigh then 9 else 13
+			addTuft(
+				kit,
+				x,
+				if isHigh then island.y + OVER - tall / 2 else island.y - 5 - tall / 2,
+				z,
+				Vector3.new(if isAlongZ then deep else long, tall, if isAlongZ then long else deep),
+				if isHigh then CLOUD else SHADE
+			)
+		end)
+	end
+	local countX = math.max(math.round(island.halfX * 2 / BELLY), 1)
+	local countZ = math.max(math.round(island.halfZ * 2 / BELLY), 1)
+	local wide, deep = island.halfX * 2 / countX, island.halfZ * 2 / countZ
+	for column = 1, countX do
+		for row = 1, countZ do
+			addTuft(
+				kit,
+				island.x - island.halfX + (column - 0.5) * wide,
+				island.y - 11,
+				island.z - island.halfZ + (row - 0.5) * deep,
+				Vector3.new(wide * 1.25, 20, deep * 1.25),
+				SHADE
+			)
+		end
+	end
+end
+
+-- Cette méthode permet d'étaler la mer de nuages : elle ferme la vue sous les îles, sans jamais toucher ce qui y tombe.
+local function addSea(kit)
+	local area = Sky.AREA
+	local wide, deep = (area.maxX - area.minX) / SEA_X, (area.maxZ - area.minZ) / SEA_Z
+	for column = 1, SEA_X do
+		for row = 1, SEA_Z do
+			addTuft(
+				kit,
+				area.minX + (column - 0.5) * wide,
+				Sky.Y - DEEP - 5 * (1 + math.sin(column * 2.1 + row * 1.7)),
+				area.minZ + (row - 0.5) * deep,
+				Vector3.new(wide * 1.5, 16, deep * 1.5),
+				if (column + row) % 2 == 0 then CLOUD else SHADE
+			)
 		end
 	end
 end
@@ -121,8 +185,34 @@ end
 function Islands.build(stage)
 	local kit = stage.ground
 	for _, island in Sky.ISLANDS do
-		Build.terrace(kit, island, island.y - THICK, TOP, SIDE)
+		addSolid(
+			kit,
+			"IslandFloor",
+			Vector3.new(island.halfX * 2, THICK, island.halfZ * 2),
+			CFrame.new(island.x, island.y - THICK / 2, island.z)
+		)
+		-- Un îlot est trop petit pour rentrer autant
+		local inset = math.min(INSET, island.halfX / 3)
+		kit:add({
+			shape = "box",
+			size = Vector3.new((island.halfX - inset) * 2, THICK, (island.halfZ - inset) * 2),
+			at = CFrame.new(island.x, island.y - THICK / 2, island.z),
+			color = TOP,
+			name = "Island",
+			-- Vue d'en dessous, la caméra s'y arrête
+			collide = true,
+		})
 		addPuffs(kit, island)
+	end
+	addSea(kit)
+	for id, site in Sky.SITES :: { [string]: any } do
+		addSolid(
+			kit,
+			`Site_{id}`,
+			Vector3.new(24, site.body * 2, site.body * 2),
+			CFrame.new(site.x, Layout.floorAt(site.x, site.z) + 12, site.z) * ModelKit.UPRIGHT,
+			"tube"
+		)
 	end
 	addCastle(kit)
 	addVat(kit)

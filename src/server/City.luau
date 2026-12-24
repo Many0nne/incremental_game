@@ -1,16 +1,19 @@
 -- La cité du ciel, côté serveur : l'encre versée dans un étage, ce que donnent les étages finis, et le refus de tout ce qui se fait sur un étage que ce
 -- joueur n'a pas peint. Règles pures, sans service Roblox ; calculs communs avec l'écran : shared/City. Chacun a sa cité : un ami plus avancé monte sans
--- rien demander à personne.
+-- rien demander à personne. C'est ici aussi que se décident les deux vols, la feuille du haricot et le toboggan (shared/Lift).
 --
 -- Événements, pour son joueur seul : "city", un coup de pinceau sur un bâtiment : `id`, `floor` l'étage peint, `ink` versée, `result` "paint", "finish"
 -- (il est à lui) ou "dry" (pots vides) ; "cityBack", il est sur un étage qu'il n'a pas : un nuage le repose en `x`, `y`, `z` en `seconds`,
 -- et il ne perd rien ; `isHard` : il n'y est toujours pas, le serveur l'y pose lui-même.
+-- "lift", vu de tous : il s'envole, `way` "up" ou "down", de `x`, `y`, `z` à `toX`, `toY`, `toZ` en `seconds` ; ou `ok` faux, avec `reason`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Data = require(Shared:WaitForChild("City"))
+local Layout = require(Shared:WaitForChild("Layout"))
+local Lift = require(Shared:WaitForChild("Lift"))
 local Sky = require(Shared:WaitForChild("Sky"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -32,6 +35,8 @@ function City.setup(player)
 	player.city = Data.new()
 	-- Instant où on le ramène d'un étage qui n'est pas à lui ; nil : il est en règle
 	player.backAt = nil
+	-- Départ d'essai seulement (TrialStart) : [bâtiment] = { [étage] = encre déjà versée quand vient son tour }
+	player.cityAhead = nil
 	-- On a déjà envoyé le nuage, et il est toujours là-haut
 	player.isBackLate = false
 	City.sync(player)
@@ -74,7 +79,8 @@ function City.paint(sim, player, tipX: number, tipZ: number): boolean
 		building.spent += sip
 		result = "paint"
 		if building.spent >= ink then
-			building.floors, building.spent = floor, 0
+			local ahead = player.cityAhead and player.cityAhead[id]
+			building.floors, building.spent = floor, ahead and ahead[floor + 1] or 0
 			result = "finish"
 			City.sync(player)
 			sim:syncTroop(player)
@@ -82,6 +88,41 @@ function City.paint(sim, player, tipX: number, tipZ: number): boolean
 	end
 	sim:emit({ type = "city", playerId = player.id, id = id, floor = floor, ink = sip, result = result })
 	return true
+end
+
+-- Cette méthode permet de lancer un joueur par la feuille du haricot (`way` = "up") ou par le toboggan ("down"), depuis leur disque. Refus : "far", "closed"
+-- (la porte ou le haricot), "unknown".
+function City.lift(sim, id: number, way: any): (boolean, string?)
+	local player, spot = sim.players[id], Lift.spot(way)
+	if not Sky.isOn() or not player or not spot or sim.now < player.flyingUntil or Health.isDown(player) then
+		return false, "unknown"
+	end
+	local isUp = math.abs(sim.feet(player) - Layout.floorAt(spot.x, spot.z)) < Lift.LAG
+	if
+		not isUp or not Layout.inside({ x = spot.x, z = spot.z, radius = spot.radius + Lift.LAG }, player.x, player.z)
+	then
+		return false, "far"
+	elseif not Data.canClimb(player.city, player.zones) or player.paving.rideUntil then
+		return false, "closed"
+	end
+	local to = Lift.landing(way, player.workshop)
+	player.flyingUntil = sim.now + Lift.SECONDS + Balance.boost.graceSeconds
+	player.boostUntil = player.flyingUntil
+	player.boostSpeed = math.sqrt((to.X - player.x) ^ 2 + (to.Z - player.z) ^ 2) / Lift.SECONDS
+	sim:emit({
+		type = "lift",
+		playerId = id,
+		ok = true,
+		way = way,
+		x = player.x,
+		y = sim.feet(player),
+		z = player.z,
+		toX = to.X,
+		toY = to.Y,
+		toZ = to.Z,
+		seconds = Lift.SECONDS,
+	})
+	return true, nil
 end
 
 -- Cette méthode permet de savoir ce que paie un dessin s'il est doré (phare) ; nil : il ne l'est pas. `ink` : ce qu'il paierait sinon, peinture fraîche

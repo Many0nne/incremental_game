@@ -911,6 +911,7 @@ local REQUESTS = {
 	gift = Sim.openGift,
 	equip = Sim.equip,
 	sling = Sim.sling,
+	lift = City.lift,
 	clips = Clips.request,
 	pocket = Pocket.request,
 }

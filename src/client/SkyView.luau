@@ -50,6 +50,15 @@ local SKIES = {
 		density = 0.24,
 		isNight = false,
 	},
+	-- Au-dessus des nuages : le blanc est blanc, et les couleurs du château franches
+	sky = {
+		clock = 13.2,
+		brightness = 1.15,
+		light = Color3.fromRGB(255, 253, 250),
+		haze = Color3.fromRGB(206, 232, 252),
+		density = 0.18,
+		isNight = false,
+	},
 	-- Clair, le bleu au loin seulement : au fond aussi, la page reste ce qu'on voit d'abord
 	deep = {
 		clock = 13,

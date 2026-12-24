@@ -16,8 +16,8 @@ local SOUTH = Sky.gradin(0).z + Sky.gradin(0).halfZ
 local NORTH = Sky.gradin(COUNT).z - Sky.gradin(COUNT).halfZ
 -- Épaisseur des murs, et leur haut au-dessus du gradin qu'ils bordent
 local THICK, TALL = 2, 16
--- La façade : sa hauteur, puis sa porte (demi-largeur, hauteur)
-local FRONT, DOOR, LINTEL = 24, 9, 14
+-- La façade : sa hauteur, puis sa porte (demi-largeur, hauteur). Grande ouverte : de la cour, on voit la marche en cours, sa couleur, et celles d'au-dessus
+local FRONT, DOOR, LINTEL = 26, 27, 22.5
 -- Tours : rayon, et ce dont elles dépassent la façade, ou le mur du fond
 local TOWER, ABOVE = 6, 14
 -- Ce qui arrête monte bien plus haut que ce qu'on voit : du haut d'un escalier, on sauterait par-dessus le mur
@@ -33,7 +33,7 @@ local Castle = {
 	NAMES = { "Hangar", "Treasure Room", "Cloud Room", "Bedroom", "Observatory", "Rooftop" },
 	TINTS = {
 		Color3.fromRGB(255, 138, 31),
-		Color3.fromRGB(255, 214, 10),
+		Color3.fromRGB(255, 200, 0),
 		Color3.fromRGB(255, 94, 174),
 		Color3.fromRGB(143, 91, 255),
 		Color3.fromRGB(48, 128, 255),
@@ -206,21 +206,48 @@ function Castle.look(storey: number, floors: number): string
 	return if storey <= math.max(Castle.VOLUME, floors + 1) then "paper" else "line"
 end
 
--- Largeur que prend l'encre qui reste à verser, au milieu de son panneau : la troupe n'y grimpe pas
-local SIGN_X, SIGN_HALF = 21, 11
+-- Paliers d'un étage : dès le premier, le bas de ses murs se colore et ses fenêtres s'allument ; au second, ses murs entiers, et ce qui le meuble au trait
+local STAGES = { 1 / 3, 2 / 3 }
+
+-- Cette méthode permet de savoir combien de paliers a passés un étage dont la part `part` est versée : 0, 1 ou 2.
+function Castle.stage(part: number): number
+	local stage = 0
+	for index, need in STAGES do
+		stage = if part >= need then index else stage
+	end
+	return stage
+end
+
+-- Cette méthode permet de savoir combien de marches de son escalier, encore à plat, ont pris leur couleur : `count` marches en tout. La dernière attend
+-- que l'étage soit plein.
+function Castle.treads(part: number, count: number): number
+	return math.clamp(math.floor(part * count + 1e-6), 0, count - 1)
+end
+
+-- Ce qui est écrit sur la marche en cours : écart avec le joueur vu de côté, et bord à ne pas dépasser
+local SIGN_X, SIGN_AWAY, SIGN_EDGE = 21, 17, 33
+-- Vue de côté : la caméra est à plus de cette part de sa distance sur la gauche ou sur la droite
+local ASIDE = 0.55
 
 -- Cette méthode permet de situer le milieu de ce qui est écrit sur la marche d'un étage : à l'opposé de son escalier.
 function Castle.signX(storey: number): number
 	return -math.sign(Sky.CASTLE[storey].x) * SIGN_X
 end
 
--- Cette méthode permet de placer le n-ième des `count` gribouillis qui grimpent à la marche d'un étage : tout du long, sauf devant ce qui y est écrit.
-function Castle.perch(storey: number, index: number, count: number): number
-	local sign = Castle.signX(storey)
-	local from, to = -HALF + 3, HALF - 3
-	local free = to - from - SIGN_HALF * 2
-	local x = from + free * (index - 0.5) / math.max(count, 1)
-	return if x > sign - SIGN_HALF then x + SIGN_HALF * 2 else x
+-- Cette méthode permet de placer l'encre qui reste à verser, au bord de la marche, pour qu'on la lise en peignant : à l'opposé de l'escalier vue d'en
+-- face ; caméra de côté, un peu plus loin que le joueur, jamais entre elle et lui.
+function Castle.signAt(storey: number, eye: Vector3, body: Vector3): number
+	local dx, dz = body.X - eye.X, body.Z - eye.Z
+	local far = math.sqrt(dx * dx + dz * dz)
+	if far < 0.1 or math.abs(dx) < far * ASIDE then
+		return Castle.signX(storey)
+	end
+	return math.clamp(body.X + math.sign(dx) * SIGN_AWAY, -SIGN_EDGE, SIGN_EDGE)
+end
+
+-- Cette méthode permet de placer le n-ième des `count` gribouillis qui grimpent à une marche du château : répartis tout du long.
+function Castle.perch(index: number, count: number): number
+	return (HALF - 3) * (2 * (index - 0.5) / math.max(count, 1) - 1)
 end
 
 return table.freeze(Castle)

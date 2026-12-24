@@ -26,6 +26,8 @@ return function(T, _Loader)
 		end
 		local view = loader:require("src/client/CastleView")
 		view.start()
+		-- Dans le vestibule, au pied de la première marche
+		player.root.Position = require("@lune/roblox").Vector3.new(0, 83, -810)
 		local kit = { player = player, view = view, troop = troop, calls = calls, labels = labels, loader = loader }
 		-- Cette méthode permet de vivre `seconds` secondes.
 		function kit.run(seconds: number)
@@ -34,7 +36,7 @@ return function(T, _Loader)
 			end
 			return view.state()
 		end
-		-- Cette méthode permet de lire ce qui est écrit sur les marches, de bas en haut ; seulement ce qui se voit.
+		-- Cette méthode permet de lire ce qui est écrit sur les marches, de bas en haut, puis la pancarte ; seulement ce qui se voit.
 		function kit.words(): { string }
 			local list = {}
 			for _, part in workspace.Castle:GetChildren() do
@@ -44,6 +46,14 @@ return function(T, _Loader)
 						if label.Text ~= "" then
 							table.insert(list, label.Text)
 						end
+					end
+				end
+			end
+			local gui = workspace.Castle:FindFirstChild("InkSign"):FindFirstChildOfClass("BillboardGui")
+			if gui.Enabled then
+				for _, label in gui:FindFirstChildOfClass("Frame"):GetChildren() do
+					if label:IsA("TextLabel") then
+						table.insert(list, label.Text)
 					end
 				end
 			end
@@ -73,6 +83,8 @@ return function(T, _Loader)
 			local state = kit.run(0.8)
 			T.expectNear(state.shown, 0.5, 0.01)
 			T.expectEqual(kit.words()[2], "30,000 INK")
+			T.expectEqual(state.stage, 1)
+			T.expectEqual(kit.troop.cheers, 1, "une petite joie au palier")
 			T.expect(kit.calls.drops > 3, "aucune goutte")
 			T.expect(kit.troop.wall.spot(1, 5).Y > low, "la troupe ne monte pas avec la couleur")
 			kit.run(1)
@@ -100,6 +112,19 @@ return function(T, _Loader)
 				T.expectEqual(kit.troop.cheers, 1, "une seule fois")
 			end
 		)
+
+		T.it("une avance d'encre sur l'étage suivant : il apparaît déjà habillé, sans autre fête", function()
+			local kit = setup("bean=3:0,castle=0:59000")
+			kit.run(0.2)
+			kit.view.onCity({ id = "castle", floor = 1, ink = 1000, result = "finish" })
+			kit.player.set("City", "bean=3:0,castle=1:114000")
+			local state = kit.run(3)
+			T.expectEqual(state.floors, 1)
+			T.expectEqual(state.stage, 2)
+			T.expectNear(state.shown, 0.76, 0.01)
+			T.expectEqual(kit.troop.cheers, 1)
+			T.expectEqual(kit.words()[3], "36,000 INK")
+		end)
 
 		T.it("une sauvegarde qui arrive, ou un départ d'essai, se pose sans fête", function()
 			local kit = setup(nil)

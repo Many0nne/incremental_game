@@ -395,8 +395,9 @@ local function stepStorm(dt: number)
 	StormView.step(dt, x, z)
 end
 
--- Cette méthode permet de faire vivre la route à chaque image ; `isPainting` : bouton tenu, joueur debout, aucun écran ouvert.
-function RoadView.step(dt: number, root: BasePart?, isPainting: boolean)
+-- Cette méthode permet de faire vivre la route à chaque image ; `isPainting` : bouton tenu, joueur debout, aucun écran ouvert ; `isAway` : le haricot ou
+-- le toboggan le porte, sa caméra n'est pas à retenir.
+function RoadView.step(dt: number, root: BasePart?, isPainting: boolean, isAway: boolean?)
 	-- Le nuage sert aussi en bas, au planeur
 	stepClouds(dt)
 	if not Sky.isOn() then
@@ -416,7 +417,7 @@ function RoadView.step(dt: number, root: BasePart?, isPainting: boolean)
 		pave(root, humanoid)
 	end
 	age(dt)
-	steady(root, humanoid, dt)
+	steady(if isAway then nil else root, humanoid, dt)
 end
 
 -- Cette méthode permet de résumer la route, pour les essais : pastilles debout, qui tombent, en réserve, sans réponse, et si le nuage nous porte.

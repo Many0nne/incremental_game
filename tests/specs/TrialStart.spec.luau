@@ -79,6 +79,63 @@ return function(T, Loader)
 			T.expect(not state.seen.deep)
 		end)
 
+		T.it(
+			"la cité à l'essai : au pied du haricot, une avance partout, et cinq pots et demi à verser aux vrais prix",
+			function()
+				local server, TrialStart = enter(true)
+				server.loader:require("src/shared/Sky").install()
+				local sim = server.sim
+				local load = function(name: string)
+					return server.loader:require(name)
+				end
+				local City, Balance, Wallet =
+					load("src/server/City"), load("src/shared/Balance"), load("src/server/Wallet")
+				local prices = Balance.city.buildings
+				local state = TrialStart.use(sim, server.saves, 7, true)
+				T.expectEqual(state.wallet.Ink, Wallet.capacity(state.wallet))
+				T.expect(state.zones.sky and not state.zones[1])
+				T.expectEqual(state.city.bean.floors, 2)
+				T.expectEqual(prices.bean.floors[3].ink - state.city.bean.spent, 6000)
+				local opened = {}
+				for _, event in run(sim, 1) do
+					table.insert(opened, if event.type == "zone" then event.id else nil)
+				end
+				T.expectEqual(#opened, 0, "aucune porte ne s'annonce")
+				-- Verser ce qui manque, étage après étage : chacun ouvre le suivant avec son avance
+				local total = 0
+				for _, job in
+					{ { "bean", 0, 72, 0, -1 }, { "mill", -60, -574, -1, 0 }, { "castle", 0, nil, 0, -1 } } :: { any }
+				do
+					local id = job[1]
+					for floor = state.city[id].floors + 1, #TrialStart.LEFT[id] do
+						T.expectEqual(
+							prices[id].floors[floor].ink - state.city[id].spent,
+							TrialStart.LEFT[id][floor],
+							id
+						)
+						state.x, state.z = job[2], job[3] or load("src/shared/Sky").site("castle", floor).z + 5
+						state.y = load("src/shared/Layout").groundAt(state.x, state.z)
+						for _ = 1, 30 * 60 do
+							if state.city[id].floors >= floor then
+								break
+							end
+							if state.wallet.Ink == 0 then
+								Wallet.addInk(state.wallet, math.huge)
+							end
+							local before = state.wallet.Ink
+							sim:stroke(7, state.x, state.z, job[4], job[5])
+							total += before - state.wallet.Ink
+							sim:step(1 / 30)
+						end
+						T.expectEqual(state.city[id].floors, floor, `{id} {floor}`)
+					end
+				end
+				T.expectEqual(total, 99000)
+				T.expect(City.allows(state, 0, load("src/shared/Sky").gradin(3).z), "l'étage 3 est à lui")
+				T.expectEqual(state.city.castle.spent, 0, "le quatrième est entier")
+			end
+		)
+
 		T.it("sa boulette donne toujours le 14e, et la vanne s'ouvre", function()
 			for seed = 1, 60 do
 				local server, TrialStart = enter(true)
