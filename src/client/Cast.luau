@@ -6,7 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
+local Layout = require(Shared:WaitForChild("Layout"))
 local Story = require(Shared:WaitForChild("Story"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local CharacterView = require(script.Parent:WaitForChild("CharacterView"))
 local PigeonHead = require(script.Parent:WaitForChild("PigeonHead"))
@@ -127,6 +129,22 @@ local SPECS = {
 		beat = 1.4,
 		sway = 0.03,
 	},
+	{
+		npc = "bob",
+		-- Un canard de bain : c'est sa baignoire et son chapeau qu'on voit de la rampe
+		width = 8,
+		height = 10,
+		pedestal = 0,
+		-- `floats` : sa dernière quête rendue, une flaque sous sa baignoire
+		images = { dry = "personnages/bob", floats = "personnages/bob_flotte" },
+		first = "dry",
+		heads = { dry = 0.94, floats = 0.97 },
+		faces = { dry = { 131, 243, 250, 250 }, floats = { 131, 243, 250, 250 } },
+		shadow = 6,
+		-- Il se balance comme s'il flottait encore
+		beat = 1.5,
+		sway = 0.05,
+	},
 }
 
 local Cast = {}
@@ -137,10 +155,15 @@ local isFirstLook = false
 -- Signe et invite de chacun (TalkView)
 local signs = {}
 
--- Cette méthode permet d'installer tous les personnages lorsque le client démarre ; `onTalk` reçoit le nom de celui à qui le joueur parle.
+-- Cette méthode permet d'installer tous les personnages lorsque le client démarre, sauf ceux d'une zone en chantier ; `onTalk` reçoit le nom de
+-- celui à qui le joueur parle.
 function Cast.start(onTalk: (npc: string) -> ())
 	TalkView.start()
 	for _, spec in SPECS do
+		local home = Layout.CHARACTERS[spec.npc]
+		if Zones.isComing(Layout.zoneAt(home.x, home.z)) then
+			continue
+		end
 		views[spec.npc] = CharacterView.new(spec)
 		signs[spec.npc] = TalkView.new(function()
 			onTalk(spec.npc)

@@ -125,8 +125,8 @@ local Layout = {
 	SNEEZE = { x = -84, z = -270 },
 	-- Le silo de Mamie Bombe, à l'ouest du bus. `width` : largeur du dessin en studs
 	SILO = { x = -152, z = -146, turn = 26, width = 34 },
-	-- Le mur des grands dessins, entre la page et la rivière, à gauche du chemin du pont
-	WALL = { x = -28.4, z = -66, slots = 4 },
+	-- Le mur des grands dessins, entre la page et la rivière, à gauche du chemin du pont. `late` : celui qui n'a son cadre qu'une fois sa zone ouverte
+	WALL = { x = -28.4, z = -66, slots = 5, late = { leviathan = "deep" } },
 
 	-- Rivière d'est en ouest ; seul le pont la franchit
 	RIVER = { z = -96, halfWidth = 7 },
