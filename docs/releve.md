@@ -43,27 +43,39 @@ gameplay sans attendre, le lui dire dans le bilan. Suppression de données, dép
 - Rejetés : chaussettes, récolte en fermant des boucles, changement d'outil selon le champ.
 - Conception en vigueur : `docs/design/monde.md` (prime), puis `gribouillis.md`, `equilibrage.md`.
 
-## État (23 décembre 2026, fin de journée) : il teste, on attend
+## État (24 décembre 2026) : troisième retour traité, il teste, on attend
 
-**Version à tester prête : `feature/73-version-test` (361febe)**, un worktree et Studio réservés pour elle. Elle réunit toutes les corrections de ses deux séries
-de retours. Le second est dans le fil du pilote `mcp:launch:93c77383492ba7e4107ecf129231c740fa850a50c76c5a835847854cf02c147e`. **Ne rien lancer avant son avis.**
+**Version à tester prête : `feature/73-version-test` (303adef)**, un worktree et Studio réservés pour elle. Son troisième retour, mot pour mot, la passation et les
+briefs sont dans `worktrees/.briefs/retours-3/` (non versionné). Pilote : thread `mcp:launch:1dd799f510f5e447c942c294df02edbf70fc0808f893a510148493773a876c71`. **Ne rien lancer avant son avis.**
 
-- Contient les PR #80, #82, #83, #86 à #96 : monde à quatre zones et neuf pages, un atelier par joueur, quatre boutiques, portes à 3, 5 et 8 gribouillis, monstres,
-  dialogues, onglet des quêtes (J), album (N), équipe à l'atelier (C), interface peinte, pinceau maintenu, sons.
-- Dans `main` : seulement le moteur multi-pages (#81) et la doc. **Rendu et gameplay n'y vont qu'après son accord.**
-- Vérifié en jeu par le pilote sur une partie neuve, de l'arrivée à la quête de Sket rendue, puis les trois zones avec le banc d'essai.
-- Décrit dans `docs/design/carte.md`, `monstres.md` et `sons.md` **de cette branche**.
+- Ajouté par les PR #105 à #109 : effets en haut à droite et écran allégé (#102), musique (#104), vie, KO et quatre ateliers (#103), jeu qui n'avance plus tout seul et banc des
+  combinaisons (#101), trombones, Smudge, objets et quêtes (#77).
+- Dans `main` : seulement le moteur multi-pages (#81) et la doc. **Rendu et gameplay n'y vont qu'après son accord**, qu'il n'a pas donné.
+- 712 tests réussis. Joué par le pilote sur la version réunie : partie neuve de 4 min, puis équipe de 11, fête, panneau, KO et flaque, combat à moustache, cachettes déplacées. Aucune erreur de script.
+- Décrit dans `docs/design/` **de cette branche** : `equilibrage.md` (« Le jeu n'avance pas tout seul », règles pour tout nouveau personnage), `explorer.md`, `monstres.md`, `sons.md`, `carte.md`.
 
 ## Prochaines étapes
 
-1. Lire son retour, le traduire en lots, corriger **sur la version à tester**.
-2. Sur son accord : une PR de `feature/73-version-test` vers `main`, puis fermer #80, absorbée, et les issues #67 à #76, #84 et #85.
-3. Connus, non traités : fluidité à l'arrivée (#7), console bruyante (#97), test de rythme de la porte 8 (#98), angle du Prize Booth (#99).
-4. Avant une sortie : six joueurs au plus par serveur (six ateliers), un réglage du jeu qui lui revient.
+1. Lire son quatrième retour, le traduire en lots, corriger **sur la version à tester**.
+2. Sur son accord : une PR de `feature/73-version-test` vers `main`, puis fermer #80, absorbée, et les issues #67 à #77, #84, #85, #101 à #104.
+3. À écouter dans son retour : le rythme (première heure 29 % moins riche qu'avant, simulé), la musique (choisie sans écoute), la rareté des KO, l'intérêt des objets de Smudge.
+4. Connus, non traités : fluidité (#7), console bruyante (#97), angle du Prize Booth (#99), jambes d'un dessin levé avant son corps (#110).
+5. Avant une sortie : quatre joueurs au plus par serveur (Studio indique 60), un réglage du jeu qui lui revient ; relire en entier les conditions de Roblox sur la musique sous licence (`sons.md`).
 
-À ne pas commencer : objets cachés (#77), Les Abysses, la Grosse Gomme, tout nouveau contenu.
+À ne pas commencer : Les Abysses, la Grosse Gomme, tout nouveau contenu.
 
 ## Décidé à la place du bêta-testeur (à lui dire dans le bilan)
+
+Troisième retour (priment sur les lignes plus anciennes) :
+
+- Un coup ou un effet ne part que si le joueur a touché le dessin et peint depuis moins de 9 s. Fête de 15 s non rallongée, puis 20, 30 ou 45 s sans boombox. Une goutte ne vise jamais un dessin à effet.
+- Toute l'encre passe par les pots. Buvard ajoute des feuilles aux pots ; Plume finit au loin des dessins commencés.
+- Portes à 4, 8 et 11 gribouillis ; un nouveau garanti après deux doublons de suite. Une case dont on a déjà le gribouillis donne un exemplaire de plus.
+- KO : retour à l'atelier, moitié de l'encre en flaque 60 s, troupe endormie 8 s. Les lance-pierres du retour ont disparu, ceux de l'aller restent.
+- Musique : catalogue sous licence de Roblox (APM), deux morceaux par zone.
+- Trombones sans aucun repère à l'écran ; quatre objets, dont aucun ne peint seul ; explorer à fond coûte 13 % des gains de la première heure.
+
+Avant :
 
 - Paillettes supprimées : un doublon donne une étoile. Cases et boulettes s'achètent séparément.
 - Celui qui finit un dessin fait son « coup », différent pour chaque gribouillis.
@@ -120,6 +132,10 @@ de retours. Le second est dans le fil du pilote `mcp:launch:93c77383492ba7e4107e
 - Les simulations Lune des délégués occupent le poste : le jeu tombe alors de 60 à 15 images/s dans Studio. Regarder la charge avant d'accuser le jeu,
   et limiter chaque délégué à 6 processus.
 - Étape suivante d'un délégué dont le fil est lourd : `t3_thread_send` avec `freshContext`, et un brief autonome.
+
+- **Poste saturé** : trois délégués qui simulent en même temps ralentissent jusqu'aux garde-fous (délais dépassés, commandes bloquées). Donner à chacun un nombre de processus, 6 en tout.
+- **Un délégué qui mesure contredit parfois la consigne** : c'est souvent lui qui a raison. Lui demander la mesure, pas l'obéissance.
+- **Vérifier une cachette ou un décor à l'image** : se placer à côté de l'axe, avec une petite équipe ; sinon c'est le joueur lui-même qui cache la cible. Côtés dégagés : `tests/lib/Sight` (branche de test).
 
 ## Relais suivant
 
