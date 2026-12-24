@@ -73,9 +73,12 @@ Six places ont bougé pour cela après l'essai Studio (`couch`, `cliffTrees`, `f
 | Source | Trombones par heure | D'où vient le chiffre |
 |---|---:|---|
 | Cachettes et monstres | 30 au plus ; 27 la première heure (23 à 31), 18 ensuite (14 à 23) | mesuré : il connaît une place sur deux et ne se détourne que de 90 studs |
-| Commandes | 16 la première heure, 12 ensuite | mesuré : 8 commandes, puis 6 par heure |
+| Commandes | 14 la première heure, 12 ensuite | mesuré : 7 commandes, puis 6 par heure |
 
 Faire le tour d'une zone prend 33 s (quais, fête), 35 s (colline) ou 49 s (ville), mesuré avec les baskets. Tout ramasser coûte donc 5 à 8 min par heure : une promenade, pas un second métier.
+
+**Des pièces en se baladant** (`Clips.coins`). Chaque trombone caché, et chaque devinette rendue, donne aussi un nombre fixe de pièces selon la zone de la cachette, affiché comme le butin d'un monstre :
+**60** en ville, **200** aux quais, **500** à la fête, **1 000** sur la colline. Petit en ville, pour ne pas bousculer les premiers achats. Le trombone d'un monstre n'en donne pas : il laisse déjà ses jetons.
 
 ## Les objets
 
@@ -85,10 +88,9 @@ carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur
 ### 1. Tracing paper (papier calque), 18 trombones : fait progresser un gribouillis choisi
 
 - **À l'écran** : « Stick it on a scribble. It traces itself, and you get one more copy! »
-- On le colle depuis l'écran d'équipe, chez soi. Le gribouillis doit ensuite **finir des dessins que tu as commencés** : 60 (crayon), 75 (feutre),
-  90 (aquarelle), 120 (néon) ; 40, 50, 60 et 80 pour la toute première feuille, qui montre vite ce qu'il fait. Au bout, un exemplaire de plus, donc une avancée vers son étoile. Son compte se lit sur sa carte.
-- **Durée**, mesurée : la première feuille est finie à 29 min (25 à 37), les suivantes à 72, 126 et 173 min, soit une toutes les 45 à 50 min. C'était 31 min avant les règles du lot A.
-  **Proposé, pas appliqué** : 40, 50, 60 et 80 dessins pour toutes les feuilles. Mesuré sur 10 parties : 28, 58, 88 et 122 min, soit une toutes les 30 min.
+- On le colle depuis l'écran d'équipe, chez soi. Le gribouillis doit ensuite **finir des dessins que tu as commencés** : 40 (crayon), 50 (feutre),
+  60 (aquarelle), 80 (néon). Au bout, un exemplaire de plus, donc une avancée vers son étoile. Son compte se lit sur sa carte.
+- **Durée**, mesurée : une feuille est finie à 31, 59, 91, 129 et 165 min, soit une toutes les 30 à 35 min. Avec moitié plus de dessins (60 à 120), c'était une toutes les 45 à 50 min.
 - **Limites** : une seule feuille à la fois, toutes équipes confondues. Rangé au carnet, le gribouillis garde son compte. Refusé à qui a déjà ses 4 étoiles.
 - **Pourquoi il vaut son prix** : après la collection complète, une boulette donne un doublon au hasard. Ici, on choisit.
 - **Pire combinaison** : le coller toujours sur Mégalo. Il faut 15 doublons pour 4 étoiles, donc 270 trombones, et cela donne + 40 % de vitesse à **un** gribouillis sur treize. Les dessins
@@ -141,12 +143,12 @@ carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur
 
 ## Les commandes de Smudge, sans fin
 
-Une à la fois, tirée au sort parmi ce que le joueur peut faire (zone ouverte, couleur présente dans l'équipe), jamais deux fois de suite la même page. **2 trombones** chacune, sans pièces. On peut y renoncer
+Une à la fois, tirée au sort parmi ce que le joueur peut faire (zone ouverte, couleur présente dans l'équipe), jamais deux fois de suite la même page. **2 trombones** chacune, sans pièces (leurs dessins paient déjà), sauf la devinette. On peut y renoncer
 en lui parlant (« Another one ») : la première fois, la suivante arrive tout de suite ; à la deuxième avant d'en avoir rendu une, il boude **60 s** (`Orders.sulk`, gardé dans la sauvegarde). Et tant qu'on n'a rien rendu depuis un refus, aucune devinette. Elle se suit dans l'onglet J comme une quête. Deux tailles : jusqu'à 6 cases, puis 7 et plus. Les commandes commencent une fois `smudgeClips` rendue,
 et n'appellent jamais : pas de « ! » au-dessus de lui, seulement le « ? » de celle qui est à rendre.
 
 **La devinette, une commande sur trois.** Il décrit une cachette vide par ce qui l'entoure, sans zone ni flèche : « Behind the biggest nest you ever saw. » Un trombone y est posé pour l'occasion, au-delà du
-plafond de 10 ; on le garde, en plus des 2 de la commande. Y renoncer le fait repartir. Une phrase par place (`Clips.SPOTS`), dans les zones ouvertes seulement. Elle apprend les cachettes et fait marcher.
+plafond de 10 ; on le garde, en plus des 2 de la commande et des pièces de sa zone. Y renoncer le fait repartir. Une phrase par place (`Clips.SPOTS`), dans les zones ouvertes seulement. Elle apprend les cachettes et fait marcher.
 
 **Pourquoi ces deux règles.** Simulé en ville, un joueur qui refuse tout sauf les devinettes : 277 trombones par heure sans délai, 93 avec les 60 s seules, et avec les deux règles autant que celui qui accepte tout (38 contre 37 par heure, en
 supposant 5 min par commande).
@@ -185,32 +187,35 @@ Six phrases d'introduction suffisent, à tour de rôle : « Somebody needs this 
 | `smudgeCopy` | Trace {count} scribble | `traced`, 1 | 5 trombones | chez soi | vérifier que sa marchandise marche |
 | `smudgeCoat` | Find {count} more paper clips | `clip`, 6 | **boulette** | partout | un manteau neuf. Enfin, plus vieux |
 
-- **Les deux boulettes se gagnent avant ou autour de la colline** (44 min), avec un gribouillis nouveau garanti tant qu'il en manque : `mamieSkatepark` à 28 min (25 à 35), `smudgeCoat` à 49 (41 à 57).
-- **Durée**, mesurée : `smudgeCopy` à 32 min, `mamieTent` à 58, `zazaClips` à 79 (64 à 105), `rockyPark` à 94. **La dernière quête est rendue à 95 min** (87 à 114), au lieu de 37 à 47 min avant ce lot. `sketPipe` et
+- **Les deux boulettes se gagnent avant ou autour de la colline** (44 min), avec un gribouillis nouveau garanti tant qu'il en manque : `mamieSkatepark` à 28 min (25 à 35), `smudgeCoat` à 50 (43 à 65).
+- **Durée**, mesurée : `smudgeCopy` à 33 min, `mamieTent` à 60, `zazaClips` à 76 (62 à 107), `rockyPark` à 93. **La dernière quête est rendue à 95 min** (82 à 119), au lieu de 37 à 47 min avant ce lot. `sketPipe` et
   `rockyMustache` n'y sont pas : le joueur simulé ne les fait pas.
-- **À savoir** : `pigeonNest` envoie au nid, sur la colline, et peut être proposée avant que sa porte soit ouverte (après `pigeonCrabs`, à 45 min au milieu).
+- **Une quête attend que sa zone s'ouvre** : `zone`, dans `QuestList`, dit où se fait ce qu'elle demande. Porte fermée, elle ne se propose pas ; le personnage dit une phrase (`wait`), sans « ! ». Le test `Quests` parcourt
+  toutes les quêtes et retrouve cette zone d'après le but. Avant, Pigeon envoyait au nid avec la colline encore fermée.
 - `sketTrains` et `zazaOctopus` n'ont pas de `needs` : le test `Quests` exige qu'un genre demandé existe dans la zone de celui qui le demande. Les dessins sont assez fréquents sans cela.
 
 ## La première heure ne bouge pas
 
-Qui n'y touche pas ne perd rien : aucun prix, aucune porte, aucun gain ne dépend des trombones. Qui s'y met tôt gagne au mieux un calque (`smudgeClips`) et deux boulettes, au prix de ses détours : la colline peut alors s'ouvrir plus tôt.
+Qui n'y touche pas ne perd rien : aucun prix ni aucune porte ne dépend des trombones. Qui s'y met tôt gagne au mieux un calque (`smudgeClips`) et deux boulettes, au prix de ses détours : la colline peut alors s'ouvrir plus tôt.
 
 Médianes sur 40 parties de chaque ; entre parenthèses, huit parties sur dix, ou la plus tôt et la plus tard pour les portes.
 
 | | Il ignore Smudge, les trombones et ces quêtes | Il explore à fond |
 |---|---:|---:|
-| Porte des quais | 10 min (4 à 11) | 12 min (4 à 13) |
-| Porte de la fête | 20 min (17 à 30) | 22 min (18 à 30) |
-| Porte de la colline | **44 min** (30 à plus de 90) | **44 min** (27 à 58) |
-| Colline entre 30 et 65 min | **32 parties sur 40** | 39 parties sur 40 |
-| Rouleau | 38 min | 45 min |
-| À 60 min : cases ; trouvés ; quêtes rendues | 7 ; 13 ; 15 | 7 ; 13 ; 19 |
-| À 60 min : encre | 131 k (119 à 147) | 86 k (75 à 96) |
+| Porte des quais | 10 min (4 à 11) | 11 min (4 à 12) |
+| Porte de la fête | 20 min (17 à 31) | 21 min (15 à 31) |
+| Porte de la colline | **44 min** (30 à plus de 90) | **44 min** (29 à 54) |
+| Colline entre 30 et 65 min | **33 parties sur 40** | 39 parties sur 40 |
+| Rouleau | 38 min | 43 min |
+| À 60 min : cases ; quêtes rendues | 7 ; 15 | 7 ; 19 |
+| À 60 min : **gains en tout** | **176 k** (131 à 195) | **153 k** (132 à 184), soit **- 13 %** |
+| dont encre ; quêtes ; balade | 133 k ; 35 k ; 0 | 91 k ; 54 k ; 7 k |
 
-- **Cible de la colline (38 à 45 min, 9 parties sur 10 entre 30 et 65)** : tenue pour qui explore. Pour qui ignore tout, le milieu y est, mais pas l'étendue : sans boulette de quête, la malchance peut fermer la colline plus de 90 min.
-  **Proposé, pas appliqué** : une boulette vers 40 min sur une quête de base, par exemple `zazaClowns` (38 min chez qui explore). Mesuré avec une boulette offerte à 40 min : 40 min au milieu, 38 parties sur 40 dans la fourchette.
-  À 28 min, elle ouvrirait trop tôt : 33 min au milieu, 31 parties sur 40. Reste à mesurer ce qu'une boulette de plus ferait à qui explore.
-- Explorer à fond coûte 34 % d'encre la première heure : c'est un détour, pas un raccourci. Le joueur simulé se détourne à chaque trajet et n'utilise pas les objets de poche.
+- **Explorer coûte 13 % la première heure**, pour une cible de 20 % au plus, et ne rapporte jamais plus que peindre sans s'arrêter. L'encre seule baisse de 32 % : les quêtes de plus et la balade rendent le reste.
+- **Colline (cible : 38 à 45 min, 9 parties sur 10 entre 30 et 65)** : tenue pour qui explore. Pour qui ignore tout, le milieu y est, pas l'étendue : sans boulette de quête, la malchance peut la fermer plus de 90 min.
+  Une boulette offerte à 40 min y remédierait (38 parties sur 40), mais **aucune quête de base ne tombe là** : `zazaClowns` à 29 min, `zazaGhosts` à 32 et elle en donne déjà une, `zazaFriends` à 44 mais elle demande
+  11 gribouillis, donc la colline ouverte. À 28 min, elle ouvrirait trop tôt (33 min au milieu). Laissé tel quel.
+- Le joueur simulé se détourne à chaque trajet et n'utilise pas les objets de poche.
 
 ## Ce qui s'enregistre
 
@@ -221,7 +226,7 @@ Des champs en plus, absents par défaut : ni nouvelle version, ni migration ([sa
 | `clips`, `clipsFound`, `clipWait` | trombones en poche ; trouvés depuis toujours ; secondes de jeu avant le prochain. Quitter et revenir ne regarnit rien |
 | `clipSpots` | `{ [id] = secondes }` : 0 ou moins, garnie depuis tant ; au-dessus, à rester vide ; absente : vide, peut être tirée. Les `id` ne changent jamais |
 | `items`, `signWait` | `{ sheet, sign, stencil, mustache }`, les trois derniers bornés à 3 ; secondes avant le panneau suivant |
-| `trace`, `traced` | `{ id, count, target }` : le gribouillis calqué, son compte et son but ; combien de feuilles ont été collées depuis toujours |
+| `trace` | `{ id, count, target }` : le gribouillis calqué, son compte et son but |
 | `order`, `orderTurn` | `{ kind, target, spot, count }` : la commande en cours, `spot` pour une devinette ; combien il en a donné |
 | `orderSulk`, `orderDropped` | secondes avant qu'il en propose une autre ; vrai si une a été refusée depuis la dernière rendue |
 
@@ -229,7 +234,7 @@ Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quit
 
 ## Où est quoi
 
-- `shared/Clips` : places, devinettes, délais, prix. **Ajouter une cachette = une ligne** ; `Clips.spec` vérifie qu'on y va à pied. `shared/Orders` : les commandes. `shared/ExploreQuests` : les quêtes, ajoutées à `QuestList`.
+- `shared/Clips` : places, devinettes, délais, prix, pièces. **Ajouter une cachette = une ligne** ; `Clips.spec` vérifie qu'on y va à pied. `shared/Orders` : les commandes. `shared/ExploreQuests` : les quêtes, ajoutées à `QuestList`.
 - `server/Clips` : toutes les règles, branchées dans `Sim` par `join`, `step`, `notify`, `talk` et `request`. Son hasard est à part (`sim.luck`) : cacher un trombone ne change aucun dessin.
 - `shared/Pocket` et `server/Pocket` : les trois objets de poche. `Pocket.finish` relève ce que paie un dessin sous le panneau, `Page.pickKind` suit le pochoir, `Pocket.notify` double les jetons d'un monstre à moustache.
 - `client/ClipView` : les trombones du monde. `CoatView` : le manteau, qui emprunte la fiche des boutiques (`ShopPanel.lend`). `TraceTag` : le calque dans l'écran de l'équipe. `PocketView` : la poche. `SignView` : le panneau et son cercle. `MonsterView.anger` : la moustache.

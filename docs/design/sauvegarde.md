@@ -37,7 +37,7 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
   (`pigeonBridge`) est devenue « trouver 3 gribouillis » (`pigeonThree`), et personne ne la refait. Le pont et l'ancienne quête restent notés. Tout le reste passe tel quel.
 - **Quêtes en parallèle** : le format n'a pas changé (`quests[id]` = { done, count, accepted }), il y a seulement plusieurs quêtes acceptées à la fois.
 - **Chaussures** : `shoeTier`, 0 à 3 ; absent, pieds nus.
-- **Trombones** (#77) : `clips`, `clipsFound`, `clipWait`, `clipSpots`, `items`, `signWait`, `trace`, `traced`, `order`, `orderTurn`, `orderSulk`, `orderDropped`, décrits dans [explorer.md](explorer.md) et lus par `server/Clips`. `clipSpots` absent : les
+- **Trombones** (#77) : `clips`, `clipsFound`, `clipWait`, `clipSpots`, `items`, `signWait`, `trace`, `order`, `orderTurn`, `orderSulk`, `orderDropped`, décrits dans [explorer.md](explorer.md) et lus par `server/Clips`. `clipSpots` absent : les
   trombones du départ, et quatre par zone déjà ouverte. `clipSpots` et `items` ne réécrivent que des noms et des nombres bornés ; un nom inconnu reste.
 - **Feuilles de Buvard** (#101) : `sheets`, absent : 0. L'encre peut donc dépasser les pots ; un serveur d'avant la ramène à leur contenance. **Doublons de suite** :
   `collection.doubles`, absent : 0.
