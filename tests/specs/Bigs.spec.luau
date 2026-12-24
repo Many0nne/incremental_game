@@ -97,28 +97,24 @@ return function(T, Loader)
 	end)
 
 	T.describe("Le léviathan du récif", function()
-		T.it(
-			"chez lui d'abord ; ses images prêtées ne lui donnent ni affiche, ni place dans la sauvegarde",
-			function()
-				local reef = Fields.find("reef")
-				local art = Drawings.BIG_ART.leviathan
-				T.expectEqual(Page.pickBig({}, "gorille", dice(3), reef), "leviathan")
-				T.expectEqual(#art.zones, Drawings.BIG_ZONES)
-				T.expectEqual(art.title, "LEVIATHAN")
-				T.expectEqual(table.find(Drawings.BIGS, "leviathan"), nil, "importé : retirer STAND_INS, et ce test")
-				for _, id in reef.bigs do
-					T.expect(Drawings.BIG_ART[id], id)
-				end
-				-- Sa page se peint et se tourne sans rien casser
-				local page = Page.new(dice(4), reef)
-				T.expectEqual(page.big, "leviathan")
-				local x, z = loader:require("src/server/Doodles").find(page, function()
-					return 100
-				end, reef.x, reef.z, true)
-				T.expectEqual(x, nil, "aucune zone finie : pas de griffonnage")
-				T.expectEqual(z, nil)
+		T.it("chez lui d'abord, et nulle part ailleurs ; sa page se peint et se tourne", function()
+			local reef = Fields.find("reef")
+			T.expectEqual(Page.pickBig({}, "gorille", dice(3), reef), "leviathan")
+			T.expectEqual(Drawings.BIG_ART.leviathan.title, "LEVIATHAN")
+			for _, field in Fields.LIST do
+				T.expectEqual(field.big ~= nil and Page.offers(field, "leviathan"), field.id == "reef", field.id)
 			end
-		)
+			for _, id in reef.bigs do
+				T.expect(Drawings.BIG_ART[id], id)
+			end
+			local page = Page.new(dice(4), reef)
+			T.expectEqual(page.big, "leviathan")
+			local x, z = loader:require("src/server/Doodles").find(page, function()
+				return 100
+			end, reef.x, reef.z, true)
+			T.expectEqual(x, nil, "aucune zone finie : pas de griffonnage")
+			T.expectEqual(z, nil)
+		end)
 	end)
 
 	T.describe("Le tyrannosaure de la Grande Prairie", function()
@@ -171,8 +167,104 @@ return function(T, Loader)
 			T.expect(table.find(TOWN, back.page.big) ~= nil, back.page.big)
 		end)
 
+		T.it(
+			"fond de la mer fermé : aucune page ouverte ne sort le léviathan, même à qui a fini tous les autres",
+			function()
+				for _, field in Fields.LIST do
+					-- Sans liste, une page puiserait dans tout le catalogue
+					T.expect(
+						not field.big or field.bigs ~= nil,
+						`{field.id} ne dit pas quels grands dessins elle propose`
+					)
+					if field.big and field.zone ~= "deep" then
+						local random, finished, big =
+							dice(7), { dragon = true, roirat = true, gorille = true, tyranno = true }, "dragon"
+						for _ = 1, 500 do
+							big = Page.pickBig(finished, big, random, field)
+							T.expect(big ~= "leviathan", field.id)
+						end
+					end
+				end
+				-- Dans une partie, toutes les autres zones ouvertes ; puis d'une sauvegarde qui le mettrait partout
+				local pages = {}
+				for _, field in Fields.LIST do
+					pages[field.id] = { turned = 2, big = "leviathan" }
+				end
+				for seed = 1, 5 do
+					local data = { version = 3, pagesTurned = 2, pages = pages }
+					local progress = SaveFormat.read(data)
+					for _, isBack in { false, true } do
+						local sim = Sim.new(dice(seed))
+						local player = sim:addPlayer(1)
+						for _, id in { "dragon", "roirat", "gorille", "tyranno" } do
+							player.posters[id] = true
+						end
+						if isBack then
+							SaveFormat.restore(sim, player, progress)
+						end
+						for _, id in { "docks", "fair", "hill" } do
+							player.zones[id] = true
+						end
+						for _ = 1, 30 * 20 do
+							sim:step(1 / 30)
+						end
+						T.expect(player.isWorldOpen and player.pages.hill ~= nil)
+						for id, page in player.pages do
+							T.expect(page.field.zone == "deep" or page.big ~= "leviathan", `{id}, graine {seed}`)
+						end
+					end
+				end
+			end
+		)
+
 		T.it("le mur a un cadre pour chacun", function()
 			T.expect(Layout.WALL.slots >= #Drawings.BIGS)
+		end)
+
+		T.it("quatre cadres tant que le fond de la mer est fermé, cinq ensuite, sur le même mur", function()
+			local Stage = require("../lib/Stage")
+			local stage: any = Stage.new({ Zones = "downtown,hill" }, 1280, 720, { "Audio", "Effects" })
+			local WallView = stage.loader:require("src/client/WallView")
+			WallView.start()
+			local wall = stage.world:FindFirstChild("Wall")
+			-- Cette méthode permet de relever ce qui est accroché : cadres vides et affiches, du bord gauche au bord droit.
+			local function hung()
+				local list = {}
+				for _, part in wall:GetChildren() do
+					if part.Name == "Empty" or string.find(part.Name, "^Poster_") then
+						table.insert(list, part)
+					end
+				end
+				table.sort(list, function(a, b)
+					return a.Position.X < b.Position.X
+				end)
+				local first, last = list[1], list[#list]
+				return list, first.Position.X - first.Size.X / 2, last.Position.X + last.Size.X / 2
+			end
+			local list, left, right = hung()
+			T.expectEqual(#list, 4)
+			T.expectNear(list[1].Size.X, 10.2, 0.01, "la taille d'avant")
+			stage.player:SetAttribute("Posters", "dragon,leviathan")
+			WallView.refresh()
+			list = hung()
+			T.expectEqual(list[1].Name, "Poster_dragon")
+			T.expectNear(list[1].Size.X, 11, 0.01, "la taille d'avant")
+			T.expectEqual(list[4].Name, "Empty")
+
+			stage.player:SetAttribute("Zones", "downtown,hill,deep")
+			WallView.refresh()
+			for _ = 1, 60 * 5 do
+				WallView.step(1 / 60)
+			end
+			local after, from, to = hung()
+			T.expectEqual(#after, 5)
+			T.expectEqual(after[1].Name, "Poster_dragon")
+			T.expectEqual(after[5].Name, "Poster_leviathan")
+			T.expect(from >= left - 0.5 and to <= right + 0.5, `{from} à {to}, contre {left} à {right}`)
+			for index = 2, 5 do
+				local gap = after[index].Position.X - after[index - 1].Position.X
+				T.expect(gap > (after[index].Size.X + after[index - 1].Size.X) / 2, `{index} sur son voisin`)
+			end
 		end)
 	end)
 

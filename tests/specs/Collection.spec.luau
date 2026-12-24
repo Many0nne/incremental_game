@@ -107,6 +107,9 @@ return function(T, Loader)
 		end)
 
 		T.it("deux de plus attendent leur zone, au complet, sans que le jeu les connaisse", function()
+			local closed = require("../lib/Deep").closed()
+			local Characters, Collection =
+				closed:require("src/shared/Characters"), closed:require("src/server/Collection")
 			local ids = {}
 			for _, character in Characters.COMING do
 				table.insert(ids, character.id)
@@ -126,7 +129,7 @@ return function(T, Loader)
 				T.expect(not table.find(ids, won.id), won.id)
 			end
 			T.expectEqual(Collection.found(collection), 16, "le carnet se remplit sans eux")
-			T.expectEqual(loader:require("src/shared/Upgrades").MAX_SLOTS, 16, "ni case de plus")
+			T.expectEqual(closed:require("src/shared/Upgrades").MAX_SLOTS, 16, "ni case de plus")
 		end)
 
 		-- Le même jeu, The Deep End ouverte à 14
