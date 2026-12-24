@@ -2,7 +2,7 @@
 
 Un joueur qui revient retrouve encre, pièces, pots, pinceau et crans, collection (exemplaires, cases, équipe, compteur
 garanti, boulettes achetées et offertes, encre rapportée par chacun), pages tournées, décor (fini ou en
-cours), parts de pizza qui attendent au camion (`slices`), quêtes (rendues, en cours et cases cochées) et affiches du mur ; il ne revoit pas l'accueil. Ses pages repartent à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
+cours), parts de pizza qui attendent au camion (`slices`), quêtes (rendues, en cours, acceptée ou non, cases cochées), affiches du mur et musique coupée ou non (`musicOff`) ; il ne revoit pas l'accueil. Ses pages repartent à neuf, mais **au niveau où il en était** : récompense et difficulté d'une page dépendent
 toutes deux des pages qu'on y a tournées, une page 1 payée comme une page 8 se rejouerait en boucle. Le grand dessin de chacune (`big`) est le
 même qu'au départ ; absent ou inconnu, `Page.pickBig` en choisit un.
 
@@ -31,6 +31,20 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
 - **Pages** (version 2, #74) : `pages` = `{ [id de shared/Fields] = { turned, big } }`, une entrée par page visitée. `pagesTurned` reste le total du
   joueur : quêtes, pont et vanne le lisent. La version 1 n'avait qu'une page : son compte et son `big` sont passés à `first`. Une page que
   ce serveur ne connaît pas est conservée. Ajouter une page : rien à faire, mais ne jamais changer ni réutiliser un `id`.
+- **Zones** (#73) : `zones` = `{ [id de shared/Zones] = true }`, celles qu'il a ouvertes. Absent : elles s'ouvrent selon les gribouillis trouvés, sans rien annoncer. Une
+  zone inconnue est conservée.
+- **Scènes d'ouverture vues** (#115) : `seen` = `{ [id de shared/Zones] = true }`. Absent : aucune, la scène se joue à la prochaine approche. Le client l'annonce par la
+  demande `seen`, que le serveur refuse pour une zone inconnue ou fermée.
+- **Version 3, monde ouvert** (#73) : le pont ne se colorie plus. Qui l'avait colorié garde les quais ouverts, même avec un seul gribouillis ; « colorier le pont »
+  (`pigeonBridge`) est devenue « trouver 3 gribouillis » (`pigeonThree`), et personne ne la refait. Le pont et l'ancienne quête restent notés. Tout le reste passe tel quel.
+- **Version 4, quêtes de Rocky allongées** (#138) : `rockyNest` passe de 15 à 40, `rockySharp` de 2 à 4, `rockyPage` de 1 à 3. L'avancement est converti en proportion : une quête prête à rendre le reste.
+  `collection.doubles` est ramené à 1, car un seul doublon suffit désormais. Allonger une quête existante demande toujours une telle étape.
+- **Quêtes en parallèle** : le format n'a pas changé (`quests[id]` = { done, count, accepted }), il y a seulement plusieurs quêtes acceptées à la fois.
+- **Chaussures** : `shoeTier`, 0 à 3 ; absent, pieds nus.
+- **Trombones** (#77) : `clips`, `clipsFound`, `clipWait`, `clipSpots`, `items`, `signWait`, `trace`, `order`, `orderTurn`, `orderSulk`, `orderDropped`, décrits dans [explorer.md](explorer.md) et lus par `server/Clips`. `clipSpots` absent : les
+  trombones du départ, et quatre par zone déjà ouverte. `clipSpots` et `items` ne réécrivent que des noms et des nombres bornés ; un nom inconnu reste.
+- **Feuilles de Buvard** (#101) : `sheets`, absent : 0. L'encre peut donc dépasser les pots ; un serveur d'avant la ramène à leur contenance. **Doublons de suite** :
+  `collection.doubles`, absent : 0.
 - **Un serveur en version 1 renvoie un joueur déjà passé en version 2** (« older version »). Vaut aussi dans Studio, dont les sauvegardes
   (`PlayerDataStudio`) sont communes à tous les worktrees : une branche d'avant #74 n'ouvre plus une sauvegarde jouée depuis.
 - **Collection** : `collection` = `{ owned = { [id] = { copies, ink } }, team = { id ou "" par case }, pity, bought, gifts }`. Les étoiles se
@@ -39,6 +53,10 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
 - **Sauvegardes d'avant la collection** : `Collection.fill` rend les gribouillis des cases achetées, les mêmes dans le même ordre.
 - **Jamais de clés texte et de numéros dans une même table** : le DataStore refuserait tout l'enregistrement. `SaveFormat` retire
   les clés du mauvais type avant de compléter une table abîmée.
+- **Sauvegardes d'avant les dialogues** (#70) : une quête en cours a maintenant `accepted`. Absent, il vaut vrai : seule une quête commencée était
+  notée. Celle qui n'avait encore aucune case cochée est reproposée, sans rien perdre.
+- **Flèche au sol** : `poured` dit si le joueur a déjà versé son encre ; « a déjà acheté » se lit dans ce qu'il possède (`Guide`). Absent (avant
+  #69), `poured` se déduit de ses pièces et de ses pages : personne ne revoit une leçon apprise.
 - **Sauvegardes d'avant les quêtes** : l'affiche du dragon est donnée si une page est tournée, et le joueur compte comme
   accueilli dès qu'il possède quelque chose.
 

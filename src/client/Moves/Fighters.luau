@@ -1,24 +1,26 @@
--- Les coups des Bagarreurs : Grumpf, Krok, Piko, Mégalo. Même forme que Painters.
+-- Les coups des Bagarreurs : Grumpf, Krok, Piko, Mégalo, Plouf. Même forme que Painters.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Framing = require(Shared:WaitForChild("Framing"))
-local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
 local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
 local DrawingView = require(Client:WaitForChild("DrawingView"))
 local Effects = require(Client:WaitForChild("Effects"))
-local MarkView = require(Client:WaitForChild("MarkView"))
+local MonsterView = require(Client:WaitForChild("MonsterView"))
 local TroopView = require(Client:WaitForChild("TroopView"))
 local MoveKit = require(script.Parent:WaitForChild("MoveKit"))
+local Target = require(script.Parent:WaitForChild("Target"))
 
 local LANDS = Balance.moves.lands
 -- Mégalo : sa taille de géant, celle qu'il prend s'il cache le joueur, et le temps que ses empreintes restent
 local GIANT, POLITE, PRINT_SECONDS = 4.2, 1.7, 2.6
+-- Onde de Plouf : ses segments, l'instant où il s'écrase (Gestures.plouf) et le temps qu'elle met à s'ouvrir
+local WAVE, SLAM, SPREAD = 24, 0.3, 0.34
 local WHITE = Color3.new(1, 1, 1)
 
 local Fighters = {}
@@ -42,7 +44,7 @@ Fighters.grumpf = {
 			seconds = LANDS - delay,
 			height = 1.2,
 			onLand = function()
-				DrawingView.splash(index, show.color)
+				Target.splash(index, show.color)
 				Audio.play("bass", 1.4)
 			end,
 		})
@@ -84,10 +86,9 @@ Fighters.krok = {
 					}
 				end,
 				onLand = function()
-					MarkView.put(index, "bite", ModelKit.PAGE, 0)
-					Audio.play("stroke", 0.8)
+					Target.mark(index, "bite", ModelKit.PAGE, 0)
 					Audio.play("bass", 1.8 + order * 0.15)
-					Effects.burst(MoveKit.target(index), { DrawingView.color(index), WHITE }, 5, 5)
+					Effects.burst(MoveKit.target(index), { Target.color(index), WHITE }, 5, 5)
 				end,
 			})
 		end
@@ -117,8 +118,8 @@ Fighters.piko = {
 					return 1 + 0.9 * t
 				end,
 				onLand = function()
-					DrawingView.splash(index, show.color)
-					DrawingView.jolt(index)
+					Target.splash(index, show.color)
+					Target.jolt(index)
 					Audio.play("pop", 0.7 + order * 0.08)
 				end,
 			})
@@ -142,6 +143,9 @@ local function stomp(at: Vector3, color: Color3, heading: Vector3)
 		if not drawing.zone and away < Balance.moves.megalo.radius + 5 then
 			DrawingView.jolt(index)
 		end
+	end
+	for _, id in MonsterView.around(at, Balance.moves.megalo.radius) do
+		MonsterView.jolt(id)
 	end
 end
 
@@ -170,7 +174,7 @@ Fighters.megalo = {
 			local character = Players.LocalPlayer.Character
 			local root = character and character.PrimaryPart
 			-- Le serveur l'arrête aussi quand son joueur quitte la page
-			local isAway = root and not Layout.onPage(root.Position.X, root.Position.Z, 6)
+			local isAway = root and not DrawingView.covers(root.Position.X, root.Position.Z, 6)
 			if not at or isCut or isAway or age >= seconds then
 				TroopView.onStep(show.owner, show.id, nil)
 				TroopView.setSize(show.owner, show.id, 1)
@@ -194,6 +198,43 @@ Fighters.megalo = {
 			TroopView.setSize(show.owner, show.id, scale)
 			return true
 		end)
+	end,
+}
+
+-- Plouf s'écrase de tout son long : une onde s'ouvre au sol jusqu'au bout de sa portée, tout ce qu'elle touche est éclaboussé
+Fighters.plouf = {
+	play = function(show)
+		local at = TroopView.place(show.owner, show.id) or show.at
+		local line = MoveKit.takeLine(WAVE)
+		MoveKit.after(SLAM, function()
+			Audio.play("bass", 0.8)
+			Audio.play("splash", 0.9)
+			Effects.burst(at, { show.color, WHITE }, 10, 9)
+		end)
+		MoveKit.run(function(age): boolean
+			local t = (age - SLAM) / SPREAD
+			if t >= 1 then
+				MoveKit.give(line)
+				return false
+			elseif t > 0 then
+				local radius = 2 + (Balance.moves.plouf.radius - 2) * (1 - (1 - t) ^ 2)
+				local thick = 1.1 * math.min((1 - t) * 3, 1)
+				local last = at + Vector3.new(radius, 0.7, 0)
+				for part = 1, WAVE do
+					local angle = part / WAVE * math.pi * 2
+					local spot = at + Vector3.new(math.cos(angle) * radius, 0.7, math.sin(angle) * radius)
+					MoveKit.segment(line, part, last, spot, math.max(thick, 0.1), show.color)
+					last = spot
+				end
+			end
+			return true
+		end)
+		for _, index in show.hits do
+			MoveKit.after(LANDS, function()
+				Target.splash(index, show.color)
+				Target.jolt(index)
+			end)
+		end
 	end,
 }
 

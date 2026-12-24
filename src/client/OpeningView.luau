@@ -396,7 +396,7 @@ end
 -- Cette méthode permet de jouer un coup de pinceau lorsque son heure est venue : son, éclats, couleur au deuxième.
 local function strike(event, count: number)
 	local rarity = Rarity.BY_ID[event.rarity]
-	Audio.play("stroke", 0.7 + count * 0.15)
+	Audio.play("swish", 0.8 + count * 0.12)
 	if count == 1 then
 		Audio.play("pop", 0.8)
 		throw(10, 40, 0, ModelKit.PAINTS, 520)

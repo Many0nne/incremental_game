@@ -8,11 +8,16 @@
 -- `move` : son coup en six mots au plus, dans le carnet ; `{count}` : nombre de dessins, lu dans Balance.moves.
 -- `height` : hauteur de l'autocollant en studs (5 par défaut). `tic` : ce qu'il fait à l'arrêt (client/Tics), `every` /
 -- `lasts` : en secondes ; sans tic, il respire.
+-- `zone` : il ne sort d'une boulette qu'une fois cette zone (shared/Zones) ouverte ; absent : dès le début. Tant qu'elle est en chantier (Zones.isComing),
+-- il va dans COMING, pas dans LIST ni BY_ID : le jeu ne le connaît pas (ni boulette, ni carnet, ni case, ni sauvegarde).
+
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Balance = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Balance"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
-local LIST = {
+local ALL: { any } = {
 	{
 		id = "blot",
 		name = "Blot",
@@ -56,7 +61,7 @@ local LIST = {
 		rarity = "crayon",
 		family = "porteur",
 		perk = "Head in the clouds",
-		move = "Flies your ink home for coins",
+		move = "Planes finish {count} faraway started drawings",
 		tic = "trip",
 		every = 4,
 		lasts = 1.9,
@@ -68,7 +73,7 @@ local LIST = {
 		ink = 3,
 		family = "peintre",
 		perk = "Sharpens his own head",
-		move = "Finishes every twin drawing, paid double",
+		move = "Wets every twin drawing: pays double",
 		tic = "sharpen",
 		every = 2.6,
 		lasts = 1.5,
@@ -104,7 +109,7 @@ local LIST = {
 		ink = 3,
 		family = "porteur",
 		perk = "Counts every coin",
-		move = "Makes this drawing pay triple",
+		move = "Makes this drawing pay x7",
 		tic = "rattle",
 		every = 2.8,
 		lasts = 1.6,
@@ -139,7 +144,7 @@ local LIST = {
 		rarity = "aquarelle",
 		family = "porteur",
 		perk = "Hides behind his paper",
-		move = "Drinks half your jars for coins",
+		move = "Adds paper sheets: jars hold more",
 		tic = "hide",
 		every = 2.6,
 		lasts = 2.4,
@@ -180,19 +185,84 @@ local LIST = {
 		every = 2.4,
 		lasts = 1.6,
 	},
+	-- Avec les deux suivants, et ceux d'avant sauf les néons, cela fait quatorze sans aucune chance à 1 % : le chiffre de The Deep End
+	{
+		id = "kado",
+		name = "Kado",
+		rarity = "feutre",
+		ink = 1,
+		family = "porteur",
+		perk = "Never travels light",
+		move = "Drops ink blobs: go grab them!",
+		tic = "rummage",
+		every = 2.6,
+		lasts = 1.8,
+	},
+	{
+		id = "plouf",
+		name = "Plouf",
+		rarity = "aquarelle",
+		ink = 3,
+		family = "bagarreur",
+		perk = "Belly flops everywhere",
+		move = "Belly flops on everything around",
+		tic = "flop",
+		every = 2.4,
+		lasts = 1.6,
+	},
+	{
+		id = "meduz",
+		name = "Méduz",
+		rarity = "aquarelle",
+		ink = 2,
+		family = "supporter",
+		zone = "deep",
+		perk = "Hair by lightning",
+		move = "Makes YOUR brush giant",
+		tic = "buzz",
+		every = 2.4,
+		lasts = 1.6,
+	},
+	{
+		id = "splaf",
+		name = "Splaf",
+		rarity = "neon",
+		family = "peintre",
+		zone = "deep",
+		perk = "Thinks he is a tsunami",
+		move = "Rides a wave across the page",
+		tic = "surf",
+		every = 2.6,
+		lasts = 1.8,
+	},
 }
 
-local Characters = { LIST = LIST, BY_ID = {} }
+local Characters = { LIST = {} :: { any }, BY_ID = {}, COMING = {} :: { any } }
 
-for _, character: any in LIST do
+-- Cette méthode permet de compléter une fiche : hauteur, phrase de son coup, images.
+local function finish(character: any)
 	character.height = character.height or 5
 	character.move = string.gsub(character.move, "{count}", tostring((Balance.moves :: any)[character.id].count))
 	character.rest = `gribouillis/{character.id}_repos`
 	character.paint = `gribouillis/{character.id}_peinture`
-	Characters.BY_ID[character.id] = character
 end
 
--- Cette méthode permet de savoir si un gribouillis est un Bagarreur : lui et ses coups visent d'abord la gomme.
+for _, character in ALL do
+	finish(character)
+	if Zones.isComing(character.zone) then
+		table.insert(Characters.COMING, character)
+	else
+		table.insert(Characters.LIST, character)
+		Characters.BY_ID[character.id] = character
+	end
+end
+
+-- Cette méthode permet de savoir si un gribouillis peut sortir d'une boulette, selon les zones ouvertes du joueur ; nil : aucune.
+function Characters.isOut(character: any, zones: { [string]: boolean }?): boolean
+	return character.zone == nil or (zones ~= nil and zones[character.zone] == true)
+end
+
+-- Cette méthode permet de savoir si un gribouillis est un Bagarreur : lui et ses coups visent d'abord les monstres.
 function Characters.isFighter(id: string): boolean
 	return Characters.BY_ID[id].family == "bagarreur"
 end

@@ -170,7 +170,7 @@ function career.rate(field, config, profileName: string, gear, minutes: number, 
 			g.page = gear.page
 			field.layout(g)
 		end
-		if g.ink >= config.pots[g.pot].cap * 0.999 then
+		if g.ink >= field.capacity(g) * 0.999 then
 			local shop = config.places.workshop
 			local walk = math.sqrt((shop.x - g.x) ^ 2 + (shop.z - g.z) ^ 2) / config.mesures.walkSpeed
 			local spent = walk
@@ -182,7 +182,7 @@ function career.rate(field, config, profileName: string, gear, minutes: number, 
 			trips += 1
 			away += spent
 			g.coins += g.ink * value
-			g.ink = 0
+			g.ink, g.sheets = 0, 0
 			if profile.idle then
 				g.x, g.z = 0, 6
 			else
@@ -369,7 +369,7 @@ function career.play(field, config, profileName: string, hours: number, seed: nu
 		local seconds = walk(place)
 		leave(seconds + config.pourSeconds + measures.tripExtra + profile.hesitation)
 		earn(g.ink * value)
-		g.ink = 0
+		g.ink, g.sheets = 0, 0
 		c.trips += 1
 		if place == places.workshop then
 			shop()
@@ -425,7 +425,7 @@ function career.play(field, config, profileName: string, hours: number, seed: nu
 		local extra = 0
 		if quest.ink then
 			local need = quest.ink - progress.spent
-			local cap = config.pots[g.pot].cap
+			local cap = field.capacity(g)
 			if need > 0 then
 				if g.ink < math.min(need, cap * 0.95) then
 					return
@@ -547,7 +547,7 @@ function career.play(field, config, profileName: string, hours: number, seed: nu
 			local value = config.zones[g.zone].value
 			local treat = if c.boulettes then 1 - config.collection.treat else 1
 			local enough = wanted and g.coins + g.ink * value * treat >= wanted.cost and g.now - paintingSince > 90
-			if g.ink >= config.pots[g.pot].cap * 0.999 or enough then
+			if g.ink >= field.capacity(g) * 0.999 or enough then
 				trip(wanted)
 				wanted = cheapest()
 				paintingSince = g.now

@@ -38,8 +38,9 @@ local turnedAt, arrivedAt = -100, -100
 local connections = {}
 table.insert(
 	connections,
-	Remotes.Drawings.OnClientEvent:Connect(function(list)
-		for _, data in list do
+	Remotes.Drawings.OnClientEvent:Connect(function(list, id)
+		-- Les autres pages ne comptent pas
+		for _, data in if id == "first" then list else {} do
 			local index, state, kind = data[1], data[2], data[3]
 			local isDoodle = index > SLOTS + Drawings.BIG_ZONES
 			if index > SLOTS and not isDoodle then

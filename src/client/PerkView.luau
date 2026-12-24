@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Boost = require(Shared:WaitForChild("Boost"))
+local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -18,6 +20,9 @@ local settings = Balance.perks
 local SPEAKERS = Layout.SCENERY[Layout.SCENERY_INDEX.speakers]
 local TRUCK = Layout.SCENERY[Layout.SCENERY_INDEX.truck]
 local TOWER = Layout.SCENERY[Layout.SCENERY_INDEX.tower]
+local HOOP = Layout.SCENERY[Layout.SCENERY_INDEX.hoop]
+-- Un décor fini met ce temps à surgir : sa démonstration attend
+local SHOW_AFTER = 1
 local VIOLET = Color3.fromRGB(145, 92, 255)
 -- Ondes : combien à la fois, leur vitesse (studs/s), pixels de toile par stud ; un battement du mur tous les `BEAT`
 local WAVES, WAVE_SPEED, WAVE_DENSITY, BEAT = 4, 17, 8, 0.9
@@ -26,13 +31,14 @@ local FAR = 130
 -- La part de pizza dans l'image du camion, sa largeur en studs, et où elle flotte au-dessus du comptoir (pixels de l'image)
 local SLICE = { x = 242, y = 40, width = 346, height = 200 }
 local SLICE_WIDTH, SLICE_AT, SLICE_Y, SLICE_Z = 4.4, { 374, 250, 498 }, 372, 5.7
-local FLY_SECONDS, CALL_EVERY = 0.5, 1.7
-local DROP_SIZE = 4.5
+local FLY_SECONDS = 0.5
+local DROP_SIZE = 3
 
 local PerkView = {}
 local player = Players.LocalPlayer
-local clock, nextBeat, nextCall = 0, 0, 0
-local sound: { part: BasePart, waves: { any } }
+local clock, nextBeat = 0, 0
+-- Une zone sonore par page que le mur d'enceintes atteint : { part, waves, first }
+local sounds = {}
 local slices, flying, landings = {}, {}, {}
 local folder = Instance.new("Folder")
 folder.Name = "Perks"
@@ -57,15 +63,22 @@ local function newCircle(canvas: SurfaceGui, center: Vector2, zIndex: number)
 	return { frame = circle, edge = edge }
 end
 
--- Cette méthode permet de poser sur la page la zone où la troupe peint plus vite, et les ondes qui la parcourent.
-local function buildSound()
-	local radius, page = settings.speakers.radius, Layout.PAGE
-	local west, east = math.max(SPEAKERS.x - radius, -page.halfX), page.halfX
-	local north, south = math.max(SPEAKERS.z - radius, -page.halfZ), math.min(SPEAKERS.z + radius, page.halfZ)
+-- Cette méthode permet de poser sur une page la zone où la troupe peint plus vite, et les ondes qui la parcourent ; rien si le son n'y
+-- arrive pas.
+local function buildSound(field: Fields.Field)
+	local radius = settings.speakers.radius
+	local first = Fields.distance(field, SPEAKERS.x, SPEAKERS.z)
+	if first >= radius then
+		return
+	end
+	local west = math.max(SPEAKERS.x - radius, field.x - field.halfX)
+	local east = math.min(SPEAKERS.x + radius, field.x + field.halfX)
+	local north = math.max(SPEAKERS.z - radius, field.z - field.halfZ)
+	local south = math.min(SPEAKERS.z + radius, field.z + field.halfZ)
 	local width, depth = east - west, south - north
 	local part = Paper.part("Sound", Vector3.new(depth, 0.05, width))
 	-- Sous tous les dessins, qui restent plus vifs qu'elle
-	part.CFrame = Paper.flat((west + east) / 2, Layout.PAGE_Y + 0.005, (north + south) / 2, 0)
+	part.CFrame = Paper.flat((west + east) / 2, field.y + 0.005, (north + south) / 2, 0)
 	local canvas = Paper.canvas(part, Enum.NormalId.Top, width, depth)
 	canvas.CanvasSize = Vector2.new(width, depth) * WAVE_DENSITY
 	canvas.ClipsDescendants = true
@@ -78,7 +91,8 @@ local function buildSound()
 	for index = 1, WAVES do
 		waves[index] = newCircle(canvas, center, 2)
 	end
-	sound = { part = part, waves = waves }
+	-- Elles entrent sur la page par son bord le plus proche : rien à dessiner avant
+	table.insert(sounds, { part = part, waves = waves, first = first })
 end
 
 -- Cette méthode permet de fabriquer une part de pizza qui se voit des deux côtés.
@@ -97,10 +111,13 @@ end
 
 -- Cette méthode permet de tout préparer, caché, lorsque le client démarre.
 function PerkView.start()
-	buildSound()
+	for _, field in Fields.LIST do
+		buildSound(field)
+	end
 	local art = PlaceModel.ART.truck
 	local frame = PlaceModel.frame(art.fill, art.width)
-	local base = CFrame.new(TRUCK.x, Layout.GROUND_Y, TRUCK.z) * CFrame.Angles(0, math.rad(TRUCK.turn), 0)
+	local base = CFrame.new(TRUCK.x, Layout.floorAt(TRUCK.x, TRUCK.z), TRUCK.z)
+		* CFrame.Angles(0, math.rad(TRUCK.turn), 0)
 	for index, px in SLICE_AT do
 		slices[index] = {}
 		-- Une sur chaque comptoir : on les voit de l'atelier comme de la page
@@ -139,7 +156,8 @@ end
 function PerkView.spit(goal: Vector3, delay: number)
 	local art = PlaceModel.ART.tower
 	local frame = PlaceModel.frame(art.fill, art.width)
-	local base = CFrame.new(TOWER.x, Layout.GROUND_Y, TOWER.z) * CFrame.Angles(0, math.rad(TOWER.turn), 0)
+	local base = CFrame.new(TOWER.x, Layout.floorAt(TOWER.x, TOWER.z), TOWER.z)
+		* CFrame.Angles(0, math.rad(TOWER.turn), 0)
 	-- De sa bouche
 	local from = base * (Vector3.new(frame.x(400), frame.y(480), 6) * TOWER.scale)
 	SceneryView.bounce("tower", 0.14)
@@ -158,22 +176,54 @@ function PerkView.spit(goal: Vector3, delay: number)
 	table.insert(landings, { at = goal, left = delay })
 end
 
--- Cette méthode permet de faire courir les ondes sur la page et battre le mur d'enceintes.
+-- Cette méthode permet de montrer à quoi sert un décor à l'instant où il vient d'être fini : le panier recrache de la peinture là où il enverra le
+-- joueur, le mur d'enceintes lance une grande onde. Le camion et le château d'eau servent pour de vrai (server/Perks), le bus se transforme (BusView).
+function PerkView.demo(id: string)
+	if id == "hoop" then
+		task.delay(SHOW_AFTER, function()
+			local x, z = Boost.origin(HOOP)
+			local launch = Boost.launch(HOOP, 1)
+			local from = Vector3.new(x, Layout.groundAt(x, z) + 3, z)
+			local goal = Vector3.new(launch.landX, Layout.groundAt(launch.landX, launch.landZ) + 0.2, launch.landZ)
+			SceneryView.bounce("hoop", 0.16)
+			Audio.play("bass", 1.8)
+			for index = 1, 9 do
+				local landing = goal + Vector3.new(math.random() * 8 - 4, 0, math.random() * 8 - 4)
+				Effects.drop(from, function()
+					return landing
+				end, ModelKit.PAINTS[index % 3 + 1], launch.seconds + index * 0.03, Balance.boost.height, 1.2)
+			end
+			table.insert(landings, { at = goal, left = launch.seconds })
+		end)
+	elseif id == "speakers" then
+		task.delay(SHOW_AFTER, function()
+			local ground = Vector3.new(SPEAKERS.x, Layout.floorAt(SPEAKERS.x, SPEAKERS.z), SPEAKERS.z)
+			SceneryView.bounce("speakers", 0.14)
+			Audio.play("bass", 0.9)
+			Effects.ring(ground, VIOLET, settings.speakers.radius, 0.6)
+		end)
+	end
+end
+
+-- Cette méthode permet de faire courir les ondes sur les pages et battre le mur d'enceintes.
 local function stepSound(from: Vector3?)
 	local isOn = SceneryView.isColored(Layout.SCENERY_INDEX.speakers)
-	if (sound.part.Parent ~= nil) ~= isOn then
-		sound.part.Parent = if isOn then folder else nil
+	for _, sound in sounds do
+		if (sound.part.Parent ~= nil) ~= isOn then
+			sound.part.Parent = if isOn then folder else nil
+		end
 	end
 	if not isOn then
 		return
 	end
 	local radius = settings.speakers.radius
-	-- Elles entrent sur la page par son bord est : rien à dessiner avant
-	local first = SPEAKERS.x - Layout.PAGE.halfX
-	for index, wave in sound.waves do
-		local reach = first + (clock * WAVE_SPEED + (index - 1) * (radius - first) / WAVES) % (radius - first)
-		wave.frame.Size = UDim2.fromOffset(reach * 2 * WAVE_DENSITY, reach * 2 * WAVE_DENSITY)
-		wave.edge.Transparency = 0.25 + 0.6 * (reach - first) / (radius - first)
+	for _, sound in sounds do
+		local first = sound.first
+		for index, wave in sound.waves do
+			local reach = first + (clock * WAVE_SPEED + (index - 1) * (radius - first) / WAVES) % (radius - first)
+			wave.frame.Size = UDim2.fromOffset(reach * 2 * WAVE_DENSITY, reach * 2 * WAVE_DENSITY)
+			wave.edge.Transparency = 0.25 + 0.6 * (reach - first) / (radius - first)
+		end
 	end
 	if clock >= nextBeat and from and (from.X - SPEAKERS.x) ^ 2 + (from.Z - SPEAKERS.z) ^ 2 < FAR ^ 2 then
 		nextBeat = clock + BEAT
@@ -181,8 +231,8 @@ local function stepSound(from: Vector3?)
 	end
 end
 
--- Cette méthode permet de faire tourner et flotter les parts qui attendent, et d'attirer l'œil vers elles.
-local function stepSlices(from: Vector3?)
+-- Cette méthode permet de faire tourner et flotter les parts qui attendent.
+local function stepSlices()
 	local isOn = SceneryView.isColored(Layout.SCENERY_INDEX.truck)
 	local count = if isOn then player:GetAttribute("Slices") or 0 else 0
 	for index, pair in slices do
@@ -206,10 +256,6 @@ local function stepSlices(from: Vector3?)
 					)
 			end
 		end
-	end
-	if count > 0 and clock >= nextCall and from and (from.X - TRUCK.x) ^ 2 + (from.Z - TRUCK.z) ^ 2 < FAR ^ 2 then
-		nextCall = clock + CALL_EVERY
-		Effects.ring(Vector3.new(TRUCK.x, Layout.GROUND_Y - 0.2, TRUCK.z), ModelKit.GOLD, settings.truck.radius)
 	end
 end
 
@@ -247,7 +293,7 @@ end
 function PerkView.step(dt: number, from: Vector3?)
 	clock += dt
 	stepSound(from)
-	stepSlices(from)
+	stepSlices()
 	stepFlights(dt)
 end
 

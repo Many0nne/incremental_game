@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
 local Album = {}
 
@@ -23,8 +24,11 @@ function Album.read(get: (name: string) -> any)
 		empty = nil :: number?,
 		gifts = get("BoulettesGifted") or 0,
 		pity = get("Pity") or 0,
-		price = Upgrades.boulettePrice(get("BoulettesBought") or 0),
+		doubles = get("Doubles") or 0,
+		price = 0,
 		slotPrice = Upgrades.slotPrice(slots + 1),
+		-- Certains ne sortent d'une boulette qu'une fois leur zone ouverte
+		zones = Zones.read(get("Zones")),
 	}
 	local names = string.split(get("Team") or "", ",")
 	for slot = 1, slots do
@@ -50,6 +54,7 @@ function Album.read(get: (name: string) -> any)
 			end
 		end
 	end
+	album.price = Upgrades.boulettePrice(album.copies)
 	return album
 end
 
@@ -77,25 +82,15 @@ function Album.call(album, coins: number): string?
 	return if isFree and album.slotPrice and coins >= album.slotPrice then "buy" else nil
 end
 
--- Cette méthode permet de trouver qui faire entrer dans l'équipe lorsqu'une quête veut la couleur `ink` : son `id`, et vrai si le joueur l'a
--- déjà ; sinon, celui qui arrive avec une case de l'atelier. nil : quelqu'un de cette couleur y est.
-function Album.missing(album, ink: number): (string?, boolean)
-	for id in album.slotOf do
-		if Characters.BY_ID[id] and Characters.BY_ID[id].ink == ink then
-			return nil, false
-		end
+-- Cette méthode permet d'annoncer la garantie contre les doublons (Balance.boulettes.newAfter) ; "" quand elle n'a plus rien à promettre.
+function Album.promise(album): string
+	local left = Balance.boulettes.newAfter - album.doubles
+	if not Upgrades.promisesNew(album.copies, album.zones) then
+		return ""
+	elseif left <= 0 then
+		return "Next one is NEW!"
 	end
-	for _, id in album.waiting do
-		if Characters.BY_ID[id].ink == ink then
-			return id, true
-		end
-	end
-	for _, id in Balance.slots.starters do
-		if Characters.BY_ID[id].ink == ink then
-			return id, false
-		end
-	end
-	return nil, false
+	return if left == 1 then "Double? Next is NEW!" else `{left} doubles? Next is NEW!`
 end
 
 -- Cette méthode permet de situer un gribouillis entre deux étoiles : étoiles gagnées, doublons depuis la dernière, et doublons à
@@ -142,10 +137,28 @@ end
 -- Ce que l'écran répond à un refus du serveur (raisons : Sim et Collection)
 local REFUSALS = {
 	poor = "Not enough coins",
-	far = "Only at the workshop!",
+	far = "Too far away!",
+	home = "Only at your workshop!",
+	closed = "This place is still closed!",
 	fast = "Easy! Try again",
-	max = "No more slots for now",
+	max = "No more for now",
+	order = "Not this one yet",
+	price = "New price! Look again",
 	none = "No paper ball left",
+	-- Papier calque (server/Clips)
+	clips = "Not enough clips",
+	sheet = "No tracing paper",
+	tracing = "One at a time!",
+	stars = "Already has all stars",
+	-- Objets de poche (server/Pocket)
+	full = "Your pocket is full!",
+	empty = "You have none left",
+	rest = "Wait for your crew!",
+	page = "Put it on a page!",
+	wait = "The last one is still drying",
+	last = "Finish a drawing here first!",
+	busy = "Already using one!",
+	monster = "No monster close enough",
 }
 
 -- Cette méthode permet d'expliquer un refus au joueur en quelques mots.

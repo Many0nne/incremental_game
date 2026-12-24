@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
 local Words = require(script.Parent:WaitForChild("Words"))
@@ -23,8 +24,17 @@ local clock = 0
 -- Grands mots déjà dits (voir Words), et gains de l'instant : { group, label }
 local memory = Words.new()
 local gains = nil :: any
--- Durée d'un grand mot, et d'un petit
+-- Petits comptes en cours, par sorte : { group, label }
+local tallies: { [string]: any } = {}
+-- Durée d'un grand mot, et d'un petit ; taille du texte dans son cadre : grand mot, cri d'un effet (« PAINT RAIN! »), petit mot, compte
 local LONG, SHORT = 1.05, 0.75
+local BIG, CRY, SMALL, TINY = 0.78, 0.55, 0.5, 0.26
+-- L'encre gagnée : en grand le temps d'apprendre le « x2 », puis en petit. La jauge la dit déjà
+local GAIN_BIG, GAIN = 0.55, 0.35
+-- Une goutte de pluie qui manque la page tombe jusqu'au sol, s'il est au moins à tant de studs plus bas ou plus haut
+local DROP_OFF = 1
+-- Plus près de la caméra que tant de studs, une goutte rapetisse : elle boucherait la vue
+local CLOSE = 20
 
 -- Cette méthode permet de créer une pièce d'effet inerte lorsqu'une réserve se remplit.
 local function effectPart(shape: Enum.PartType): Part
@@ -87,15 +97,15 @@ function Effects.drop(
 	dropCursor = dropCursor % DROPS + 1
 	local drop = drops[dropCursor]
 	drop.from, drop.target, drop.seconds, drop.height, drop.size = from, target, seconds, height, size
-	drop.life, drop.age = seconds, 0
+	drop.life, drop.age, drop.isShrunk = seconds, 0, false
 	drop.part.Color = color
 	drop.part.Size = Vector3.new(size, size, size)
 	drop.part.CFrame = CFrame.new(from)
 	drop.part.Parent = folder
 end
 
--- Cette méthode permet de projeter des gouttes tout autour d'un point lorsqu'il faut un éclat franc.
-function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radius: number)
+-- Cette méthode permet de projeter des gouttes tout autour d'un point lorsqu'il faut un éclat franc ; `size` : leur grosseur, 1 sinon.
+function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radius: number, size: number?)
 	for _ = 1, count do
 		local angle, distance = random:NextNumber(0, math.pi * 2), random:NextNumber(0.4, 1) * radius
 		local landing = center + Vector3.new(math.cos(angle) * distance, 0.1, math.sin(angle) * distance)
@@ -107,7 +117,7 @@ function Effects.burst(center: Vector3, colors: { Color3 }, count: number, radiu
 			colors[random:NextInteger(1, #colors)],
 			random:NextNumber(0.35, 0.65),
 			random:NextNumber(2.5, 5.5),
-			random:NextNumber(0.3, 0.7)
+			random:NextNumber(0.3, 0.7) * (size or 1)
 		)
 	end
 end
@@ -119,6 +129,8 @@ local function float(at: Vector3, message: string, color: Color3, big: boolean?)
 	local height = math.max(workspace.CurrentCamera.ViewportSize.Y * 0.15, 64)
 	label.gui.Size = UDim2.fromOffset(height * 3.4, height)
 	label.life, label.age, label.big = if big then LONG else SHORT, 0, big == true
+	label.size = if big then BIG else SMALL
+	label.isNumber, label.owner = false, nil
 	label.from = at + Vector3.new(random:NextNumber(-0.7, 0.7), 2, random:NextNumber(-0.7, 0.7))
 	label.text.Text = message
 	label.text.TextColor3 = color
@@ -135,10 +147,10 @@ function Effects.label(at: Vector3, message: string, color: Color3, big: boolean
 	float(at, message, color, big)
 end
 
--- Cette méthode permet de dire un grand mot (« BOOMBOX! »), sauf s'il y en a déjà deux ou s'il vient d'être dit.
+-- Cette méthode permet de pousser le cri d'un effet (« PAINT RAIN! »), sauf s'il y a déjà deux grands mots ou s'il vient d'être dit.
 function Effects.word(at: Vector3, message: string, color: Color3)
 	if Words.allow(memory, message, clock, LONG) then
-		float(at, message, color, true)
+		float(at, message, color, true).size = CRY
 	end
 end
 
@@ -148,24 +160,68 @@ local function isSeen(at: Vector3): boolean
 	return isOnScreen
 end
 
+-- Cette méthode permet de compter les nombres à l'écran.
+local function countNumbers(): number
+	local count = 0
+	for _, label in labels do
+		count += if label.life > 0 and label.isNumber then 1 else 0
+	end
+	return count
+end
+
+-- Cette méthode permet de savoir si une étiquette montre encore ce qu'on y a écrit : elle a pu s'effacer, ou servir à autre chose.
+local function isShowing(entry): boolean
+	return entry ~= nil and entry.label.life > 0 and entry.label.owner == entry
+end
+
 -- Cette méthode permet d'afficher l'encre gagnée ; les gains d'un même instant font un seul chiffre, là où est tombé le premier que
--- le joueur voit. `times` : 1, 2 ou 3 ; `big` : en grand, pour apprendre le « x2 », s'il reste de la place pour un grand mot.
-function Effects.gain(at: Vector3, ink: number, times: number, big: boolean?)
-	local group, isNew = Words.gain(gains and gains.group, ink, times, clock)
+-- le joueur voit. `times` : 1, 2 ou 7 ; `big` : en grand, pour apprendre le « x2 », s'il reste de la place pour un grand mot ; `isJoined` :
+-- la suite d'un même coup, qui s'ajoute au chiffre affiché même un peu plus tard.
+function Effects.gain(at: Vector3, ink: number, times: number, big: boolean?, isJoined: boolean?)
+	local isFull = isShowing(gains) and (isJoined or countNumbers() >= Words.NUMBERS)
+	local group, isNew = Words.gain(gains and gains.group, ink, times, clock, isFull)
 	local color = if group.most > 1 then ModelKit.GOLD else Color3.new(1, 1, 1)
 	local isBig = big == true and Words.allow(memory, "x2", clock, LONG)
 	if isNew then
 		gains = { group = group, label = float(at, Words.write(group), color, isBig) }
+		gains.label.owner, gains.label.isNumber = gains, true
+		gains.label.size = if isBig then GAIN_BIG else GAIN
 		return
 	end
 	local label = gains.label
 	label.text.Text, label.text.TextColor3 = Words.write(group), color
 	-- Le chiffre regonfle à chaque gain
 	label.big = label.big or isBig
+	label.size = if label.big then GAIN_BIG else GAIN
 	label.life, label.age = if label.big then LONG else SHORT, 0
 	if not isSeen(label.from) and isSeen(at) then
 		label.from = at + Vector3.new(0, 2, 0)
 	end
+end
+
+-- Cette méthode permet de compter en tout petit ce qui revient sans cesse (coups portés à un monstre, pièces ramassées) : les nombres d'une même
+-- sorte (`key`) et d'un même instant n'en font qu'un, deux au plus se croisent. `sign` : « + », ou rien.
+function Effects.tally(key: string, at: Vector3, amount: number, sign: string, color: Color3)
+	local tally = tallies[key]
+	local group, isNew = Words.gain(tally and tally.group, amount, 1, clock)
+	-- Les coups comptent des fractions : au moins 1
+	local text = sign .. math.max(math.round(group.ink), 1)
+	if not isNew then
+		if isShowing(tally) then
+			tally.label.text.Text = text
+		end
+		return
+	elseif countNumbers() >= Words.NUMBERS - 1 and not isShowing(tally) then
+		-- La dernière place reste à l'encre gagnée
+		return
+	end
+	local label = if isShowing(tally) and countNumbers() >= Words.NUMBERS - 1
+		then tally.label
+		else float(at, text, color)
+	label.text.Text, label.life, label.age = text, SHORT, 0
+	label.size, label.isNumber = TINY, true
+	tallies[key] = { group = group, label = label }
+	label.owner = tallies[key]
 end
 
 -- Cette méthode permet de faire grandir un anneau de couleur au sol lorsqu'un effet se déclenche ; `veil` : sa transparence au
@@ -179,14 +235,16 @@ function Effects.ring(center: Vector3, color: Color3, radius: number, veil: numb
 	table.insert(rings, { part = part, center = center, radius = radius, veil = veil or 0.25, age = 0 })
 end
 
--- Cette méthode permet de faire pleuvoir de la peinture sous une bombe : `center` au sol, `height` d'où tombent les gouttes.
+-- Cette méthode permet de faire pleuvoir de la peinture sous une bombe : `center` au sol, `height` d'où tombent les gouttes ; `size` : leur
+-- grosseur, 1 sinon.
 function Effects.rain(
 	center: Vector3,
 	height: number,
 	radius: number,
 	colors: { Color3 },
 	delay: number,
-	seconds: number
+	seconds: number,
+	size: number?
 )
 	table.insert(rains, {
 		center = center,
@@ -195,8 +253,14 @@ function Effects.rain(
 		colors = colors,
 		age = -delay,
 		seconds = seconds,
+		size = size or 1,
 		nextAt = 0,
 	})
+end
+
+-- Cette méthode permet d'arrêter les pluies à l'écran lorsque le joueur quitte leur page : elles y reprendront à son retour.
+function Effects.stopRains()
+	table.clear(rains)
 end
 
 -- Cette méthode permet de lâcher les gouttes d'une pluie lorsque leur heure est venue ; renvoie faux quand elle est finie.
@@ -207,11 +271,15 @@ local function stepRain(rain, dt: number): boolean
 		local angle = random:NextNumber(0, math.pi * 2)
 		local reach = math.sqrt(random:NextNumber()) * rain.radius
 		local landing = rain.center + Vector3.new(math.cos(angle) * reach, 0.2, math.sin(angle) * reach)
+		local ground = Layout.groundAt(landing.X, landing.Z)
+		if math.abs(ground - rain.center.Y) > DROP_OFF then
+			landing = Vector3.new(landing.X, ground + 0.2, landing.Z)
+		end
 		local from = rain.center
 			+ Vector3.new(math.cos(angle) * reach * 0.3, rain.height, math.sin(angle) * reach * 0.3)
 		Effects.drop(from, function()
 			return landing
-		end, rain.colors[random:NextInteger(1, #rain.colors)], 0.55, 0, random:NextNumber(0.6, 1))
+		end, rain.colors[random:NextInteger(1, #rain.colors)], 0.55, 0, random:NextNumber(0.6, 1) * rain.size)
 	end
 	return rain.age < rain.seconds
 end
@@ -224,6 +292,7 @@ function Effects.step(dt: number)
 			table.remove(rains, index)
 		end
 	end
+	local eye = workspace.CurrentCamera.CFrame.Position
 	for _, drop in drops do
 		if drop.life > 0 then
 			drop.life -= dt
@@ -231,6 +300,12 @@ function Effects.step(dt: number)
 			local t = math.min(drop.age / drop.seconds, 1)
 			local at = drop.from:Lerp(drop.target(), t * t) + Vector3.new(0, 4 * drop.height * t * (1 - t), 0)
 			drop.part.CFrame = CFrame.new(at)
+			local near = math.min((at - eye).Magnitude / CLOSE, 1)
+			if near < 1 or drop.isShrunk then
+				local side = math.max(drop.size * near, 0.05)
+				drop.part.Size = Vector3.new(side, side, side)
+				drop.isShrunk = near < 1
+			end
 			if drop.life <= 0 then
 				drop.part.Parent = nil
 			end
@@ -243,7 +318,7 @@ function Effects.step(dt: number)
 			local rise = 1 - math.exp(-label.age * 5)
 			label.anchor.CFrame = CFrame.new(label.from + Vector3.new(0, rise * (if label.big then 3 else 2), 0))
 			local pop = math.min(label.age / 0.12, 1)
-			local scale = (if label.big then 0.78 else 0.5) * (pop + 0.35 * math.sin(pop * math.pi))
+			local scale = label.size * (pop + 0.35 * math.sin(pop * math.pi))
 			label.text.Size = UDim2.fromScale(scale, scale)
 			local fade = math.clamp(1 - label.life / 0.25, 0, 1)
 			label.text.TextTransparency = fade

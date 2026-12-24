@@ -63,29 +63,25 @@ function Boost.enters(spot, x0: number, z0: number, x1: number, z1: number): num
 	return if isIn and not wasIn then 1 else nil
 end
 
--- Cette méthode permet de mesurer la place libre devant un point avant le bord de la carte, la rivière ou le bassin du quai ;
--- `isOver` : ce saut-là franchit la rivière.
-local function room(x: number, z: number, dirX: number, dirZ: number, isOver: boolean): number
-	local edge, river = Layout.EDGE, Layout.RIVER
-	-- La rivière coupe la carte en deux : on reste sur la rive d'où l'on part
-	local isPageSide = z > river.z
-	local minZ = if isPageSide and not isOver then river.z + river.halfWidth else Layout.QUAY.north
-	local maxZ = if isPageSide or isOver then edge.maxZ else river.z - river.halfWidth
+-- Cette méthode permet de mesurer la place libre devant un point avant le bord de sa zone (rivière, falaise, bassin du quai) : un saut
+-- ordinaire n'en sort jamais.
+local function room(x: number, z: number, dirX: number, dirZ: number): number
+	local land = Layout.ZONES[Layout.zoneAt(x, z) or ""] or Layout.EDGE
 	local free = math.huge
 	if math.abs(dirX) > 1e-6 then
-		free = math.min(free, ((if dirX > 0 then edge.maxX else edge.minX) - x) / dirX)
+		free = math.min(free, ((if dirX > 0 then land.maxX else land.minX) - x) / dirX)
 	end
 	if math.abs(dirZ) > 1e-6 then
-		free = math.min(free, ((if dirZ > 0 then maxZ else minZ) - z) / dirZ)
+		free = math.min(free, ((if dirZ > 0 then land.maxZ else land.shore or land.minZ) - z) / dirZ)
 	end
 	return math.max(free - settings.margin, 0)
 end
 
--- Cette méthode permet de savoir si un décor franchi dans le sens `side` lance par-dessus la rivière ; renvoie son `leap`. Tant que le pont
--- n'est pas colorié (`hasBridge` faux), on ne quitte pas la rive de la page : on ne pourrait pas revenir.
-function Boost.leap(spot, side: number, hasBridge: boolean?)
+-- Cette méthode permet de savoir si un décor franchi dans le sens `side` lance par-dessus la rivière ; renvoie son `leap`. `open` : les
+-- zones ouvertes du joueur (Zones) ; tant que celle où il retomberait est fermée, il reste de son côté. Absent : toutes ouvertes.
+function Boost.leap(spot, side: number, open: { [string]: boolean }?)
 	local leap = spot.leap
-	if not leap or side ~= (leap.side or 1) or (hasBridge == false and spot.z > Layout.RIVER.z) then
+	if not leap or side ~= (leap.side or 1) or (open and not open[leap.to]) then
 		return nil
 	end
 	return leap
@@ -93,16 +89,15 @@ end
 
 -- Cette méthode permet de calculer le saut d'un décor franchi dans le sens `side` : vitesse de départ (studs/s), durée du
 -- vol et point de chute. La hauteur est toujours la même, sauf pour un décor à `leap` ; la longueur se réduit quand la place manque.
--- `hasBridge` : voir Boost.leap ; `fromX`, `fromZ` : d'où il part vraiment. Un grand saut vise toujours le même point de chute.
-function Boost.launch(spot, side: number, hasBridge: boolean?, fromX: number?, fromZ: number?)
+-- `open` : voir Boost.leap ; `fromX`, `fromZ` : d'où il part vraiment. Un grand saut vise toujours le même point de chute.
+function Boost.launch(spot, side: number, open: { [string]: boolean }?, fromX: number?, fromZ: number?)
 	local dirX, dirZ = axis(spot)
 	dirX, dirZ = dirX * side, dirZ * side
-	local leap = Boost.leap(spot, side, hasBridge)
+	local leap = Boost.leap(spot, side, open)
 	local up = math.sqrt(2 * settings.gravity * (if leap then leap.height else settings.height))
 	local seconds = 2 * up / settings.gravity
 	local originX, originZ = Boost.origin(spot)
-	local longest = if leap then leap.distance else settings.distance
-	local distance = math.min(longest, room(originX, originZ, dirX, dirZ, leap ~= nil))
+	local distance = if leap then leap.distance else math.min(settings.distance, room(originX, originZ, dirX, dirZ))
 	local landX, landZ = originX + dirX * distance, originZ + dirZ * distance
 	local speedX, speedZ = dirX * distance / seconds, dirZ * distance / seconds
 	if leap and fromX and fromZ then

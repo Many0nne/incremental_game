@@ -13,12 +13,13 @@ local Framing = require(Shared:WaitForChild("Framing"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
-local DrawingView = require(script.Parent:WaitForChild("DrawingView"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local MonsterView = require(script.Parent:WaitForChild("MonsterView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
 local Moves = script.Parent:WaitForChild("Moves")
 local Gestures = require(Moves:WaitForChild("Gestures"))
 local MoveKit = require(Moves:WaitForChild("MoveKit"))
+local Target = require(Moves:WaitForChild("Target"))
 
 -- `view` : la caméra et le joueur à la dernière image (voir Framing)
 local MoveView = { view = nil :: any }
@@ -68,20 +69,9 @@ local function isOnScreen(at: Vector3): boolean
 		and point.Y < size.Y * 0.98
 end
 
--- Cette méthode permet de lister les dessins touchés que le client affiche.
-local function hitsOf(event): { number }
-	local hits = {}
-	for _, index in event.targets do
-		if DrawingView.drawings[index] then
-			table.insert(hits, index)
-		end
-	end
-	return hits
-end
-
--- Cette méthode permet de réduire un coup à une goutte de sa couleur, vers le premier dessin touché ou au-dessus de lui.
+-- Cette méthode permet de réduire un coup à une goutte de sa couleur, vers la première chose touchée ou au-dessus de lui.
 local function playSmall(event, at: Vector3)
-	local first = hitsOf(event)[1]
+	local first = Target.list(event)[1]
 	local goal = if first then MoveKit.target(first) else at + Vector3.new(0, 1, 0)
 	Effects.drop(at, function()
 		return goal
@@ -94,21 +84,27 @@ local function playBig(event, at: Vector3, view)
 	local show, gesture = SHOWS[event.id], Gestures.MOVES[event.id]
 	known[event.id] = true
 	stageUntil, stageRank = clock + settings.seconds, Rarity.BY_ID[character.rarity].rank
-	local hits = hitsOf(event)
+	local hits = Target.list(event)
 	local toward = hits[1] and MoveKit.target(hits[1])
 	-- Tout près de la caméra, il est déjà grand : grossi en plus, il prenait un tiers de l'écran d'un téléphone
 	local grow = if show.isBig then 0 else math.max((1 + GROW) * MoveKit.slim(at) - 1, 0)
 	-- Devant le joueur, il fait un pas de côté : on doit toujours voir où l'on marche
 	local tall = character.height * (1 + grow)
 	local shift = Framing.aside(view, at, tall * 0.5)
+	-- Son coup l'emporte ailleurs (la vague de Splaf) : `ride.at(t)` donne son écart et sa taille
+	local ride = show.ride and show.ride(event, at)
 	TroopView.act(player.UserId, event.id, function(t: number)
 		local pose = gesture(t)
 		local part = Gestures.hold(t)
 		pose.scale = (1 + grow * part) * (pose.scale or 1)
 		pose.poke = (pose.poke or 0) + STEP_OUT * part
 		pose.shift = shift * part
+		if ride then
+			local away, size = ride.at(t * settings.seconds)
+			pose.shift, pose.scale = away, pose.scale * size
+		end
 		return pose
-	end, settings.seconds, toward)
+	end, settings.seconds, if ride then ride.toward else toward)
 	if event.id == "krok" then
 		for _, index in hits do
 			eaten[index] = clock + EATEN_SECONDS
@@ -131,7 +127,8 @@ local function playBig(event, at: Vector3, view)
 	})
 end
 
--- Cette méthode permet de montrer un coup annoncé par le serveur : en grand, en goutte, plus tard, ou pas du tout.
+-- Cette méthode permet de montrer un coup annoncé par le serveur : en grand, en goutte, plus tard, ou pas du tout. Près d'un monstre qui annonce
+-- le sien, seul un premier coup, ou un coup qui dure, attend son tour ; les autres ne se montrent pas.
 function MoveView.onEvent(event)
 	if event.id == "zippy" then
 		-- Toute la troupe file, que l'on ait vu Zippy crier ou non
@@ -144,8 +141,11 @@ function MoveView.onEvent(event)
 	local show = SHOWS[event.id]
 	local isBusy = clock < stageUntil
 	local rank = Rarity.BY_ID[Characters.BY_ID[event.id].rarity].rank
-	if show and isBusy and (show.waits or not known[event.id]) then
+	local isTense = MonsterView.isTense(at)
+	if show and (isBusy or isTense) and (show.waits or not known[event.id]) then
 		waiting[event.id] = { event = event, at = clock }
+	elseif isTense then
+		return
 	elseif not show or isBusy and rank <= stageRank then
 		playSmall(event, at)
 	else
@@ -179,8 +179,11 @@ local function playNext(view)
 		return
 	end
 	local event = waiting[id].event
-	waiting[id] = nil
 	local at = TroopView.place(event.playerId, id)
+	if at and MonsterView.isTense(at) then
+		return
+	end
+	waiting[id] = nil
 	-- Parti hors de l'écran : son prochain coup sera le premier
 	if at and isOnScreen(at) then
 		playBig(event, at, view)

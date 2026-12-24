@@ -1,5 +1,5 @@
--- Pilote de vérification dans une partie Studio, à exécuter côté Client (MCP `execute_luau`). Le pinceau est allumé dès
--- l'arrivée : ne pas appuyer sur F, cela l'éteindrait. Il joue comme un débutant appliqué : peint, avance le grand dessin, verse, achète, colorie le décor.
+-- Pilote de vérification dans une partie Studio, à exécuter côté Client (MCP `execute_luau`). Il ne tient pas le
+-- bouton : maintenir F par le MCP (`user_keyboard_input`, keyDown sans keyUp). Il joue comme un débutant appliqué : peint, avance le grand dessin, verse, achète, colorie le décor.
 -- Attribut `Pilot` de workspace : "play" (par défaut), "farm" (sans décor ni achats), "wander" (erre
 -- sur le grand dessin, 1,2 s à chaque arrêt : le cas le plus sévère pour « rien à peindre »), "stop", ou "x,z" pour aller quelque part.
 -- Il écrit dans l'attribut `PilotDoing` ce qu'il fait ("page" ou "trajet"), pour tools/studio/blank.luau.
@@ -46,8 +46,9 @@ end
 local function nearestDrawing(): Vector3?
 	local best, bestDistance = nil, math.huge
 	for _, part in workspace.Drawings:GetChildren() do
-		if part.Name ~= "BigDrawing" then
-			for _, image in part:FindFirstChildOfClass("SurfaceGui"):GetChildren() do
+		-- Un dessin d'une page proche a sa propre feuille (DrawingView)
+		if string.find(part.Name, "^Drawing%d+$") then
+			for _, image in part:GetDescendants() do
 				if image:IsA("ImageLabel") and image.Visible and string.find(image.Name, "_trait") then
 					local distance = (part.Position - player.Character.PrimaryPart.Position).Magnitude
 					if distance < bestDistance then
@@ -105,7 +106,8 @@ end
 -- Cette méthode permet de verser l'encre puis d'acheter tout ce qui est à portée de bourse, avant de revenir à la page.
 local function shop()
 	workspace:SetAttribute("PilotDoing", "trajet")
-	walk(Layout.POUR.x, Layout.POUR.z, 20)
+	local shop = Layout.workshop(game.Players.LocalPlayer:GetAttribute("Workshop"))
+	walk(shop.x, shop.z, 20)
 	while read("Ink") > 0 and workspace:GetAttribute("Pilot") == "play" do
 		task.wait(0.2)
 	end
@@ -114,28 +116,12 @@ local function shop()
 		if not kind or read("Coins") < item.price then
 			break
 		end
-		local spot = Layout.STANDS[kind]
-		walk(spot.x + (if spot.x < 0 then 6 else -6), spot.z, 12)
-		local prompt = workspace.World.Stands[kind].Buy
-		prompt:InputHoldBegin()
-		task.wait(0.15)
-		prompt:InputHoldEnd()
-		task.wait(0.5)
+		local counter = Layout.SHOPS[item.shop].counter
+		walk(counter.x, counter.z, 12)
+		game.ReplicatedStorage.Remotes.Collection:FireServer(if kind == "scribble" then "slot" else "buy", kind)
+		task.wait(0.6)
 	end
-	-- Le marque-page le renvoie sur la page avant qu'il n'en touche le milieu : y remarcher le ferait tourner en rond
-	local start = os.clock()
-	while os.clock() - start < 12 and workspace:GetAttribute("Pilot") ~= "stop" do
-		local root = player.Character.PrimaryPart
-		if Layout.onPage(root.Position.X, root.Position.Z) then
-			break
-		end
-		player.Character
-			:FindFirstChildOfClass("Humanoid")
-			:MoveTo(Vector3.new(Layout.BOOKMARK.x, root.Position.Y, Layout.BOOKMARK.z))
-		task.wait(0.05)
-	end
-	local root = player.Character.PrimaryPart
-	player.Character:FindFirstChildOfClass("Humanoid"):MoveTo(root.Position)
+	walk(0, Layout.PAGE.halfZ - 8, 12)
 end
 
 -- Cette méthode permet de colorier le premier élément du décor que l'on peut s'offrir ; renvoie faux s'il n'y en a pas.
@@ -148,7 +134,7 @@ local function color(): boolean
 			then read("PagesTurned") >= cost.pages
 			else cost.ink ~= nil and read("Ink") >= cost.ink
 		-- L'autre rive attend que le pont soit ouvert
-		local canGo = spot.z > Layout.RIVER.z or not workspace.Scenery:FindFirstChild("bridge")
+		local canGo = spot.z > Layout.RIVER.z
 		if sheet and enough and canGo then
 			workspace:SetAttribute("PilotDoing", "trajet")
 			walk(spot.x, spot.z + spot.radius + Balance.stroke.offset, 14)

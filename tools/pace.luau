@@ -6,10 +6,10 @@ local process = require("@lune/process")
 local Bot = require("../tests/lib/Bot")
 local Loader = require("../tests/lib/Loader")
 
--- Joueur moyen de docs/design/equilibrage.md : il perd 70 % de son temps de peinture et marche à 16 studs/s
-local AVERAGE = { hesitation = 3, lost = 0.7, walkSpeed = 16 }
+-- Joueur moyen de docs/design/equilibrage.md : il perd 70 % de son temps de peinture ; il marche à la vitesse du jeu, chaussures comprises
+local AVERAGE = { hesitation = 3, lost = 0.7 }
 local SCENARIOS = {
-	average = { label = "joueur moyen du document", options = { seed = 1, hesitation = 3, lost = 0.7, walkSpeed = 16 } },
+	average = { label = "joueur moyen du document", options = { seed = 1, hesitation = 3, lost = 0.7 } },
 	noquests = {
 		label = "actif, 4 s d'hésitation, sans les quêtes",
 		options = { seed = 2, hesitation = 4, noQuests = true },
@@ -25,12 +25,12 @@ local SCENARIOS = {
 	idle = { label = "tout l'équipement, immobile sans peindre", options = { seed = 5, maxed = true, idle = true } },
 }
 
--- Minutes visées par docs/design/premiere-heure.md pour chaque quête, joueur moyen
+-- Minutes visées par docs/design/premiere-heure.md pour chaque quête, joueur moyen ; les suites de Zaza et de Rocky n'en ont pas
 local QUEST_TARGETS = {
 	sketRamp = 5,
 	sketSkates = 6,
 	sketPages = 8,
-	pigeonBridge = 13,
+	pigeonThree = 13,
 	pigeonGum = 15,
 	mamieBus = 19,
 	mamieReds = 25,
@@ -48,9 +48,16 @@ local function compareQuests()
 			options.seed = seed
 			local stats = Bot.play(Loader.new(), 18, options).stats
 			table.insert(firstPops, stats.firstPopAt)
-			for index, quest in stats.quests do
-				times[index] = times[index] or { id = quest.id }
-				table.insert(times[index], quest.at / 60)
+			for _, quest in stats.quests do
+				local list = nil
+				for _, known in times do
+					list = if known.id == quest.id then known else list
+				end
+				if not list then
+					list = { id = quest.id }
+					table.insert(times, list)
+				end
+				table.insert(list, quest.at / 60)
 			end
 		end
 		table.sort(firstPops)
@@ -66,13 +73,13 @@ local function compareQuests()
 			table.sort(list)
 			print(
 				string.format(
-					"  %-11s %4.1f min (de %.1f à %.1f, %d parties sur 9), cible %d min",
+					"  %-11s %4.1f min (de %.1f à %.1f, %d parties sur 9), cible %s",
 					list.id,
 					list[math.ceil(#list / 2)],
 					list[1],
 					list[#list],
 					#list,
-					QUEST_TARGETS[list.id]
+					if QUEST_TARGETS[list.id] then `{QUEST_TARGETS[list.id]} min` else "aucune"
 				)
 			)
 		end
@@ -228,9 +235,8 @@ end
 
 -- Cette méthode permet de mesurer la première heure d'un joueur moyen qui achète cases et boulettes, une graine par processus : minute de
 -- chaque quête et du Rouleau, encre par minute, pages, cases, et secondes hors de la page par versement, selon la cuve.
--- `noBus` : il ne verse jamais au bus ; `doubles` : essaie un autre nombre pour la quête des dessins payés double ; `opens` : d'autres pages
--- d'ouverture (`opensAt`), dans l'ordre des quêtes qui en ont une.
-local function measureHour(seed: number, minutes: number, noBus: boolean, doubles: number?, opens: { string })
+-- `noBus` : il ne verse jamais au bus ; `doubles` : essaie un autre nombre pour la quête des dessins payés double.
+local function measureHour(seed: number, minutes: number, noBus: boolean, doubles: number?)
 	local options = table.clone(AVERAGE) :: any
 	options.seed, options.collect, options.noBus = seed * 97, true, noBus
 	local loader = Loader.new()
@@ -238,9 +244,6 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 	for _, quest in loader:require("src/shared/QuestList") do
 		if quest.goal.samePage and doubles then
 			quest.goal.count = doubles
-		end
-		if quest.opensAt and #opens > 0 then
-			quest.opensAt = tonumber(table.remove(opens, 1))
 		end
 	end
 	-- Dessins payés double de chaque page tournée
@@ -256,14 +259,15 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 		else
 			away += dt
 			if mode == "pour" then
-				where = if Layout.inside(Layout.WORKSHOP, player.x, player.z) then "atelier" else "bus"
+				where = if Layout.atHome(player.x, player.z, player.workshop) then "atelier" else "bus"
 			end
 		end
 		-- Combien de pages il passe sur une quête qui repart de zéro à chaque page
-		local quest = player.quests.quest
-		if quest and quest.goal.samePage and not player.quests.isReady and lastPage ~= player.pagesTurned then
-			lastPage = player.pagesTurned
-			pagesOfDoubles += 1
+		for _, entry in player.quests.active do
+			if entry.quest.goal.samePage and not entry.isReady and lastPage ~= player.pagesTurned then
+				lastPage = player.pagesTurned
+				pagesOfDoubles += 1
+			end
 		end
 		if #player.stats.pageTurns > #perPage then
 			table.insert(perPage, player.stats.doubles - doublesBefore)
@@ -293,7 +297,7 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 	end
 	print(
 		string.format(
-			"graine=%d;encre=%.1f;pages=%d;cases=%d;gribouillis=%d;rouleau=%s;atelier=%s;bus=%s;gommes=%d/%d;pages_doubles=%d;doubles=%s;tournees=%s;%s",
+			"graine=%d;encre=%.1f;pages=%d;cases=%d;gribouillis=%d;rouleau=%s;atelier=%s;bus=%s;monstres=%d/%d;pages_doubles=%d;doubles=%s;tournees=%s;%s",
 			seed,
 			log.total / minutes,
 			#log.stats.pageTurns,
@@ -302,8 +306,8 @@ local function measureHour(seed: number, minutes: number, noBus: boolean, double
 			roller,
 			mean(trips.atelier),
 			mean(trips.bus),
-			log.stats.gums.beaten,
-			log.stats.gums.came,
+			log.stats.monsters.beaten,
+			log.stats.monsters.came,
 			pagesOfDoubles,
 			table.concat(perPage, ","),
 			table.concat(turns, ","),
@@ -318,8 +322,7 @@ if process.args[1] == "hour" then
 		tonumber(process.args[2]) or 1,
 		tonumber(process.args[3]) or 60,
 		plan == "nobus",
-		tonumber(string.match(plan, "^doubles=(%d+)$")),
-		if string.find(plan, "^opens=") then string.split(string.sub(plan, 7), ",") else {}
+		tonumber(string.match(plan, "^doubles=(%d+)$"))
 	)
 	process.exit(0)
 end
@@ -333,17 +336,17 @@ local function measureStill(id: string, seed: number, minutes: number, page: num
 	local options: any = { seed = seed * 97, idle = true, drain = true }
 	options.gear = { brush = 1, notch = 0, pot = 3, page = page, team = { "blot", "zippy", "grumpf", "plume" } }
 	options.onStep = function(sim, player)
-		if not player.quests.quest or player.quests.quest.id ~= id then
+		local entry = player.quests.active[id]
+		if not entry then
 			for _, quest in player.quests.list do
 				if quest.id == id then
 					break
 				end
 				player.quests.done[quest.id] = true
 			end
-			Quests.restore(player.quests, {})
-		end
-		if player.quests.count > count then
-			count = player.quests.count
+			Quests.restore(player.quests, { [id] = { count = 0 } })
+		elseif entry.count > count then
+			count = entry.count
 			table.insert(ticks, string.format("%.0f", sim.now))
 		end
 	end

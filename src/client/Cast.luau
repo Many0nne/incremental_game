@@ -1,24 +1,27 @@
--- Les personnages de quête : qui ils sont (des données) et lequel parle. Un seul demande quelque chose à la fois ; les autres se
--- taisent, mais restent vivants. En ajouter un : une entrée ici, sa place dans Layout.CHARACTERS, ses quêtes dans QuestList.
+-- Les personnages de quête : qui ils sont (des données), à qui l'on peut parler, et qui porte un signe. Chacun a sa suite de quêtes, sans
+-- attendre les autres. En ajouter un : une entrée ici, sa place dans Layout.CHARACTERS, ses quêtes dans QuestList, ses
+-- bavardages dans Chatter.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ClipArt = require(Shared:WaitForChild("ClipArt"))
+local Dialogue = require(Shared:WaitForChild("Dialogue"))
+local Layout = require(Shared:WaitForChild("Layout"))
 local Story = require(Shared:WaitForChild("Story"))
+local Zones = require(Shared:WaitForChild("Zones"))
 
-local Bubble = require(script.Parent:WaitForChild("Bubble"))
 local CharacterView = require(script.Parent:WaitForChild("CharacterView"))
 local PigeonHead = require(script.Parent:WaitForChild("PigeonHead"))
-local SceneryView = require(script.Parent:WaitForChild("SceneryView"))
 local SketRide = require(script.Parent:WaitForChild("SketRide"))
+local TalkView = require(script.Parent:WaitForChild("TalkView"))
 
 -- `width`, `height` : taille de l'image en studs ; `pedestal` : hauteur de ce qui le porte ; `images` : une par allure (QuestList,
--- `pose`), `first` : celle d'avant toute quête ; `heads` : haut de la tête dans l'image, en part de sa hauteur (la bulle s'y pose) ;
--- `front` : de combien le décor avance devant lui ; `beat`, `sway` : rythme et ampleur de son balancement au repos.
+-- `pose`), `first` : celle d'avant toute quête ; `heads` : haut de la tête dans l'image, en part de sa hauteur (son signe s'y pose) ;
+-- `faces` : cadre de sa tête dans chaque image { gauche, haut, largeur, hauteur } en pixels, pour son portrait ;
+-- `beat`, `sway` : rythme et ampleur de son balancement au repos.
 -- Facultatifs : `ride`, `ridePose` : l'allure où il ne tient plus en place, et son trajet ; `refuses` : il fait « non » de tout le corps
--- à qui s'approche, tant qu'on ne lui a rien rendu ; `rattles` : il secoue sa bombe en attendant son heure ; `faces` : cadre de sa tête dans
--- chaque image { gauche, haut, largeur, hauteur } en pixels, pour la carte qui annonce sa quête ; `speaksUp` : il parle dès
--- que son tour vient, même si le joueur était déjà là ;
--- `greets`, `greeting` : l'allure où il salue qui passe, et ce qu'il dit
+-- à qui s'approche, tant qu'on ne lui a rien rendu ; `greets` : l'allure où il salue
+-- qui passe ; `tic` : ce qu'il fait de temps en temps devant le joueur (CharacterTics)
 local SPECS = {
 	{
 		npc = "sket",
@@ -34,10 +37,8 @@ local SPECS = {
 		},
 		first = "sitting",
 		heads = { sitting = 0.7, legs = 0.88, skating = 0.94 },
-		faces = { skating = { 108, 44, 252, 268 } },
+		faces = { sitting = { 116, 186, 268, 272 }, legs = { 116, 74, 268, 272 }, skating = { 102, 40, 268, 272 } },
 		shadow = 5,
-		-- La façade de la rampe, et son enseigne : vue de biais, elle est plus près de la caméra que lui
-		front = 18,
 		beat = 3,
 		sway = 0.045,
 		ride = SketRide,
@@ -58,16 +59,14 @@ local SPECS = {
 		},
 		first = "guard",
 		heads = { guard = 0.84, aside = 0.84, head = 0.84 },
+		-- Sans tête, son portrait montre ce qui manque
+		faces = { guard = { 110, 70, 300, 304 }, aside = { 110, 70, 300, 304 }, head = { 130, 90, 288, 292 } },
 		shadow = 6.5,
-		-- Le mur des affiches, à côté de lui : sa bulle passe devant
-		front = 14,
 		-- Lourd et lent : il n'a pas que ça à faire
 		beat = 1.6,
 		sway = 0.025,
 		refuses = true,
 		greets = "head",
-		greeting = "Hmpf.",
-		speaksUp = true,
 	},
 	{
 		npc = "mamie",
@@ -79,49 +78,106 @@ local SPECS = {
 		first = "bossy",
 		heads = { bossy = 0.86, armed = 0.86 },
 		faces = { bossy = { 146, 92, 222, 262 }, armed = { 146, 92, 222, 262 } },
-		rattles = true,
 		shadow = 5,
-		-- La spirale du carnet, à deux pas d'elle : sa bulle passe devant
-		front = 13,
 		-- Nerveuse : elle tape du pied
 		beat = 4.4,
 		sway = 0.03,
-		speaksUp = true,
+	},
+	{
+		npc = "zaza",
+		width = 8,
+		height = 10,
+		-- Elle flotte déjà dans son image
+		pedestal = 0,
+		images = { start = "personnages/zaza" },
+		first = "start",
+		heads = { start = 0.96 },
+		faces = { start = { 106, 88, 300, 300 } },
+		shadow = 4.6,
+		beat = 1.8,
+		sway = 0.04,
+		tic = "wrongCard",
+	},
+	{
+		npc = "rocky",
+		-- Plus petit que le joueur : tout son caractère est là
+		width = 4.4,
+		height = 5.5,
+		pedestal = 0,
+		-- `toothless` : le temps de son tic seulement
+		images = { start = "personnages/rocky", toothless = "personnages/rocky_bouche" },
+		first = "start",
+		heads = { start = 0.96, toothless = 0.96 },
+		faces = { start = { 102, 30, 324, 324 }, toothless = { 102, 30, 324, 324 } },
+		shadow = 3,
+		beat = 1.2,
+		sway = 0.02,
+		tic = "lostTeeth",
+	},
+	{
+		npc = "smudge",
+		width = 6.4,
+		height = 8,
+		pedestal = 0,
+		-- `open` : le temps de montrer sa marchandise (CoatView)
+		images = { start = ClipArt.smudge, open = ClipArt.smudgeOpen },
+		first = "start",
+		heads = { start = 0.92, open = 0.92 },
+		faces = { start = { 96, 40, 330, 330 }, open = { 96, 40, 330, 330 } },
+		shadow = 5,
+		-- Il s'étale et se ramasse, comme une tache
+		beat = 1.4,
+		sway = 0.03,
+	},
+	{
+		npc = "bob",
+		-- Un canard de bain : c'est sa baignoire et son chapeau qu'on voit de la rampe
+		width = 8,
+		height = 10,
+		pedestal = 0,
+		-- `floats` : sa dernière quête rendue, une flaque sous sa baignoire
+		images = { dry = "personnages/bob", floats = "personnages/bob_flotte" },
+		first = "dry",
+		heads = { dry = 0.94, floats = 0.97 },
+		faces = { dry = { 131, 243, 250, 250 }, floats = { 131, 243, 250, 250 } },
+		shadow = 6,
+		-- Il se balance comme s'il flottait encore
+		beat = 1.5,
+		sway = 0.05,
 	},
 }
 
 local Cast = {}
 local views = {}
--- Personnage de la quête en cours, et cette quête
-local asker: any, asked: any = nil, nil
--- Il a déjà rempli sa demande en arrivant : rien à fêter
+-- Le carnet de quêtes du joueur, et vrai tant qu'on n'a pas encore vu où chacun en est : une demande déjà remplie ne se fête pas
+local known: any = {}
 local isFirstLook = false
--- Merci de celui à qui on vient de rendre une quête (QuestList, `thanks`) : { view, quest, untilAt }
-local thanks: any = nil
-local THANKS_SECONDS = 6
--- Sa quête n'est pas encore ouverte : il appellera à ce moment-là
-local isPending = false
+-- Signe et invite de chacun (TalkView)
+local signs = {}
 
--- Cette méthode permet d'installer tous les personnages lorsque le client démarre.
-function Cast.start()
+-- Cette méthode permet d'installer tous les personnages lorsque le client démarre, sauf ceux d'une zone en chantier ; `onTalk` reçoit le nom de
+-- celui à qui le joueur parle.
+function Cast.start(onTalk: (npc: string) -> ())
+	TalkView.start()
 	for _, spec in SPECS do
+		local home = Layout.CHARACTERS[spec.npc]
+		if Zones.isComing(Layout.zoneAt(home.x, home.z)) then
+			continue
+		end
 		views[spec.npc] = CharacterView.new(spec)
+		signs[spec.npc] = TalkView.new(function()
+			onTalk(spec.npc)
+		end)
 	end
-	Bubble.start()
 end
 
--- Cette méthode permet de compléter les personnages lorsque la quête en cours change. `silent` : déjà gagné au chargement ; sinon,
+-- Cette méthode permet de compléter les personnages lorsque le carnet de quêtes change. `silent` : déjà gagné au chargement ; sinon,
 -- celui à qui on vient de rendre la sienne saute de joie.
-function Cast.setQuest(id: string, silent: boolean)
-	local before = asker
-	if not silent and before and asked and asked.thanks then
-		thanks = { view = before, quest = { line = asked.thanks, goal = {} }, untilAt = before.clock + THANKS_SECONDS }
-	end
-	local quest = Story.find(id)
-	asker, asked, isFirstLook = quest and views[quest.npc], quest, silent
-	isPending = false
+function Cast.setBook(book, silent: boolean)
+	known = book
+	isFirstLook = isFirstLook or silent
 	for _, view in views do
-		view:setQuest(id, silent, view == before)
+		view:setQuest(book, silent)
 	end
 end
 
@@ -135,22 +191,25 @@ function Cast.act(npc: string, name: string)
 	views[npc]:act(name)
 end
 
--- Cette méthode permet de connaître la tête d'un personnage pour la carte qui annonce sa quête : image et cadre ; nil s'il n'en a pas.
+-- Cette méthode permet de donner à un personnage une allure d'un moment, hors de ses quêtes ; à redire à chaque image, nil : la sienne.
+function Cast.dress(npc: string, pose: string?)
+	local view = views[npc]
+	local wanted = pose or view.spec.first
+	if view.shownPose and view.shownPose ~= wanted then
+		view.pose, view.shownPose = wanted, wanted
+	end
+end
+
+-- Cette méthode permet de connaître la tête d'un personnage, pour son portrait et la carte qui annonce sa quête : image et cadre.
 function Cast.face(npc: string)
 	local view = views[npc]
-	local rect = view.spec.faces and view.spec.faces[view.pose]
-	return if rect then { image = view.spec.images[view.pose], rect = rect } else nil
+	local pose = view.shownPose or view.pose
+	return { image = view.spec.images[pose], rect = view.spec.faces[pose] }
 end
 
--- Cette méthode permet de savoir si quelqu'un attend encore son heure pour demander.
-function Cast.isPending(): boolean
-	return isPending
-end
-
--- Cette méthode permet de savoir si la bulle de celui qui demande se lit à l'écran, ou si un merci arrive : l'interface n'a pas à la
--- répéter, ni à annoncer déjà la suite.
-function Cast.isShown(): boolean
-	return thanks ~= nil or Bubble.isSeen()
+-- Cette méthode permet de connaître la place d'un personnage à l'écran, en pixels, pour ne pas le couvrir ; nil derrière la caméra.
+function Cast.rect(npc: string)
+	return views[npc]:rect()
 end
 
 -- Cette méthode permet de situer la tête d'un personnage lorsque quelque chose vole jusqu'à elle.
@@ -158,77 +217,39 @@ function Cast.crown(npc: string): Vector3
 	return views[npc]:crown()
 end
 
--- Cette méthode permet de savoir si celui qui demande attend encore ce qui lui manque, rendu dès que sa demande est remplie.
+-- Cette méthode permet de savoir si une quête acceptée attend encore ce que son personnage prend dès que sa demande est remplie (`early`).
 function Cast.isWaiting(id: string): boolean
-	return asked ~= nil and asked.id == id and asked.early == true and asker.pose ~= asked.pose
+	local quest, entry = Story.find(id), known[id]
+	return quest ~= nil
+		and quest.early == true
+		and entry ~= nil
+		and (entry.state == "going" or entry.state == "ready")
+		and views[quest.npc].pose ~= quest.pose
 end
 
--- Cette méthode permet de lui donner sa nouvelle allure dès que la demande est remplie, une fois arrivé ce qui vole vers lui.
-local function dress(quest, isReady: boolean)
-	if isReady and quest.early and not PigeonHead.isFlying() then
-		asker:wear(quest.pose, isFirstLook)
-	end
-	isFirstLook = false
-end
-
--- Cette méthode permet de montrer la bulle de `speaker` en évitant les autres personnages.
-local function speak(speaker, quest, count: number, isReady: boolean, isTalking: boolean, from: Vector3?, view)
-	local others = {}
-	for _, character in views do
-		if character ~= speaker and character.shownPose then
-			table.insert(others, character:body())
+-- Cette méthode permet d'animer tout le monde à chaque image. `from` : la position du joueur ; `speaker` : celui qui parle, `isFree` : le joueur
+-- peut parler à quelqu'un ; `roof` : bas de l'interface du haut, en pixels.
+function Cast.step(dt: number, from: Vector3?, speaker: string?, isFree: boolean, roof: number)
+	TalkView.tick(dt)
+	for npc, character in views do
+		local quest, state = Story.current(npc, known)
+		character.isSpeaking = npc == speaker
+		if quest and character.shownPose and state == "ready" and quest.early and not PigeonHead.isFlying() then
+			-- Sa nouvelle allure dès que la demande est remplie, une fois arrivé ce qui vole vers lui
+			character:wear(quest.pose, isFirstLook)
+		end
+		character:step(dt, quest, state == "ready", from)
+		if character.shownPose then
+			local top, foot = character:ends()
+			local canTalk = isFree and from ~= nil and Story.canTalk(npc, known, from.X, from.Z)
+			-- Rien au-dessus de celui qui parle : sa boîte le dit déjà
+			local sign = if npc == speaker then nil else Dialogue.sign(npc, known)
+			local isFirst = Story.isFirstMeeting(npc, known)
+			TalkView.step(signs[npc], sign, canTalk, top, foot, character.spec.width, from, roof, isFirst)
 		end
 	end
-	Bubble.step(speaker.clock, quest, count, isReady, isTalking, speaker:body(), others, from, view)
-end
-
--- Cette méthode permet de savoir si le joueur est devant celui qui demande : il voit sa bulle, l'interface n'a pas à la répéter.
-function Cast.isNear(): boolean
-	return asker ~= nil and asker.isNear
-end
-
--- Cette méthode permet d'animer tout le monde à chaque image. `quest` : la quête en cours (nil : plus aucune, ou pas encore ouverte, `waits`),
--- `count` ses cases cochées, `isReady` : à rendre ; `from` : position du joueur ; `view` : roof (bas de l'interface du haut, en pixels) et boxes (rectangles de ses
--- boutons à l'écran) ; `pages` : pages tournées.
-function Cast.step(
-	dt: number,
-	quest,
-	count: number,
-	isReady: boolean,
-	from: Vector3?,
-	view,
-	pages: number,
-	waits: boolean
-)
-	if quest and isPending and asker and asker.shownPose then
-		asker:call(quest)
-	end
-	isPending = waits
-	if quest and quest == asked and asker.shownPose then
-		dress(quest, isReady)
-	end
-	for _, character in views do
-		local isHis = character == asker
-		character.isWaiting = isHis and waits
-		character:step(dt, if isHis then quest else nil, isHis and isReady, from)
-	end
-	-- Son décor est mérité et l'appelle de loin (étiquette, tapis, points au sol) : sa bulle ne parle plus que de près
-	local wanted = quest and quest.goal.scenery
-	local isCalled = wanted and SceneryView.isReady(wanted, pages) and not Cast.isNear()
-	if thanks and thanks.view.clock >= thanks.untilAt then
-		thanks = nil
-	end
-	if thanks then
-		-- Son merci passe avant la demande suivante, une fois la joie retombée
-		if thanks.view:isJoyful() then
-			Bubble.hide()
-		else
-			speak(thanks.view, thanks.quest, 0, false, true, from, view)
-		end
-	elseif quest and asker and asker.shownPose and not asker:isJoyful() and not isCalled then
-		speak(asker, quest, count, isReady, asker:isTalking(), from, view)
-	else
-		Bubble.hide()
+	if next(known) then
+		isFirstLook = false
 	end
 end
 

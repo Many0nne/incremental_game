@@ -12,16 +12,26 @@ local Balance = {
 		-- Boombox et bombe : un quart des dessins posés. Plus ce poids est petit, plus elles reviennent ; à recaler quand on ajoute
 		-- un dessin sans effet (le test « Banane et chat » le dit)
 		effectWeight = 0.65,
+		-- Réglé pour tant de genres sans effet par taille, ceux du Parc ; une page qui en a moins ne montre pas plus de bombes pour autant
+		effectPlain = 4,
+		-- Sur une page qui a son propre grand dessin (Fields, `star`), chance qu'un autre passe une fois le sien fini
+		guestBig = 0.34,
 		-- Travail d'un dessin, en couches ; chaque couche vaut `inkPerWork` d'encre
 		-- `doodle` : un griffonnage ; ils retiennent un peu le joueur, d'où une zone à 40 et non 42 : une page dure autant qu'avant
 		work = { small = 10, medium = 18, doodle = 10, zone = 40 },
 		inkPerWork = 1,
 		-- Chaque page est plus riche que la précédente : ses dessins demandent plus de couches et rapportent autant de plus.
 		-- Sans cela, un joueur bien équipé vide la page plus vite que le crayon ne la remplit
-		growth = { drawing = 0.1, zone = 0.75, max = 8 },
+		-- `pays` : au-delà de cette page, un dessin demande toujours plus de couches mais ne rapporte plus davantage. Sans cela, rester en ville avec un
+		-- gros équipement payait autant que d'aller derrière une nouvelle porte
+		growth = { drawing = 0.1, zone = 0.75, max = 8, pays = 8 },
 		-- Peinture fraîche : durée de brillance, et gain si un gribouillis finit le dessin pendant ce temps
 		freshSeconds = 6,
 		freshMultiplier = 2,
+		-- La main du joueur : un coup, une boombox ou une bombe ne partent que s'il a touché ce dessin, et s'il a peint, où que ce soit, depuis moins de
+		-- tant de secondes. Sans cela, la troupe au repos en déclenchait encore une minute après son dernier geste. Compter depuis sa touche sur ce
+		-- dessin-là rendait les rares fades : sur une page avancée, la troupe met plus longtemps à le finir
+		handSeconds = 9,
 
 		-- Grand crayon : pause après l'éclatement, puis durée du tracé. Il trace plus vite quand la troupe grandit et
 		-- quand plusieurs dessins l'attendent
@@ -47,16 +57,18 @@ local Balance = {
 	},
 
 	-- Effets déclenchés par un dessin terminé
-	-- La boombox accélère la troupe ; la bombe de peinture arrose les dessins autour d'elle
-	beat = { seconds = 15, speedPerStack = 0.6, maxStacks = 3 },
+	-- La boombox accélère la troupe : la première lance une fête de `seconds`, les suivantes ajoutent un cran sans la rallonger ; puis
+	-- un calme sans boombox sur les pages : `rest` secondes, selon les crans atteints (le plus court tant qu'une quête en demande). La bombe de peinture arrose les dessins autour d'elle
+	beat = { seconds = 15, rest = { 20, 30, 45 }, speedPerStack = 0.6, maxStacks = 3 },
 	-- `rain.work` : encre d'une goutte, en S, pour peser autant à la page 40 qu'à la première
-	-- `lead` : le temps que la bombe se lève
-	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6 },
+	-- `lead` : le temps que la bombe se lève ; `bigless` : part des gouttes sur une page sans grand dessin
+	rain = { seconds = 5, radius = 30, interval = 0.25, work = 0.3, lead = 0.6, bigless = 0.3 },
 
 	-- `nearest` : les `count` dessins les plus proches de la pointe ; `band` : tout ce que touche une bande devant le joueur
 	brushes = {
 		{
 			name = "Small Brush",
+			shop = "art",
 			perk = "Paints 1 drawing",
 			price = 0,
 			shape = "nearest",
@@ -66,6 +78,7 @@ local Balance = {
 		},
 		{
 			name = "Wide Brush",
+			shop = "art",
 			perk = "Paints 2 drawings, faster",
 			price = 1500,
 			shape = "nearest",
@@ -75,6 +88,7 @@ local Balance = {
 		},
 		{
 			name = "Paint Roller",
+			shop = "prize",
 			perk = "Paints a whole band",
 			price = 7500,
 			shape = "band",
@@ -82,11 +96,29 @@ local Balance = {
 			depth = 9,
 			work = 5,
 		},
+		-- Étroite et très longue : on peint loin devant soi
+		{
+			name = "Airbrush",
+			shop = "wreck",
+			perk = "Paints far ahead of you",
+			price = 45000,
+			shape = "band",
+			width = 14,
+			depth = 34,
+			work = 7,
+		},
 	},
 	-- Crans : entre deux pinceaux, on accélère celui qu'on tient. Prix en progression régulière du prix du pinceau tenu
-	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier : le prix du futur Aérographe). Ils repartent de
-	-- zéro au pinceau suivant
-	notches = { count = 4, gain = 0.12, first = 200, after = 60000 },
+	-- (`first` pour le petit) à celui du suivant (`after` au-delà du dernier). Ils repartent de
+	-- zéro au pinceau suivant. `shops` : où ils se vendent, selon le pinceau tenu
+	notches = { count = 4, gain = 0.12, first = 200, after = 250000, shops = { "art", "art", "prize", "wreck" } },
+	-- Chaussures : elles font marcher plus vite que `walk` (studs/s, celle de default.project.json), de la part `gain`
+	walk = 20,
+	shoes = {
+		{ name = "Sneakers", perk = "Walk 12% faster", price = 700, gain = 0.12, shop = "art" },
+		{ name = "Roller Skates", perk = "Walk 25% faster", price = 9000, gain = 0.25, shop = "prize" },
+		{ name = "Rocket Boots", perk = "Walk 40% faster", price = 50000, gain = 0.4, shop = "fossil" },
+	},
 	stroke = {
 		interval = 0.45,
 		-- Distance entre le joueur et la pointe du pinceau
@@ -96,16 +128,25 @@ local Balance = {
 		maxDrift = 16,
 	},
 
-	-- Au-delà du cinquième palier, les bocaux gardent l'apparence du cinquième (PotModel)
+	-- `shop` : la boutique qui le vend (Layout.SHOPS). Chaque palier a son modèle (PotModel). `pour` : secondes pour verser ces pots pleins avec un
+	-- seul gribouillis ; les autres aident (`workshop.pourHelp`)
 	pots = {
-		{ name = "Jam Jar", perk = "Holds 150 ink", price = 0, capacity = 150 },
-		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400 },
-		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 450, capacity = 1000 },
-		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 1300, capacity = 2500 },
-		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 4000, capacity = 5000 },
-		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 10000, capacity = 10000 },
-		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 50000, capacity = 18000 },
-		{ name = "Monster Tanks", perk = "Holds 30,000 ink", price = 200000, capacity = 30000 },
+		{ name = "Jam Jar", perk = "Holds 150 ink", price = 0, capacity = 150, pour = 2.5, shop = "art" },
+		{ name = "Big Jar", perk = "Holds 400 ink", price = 150, capacity = 400, pour = 2.5, shop = "art" },
+		{ name = "Twin Jars", perk = "Holds 1,000 ink", price = 450, capacity = 1000, pour = 3.5, shop = "art" },
+		{ name = "Triple Jars", perk = "Holds 2,500 ink", price = 1300, capacity = 2500, pour = 5, shop = "art" },
+		{ name = "Triple Tanks", perk = "Holds 5,000 ink", price = 5000, capacity = 5000, pour = 8, shop = "art" },
+		{ name = "Mega Tanks", perk = "Holds 10,000 ink", price = 12000, capacity = 10000, pour = 11, shop = "prize" },
+		{ name = "Giga Tanks", perk = "Holds 18,000 ink", price = 32000, capacity = 18000, pour = 15, shop = "fossil" },
+		{
+			name = "Monster Tanks",
+			perk = "Holds 30,000 ink",
+			price = 120000,
+			capacity = 30000,
+			pour = 18,
+			shop = "wreck",
+		},
+		{ name = "Bathtub", perk = "Holds 50,000 ink", price = 250000, capacity = 50000, pour = 22, shop = "wreck" },
 	},
 
 	-- COLLECTION (premiere-heure.md, section 3) ; les gribouillis eux-mêmes sont dans Characters
@@ -114,18 +155,18 @@ local Balance = {
 	-- `starters` : qui arrive toujours avec les premières (`id` de Characters) ; les suivantes sont vides à l'achat.
 	-- `onStand` : le présentoir de l'atelier s'arrête à cette case, tant que le carnet ne permet pas de remplir les suivantes
 	slots = {
-		prices = { 0, 400, 620, 960, 2400, 6000, 15000, 45000 },
+		prices = { 0, 320, 440, 960, 2400, 4000, 6500, 12000, 14000, 17000, 24000, 32000, 42000, 55000 },
 		ratio = 1.5,
 		max = 28,
 		starters = { "blot", "zippy", "grumpf", "plume" },
 		onStand = 4,
 	},
-	-- Boulette : un gribouillis au hasard. Prix multiplié par `ratio` à chaque achat, au plus `cap` fois le premier.
+	-- Boulette : un gribouillis au hasard. `prices` : son prix quand on en a trouvé 1, 2, 3… différents, puis toujours
+	-- le dernier. Ni un doublon ni une boulette achetée ne le font monter : au nombre d'achats, qui ignorait les quêtes payait sept boulettes de plus en plus
+	-- chères là où un autre en payait trois.
 	-- `rarities` : de la plus courante à la plus rare, et leurs chances. La `sureAfter`-ième de suite sous la rareté `sure` la donne
 	boulettes = {
-		price = 500,
-		ratio = 1.5,
-		cap = 200,
+		prices = { 1500, 1500, 1500, 1500, 2200, 3500, 5500, 9000, 15000, 25000, 60000, 80000, 100000 },
 		rarities = {
 			{ id = "crayon", odds = 0.6 },
 			{ id = "feutre", odds = 0.3 },
@@ -134,6 +175,9 @@ local Balance = {
 		},
 		sure = "aquarelle",
 		sureAfter = 12,
+		-- Contre la malchance : après tant de doublons de suite, la boulette suivante donne un nouveau, tant qu'il en manque un jusqu'à la
+		-- rareté `sure`. Jamais un néon promis : son 1 % resterait écrit, et serait faux
+		newAfter = 1,
 	},
 	-- Doublons qu'il faut pour chaque étoile, et vitesse de peinture gagnée par étoile
 	stars = { at = { 1, 3, 7, 15 }, gain = 0.1 },
@@ -159,106 +203,166 @@ local Balance = {
 	moves = {
 		seconds = 0.6,
 		lands = 0.4,
-		blot = { count = 2, work = 1.1 },
-		zippy = { seconds = 5, pace = 0.85 },
+		blot = { count = 2, work = 0.8 },
+		-- `rest` : souffle entre deux cris ; une grande troupe les enchaînait sans fin
+		zippy = { seconds = 6, pace = 1, rest = 6 },
 		grumpf = { work = 3 },
-		-- `gain` : pièces par encre envoyée (1 : autant qu'à la cuve). À 1, son coup ne valait plus rien à 3 h de jeu
-		plume = { gain = 1.2 },
-		mine = { work = 1.8 },
-		krok = { count = 4 },
-		skwiz = { work = 2, width = 4 },
-		-- `extra` : 1 = x3 au lieu de x2
-		radin = { extra = 1 },
-		boucan = { count = 5, work = 0.7 },
-		tako = { count = 7, seconds = 12, work = 0.3 },
-		buvard = { share = 0.5, gain = 1.03 },
-		piko = { radius = 20, work = 1.2 },
-		volt = { count = 6 },
-		megalo = { seconds = 5, radius = 6, speed = 30, work = 0.8 },
+		-- Un seul avion ne valait rien à 40 min de jeu : la troupe finissait le dessin sans lui
+		-- `lands` : ses avions volent plus loin que les autres effets, il faut le temps de les voir arriver
+		plume = { count = 2, lands = 1.1 },
+		-- Sous 1 : un jumeau neuf reste à finir, mouillé pendant `seconds` ; `alone` : sur une zone ou un monstre, faute de jumeau
+		mine = { work = 0.9, seconds = 6, alone = 3 },
+		krok = { count = 6 },
+		-- `waits` : sa course part dans les secondes qui suivent, sinon elle est perdue ; sans cela, elle peignait bien après le joueur
+		skwiz = { work = 2.5, width = 5.5, waits = 6 },
+		-- `extra` : 5 = x7 au lieu de x2 ; une zone du grand dessin ne gagne que la mesure d'un dessin moyen
+		radin = { extra = 5 },
+		boucan = { count = 5, work = 1.2 },
+		-- Sous 1 : un petit dessin reste à finir, la troupe y court
+		tako = { count = 7, seconds = 12, work = 0.9 },
+		-- `share` : ce que boit une feuille, en part de la contenance des pots ; `most` : feuilles au plus, jusqu'au prochain versement
+		buvard = { share = 0.12, most = 6 },
+		piko = { radius = 22, work = 1.2 },
+		volt = { count = 10 },
+		megalo = { seconds = 7, radius = 7, speed = 30, work = 1.4 },
+		-- `drops` : taches d'encre au sol, qui valent `work` en tout ; `lasts` : le temps de les ramasser
+		kado = { drops = 2, work = 6, lasts = 15 },
+		-- `stun` : un monstre touché reste étourdi ; puis, `rest` secondes, il tient bon : une grande troupe l'empêcherait sinon de jamais frapper
+		plouf = { radius = 16, work = 2, stun = 2.5, rest = 5 },
+		-- Le pinceau du joueur pendant `seconds` : `wide` fois plus large, `layers` fois plus de couches ; puis `rest` de souffle
+		meduz = { seconds = 10, wide = 2.2, layers = 3, rest = 10 },
+		-- Une bande de `width` studs sur toute la largeur de la page
+		splaf = { count = 12, width = 14, work = 5 },
 	},
 
-	-- GOMME (server/Gum ; premiere-heure.md, section 5). Les travaux sont en S, comme les coups
-	gum = {
-		-- Première page où elle vient, secondes avant la première, puis entre deux arrivées (à `jitter` près)
-		fromPage = 5,
-		first = 20,
-		every = 170,
-		jitter = 0.1,
-		-- Joueur qui n'a rien peint depuis `idle` secondes : elle ne vient pas, et ne mange plus. Sans personne pour choisir, elle ne serait
-		-- qu'une perte
+	-- L'ÉTERNUEMENT de la baleine (docs/design/abysses.md), sur la page `field`. Seuls comptent les dessins que le joueur a touchés, tant qu'il peint
+	-- (Page.isInHand). `drawings` : combien il en faut ; `faces` : à combien elle louche, gonfle les joues, puis inspire
+	sneeze = {
+		field = "tongue",
+		drawings = 84,
+		faces = { 28, 56, 84 },
+		-- Le premier de chaque partie en demande bien moins : le moment le plus drôle de la zone vient vite. Visages et butin à proportion (Sneeze.goal)
+		first = 28,
+		-- Secondes d'annonce (« AAAH… »), pour sortir de la langue ; de vol, pour qui y est resté ; puis de calme, où rien ne la chatouille
+		warn = 3,
+		flight = 2.4,
+		calm = 20,
+		-- Ce que valent ses jetons, en tout, et combien il en tombe autour du joueur ; leur cercle et leur durée : ceux d'un monstre (`monsters`)
+		coins = 5200,
+		ink = 2600,
+		tokens = { coins = 4, ink = 2 },
+	},
+
+	-- MONSTRES : les règles communes (server/Monsters, server/Drops). Leur vie, leur vitesse, leur butin et leurs pages : shared/Species
+	monsters = {
+		-- Aucun avant le premier achat d'un nouveau joueur ; qui n'achète rien les rencontre après tant de pages tournées : la quête 5 en demande un
+		pages = 2,
+		-- Il surgit quand le joueur passe à moins de `sight` studs de son repaire, jamais à moins de `away` de lui ; `appear` : le temps de
+		-- le voir venir, intouchable et immobile. Il garde `edge` studs avec les bords de la page
+		sight = 34,
+		away = 16,
+		appear = 0.8,
+		edge = 2,
+		-- Ce qu'un niveau de plus ajoute à sa vie et à son butin
+		perLevel = { health = 0.35, loot = 0.3 },
+		-- Il arme son coup à moins de `reach` studs du joueur ; à la fin de son annonce, il touche jusqu'à `slack` studs de plus : deux pas
+		-- suffisent pour l'esquiver. Il ne touche que qui est encore là `grace` secondes plus tard : le temps que sa sortie arrive au serveur,
+		-- sinon un joueur sorti à l'écran était touché quand même. Touché, le joueur ne peut plus l'être pendant `safe` secondes
+		reach = 3,
+		slack = 1.5,
+		grace = 0.35,
+		safe = 1.5,
+		-- Joueur à plus de `margin` studs de la page, ou qui n'a ni bougé ni peint depuis `idle` secondes : il rentre au repaire et disparaît au
+		-- bout de `forget` secondes ; il peut revenir, guéri, `rest` secondes plus tard
+		margin = 6,
 		idle = 20,
-		-- Quand une quête en demande une : la première arrive au bout de `hunt` secondes, quelle que soit la page ; ratée, la suivante
-		-- vient autant de secondes après son départ
-		hunt = 12,
-		-- Elle ne vient pas s'il reste ce nombre de zones ou moins à peindre au grand dessin
-		zonesLeft = 2,
-		-- Elle reste `stay` secondes et clignote les `warn` dernières ; joueur hors de la page, elle l'attend
-		stay = 40,
-		warn = 10,
-		-- Sa chute et son petit numéro d'entrée (client/GumPoses) : intouchable, on la regarde
-		fall = 1.5,
-		-- Elle vient pour un dessin commencé à moins de `sight` studs du joueur, et tombe à `landing` studs de lui, bien en vue
-		sight = 45,
-		landing = 15,
-		speed = 14,
-		-- Une bouchée de `bite` toutes les `biteEvery` secondes, jusqu'à `appetite` : trois petits dessins
-		bite = 0.15,
-		biteEvery = 0.8,
-		appetite = 3,
-		-- Travail pour la colorier : `work` à jeun, plus `workPerEaten` par S avalé
-		work = 1,
-		workPerEaten = 0.6,
-		-- Elle encaisse au plus `gulp` de son travail d'un coup, puis de quoi la finir en `lean` secondes à jeun, `full` le ventre plein. Sept
-		-- gribouillis rares l'achevaient en une ou deux secondes : on ne la voyait pas paniquer
-		gulp = 0.1,
-		lean = 1.5,
-		full = 5,
-		-- Gribouillis qui accourent, Bagarreurs en plus : davantage n'irait pas plus vite, les autres continuent la page
+		forget = 4,
+		rest = 5,
+		-- La troupe : cette part accourt, `crowd` au plus, les Bagarreurs d'abord ; les autres peignent. Un combattant touche au rythme où il
+		-- peindrait, et fait son coup tous les `blows` coups
+		share = 0.5,
 		crowd = 4,
-		-- Coloriée, elle paie son travail comme tout dessin, et rend `payback` fois ce qu'elle a mangé, au prix de la peinture fraîche
-		payback = 3,
-		-- Rayon où le pinceau la touche, à jeun et le ventre plein : plus petit que son image, et elle mange à `elbow` studs du bord du
-		-- dessin. Sinon le pinceau large l'attaque sans que le joueur l'ait voulu, et il ne choisit plus son moment
-		thin = 1.2,
-		fat = 3.5,
-		elbow = 3,
-		-- Frôlée, elle bondit de surprise `startle` secondes et s'écarte. Un coup de pinceau au moins `poke` secondes plus tard, avant
-		-- `pokeMemory` secondes, engage le combat : la troupe accourt et elle détale, un bond de `dash` studs toutes les `dashEvery`
-		-- secondes, réduit de la part `weight` le ventre plein : maigre, elle est vive ; repue, elle peut à peine courir
-		startle = 0.4,
-		poke = 0.7,
-		pokeMemory = 3,
-		dash = 9,
-		weight = 0.85,
-		dashEvery = 3,
-		dashSpeed = 20,
+		blows = 12,
+		-- Dégâts : du pinceau, par couche qu'il pose (`brush`) ; d'un coup, par S (`move`) ; il touche les monstres à `near` studs du dessin
+		-- fini. `whole` : ce que vaut, en S, un coup qui finirait un dessin
+		brush = 0.4,
+		move = 3,
+		near = 16,
+		whole = 1.5,
+		-- Butin : nombre de jetons, rayon de leur cercle, durée, et distance à laquelle on ramasse jetons et flaques
+		tokens = { coins = 4, ink = 2 },
+		ring = 6,
+		lootSeconds = 15,
+		take = 4,
+		-- Sa place et sa vie sont envoyées au client à ce rythme
+		tellEvery = 0.25,
 	},
 
-	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau, ou `pages` à avoir tournées ; `quest` : il ne se peint pas, il
-	-- prend sa couleur quand cette quête est rendue
+	-- LA ROUTE DU CIEL (shared/Road), à l'essai. `width` : sa largeur, qui descend à `narrow` quand les pots passent sous la part `low` ; `reach` : jusqu'où
+	-- le pinceau la pose devant soi ; `gap` : une pastille tous les tant de studs ; `share` : ce que coûte un stud, en part de la contenance des pots ; `dries` : secondes avant qu'elle tombe, les `cracks` dernières elle craque ; `rush` : studs posés par seconde au
+	-- plus ; `again` : en marche, on repasse sur ce à quoi il reste moins que cette part de sa vie
+	road = {
+		width = 10,
+		narrow = 5,
+		low = 0.2,
+		reach = 16,
+		gap = 3.5,
+		share = 0.0016,
+		dries = 6,
+		cracks = 1.6,
+		rush = 60,
+		again = 0.4,
+		-- Tombé de `drop` studs, ou en l'air depuis `hover` secondes, un nuage ramène au départ en `ride` secondes ; la chute renverse la même part de
+		-- l'encre qu'un KO (`health.spill`), perdue
+		drop = 9,
+		hover = 1.6,
+		ride = 1.7,
+		-- Le nuage d'orage : sous lui, à `radius` studs, elle vieillit `pace` fois plus vite ; il fait son tour en `lap` secondes (chemin : Sky.STORM)
+		storm = { radius = 28, pace = 3.5, lap = 45 },
+	},
+
+	-- La vie du joueur (server/Health) ; ce qu'un coup enlève : `hit` de shared/Species
+	health = {
+		most = 100,
+		-- Après `calm` secondes sans coup, elle remonte de `perSecond` points par seconde
+		calm = 5,
+		perSecond = 25,
+		-- KO : secondes à terre, puis secondes de repos de la troupe, à l'atelier
+		fall = 1.7,
+		rest = 8,
+		-- Part de l'encre des pots qui reste en flaque là où il est tombé, et le temps de venir la reprendre
+		spill = 0.5,
+		spillSeconds = 60,
+	},
+
+	-- Décor à colorier pour toujours : `ink` versée par les coups de pinceau ; `quest` : il ne se peint pas, il
+	-- prend sa couleur quand cette quête est rendue ; `does` : à quoi il sert une fois fini, en deux lignes de 24 signes au plus, écrit à côté de lui
+	-- avant comme après (SceneryView)
 	scenery = {
 		ramp1 = { name = "Half-pipe", ink = 50 },
 		ramp2 = { name = "Half-pipe", ink = 140 },
 		ramp3 = { name = "Mega pipe", quest = "sketBoombox" },
-		bus = { name = "Old bus", ink = 600 },
-		bridge = { name = "Scrap bridge", pages = 4 },
-		truck = { name = "Pizza truck", ink = 1800 },
-		hoop = { name = "Hungry hoop", ink = 2200 },
-		speakers = { name = "Wall of sound", ink = 2600 },
-		tower = { name = "Water tower", ink = 3500 },
+		bus = { name = "Old bus", ink = 600, does = { "Pour your ink here too,", "no need to go home" } },
+		truck = { name = "Pizza truck", ink = 1800, does = { "Each new page: a slice", "that speeds up your crew" } },
+		hoop = { name = "Hungry hoop", ink = 2200, does = { "Jump in: it spits you", "onto the page" } },
+		speakers = { name = "Wall of sound", ink = 2600, does = { "Your crew paints", "much faster near it" } },
+		tower = { name = "Water tower", ink = 3500, does = { "Rains paint", "on every new page" } },
 		ramp4 = { name = "Dock pipe", ink = 400 },
+		planks = { name = "Plank walk", ink = 700 },
+		ladder = { name = "Cliff ladder", ink = 1200 },
 	},
-	-- La vanne du quai : une case par page tournée
-	sluice = { pages = 12 },
+	-- La vanne du quai : une case par gribouillis différent trouvé ; pleine, c'est la porte de The Deep End (Zones, `need`)
+	sluice = { found = 14 },
 	-- Ce que rend un grand décor une fois colorié (server/Perks). Le panier emploie `boost`
 	perks = {
 		-- La troupe peint `pace` fois plus vite à moins de `radius` studs du mur d'enceintes
 		speakers = { radius = 74, pace = 2.5 },
 		-- Une part par page tournée, `most` au plus sur le comptoir ; passer à `radius` studs suffit pour les prendre. Chacune vaut
-		-- une boombox
-		truck = { radius = 16, most = 3 },
-		-- Averse sur chaque nouvelle page, celle d'une bombe de peinture, le temps que la goutte arrive et que la page se trace
-		tower = { delay = 1.6 },
+		-- une boombox. `first` : la toute première attend que le camion ait surgi, pour qu'on la voie sur le comptoir
+		truck = { radius = 16, most = 3, first = 2.2 },
+		-- Averse sur chaque nouvelle page, celle d'une bombe de peinture, le temps que la goutte arrive et que la page se trace. `first` : celle qu'il
+		-- crache dès qu'il est fini, le temps en plus qu'il surgisse
+		tower = { delay = 1.6, first = 3 },
 	},
 	-- Coups de pinceau pour colorier un élément du décor, si l'encre suit
 	sceneryStrokes = 8,
@@ -267,8 +371,8 @@ local Balance = {
 
 	workshop = {
 		coinsPerInk = 1,
-		-- Verser des pots pleins prend toujours ce temps, quelle que soit leur taille
-		pourSeconds = 2.5,
+		-- La troupe verse avec son joueur : chaque gribouillis après le premier ajoute cette part au débit (le temps de base : `pour` de chaque pot)
+		pourHelp = 0.1,
 	},
 
 	-- ACCUEIL, QUÊTES, ÉLAN (premiere-heure.md, lot 1)
@@ -282,15 +386,28 @@ local Balance = {
 		coins = {
 			sketRamp = 100,
 			sketSkates = 250,
-			pigeonBridge = 500,
+			pigeonThree = 500,
 			pigeonGum = 600,
-			mamieReds = 1000,
-			sketBoombox = 1500,
+			mamieReds = 3000,
+			mamieDoubles = 4000,
+			sketBoombox = 5000,
+			zazaClowns = 12000,
+			zazaGhosts = 20000,
+			zazaFriends = 35000,
+			rockyNest = 40000,
+			rockySharp = 50000,
+			rockyPage = 80000,
+			bobSneeze = 60000,
+			bobPunch = 80000,
+			bobReef = 100000,
 		},
 		-- Boulettes offertes, par `id` de QuestList : la rareté promise, ou "any"
-		boulettes = { sketPages = "feutre", mamieBus = "any", mamieDoubles = "any" },
-		-- Entre deux quêtes rendues d'affilée : le temps de voir la récompense, puis la demande suivante
-		pauseSeconds = 2.5,
+		boulettes = {
+			sketPages = "feutre",
+			mamieBus = "any",
+			bobPearls = "any",
+			bobFly = "aquarelle",
+		},
 	},
 
 	-- Saut d'une rampe coloriée : hauteur et longueur en studs. `gravity` est celle de Roblox (Workspace.Gravity)

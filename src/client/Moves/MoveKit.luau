@@ -6,9 +6,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
-local Client = script.Parent.Parent
-local DrawingView = require(Client:WaitForChild("DrawingView"))
 local MoveModels = require(script.Parent:WaitForChild("MoveModels"))
+local Target = require(script.Parent:WaitForChild("Target"))
 
 local MoveKit = {}
 
@@ -160,16 +159,8 @@ function MoveKit.takeLine(count: number)
 	return kit
 end
 
--- Cette méthode permet de tendre un segment entre deux points ; sans `to`, il se cache ; `isLit` : il brille (l'éclair).
-function MoveKit.segment(
-	kit,
-	index: number,
-	from: Vector3?,
-	to: Vector3?,
-	thick: number?,
-	color: Color3?,
-	isLit: boolean?
-)
+-- Cette méthode permet de tendre un segment entre deux points ; sans `to`, il se cache .
+function MoveKit.segment(kit, index: number, from: Vector3?, to: Vector3?, thick: number?, color: Color3?)
 	local fill, line = kit.pieces[index * 2 - 1], kit.pieces[index * 2]
 	if not from or not to or (to - from).Magnitude < 0.02 then
 		fill.part.CFrame, line.part.CFrame = FAR, FAR
@@ -185,7 +176,6 @@ function MoveKit.segment(
 	ModelKit.resize(fill, size)
 	ModelKit.resize(line, size + Vector3.one * math.min(0.3, wide * 0.4))
 	fill.part.CFrame, line.part.CFrame = frame * fill.offset, frame * line.offset
-	fill.part.Material = if isLit then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	if color then
 		fill.part.Color = color
 	end
@@ -239,9 +229,9 @@ local function stepStamp(stamp, dt: number)
 	stamp.rim.CFrame = CFrame.new(stamp.x, ground + 0.015, stamp.z) * ModelKit.UPRIGHT
 end
 
--- Cette méthode permet de situer le milieu d'un dessin touché, un peu au-dessus de la page.
+-- Cette méthode permet de situer le milieu de ce que touche un coup, dessin ou monstre (Target).
 function MoveKit.target(index: number): Vector3
-	return DrawingView.heart(index) + Vector3.new(0, 0.8, 0)
+	return Target.at(index)
 end
 
 -- Cette méthode permet de connaître la droite de la caméra, à plat.

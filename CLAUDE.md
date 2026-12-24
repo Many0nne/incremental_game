@@ -173,6 +173,9 @@ deux se disputeraient la session).
 
 Garder `default.project.json` synchronisé avec l'arborescence, et `ROOTS` de `tests/lib/Loader.luau` avec lui.
 
+**Jamais de `sed -i` dans `src/` quand Rojo tourne** : son fichier temporaire, aussitôt disparu, fait planter `rojo serve`, et Studio garde
+l'ancien code sans rien dire. Modifier avec `Edit` ou un script qui réécrit le fichier sur place.
+
 ## Common Commands
 
 ```bash

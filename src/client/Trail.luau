@@ -1,10 +1,11 @@
--- Flèche au sol devant le joueur, puis chemin de points qui défilent, du joueur vers sa prochaine étape (cuve, présentoir, décor).
+-- Flèche au sol devant le joueur, puis chemin de points qui défilent. Trois fois dans la vie d'un joueur : premier dessin, premier versement,
+-- premier achat (Objective.pick). Au quotidien, il se débrouille : le bêta-testeur s'est senti « trop assisté ».
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
-local Story = require(Shared:WaitForChild("Story"))
 
 local DOTS, SPACING = 26, 3.6
 
@@ -42,37 +43,22 @@ for _, side in { -1, 1 } do
 	table.insert(arrow, { part = bar, offset = CFrame.Angles(0, side * 0.75, 0) * CFrame.new(0, 0, 1.2) })
 end
 
--- Cette méthode permet de trouver le point visé lorsqu'une consigne a une destination.
-local function goalOf(name: string, questId: string)
+-- Cette méthode permet de trouver le point visé lorsqu'une consigne a une destination : "skull", "pour" (son atelier) ou une boutique.
+local function goalOf(name: string)
+	local workshop = Players.LocalPlayer:GetAttribute("Workshop")
 	if name == "pour" then
-		return Layout.POUR
-	elseif name == "big" then
-		return Layout.BIG
+		return Layout.workshop(workshop)
 	elseif name == "skull" then
-		return Layout.WELCOME
-	elseif name == "dispenser" then
-		return Layout.DISPENSER
-	elseif name == "quay" then
-		return { x = Layout.JETTY.x, z = Layout.QUAY.north }
-	elseif Layout.CHARACTERS[name] then
-		return Story.place(name, questId)
-	elseif Layout.STANDS[name] then
-		return Layout.STANDS[name]
+		return Layout.welcomeAt(workshop)
 	end
-	for _, spot in Layout.SCENERY do
-		if spot.id == name then
-			-- Devant la silhouette, du côté d'où vient le joueur
-			return { x = spot.x, z = spot.z + spot.radius }
-		end
-	end
-	return nil
+	local shop = Layout.SHOPS[name]
+	return shop and shop.counter
 end
 
--- Cette méthode permet de dérouler les points vers la destination (nil : aucun chemin) à chaque image ; `questId` : la quête en
--- cours, dont dépend la place des personnages.
-function Trail.step(dt: number, from: Vector3?, goalName: string?, questId: string)
+-- Cette méthode permet de dérouler les points vers la destination (nil : aucun chemin) à chaque image.
+function Trail.step(dt: number, from: Vector3?, goalName: string?)
 	clock += dt
-	local goal = goalName and goalOf(goalName, questId)
+	local goal = goalName and goalOf(goalName)
 	local length, dirX, dirZ = 0, 0, 0
 	if goal and from then
 		local dx, dz = goal.x - from.X, goal.z - from.Z

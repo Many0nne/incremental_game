@@ -56,12 +56,13 @@ Ils te suivent tous et agissent seuls. **Tous peignent et te défendent.** Chaqu
 - **Obtention** : on déplie une **boulette de papier**, achetée en pièces. Un compteur affiché garantit un rare.
 - **Niveau** : on les nourrit de **paillettes**. Si tu en remplaces un, le nouveau garde le niveau et l'ancien dort dans
   le carnet. On ne perd jamais rien, donc on peut essayer.
-- La troupe va de 1 à 28, une **case** du carnet chacun. Les zones s'ouvrent par pages tournées.
+- La troupe va de 1 à 28, une **case** de l'équipe chacun. Les zones s'ouvrent par pages tournées.
 
 ## L'atelier
 
 Verser prend quelques secondes, quel que soit le niveau : on n'attend jamais devant. On y achète, déplie, nourrit et
-achète son prochain pinceau. Un **marque-page** ramène ensuite au dernier champ ; l'aller se fait à pied, pots pleins, donc à risque.
+achète son prochain pinceau. L'aller et le retour se font à pied : le marque-page qui
+ramenait à la page a été retiré à la demande du bêta-testeur (#69).
 
 ## Les pages
 
@@ -81,14 +82,7 @@ reste colorié **pour toujours**. Les champs se redessinent sans fin, le décor 
 
 ## Les gommes
 
-Une gomme sale n'efface plus : **on la bat en la coloriant**, avec le même geste que les fleurs.
-
-- Elle efface un coin du champ, qui ne repousse pas tant qu'elle est là, puis fonce sur toi.
-- **La toucher du pinceau la désigne** à toute la troupe. Toi, tu esquives : sa trajectoire s'affiche au sol.
-- Touché trop souvent, tu es effacé : retour à l'atelier, la moitié de l'encre non versée est perdue.
-- Au-dessus d'elle, un visage vert, orange ou rouge. Rouge : « Trop forte ! Niveau 4 conseillé », jamais de raté caché.
-- Vaincue, elle donne des paillettes, parfois une boulette rare, et revient quelques minutes plus tard.
-- **Boss** toutes les 30 minutes, à plusieurs, ajusté au nombre de joueurs : la Grande Gomme, le Taille-crayon.
+Voir `docs/design/monstres.md` : la gomme est devenue le monstre de la ville, une espèce parmi quatre.
 
 ## Ce que le joueur décide
 
@@ -115,4 +109,4 @@ première gomme (10 min), familles (20 min), couleurs (à la page 3), brillants 
 ## Règles ajoutées par l'équilibrage
 
 En cas de désaccord, [equilibrage.md](equilibrage.md) prime : fleurs de 2 couches au moins et propres à chaque joueur,
-tailles de pots, quatre crans entre deux pinceaux, boulettes vendues à part des cases du carnet.
+tailles de pots, quatre crans entre deux pinceaux, boulettes vendues à part des cases de l'équipe.

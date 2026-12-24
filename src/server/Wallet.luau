@@ -1,9 +1,12 @@
--- Encre, pièces et paliers d'un joueur : règles pures, sans service Roblox. Seul le serveur modifie un portefeuille.
+-- Encre, pièces et paliers d'un joueur : règles pures, sans service Roblox. Seul le serveur modifie un portefeuille. L'encre ne devient
+-- des pièces qu'ici, à la cuve (`pour`) : aucun gribouillis ne la change ailleurs.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+
+local SHEETS = Balance.moves.buvard
 
 local Wallet = {}
 
@@ -15,6 +18,10 @@ function Wallet.new()
 		PotTier = 1,
 		BrushTier = 1,
 		BrushNotch = 0,
+		-- Chaussures : 0, pieds nus
+		ShoeTier = 0,
+		-- Feuilles de Buvard : elles boivent ce qui déborde, jusqu'au prochain versement
+		Sheets = 0,
 		-- Cases : combien de gribouillis sur le terrain (lesquels : voir Collection)
 		Slots = 1,
 		pourRate = nil,
@@ -22,9 +29,21 @@ function Wallet.new()
 	}
 end
 
--- Cette méthode permet de connaître la contenance des pots lorsqu'on remplit ou qu'on affiche la jauge.
+-- Cette méthode permet de connaître la contenance des pots, feuilles de Buvard comprises, lorsqu'on remplit ou qu'on affiche la jauge.
 function Wallet.capacity(wallet): number
-	return Balance.pots[wallet.PotTier].capacity
+	return math.round(Balance.pots[wallet.PotTier].capacity * (1 + wallet.Sheets * SHEETS.share))
+end
+
+-- Cette méthode permet d'ajouter une feuille lorsque Buvard fait son coup, jusqu'à son maximum.
+function Wallet.addSheet(wallet)
+	wallet.Sheets = math.min(wallet.Sheets + 1, SHEETS.most)
+end
+
+-- Cette méthode permet de retirer les feuilles que l'encre restante ne mouille plus lorsqu'on verse : elles se vident les premières.
+local function wring(wallet)
+	local pot = Balance.pots[wallet.PotTier].capacity
+	local over = math.max(wallet.Ink - pot, 0)
+	wallet.Sheets = math.min(wallet.Sheets, if over > 0 then math.ceil(over / (pot * SHEETS.share) - 1e-6) else 0)
 end
 
 -- Cette méthode permet d'ajouter de l'encre lorsqu'un dessin est fini ; renvoie ce qui est vraiment entré dans les pots.
@@ -34,26 +53,30 @@ function Wallet.addInk(wallet, amount: number): number
 	return stored
 end
 
--- Cette méthode permet de payer de l'encre livrée tout droit à l'atelier, sans passer par les pots.
-function Wallet.deliver(wallet, ink: number)
-	wallet.Coins += ink * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+-- Cette méthode permet de connaître le temps qu'il faut pour verser des pots pleins : plus long pour de grands pots, plus court avec une grande
+-- troupe (`crew`, un seul gribouillis par défaut).
+function Wallet.pourSeconds(wallet, crew: number?): number
+	local helpers = math.max((crew or 1) - 1, 0)
+	return Balance.pots[wallet.PotTier].pour / (1 + Balance.workshop.pourHelp * helpers)
 end
 
 -- Cette méthode permet de changer l'encre en pièces petit à petit lorsque le joueur se tient devant la cuve ;
--- le débit est fixé au début du versement pour durer au plus `pourSeconds`. Renvoie les pièces gagnées.
-function Wallet.pour(wallet, dt: number): number
+-- le débit est fixé au début du versement, pour vider des pots pleins en `pourSeconds`. `crew` : gribouillis qui versent avec lui. Renvoie les
+-- pièces gagnées.
+function Wallet.pour(wallet, dt: number, crew: number?): number
 	if wallet.Ink <= 0 then
 		wallet.pourRate = nil
 		return 0
 	end
 	if not wallet.pourRate then
-		wallet.pourRate = Wallet.capacity(wallet) / Balance.workshop.pourSeconds
+		wallet.pourRate = Wallet.capacity(wallet) / Wallet.pourSeconds(wallet, crew)
 		wallet.pourPart = 0
 	end
 	wallet.pourPart += wallet.pourRate * dt
 	local poured = math.min(math.floor(wallet.pourPart), wallet.Ink)
 	wallet.pourPart -= poured
 	wallet.Ink -= poured
+	wring(wallet)
 	local coins = poured * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
 	wallet.Coins += coins
 	return coins

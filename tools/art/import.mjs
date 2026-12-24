@@ -10,22 +10,30 @@ import { createServer } from 'node:http';
 import { join, normalize } from 'node:path';
 
 const ART = 'assets/art';
-const PORT = 34990;
+// ART_PORT : un autre port, quand un autre worktree sert deja ses images sur 34990 (a donner aux trois commandes serve, todo, record)
+const PORT = Number(process.env.ART_PORT) || 34990;
 const IDS = join(ART, 'ids.json');
 
 const manifest = JSON.parse(readFileSync(join(ART, 'manifest.json'), 'utf8')).images;
 const ids = existsSync(IDS) ? JSON.parse(readFileSync(IDS, 'utf8')) : {};
 const empreinte = (nom) => createHash('sha1').update(readFileSync(join(ART, manifest[nom].fichier))).digest('hex').slice(0, 12);
 
+// Images que le jeu n'affiche plus : leur dessin reste dans assets/art, mais il ne les charge pas
+const RETIREES = new Set(['interface/pinceau']);
 // Couleur d'une zone : numéro de ModelKit.PAINTS
 const ENCRES = { rouge: 1, bleu: 2, jaune: 3 };
+
+// Grands dessins livrés que le jeu ne propose pas encore : leur page n'existe pas. Images, identifiants et masques sont prêts.
+// En activer un : le retirer d'ici, relancer `build`, puis lui donner son moment (client/BigMoves) et, au besoin, son nom et
+// son visage (Drawings.BIG_NAMES, BIG_FACES) ; les tests Bigs, Coverage et Doodles le prennent alors en compte.
+const EN_ATTENTE = [];
 
 // Cette méthode permet de décrire au jeu chaque famille du manifeste découpée en zones, dans l'ordre du manifeste : un grand
 // dessin de plus n'a besoin que de ses images.
 function ecrireGrands() {
 	const grands = new Map();
 	for (const [nom, image] of Object.entries(manifest)) {
-		if (image.version !== 'zone') continue;
+		if (image.version !== 'zone' || EN_ATTENTE.includes(image.famille)) continue;
 		if (!ENCRES[image.couleur]) throw new Error('couleur inconnue : ' + nom);
 		if (!grands.has(image.famille)) grands.set(image.famille, []);
 		grands.get(image.famille)[image.zone - 1] = '\t\t\t{ image = "' + nom + '", ink = ' + ENCRES[image.couleur] + ' },\n';
@@ -63,7 +71,7 @@ if (commande === 'serve') {
 	console.log(`${Object.keys(ids).length} image(s) sur ${Object.keys(manifest).length}`);
 } else if (commande === 'build') {
 	const tete = '-- Généré par `node tools/art/import.mjs build` : ne pas modifier à la main.\n';
-	const lignes = Object.entries(manifest).map(([nom, image]) => {
+	const lignes = Object.entries(manifest).filter(([nom]) => !RETIREES.has(nom)).map(([nom, image]) => {
 		const id = ids[nom]?.id ?? '';
 		if (!id) console.log(`sans identifiant : ${nom}`);
 		return `\t["${nom}"] = { id = "${id}", width = ${image.px[0]}, height = ${image.px[1]}, box = { ${image.boite.join(', ')} } },\n`;

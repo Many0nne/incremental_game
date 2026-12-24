@@ -1,3 +1,5 @@
+local Talk = require("../lib/Talk")
+
 return function(T, Loader)
 	local loader = Loader.new()
 	local ArtIds = loader:require("src/shared/ArtIds")
@@ -11,7 +13,8 @@ return function(T, Loader)
 	local Sim = loader:require("src/server/Sim")
 
 	local PIGEON = Layout.CHARACTERS.pigeon
-	local BRIDGE = Layout.SCENERY_INDEX.bridge
+	-- Au sud de la première page
+	local SOUTH = 46
 	local STEP = 1 / 30
 
 	-- Cette méthode permet de faire avancer la partie par petits pas.
@@ -46,75 +49,59 @@ return function(T, Loader)
 		}
 	end
 
-	T.describe("Quête 4 : Pigeon et le pont", function()
-		T.it(
-			"suit celles de Sket ; le pont se colorie sans encre à 4 pages, et rapporte 500 pièces une seule fois",
-			function()
-				local sim, player = load(oldSave(3, { ramp1 = { fill = 1 } }))
-				T.expectEqual(player.quests.quest.id, "pigeonBridge")
-				T.expect(not player.quests.isReady)
-				-- Devant la silhouette, comme un joueur : la pointe du pinceau vers le nord
-				local spot = Layout.SCENERY[BRIDGE]
-				player.x, player.z = spot.x, spot.z + spot.radius + Balance.stroke.offset
-				-- Cette méthode permet de peindre le pont assez longtemps pour le finir.
-				local function paint()
-					for _ = 1, Balance.sceneryStrokes + 2 do
-						sim:stroke(1, player.x, player.z, 0, -1)
-						run(sim, Balance.stroke.interval + 0.05)
-					end
-				end
-				paint()
-				T.expectEqual(player.scenery[BRIDGE].fill, 0, "trois pages : il refuse")
-				T.expectEqual(player.wallet.Coins, 0)
-				player.pagesTurned, player.wallet.Ink = 4, 90
-				paint()
-				T.expectEqual(player.scenery[BRIDGE].fill, 1)
-				T.expectEqual(player.wallet.Ink, 90, "rien à payer")
-				-- Il est à deux pas : pas besoin d'aller le chercher
-				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
-				T.expect(player.quests.done.pigeonBridge)
-				run(sim, 5)
-				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
+	T.describe("Quête 4 : Pigeon et la porte des quais", function()
+		T.it("suit celles de Sket ; quatre gribouillis différents, et 500 pièces une seule fois", function()
+			local sim, player = load(oldSave(3, { ramp1 = { fill = 1 } }))
+			T.expectEqual(Talk.of(player, "pigeon").id, "pigeonThree")
+			T.expect(sim:talk(1, "accept", "pigeonThree") == false, "trop loin")
+			player.x, player.z = PIGEON.x, PIGEON.z
+			run(sim, 0.2)
+			T.expect(sim:talk(1, "accept", "pigeonThree"))
+			run(sim, 0.1)
+			T.expectEqual(Talk.of(player, "pigeon").count, 1, "Blot compte déjà")
+			player.collection.copies.blot = 9
+			run(sim, 0.1)
+			T.expectEqual(Talk.of(player, "pigeon").count, 1, "neuf fois le même n'en font pas deux")
+			for _, id in { "krok", "volt", "tako" } do
+				player.collection.copies[id] = 1
 			end
-		)
-
-		T.it(
-			"sauvegarde d'avant, pont déjà colorié : validée d'elle-même, payée en passant devant lui",
-			function()
-				local sim, player = load(oldSave(9, { ramp1 = { fill = 1 }, bridge = { fill = 1 } }))
-				T.expectEqual(player.quests.quest.id, "pigeonBridge")
-				T.expect(player.quests.isReady)
-				T.expectEqual(player.wallet.Coins, 0, "pas à distance")
-				player.x, player.z = PIGEON.x + 4, PIGEON.z + 6
-				run(sim, 0.1)
-				T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
-				-- Et elle le reste
-				local _, again = load(SaveFormat.write({ scenery = {} }, player))
-				T.expectEqual(again.quests.quest.id, "pigeonGum")
-				T.expectEqual(again.quests.done.pigeonBridge, true)
-			end
-		)
-
-		T.it("pont colorié avant même les quêtes de Sket : elles se suivent quand même dans l'ordre", function()
-			local _, player = load({
-				version = 1,
-				pagesTurned = 5,
-				welcomed = true,
-				scenery = { bridge = { fill = 1 } },
-			})
-			T.expectEqual(player.quests.quest.id, "sketRamp")
+			T.expect(not player.zones.docks)
+			run(sim, 0.1)
+			T.expect(Talk.of(player, "pigeon").isReady and player.zones.docks, "la porte s'ouvre en même temps")
+			T.expectEqual(player.wallet.Coins, 0, "il faut le lui dire")
+			T.expect(sim:talk(1, "finish", "pigeonThree"))
+			T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
+			run(sim, 5)
+			T.expectEqual(player.wallet.Coins, 500 * Balance.testCoinMultiplier)
 		end)
+
+		T.it(
+			"sauvegarde d'avant, pont déjà rendu : elle ne se refait pas, et le pont colorié reste noté",
+			function()
+				local raw = oldSave(9, { ramp1 = { fill = 1 }, bridge = { fill = 1 } })
+				raw.quests.pigeonBridge = { done = true }
+				local progress, data = SaveFormat.read(raw)
+				local sim = Sim.new(function()
+					return 0.5
+				end)
+				local player = sim:addPlayer(1)
+				SaveFormat.restore(sim, player, progress)
+				T.expectEqual(Talk.of(player, "pigeon").id, "pigeonGum")
+				local saved = SaveFormat.write(data, player)
+				T.expect(saved.quests.pigeonThree.done and saved.quests.pigeonBridge.done)
+				T.expectEqual(saved.scenery.bridge.fill, 1)
+			end
+		)
 
 		T.it("Pigeon n'a sa tête qu'une fois la gomme battue, et ne se remet jamais en travers", function()
 			for _, quest in QuestList do
 				T.expectEqual(quest.pose == "head", quest.id == "pigeonGum", quest.id)
-				local _, pose = Story.progress("pigeon", quest.id)
-				T.expect(pose ~= "head" or Story.find("pigeonGum") ~= quest)
 			end
-			T.expectEqual(Story.place("pigeon", "pigeonGum"), PIGEON.places.aside)
-			T.expectEqual(Story.place("pigeon", "sketRamp"), PIGEON, "là dès le début")
-			T.expectEqual(Story.place("pigeon", "pigeonBridge"), PIGEON)
-			T.expectEqual(Story.place("pigeon", ""), PIGEON.places.head)
+			local DONE = { state = "done", count = 0 }
+			T.expectEqual(Story.place("pigeon", {}), PIGEON, "là dès le début")
+			T.expectEqual(Story.place("pigeon", { pigeonThree = { state = "ready", count = 3 } }), PIGEON)
+			T.expectEqual(Story.place("pigeon", { pigeonThree = DONE }), PIGEON.places.aside)
+			T.expectEqual(Story.place("pigeon", { pigeonThree = DONE, pigeonGum = DONE }), PIGEON.places.head)
 			T.expect(PIGEON.places.head.x == PIGEON.places.aside.x and PIGEON.places.head.z == PIGEON.places.aside.z)
 		end)
 
@@ -122,7 +109,7 @@ return function(T, Loader)
 			"le mur des affiches ne le cache pas : ni de l'arrivée, ni du centre, ni de la gauche de la page",
 			function()
 				-- Bout du mur et de son trait (WallView), demi-largeur du dessin de Pigeon
-				local wall, half = Layout.WALL.x + 21.7, 9.6 * 0.93 / 2
+				local wall, half = Layout.WALL.x + 24.6, 9.6 * 0.93 / 2
 				for _, place in { PIGEON, PIGEON.places.aside } do
 					for _, eye in { { x = 0, z = 70.5 }, { x = 0, z = 24.5 }, { x = -40, z = 24.5 } } do
 						-- Où passe, à hauteur du mur, la ligne vers son bord gauche ; devant le mur, rien ne le cache
@@ -134,13 +121,12 @@ return function(T, Loader)
 			end
 		)
 
-		T.it("on lui rend sa quête d'où l'on peint le pont, jamais depuis la page", function()
-			local spot = Layout.SCENERY[BRIDGE]
-			-- Du premier coup de pinceau possible jusqu'au mur invisible du pont
-			local gate = Layout.RIVER.z + Layout.RIVER.halfWidth
-			for z = gate, spot.z + spot.radius + Balance.sceneryReach + Balance.stroke.offset do
-				T.expect(Layout.inside(PIGEON.desk, spot.x, z), `au bord du pont, z = {z}`)
-			end
+		T.it("on lui parle depuis le pont, jamais depuis la page", function()
+			local spot = Layout.BRIDGE
+			T.expect(
+				Layout.inside(PIGEON.desk, spot.x, Layout.RIVER.z + Layout.RIVER.halfWidth),
+				"à l'entrée du pont"
+			)
 			T.expect(PIGEON.desk.z + PIGEON.desk.radius < -Layout.PAGE.halfZ, "pas depuis la page")
 			for _, place in { PIGEON, PIGEON.places.aside } do
 				T.expect(place.z + place.radius < -Layout.PAGE.halfZ)
@@ -153,18 +139,49 @@ return function(T, Loader)
 	end)
 
 	T.describe("Vanne", function()
-		T.it("une case par page, de 0 à 12, puis plus rien ne bouge", function()
-			T.expectEqual(#Sluice.CELLS, Balance.sluice.pages)
-			for pages = 0, 40 do
-				T.expectEqual(Sluice.filled(pages), math.min(pages, 12), `{pages} pages`)
-				T.expectEqual(Sluice.isFull(pages), pages >= 12, `{pages} pages`)
+		T.it("une case par gribouillis trouvé, de 0 à 14, puis plus rien ne bouge", function()
+			T.expectEqual(#Sluice.CELLS, Balance.sluice.found)
+			T.expectEqual(Balance.sluice.found, 14)
+			for found = 0, 40 do
+				T.expectEqual(Sluice.filled(found), math.min(found, 14), `{found} trouvés`)
+				T.expectEqual(Sluice.isFull(found), found >= 14, `{found} trouvés`)
 			end
+			-- Ouverte aux joueurs, la zone demande exactement ce que montre sa vanne
+			local Zones = loader:require("src/shared/Zones")
+			T.expect(Zones.isComing("deep") or Zones.BY_ID.deep.need == Balance.sluice.found)
+		end)
+
+		T.it("elle s'ouvre dans l'ordre : le volant, la porte, puis la mer ; rien ne revient en arrière", function()
+			local times = Sluice.OPENING
+			local last = Sluice.opening(0)
+			T.expect(last.turn == 0 and last.lift == 0 and last.sea == 1 and not last.isOver)
+			for step = 1, 130 do
+				local now = Sluice.opening(step / 20)
+				T.expect(now.turn >= last.turn and now.lift >= last.lift and now.sea <= last.sea, `à {step / 20} s`)
+				T.expect(now.lift == 0 or now.turn == 2, "la porte attend le volant")
+				T.expect(now.sea == 1 or now.lift == 1, "la mer attend la porte")
+				last = now
+			end
+			T.expect(last.lift == 1 and last.sea == 0 and last.isOver)
+			T.expect(times.turn + times.lift + times.sink <= 6, "pas plus de 6 s")
+		end)
+
+		T.it("levée, sa porte passe loin au-dessus de la tête ; la mer partie est sous le fond", function()
+			for z = -89, -260, -5 do
+				local scale, y = Sluice.pose(z)
+				-- Le bas de la porte : 20 pixels au-dessus du pied du dessin
+				local low = y + (20 * Layout.SLUICE.width / 1024 + Sluice.LIFT) * scale
+				T.expect(low > Layout.QUAY.y + 11, `{low} en {z}`)
+			end
+			T.expectEqual(Sluice.seaAt(1), Sluice.SEA.y)
+			T.expect(Sluice.seaAt(0) < Layout.floorAt(-58, -230), "sous le sable")
+			T.expect(Sluice.SEA.y < Layout.SLUICE.y - 0.8, "le barrage la retient")
 		end)
 
 		T.it("la couleur monte sans jamais redescendre ; vide au début, entière à la fin", function()
 			for _, rect in { { 204, 694 }, { 345, 692 }, { 96, 204 } } do
 				local last = 0
-				for count = 0, 12 do
+				for count = 0, Balance.sluice.found do
 					local amount = Sluice.wipe(count, rect[1], rect[2])
 					T.expect(amount >= last and amount <= 1, `{count} cases`)
 					last = amount
@@ -183,7 +200,7 @@ return function(T, Loader)
 					T.expect(gap > Sluice.CELL_RADIUS * 2, `cases {index} et {other}`)
 				end
 			end
-			T.expect(Sluice.CELLS[1].y > Sluice.CELLS[12].y)
+			T.expect(Sluice.CELLS[1].y > Sluice.CELLS[14].y)
 		end)
 
 		-- Caméra par défaut, relevée en jeu : 24,5 studs derrière le joueur, à 16,2 de haut
@@ -195,11 +212,11 @@ return function(T, Loader)
 			return y + (712 - pixel) * Layout.SLUICE.width / 1024 * scale
 		end
 
-		T.it("de la page, toutes ses cases dépassent le mur des affiches et la silhouette du pont", function()
+		T.it("de la page, toutes ses cases dépassent le mur des affiches", function()
 			local lowest = Sluice.CELLS[1].y + Sluice.CELL_RADIUS
-			for _, z in { Layout.SPAWN.z, 20, 0 } do
+			for _, z in { SOUTH, 20, 0 } do
 				local eyeZ = z + BEHIND
-				for _, block in { { top = 11.6, z = Layout.WALL.z }, { top = 10.6, z = -87 } } do
+				for _, block in { { top = 10.5, z = Layout.WALL.z } } do
 					local line = EYE_Y - (EYE_Y - block.top) / (eyeZ - block.z) * (eyeZ - Layout.SLUICE.z)
 					T.expect(
 						heightOf(lowest, z) > line,
@@ -212,7 +229,7 @@ return function(T, Loader)
 		T.it("du quai, le volant entier tient sous les jauges, sur PC comme sur Galaxy A06", function()
 			local pitch, tangent = math.atan(0.46), math.tan(math.rad(35))
 			for name, hud in { pc = 68 / 685, a06 = 50 / 378 } do
-				for _, z in { -106, -108 } do
+				for _, z in { -150, -156 } do
 					local slope = math.tan(math.atan((1 - 2 * hud) * tangent) - pitch)
 					local highest = EYE_Y + slope * (z + BEHIND - Layout.SLUICE.z)
 					local top = heightOf(Sluice.WHEEL.y - Sluice.WHEEL.radius, z)
@@ -225,12 +242,12 @@ return function(T, Loader)
 			"à l'écran, elle ne rapetisse jamais quand on approche, et ne change plus une fois sur le pont",
 			function()
 				local last = 0
-				for z = Layout.SPAWN.z, -141, -1 do
+				for z = SOUTH, -168, -1 do
 					local size = Sluice.pose(z) / (z + BEHIND - Layout.SLUICE.z)
 					T.expect(size > last, `en {z}`)
 					last = size
 				end
-				T.expectEqual(Sluice.pose(-90), Sluice.pose(-141))
+				T.expectEqual(Sluice.pose(-90), Sluice.pose(-168))
 			end
 		)
 	end)
@@ -243,10 +260,9 @@ return function(T, Loader)
 			T.expect(Layout.onPage(launch.landX, launch.landZ, -5), `{launch.landX}, {launch.landZ}`)
 			local back = Boost.launch(ramp, -1)
 			T.expect(Layout.onQuay(back.landX, back.landZ), `{back.landX}, {back.landZ}`)
-			-- Plus haut que la rampe de Sket quand il passe à sa hauteur
-			local sket = Layout.SCENERY[Layout.SCENERY_INDEX.ramp1]
-			local t = (sket.z - ramp.z) / (launch.landZ - ramp.z)
-			T.expect(4 * ramp.leap.height * t * (1 - t) > 15, "au-dessus de la rampe de Sket")
+			-- Plus haut que le mur des affiches quand il passe au-dessus
+			local t = (Layout.WALL.z - ramp.z) / (launch.landZ - ramp.z)
+			T.expect(4 * ramp.leap.height * t * (1 - t) > 15, "au-dessus du mur des affiches")
 		end)
 
 		T.it("le serveur accepte les coups de pinceau pendant ce grand saut, avec 0,5 s de retard", function()
@@ -254,7 +270,7 @@ return function(T, Loader)
 				return 0.5
 			end)
 			local player = sim:addPlayer(1)
-			player.scenery[Layout.SCENERY_INDEX.ramp4].fill = 1
+			player.scenery[Layout.SCENERY_INDEX.ramp4].fill, player.zones.docks = 1, true
 			player.x, player.z = ramp.x, ramp.z - 1
 			run(sim, STEP)
 			player.z = ramp.z + 1
@@ -269,25 +285,22 @@ return function(T, Loader)
 			local cost = Balance.scenery.ramp4.ink
 			T.expect(cost > Balance.scenery.ramp2.ink and cost < Balance.scenery.bus.ink)
 			local bank = Layout.RIVER.z + Layout.RIVER.halfWidth
-			for x = Layout.EDGE.minX, Layout.EDGE.maxX, 2 do
+			for x = Layout.QUAY.minX, Layout.QUAY.maxX, 2 do
 				local index = Layout.sceneryAt(x, bank, Balance.sceneryReach, Balance.stroke.offset)
 				T.expect(index ~= Layout.SCENERY_INDEX.ramp4, `depuis {x}`)
 			end
 			-- Ni de qui longe la jetée ou sort du pont
 			for z = Layout.JETTY.north, Layout.QUAY.south do
-				T.expectEqual(
-					Layout.sceneryAt(Layout.JETTY.x, z, Balance.sceneryReach),
-					if z > -118 then BRIDGE else nil
-				)
+				T.expectEqual(Layout.sceneryAt(Layout.JETTY.x, z, Balance.sceneryReach), nil)
 			end
 		end)
 
 		T.it("les ombres et les gribouillis se posent sur les planches et sur le pont, pas dessous", function()
-			local bridge = Layout.SCENERY[BRIDGE]
+			local bridge = Layout.BRIDGE
 			T.expect(Layout.groundAt(bridge.x, bridge.z) > 0.9, "tablier")
-			T.expect(Layout.groundAt(bridge.x, -120) > Layout.QUAY.y, "quai")
-			T.expect(Layout.groundAt(bridge.x, -138) > Layout.QUAY.y, "jetée")
-			T.expectEqual(Layout.groundAt(-120, -120), Layout.GROUND_Y + 0.1, "terrain")
+			T.expect(Layout.groundAt(bridge.x, -106) > Layout.QUAY.y, "quai")
+			T.expect(Layout.groundAt(bridge.x, -180) > Layout.QUAY.y, "jetée")
+			T.expectEqual(Layout.groundAt(-120, -60), Layout.GROUND_Y + 0.1, "terrain")
 			T.expectEqual(Layout.groundAt(bridge.x, -80), Layout.GROUND_Y + 0.1, "devant le pont")
 		end)
 	end)

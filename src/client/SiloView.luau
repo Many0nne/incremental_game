@@ -14,7 +14,7 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 
 local WOOD = Color3.fromRGB(235, 178, 112)
 local SPOT = Layout.SILO
-local BASE = CFrame.new(SPOT.x, Layout.GROUND_Y, SPOT.z) * CFrame.Angles(0, math.rad(SPOT.turn), 0)
+local BASE = CFrame.new(SPOT.x, Layout.floorAt(SPOT.x, SPOT.z), SPOT.z) * CFrame.Angles(0, math.rad(SPOT.turn), 0)
 -- Quêtes rendues à Mamie qu'il faut pour que l'esquisse soit là, puis la fresque
 local SKETCH_AFTER, MURAL_AFTER = 2, 3
 -- Elle fête d'abord son bras, puis trace ; une giclée tous les `SPRAY_EVERY`
@@ -50,7 +50,7 @@ end
 -- Cette méthode permet de poser le coin de Mamie : la caisse où elle se perche, et ses bombes vides autour.
 local function buildCorner()
 	local home = Layout.CHARACTERS.mamie
-	local base = CFrame.new(home.x, Layout.GROUND_Y, home.z) * CFrame.Angles(0, math.rad(8), 0)
+	local base = CFrame.new(home.x, Layout.floorAt(home.x, home.z), home.z) * CFrame.Angles(0, math.rad(8), 0)
 	local kit = ModelKit.new("MamieCorner")
 	-- Un peu en arrière : elle se tient au bord, et ses chaussures passent devant
 	kit:add({
@@ -96,12 +96,6 @@ local function buildCorner()
 		})
 	end
 	kit.model.Parent = workspace
-end
-
--- Cette méthode permet de connaître la place et la taille de la fresque lorsque rien ne doit la couvrir à l'écran.
-function SiloView.box(): (CFrame, Vector3)
-	local low, high = pixelAt(LEFT, BOTTOM), pixelAt(RIGHT, TOP)
-	return BASE * CFrame.new(low:Lerp(high, 0.5)), Vector3.new(high.X - low.X, high.Y - low.Y, 0.1)
 end
 
 -- Cette méthode permet de poser le silo, penché de `lean` radians quand la bombe le secoue.
@@ -178,8 +172,8 @@ function SiloView.start()
 end
 
 -- Cette méthode permet de mettre le silo au point où en est Mamie. `silent` : déjà gagné au chargement ; sinon, elle trace devant nous.
-function SiloView.setQuest(id: string, silent: boolean)
-	local done = Story.progress("mamie", id)
+function SiloView.setQuest(book, silent: boolean)
+	local done = Story.progress("mamie", book)
 	if done >= MURAL_AFTER and not isPainted then
 		isPainted, isDone, age = true, true, nil
 		if silent then
@@ -246,7 +240,7 @@ local function spray(index: number, from: () -> Vector3)
 			return spot
 		end, ModelKit.PAINTS[math.random(1, 3)], 0.22, 2, 1 + math.random() * 1.1)
 	end
-	Audio.play("stroke", 0.75 + math.random() * 0.4)
+	Audio.play("spray", 0.85 + math.random() * 0.3)
 end
 
 -- Cette méthode permet de faire voler la bombe de Mamie jusqu'au milieu de la fresque, `t` de 0 à 1.
@@ -337,7 +331,7 @@ function SiloView.step(dt: number, from: () -> Vector3, act: (string) -> ())
 			return goal
 		end, ModelKit.PAINTS[1], 0.25, 2, 1.1)
 		if math.random() < 0.3 then
-			Audio.play("stroke", 0.8 + math.random() * 0.5)
+			Audio.play("spray", 0.85 + math.random() * 0.3)
 		end
 	end
 	if t >= 1 then

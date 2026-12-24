@@ -16,6 +16,7 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 local GearView = require(script.Parent:WaitForChild("GearView"))
 local SceneryView = require(script.Parent:WaitForChild("SceneryView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
+local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
 
 local settings = Balance.boost
 -- Figures, l'une après l'autre : tours en avant (X), sur soi (Y), sur le côté (Z), et le cri qui va avec
@@ -82,9 +83,9 @@ end
 
 -- Cette méthode permet de faire décoller le personnage lorsqu'il franchit un décor dans le sens `side`.
 local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
-	local hasBridge = SceneryView.level("bridge") >= 1
-	local jump = Boost.launch(spot, side, hasBridge, root.Position.X, root.Position.Z)
-	local isOver = Boost.leap(spot, side, hasBridge) ~= nil
+	local open = ZoneView.open()
+	local jump = Boost.launch(spot, side, open, root.Position.X, root.Position.Z)
+	local isOver = Boost.leap(spot, side, open) ~= nil
 	jumps = if os.clock() - landedAt < CHAIN_SECONDS then jumps + 1 else 1
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "BoostAttachment"
@@ -130,8 +131,8 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 		nextDrop = 0,
 	}
 	local at = root.Position
-	Audio.play("cheer", 0.85 + 0.09 * math.min(jumps, 8))
-	Audio.play("rise", 0.8)
+	-- Un souffle, et rien à l'atterrissage : on saute souvent, le splash était insupportable
+	Audio.play("rise", 0.85)
 	Effects.ring(Vector3.new(at.X, 0.4, at.Z), ModelKit.GOLD, 11)
 	Effects.burst(at, ModelKit.PAINTS, 16, 8)
 	Effects.label(
@@ -143,18 +144,25 @@ local function launch(root: BasePart, humanoid: Humanoid, spot, side: number)
 	TroopView.leap(player.UserId, jump.seconds)
 end
 
--- Cette méthode permet de rendre la main au joueur lorsqu'il touche le sol, dans une gerbe de peinture.
-local function land()
-	local at = flight.root.Position
+-- Cette méthode permet d'arrêter un saut en cours, sans gerbe ni figure de plus, lorsqu'il finit ou que son joueur tombe KO.
+function BoostView.cancel()
+	if not flight then
+		return
+	end
 	flight.push:Destroy()
 	flight.attachment:Destroy()
 	if flight.isOver then
 		openBanks(false)
 	end
 	flight = nil
-	landedAt = os.clock()
 	GearView.spin(player, nil)
-	Audio.play("splash", 1.1)
+end
+
+-- Cette méthode permet de rendre la main au joueur lorsqu'il touche le sol, dans une gerbe de peinture.
+local function land()
+	local at = flight.root.Position
+	BoostView.cancel()
+	landedAt = os.clock()
 	local ground = Vector3.new(at.X, Layout.groundAt(at.X, at.Z), at.Z)
 	Effects.ring(ground, ModelKit.PAINTS[jumps % 3 + 1], 9)
 	Effects.burst(ground, ModelKit.PAINTS, 22, 9)

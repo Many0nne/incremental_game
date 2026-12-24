@@ -2,18 +2,26 @@
 -- Le code du jeu ne connaît que ses propres modules : une sonde lancée par le MCP ne peut pas atteindre la partie en cours.
 -- Copier donc ce fichier en `src/server/Bench.server.luau` le temps de l'essai, et l'y supprimer ensuite (jamais versionné là).
 -- Puis, côté Server : `game:GetService("ServerStorage").Bench:Invoke({ coins = 5000 })`. Champs, tous facultatifs :
---   coins, ink, slots, pity, bought ; brush, notch, pot : paliers de l'équipement ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
+--   coins, ink, slots, pity, bought ; brush, notch, pot, shoes : paliers de l'équipement ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
 --   colored = true : tout le décor colorié, ou la liste de ce qui l'est, { "bridge" } ; turn = true : la page se tourne ; slices : parts de pizza sur le comptoir du camion ;
 --   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
 --   touched = 5 : les cinq dessins les plus proches devant lui, à moitié peints par lui (pour Boucan) ;
 --   calm = true : page neuve, sans boombox ni bombe, ni pluie en cours, pour filmer un coup seul ; twins = "skull" : ce dessin sur trois
 --   feuilles devant lui (pour Mine) ;
+--   fill = "spray" : tous les petits dessins de la page deviennent des bombes (ou un autre petit genre), pour voir si l'une en entraîne une autre ;
 --   strike = "krok" (ou "krok,volt") : chacun court finir un dessin touché, devant le joueur, et fait son coup ;
 --   moves = false : plus aucun coup, jusqu'à `moves = true` (pour comparer avec et sans) ;
---   gum = true : la gomme arrive tout de suite, près de dessins commencés pour elle devant le joueur ; false : plus aucune ;
---   belly = 1 : elle a déjà le ventre plein ; gumLeft = 12 : secondes qui lui restent ; gumPaint = 0.9 : part déjà coloriée par le joueur ;
+--   monster = true (ou 2) : le premier monstre de la page (ou le deuxième) surgit tout de suite près du joueur ; false : tous repartent et ne
+--   reviennent plus ; monsterHealth = 3 : la vie qui reste à ceux qui sont là ; monsterFree = true : ils viennent même sans premier achat ;
+--   species = "crab" : tous les monstres de la page deviennent de cette espèce (les pages des autres zones n'existent pas encore), level = 4 : leur niveau ;
+--   strikeNow = true : les monstres présents frappent de nouveau sans attendre, et le joueur n'est plus protégé entre deux coups (essais d'esquive) ;
+--   open = true : toutes les zones sont ouvertes ;
+--   health = 20 : sa vie ; hit = 25 : un coup lui en enlève autant ; ko = true : il tombe tout de suite ; loot = "sharpener" : cette espèce éclate en jetons à trois pas de lui ;
+--   clips = 20 : ses trombones ; garnish = true : les trente cachettes garnies, ou la liste de celles qui le sont, { "nestBack" } ; sheets = 1 : papiers calques ;
+--   items = { sign = 3, stencil = 3, mustache = 3 } : sa poche ; trace = { "blot", 38 } : calque collé, et son compte ; order = "riddle:nestBack" (ou
+--   "quay") : la commande que Smudge propose, sa première quête rendue ;
 --   log = true : renvoie combien de coups chacun a faits ;
---   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées ; posters = { "dragon" } : affiches du mur ;
+--   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées, `accepted = false` : pas encore acceptée ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -22,9 +30,15 @@ if not RunService:IsStudio() then
 	return
 end
 
-local Balance = require(game:GetService("ReplicatedStorage").Shared.Balance) :: any
+local Species = require(game:GetService("ReplicatedStorage").Shared.Species) :: any
+local Zones = require(game:GetService("ReplicatedStorage").Shared.Zones) :: any
+local Clips = require(game:GetService("ReplicatedStorage").Shared.Clips) :: any
+local Orders = require(game:GetService("ReplicatedStorage").Shared.Orders) :: any
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
+local Drops = require(Server:WaitForChild("Drops")) :: any
+local Health = require(Server:WaitForChild("Health")) :: any
+local Monsters = require(Server:WaitForChild("Monsters")) :: any
 local Moves = require(Server:WaitForChild("Moves")) :: any
 local Quests = require(Server:WaitForChild("Quests")) :: any
 local Sim = require(Server:WaitForChild("Sim")) :: any
@@ -64,6 +78,7 @@ bench.OnInvoke = function(order: any): string
 	wallet.BrushTier = order.brush or wallet.BrushTier
 	wallet.BrushNotch = order.notch or wallet.BrushNotch
 	wallet.PotTier = order.pot or wallet.PotTier
+	wallet.ShoeTier = order.shoes or wallet.ShoeTier
 	player.pagesTurned = order.pages or player.pagesTurned
 	collection.pity = order.pity or collection.pity
 	collection.bought = order.bought or collection.bought
@@ -93,7 +108,9 @@ bench.OnInvoke = function(order: any): string
 			end
 			done[quest.id] = true
 		end
-		Quests.restore(player.quests, { [order.quest] = { count = order.count or 0 } }, player.pagesTurned)
+		-- Le reste de la liste s'efface aussi des quêtes en cours : seule celle-ci continue
+		table.clear(player.quests.active)
+		Quests.restore(player.quests, { [order.quest] = { count = order.count or 0, accepted = order.accepted } })
 	end
 	for _, big in order.posters or {} do
 		player.posters[big] = true
@@ -129,14 +146,21 @@ bench.OnInvoke = function(order: any): string
 		table.clear(player.rains)
 		player.beatStacks, player.welcome = 0, nil
 		player.page:layout(sim.now, player.x, player.z)
-		for index = 1, 22 do
+		for index = 1, player.page.slots do
 			local item = player.page.items[index]
 			item.kind = if item.kind == "spray" then "banana" elseif item.kind == "boombox" then "cat" else item.kind
 		end
 	end
+	for index = 1, if order.fill then player.page.slots else 0 do
+		local item = player.page.items[index]
+		if item.class == "small" and item.state == "alive" then
+			item.kind = order.fill
+			player.page.changed[index] = true
+		end
+	end
 	-- Dessins ordinaires devant le joueur, du plus proche au plus lointain, assez loin pour que son pinceau ne les finisse pas
 	local ahead = {}
-	for index = 1, 22 do
+	for index = 1, player.page.slots do
 		local item = player.page.items[index]
 		local distance = math.sqrt((item.x - player.x) ^ 2 + (item.z - player.z) ^ 2)
 		if item.state == "alive" and item.z < player.z - 6 and distance > item.radius + 7 and distance < 46 then
@@ -149,7 +173,7 @@ bench.OnInvoke = function(order: any): string
 		return a.distance < b.distance
 	end)
 	local twins = 0
-	for _, entry in if order.twins then ahead else {} do
+	for _, entry in (if order.twins then ahead else {}) :: { any } do
 		if entry.item.class == "small" and twins < 3 then
 			twins += 1
 			entry.item.kind = order.twins
@@ -160,7 +184,7 @@ bench.OnInvoke = function(order: any): string
 		local item = ahead[index].item
 		sim:paint(player, item.index, math.floor((item.work - item.painted) / 2), "brush")
 	end
-	for turn, id in if order.strike then string.split(order.strike, ",") else {} do
+	for turn, id in (if order.strike then string.split(order.strike, ",") else {}) :: { string } do
 		player.welcome = nil
 		for _, scribble in player.scribbles do
 			local found = ahead[turn]
@@ -171,40 +195,83 @@ bench.OnInvoke = function(order: any): string
 			end
 		end
 	end
-	if order.gum ~= nil then
-		player.gumAt = if order.gum then sim.now else math.huge
-		if order.gum then
-			player.welcome = nil
-			-- Elle ne vient que pour un joueur qui vient de peindre
-			player.lastPaintAt = sim.now
-			player.page.number = math.max(player.page.number, 5)
-			player.page.items[0] = nil
-			for index = 1, math.min(5, #ahead) do
-				local item = ahead[index].item
-				sim:paint(player, item.index, math.floor((item.work - item.painted) * 0.8), "rain")
+	if order.monsterFree then
+		player.welcome, wallet.PotTier = nil, math.max(wallet.PotTier, 2)
+	end
+	if order.species then
+		local species = Species.BY_ID[order.species]
+		for _, monster in Monsters.of(player.page) do
+			monster.species, monster.radius, monster.level = species, species.radius, order.level or species.level
+			monster.most = Species.health(species, monster.level)
+			-- Une moustache collée partirait avec l'ancienne espèce
+			monster.angry = nil
+			monster.state, monster.lostAt, monster.readyAt = "absent", nil, math.huge
+		end
+	end
+	if order.monster ~= nil then
+		for id, monster in Monsters.of(player.page) do
+			if not order.monster then
+				monster.readyAt = math.huge
+				if monster.state ~= "absent" then
+					monster.lostAt = -math.huge
+				end
+			elseif id == (if order.monster == true then 1 else order.monster) then
+				-- Son repaire est là où est le joueur : il surgit donc à côté de lui, au prochain pas
+				monster.homeX, monster.homeZ, monster.readyAt = player.x, player.z, 0
+				player.movedAt = sim.now
 			end
 		end
 	end
-	local gum = player.page.items[0]
-	if gum and gum.state == "alive" then
-		if order.belly then
-			local small = player.page:workOf("small")
-			gum.eaten = math.round(3 * small * order.belly)
-			gum.belly, gum.bonus = order.belly, gum.eaten * 6
-			gum.work = small + math.round(gum.eaten * Balance.gum.workPerEaten)
-			gum.radius = 1.2 + 2.3 * order.belly
+	for _, monster in Monsters.awake(player.page) do
+		monster.health = order.monsterHealth or monster.health
+	end
+	if order.strikeNow then
+		player.safeUntil = 0
+		for _, monster in Monsters.awake(player.page) do
+			monster.strikeAt = 0
 		end
-		if order.gumLeft then
-			gum.leavesAt = sim.now + order.gumLeft
-			gum.seconds = order.gumLeft
+	end
+	for _, zone in if order.open then Zones.LIST else {} do
+		player.zones[zone.id] = true
+	end
+	local clips = player.clips
+	clips.count, clips.sheets = order.clips or clips.count, order.sheets or clips.sheets
+	if order.garnish then
+		table.clear(clips.spots)
+		for _, spot in Clips.SPOTS do
+			if order.garnish == true or table.find(order.garnish, spot.id) then
+				clips.spots[spot.id] = 0
+			end
 		end
-		if order.gumPaint then
-			-- D'un coup, sans la laisser résister (Page.soak)
-			gum.painted = math.floor(gum.work * order.gumPaint) - 1
-			gum.by.brush, gum.room, gum.pokedAt = gum.painted, 2, sim.now - 1
-			sim:paint(player, 0, 1, "brush")
+	end
+	for id, count in order.items or {} do
+		player.pocket.items[id] = count
+	end
+	if order.trace then
+		local id = order.trace[1]
+		clips.trace = { id = id, count = order.trace[2], target = Clips.workOf(id) }
+	end
+	if order.order then
+		local id, spot = string.match(order.order, "^(%a+):?(%a*)$")
+		local target = 1
+		for _, entry in Orders.LIST do
+			target = if entry.id == id then entry.counts[1] else target
 		end
-		player.page.changed[0] = true
+		player.quests.done.smudgeClips, player.quests.isChanged = true, true
+		clips.orders.active[Orders.ID] = nil
+		clips.offer = Orders.make(id, target, if spot ~= "" then spot else nil, clips.turn)
+	end
+	clips.isChanged = true
+	if order.loot then
+		local species = Species.BY_ID[order.loot]
+		Drops.loot(sim, player, { species = species, level = species.level, x = player.x + 12, z = player.z })
+	end
+	if order.health then
+		-- Comme s'il venait d'être touché : elle ne remonte pas tout de suite
+		player.health, player.hurtAt = order.health, sim.now
+	end
+	if order.hit or order.ko then
+		Health.hurt(sim, player, if order.ko then math.huge else order.hit)
 	end
 	if order.log then
 		local lines = {}

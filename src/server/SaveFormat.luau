@@ -11,20 +11,53 @@ local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
+local Clips = require(Server:WaitForChild("Clips"))
 local Collection = require(Server:WaitForChild("Collection"))
+local Guide = require(Server:WaitForChild("Guide"))
 local Page = require(Server:WaitForChild("Page"))
 local Quests = require(Server:WaitForChild("Quests"))
+local Wallet = require(Server:WaitForChild("Wallet"))
 
 local SaveFormat = {}
 
-SaveFormat.VERSION = 2
+SaveFormat.VERSION = 4
 -- [n] fait passer une sauvegarde de la version n à la version n + 1, en la modifiant sur place
 SaveFormat.MIGRATIONS = {
 	-- Il n'y avait qu'une page : ses pages tournées (`pagesTurned` reste le total du joueur) et son grand dessin vont à la première
 	function(data)
 		data.pages = { [Fields.LIST[1].id] = { turned = data.pagesTurned, big = data.big } }
 		data.big = nil
+	end,
+	-- Monde ouvert : le pont est là d'office. Qui l'avait colorié passait déjà sur l'autre rive, il garde les quais ; et « colorier le pont »
+	-- est devenue « trouver 3 gribouillis », que personne ne refait
+	function(data)
+		local scenery = if type(data.scenery) == "table" then data.scenery else {}
+		local quests = if type(data.quests) == "table" then data.quests else {}
+		local bridge, old = scenery.bridge, quests.pigeonBridge
+		if type(bridge) == "table" and type(bridge.fill) == "number" and bridge.fill >= 1 then
+			data.zones = if type(data.zones) == "table" then data.zones else {}
+			data.zones.docks = true
+		end
+		if type(old) == "table" and quests.pigeonThree == nil then
+			quests.pigeonThree = { done = old.done, accepted = old.accepted }
+		end
+	end,
+	-- Trois quêtes de Rocky demandent plus qu'avant : l'avancement suit en proportion, une quête prête à rendre le reste. Et un seul doublon suffit
+	-- désormais pour que la boulette suivante soit nouvelle
+	function(data)
+		local quests = if type(data.quests) == "table" then data.quests else {}
+		for id, times in { rockyNest = 40 / 15, rockySharp = 2, rockyPage = 3 } do
+			local entry = quests[id]
+			if type(entry) == "table" and type(entry.count) == "number" then
+				entry.count = math.floor(entry.count * times + 1e-6)
+			end
+		end
+		local collection = data.collection
+		if type(collection) == "table" and type(collection.doubles) == "number" then
+			collection.doubles = math.min(collection.doubles, 1)
+		end
 	end,
 }
 
@@ -37,6 +70,7 @@ local TIERS = {
 	potTier = { kind = "pot", last = #Balance.pots },
 	brushTier = { kind = "brush", last = #Balance.brushes },
 	brushNotch = { kind = "notch", last = Balance.notches.count },
+	shoeTier = { kind = "shoes", last = #Balance.shoes },
 	-- Le nombre de cases : une par gribouillis, du temps où ils s'achetaient dans l'ordre
 	scribbles = { kind = "scribble", last = Upgrades.MAX_SLOTS },
 }
@@ -116,7 +150,8 @@ local function keepKeys(saved, kind: string, label: string, repairs: { string })
 	return saved
 end
 
--- Cette méthode permet de lire l'avancement de chaque quête connue : { done, count }.
+-- Cette méthode permet de lire l'avancement de chaque quête connue : { done, count, accepted }. Avant les dialogues, `accepted` n'existait
+-- pas : seule une quête commencée était notée, elle compte donc comme acceptée.
 local function readQuests(data, repairs: { string })
 	local result, saved = {}, readTable(data, "quests", repairs)
 	for _, quest in QuestList do
@@ -127,7 +162,10 @@ local function readQuests(data, repairs: { string })
 			if #wrong > 0 then
 				table.insert(repairs, `quests.{quest.id}.count`)
 			end
-			result[quest.id] = { done = entry.done == true, count = count }
+			if entry.accepted ~= nil and type(entry.accepted) ~= "boolean" then
+				table.insert(repairs, `quests.{quest.id}.accepted`)
+			end
+			result[quest.id] = { done = entry.done == true, count = count, accepted = entry.accepted ~= false }
 		elseif entry ~= nil then
 			table.insert(repairs, "quests." .. quest.id)
 			saved[quest.id] = nil
@@ -145,6 +183,17 @@ local function readPosters(data, pagesTurned: number, repairs: { string })
 	local result, saved = {}, readTable(data, "posters", repairs)
 	for _, id in Drawings.BIGS do
 		result[id] = saved[id] == true or nil
+	end
+	return result
+end
+
+-- Cette méthode permet de compléter `result` avec les zones notées dans le champ `name` : les zones déjà ouvertes (si le chiffre d'une porte monte un
+-- jour, personne n'est mis dehors), ou celles dont il a vu la scène d'ouverture. Une zone inconnue reste dans `data`.
+local function readZones(data, name: string, result: { [string]: boolean }, repairs: { string })
+	for id, isMarked in keepKeys(readTable(data, name, repairs), "string", name, repairs) do
+		if Zones.BY_ID[id] and isMarked == true then
+			result[id] = true
+		end
 	end
 	return result
 end
@@ -231,6 +280,7 @@ local function readCollection(data, slots: number, repairs: { string })
 	collection.copies, collection.earned = readOwned(saved, repairs)
 	collection.team, collection.hidden = readTeam(saved, slots, collection.copies, repairs)
 	collection.pity = readCount(saved, "pity", 0, 0, Balance.boulettes.sureAfter - 1, wrong)
+	collection.doubles = readCount(saved, "doubles", 0, 0, Balance.boulettes.newAfter, wrong)
 	collection.bought = readCount(saved, "bought", 0, 0, MAX_COUNT, wrong)
 	for _, name in wrong do
 		table.insert(repairs, "collection." .. name)
@@ -266,7 +316,8 @@ local function writeCollection(saved, collection)
 		local hidden = collection.hidden[slot]
 		saved.team[slot] = if hidden and hidden.stand == id then hidden.id else id
 	end
-	saved.pity, saved.bought, saved.gifts = collection.pity, collection.bought, table.clone(collection.gifts)
+	saved.pity, saved.doubles, saved.bought = collection.pity, collection.doubles, collection.bought
+	saved.gifts = table.clone(collection.gifts)
 	return saved
 end
 
@@ -285,6 +336,15 @@ local function readWelcomed(data, progress): boolean
 		end
 	end
 	return false
+end
+
+-- Cette méthode permet de savoir si un joueur a déjà versé son encre : écrit dans la sauvegarde, ou déduit de ses pièces et de ses pages si
+-- elle date d'avant (un achat, lui, se lit dans ce qu'il possède : Guide).
+local function readPoured(data, progress): boolean
+	if type(data.poured) == "boolean" then
+		return data.poured
+	end
+	return progress.coins + progress.pagesTurned > 0
 end
 
 -- Cette méthode permet d'amener une sauvegarde à la version `target` lorsque le format a changé depuis son écriture.
@@ -328,7 +388,9 @@ function SaveFormat.read(raw): (any, any, { string }?)
 		table.insert(repairs, "scribbles")
 	end
 	progress.collection = readCollection(data, progress.scribbles, repairs)
-	progress.ink = readCount(data, "ink", 0, 0, Balance.pots[progress.potTier].capacity, repairs)
+	progress.sheets = readCount(data, "sheets", 0, 0, Balance.moves.buvard.most, repairs)
+	local capacity = Wallet.capacity({ PotTier = progress.potTier, Sheets = progress.sheets })
+	progress.ink = readCount(data, "ink", 0, 0, capacity, repairs)
 	progress.coins = readCount(data, "coins", 0, 0, MAX_COUNT, repairs)
 	progress.pagesTurned = readCount(data, "pagesTurned", 0, 0, MAX_COUNT, repairs)
 	progress.slices = readCount(data, "slices", 0, 0, Balance.perks.truck.most, repairs)
@@ -346,7 +408,16 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	progress.quests = readQuests(data, repairs)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
 	progress.pages = readPages(data, repairs)
+	progress.zones = readZones(data, "zones", Zones.new(), repairs)
+	progress.seen = readZones(data, "seen", {}, repairs)
 	progress.welcomed = readWelcomed(data, progress)
+	progress.poured = readPoured(data, progress)
+	-- Écrit seulement une fois le kiosque ouvert : absent, il ne l'a pas vu
+	progress.seenKiosk = data.kiosk == true
+	-- Trombones, calque et commande : lus et bornés par server/Clips
+	progress.clips = data
+	-- Coupée seulement si c'est écrit : une sauvegarde d'avant la musique l'entend
+	progress.isMusicOff = data.musicOff == true
 	return progress, data, repairs
 end
 
@@ -354,11 +425,15 @@ end
 -- mais au niveau où il en était : leurs dessins et leur récompense vont ensemble. Les autres que la première : voir Sim:openPage.
 function SaveFormat.restore(sim, state, progress)
 	local wallet = state.wallet
-	wallet.Ink, wallet.Coins = progress.ink, progress.coins
+	wallet.Ink, wallet.Coins, wallet.Sheets = progress.ink, progress.coins, progress.sheets
 	for name, tier in TIERS do
 		wallet[Upgrades.FIELDS[tier.kind]] = progress[name]
 	end
 	state.collection = progress.collection
+	-- Ouvertes en silence : ce qu'il a déjà trouvé ne se fête pas à chaque retour
+	state.zones, state.found = progress.zones, Collection.found(state.collection)
+	Zones.open(state.zones, state.found)
+	state.seen = progress.seen
 	state.slices = progress.slices
 	for _, item in state.scenery do
 		local saved = progress.scenery[item.id]
@@ -372,16 +447,22 @@ function SaveFormat.restore(sim, state, progress)
 	if progress.welcomed then
 		state.welcome = nil
 	end
-	Quests.restore(state.quests, progress.quests, progress.pagesTurned)
+	state.hasPoured = progress.poured
+	state.seenKiosk = progress.seenKiosk
+	state.isMusicOff = progress.isMusicOff
+	Quests.restore(state.quests, progress.quests)
+	Clips.restore(sim, state, progress.clips)
 	state.pagesTurned = progress.pagesTurned
 	state.savedPages = progress.pages
 	local home = state.home
-	home.wantedKinds, home.wantedCount = Quests.wanted(state.quests)
+	home.demands = Quests.wanted(state.quests)
 	local saved = progress.pages[home.field.id]
 	if saved and saved.turned > 0 then
 		home.number = saved.turned + 1
 		-- Sans grand dessin enregistré, le dernier vu était le dragon, longtemps le seul
-		home.big = saved.big or Page.pickBig(state.posters, Drawings.FIRST_BIG, sim.random)
+		home.big = if Page.offers(home.field, saved.big)
+			then saved.big
+			else Page.pickBig(state.posters, Drawings.FIRST_BIG, sim.random, home.field)
 		home:layout(sim.now, state.x, state.z)
 	end
 	sim:syncTroop(state)
@@ -394,7 +475,8 @@ function SaveFormat.write(data, state)
 	local wallet = state.wallet
 	result.version = SaveFormat.VERSION
 	result.ink, result.coins, result.pagesTurned = wallet.Ink, wallet.Coins, state.pagesTurned
-	result.slices = state.slices
+	result.slices, result.sheets = state.slices, wallet.Sheets
+	Clips.write(result, state)
 	for name, tier in TIERS do
 		local owned = wallet[Upgrades.FIELDS[tier.kind]]
 		local isBeyond = isFinite(result[name]) and result[name] > tier.last
@@ -411,6 +493,11 @@ function SaveFormat.write(data, state)
 	end
 	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
+	result.poured = Guide.hasPoured(state)
+	if state.seenKiosk then
+		result.kiosk = true
+	end
+	result.musicOff = state.isMusicOff == true
 	result.pages = result.pages or {}
 	for id, page in state.pages do
 		local entry = result.pages[id] or {}
@@ -419,22 +506,28 @@ function SaveFormat.write(data, state)
 		entry.big = if page.field.big then page.nextBig or page.big else nil
 		result.pages[id] = entry
 	end
+	result.zones = result.zones or {}
+	for id in state.zones do
+		result.zones[id] = true
+	end
+	result.seen = result.seen or {}
+	for id in state.seen do
+		result.seen[id] = true
+	end
 	result.posters = result.posters or {}
 	for id in state.posters do
 		result.posters[id] = true
 	end
 	result.quests = result.quests or {}
-	local quests = state.quests
-	for id in quests.done do
+	for id in state.quests.done do
 		local entry = result.quests[id] or {}
-		entry.done, entry.count = true, nil
+		entry.done, entry.count, entry.accepted = true, nil, nil
 		result.quests[id] = entry
 	end
-	local current = quests.quest
-	if current and (quests.count > 0 or result.quests[current.id]) then
-		local entry = result.quests[current.id] or {}
-		entry.count = quests.count
-		result.quests[current.id] = entry
+	for id, active in state.quests.active do
+		local entry = result.quests[id] or {}
+		entry.count, entry.accepted = active.count, true
+		result.quests[id] = entry
 	end
 	return result
 end

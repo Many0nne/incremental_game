@@ -1,5 +1,6 @@
 -- Les bocaux portés sur le dos : verre transparent, encre visible à l'intérieur. Plus la contenance est grande, plus la
--- silhouette grossit. Centre du dos à l'origine, extérieur vers +Z (dos du personnage).
+-- silhouette grossit ; le dernier est une baignoire, ouverte : la caméra, au-dessus du joueur, voit l'encre y monter. Centre du dos à
+-- l'origine, extérieur vers +Z (dos du personnage).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ModelKit = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelKit"))
@@ -16,11 +17,141 @@ local TIERS = {
 	{ radius = 0.7, height = 2.1, spots = { -0.8, 0.8 }, lid = Color3.fromRGB(120, 82, 236) },
 	{ radius = 0.68, height = 2.3, spots = { -1.5, 0, 1.5 }, lid = Color3.fromRGB(40, 184, 132) },
 	{ radius = 0.84, height = 2.8, spots = { -1.8, 0, 1.8 }, lid = Color3.fromRGB(255, 190, 30) },
+	{ radius = 0.88, height = 3, spots = { -1.87, 0, 1.87 }, lid = Color3.fromRGB(255, 61, 180) },
+	{ radius = 0.92, height = 3.2, spots = { -1.95, 0, 1.95 }, lid = Color3.fromRGB(47, 201, 186) },
+	{ radius = 0.96, height = 3.4, spots = { -2.03, 0, 2.03 }, lid = Color3.fromRGB(38, 32, 58) },
 }
+-- La baignoire : largeur, profondeur, hauteur des pattes au bord ; écart au dos ; épaisseur de ses parois et diamètre de ses coins. Pas plus large que
+-- les bocaux d'avant : elle cacherait le monstre qu'on combat. `floor` : son fond est haut, pour que l'encre se voie dès le premier quart
+local TUB = { wide = 5.1, deep = 2.5, tall = 3.1, gap = 0.35, wall = 0.3, corner = 1, floor = 0.8 }
+local ENAMEL, SHELL, STEEL = Color3.fromRGB(250, 252, 255), Color3.fromRGB(64, 200, 210), Color3.fromRGB(206, 214, 230)
+local DUCK, BEAK, KNOB = Color3.fromRGB(255, 214, 51), Color3.fromRGB(255, 138, 31), Color3.fromRGB(255, 92, 92)
+
+-- Cette méthode permet de savoir si un palier est la baignoire : le premier après les bocaux.
+local function isTub(tier: number): boolean
+	return tier > #TIERS
+end
+
+-- Cette méthode permet de situer le dos des bocaux d'un palier, là où s'écrit le compteur d'encre : distance au centre du dos (vers
+-- l'extérieur), largeur de tout le rang et hauteur d'un bocal, en studs.
+function PotModel.back(tier: number): (number, number, number)
+	if isTub(tier) then
+		return TUB.deep + TUB.gap + 0.3, TUB.wide + 0.5, TUB.tall
+	end
+	local spec = TIERS[math.min(tier, #TIERS)]
+	local reach = spec.radius * 2 + 0.35
+	return reach, (spec.spots[#spec.spots] - spec.spots[1]) + spec.radius * 2, spec.height
+end
+
+-- Cette méthode permet de construire la baignoire : quatre parois et leurs coins ronds, un gros bord, des pattes de lion, un robinet, et un canard
+-- qui flotte sur l'encre.
+local function buildTub(kit)
+	local middle = CFrame.new(0, 0, TUB.gap + TUB.deep / 2)
+	local halfX, halfZ, low, high = TUB.wide / 2, TUB.deep / 2, -TUB.tall / 2 + 0.6, TUB.tall / 2 - 0.45
+	local tall, at = high - low, (high + low) / 2
+	-- Cette méthode permet d'ajouter une pièce de la baignoire, située depuis son milieu.
+	local function add(name: string, shape: string, size: Vector3, place: CFrame, color: Color3, isPlain: boolean?)
+		kit:add({
+			name = name,
+			shape = shape,
+			size = size,
+			at = middle * place,
+			color = color,
+			outline = if isPlain then nil else LINE,
+		})
+	end
+	add("Floor", "box", Vector3.new(TUB.wide - 0.4, 0.3, TUB.deep - 0.4), CFrame.new(0, low + 0.15, 0), SHELL)
+	local inset = TUB.corner / 2
+	for _, side in { -1, 1 } do
+		add(
+			"Wall",
+			"box",
+			Vector3.new(TUB.wide - TUB.corner, tall, TUB.wall),
+			CFrame.new(0, at, side * (halfZ - TUB.wall / 2)),
+			SHELL
+		)
+		add(
+			"Wall",
+			"box",
+			Vector3.new(TUB.wall, tall, TUB.deep - TUB.corner),
+			CFrame.new(side * (halfX - TUB.wall / 2), at, 0),
+			SHELL
+		)
+		-- Le bord, un boudin tout autour
+		add("Rim", "tube", Vector3.new(TUB.wide - 0.1, 0.5, 0.5), CFrame.new(0, high, side * (halfZ - 0.05)), ENAMEL)
+		add(
+			"Rim",
+			"tube",
+			Vector3.new(TUB.deep - 0.1, 0.5, 0.5),
+			CFrame.new(side * (halfX - 0.05), high, 0) * ModelKit.FORWARD,
+			ENAMEL
+		)
+		for _, end_ in { -1, 1 } do
+			add(
+				"Corner",
+				"tube",
+				Vector3.new(tall, TUB.corner, TUB.corner),
+				CFrame.new(side * (halfX - inset), at, end_ * (halfZ - inset)) * ModelKit.UPRIGHT,
+				SHELL
+			)
+			add(
+				"Rim",
+				"ball",
+				Vector3.new(0.62, 0.56, 0.62),
+				CFrame.new(side * (halfX - 0.05), high, end_ * (halfZ - 0.05)),
+				ENAMEL
+			)
+			add(
+				"Claw",
+				"ball",
+				Vector3.new(0.9, 0.8, 0.9),
+				CFrame.new(side * (halfX - 0.8), -TUB.tall / 2 + 0.29, end_ * (halfZ - 0.5)),
+				ModelKit.GOLD
+			)
+		end
+	end
+	local tap = halfX - 0.35
+	add("Tap", "tube", Vector3.new(1, 0.36, 0.36), CFrame.new(tap, high + 0.45, 0) * ModelKit.UPRIGHT, STEEL)
+	add("Tap", "tube", Vector3.new(1.1, 0.36, 0.36), CFrame.new(tap - 0.45, high + 0.85, 0), STEEL)
+	add("Knob", "ball", Vector3.new(0.5, 0.5, 0.5), CFrame.new(tap + 0.05, high + 0.95, 0), KNOB)
+
+	local paint = kit:add({
+		shape = "box",
+		size = Vector3.new(TUB.wide - 0.5, tall, TUB.deep - 0.5),
+		at = middle * CFrame.new(0, at, 0),
+		color = ModelKit.PAINTS[1],
+		name = "Paint",
+	})
+	local piece, first = kit.pieces[#kit.pieces], #kit.pieces + 1
+	add("Duck", "ball", Vector3.new(1.3, 0.8, 1), CFrame.new(-0.9, 0.2, 0), DUCK)
+	add("Duck", "ball", Vector3.new(0.8, 0.76, 0.76), CFrame.new(-1.22, 0.82, 0), DUCK)
+	add("Beak", "ball", Vector3.new(0.44, 0.2, 0.42), CFrame.new(-1.66, 0.78, 0), BEAK)
+	local riders = {}
+	for index = first, #kit.pieces do
+		table.insert(riders, { piece = kit.pieces[index], above = kit.pieces[index].offset })
+	end
+	return {
+		{
+			part = paint,
+			piece = piece,
+			base = middle,
+			bottom = low + TUB.floor,
+			-- Pleine, l'encre affleure sous le bord
+			height = tall - TUB.floor,
+			width = TUB.wide - 0.5,
+			deep = TUB.deep - 0.5,
+			riders = riders,
+		},
+	}
+end
 
 -- Cette méthode permet de construire les bocaux d'un palier lorsqu'ils sont portés ou exposés. Renvoie le kit et la
 -- liste `liquids` des colonnes d'encre, à passer à `PotModel.setLevel`. Au-delà du dernier modèle, on le réutilise.
 function PotModel.build(tier: number, anchored: boolean?)
+	if isTub(tier) then
+		local tub = ModelKit.new("Pots", anchored)
+		return tub, buildTub(tub)
+	end
 	local spec = TIERS[math.min(tier, #TIERS)]
 	local kit = ModelKit.new("Pots", anchored)
 	local liquids = {}
@@ -91,16 +222,25 @@ function PotModel.build(tier: number, anchored: boolean?)
 end
 
 -- Cette méthode permet de monter ou descendre l'encre lorsque le remplissage change (0 à 1) ; suit les soudures si le
--- modèle est porté.
+-- modèle est porté. `deep` : l'encre est un bloc, pas une colonne ; `riders` : ce qui flotte dessus.
 function PotModel.setLevel(liquids, level: number)
+	-- Cette méthode permet de déplacer une pièce du modèle, portée ou posée.
+	local function put(piece, at: CFrame)
+		piece.offset = at
+		if piece.weld then
+			piece.weld.C0 = at
+		end
+	end
 	for _, liquid in liquids do
 		local height = math.max(liquid.height * math.clamp(level, 0, 1), 0.05)
-		liquid.part.Size = Vector3.new(height, liquid.width, liquid.width)
+		liquid.part.Size = if liquid.deep
+			then Vector3.new(liquid.width, height, liquid.deep)
+			else Vector3.new(height, liquid.width, liquid.width)
 		liquid.part.Transparency = if level <= 0.001 then 1 else 0
-		local at = liquid.base * CFrame.new(0, liquid.bottom + height / 2, 0) * ModelKit.UPRIGHT
-		liquid.piece.offset = at
-		if liquid.piece.weld then
-			liquid.piece.weld.C0 = at
+		local at = liquid.base * CFrame.new(0, liquid.bottom + height / 2, 0)
+		put(liquid.piece, if liquid.deep then at else at * ModelKit.UPRIGHT)
+		for _, rider in liquid.riders or {} do
+			put(rider.piece, rider.above + Vector3.new(0, liquid.bottom + height, 0))
 		end
 	end
 end

@@ -3,8 +3,33 @@ return function(T, Loader)
 	local Balance = loader:require("src/shared/Balance")
 	local Upgrades = loader:require("src/shared/Upgrades")
 	local Wallet = loader:require("src/server/Wallet")
+	-- Tout le catalogue se juge, celui de The Deep End compris : ici, sa zone n'est plus en chantier
+	loader:require("src/shared/Zones").BY_ID.deep.need = 14
 
 	T.describe("Wallet", function()
+		T.it("les feuilles de Buvard se vident les premières, et repartent toutes avec l'encre", function()
+			local wallet = Wallet.new()
+			wallet.PotTier = 3
+			for _ = 1, 3 do
+				Wallet.addSheet(wallet)
+			end
+			local share = Balance.moves.buvard.share
+			T.expectEqual(Wallet.addInk(wallet, 1e6), math.round(1000 * (1 + 3 * share)))
+			local coins = 0
+			for _ = 1, 240 do
+				coins += Wallet.pour(wallet, 1 / 60)
+				local over = math.max(wallet.Ink - 1000, 0)
+				T.expect(
+					wallet.Sheets <= math.ceil(over / (1000 * share)),
+					`{wallet.Sheets} feuilles pour {wallet.Ink}`
+				)
+				T.expect(wallet.Ink <= Wallet.capacity(wallet), "jamais plus d'encre que de place")
+			end
+			T.expectEqual(tostring(wallet.Sheets), "0", "zéro, pas moins zéro : l'attribut s'affiche")
+			T.expectEqual(wallet.Ink, 0)
+			T.expectEqual(coins, math.round(1000 * (1 + 3 * share)))
+		end)
+
 		T.it("remplit les pots sans dépasser leur contenance", function()
 			local wallet = Wallet.new()
 			local capacity = Balance.pots[1].capacity
@@ -14,20 +39,35 @@ return function(T, Loader)
 			T.expectEqual(Wallet.addInk(wallet, 6), 0)
 		end)
 
-		T.it("verse des pots pleins en pourSeconds, sans perdre ni créer de pièces, à tous les paliers", function()
-			for tier, pot in Balance.pots do
-				local wallet = Wallet.new()
-				wallet.PotTier = tier
-				wallet.Ink = pot.capacity
-				local elapsed, dt = 0, 1 / 30
-				while wallet.Ink > 0 and elapsed < 20 do
-					Wallet.pour(wallet, dt)
-					elapsed += dt
+		T.it(
+			"verse des pots pleins dans le temps de leur palier, plus vite avec une grande troupe, sans perdre ni créer de pièces",
+			function()
+				for tier, pot in Balance.pots do
+					local before = math.huge
+					for _, crew in { 1, 2, 5, 10, 18 } do
+						local wallet = Wallet.new()
+						wallet.PotTier = tier
+						wallet.Ink = pot.capacity
+						local elapsed, dt = 0, 1 / 30
+						while wallet.Ink > 0 and elapsed < 30 do
+							Wallet.pour(wallet, dt, crew)
+							elapsed += dt
+						end
+						T.expectEqual(
+							wallet.Coins,
+							pot.capacity * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier
+						)
+						T.expectNear(elapsed, pot.pour / (1 + Balance.workshop.pourHelp * (crew - 1)), 0.1)
+						T.expect(elapsed < before, `{pot.name}, {crew} gribouillis`)
+						before = elapsed
+					end
+					T.expect(
+						tier == 1 or pot.pour >= Balance.pots[tier - 1].pour,
+						"jamais plus court que le palier d'avant"
+					)
 				end
-				T.expectEqual(wallet.Coins, pot.capacity * Balance.workshop.coinsPerInk * Balance.testCoinMultiplier)
-				T.expectNear(elapsed, Balance.workshop.pourSeconds, 0.1)
 			end
-		end)
+		)
 
 		T.it("achète le palier suivant et débite son prix", function()
 			local wallet = Wallet.new()
@@ -64,12 +104,12 @@ return function(T, Loader)
 			wallet.Coins = 1e9
 			while Wallet.buy(wallet, "pot") do
 			end
-			T.expectEqual(wallet.PotTier, 8)
-			T.expectEqual(Wallet.capacity(wallet), 30000)
+			T.expectEqual(wallet.PotTier, 9)
+			T.expectEqual(Wallet.capacity(wallet), 50000)
 		end)
 
 		T.it("annonce le prochain achat le moins cher, puis rien quand tout est acheté", function()
-			local tiers = { pot = 1, brush = 1, notch = 0, scribble = 1 }
+			local tiers = { pot = 1, brush = 1, notch = 0, scribble = 1, shoes = 0 }
 			local kind, item = Upgrades.cheapest(function(name)
 				return tiers[name]
 			end)

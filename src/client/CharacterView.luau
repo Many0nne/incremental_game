@@ -3,24 +3,22 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Art = require(Shared:WaitForChild("Art"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Story = require(Shared:WaitForChild("Story"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local CharacterTics = require(script.Parent:WaitForChild("CharacterTics"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
--- La réplique se lit de près, quelques secondes ; on n'est plus devant lui qu'un peu plus loin, pour ne pas hésiter à la limite
-local TALK_NEAR, TALK_FAR, TALK_SECONDS = 24, 29, 6
+-- Le joueur est devant lui ; il ne l'est plus qu'un peu plus loin, pour ne pas hésiter à la limite
+local NEAR, FAR = 24, 29
 -- Vitesse à laquelle il se dandine vers sa nouvelle place (studs/s)
 local STROLL = 7
 -- « Non » de tout le corps : durée, et tous les combien il recommence
 local NO_SECONDS, NO_EVERY = 0.7, 3.2
--- En attendant son heure, il secoue sa bombe : durée, et tous les combien
-local SHAKE_SECONDS, SHAKE_EVERY = 0.9, 3.6
--- Son heure est venue : il bondit et appelle, visible de la page
-local CALL_SECONDS = 3.5
 -- Un jet de bombe ; le lancer, élan compris, et l'instant où la bombe quitte sa main
 local SPRAY_SECONDS, THROW_SECONDS, THROW_AT = 0.45, 1.1, 0.3
 -- Son salut à qui passe : durée, et temps au moins entre deux
@@ -28,6 +26,49 @@ local GREET_SECONDS, GREET_EVERY = 1.1, 6
 
 local CharacterView = {}
 CharacterView.__index = CharacterView
+
+-- Cette méthode permet de savoir si toutes les images d'un personnage et de son tic sont sur Roblox : s'il en manque une, il reste tel quel,
+-- sans tic, plutôt que de disparaître le temps d'un geste.
+local function canTic(spec): boolean
+	local tic = CharacterTics.LIST[spec.tic or ""]
+	local lists: { any } = if tic then { spec.images, tic.images } else {}
+	for _, list in lists do
+		for _, name in list do
+			if Art.id(name) == "" then
+				return false
+			end
+		end
+	end
+	return tic ~= nil
+end
+
+-- Cette méthode permet de fabriquer l'objet d'un tic (CharacterTics), caché : une image par face, sur une carte blanche ou découpée.
+local function newProp(canvas: SurfaceGui, tic)
+	local frame = Instance.new("Frame")
+	frame.Name = "Prop"
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.BackgroundColor3 = ModelKit.PAGE
+	frame.BackgroundTransparency = if tic.isCard then 0 else 1
+	frame.BorderSizePixel = 0
+	frame.ZIndex = 3
+	frame.Visible = false
+	if tic.isCard then
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.1, 0)
+		corner.Parent = frame
+		local edge = Instance.new("UIStroke")
+		edge.Thickness = 3
+		edge.Color = ModelKit.INK
+		edge.Parent = frame
+	end
+	local faces = {}
+	for index, name in tic.images do
+		faces[index] = Paper.image(frame, name, 4)
+		faces[index].ScaleType = Enum.ScaleType.Fit
+	end
+	frame.Parent = canvas
+	return { frame = frame, faces = faces }
+end
 
 -- Cette méthode permet d'installer un personnage lorsque le client démarre ; `spec` : voir Cast.
 function CharacterView.new(spec)
@@ -38,16 +79,18 @@ function CharacterView.new(spec)
 		clock = 0,
 		pose = spec.first,
 		shownPose = nil :: string?,
+		-- La dernière allure dont l'image était arrivée (`show`)
+		lastPose = nil :: string?,
 		joyUntil = 0,
-		callUntil = 0,
 		sprayUntil = 0,
 		thrownAt = -10,
 		-- Sa quête n'est pas encore ouverte (Cast.step)
 		isWaiting = false,
-		rattledAt = 0,
 		morphAt = -10,
-		talkUntil = 0,
-		talked = nil,
+		-- Il parle au joueur (Cast.step)
+		isSpeaking = false,
+		-- Où sont ses pieds en ce moment
+		feet = Vector3.new(home.x, Layout.floorAt(home.x, home.z) + spec.pedestal, home.z),
 		isNear = false,
 		nearAt = 0,
 		greetAt = -10,
@@ -63,6 +106,9 @@ function CharacterView.new(spec)
 		self.faces[pose] = Paper.image(canvas, image, 1)
 		self.faces[pose].Visible = false
 	end
+	if canTic(spec) then
+		self.prop = newProp(canvas, CharacterTics.LIST[spec.tic])
+	end
 	self.part.Parent = workspace
 	self.shadow = ModelKit.blob(spec.shadow)
 	self.shadow.Parent = workspace
@@ -74,13 +120,15 @@ function CharacterView:rides(): boolean
 	return self.spec.ride ~= nil and self.shownPose == self.spec.ridePose
 end
 
--- Cette méthode permet de le compléter d'après la quête en cours : nouvelle allure, nouvelle place. `silent` : il l'avait déjà quand le
+-- Cette méthode permet de le compléter d'après le carnet de quêtes (QuestBook) : nouvelle allure, nouvelle place. `silent` : il l'avait déjà quand le
 -- joueur a chargé ; sinon, il saute de joie si c'est à lui qu'on vient de rendre une quête (`isHis`).
-function CharacterView:setQuest(id: string, silent: boolean, isHis: boolean)
-	local done, gained = Story.progress(self.spec.npc, id)
+function CharacterView:setQuest(book, silent: boolean)
+	local done, gained = Story.progress(self.spec.npc, book)
+	-- C'est à lui qu'on vient de rendre une quête
+	local isHis = done > self.done
 	self.done = done
 	self.pose = gained or self.spec.first
-	self.place = Story.place(self.spec.npc, id)
+	self.place = Story.place(self.spec.npc, book)
 	if silent then
 		self.shownPose = self.pose
 		self.x, self.z = self.place.x, self.place.z
@@ -90,18 +138,6 @@ function CharacterView:setQuest(id: string, silent: boolean, isHis: boolean)
 	if not silent and isHis then
 		self.joyUntil = self.clock + 2.2
 	end
-end
-
--- Cette méthode permet de le faire appeler le joueur lorsque sa quête s'ouvre : il bondit, crie, et dit sa réplique tout de suite.
-function CharacterView:call(quest)
-	self.callUntil = self.clock + CALL_SECONDS
-	self.talked, self.talkUntil = quest, self.clock + TALK_SECONDS
-	local at = self.part.Position
-	Audio.play("rise", 0.9)
-	Audio.play("double", 0.7)
-	Effects.burst(at, { ModelKit.GOLD, Color3.new(1, 1, 1) }, 18, 8)
-	Effects.ring(Vector3.new(at.X, Layout.GROUND_Y, at.Z), ModelKit.GOLD, 16)
-	Effects.label(at + Vector3.new(0, self.spec.height * 0.3, 0), "HEY!", ModelKit.GOLD, true)
 end
 
 -- Cette méthode permet de lui faire jouer un geste de peintre : "spray" (il se jette sur sa bombe) ou "throw" (il la lance en pirouette).
@@ -130,19 +166,6 @@ function CharacterView:gesture(): (number?, number, number)
 	return nil, 0, 0
 end
 
--- Cette méthode permet de le faire secouer sa bombe tant qu'il attend son heure ; de près, on entend la bille. Renvoie son penché.
-function CharacterView:rattle(): number
-	local t = (self.clock % SHAKE_EVERY) / SHAKE_SECONDS
-	if not self.isWaiting or not self.spec.rattles or t >= 1 then
-		return 0
-	end
-	if self.isNear and self.clock - self.rattledAt > 0.11 then
-		self.rattledAt = self.clock
-		Audio.play("stroke", 1.7 + math.random() * 0.3)
-	end
-	return 0.075 * math.sin(self.clock * 46) * math.sin(t * math.pi)
-end
-
 -- Cette méthode permet de lui donner une allure avant même qu'on lui rende sa quête (QuestList, `early`). `silent` : il l'avait déjà
 -- quand le joueur a chargé.
 function CharacterView:wear(pose: string, silent: boolean)
@@ -169,46 +192,86 @@ function CharacterView:greet()
 	end
 	self.greetAt = self.clock
 	Audio.play("rise", 0.7)
-	Effects.label(self:crown() + Vector3.new(0, 2, 0), self.spec.greeting, Color3.new(1, 1, 1))
 end
 
--- Cette méthode permet de décrire le volume autour duquel placer sa bulle.
-function CharacterView:body()
+-- Cette méthode permet de connaître le haut de sa tête et ses pieds en ce moment, bonds et vrilles non compris : son signe et son
+-- invite s'y posent.
+function CharacterView:ends(): (Vector3, Vector3)
 	local spec = self.spec
-	if self:rides() then
-		return { x = spec.ride.spot.x, z = spec.ride.spot.z, size = spec.ride.size, front = spec.front }
+	return self.feet + Vector3.new(0, spec.height * spec.heads[self.shownPose or self.pose], 0), self.feet
+end
+
+-- Cette méthode permet de connaître le rectangle qu'il occupe à l'écran, en pixels ; nil derrière la caméra.
+function CharacterView:rect()
+	local camera = workspace.CurrentCamera
+	local top, foot = self:ends()
+	local high, low = camera:WorldToViewportPoint(top), camera:WorldToViewportPoint(foot)
+	if high.Z <= 0 or low.Z <= 0 then
+		return nil
 	end
-	local high = spec.pedestal + spec.height * spec.heads[self.pose]
-	return { x = self.x, z = self.z, size = Vector3.new(spec.width * 0.65, high, 0.1), front = spec.front }
+	local half = math.abs(low.Y - high.Y) * self.spec.width / self.spec.height * 0.45
+	return {
+		left = high.X - half,
+		right = high.X + half,
+		top = math.min(high.Y, low.Y),
+		bottom = math.max(high.Y, low.Y),
+	}
 end
 
--- Cette méthode permet de savoir s'il est en train de fêter une quête rendue : sa bulle attend.
-function CharacterView:isJoyful(): boolean
-	return self.clock <= self.joyUntil - 1
-end
-
--- Cette méthode permet de savoir s'il dit sa réplique.
-function CharacterView:isTalking(): boolean
-	return self.clock < self.talkUntil
-end
-
--- Cette méthode permet de savoir si le joueur arrive devant lui ou le quitte ; il dit sa réplique une fois par quête. `quest` : la
--- sienne, nil quand il ne demande rien.
+-- Cette méthode permet de savoir si le joueur arrive devant lui ou le quitte. `quest` : la quête dont il est question avec lui, nil quand
+-- il ne demande rien : alors il salue.
 function CharacterView:stepNear(quest, from: Vector3?)
 	local spot = if self:rides() then self.spec.ride.spot else self
 	local gap = if from then math.sqrt((from.X - spot.x) ^ 2 + (from.Z - spot.z) ^ 2) else math.huge
 	local wasNear = self.isNear
-	self.isNear = gap < (if wasNear then TALK_FAR else TALK_NEAR)
+	self.isNear = gap < (if wasNear then FAR else NEAR)
 	if self.isNear and not wasNear then
 		self.nearAt = self.clock
 		if not quest then
 			self:greet()
 		end
 	end
-	-- Il demande aussi quand sa quête commence alors que le joueur est déjà devant lui, un voisin l'ayant rendue
-	if quest and self.isNear and self.talked ~= quest and (not wasNear or self.spec.speaksUp) then
-		self.talked, self.talkUntil = quest, self.clock + TALK_SECONDS
+end
+
+-- Cette méthode permet de montrer l'allure `pose` lorsqu'il en change. Son image ne se charge que visible : le temps qu'elle arrive, il garde
+-- celle qu'il avait, dessous, plutôt que de disparaître.
+function CharacterView:show(pose: string)
+	local isLate = not self.faces[pose].IsLoaded
+	for name, face in self.faces do
+		face.Visible = name == pose or (isLate and name == self.lastPose)
 	end
+	if not isLate then
+		self.lastPose = pose
+	end
+end
+
+-- Cette méthode permet de jouer son tic à cet instant, s'il en a un en cours : montre son objet et l'allure du moment ; renvoie penché,
+-- écrasement et bond à ajouter. `isIdle` : rien d'autre ne l'occupe ; sinon, tout se range aussitôt.
+function CharacterView:stepTic(isIdle: boolean): (number, number, number)
+	local prop = self.prop
+	if not prop then
+		return 0, 0, 0
+	end
+	local t = if isIdle and self.isNear then CharacterTics.at(self.spec.tic, self.clock - self.nearAt) else nil
+	local tic = CharacterTics.LIST[self.spec.tic]
+	local act = if t then tic.move(t) else nil
+	local at = if act then act.prop else nil
+	prop.frame.Visible = at ~= nil
+	if at then
+		-- Placé en part de son image : il suit sa taille et ses écrasements
+		local pixels = Art.size(self.spec.images[self.spec.first])
+		prop.frame.Position = UDim2.fromScale(at.x / pixels.X, at.y / pixels.Y)
+		prop.frame.Size = UDim2.fromScale(tic.width * at.wide / pixels.X, tic.height * at.tall / pixels.Y)
+		prop.frame.Rotation = at.turn
+		for index, face in prop.faces do
+			face.Visible = index == at.face
+		end
+	end
+	if not act then
+		return 0, 0, 0
+	end
+	self:show(act.pose or self.shownPose)
+	return act.lean, act.squash, act.hop
 end
 
 -- Cette méthode permet de changer d'allure au milieu de l'éclat, quand il est tassé sur lui-même.
@@ -223,9 +286,7 @@ function CharacterView:stepPose(morph: number)
 			9
 		)
 	end
-	for name, face in self.faces do
-		face.Visible = name == self.shownPose
-	end
+	self:show(self.shownPose)
 end
 
 -- Cette méthode permet de le faire marcher jusqu'à sa place ; renvoie vrai tant qu'il est en route.
@@ -261,21 +322,23 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 	local facing = CFrame.lookAt(Vector3.zero, -look) * CFrame.Angles(pitch, 0, 0)
 
 	local joyful = clock < self.joyUntil
-	local isCalling = clock < self.callUntil
 	local feet, lean, squash = nil, 0, 0
-	local ground = Layout.GROUND_Y + 0.12
+	local floor = Layout.floorAt(self.x, self.z)
+	local ground = floor + 0.12
 	if self:rides() and morph >= 1 then
 		feet, lean = spec.ride.at(clock)
+		self.feet = feet
 		-- Vu de dos, la pente s'inverse
 		lean *= if camera.RightVector.X >= 0 then 1 else -1
-		if joyful or isCalling then
-			feet += Vector3.new(0, math.abs(math.sin(clock * 9)) * (if isCalling then 3 else 0.8), 0)
+		if joyful then
+			feet += Vector3.new(0, math.abs(math.sin(clock * 9)) * 0.8, 0)
 		end
 	else
 		local isWalking = self:stroll(dt)
-		local beat = if isReady or joyful or isCalling or isWalking then 9 else spec.beat
-		local hop = if isCalling then 3.4 elseif joyful then 2.4 elseif isReady then 1.2 elseif isWalking then 0.5 else 0
-		feet = Vector3.new(self.x, Layout.GROUND_Y + spec.pedestal + math.abs(math.sin(clock * beat)) * hop, self.z)
+		self.feet = Vector3.new(self.x, floor + spec.pedestal, self.z)
+		local beat = if joyful or isWalking then 9 else spec.beat
+		local hop = if joyful then 2.4 elseif isWalking then 0.5 else 0
+		feet = Vector3.new(self.x, floor + spec.pedestal + math.abs(math.sin(clock * beat)) * hop, self.z)
 		squash = 0.035 * math.sin(clock * beat * 2)
 		-- Il hoche la tête en rythme : sûr de lui, même incomplet
 		lean = math.sin(clock * beat) * (if hop > 0 then 0.12 else spec.sway)
@@ -284,14 +347,22 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 		-- Il se redresse, puis pique du bec vers le visiteur
 		lean += 0.16 * math.sin(hail * math.pi) * (if from and from.X < self.x then -1 else 1)
 		squash += 0.16 * math.sin(hail * math.pi * 3) * (1 - hail)
-		lean += self:rattle()
 		local jump, tilt, crouch = self:gesture()
 		if jump then
-			feet = Vector3.new(self.x, Layout.GROUND_Y + spec.pedestal + jump, self.z)
+			feet = Vector3.new(self.x, floor + spec.pedestal + jump, self.z)
 			lean, squash = tilt, crouch
 		end
+		local ticLean, ticSquash, ticHop = self:stepTic(hop == 0 and not jump and not self.isSpeaking and morph >= 1)
+		-- `lean` penche vers la gauche de l'écran, un tic vers la droite
+		lean -= ticLean
+		squash += ticSquash
+		feet += Vector3.new(0, ticHop, 0)
 		local no = (clock - self.nearAt) % NO_EVERY
-		if spec.refuses and self.done == 0 and self.isNear and not isReady and no < NO_SECONDS then
+		if self.isSpeaking and hop == 0 then
+			-- Il parle avec tout le corps
+			squash += 0.03 * math.sin(clock * 15)
+			lean += 0.05 * math.sin(clock * 7)
+		elseif spec.refuses and self.done == 0 and self.isNear and not isReady and no < NO_SECONDS then
 			lean += 0.13 * math.sin(no / NO_SECONDS * math.pi * 6) * (1 - no / NO_SECONDS)
 		end
 	end

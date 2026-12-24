@@ -12,6 +12,9 @@ local RARITIES = settings.rarities
 
 local Collection = {}
 
+-- Zones ouvertes d'un joueur (Zones) ; nil : aucune de celles qui gardent un gribouillis
+type Open = { [string]: boolean }?
+
 -- [id de rareté] = son rang, de la plus courante à la plus rare
 Collection.RANKS = {}
 for rank, rarity in RARITIES do
@@ -30,6 +33,8 @@ function Collection.new()
 		team = {},
 		-- Compteur garanti : boulettes de suite sans aquarelle ni néon
 		pity = 0,
+		-- Doublons de suite : au bout de Balance.boulettes.newAfter, la suivante donne un nouveau
+		doubles = 0,
 		-- Boulettes achetées (leur prix en dépend), et boulettes offertes pas encore ouvertes : la rareté promise, ou "any"
 		bought = 0,
 		gifts = {},
@@ -63,6 +68,15 @@ function Collection.power(collection, id: string): number
 	return 1 + Balance.stars.gain * Upgrades.stars(collection.copies[id] or 1)
 end
 
+-- Cette méthode permet de compter les gribouillis différents trouvés : c'est ce que regardent les portes des zones (Zones).
+function Collection.found(collection): number
+	local count = 0
+	for _, character in Characters.LIST do
+		count += if collection.copies[character.id] then 1 else 0
+	end
+	return count
+end
+
 -- Cette méthode permet de trouver un gribouillis possédé qui n'a pas de case, dans l'ordre du catalogue ; nil s'il n'y en a pas.
 local function benched(collection): string?
 	for _, character in Characters.LIST do
@@ -71,6 +85,18 @@ local function benched(collection): string?
 		end
 	end
 	return nil
+end
+
+-- Cette méthode permet de compter ce qu'apporte la case `slot` que le joueur vient de payer, avant de l'ouvrir : son gribouillis, ou un
+-- exemplaire de plus s'il l'avait déjà. Renvoie `gift` (Upgrades.slotGift) et de qui il s'agit.
+function Collection.addSlot(collection, slot: number): (string, string?)
+	local starter = Balance.slots.starters[slot]
+	local copies = if starter then collection.copies[starter] or 0 else 0
+	if starter then
+		collection.copies[starter] = copies + 1
+		collection.isChanged = true
+	end
+	return Upgrades.slotGift(slot, copies), starter
 end
 
 -- Cette méthode permet de mettre l'équipe à la taille de `slots` cases lorsqu'une case s'ouvre : les premières amènent
@@ -119,24 +145,26 @@ local function roll(random: () -> number): number
 	return #RARITIES
 end
 
--- Cette méthode permet de lister les gribouillis d'une rareté, seulement ceux qui manquent au joueur si `onlyNew`.
-local function pool(collection, rank: number, onlyNew: boolean): { string }
+-- Cette méthode permet de lister les gribouillis d'une rareté qui peuvent sortir, zones ouvertes `zones` ; seulement ceux qui manquent au joueur si
+-- `onlyNew`.
+local function pool(collection, rank: number, onlyNew: boolean, zones: Open): { string }
 	local list = {}
 	for _, character in Characters.LIST do
-		if character.rarity == RARITIES[rank].id and not (onlyNew and collection.copies[character.id]) then
+		local isOut = character.rarity == RARITIES[rank].id and Characters.isOut(character, zones)
+		if isOut and not (onlyNew and collection.copies[character.id]) then
 			table.insert(list, character.id)
 		end
 	end
 	return list
 end
 
--- Cette méthode permet de trouver un nouveau gribouillis lorsqu'une boulette offerte est tombée sur une rareté complète : on
--- monte vers les plus rares, puis on redescend. Liste vide si la collection est finie.
-local function anyNew(collection, from: number): ({ string }, number)
+-- Cette méthode permet de trouver un nouveau gribouillis lorsqu'une boulette qui en promet un est tombée sur une rareté complète : on
+-- monte vers les plus rares, jusqu'au rang `top`, puis on redescend. Liste vide s'il n'en reste aucun.
+local function anyNew(collection, from: number, top: number, zones: Open): ({ string }, number)
 	for step = 1, 2 * #RARITIES do
 		local rank = if step <= #RARITIES then from + step else from - (step - #RARITIES)
-		if RARITIES[rank] then
-			local list = pool(collection, rank, true)
+		if RARITIES[rank] and rank <= top then
+			local list = pool(collection, rank, true, zones)
 			if #list > 0 then
 				return list, rank
 			end
@@ -146,20 +174,25 @@ local function anyNew(collection, from: number): ({ string }, number)
 end
 
 -- Cette méthode permet d'ouvrir une boulette ; `gift` : elle est offerte, donc donne un nouveau tant qu'il en reste (sa rareté
--- promise, ou "any"). Renvoie ce qui en sort : { id, rarity, isNew, copies, stars, hasStar, isSure }.
-function Collection.open(collection, random: () -> number, gift: string?)
+-- promise, ou "any") ; celle qui suit trop de doublons aussi. `zones` : celles du joueur ; qui vit dans une zone fermée ne sort jamais, pas même d'une
+-- offerte. Renvoie ce qui en sort : { id, rarity, isNew, copies, stars, hasStar, isSure }.
+function Collection.open(collection, random: () -> number, gift: string?, zones: Open)
 	local rank = roll(random)
 	rank = gift and Collection.RANKS[gift] or rank
 	local isSure = rank < SURE and collection.pity + 1 >= settings.sureAfter
 	if isSure then
 		rank = SURE
 	end
-	local list = pool(collection, rank, gift ~= nil)
-	if #list == 0 then
-		list, rank = anyNew(collection, rank)
+	local isDue = gift == nil
+		and collection.doubles >= settings.newAfter
+		and Upgrades.promisesNew(collection.copies, zones)
+	local list = pool(collection, rank, gift ~= nil or isDue, zones)
+	-- Les deux garanties à la fois, aquarelles toutes trouvées : l'aquarelle d'abord, le nouveau reste dû à la suivante
+	if #list == 0 and not (isDue and isSure) then
+		list, rank = anyNew(collection, rank, if isDue then SURE else #RARITIES, zones)
 	end
 	if #list == 0 then
-		list = pool(collection, rank, false)
+		list = pool(collection, rank, false, zones)
 	end
 	-- Une offerte peut redescendre sous l'aquarelle si toutes sont trouvées : la garantie reste alors due à la suivante
 	collection.pity = if rank >= SURE then 0 else math.min(collection.pity + 1, settings.sureAfter - 1)
@@ -167,6 +200,7 @@ function Collection.open(collection, random: () -> number, gift: string?)
 	local id = list[math.floor(random() * #list) + 1]
 	local before = collection.copies[id] or 0
 	collection.copies[id] = before + 1
+	collection.doubles = if before == 0 then 0 else math.min(collection.doubles + 1, settings.newAfter)
 	collection.isChanged = true
 	if before == 0 then
 		-- Un nouveau prend la première case vide ; sans case libre, il attend dans le carnet
@@ -209,7 +243,7 @@ function Collection.describe(collection): { [string]: any }
 			Team = table.concat(collection.team, ","),
 			Carnet = table.concat(carnet, ","),
 			Pity = collection.pity,
-			BoulettesBought = collection.bought,
+			Doubles = collection.doubles,
 			BoulettesGifted = #collection.gifts,
 		}
 	end

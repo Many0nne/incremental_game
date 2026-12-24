@@ -17,9 +17,9 @@ function secteur(cx, cy, r1, r2, a1, a2) {
 	return `M ${p(r2, a1)} A ${r2} ${r2} 0 0 1 ${p(r2, a2)} L ${p(r1, a2)} A ${r1} ${r1} 0 0 0 ${p(r1, a1)} Z`;
 }
 
-// --- la vanne geante du quai : porte d'ecluse, gros volant, 12 cases que le jeu remplira ----------------------------
+// --- la vanne geante du quai : porte d'ecluse, gros volant, 14 cases (2 x 7) que le jeu remplira, une par gribouillis -------
 const PILIER = 'M 16 356 L 16 104 C 16 90, 26 82, 40 82 L 96 82 C 110 82, 120 90, 120 104 L 120 356 Z';
-export const CASES = Array.from({ length: 12 }, (_, i) => [f(151 + 43.6 * (i % 6)), i < 6 ? 232 : 292]);
+export const CASES = Array.from({ length: 14 }, (_, i) => [f(142.2 + 39.27 * (i % 7)), i < 7 ? 232 : 292]);
 export const RAYON_CASE = 16;
 const VOLANT = [260, 96, 74];
 const VANNE = {
@@ -271,7 +271,7 @@ export const LIEUX = [
 const MARGE = 30;
 
 // Cette methode permet de lister les images des lieux : silhouette de papier (trait) et version en couleur (rempli) de chacun.
-// La fresque n'a pas de papier (elle se pose sur le silo). Le manifeste porte les 12 cases de la vanne, en pixels de l'image.
+// La fresque n'a pas de papier (elle se pose sur le silo). Le manifeste porte les 14 cases de la vanne, en pixels de l'image.
 export function images() {
 	const out = [];
 	for (const D of LIEUX) {

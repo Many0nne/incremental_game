@@ -1,15 +1,17 @@
 -- Le quai, derrière le pont : des planches, des bittes d'amarrage et leurs cordages, un coin pêche, des barils d'encre, le bassin et le
--- barrage de la vanne. Tout est en papier blanc ; quand le pont est colorié, la couleur le traverse et gagne le quai. Vu par son seul
+-- barrage de la vanne. Tout est en papier blanc ; quand la zone s'ouvre, la couleur traverse le pont et gagne le quai. Vu par son seul
 -- joueur, comme le reste du décor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Zones = require(Shared:WaitForChild("Zones"))
+local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
-local QUAY, JETTY, SLUICE, EDGE = Layout.QUAY, Layout.JETTY, Layout.SLUICE, Layout.EDGE
+local QUAY, JETTY, SLUICE = Layout.QUAY, Layout.JETTY, Layout.SLUICE
 local WOODS = {
 	Color3.fromRGB(236, 180, 116),
 	Color3.fromRGB(222, 160, 98),
@@ -20,7 +22,7 @@ local BEAM = Color3.fromRGB(150, 98, 62)
 local STEEL, CONCRETE = Color3.fromRGB(96, 106, 138), Color3.fromRGB(188, 194, 212)
 local ROPE = Color3.fromRGB(250, 214, 140)
 local GREEN = Color3.fromRGB(64, 200, 120)
--- Ce que retient le barrage : l'encre des Abysses, sombre dès le début
+-- Ce que retient le barrage tant que The Deep End est en chantier ; bâtie, la mer est à SeaView
 local INK_SEA = Color3.fromRGB(40, 34, 92)
 -- Planches : largeur visée et fente entre elles, en studs
 local PITCH, GAP = 4.3, 0.3
@@ -42,22 +44,14 @@ local function add(spec)
 	local color, paper = spec.color, spec.paper or ModelKit.PAPER
 	spec.color = paper
 	local part = kit:add(spec)
-	local delay = (part.Position - WAVE_FROM).Magnitude / WAVE_SPEED
+	local delay = (part.CFrame.Position - WAVE_FROM).Magnitude / WAVE_SPEED
 	table.insert(pieces, { part = part, paper = paper, color = color, delay = delay })
 	return part
 end
 
--- Cette méthode permet de poser un plancher, d'un coin à l'autre : une dalle sombre, qui fait les fentes, et ses planches. De vraies pièces :
--- peintes sur une toile, elles passeraient devant les décors en carton posés dessus.
+-- Cette méthode permet de poser les planches d'un plancher, d'un coin à l'autre, sur la dalle sombre du décor commun (server/World/Docks), qui les
+-- porte et fait les fentes. De vraies pièces : peintes sur une toile, elles passeraient devant les décors en carton posés dessus.
 local function addDeck(x1: number, x2: number, z1: number, z2: number, random: Random)
-	kit:add({
-		shape = "box",
-		size = Vector3.new(x2 - x1, QUAY.y - 0.06, z2 - z1),
-		at = CFrame.new((x1 + x2) / 2, (QUAY.y - 0.06) / 2, (z1 + z2) / 2),
-		color = ModelKit.INK,
-		name = "Deck",
-		collide = true,
-	})
 	local rows = math.round((x2 - x1) / PITCH)
 	local pitch, depth = (x2 - x1) / rows, z2 - z1
 	for row = 1, rows do
@@ -79,25 +73,18 @@ local function addDeck(x1: number, x2: number, z1: number, z2: number, random: R
 	end
 end
 
--- Cette méthode permet de planter une bitte d'amarrage : un fût et sa tête plate.
+-- Cette méthode permet de planter une bitte d'amarrage : une carte (client/CardView la tourne), et ce qui arrête le joueur, invisible pour sa caméra.
 local function addBollard(x: number, z: number)
 	local at = CFrame.new(x, QUAY.y, z)
-	add({
-		shape = "tube",
-		size = Vector3.new(2, 1.7, 1.7),
-		at = at * CFrame.new(0, 1, 0) * ModelKit.UPRIGHT,
-		color = STEEL,
-		outline = 0.2,
-		name = "Bollard",
+	CardModel.build({ image = "docks/bitte", at = at, width = 4.4 }).Parent = kit.model
+	kit:add({
+		shape = "box",
+		size = Vector3.new(1.7, 2.6, 1.7),
+		at = at * CFrame.new(0, 1.3, 0),
+		color = ModelKit.INK,
+		transparency = 1,
+		name = "Collider",
 		collide = true,
-	})
-	add({
-		shape = "tube",
-		size = Vector3.new(0.7, 2.5, 2.5),
-		at = at * CFrame.new(0, 2.3, 0) * ModelKit.UPRIGHT,
-		color = ModelKit.PAINTS[1],
-		outline = 0.2,
-		name = "BollardHead",
 	})
 end
 
@@ -111,8 +98,8 @@ local function addRope(from: Vector3, to: Vector3)
 	for link = 1, links do
 		local a, b = along((link - 1) / links), along(link / links)
 		add({
-			shape = "tube",
-			size = Vector3.new((b - a).Magnitude + 0.1, 0.42, 0.42),
+			shape = "box",
+			size = Vector3.new((b - a).Magnitude + 0.1, 0.4, 0.4),
 			at = CFrame.lookAt(a:Lerp(b, 0.5), b) * ModelKit.FORWARD,
 			color = ROPE,
 			-- Du papier blanc sur du papier blanc ne se verrait pas
@@ -126,17 +113,20 @@ end
 local function buildEdge()
 	local z = QUAY.north + 1.5
 	local west, east = JETTY.x - JETTY.halfWidth - 1.6, JETTY.x + JETTY.halfWidth + 1.6
-	for _, list in { { -44, -30, -14, west }, { east, 27, 44, 58, 73, 90 } } do
+	for _, list in { { -160, -130, -100, -60, -34, west }, { east, 27, 44, 58, 73, 90, 120, 142 } } do
 		for index, x in list do
 			addBollard(x, z)
 			-- Pas de cordage devant le canapé : on y pêche
-			if list[index + 1] and x ~= -30 then
+			if list[index + 1] and x ~= -60 then
 				addRope(Vector3.new(x, 2.5, z), Vector3.new(list[index + 1], 2.5, z))
 			end
 		end
 	end
-	for _, side in { -1, 1 } do
-		addBollard(JETTY.x + side * (JETTY.halfWidth - 1.3), JETTY.north + 1.5)
+	if Zones.isComing("deep") then
+		-- Le bout de la jetée ; plus tard, elles gêneraient qui passe sous la vanne
+		for _, side in { -1, 1 } do
+			addBollard(JETTY.x + side * (JETTY.halfWidth - 1.3), JETTY.north + 1.5)
+		end
 	end
 end
 
@@ -164,7 +154,7 @@ end
 -- Cette méthode permet de meubler le quai : la canne à pêche du canapé, les barils empilés, et ceux qui dérivent.
 local function buildScenes()
 	-- La canne sort de derrière l'accoudoir ; au bout de la ligne, une botte (Layout.PROPS)
-	local grip, tip = Vector3.new(-20.6, 2.2, -127), Vector3.new(-15, 10.6, -136.8)
+	local grip, tip = Vector3.new(-43.6, 2.2, -168), Vector3.new(-38, 10.6, -177.8)
 	add({
 		shape = "tube",
 		size = Vector3.new((tip - grip).Magnitude, 0.42, 0.42),
@@ -181,10 +171,10 @@ local function buildScenes()
 		name = "Line",
 	})
 	local floor = QUAY.y + 2.1
-	addBarrel(CFrame.new(24, floor, -109.5), ModelKit.PAINTS[1])
-	addBarrel(CFrame.new(28.6, floor, -111), ModelKit.PAINTS[2])
-	addBarrel(CFrame.new(26.2, floor + 4.3, -110.4) * CFrame.Angles(0, 0.4, 0), ModelKit.PAINTS[3])
-	for index, spot in { { -30, -139.5, 3 }, { 25, -138, 1 }, { 62, -140, 2 } } do
+	addBarrel(CFrame.new(-92, floor, -160), ModelKit.PAINTS[1])
+	addBarrel(CFrame.new(-87.4, floor, -161.5), ModelKit.PAINTS[2])
+	addBarrel(CFrame.new(-89.8, floor + 4.3, -160.9) * CFrame.Angles(0, 0.4, 0), ModelKit.PAINTS[3])
+	for index, spot in { { -30, -181, 3 }, { 45, -180, 1 }, { 92, -182, 2 } } do
 		local at = CFrame.new(spot[1], 0.5, spot[2]) * CFrame.Angles(0, index * 1.7, 0)
 		local list =
 			addBarrel(at * CFrame.Angles(0, 0, math.pi / 2), if index == 1 then GREEN else ModelKit.PAINTS[spot[3]])
@@ -194,11 +184,12 @@ end
 
 -- Cette méthode permet de poser l'eau du bassin, le barrage et la mer d'encre qu'il retient.
 local function buildBasin()
-	local wide, front = EDGE.maxX - EDGE.minX + 120, SLUICE.z + 3
+	local wide, front = QUAY.maxX - QUAY.minX, SLUICE.z + 3
+	local middle = (QUAY.minX + QUAY.maxX) / 2
 	add({
 		shape = "box",
 		size = Vector3.new(wide, 0.06, QUAY.north - front + 2),
-		at = CFrame.new(0, 0.05, (QUAY.north + front) / 2),
+		at = CFrame.new(middle, 0.05, (QUAY.north + front) / 2),
 		color = ModelKit.RIVER,
 		paper = ModelKit.RIVER_PAPER,
 		name = "Basin",
@@ -215,23 +206,35 @@ local function buildBasin()
 			name = "Wave",
 		})
 	end
-	add({
-		shape = "box",
-		size = Vector3.new(wide, SLUICE.y - 0.8, 4),
-		at = CFrame.new(0, (SLUICE.y - 0.8) / 2, SLUICE.z),
-		color = CONCRETE,
-		outline = 0.3,
-		name = "Dam",
-	})
-	-- Le seuil de la vanne, au ras de l'eau, et les contreforts
-	add({
-		shape = "box",
-		size = Vector3.new(32, 1, 6),
-		at = CFrame.new(SLUICE.x, 0.5, SLUICE.z + 2.6),
-		color = CONCRETE,
-		outline = 0.24,
-		name = "DamSill",
-	})
+	-- D'un seul tenant, ou percé sous la vanne quand on y passe ; de même pour le seuil, au ras de l'eau
+	local isWhole = Zones.isComing("deep")
+	local west, east = SLUICE.x - 8, SLUICE.x + 8
+	local dams: { { number } } = { { QUAY.minX, QUAY.maxX } }
+	local sills: { { number } } = { { west - 8, east + 8 } }
+	if not isWhole then
+		dams, sills = { { QUAY.minX, west }, { east, QUAY.maxX } }, { { west - 8, west }, { east, east + 8 } }
+	end
+	for _, span in dams do
+		add({
+			shape = "box",
+			size = Vector3.new(span[2] - span[1], SLUICE.y - 0.8, 4),
+			at = CFrame.new((span[1] + span[2]) / 2, (SLUICE.y - 0.8) / 2, SLUICE.z),
+			color = CONCRETE,
+			outline = 0.3,
+			name = "Dam",
+		})
+	end
+	for _, span in sills do
+		add({
+			shape = "box",
+			size = Vector3.new(span[2] - span[1], 1, 6),
+			at = CFrame.new((span[1] + span[2]) / 2, 0.5, SLUICE.z + 2.6),
+			color = CONCRETE,
+			outline = 0.24,
+			name = "DamSill",
+		})
+	end
+	-- Les contreforts
 	for _, x in { -100, -62, 78, 116 } do
 		add({
 			shape = "box",
@@ -242,13 +245,52 @@ local function buildBasin()
 			name = "Buttress",
 		})
 	end
-	kit:add({
-		shape = "box",
-		size = Vector3.new(wide, 0.1, 66),
-		at = CFrame.new(0, SLUICE.y - 1.6, SLUICE.z - 34),
-		color = INK_SEA,
-		name = "InkSea",
-	})
+	if isWhole then
+		kit:add({
+			shape = "box",
+			size = Vector3.new(wide, 0.1, 66),
+			at = CFrame.new(middle, SLUICE.y - 1.6, SLUICE.z - 34),
+			color = INK_SEA,
+			name = "InkSea",
+		})
+	end
+end
+
+-- Ce qui fait le barrage vu du fond de la mer : bâti ici ; son pied, ses renforts, la berge et son chiffre rangé, par le serveur (World)
+local DAM_HERE = { "Dam", "DamSill", "Buttress", "Basin", "Wave" }
+local DAM_THERE = { "DamFoot", "DamRib", "DamBank" }
+local damPieces: { Instance }? = nil
+
+-- Cette méthode permet de relever les pièces du barrage, traits compris ; gardées dès que le décor du serveur est arrivé.
+function QuayView.dam(): { Instance }
+	if damPieces then
+		return damPieces
+	end
+	local list = {}
+	-- Cette méthode permet de retenir ce qui porte l'un de ces noms, ou son trait.
+	local function keep(item: Instance, names: { string })
+		if table.find(names, (string.gsub(item.Name, "Line$", ""))) then
+			table.insert(list, item)
+		end
+	end
+	for _, item in kit.model:GetChildren() do
+		keep(item, DAM_HERE)
+	end
+	local here = #list
+	local world = workspace:FindFirstChild("World")
+	if world then
+		for _, item in world:GetDescendants() do
+			keep(item, DAM_THERE)
+		end
+		local number = world:FindFirstChild("SluiceNumber", true)
+		if number and #list > here then
+			for _, item in number:GetDescendants() do
+				table.insert(list, item)
+			end
+			damPieces = list
+		end
+	end
+	return list
 end
 
 -- Cette méthode permet de construire tout le quai en papier lorsque le client démarre.
@@ -257,13 +299,27 @@ function QuayView.start()
 	local random = Random.new(5)
 	addDeck(QUAY.minX, QUAY.maxX, QUAY.north, QUAY.south, random)
 	addDeck(JETTY.x - JETTY.halfWidth, JETTY.x + JETTY.halfWidth, JETTY.north, QUAY.north, random)
+	if not Zones.isComing("deep") then
+		-- Jusque sous la vanne (Layout.TERRACES)
+		for _, ground in Layout.TERRACES do
+			if ground.id == "deepJetty" or ground.id == "deepSill" then
+				addDeck(
+					ground.x - ground.halfX,
+					ground.x + ground.halfX,
+					ground.z - ground.halfZ,
+					ground.z + ground.halfZ,
+					random
+				)
+			end
+		end
+	end
 	buildBasin()
 	buildEdge()
 	buildScenes()
 	kit.model.Parent = workspace
 end
 
--- Cette méthode permet de colorier le quai lorsque le pont est fini. `silent` : il l'était déjà quand le joueur a chargé.
+-- Cette méthode permet de colorier le quai lorsque sa zone s'ouvre. `silent` : elle l'était déjà quand le joueur a chargé.
 function QuayView.color(silent: boolean)
 	if silent then
 		for _, piece in pieces do
@@ -284,7 +340,12 @@ local function stepWave(dt: number)
 		if t > 0 and piece.shown ~= 1 then
 			piece.part.Color = piece.paper:Lerp(piece.color, t)
 			if not piece.shown and index % 6 == 0 then
-				Effects.burst(piece.part.Position + Vector3.new(0, 1, 0), { piece.color, Color3.new(1, 1, 1) }, 3, 4)
+				Effects.burst(
+					piece.part.CFrame.Position + Vector3.new(0, 1, 0),
+					{ piece.color, Color3.new(1, 1, 1) },
+					3,
+					4
+				)
 			end
 			piece.shown = t
 		end

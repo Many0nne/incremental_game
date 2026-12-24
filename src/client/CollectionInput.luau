@@ -1,8 +1,11 @@
--- Commandes de la collection (Input Action System) : ouvrir le carnet et une boulette offerte pendant le jeu ; fermer, frapper.
+-- Commandes de la collection (Input Action System) : ouvrir le carnet, les quêtes et une boulette offerte pendant le jeu ; fermer, frapper.
 -- Tant qu'un écran est ouvert, son contexte passe devant et garde pour lui les boutons du pinceau et du saut.
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Keys = require(script.Parent:WaitForChild("Keys"))
+
+-- Une place sur un clavier QWERTY, pas une lettre : A, Q, W, Z et M changent de place en AZERTY et passent par `Keys.of`
 local Key = Enum.KeyCode
 
 local CollectionInput = {}
@@ -35,18 +38,44 @@ local function build(parent: Instance, name: string, priority: number, isScreen:
 	contexts[name] = context
 end
 
--- Cette méthode permet de déclarer les commandes ; `run` : toggle (carnet), gift (boulette offerte), close (carnet), strike
--- (frapper la boulette).
+-- Cette méthode permet de déclarer les commandes ; `run` : toggle (carnet), quests (panneau des quêtes), gift (boulette offerte), pocket (choisir dans la barre
+-- à la manette), item1 à item3 (se servir d'un objet), music (la couper), close
+-- (le panneau ouvert, quel qu'il soit), strike (frapper la boulette) ; en boutique, comme devant le manteau de Smudge : previous, next, buy, leaveShop.
 function CollectionInput.start(run: { [string]: () -> () })
 	local folder = Instance.new("Folder")
 	folder.Name = "CollectionInputs"
 	build(folder, "Play", 1100, false, {
 		Notebook = { keys = { Key.N, Key.ButtonY }, run = run.toggle },
+		Quests = { keys = { Key.J, Key.DPadLeft }, run = run.quests },
 		Gift = { keys = { Key.G, Key.DPadUp }, run = run.gift },
+		Pocket = { keys = { Key.ButtonL1 }, run = run.pocket },
+		-- Les objets de poche, dans l'ordre de shared/Pocket
+		Item1 = { keys = { Key.One, Key.KeypadOne }, run = run.item1 },
+		Item2 = { keys = { Key.Two, Key.KeypadTwo }, run = run.item2 },
+		Item3 = { keys = { Key.Three, Key.KeypadThree }, run = run.item3 },
+		Music = { keys = { (Keys.of("M")), Key.DPadDown }, run = run.music },
 	})
+	-- Un panneau ouvert garde pour lui sa touche, celle qui ferme, et celles du pinceau et du saut
+	local held = { keys = { Key.MouseLeftButton, Key.F, Key.ButtonR2, Key.Space } }
 	build(folder, "Notebook", 3000, true, {
 		Close = { keys = { Key.N, Key.ButtonB, Key.ButtonY }, run = run.close },
-		Hold = { keys = { Key.MouseLeftButton, Key.F, Key.ButtonR2, Key.Space } },
+		Hold = held,
+	})
+	build(folder, "Quests", 3000, true, {
+		Close = { keys = { Key.J, Key.ButtonB, Key.DPadLeft }, run = run.close },
+		Hold = held,
+	})
+	build(folder, "Crew", 3000, true, {
+		Close = { keys = { Key.C, Key.ButtonB, Key.DPadRight }, run = run.close },
+		Hold = held,
+	})
+	-- Devant une étagère : la touche qui l'a ouverte la ferme. On y marche encore, mais ni saut ni pinceau : A achète, Espace ne fait rien
+	build(folder, "Shop", 3000, true, {
+		Leave = { keys = { Key.E, Key.ButtonX, Key.ButtonB }, run = run.leaveShop },
+		Previous = { keys = { Key.Left, Key.DPadLeft, Key.ButtonL1 }, run = run.previous },
+		Next = { keys = { Key.Right, Key.DPadRight, Key.ButtonR1 }, run = run.next },
+		Buy = { keys = { Key.Return, Key.ButtonA }, run = run.buy },
+		Hold = held,
 	})
 	build(folder, "Opening", 4000, true, {
 		-- Les touches du pinceau frappent aussi : c'est le même geste
@@ -60,7 +89,8 @@ function CollectionInput.start(run: { [string]: () -> () })
 	folder.Parent = ReplicatedStorage
 end
 
--- Cette méthode permet de suivre l'écran affiché : "Notebook", "Opening", ou nil quand on joue.
+-- Cette méthode permet de suivre l'écran affiché : "Notebook", "Quests", "Crew", "Shop" (le manteau de Smudge aussi), "Opening", "Dialogue", ou nil quand on joue. Toute invite se tait tant
+-- qu'il y en a un.
 function CollectionInput.show(screen: string?)
 	if shown == (screen or "Play") then
 		return
@@ -69,7 +99,7 @@ function CollectionInput.show(screen: string?)
 	for name, context in contexts do
 		context.Enabled = if screen then name == screen else name == "Play"
 	end
-	-- Les invites des présentoirs ne passent pas par ces contextes
+	-- Les invites du monde ne passent pas par ces contextes
 	ProximityPromptService.Enabled = screen == nil
 end
 

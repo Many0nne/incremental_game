@@ -1,5 +1,9 @@
+local Deep = require("../lib/Deep")
+
 return function(T, Loader)
 	local loader = Loader.new()
+	-- Sans monstres : ils ont leurs propres tests (Monsters.spec)
+	table.clear(loader:require("src/shared/Species").PAGES)
 	local ArtIds = loader:require("src/shared/ArtIds")
 	local Balance = loader:require("src/shared/Balance")
 	local Characters = loader:require("src/shared/Characters")
@@ -29,12 +33,13 @@ return function(T, Loader)
 		return collection
 	end
 
-	-- Cette méthode permet de préparer un joueur riche, debout à l'atelier.
-	local function atWorkshop(coins: number)
+	-- Cette méthode permet de préparer un joueur riche, debout au kiosque, ou devant son atelier (`isHome`).
+	local function atPlace(coins: number, isHome: boolean?)
 		local sim = Sim.new(dice(5))
 		local player = sim:addPlayer(1)
 		player.welcome = nil
-		player.x, player.z = Layout.WORKSHOP.x, Layout.WORKSHOP.z
+		local spot = if isHome then Layout.workshop(player.workshop) else Layout.SHOPS.kiosk.counter
+		player.x, player.z = spot.x, spot.z
 		player.wallet.Coins = coins
 		sim:step(1 / 30)
 		sim:drainEvents()
@@ -77,12 +82,15 @@ return function(T, Loader)
 					character.move
 				)
 				local count = (Balance.moves :: any)[character.id].count
-				T.expect(not count or string.find(character.move, tostring(count)), character.move)
+				-- La vague de Splaf traverse toute la page : ses douze dessins sont un plafond, pas une promesse
+				local isSaid = character.id == "splaf" or string.find(character.move, tostring(count)) ~= nil
+				T.expect(not count or isSaid, character.move)
 			end
 		end)
 
-		T.it("quatorze, chacun avec un nom, une rareté, une famille ; ceux du présentoir ont leurs images", function()
-			T.expectEqual(#Characters.LIST, 14)
+		T.it("seize, chacun avec un nom, une rareté, une famille ; ceux du présentoir ont leurs images", function()
+			local Characters = require("../lib/Deep").closed():require("src/shared/Characters")
+			T.expectEqual(#Characters.LIST, 16)
 			local count, seen = {}, {}
 			for _, character in Characters.LIST do
 				T.expect(not seen[character.id], `{character.id} en double`)
@@ -96,31 +104,131 @@ return function(T, Loader)
 				local style = Characters.BY_ID[id]
 				T.expect(ArtIds[style.rest].id ~= "" and ArtIds[style.paint].id ~= "", `{id} : images`)
 			end
-			for rank, expected in { 5, 4, 3, 2 } do
+			for rank, expected in { 5, 5, 4, 2 } do
 				T.expectEqual(count[RARITIES[rank].id], expected, RARITIES[rank].id)
+			end
+		end)
+
+		T.it("deux de plus attendent leur zone, au complet, sans que le jeu les connaisse", function()
+			local closed = require("../lib/Deep").closed()
+			local Characters, Collection =
+				closed:require("src/shared/Characters"), closed:require("src/server/Collection")
+			local ids = {}
+			for _, character in Characters.COMING do
+				table.insert(ids, character.id)
+				T.expectEqual(Characters.BY_ID[character.id], nil, `{character.id} : ni sauvegarde, ni équipe`)
+				T.expect(Collection.RANKS[character.rarity], `{character.id} : rareté`)
+				T.expect((Balance.moves :: any)[character.id], `{character.id} : réglages de son coup`)
+				T.expect(ArtIds[character.rest] and ArtIds[character.paint], `{character.id} : images`)
+				T.expect(character.perk and character.tic and character.height == 5, character.id)
+			end
+			T.expectEqual(table.concat(ids, " "), "meduz splaf")
+			T.expectEqual(#Characters.LIST + #ids, 18)
+			-- Boulettes par milliers, au hasard comme offertes : jamais l'un d'eux
+			local random = dice(8)
+			local collection = Collection.new()
+			for index = 1, 4000 do
+				local won = Collection.open(collection, random, if index % 5 == 0 then "aquarelle" else nil)
+				T.expect(not table.find(ids, won.id), won.id)
+			end
+			T.expectEqual(Collection.found(collection), 16, "le carnet se remplit sans eux")
+			T.expectEqual(closed:require("src/shared/Upgrades").MAX_SLOTS, 16, "ni case de plus")
+		end)
+
+		-- Le même jeu, The Deep End ouverte à 14
+		local deep = Deep.new()
+		local Open = deep:require("src/server/Collection")
+
+		T.it("quatorze sans aucun néon : la porte de The Deep End n'attend jamais une chance à 1 %", function()
+			local count = 0
+			for _, character in deep:require("src/shared/Characters").LIST do
+				count += if character.rarity ~= "neon" and not character.zone then 1 else 0
+			end
+			T.expect(count >= Deep.NEED, `{count} sans néon`)
+			-- Le pire hasard, néons refusés : la garantie contre les doublons les donne tous
+			for seed = 1, 40 do
+				local collection, random = Open.new(), dice(seed)
+				Open.fill(collection, 1)
+				local bought = 0
+				while Open.found(collection) < Deep.NEED and bought < 200 do
+					bought += 1
+					Open.open(collection, function()
+						return math.min(random(), 0.98)
+					end)
+				end
+				T.expect(not collection.copies.volt and not collection.copies.megalo)
+				T.expectEqual(Open.found(collection), Deep.NEED, `graine {seed}, {bought} boulettes`)
+			end
+		end)
+
+		T.it(
+			"Méduz et Splaf ne sortent pas zone fermée, même d'une boulette offerte ; ouverte, dix-huit en tout",
+			function()
+				local random, closed = dice(8), { downtown = true, docks = true, fair = true, hill = true }
+				local collection = Open.new()
+				for index = 1, 4000 do
+					local gift = if index % 5 == 0
+						then "aquarelle"
+						elseif index % 7 == 0 then "neon"
+						elseif index % 11 == 0 then "any"
+						else nil
+					local won = Open.open(collection, random, gift, closed)
+					T.expect(won.id ~= "meduz" and won.id ~= "splaf", won.id)
+				end
+				T.expectEqual(Open.found(collection), 16)
+				T.expect(
+					not deep:require("src/shared/Upgrades").promisesNew(collection.copies, closed),
+					"plus rien à promettre"
+				)
+				local open = table.clone(closed)
+				open.deep = true
+				T.expect(deep:require("src/shared/Upgrades").promisesNew(collection.copies, open), "Méduz est promise")
+				T.expectEqual(Open.open(collection, random, "aquarelle", open).id, "meduz")
+				T.expectEqual(Open.open(collection, random, "neon", open).id, "splaf")
+				T.expectEqual(Open.found(collection), 18)
+				T.expectEqual(deep:require("src/shared/Upgrades").MAX_SLOTS, 18)
+			end
+		)
+
+		T.it("dans la partie, ce sont les zones du joueur qui comptent", function()
+			local Rules = deep:require("src/server/Sim")
+			for _, isOpen in { false, true } do
+				local sim = Rules.new(dice(2))
+				local player = sim:addPlayer(1)
+				for _, character in deep:require("src/shared/Characters").LIST do
+					player.collection.copies[character.id] = if character.zone then nil else 1
+				end
+				player.zones.deep = isOpen or nil
+				Open.give(player.collection, "aquarelle")
+				sim:openGift(1)
+				T.expectEqual(player.collection.copies.meduz, if isOpen then 1 else nil)
 			end
 		end)
 
 		T.it("mêmes rareté et couleur que dans le simulateur du document", function()
 			for index, character in Characters.LIST do
 				local model = config.characters[index]
+				-- Il s'arrête aux quatorze premiers ; la suite y est supposée
+				if index > 14 then
+					break
+				end
 				T.expectEqual(character.id, model.id)
 				T.expectEqual(Collection.RANKS[character.rarity], model.rarity, character.id)
 				T.expectEqual(character.ink, model.color, character.id)
 			end
 		end)
 
-		T.it("un quinzième s'ajoute dans la table, sans toucher aux règles", function()
-			local other = Loader.new()
+		T.it("un de plus s'ajoute dans la table, sans toucher aux règles", function()
+			local other = require("../lib/Deep").closed()
 			local list = other:require("src/shared/Characters")
 			local new = { id = "new", name = "New", rarity = "neon", ink = 1, family = "peintre", height = 5 }
 			table.insert(list.LIST, new)
 			list.BY_ID.new = new
 			local rules = other:require("src/server/Collection")
-			T.expectEqual(other:require("src/shared/Upgrades").MAX_SLOTS, 15)
+			T.expectEqual(other:require("src/shared/Upgrades").MAX_SLOTS, 17)
 			local collection = rules.new()
 			rules.fill(collection, 1)
-			for _ = 1, 14 do
+			for _ = 1, 16 do
 				rules.open(collection, dice(3), "any")
 			end
 			T.expect(collection.copies.new, "trouvé dans une boulette")
@@ -128,18 +236,28 @@ return function(T, Loader)
 	end)
 
 	T.describe("Prix", function()
-		T.it("cases et boulettes : ceux du document, toujours en hausse", function()
+		T.it("cases : toujours en hausse, jamais le double de la précédente passé la 5e", function()
 			for slot = 2, Upgrades.MAX_SLOTS do
-				T.expectEqual(Upgrades.slotPrice(slot), career.caseCost(config, slot), `case {slot}`)
-				T.expect(Upgrades.slotPrice(slot) > Upgrades.slotPrice(slot - 1))
+				local price, before = Upgrades.slotPrice(slot) :: number, Upgrades.slotPrice(slot - 1) :: number
+				T.expect(price > before, `case {slot}`)
+				T.expect(slot <= 5 or price < before * 2, `case {slot} : {before} puis {price}`)
 			end
 			T.expectEqual(Upgrades.slotPrice(5), 2400)
 			T.expectEqual(Upgrades.slotPrice(Upgrades.MAX_SLOTS + 1), nil)
-			T.expectEqual(Upgrades.boulettePrice(0), 500)
-			T.expectEqual(Upgrades.boulettePrice(1), 750)
-			for bought = 0, 40 do
-				T.expectEqual(Upgrades.boulettePrice(bought), career.boulettePrice(config, 1, bought), `{bought}`)
+		end)
+
+		T.it("boulettes : le prix suit les gribouillis trouvés, ni les doublons ni les achats", function()
+			local copies, last = {}, 0
+			T.expectEqual(Upgrades.boulettePrice({}), Upgrades.boulettePrice({ blot = 1 }), "dès le départ")
+			for found, character in Characters.LIST do
+				copies[character.id] = 1
+				local price = Upgrades.boulettePrice(copies)
+				T.expect(price >= last, `{found} trouvés`)
+				copies[character.id] = 9
+				T.expectEqual(Upgrades.boulettePrice(copies), price, "huit doublons plus tard")
+				last = price
 			end
+			T.expectEqual(last, Balance.boulettes.prices[#Balance.boulettes.prices])
 		end)
 	end)
 
@@ -188,8 +306,69 @@ return function(T, Loader)
 			T.expectEqual(table.concat(first, ","), table.concat(second, ","))
 		end)
 
+		T.it(
+			"après deux doublons, la suivante est nouvelle, sans jamais promettre un néon ; tout trouvé, plus de promesse",
+			function()
+				for seed = 1, 200 do
+					local collection, random = newCollection(1), dice(seed)
+					local doubles, opened = 0, 0
+					while Upgrades.promisesNew(collection.copies) do
+						local result = Collection.open(collection, random)
+						opened += 1
+						local isPromised = doubles >= Balance.boulettes.newAfter and not result.isSure
+						T.expect(result.isNew or not isPromised, `graine {seed}, boulette {opened}`)
+						doubles = if result.isNew then 0 else doubles + 1
+					end
+					T.expect(opened <= 36, `graine {seed} : {opened} boulettes pour les douze premiers`)
+				end
+				-- Il ne manque que les néons : un tirage à zéro reste un crayon
+				local collection = newCollection(1)
+				for _, character in Characters.LIST do
+					collection.copies[character.id] = if character.rarity == "neon" then nil else 1
+				end
+				for _ = 1, 5 do
+					local result = Collection.open(collection, function()
+						return 0
+					end)
+					T.expectEqual(result.rarity, "crayon")
+				end
+			end
+		)
+
+		T.it("un doublon, puis un nouveau : quel que soit le nombre trouvé, et le carnet le dit", function()
+			local own = require("../lib/Deep").new()
+			local Rules, Album = own:require("src/server/Collection"), own:require("src/shared/Album")
+			local List = own:require("src/shared/Characters").LIST
+			-- Un tirage à zéro : un crayon déjà trouvé, tant que rien n'est promis
+			local function zero(): number
+				return 0
+			end
+			for found = 5, 13 do
+				local collection, left = Rules.new(), found
+				for _, character in List do
+					if left > 0 and character.rarity ~= "neon" and not character.zone then
+						collection.copies[character.id], left = 1, left - 1
+					end
+				end
+				-- Cette méthode permet de lire la promesse écrite dans le carnet.
+				local function promise(): string
+					return Album.promise(Album.read(function(name: string): any
+						return if name == "Zones" then "downtown" else Rules.describe(collection)[name]
+					end))
+				end
+				T.expectEqual(promise(), "Double? Next is NEW!")
+				T.expect(not Rules.open(collection, zero, nil, { downtown = true }).isNew, `{found} trouvés`)
+				T.expectEqual(promise(), "Next one is NEW!")
+				T.expect(Rules.open(collection, zero, nil, { downtown = true }).isNew, `{found} trouvés, la suivante`)
+			end
+		end)
+
 		T.it("la douzième de suite sans aquarelle ni néon en est une, et le compteur repart", function()
 			local collection = newCollection(1)
+			-- Tous trouvés : la garantie contre les doublons ne s'en mêle pas
+			for _, character in Characters.LIST do
+				collection.copies[character.id] = 1
+			end
 			-- Un tirage à zéro donne toujours un crayon : seule la garantie peut faire mieux
 			local function worst(): number
 				return 0
@@ -207,9 +386,15 @@ return function(T, Loader)
 		T.it(
 			"offerte : toujours un nouveau tant qu'il en reste, quelle que soit la graine ; ensuite un doublon",
 			function()
+				-- Sans zone ouverte : ceux qui vivent derrière une porte ne sortent pas
+				local reachable = 0
+				for _, character in Characters.LIST do
+					reachable += if Characters.isOut(character, nil) then 1 else 0
+				end
+				T.expectEqual(reachable, 16)
 				for seed = 1, 200 do
 					local collection, random = newCollection(1), dice(seed)
-					for index = 1, #Characters.LIST - 1 do
+					for index = 1, reachable - 1 do
 						T.expect(Collection.open(collection, random, "any").isNew, `graine {seed}, boulette {index}`)
 						T.expect(collection.pity < SURE_AFTER)
 					end
@@ -222,7 +407,7 @@ return function(T, Loader)
 			"offerte avec une rareté promise : elle est tenue ; complète, on passe à la plus rare suivante",
 			function()
 				local collection, random = newCollection(1), dice(2)
-				for _ = 1, 4 do
+				for _ = 1, 5 do
 					T.expectEqual(Collection.open(collection, random, "feutre").rarity, "feutre")
 				end
 				T.expectEqual(Collection.open(collection, random, "feutre").rarity, "aquarelle")
@@ -265,7 +450,7 @@ return function(T, Loader)
 
 	T.describe("Cases et équipe", function()
 		T.it("les cases 2 à 4 amènent Zippy, Grumpf puis Plume ; la 5e est vide", function()
-			local sim, player = atWorkshop(1e9)
+			local sim, player = atPlace(1e9)
 			for slot = 2, 4 do
 				local expected = ({ "blot", "zippy", "grumpf", "plume" })[slot]
 				local coins = player.wallet.Coins
@@ -287,6 +472,50 @@ return function(T, Loader)
 				end
 			end
 		end)
+
+		T.it(
+			"case dont on a déjà le gribouillis : elle compte, plus un exemplaire, donc une étoile ; annoncée telle quelle",
+			function()
+				for _, case in
+					{
+						{ copies = nil, gift = "new", after = 1, stars = 0 },
+						{ copies = 1, gift = "star", after = 2, stars = 1 },
+						{ copies = 2, gift = "more", after = 3, stars = 1 },
+					}
+				do
+					for _, way in { "slot", "buy" } do
+						local sim, player = atPlace(1e9)
+						player.collection.copies.zippy = case.copies
+						sim:drainEvents()
+						T.expect(if way == "slot" then sim:buySlot(1) else sim:buy(1, "scribble"))
+						T.expectEqual(player.collection.copies.zippy, case.after, way)
+						T.expectEqual(Upgrades.stars(player.collection.copies.zippy), case.stars)
+						T.expectEqual(player.collection.team[2], "zippy")
+						for _, event in sim:drainEvents() do
+							if event.type == "slot" then
+								T.expectEqual(event.gift, case.gift)
+								T.expectEqual(event.starter, "zippy")
+							end
+						end
+					end
+				end
+				-- Déjà placé à la main : un autre prend la case, et Zippy gagne quand même son étoile
+				local sim, player = atPlace(1e9)
+				player.collection.copies.zippy = 1
+				T.expect(Collection.equip(player.collection, 1, "zippy"))
+				T.expect(sim:buySlot(1))
+				T.expectEqual(table.concat(player.collection.team, ","), "zippy,blot")
+				T.expectEqual(player.collection.copies.zippy, 2)
+				-- Une case vide est annoncée vide
+				player.wallet.Slots = 4
+				sim:syncTroop(player)
+				sim:drainEvents()
+				T.expect(sim:buySlot(1))
+				for _, event in sim:drainEvents() do
+					T.expectEqual(event.gift, if event.type == "slot" then "empty" else nil)
+				end
+			end
+		)
 
 		T.it(
 			"Zippy déjà trouvé attend sa case, sans exemplaire de plus ; déjà placé, un autre la prend",
@@ -315,7 +544,7 @@ return function(T, Loader)
 		end)
 
 		T.it("échange : l'ancien lâche son dessin, le nouveau entre dans la troupe, à sa place", function()
-			local sim, player = atWorkshop(0)
+			local sim, player = atPlace(0, true)
 			player.wallet.Slots = 4
 			sim:syncTroop(player)
 			player.collection.copies.volt = 2
@@ -345,7 +574,7 @@ return function(T, Loader)
 
 	T.describe("Demandes refusées", function()
 		T.it("sans pièces : ni case, ni boulette, ni palier", function()
-			local sim, player = atWorkshop(399)
+			local sim, player = atPlace(319)
 			expectRefused(player, "poor", function()
 				return sim:buySlot(1)
 			end)
@@ -355,17 +584,17 @@ return function(T, Loader)
 			expectRefused(player, "poor", function()
 				return sim:buyBoulette(1)
 			end)
-			-- Le prix monte : de quoi en payer une, pas deux
-			player.wallet.Coins = 1249
+			-- De quoi en payer une, pas deux
+			player.wallet.Coins = 2000
 			T.expect(sim:buyBoulette(1))
-			T.expectEqual(player.wallet.Coins, 749)
+			T.expectEqual(player.wallet.Coins, 500)
 			expectRefused(player, "poor", function()
 				return sim:buyBoulette(1)
 			end)
 		end)
 
 		T.it("gribouillis non possédé, inconnu ou d'un autre type", function()
-			local sim, player = atWorkshop(0)
+			local sim, player = atPlace(0, true)
 			for _, id in { "volt", "", "nobody", 3, true, {}, 0 / 0 } :: { any } do
 				expectRefused(player, "locked", function()
 					return sim:equip(1, 1, id)
@@ -377,7 +606,7 @@ return function(T, Loader)
 		end)
 
 		T.it("deux fois le même dans l'équipe", function()
-			local sim, player = atWorkshop(0)
+			local sim, player = atPlace(0, true)
 			player.wallet.Slots = 2
 			sim:syncTroop(player)
 			expectRefused(player, "twice", function()
@@ -389,7 +618,7 @@ return function(T, Loader)
 		end)
 
 		T.it("case inexistante, pas encore achetée ou absurde", function()
-			local sim, player = atWorkshop(0)
+			local sim, player = atPlace(0, true)
 			player.collection.copies.volt = 1
 			for _, slot in { 2, 0, -1, 1.5, 99, math.huge, 0 / 0, "1", {}, true } :: { any } do
 				expectRefused(player, "slot", function()
@@ -402,7 +631,7 @@ return function(T, Loader)
 		end)
 
 		T.it("plus de cases à vendre : au présentoir après la 4e, partout après la dernière", function()
-			local sim, player = atWorkshop(1e12)
+			local sim, player = atPlace(1e12)
 			player.wallet.Slots = 4
 			sim:syncTroop(player)
 			expectRefused(player, "max", function()
@@ -415,8 +644,30 @@ return function(T, Loader)
 			end)
 		end)
 
-		T.it("loin de l'atelier ; une boulette offerte, elle, s'ouvre partout, si on en a une", function()
-			local sim, player = atWorkshop(1e6)
+		T.it("chaque chose à sa place : au kiosque les cases et les boulettes, chez soi l'équipe", function()
+			local sim, player = atPlace(1e6)
+			expectRefused(player, "far", function()
+				return sim:equip(1, 1, "blot")
+			end)
+			expectRefused(player, "far", function()
+				return sim:buy(1, "pot")
+			end)
+			sim, player = atPlace(1e6, true)
+			for _, ask in { sim.buySlot, sim.buyBoulette } do
+				expectRefused(player, "far", function()
+					return ask(sim, 1)
+				end)
+			end
+			-- Chez un autre, ce n'est pas chez soi
+			player.collection.copies.volt = 1
+			player.x = Layout.WORKSHOPS[player.workshop % #Layout.WORKSHOPS + 1].x
+			expectRefused(player, "far", function()
+				return sim:equip(1, 1, "volt")
+			end)
+		end)
+
+		T.it("loin de tout ; une boulette offerte, elle, s'ouvre partout, si on en a une", function()
+			local sim, player = atPlace(1e6)
 			player.x, player.z = 0, 0
 			for _, ask in
 				{
@@ -445,7 +696,7 @@ return function(T, Loader)
 		end)
 
 		T.it("trop vite, action inconnue ou joueur absent", function()
-			local sim, player = atWorkshop(1e6)
+			local sim, player = atPlace(1e6)
 			T.expect(sim:request(1, "boulette"))
 			expectRefused(player, "fast", function()
 				return sim:request(1, "boulette")
@@ -466,7 +717,7 @@ return function(T, Loader)
 		end)
 
 		T.it("en rafale pendant 10 s : pas plus d'une demande toutes les 0,15 s", function()
-			local sim = atWorkshop(1e15)
+			local sim = atPlace(1e15)
 			local accepted = 0
 			for _ = 1, 600 do
 				sim:step(1 / 60)

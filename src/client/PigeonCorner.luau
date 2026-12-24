@@ -1,5 +1,5 @@
 -- L'entrée de Pigeon : un cordon de boîte de nuit devant le pont, et un tapis rouge. Le tapis attend roulé, puis se déroule jusqu'au bord
--- de la page quand le pont est mérité : on le voit de loin, sans rien lire. Le cordon s'ouvre une fois le pont colorié.
+-- de la page, et le cordon s'ouvre, quand les quais sont ouverts, sans bruit ni confettis : qui regarde par là le voit.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -7,9 +7,8 @@ local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
-local Effects = require(script.Parent:WaitForChild("Effects"))
 
-local X = Layout.SCENERY[Layout.SCENERY_INDEX.bridge].x
+local X = Layout.BRIDGE.x
 -- Le tapis : ses deux bouts (celui du pont d'abord), sa largeur, le rouleau
 local FROM_Z, TO_Z, WIDTH, ROLL = -83.4, -58, 7.4, 2.3
 local UNROLL_SECONDS, OPEN_SECONDS = 1.5, 0.6
@@ -132,16 +131,13 @@ local function drawRope()
 	end
 end
 
--- Cette méthode permet d'annoncer le pont : `isReady` mérité, `isOpen` colorié. La première fois, tout est déjà en place.
-function PigeonCorner.set(isReady: boolean, isOpen: boolean)
-	local nextLaid, nextOpen = if isReady or isOpen then 1 else 0, if isOpen then 1 else 0
+-- Cette méthode permet d'annoncer que les quais sont ouverts (`isOpen`). La première fois, tout est déjà en place.
+function PigeonCorner.set(isOpen: boolean)
+	local nextLaid = if isOpen then 1 else 0
+	local nextOpen = nextLaid
 	if not isKnown then
 		isKnown = true
 		laid, opened = nextLaid, nextOpen
-	elseif nextLaid > laidGoal then
-		Audio.play("cheer", 0.8)
-		Audio.play("page", 0.8)
-		Effects.burst(Vector3.new(X, 2, FROM_Z), { RED, ModelKit.GOLD, Color3.new(1, 1, 1) }, 24, 10)
 	elseif nextOpen > openGoal then
 		Audio.play("coin", 0.5)
 	end

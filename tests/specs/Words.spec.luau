@@ -1,6 +1,7 @@
+local Deep = require("../lib/Deep")
+
 return function(T, Loader)
 	local loader = Loader.new()
-	local Characters = loader:require("src/shared/Characters")
 	local Gestures = loader:require("src/client/Moves/Gestures")
 	local Words = loader:require("src/client/Words")
 
@@ -24,7 +25,7 @@ return function(T, Loader)
 			local memory = Words.new()
 			Words.allow(memory, "a", 0, 1)
 			Words.allow(memory, "b", 0, 1)
-			T.expect(Words.allow(memory, "PAGE 1 DONE!", 0, 1, true))
+			T.expect(Words.allow(memory, "DRAGON DONE!", 0, 1, true))
 			T.expect(not Words.allow(memory, "c", 0.5, 1))
 		end)
 
@@ -40,11 +41,20 @@ return function(T, Loader)
 			T.expect(isNew, "un groupe ne dure pas : le chiffre suivant est un autre instant")
 			T.expectEqual(Words.write(group), "+10")
 		end)
+
+		T.it("trop de nombres à l'écran : le gain s'ajoute à celui qui est déjà là, même passé", function()
+			local group = Words.gain(nil, 40, 2, 0)
+			local same, isNew = Words.gain(group, 60, 2, 5, true)
+			T.expect(same == group and not isNew)
+			T.expectEqual(Words.write(group), "x2  +100")
+			local _, isFirst = Words.gain(nil, 40, 2, 0, true)
+			T.expect(isFirst, "rien à compléter : il s'affiche")
+		end)
 	end)
 
 	T.describe("Gestes des coups", function()
 		T.it("un par gribouillis ; il part de sa pose normale, y revient, et reste mesuré", function()
-			for _, character in Characters.LIST do
+			for _, character in Deep.new():require("src/shared/Characters").LIST do
 				local gesture = Gestures.MOVES[character.id]
 				T.expect(gesture, "geste absent : " .. character.id)
 				for step = 0, 60 do

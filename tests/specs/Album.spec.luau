@@ -1,3 +1,5 @@
+local Deep = require("../lib/Deep")
+
 return function(T, Loader)
 	local loader = Loader.new()
 	local Album = loader:require("src/shared/Album")
@@ -18,14 +20,14 @@ return function(T, Loader)
 		end)
 	end
 
-	-- Cette méthode permet de préparer un joueur de la simulation, à l'atelier, et de relire son carnet comme le ferait son client.
+	-- Cette méthode permet de préparer un joueur de la simulation, au kiosque, et de relire son carnet comme le ferait son client.
 	local function setup(coins: number)
 		local sim = Sim.new(function()
 			return 0.5
 		end)
 		local player = sim:addPlayer(1)
 		player.welcome = nil
-		player.x, player.z = Layout.WORKSHOP.x, Layout.WORKSHOP.z
+		player.x, player.z = Layout.SHOPS.kiosk.counter.x, Layout.SHOPS.kiosk.counter.z
 		player.wallet.Coins = coins
 		local function screen()
 			local attributes = table.clone(Collection.describe(player.collection))
@@ -77,7 +79,7 @@ return function(T, Loader)
 			T.expectEqual(album.slots, 1)
 			T.expectEqual(album.found, 0)
 			T.expectEqual(#album.waiting, 0)
-			T.expectEqual(album.price, 500)
+			T.expectEqual(album.price, 1500)
 		end)
 
 		T.it("équipe, exemplaires, qui attend, première case vide", function()
@@ -86,7 +88,6 @@ return function(T, Loader)
 				Team = "blot,zippy,,plume,,krok",
 				Carnet = "blot=2,zippy=1,plume=1,krok=1,tako=3,volt=1",
 				Pity = 4,
-				BoulettesBought = 2,
 				BoulettesGifted = 1,
 			})
 			T.expectEqual(album.empty, 3)
@@ -97,8 +98,8 @@ return function(T, Loader)
 			T.expect(
 				Album.isFree(album, "volt") and not Album.isFree(album, "krok") and not Album.isFree(album, "piko")
 			)
-			T.expectEqual(album.price, 1100)
-			T.expectEqual(album.slotPrice, 15000)
+			T.expectEqual(album.price, 3500)
+			T.expectEqual(album.slotPrice, 6500)
 		end)
 
 		T.it("étoiles : gagnées, doublons depuis la dernière, doublons à réunir", function()
@@ -172,7 +173,7 @@ return function(T, Loader)
 			end
 		)
 
-		T.it("au hasard, 20 000 appuis : le serveur n'en refuse aucun à l'atelier", function()
+		T.it("au hasard, 20 000 appuis : le serveur n'en refuse aucun chez soi", function()
 			local sim, player, screen, rest = setup(1e9)
 			local seed = 7
 			local function random(count: number): number
@@ -186,6 +187,7 @@ return function(T, Loader)
 				Collection.open(player.collection, sim.random, "any")
 			end
 			sim:syncTroop(player)
+			player.x, player.z = Layout.WORKSHOPS[player.workshop].x, Layout.WORKSHOPS[player.workshop].z
 			local choice, asked = {} :: any, 0
 			local now = screen()
 			for _ = 1, 20000 do
@@ -193,7 +195,7 @@ return function(T, Loader)
 				if random(2) == 1 then
 					choice, slot, id = Album.touchSlot(now, choice, random(now.slots + 1))
 				else
-					choice, slot, id = Album.touchSticker(now, choice, Characters.LIST[random(14)].id)
+					choice, slot, id = Album.touchSticker(now, choice, Characters.LIST[random(#Characters.LIST)].id)
 				end
 				if slot then
 					asked += 1
@@ -208,7 +210,7 @@ return function(T, Loader)
 	end)
 
 	T.describe("Réponses du serveur", function()
-		T.it("loin de l'atelier : chaque demande reçoit son refus, rien n'est payé", function()
+		T.it("loin de tout : chaque demande reçoit son refus, rien n'est payé", function()
 			local sim, player, _, rest = setup(1e6)
 			player.x, player.z = 0, 0
 			for _, case in { { "boulette", "boulette" }, { "slot", "slot" }, { "equip", "equip" }, { "buy", "buy" } } do
@@ -231,9 +233,35 @@ return function(T, Loader)
 			local list = answers(sim, "boulette")
 			T.expectEqual(#list, 2, "une rafale ne multiplie pas les réponses")
 			T.expect(list[1].ok and not list[2].ok and list[2].reason == "fast")
-			T.expectEqual(player.wallet.Coins, 4500)
+			T.expectEqual(player.wallet.Coins, 3500)
 			T.expectEqual(player.collection.bought, 1)
 		end)
+
+		T.it(
+			"le prix du kiosque est celui qu'on paie, même juste après une boulette offerte ouverte sur place",
+			function()
+				local sim, player, screen, rest = setup(1e6)
+				for step = 1, 14 do
+					-- L'étiquette d'avant : il a la boutique sous les yeux, et ouvre une boulette offerte
+					local before = screen().price
+					player.collection.gifts = { "any" }
+					rest()
+					T.expect(sim:request(1, "gift"), `offerte {step}`)
+					local coins, now = player.wallet.Coins, screen().price
+					rest()
+					answers(sim, "boulette")
+					if now ~= before then
+						T.expect(not sim:request(1, "boulette", before), "l'ancienne étiquette ne débite rien")
+						T.expectEqual(answers(sim, "boulette")[1].reason, "price")
+						T.expectEqual(player.wallet.Coins, coins)
+						rest()
+					end
+					T.expect(sim:request(1, "boulette", now), `achetée {step}`)
+					T.expectEqual(player.wallet.Coins, coins - now, `payée {step}`)
+					answers(sim, "boulette")
+				end
+			end
+		)
 
 		T.it("boulette offerte demandée sans en avoir : un refus, sous le nom que l'écran attend", function()
 			local sim, _, _, rest = setup(0)
@@ -244,7 +272,7 @@ return function(T, Loader)
 		end)
 
 		T.it("départ juste après l'achat : la boulette est déjà dans la collection sauvegardée", function()
-			local sim, player, _, rest = setup(500)
+			local sim, player, _, rest = setup(1500)
 			rest()
 			sim:request(1, "boulette")
 			local result = answers(sim, "boulette")[1]
@@ -337,9 +365,9 @@ return function(T, Loader)
 		end)
 
 		T.it(
-			"les quatorze ont un tic, une phrase et toutes leurs images ; un tic part du repos et y revient",
+			"les dix-huit ont un tic, une phrase et toutes leurs images ; un tic part du repos et y revient",
 			function()
-				for _, character in Characters.LIST do
+				for _, character in Deep.new():require("src/shared/Characters").LIST do
 					local id = character.id
 					T.expect(character.perk and character.every and character.lasts, id)
 					for _, name in { character.rest, character.paint, `bords/{id}_repos_bord` } do
