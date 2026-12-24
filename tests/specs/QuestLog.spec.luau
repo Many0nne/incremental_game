@@ -78,6 +78,11 @@ return function(T, Loader)
 			T.expectEqual(row.tally, "1 / 2")
 		end)
 
+		T.it("une récompense en milliers s'écrit avec ses virgules", function()
+			local row = QuestLog.entries({ { quest = quest("zazaGhosts"), count = 0, isReady = false } })[1]
+			T.expectEqual(row.reward, `20,000 coins`)
+		end)
+
 		T.it("toutes les quêtes du jeu s'écrivent : nom, phrase et récompense jamais vides", function()
 			for _, entry in QuestList do
 				local row = QuestLog.entries({ { quest = entry, count = 0, isReady = false } })[1]

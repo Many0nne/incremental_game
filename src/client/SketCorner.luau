@@ -172,8 +172,9 @@ function SketCorner.start()
 	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
 	top.Position = Vector3.new(0, 0, 0)
 	top.Parent = bulb
-	bottom.WorldPosition = Vector3.new(home.x, 0.3, home.z - 3.5)
 	bottom.Parent = cone
+	-- Attacher avant de placer : sans parent, WorldPosition devient une place relative à la pièce
+	bottom.WorldPosition = Vector3.new(home.x, 0.3, home.z - 3.5)
 	local light = Instance.new("Beam")
 	light.Attachment0, light.Attachment1 = top, bottom
 	light.Width0, light.Width1 = 2, 14

@@ -1,5 +1,5 @@
 return function(T, Loader)
-	local Format = Loader.new():require("src/client/Format")
+	local Format = Loader.new():require("src/shared/Format")
 
 	T.describe("Format.number", function()
 		T.it("sépare les milliers et coupe les décimales", function()

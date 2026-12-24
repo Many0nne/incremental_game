@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Chatter = require(Shared:WaitForChild("Chatter")) :: any
+local Format = require(Shared:WaitForChild("Format"))
 local Story = require(Shared:WaitForChild("Story"))
 
 local Dialogue = {}
@@ -24,8 +25,8 @@ function Dialogue.fill(quest, line: string): string
 	local cost = Balance.scenery[quest.goal.scenery or ""] or {}
 	local values = {
 		count = quest.goal.count or 1,
-		coins = (Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier,
-		ink = cost.ink,
+		coins = Format.number((Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier),
+		ink = cost.ink and Format.number(cost.ink),
 		seconds = Balance.beat.seconds,
 	}
 	return (string.gsub(line, "{(%a+)}", function(name)
