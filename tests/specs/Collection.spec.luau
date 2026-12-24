@@ -104,6 +104,29 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it("quatre de plus se préparent, au complet, sans que le jeu les connaisse", function()
+			local ids = {}
+			for _, character in Characters.COMING do
+				table.insert(ids, character.id)
+				T.expectEqual(Characters.BY_ID[character.id], nil, `{character.id} : ni sauvegarde, ni équipe`)
+				T.expect(Collection.RANKS[character.rarity], `{character.id} : rareté`)
+				T.expect((Balance.moves :: any)[character.id], `{character.id} : réglages de son coup`)
+				T.expect(ArtIds[character.rest] and ArtIds[character.paint], `{character.id} : images`)
+				T.expect(character.perk and character.tic and character.height == 5, character.id)
+			end
+			T.expectEqual(table.concat(ids, " "), "kado plouf meduz splaf")
+			T.expectEqual(#Characters.LIST + #ids, 18)
+			-- Boulettes par milliers, au hasard comme offertes : jamais l'un d'eux
+			local random = dice(8)
+			local collection = Collection.new()
+			for index = 1, 4000 do
+				local won = Collection.open(collection, random, if index % 5 == 0 then "aquarelle" else nil)
+				T.expect(not table.find(ids, won.id), won.id)
+			end
+			T.expectEqual(Collection.found(collection), 14, "le carnet se remplit sans eux")
+			T.expectEqual(loader:require("src/shared/Upgrades").MAX_SLOTS, 14, "ni case de plus")
+		end)
+
 		T.it("mêmes rareté et couleur que dans le simulateur du document", function()
 			for index, character in Characters.LIST do
 				local model = config.characters[index]

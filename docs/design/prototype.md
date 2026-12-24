@@ -30,7 +30,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   Tout ce qu'un client demande passe par `Sim:request`, qui répond toujours par un événement, même pour refuser (`far`, `fast`).
 - **Collection à l'écran** : `Album` (lecture des attributs, effet d'un appui sur une case ou un autocollant : calculs purs, testés),
   `NotebookView` (le carnet : un album à regarder, mis en page par `AlbumLayout`), `CrewView` (l'équipe et ses cases, ouvert sur place), `OpeningView` et `OpeningTimes` (ouverture d'une boulette), `DispenserView` (distributeur), `WaitingView`
-  (qui attend une case), `CollectionInput` (touches). Nom, couleur et chance écrite d'une rareté : `Rarity`. Sur la fiche,
+  (qui attend une case), `CollectionInput` (touches), `Keys` (la touche qui porte une lettre). Nom, couleur et chance écrite d'une rareté : `Rarity`. Sur la fiche,
   `MoveDemo` joue le coup en boucle, à plat, avec le geste du monde ; sa phrase est dans `Characters` (`move`, six mots au plus). Les tics sont dans `Tics`, joués dans le monde comme à l'écran.
 - **Coups** (#43) : `server/Moves`, une entrée par gribouillis, réglages dans `Balance.moves`. Le coup part dans `Sim:paint` quand un
   gribouillis finit un dessin que le joueur a touché ; il peint avec la source `move`, qui n'en lance jamais un autre. `Stride` : les gestes
@@ -60,6 +60,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   - À l'apparition, la caméra vise 7 studs trop haut jusqu'à ce que le joueur marche au clavier (`frameCamera`) ; `MoveTo` ne suffit pas. Remettre `CameraOffset` à zéro
     avant de juger ce qu'on voit de la rue.
   - Téléphone simulé : un clic de l'outil tombe 58 px trop bas (le bandeau de Roblox). Viser d'autant plus haut.
+  - **Un `KeyCode` est une place sur un clavier QWERTY, pas une lettre** (#112) : en AZERTY, `KeyCode.M` est la touche « , ». A, Q, W, Z et M passent par `Keys` ; `Keys.spec` refuse
+    qu'on les nomme ailleurs. Pour essayer M sur ce poste, injecter `Semicolon`.
   - Les touches de manette injectées n'atteignent que les invites, pas les `InputAction` : il faut une vraie manette.
   - Deux joueurs : `StudioTestService:ExecuteMultiplayerTestAsync(2, args)` depuis Edit. Les fenêtres ouvertes ne répondent pas au MCP : le scénario va dans deux scripts
     temporaires, qui rendent leur verdict par `EndTest`.
@@ -123,6 +125,8 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   dont la page n'existe pas encore attend dans `EN_ATTENTE` (`import.mjs`) : ses images et ses masques sont générés, le jeu ne le propose pas.
   Régler un moment sans Studio : ses poses sont un calcul pur, on peut les composer avec les images des zones dans une page web.
   Le comparer aux autres : `lune run tools/pace.luau bigs <nom> average` (écart visé : 5 % d'encre au plus).
+- **Vérifier un envoi** : `ContentProvider:PreloadAsync` avec des adresses en texte répond `Failure` même pour les images en jeu ; lui donner des `ImageLabel`. La modération se lit par
+  `open_cloud_invoke` (`GET /assets/v1/assets/<id>`, champ `moderationResult`).
 - **Retouche d'une image déjà en jeu** : `import.mjs todo <nom>` ne liste que ce qui a changé, puis les mêmes étapes.
 
 ## Choix faits en route

@@ -248,7 +248,7 @@ function Sim:stepOpening()
 		end
 		local page = player.opening
 		for _, field in if page then {} else self.fields do
-			if not player.pages[field.id] then
+			if not player.pages[field.id] and not Zones.isComing(field.zone) then
 				page = self:newPage(player, field)
 				player.opening = page
 				break

@@ -7562,6 +7562,706 @@
 				193
 			]
 		},
+		"gribouillis/kado_repos": {
+			"fichier": "png/gribouillis/kado_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Porteur",
+			"rarete": "feutre",
+			"famille": "kado",
+			"couleur": "rouge",
+			"pose": "repos",
+			"boite": [
+				22,
+				56,
+				466,
+				452
+			]
+		},
+		"gribouillis/kado_peinture": {
+			"fichier": "png/gribouillis/kado_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Porteur",
+			"rarete": "feutre",
+			"famille": "kado",
+			"couleur": "rouge",
+			"pose": "peinture",
+			"boite": [
+				38,
+				35,
+				462,
+				471
+			]
+		},
+		"gribouillis/plouf_repos": {
+			"fichier": "png/gribouillis/plouf_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"rarete": "aquarelle",
+			"famille": "plouf",
+			"couleur": "jaune",
+			"pose": "repos",
+			"boite": [
+				28,
+				115,
+				459,
+				386
+			]
+		},
+		"gribouillis/plouf_peinture": {
+			"fichier": "png/gribouillis/plouf_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Bagarreur",
+			"rarete": "aquarelle",
+			"famille": "plouf",
+			"couleur": "jaune",
+			"pose": "peinture",
+			"boite": [
+				9,
+				197,
+				494,
+				307
+			]
+		},
+		"gribouillis/meduz_repos": {
+			"fichier": "png/gribouillis/meduz_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Supporter",
+			"rarete": "aquarelle",
+			"famille": "meduz",
+			"couleur": "bleu",
+			"pose": "repos",
+			"boite": [
+				11,
+				24,
+				465,
+				469
+			]
+		},
+		"gribouillis/meduz_peinture": {
+			"fichier": "png/gribouillis/meduz_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Supporter",
+			"rarete": "aquarelle",
+			"famille": "meduz",
+			"couleur": "bleu",
+			"pose": "peinture",
+			"boite": [
+				17,
+				55,
+				485,
+				432
+			]
+		},
+		"gribouillis/splaf_repos": {
+			"fichier": "png/gribouillis/splaf_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "neon",
+			"famille": "splaf",
+			"couleur": "violet",
+			"pose": "repos",
+			"boite": [
+				36,
+				94,
+				453,
+				413
+			]
+		},
+		"gribouillis/splaf_peinture": {
+			"fichier": "png/gribouillis/splaf_peinture.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				3.4,
+				3.4
+			],
+			"role": "Peintre",
+			"rarete": "neon",
+			"famille": "splaf",
+			"couleur": "violet",
+			"pose": "peinture",
+			"boite": [
+				16,
+				95,
+				487,
+				415
+			]
+		},
+		"bords/kado_repos_bord": {
+			"fichier": "png/bords/kado_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/kado_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "kado",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				72,
+				107,
+				494,
+				478
+			]
+		},
+		"bords/kado_peinture_bord": {
+			"fichier": "png/bords/kado_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "feutre",
+			"pour": "gribouillis/kado_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "kado",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				90,
+				81,
+				487,
+				502
+			]
+		},
+		"bords/plouf_repos_bord": {
+			"fichier": "png/bords/plouf_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/plouf_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "plouf",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				57,
+				146,
+				530,
+				459
+			]
+		},
+		"bords/plouf_peinture_bord": {
+			"fichier": "png/bords/plouf_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/plouf_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "plouf",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				37,
+				220,
+				562,
+				384
+			]
+		},
+		"bords/meduz_repos_bord": {
+			"fichier": "png/bords/meduz_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/meduz_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "meduz",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				33,
+				51,
+				546,
+				553
+			]
+		},
+		"bords/meduz_peinture_bord": {
+			"fichier": "png/bords/meduz_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "aquarelle",
+			"pour": "gribouillis/meduz_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "meduz",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				50,
+				84,
+				555,
+				505
+			]
+		},
+		"bords/splaf_repos_bord": {
+			"fichier": "png/bords/splaf_repos_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "neon",
+			"pour": "gribouillis/splaf_repos",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "splaf",
+			"version": "bord",
+			"pose": "repos",
+			"boite": [
+				72,
+				131,
+				510,
+				469
+			]
+		},
+		"bords/splaf_peinture_bord": {
+			"fichier": "png/bords/splaf_peinture_bord.png",
+			"px": [
+				640,
+				640
+			],
+			"studs": [
+				4.25,
+				4.25
+			],
+			"rarete": "neon",
+			"pour": "gribouillis/splaf_peinture",
+			"usage": "a poser derriere l'image, meme centre, taille multipliee par 1,25",
+			"famille": "splaf",
+			"version": "bord",
+			"pose": "peinture",
+			"boite": [
+				52,
+				131,
+				544,
+				472
+			]
+		},
+		"monstres/perfo_repos": {
+			"fichier": "png/monstres/perfo_repos.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Punch Fish",
+			"lieu": "The Deep End",
+			"famille": "perfo",
+			"pose": "repos",
+			"boite": [
+				18,
+				41,
+				490,
+				460
+			]
+		},
+		"monstres/perfo_attaque": {
+			"fichier": "png/monstres/perfo_attaque.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Punch Fish",
+			"lieu": "The Deep End",
+			"famille": "perfo",
+			"pose": "attaque",
+			"boite": [
+				7,
+				14,
+				501,
+				487
+			]
+		},
+		"monstres/perfo_touche": {
+			"fichier": "png/monstres/perfo_touche.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"role": "monstre",
+			"anglais": "Punch Fish",
+			"lieu": "The Deep End",
+			"famille": "perfo",
+			"pose": "touche",
+			"boite": [
+				8,
+				43,
+				500,
+				458
+			]
+		},
+		"personnages/bob": {
+			"fichier": "png/personnages/bob.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				5.6,
+				7
+			],
+			"role": "quete",
+			"lieu": "The Deep End",
+			"quand": "à sec : le joueur a vidé sa mer, il est vexé",
+			"tete": [
+				131,
+				243,
+				250,
+				250
+			],
+			"famille": "bob",
+			"boite": [
+				21,
+				36,
+				462,
+				592
+			]
+		},
+		"personnages/bob_flotte": {
+			"fichier": "png/personnages/bob_flotte.png",
+			"px": [
+				512,
+				640
+			],
+			"studs": [
+				5.6,
+				7
+			],
+			"role": "quete",
+			"lieu": "The Deep End",
+			"quand": "dernière quête rendue : une flaque sous sa baignoire, il est persuadé que c'est l'océan",
+			"tete": [
+				131,
+				243,
+				250,
+				250
+			],
+			"famille": "bob",
+			"boite": [
+				10,
+				19,
+				478,
+				614
+			]
+		},
+		"page/huitre_trait": {
+			"fichier": "png/page/huitre_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "huitre",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				30,
+				61,
+				323,
+				276
+			]
+		},
+		"page/huitre_rempli": {
+			"fichier": "png/page/huitre_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "huitre",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "rouge",
+			"boite": [
+				29,
+				60,
+				325,
+				279
+			]
+		},
+		"page/meduse_trait": {
+			"fichier": "png/page/meduse_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "meduse",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				48,
+				28,
+				287,
+				331
+			]
+		},
+		"page/meduse_rempli": {
+			"fichier": "png/page/meduse_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "meduse",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "bleu",
+			"boite": [
+				46,
+				26,
+				290,
+				334
+			]
+		},
+		"page/diodon_trait": {
+			"fichier": "png/page/diodon_trait.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "diodon",
+			"version": "trait",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				48,
+				53,
+				304,
+				284
+			]
+		},
+		"page/diodon_rempli": {
+			"fichier": "png/page/diodon_rempli.png",
+			"px": [
+				384,
+				384
+			],
+			"studs": [
+				6,
+				6
+			],
+			"lieu": "deep",
+			"famille": "diodon",
+			"version": "rempli",
+			"taille": "petit",
+			"couleur": "jaune",
+			"boite": [
+				46,
+				52,
+				308,
+				286
+			]
+		},
+		"page/scaphandre_trait": {
+			"fichier": "png/page/scaphandre_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "deep",
+			"famille": "scaphandre",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				42,
+				39,
+				428,
+				432
+			]
+		},
+		"page/scaphandre_rempli": {
+			"fichier": "png/page/scaphandre_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "deep",
+			"famille": "scaphandre",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "jaune",
+			"boite": [
+				41,
+				37,
+				430,
+				435
+			]
+		},
+		"page/sousmarin_trait": {
+			"fichier": "png/page/sousmarin_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "deep",
+			"famille": "sousmarin",
+			"version": "trait",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				41,
+				81,
+				431,
+				348
+			]
+		},
+		"page/sousmarin_rempli": {
+			"fichier": "png/page/sousmarin_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				8,
+				8
+			],
+			"lieu": "deep",
+			"famille": "sousmarin",
+			"version": "rempli",
+			"taille": "moyen",
+			"couleur": "rouge",
+			"boite": [
+				40,
+				80,
+				433,
+				350
+			]
+		},
 		"abysses/baleine_repos": {
 			"fichier": "png/abysses/baleine_repos.png",
 			"px": [

@@ -7,12 +7,38 @@ return function(T, _Loader)
 	local Fields = loader:require("src/shared/Fields")
 	local Gate = loader:require("src/shared/Gate")
 	local Layout = loader:require("src/shared/Layout")
+	local Roofs = loader:require("src/shared/Roofs")
+	local Shelves = loader:require("src/shared/Shelves")
 	local Sling = loader:require("src/shared/Sling")
 	local Sim = loader:require("src/server/Sim")
 	local Zones = loader:require("src/shared/Zones")
 	local solids = Built.solids(folder)
 	local Walk = require("../lib/Walk")
 	local V = roblox.Vector3.new
+
+	-- Cette méthode permet de garder ce qui est bâti : une zone en chantier (Zones.isComing) n'a encore ni sol ni décor. Le jour où son chiffre
+	-- change, tout ce qui suit l'exige.
+	local function built(list, zoneOf: (any, any) -> string?)
+		local kept = {}
+		for key, item in list do
+			if not Zones.isComing(zoneOf(item, key)) then
+				kept[key] = item
+			end
+		end
+		return kept
+	end
+	local function ownZone(item): string?
+		return item.zone
+	end
+	local function placeZone(item): string?
+		return Layout.zoneAt(item.x, item.z)
+	end
+	local FIELDS, TERRACES = built(Fields.LIST, ownZone), built(Layout.TERRACES, ownZone)
+	local SHOPS, CHARACTERS = built(Layout.SHOPS, placeZone), built(Layout.CHARACTERS, placeZone)
+	local LANDMARKS = built(Layout.LANDMARKS, ownZone)
+	local ZONES = built(Zones.LIST, function(zone)
+		return zone.id
+	end)
 
 	-- Pas du quadrillage, et ce qu'un joueur franchit sans sauter
 	local GRID, STEP_UP = 3, 0.6
@@ -41,7 +67,7 @@ return function(T, _Loader)
 
 	-- Cette méthode permet de savoir si un point est sous un pilier d'arche.
 	local function isUnderPillar(x: number, z: number): boolean
-		for _, zone in Zones.LIST do
+		for _, zone in ZONES do
 			if zone.need > 0 then
 				local gate = Gate.describe(zone.id)
 				local seen = gate.at:PointToObjectSpace(V(x, gate.at.Y, z))
@@ -58,8 +84,9 @@ return function(T, _Loader)
 			"le sol solide est partout là où Layout le dit, dans les quatre zones, sur les rampes et sur le pont",
 			function()
 				local areas = {}
-				for id, area in Layout.ZONES do
-					table.insert(areas, { id, area.minX, area.maxX, area.minZ, area.maxZ })
+				for _, zone in ZONES do
+					local area = Layout.ZONES[zone.id]
+					table.insert(areas, { zone.id, area.minX, area.maxX, area.minZ, area.maxZ })
 				end
 				table.insert(areas, { "rampe de la colline", 308, 332, -130, -60 })
 				local jetty = Layout.JETTY
@@ -86,7 +113,7 @@ return function(T, _Loader)
 		)
 
 		T.it("rien ne flotte : sous chaque terrasse et chaque rampe, du plein jusqu'au terrain", function()
-			for _, ground in Layout.TERRACES do
+			for _, ground in TERRACES do
 				local minX, maxX = ground.x - ground.halfX, ground.x + ground.halfX
 				sweep(minX, maxX, ground.z - ground.halfZ, ground.z + ground.halfZ, function(x, z)
 					local bottom = Layout.floorAt(x, z)
@@ -107,7 +134,7 @@ return function(T, _Loader)
 		T.it(
 			"rien de solide sur une page, un disque, un passage de porte, une rampe ou un point d'apparition",
 			function()
-				for _, field in Fields.LIST do
+				for _, field in FIELDS do
 					sweep(
 						field.x - field.halfX - 3,
 						field.x + field.halfX + 3,
@@ -134,7 +161,7 @@ return function(T, _Loader)
 						end)
 					end
 				end
-				for _, ground in Layout.TERRACES do
+				for _, ground in TERRACES do
 					if ground.climbX or ground.climbZ then
 						local minX, maxX = ground.x - ground.halfX, ground.x + ground.halfX
 						sweep(minX, maxX, ground.z - ground.halfZ, ground.z + ground.halfZ, function(x, z)
@@ -182,7 +209,7 @@ return function(T, _Loader)
 	T.describe("Habillage des zones hautes", function()
 		T.it("personnages, comptoirs, décors à colorier et bus : rien de solide à leur pied", function()
 			local spots = {}
-			for id, npc in Layout.CHARACTERS do
+			for id, npc in CHARACTERS do
 				table.insert(spots, { id, npc.x, npc.z, 3 })
 			end
 			for _, spot in Layout.SCENERY do
@@ -228,6 +255,50 @@ return function(T, _Loader)
 			end
 		end)
 
+		T.it(
+			"chaque boutique a son toit : rien de solide, et tout tient dans la boîte qui le fait s'effacer",
+			function()
+				local count = 0
+				for _, model in folder:GetDescendants() do
+					if not model:HasTag(Roofs.TAG) then
+						continue
+					end
+					count += 1
+					local id = model:GetAttribute(Roofs.SHOP)
+					local box, inverse = Roofs.BOX[id], Shelves.frame(id):Inverse()
+					local covered = 0
+					for _, part in model:GetDescendants() do
+						if not part:IsA("BasePart") then
+							continue
+						end
+						T.expect(not part.CanCollide and not part.CanQuery, `{id}/{part.Name} arrête la caméra`)
+						covered += if part.Name == "Slope" then part.Size.X * part.Size.Z else 0
+						for corner = 0, 7 do
+							-- Le bord d'une image est vide : 12 % de chaque côté pour l'enseigne de l'Art Shop
+							local half = part.Size / (if part.Name == "Card" then 2.6 else 2)
+							local at = inverse
+								* part.CFrame
+								* V(
+									if corner % 2 == 0 then half.X else -half.X,
+									if corner // 2 % 2 == 0 then half.Y else -half.Y,
+									if corner // 4 == 0 then half.Z else -half.Z
+								)
+							T.expect(
+								math.abs(at.X) <= box.wide
+									and at.Y >= box.low
+									and at.Y <= box.top
+									and at.Z >= box.back
+									and at.Z <= box.front,
+								`{id}/{part.Name} sort de Roofs.BOX : {at.X}, {at.Y}, {at.Z}`
+							)
+						end
+					end
+					T.expect(covered > 24 * 20, `{id} : le toit ne couvre que {covered} studs carrés`)
+				end
+				T.expect(count == 3, `{count} toits`)
+			end
+		)
+
 		T.it("dès la porte de la fête, on voit le moyeu de la grande roue à travers le chapiteau", function()
 			local hub = folder:FindFirstChild("Axle", true).CFrame.Position
 			-- La caméra de qui a fait trois pas dans la fête, au milieu de l'allée
@@ -246,7 +317,7 @@ return function(T, _Loader)
 		T.it("sur les pages des zones hautes, presque rien ne coupe la caméra du joueur", function()
 			-- Ce qui fait bondir la caméra de Roblox : le visible et solide. Recul et plongée de l'arrivée en jeu (init.client, frameCamera)
 			local BACK, UP, HEAD = 24.5, 11.3, 5
-			for _, field in Fields.LIST do
+			for _, field in FIELDS do
 				if field.zone == "downtown" then
 					continue
 				end
@@ -298,7 +369,7 @@ return function(T, _Loader)
 				for _, high in { 1, 5 } do
 					local cut = {}
 					for _, name in Built.between(folder, eye, V(spot.x, spot.y + high, spot.z)) do
-						-- Le Prize Booth, au coin sud-ouest : une boutique où l'on entre, pas un décor qu'on peut écarter
+						-- Le Prize Booth, au coin sud-ouest : une boutique où l'on entre, pas un décor qu'on peut écarter ; son toit s'efface (RoofView)
 						if not string.find(name, "^Shop_prize") then
 							table.insert(cut, name)
 						end
@@ -373,7 +444,7 @@ return function(T, _Loader)
 					end
 					T.expect(isNear, `{name} hors d'atteinte en {x}, {z}`)
 				end
-				for _, field in Fields.LIST do
+				for _, field in FIELDS do
 					expectReached(field.x, field.z, field.id)
 					for _, side in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
 						expectReached(
@@ -386,13 +457,13 @@ return function(T, _Loader)
 				for index, shop in Layout.WORKSHOPS do
 					expectReached(shop.x, shop.z, `atelier {index}`)
 				end
-				for id, shop in Layout.SHOPS do
+				for id, shop in SHOPS do
 					expectReached(shop.counter.x, shop.counter.z, id)
 				end
 				for _, sling in Layout.SLINGS do
 					expectReached(sling.x, sling.z, sling.id)
 				end
-				for id, npc in Layout.CHARACTERS do
+				for id, npc in CHARACTERS do
 					expectReached(npc.x, npc.z, id)
 				end
 				-- Derrière un décor : jamais
@@ -416,15 +487,22 @@ return function(T, _Loader)
 					table.insert(cards, part)
 				end
 			end
+			local roofs = {}
+			for _, model in folder:GetDescendants() do
+				if model:HasTag(Roofs.TAG) then
+					table.insert(roofs, model)
+				end
+			end
+			T.expect(#roofs == 3, `{#roofs} toits`)
 			-- { nom, point visé }
 			local goals: { { any } } = { { "Sket", V(Layout.CHARACTERS.sket.x, 5, Layout.CHARACTERS.sket.z) } }
-			for _, zone in Zones.LIST do
+			for _, zone in ZONES do
 				if zone.need > 0 then
 					local gate = Gate.describe(zone.id)
 					table.insert(goals, { "porte " .. zone.id, gate.at.Position + V(0, gate.tall * 0.55, 0) })
 				end
 			end
-			for _, mark in Layout.LANDMARKS do
+			for _, mark in LANDMARKS do
 				if mark.id == "wheel" then
 					-- Son moyeu à tête de mort, là où il est vraiment bâti
 					table.insert(goals, { mark.id, folder:FindFirstChild("Axle", true).CFrame.Position })
@@ -455,6 +533,10 @@ return function(T, _Loader)
 							end
 						end
 					end
+					-- Les toits des boutiques ne sont pas solides : Built.drill ne les voit pas
+					for _, roof in roofs do
+						hidden = hidden or Built.between(roof, eye, to)[1]
+					end
 					T.expect(not hidden, `atelier {index} : {goal[1]} caché par {hidden}`)
 				end
 			end
@@ -465,7 +547,7 @@ return function(T, _Loader)
 		T.it(
 			"un passage dégagé, à plat, plus large que haut est l'arche ; le chiffre tient dans la vitre",
 			function()
-				for _, zone in Zones.LIST do
+				for _, zone in ZONES do
 					if zone.need == 0 then
 						continue
 					end

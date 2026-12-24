@@ -33,7 +33,7 @@ return function(T, Loader)
 		player.welcome, player.scribbles = nil, {}
 		player.wallet.PotTier = #Balance.pots
 		-- Toutes les portes ouvertes : ici, ce sont les monstres qu'on juge
-		player.zones.docks, player.zones.fair, player.zones.hill = true, true, true
+		player.zones.docks, player.zones.fair, player.zones.hill, player.zones.deep = true, true, true, true
 		local field = player.page.field
 		player.x, player.z = field.x, field.z
 		return sim, player, Monsters.of(player.page)
@@ -89,8 +89,8 @@ return function(T, Loader)
 	end
 
 	T.describe("Monstres : les données", function()
-		T.it("quatre espèces, une par zone, un ou deux monstres par page, aucun dans la ruelle", function()
-			T.expectEqual(#Species.LIST, 4)
+		T.it("cinq espèces, une par zone, un ou deux monstres par page, aucun dans la ruelle", function()
+			T.expectEqual(#Species.LIST, 5)
 			T.expectEqual(Species.PAGES.alley, nil)
 			for id, lairs in Species.PAGES do
 				T.expect(#lairs == 1 or #lairs == 2, id)
