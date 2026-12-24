@@ -300,7 +300,7 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 |---|---|
 | Zone, porte, boutique | `deep`, `gate.isBare`, `wreck` ; `Zones.isComing(zone)`, `Zones.isShopComing(boutique)` |
 | Lieu | `Layout` : `TERRACES` `deepRamp` et `deep`, `LANDMARKS` `whale` (`wide`, `tall`), `CHARACTERS.bob`, `SNEEZE` (là où l'on retombe), `JETTY.far`, `WALL_LOW`, murs `Deep` |
-| Pages et dessins | `reef`, `tongue` ; `oyster`, `jelly`, `puffer`, `diver`, `sub` ; grand dessin `leviathan` (images du tyrannosaure tant qu'il n'est pas au manifeste) |
+| Pages et dessins | `reef`, `tongue` ; `oyster`, `jelly`, `puffer`, `diver`, `sub` ; grand dessin `leviathan`, sa cinquième affiche au mur une fois la zone ouverte (`Layout.WALL.late`) |
 | Monstre | `punch` (`Species`, `MonsterStyles`) |
 | Gribouillis | `kado`, `plouf`, `meduz`, `splaf`, dans `Characters.COMING` ; tics `rummage`, `flop`, `buzz`, `surf` |
 | Coups | `Balance.moves` : `kado` { drops, work, lasts }, `plouf` { radius, work, stun }, `meduz` { seconds, wide, layers, rest }, `splaf` { count, width, work } |
@@ -327,7 +327,10 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 But de quête : `{ on = "sneeze" }`, et `{ on = "sneeze", where = { flies = true } }` pour `bobFly`.
 
 **Laissé aux lots suivants, car cela se verrait** : la vanne à 14 cases et `Balance.sluice` (lot 4), le bout de la jetée (`JETTY.north` vers `JETTY.far`) et le mur `Basin` qui le ferme, de z -190 à -184 (lot 4), la fiche de l'Airbrush, qui dirait « a whole band » comme le Rouleau
-(`ShopCard`, lot 5), la cinquième affiche du mur quand `leviathan` entrera au manifeste (`Layout.WALL.slots` vaut 4, lots 1 et 5).
+(`ShopCard`, lot 5).
+
+**Fait par le lot 5a** : Punch Fish (8,8 studs, il se perfore en trois trous), Captain Bob (`dry`, puis `floats`, l'allure que donne `bobFly`), l'Airbrush et la Bathtub, la fiche « a long band », le moment du léviathan et sa cinquième affiche.
+Le mur garde sa largeur : à cinq, une affiche fait 8,6 studs au lieu de 11. Le carnet garde une rangée par rareté jusqu'à seize ; à dix-huit, les raretés se suivent sur trois rangées de six, 48 px sur Galaxy A06 (37 avec une rangée par rareté).
 
 **Critères visibles**
 

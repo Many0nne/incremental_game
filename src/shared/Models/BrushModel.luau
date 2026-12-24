@@ -89,6 +89,59 @@ function BrushModel.build(tier: number, anchored: boolean?)
 			outline = LINE,
 			name = "Paint",
 		})
+	elseif tier >= 4 then
+		-- L'aérographe : un long canon, un godet d'encre penché sur le côté (on le voit de dos comme sur l'étagère), et son nuage au bout
+		local cup = CFrame.new(0, 0, -1.75) * CFrame.Angles(0, 0, math.rad(-40))
+		-- { nom, forme, taille, place, couleur }
+		for _, piece in
+			{
+				{
+					"Handle",
+					"tube",
+					Vector3.new(2.6, 0.66, 0.66),
+					CFrame.new(0, 0, 0.1) * forward,
+					Color3.fromRGB(40, 190, 176),
+				},
+				{ "Body", "tube", Vector3.new(1.5, 0.96, 0.96), CFrame.new(0, 0, -1.75) * forward, STEEL },
+				{ "Ring", "tube", Vector3.new(0.24, 1.14, 1.14), CFrame.new(0, 0, -1.1) * forward, ModelKit.GOLD },
+				{ "Ring", "tube", Vector3.new(0.24, 1.14, 1.14), CFrame.new(0, 0, -2.45) * forward, ModelKit.GOLD },
+				{ "Barrel", "tube", Vector3.new(1, 0.44, 0.44), CFrame.new(0, 0, -3) * forward, STEEL },
+				{
+					"Nozzle",
+					"tube",
+					Vector3.new(0.46, 0.84, 0.84),
+					CFrame.new(0, 0, -3.55) * forward,
+					Color3.fromRGB(255, 92, 92),
+				},
+				{
+					"Cup",
+					"tube",
+					Vector3.new(1, 1.24, 1.24),
+					cup * CFrame.new(0, 0.95, 0) * ModelKit.UPRIGHT,
+					ModelKit.PAPER,
+				},
+				{
+					"Paint",
+					"tube",
+					Vector3.new(0.24, 1, 1),
+					cup * CFrame.new(0, 1.52, 0) * ModelKit.UPRIGHT,
+					ModelKit.PAINTS[1],
+				},
+				{ "Paint", "ball", Vector3.new(1, 1, 0.9), CFrame.new(0, 0, -4), ModelKit.PAINTS[1] },
+				{ "Paint", "ball", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0.55, 0.3, -4.3), ModelKit.PAINTS[1] },
+				{ "Paint", "ball", Vector3.new(0.42, 0.42, 0.42), CFrame.new(-0.5, 0.36, -4.4), ModelKit.PAINTS[1] },
+				{ "Paint", "ball", Vector3.new(0.36, 0.36, 0.36), CFrame.new(0.06, -0.46, -4.44), ModelKit.PAINTS[1] },
+			} :: { any }
+		do
+			kit:add({
+				name = piece[1],
+				shape = piece[2],
+				size = piece[3],
+				at = piece[4],
+				color = piece[5],
+				outline = LINE,
+			})
+		end
 	else
 		kit:add({
 			shape = "tube",

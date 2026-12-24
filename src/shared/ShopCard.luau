@@ -21,7 +21,8 @@ end
 local function brushWords(tier: number): string
 	local brush = Balance.brushes[tier]
 	if brush.shape ~= "nearest" then
-		return "a whole band"
+		-- Plus longue que large, la bande part loin devant soi
+		return if brush.depth > brush.width then "a long band" else "a whole band"
 	end
 	return if brush.count == 1 then "1 drawing" else `{brush.count} drawings`
 end

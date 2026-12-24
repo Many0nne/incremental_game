@@ -11,6 +11,13 @@ return function(T, Loader)
 		{ name = "carnet le plus étroit", 610, 592, 0.6 },
 	}
 
+	-- Cette méthode permet de lister les `count` premiers gribouillis, ceux d'une zone encore en chantier compris.
+	local function roster(count: number)
+		local all = table.clone(Characters.LIST)
+		table.move(Characters.COMING, 1, #Characters.COMING, #all + 1, all)
+		return table.move(all, 1, count, 1, {})
+	end
+
 	T.describe("Album : page des autocollants", function()
 		T.it("place les quatorze gribouillis, chacun une fois", function()
 			local cells = AlbumLayout.cells(700, 592)
@@ -26,27 +33,30 @@ return function(T, Loader)
 
 		T.it("aucun autocollant ne touche son voisin ni ne sort de la page, nom et étoiles compris", function()
 			for _, page in PAGES do
-				local cells = AlbumLayout.cells(page[1], page[2])
-				local rows = {}
-				for id, cell in cells do
-					rows[cell.row] = rows[cell.row] or {}
-					table.insert(rows[cell.row], cell)
-					T.expect(cell.x - cell.side / 2 >= -0.01, `{page.name} : {id} sort à gauche`)
-					T.expect(cell.x + cell.side / 2 <= page[1] + 0.01, `{page.name} : {id} sort à droite`)
-					T.expect(
-						cell.y - cell.side / 2 >= cell.top - 0.01,
-						`{page.name} : {id} mord sur la rangée du dessus`
-					)
-					local bottom = cell.y + cell.side / 2 + AlbumLayout.NAME + AlbumLayout.STARS
-					T.expect(bottom <= page[2] + 0.01, `{page.name} : {id} sort en bas`)
-				end
-				for _, row in rows do
-					table.sort(row, function(a, b)
-						return a.x < b.x
-					end)
-					for index = 2, #row do
-						local gap = (row[index].x - row[index].side / 2) - (row[index - 1].x + row[index - 1].side / 2)
-						T.expect(gap >= 0, `{page.name} : deux autocollants se chevauchent`)
+				for _, count in { 14, 16, 18 } do
+					local cells = AlbumLayout.cells(page[1], page[2], roster(count))
+					local rows = {}
+					for id, cell in cells do
+						rows[cell.row] = rows[cell.row] or {}
+						table.insert(rows[cell.row], cell)
+						T.expect(cell.x - cell.side / 2 >= -0.01, `{page.name} : {id} sort à gauche`)
+						T.expect(cell.x + cell.side / 2 <= page[1] + 0.01, `{page.name} : {id} sort à droite`)
+						T.expect(
+							cell.y - cell.side / 2 >= cell.top - 0.01,
+							`{page.name} : {id} mord sur la rangée du dessus`
+						)
+						local bottom = cell.y + cell.side / 2 + AlbumLayout.NAME + AlbumLayout.STARS
+						T.expect(bottom <= page[2] + 0.01, `{page.name} : {id} sort en bas`)
+					end
+					for _, row in rows do
+						table.sort(row, function(a, b)
+							return a.x < b.x
+						end)
+						for index = 2, #row do
+							local gap = (row[index].x - row[index].side / 2)
+								- (row[index - 1].x + row[index - 1].side / 2)
+							T.expect(gap >= 0, `{page.name} : deux autocollants se chevauchent`)
+						end
 					end
 				end
 			end
@@ -74,10 +84,34 @@ return function(T, Loader)
 			end
 		)
 
+		T.it(
+			"à dix-huit, les raretés se suivent, de la plus rare à la plus courante, en trois rangées équilibrées",
+			function()
+				local page = PAGES[1]
+				local cells, base = AlbumLayout.cells(page[1], page[2], roster(18))
+				print(string.format("  Galaxy A06 : %.0f px à dix-huit", base * page[3]))
+				local ranks = { neon = 1, aquarelle = 2, feutre = 3, crayon = 4 }
+				local list = {}
+				for _, character in roster(18) do
+					table.insert(list, { rank = ranks[character.rarity], cell = cells[character.id] })
+				end
+				T.expectEqual(#list, 18)
+				table.sort(list, function(a, b)
+					return a.cell.row * 1e4 + a.cell.x < b.cell.row * 1e4 + b.cell.x
+				end)
+				for index = 2, #list do
+					T.expect(list[index].rank >= list[index - 1].rank, `place {index}`)
+				end
+				T.expect(cells.splaf.side > cells.blot.side, "un néon reste plus gros")
+			end
+		)
+
 		T.it("un doigt y trouve chaque autocollant : 44 px au moins sur le plus petit écran", function()
 			for _, page in PAGES do
-				for id, cell in AlbumLayout.cells(page[1], page[2]) do
-					T.expect(cell.side * page[3] >= 44, `{page.name} : {id} fait {cell.side * page[3]} px`)
+				for _, count in { 14, 16, 18 } do
+					for id, cell in AlbumLayout.cells(page[1], page[2], roster(count)) do
+						T.expect(cell.side * page[3] >= 44, `{page.name}, {count} : {id} fait {cell.side * page[3]} px`)
+					end
 				end
 			end
 		end)
