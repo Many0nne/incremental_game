@@ -672,12 +672,12 @@
 		"empreinte": "8dd55377a3ab"
 	},
 	"decor/vanne_trait": {
-		"id": "125091600586982",
-		"empreinte": "31ffd7a9680e"
+		"id": "119522639839478",
+		"empreinte": "7105f73dce63"
 	},
 	"decor/vanne_rempli": {
-		"id": "136452252169828",
-		"empreinte": "93411d967dbf"
+		"id": "124599572905980",
+		"empreinte": "c208fc961a59"
 	},
 	"personnages/mamie_un_bras": {
 		"id": "74545236555732",
@@ -1470,5 +1470,93 @@
 	"page/sousmarin_rempli": {
 		"id": "126840028865349",
 		"empreinte": "2241d84c5c62"
+	},
+	"abysses/baleine_repos": {
+		"id": "70609559793871",
+		"empreinte": "35a16736c6cd"
+	},
+	"abysses/baleine_louche": {
+		"id": "128995135022603",
+		"empreinte": "d651c01f9896"
+	},
+	"abysses/baleine_gonfle": {
+		"id": "94323068601911",
+		"empreinte": "36c86a4c9fdd"
+	},
+	"abysses/baleine_tchoum": {
+		"id": "114420099616864",
+		"empreinte": "14fa809a467e"
+	},
+	"abysses/dent": {
+		"id": "135946195031820",
+		"empreinte": "d9b4caf2c656"
+	},
+	"abysses/algue": {
+		"id": "120144202196493",
+		"empreinte": "a12efaced044"
+	},
+	"abysses/corail": {
+		"id": "73399982702965",
+		"empreinte": "d1df7767c2c3"
+	},
+	"abysses/bouchon": {
+		"id": "99921777825985",
+		"empreinte": "206e4b6c978d"
+	},
+	"abysses/ancre_geante": {
+		"id": "89736940759533",
+		"empreinte": "798407ee8e92"
+	},
+	"abysses/wreckshop_devanture": {
+		"id": "120507787932144",
+		"empreinte": "b8b300d3b856"
+	},
+	"leviathan/leviathan_trait": {
+		"id": "120618450124910",
+		"empreinte": "9c55cb0d1903"
+	},
+	"leviathan/leviathan_rempli": {
+		"id": "103594283885815",
+		"empreinte": "ef274e2cdc2c"
+	},
+	"leviathan/leviathan_zone_01": {
+		"id": "71448625628892",
+		"empreinte": "7cae620c7454"
+	},
+	"leviathan/leviathan_zone_02": {
+		"id": "76176114595305",
+		"empreinte": "dd8dd2e3b0f8"
+	},
+	"leviathan/leviathan_zone_03": {
+		"id": "103149204015242",
+		"empreinte": "668ed5af2f7f"
+	},
+	"leviathan/leviathan_zone_04": {
+		"id": "112823245183539",
+		"empreinte": "d455a4d81dde"
+	},
+	"leviathan/leviathan_zone_05": {
+		"id": "132035952601491",
+		"empreinte": "874d16a58977"
+	},
+	"leviathan/leviathan_zone_06": {
+		"id": "129585162266854",
+		"empreinte": "6386351bfd32"
+	},
+	"leviathan/leviathan_zone_07": {
+		"id": "89448079736257",
+		"empreinte": "12ff95f00f9a"
+	},
+	"leviathan/leviathan_zone_08": {
+		"id": "108905651761596",
+		"empreinte": "577d0891173b"
+	},
+	"leviathan/leviathan_zone_09": {
+		"id": "77093820184536",
+		"empreinte": "4e7eaeb77935"
+	},
+	"leviathan/leviathan_zone_10": {
+		"id": "131936071399526",
+		"empreinte": "ed30e064cc67"
 	}
 }

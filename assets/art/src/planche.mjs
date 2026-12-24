@@ -138,7 +138,7 @@ export function planche(manifeste) {
 		const pose = (cle, x, y, w, extra = '') => img(cle, `position:absolute;left:${x}px;top:${y}px;width:${w}px${extra}`);
 		// rangee 1 : la vanne, le silo, le silo avec la fresque posee dessus (trait puis rempli), la fresque seule
 		s += pose('decor/vanne_trait', 20, 60, 440) + pose('decor/vanne_rempli', 470, 60, 440);
-		s += etiquette(20, 380, 'vanne_trait et vanne_rempli (1024 × 720) · 12 cases vides et le volant dans « reperes »', 890);
+		s += etiquette(20, 380, 'vanne_trait et vanne_rempli (1024 × 720) · 14 cases vides et le volant dans « reperes »', 890);
 		[['decor/silo_trait'], ['decor/silo_rempli'], ['decor/silo_rempli', 'decor/fresque_trait'], ['decor/silo_rempli', 'decor/fresque_rempli']].forEach((pile, i) => {
 			pile.forEach((cle) => { s += pose(cle, 930 + i * 306, 14, 300); });
 		});

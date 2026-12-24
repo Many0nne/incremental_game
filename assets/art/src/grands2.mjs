@@ -8,7 +8,7 @@ const W = 1024, H = 512;
 
 // Cette methode permet d'ouvrir un grand dessin : elle rend de quoi empiler pieces, traits, yeux et reflets,
 // chacun rattache a sa zone, qui lui donne sa couleur de peinture et sa couleur de crayon (comme dans grands.mjs).
-function chantier(zones) {
+export function chantier(zones) {
 	const def = { w: W, h: H, pieces: [], lignes: [], reflets: [], yeux: [], pupilles: [] };
 	const col = (z) => zones[z - 1].couleur;
 	def.pen = col(1);
@@ -119,13 +119,13 @@ export const GRANDS = [
 	{ nom: 'tyranno', titre: 'le tyrannosaure en skate', zones: ZONES_TYRANNO, def: tyranno },
 ];
 
-// Cette methode permet de lister les images de ce grand dessin : le trait entier, le rempli de reference et ses 10 zones,
-// toutes au meme cadrage, donc superposables sans calcul.
-export function images() {
+// Cette methode permet de lister les images de grands dessins : pour chacun le trait entier, le rempli de reference et ses 10
+// zones, toutes au meme cadrage, donc superposables sans calcul.
+export function imagesGrands(grands) {
 	const out = [];
 	const o = { marge: 0, trait: 8, contour: 11 };
 	const studs = [36, 18];
-	for (const G of GRANDS) {
+	for (const G of grands) {
 		const def = G.def();
 		out.push({ groupe: G.nom, nom: `${G.nom}_trait`, W, H, svg: dessin(def, 'trait', W, H, o), studs, famille: G.nom, version: 'trait' });
 		out.push({ groupe: G.nom, nom: `${G.nom}_rempli`, W, H, svg: dessin(def, 'rempli', W, H, o), studs, famille: G.nom, version: 'rempli' });
@@ -137,4 +137,9 @@ export function images() {
 		}
 	}
 	return out;
+}
+
+// Cette methode permet de lister les images du tyrannosaure.
+export function images() {
+	return imagesGrands(GRANDS);
 }
