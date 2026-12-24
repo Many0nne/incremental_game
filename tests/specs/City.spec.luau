@@ -326,15 +326,15 @@ return function(T, Loader)
 	end)
 
 	T.describe("Ce que donnent les étages", function()
-		T.it("troupe + 30 %, doré 16 %, encre vendue + 20 %, néon 2 % : pas plus, et une seule table", function()
+		T.it("troupe + 25 %, doré 14 %, encre vendue + 20 %, néon 2 % : pas plus, et une seule table", function()
 			local kit = setup()
 			for id in kit.Balance.city.buildings do
 				T.expect(table.find(kit.City.LIST, id), id)
 				kit.Rules.complete(kit.player, id)
 			end
 			local city = kit.player.city
-			T.expectNear(kit.City.bonus(city, "crew"), 0.3)
-			T.expectNear(kit.City.bonus(city, "gold"), 0.16)
+			T.expectNear(kit.City.bonus(city, "crew"), 0.25)
+			T.expectNear(kit.City.bonus(city, "gold"), 0.14)
 			T.expectNear(kit.City.bonus(city, "sell"), 0.2)
 			T.expectNear(kit.City.bonus(city, "neon"), 0.01)
 			local read = kit.City.read(kit.City.describe(city))

@@ -30,7 +30,7 @@ Combo.EXTRAS = {
 	decor = { given = { "truck", "speakers", "tower" } },
 	-- Les mêmes, avec les monstres de la page : la troupe se bat, et fait ses coups, même pendant les pauses du joueur
 	monstre = { given = { "truck", "speakers", "tower" }, hasMonsters = true },
-	-- La cité du ciel au plafond : troupe + 30 %, un dessin doré sur six (Balance.city) ; avec tout ce qui précède
+	-- La cité du ciel au plafond : troupe + 25 %, un dessin doré sur sept (Balance.city) ; avec tout ce qui précède
 	cite = { given = { "truck", "speakers", "tower" }, hasMonsters = true, city = { mill = 2, light = 2 } },
 } :: { [string]: any }
 
@@ -113,6 +113,7 @@ function Combo.play(job)
 		-- Une page de la cité du ciel
 		loader = Deep.sky()
 	end
+	local isSky = loader:require("src/shared/Sky").isOn()
 	local stage, extra = Combo.STAGES[job.stage], Combo.EXTRAS[job.extra or "rien"]
 	assert(stage and extra, `moment ou ajout inconnu : {job.stage}, {job.extra}`)
 	local list = loader:require("src/server/Moves").LIST
@@ -130,8 +131,10 @@ function Combo.play(job)
 	options.fields, options.seed = { field }, (job.seed or 1) * 97
 	options.monsters = if extra.hasMonsters then nil else "none"
 	options.city = extra.city and table.clone(extra.city) or {}
-	-- Sans le haricot, rien ne se peint là-haut
-	options.city.bean = 3
+	if isSky then
+		-- Sans le haricot, rien ne se peint là-haut ; ni sur la terrasse, sans le château
+		options.city.bean, options.city.castle = 3, 6
+	end
 	options.given, options.rests = extra.given, { every = EVERY, lasts = LASTS }
 	-- Le pire cas : il cherche les boombox
 	options.seeks, options.shares = "boombox", true

@@ -21,6 +21,26 @@ return function(T, Loader)
 			-- La poche de Smudge, jamais vide
 			{ stage = "3h", field = "ghosts", extra = "poche" },
 			{ stage = "40min", field = "first", extra = "poche" },
+			-- La cité du ciel au plafond, là où la fête est la plus longue, et sur sa plus grande page
+			{
+				stage = "3h",
+				field = "quay",
+				team = {
+					"plume",
+					"mine",
+					"zippy",
+					"boucan",
+					"krok",
+					"kado",
+					"meduz",
+					"tako",
+					"plouf",
+					"megalo",
+					"volt",
+				},
+				extra = "cite",
+			},
+			{ stage = "3h", field = "kites", extra = "cite" },
 			-- The Deep End : le pire cas trouvé, les deux qui renforcent le joueur, et l'équipe de ses gribouillis
 			{ stage = "3h", field = "tongue", movers = { "boucan", "meduz" }, extra = "decor" },
 			{ stage = "3h", field = "tongue", movers = { "meduz", "splaf" }, extra = "decor" },
@@ -31,7 +51,7 @@ return function(T, Loader)
 			local best = if job.isDeep
 				then { "splaf", "volt", "meduz", "plouf", "tako", "kado" }
 				else { "volt", "megalo", "tako", "buvard", "piko" }
-			job.team = Combo.crew(job.movers or best, size)
+			job.team = job.team or Combo.crew(job.movers or best, size)
 			local row = Combo.play(job)
 			row.extra = job.extra
 			row.name = `{table.concat(job.movers or { "équipe entière" }, " + ")}, {job.field}`
