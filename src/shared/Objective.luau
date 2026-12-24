@@ -1,4 +1,4 @@
--- La consigne en bas de l'écran : trois gestes appris, une fois chacun dans la vie du joueur (peindre, verser, acheter), et plus jamais rien. Elle ne
+-- La consigne en bas de l'écran : quatre gestes appris, une fois chacun dans la vie du joueur (peindre, verser, acheter, voir le kiosque), puis rien. Elle ne
 -- donne pas d'ordre : ni but de la page, ni rappel, ni quête. Tout cela a été refusé par le bêta-testeur (#69) ; une quête s'explique dans son dialogue.
 local Objective = {}
 
@@ -13,7 +13,8 @@ local HOLD = {
 }
 
 -- Cette méthode permet de choisir la consigne et la destination du chemin de points lorsque l'état du joueur change.
--- Destination : "skull" (premier dessin), "pour" (cuve) ou la boutique du premier achat (`nextShop`, de Layout.SHOPS) ; nil le reste du temps.
+-- Destination : "skull" (premier dessin), "pour" (cuve), la boutique du premier achat (`nextShop`, de Layout.SHOPS) ou "kiosk" ; nil le reste du temps.
+-- `kioskPrice` : le moins cher de ce que vend le kiosque.
 -- `device` : "mouse", "pad" ou "touch" ; `isLearning` : son premier dessin n'est pas encore fini ; `lesson` : ce qui reste à montrer
 -- (server/Guide).
 function Objective.pick(state): (string, string?)
@@ -30,6 +31,13 @@ function Objective.pick(state): (string, string?)
 	end
 	if state.lesson == "pour" and state.ink >= state.capacity then
 		return "Pour your ink!", "pour"
+	end
+	-- Le kiosque ne se montre que s'il peut y acheter quelque chose
+	if state.lesson == "kiosk" then
+		if state.coins >= state.kioskPrice then
+			return "Get more crew at the kiosk!", "kiosk"
+		end
+		return "", nil
 	end
 	if state.lesson ~= "" and state.nextPrice and state.coins >= state.nextPrice then
 		return `Get your {state.nextName}!`, state.nextShop

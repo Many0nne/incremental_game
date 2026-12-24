@@ -170,8 +170,18 @@ function Shelves.sort(shop: string, shelf: { any }): { any }
 	return list
 end
 
--- Cette méthode permet de choisir l'article qu'on voit d'abord : le premier à vendre, bocal avant pinceau ; sinon le premier de l'étagère.
-function Shelves.first(list: { any }): number
+-- Cette méthode permet de choisir l'article qu'on voit d'abord : le premier à vendre, bocal avant pinceau ; sinon le premier de l'étagère. `budget`,
+-- pendant la leçon du kiosque : ses pièces, et l'on montre ce qu'il peut payer, la case avant la boulette.
+function Shelves.first(list: { any }, budget: number?): number
+	if budget then
+		for _, kind in { "scribble", "ball" } do
+			for index, article in list do
+				if article.kind == kind and article.state == "next" and article.price <= budget then
+					return index
+				end
+			end
+		end
+	end
 	for _, kind in { "pot", "brush", "notch", "shoes", "ball" } do
 		for index, article in list do
 			if article.kind == kind and article.state == "next" then

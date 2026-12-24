@@ -53,7 +53,7 @@ return function(T, Loader)
 		end
 	end
 
-	T.describe("Flèche au sol : deux leçons dans la vie d'un joueur", function()
+	T.describe("Flèche au sol : trois leçons dans la vie d'un joueur", function()
 		local Guide = loader:require("src/server/Guide")
 
 		-- Cette méthode permet de quitter le jeu et de revenir : la leçon qui reste à donner.
@@ -72,15 +72,33 @@ return function(T, Loader)
 			T.expectEqual(Guide.lesson(state), "buy")
 			T.expectEqual(comeBack(state), "buy")
 			state.wallet.PotTier = 2
+			T.expectEqual(Guide.lesson(state), "kiosk")
+			T.expectEqual(comeBack(state), "kiosk")
+			state.seenKiosk = true
 			T.expectEqual(Guide.lesson(state), "")
 			T.expectEqual(comeBack(state), "")
 		end)
 
-		T.it("tout achat compte : pots, pinceau, cran, case ou boulette", function()
+		T.it(
+			"kiosque ouvert : absent d'une sauvegarde tant qu'il ne l'a pas vu ; la demande suffit, sans rien acheter",
+			function()
+				local sim, state = newPlayer()
+				state.wallet.PotTier = 2
+				T.expectEqual(SaveFormat.write({ scenery = {} }, state).kiosk, nil)
+				T.expectEqual(SaveFormat.read({}).seenKiosk, false)
+				T.expect((sim:request(1, "kiosk")))
+				local written = SaveFormat.write({ scenery = {} }, state)
+				T.expectEqual(written.kiosk, true)
+				T.expectEqual(SaveFormat.read(written).seenKiosk, true)
+				T.expectEqual(comeBack(state), "")
+			end
+		)
+
+		T.it("tout achat compte ; une case ou une boulette apprend aussi le kiosque", function()
 			for _, field in { "PotTier", "BrushTier", "BrushNotch", "Slots" } do
 				local _, state = newPlayer()
 				state.wallet[field] += 1
-				T.expectEqual(Guide.lesson(state), "", field)
+				T.expectEqual(Guide.lesson(state), if field == "Slots" then "" else "kiosk", field)
 			end
 			local _, state = newPlayer()
 			state.collection.bought = 1
@@ -142,7 +160,7 @@ return function(T, Loader)
 
 		T.it("sauvegarde d'avant : qui a déjà acheté ne revoit rien, qui a déjà gagné sait verser", function()
 			local cases = {
-				{ raw = { version = 1, potTier = 2 }, lesson = "" },
+				{ raw = { version = 1, potTier = 2 }, lesson = "kiosk" },
 				{ raw = { version = 1, scribbles = 3 }, lesson = "" },
 				{ raw = { version = 1, coins = 60 }, lesson = "buy" },
 				{ raw = { version = 1, ink = 40 }, lesson = "pour" },

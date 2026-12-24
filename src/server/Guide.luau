@@ -1,5 +1,5 @@
--- Ce que le jeu a déjà montré du doigt : la flèche au sol ne sert que deux fois dans la vie d'un joueur, au premier versement et au premier
--- achat. Règles pures ; `state.hasPoured` vient de la sauvegarde (SaveFormat).
+-- Ce que le jeu a déjà montré du doigt : la flèche au sol ne sert que trois fois dans la vie d'un joueur, au premier versement, au premier achat,
+-- puis pour découvrir le kiosque. Règles pures ; `state.hasPoured` et `state.seenKiosk` viennent de la sauvegarde (SaveFormat).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Upgrades = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Upgrades"))
@@ -21,10 +21,17 @@ function Guide.hasPoured(state): boolean
 	return state.hasPoured == true or state.stats.firstReturnAt ~= nil or Guide.hasBought(state)
 end
 
--- Cette méthode permet de connaître la prochaine chose à montrer : "pour" (verser), "buy" (acheter), ou "" (plus jamais rien).
+-- Cette méthode permet de savoir si un joueur connaît le kiosque : il l'a ouvert, ou il y a déjà acheté une case ou une boulette.
+function Guide.knowsKiosk(state): boolean
+	return state.seenKiosk == true
+		or state.wallet[Upgrades.FIELDS.scribble] > Upgrades.START.scribble
+		or state.collection.bought > 0
+end
+
+-- Cette méthode permet de connaître la prochaine chose à montrer : "pour" (verser), "buy" (acheter), "kiosk" (le découvrir), ou "" (plus jamais rien).
 function Guide.lesson(state): string
 	if Guide.hasBought(state) then
-		return ""
+		return if Guide.knowsKiosk(state) then "" else "kiosk"
 	end
 	return if Guide.hasPoured(state) then "buy" else "pour"
 end

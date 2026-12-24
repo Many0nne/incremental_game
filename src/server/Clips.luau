@@ -466,7 +466,7 @@ function Clips.restore(sim, player, data)
 	clips.sheets = math.floor(number(list(data.items).sheet, 0, MAX_COUNT))
 	clips.turn = math.floor(number(data.orderTurn, 0, MAX_COUNT))
 	clips.sulk, clips.hasDropped = number(data.orderSulk, 0, Orders.sulk), data.orderDropped == true
-	Pocket.restore(player, data.items, data.signWait)
+	Pocket.restore(player, data.items, data.signWait, data.pocketHad)
 	if type(data.clipSpots) == "table" then
 		clips.wait = if data.clipWait == nil then Data.every else number(data.clipWait, 0, Data.every)
 		clips.spots = {}
@@ -524,6 +524,10 @@ function Clips.write(result, player)
 		result.items[item.id] = player.pocket.items[item.id]
 	end
 	result.signWait = math.ceil(player.pocket.signWait)
+	local had = Pocket.had(player)
+	if next(had) then
+		result.pocketHad = table.clone(had)
+	end
 	result.trace = clips.trace and table.clone(clips.trace)
 	local order = activeOrder(clips)
 	result.order = order

@@ -82,8 +82,10 @@ Faire le tour d'une zone prend 33 s (quais, fête), 35 s (colline) ou 49 s (vill
 
 ## Les objets
 
-Il montre ses quatre objets dès le début, prix compris. On garde **3 exemplaires au plus** de chaque objet de poche : on les utilise, on ne les stocke pas. La poche est un seul bouton, à côté du
-carnet, qui n'apparaît qu'avec le premier objet et ouvre une petite liste ; sur PC, les touches 1, 2, 3 s'en servent sans l'ouvrir. À la manette, L1 (la flèche du bas est à la musique). Un refus garde l'objet et dit pourquoi. À terre, ou tant que la troupe dort après un KO : ni objet, ni trombone ramassé ; un panneau déjà posé continue de compter son temps.
+Il montre ses quatre objets dès le début, prix compris. On garde **3 exemplaires au plus** de chaque objet de poche : on les utilise, on ne les stocke pas. Ils se rangent dans une barre en bas au
+milieu (#140), qui n'apparaît qu'au premier objet : une case par objet déjà eu, pâlie quand il est épuisé, touches 1, 2, 3 fixes par objet (rangée du haut
+ou pavé numérique ; en AZERTY, `GetStringForKeyCode` rend « & é " », on écrit les chiffres). Sa phrase se lit au survol, au doigt resté posé, et une fois
+à la première obtention. À la manette, L1 choisit une case, A s'en sert. Un refus garde l'objet et dit pourquoi. À terre, ou tant que la troupe dort après un KO : ni objet, ni trombone ramassé ; un panneau déjà posé continue de compter son temps.
 
 ### 1. Tracing paper (papier calque), 18 trombones : fait progresser un gribouillis choisi
 
@@ -223,6 +225,7 @@ Des champs en plus, absents par défaut : ni nouvelle version, ni migration ([sa
 
 | Champ | Contenu |
 |---|---|
+| `pocketHad` | objets déjà eus (leur case reste dans la barre) ; absent tant qu'aucun. `kiosk` (#139) : écrit seulement une fois le kiosque ouvert |
 | `clips`, `clipsFound`, `clipWait` | trombones en poche ; trouvés depuis toujours ; secondes de jeu avant le prochain. Quitter et revenir ne regarnit rien |
 | `clipSpots` | `{ [id] = secondes }` : 0 ou moins, garnie depuis tant ; au-dessus, à rester vide ; absente : vide, peut être tirée. Les `id` ne changent jamais |
 | `items`, `signWait` | `{ sheet, sign, stencil, mustache }`, les trois derniers bornés à 3 ; secondes avant le panneau suivant |
@@ -237,14 +240,14 @@ Panneau, pochoir et moustache posés ne s'enregistrent pas : perdus si l'on quit
 - `shared/Clips` : places, devinettes, délais, prix, pièces. **Ajouter une cachette = une ligne** ; `Clips.spec` vérifie qu'on y va à pied. `shared/Orders` : les commandes. `shared/ExploreQuests` : les quêtes, ajoutées à `QuestList`.
 - `server/Clips` : toutes les règles, branchées dans `Sim` par `join`, `step`, `notify`, `talk` et `request`. Son hasard est à part (`sim.luck`) : cacher un trombone ne change aucun dessin.
 - `shared/Pocket` et `server/Pocket` : les trois objets de poche. `Pocket.finish` relève ce que paie un dessin sous le panneau, `Page.pickKind` suit le pochoir, `Pocket.notify` double les jetons d'un monstre à moustache.
-- `client/ClipView` : les trombones du monde. `CoatView` : le manteau, qui emprunte la fiche des boutiques (`ShopPanel.lend`). `TraceTag` : le calque dans l'écran de l'équipe. `PocketView` : la poche. `SignView` : le panneau et son cercle. `MonsterView.anger` : la moustache.
+- `client/ClipView` : les trombones du monde. `CoatView` : le manteau, qui emprunte la fiche des boutiques (`ShopPanel.lend`). `TraceTag` : le calque dans l'écran de l'équipe. `PocketView` : la barre des objets. `SignView` : le panneau et son cercle. `MonsterView.anger` : la moustache.
 - `lune run tools/clips.luau 60 with 1 2 3` (ou `without`) : la même partie, avec et sans trombones. `lune run tools/portes.luau 40 180 balade=1` : portes, quêtes et calques sur beaucoup de parties. Les cachettes y sont tirées sans graine : deux séries diffèrent un peu.
 
 ## Vu dans Studio
 
 - **Un trombone de 2,2 studs ne se reconnaissait pas à dix pas** : 3,2 (`ClipView`), encore discret de loin.
-- **Une fiche de boutique tient une ligne de 30 lettres**, au-delà le texte est coupé : `short` pour le manteau, `words` pour la liste de la poche.
-- **Le Galaxy A06 donne 705 × 338 au jeu**, pas 839 × 378, la taille de la capture : les tests d'écran du lot prennent les deux. Au doigt, la poche s'ouvre à côté de son bouton.
+- **Une fiche de boutique tient une ligne de 30 lettres**, au-delà le texte est coupé : `short` pour le manteau, `words` pour la bulle de la barre.
+- **Le Galaxy A06 donne 705 × 338 au jeu**, pas 839 × 378, la taille de la capture : les tests d'écran du lot prennent les deux. Sur l'émulateur, un clic simulé tombe une case à côté de la barre.
 
 ## Banc des combinaisons
 

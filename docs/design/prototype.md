@@ -212,7 +212,12 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **Quête 3** : une boulette au lieu de 400 pièces. Joueur moyen simulé, 12 parties de 60 min : quêtes aux mêmes instants (4,7, 6,2 et
   8,7 min), encre par minute - 2,2 %, achat suivant 4 s plus tard. S'il colorie aussi tous les grands décors : encre - 4,1 % (1 152 à
   1 105), pinceau large à 17,9 min au lieu de 16,8.
-- **Trois consignes dans la vie du joueur, puis plus rien** (#52, #69) : peindre, verser, acheter. Elles se taisent quand autre chose le dit déjà : un
+- **Le kiosque, quatrième consigne** (#139) : après le premier achat, dès qu'il a de quoi y acheter, chemin jusqu'à lui ; finie à son ouverture, achat
+  ou non, et il s'ouvre alors sur la case payable. Jamais pour qui a déjà une case ou une boulette.
+- **Les objets dans une barre en bas** (#140, `client/PocketView`) : case, image, touche, compte. Un bouton à gauche qui ouvrait une liste a été rejeté
+  (« je ne sais même pas quelle touche c'est ») ; le `Backpack` de Roblox reste coupé (#68). La bulle d'un objet prend la place de la consigne : empilée
+  sur elle, elle couvrait le joueur.
+- **Quatre consignes dans la vie du joueur, puis plus rien** (#52, #69) : peindre, verser, acheter, voir le kiosque. Elles se taisent quand autre chose le dit déjà : un
   dialogue, la page qui tourne, l'encre qui coule. Rejeté par le bêta-testeur : rappeler le quotidien (pots pleins, quête à rendre), « trop
   assisté » ; donner un but ou un conseil (« Finish the big dragon », « Keep moving », « Paint the eraser », « The bridge is ready ») : « si ce n'est pas
   une quête, ça ne sert à rien, et même si c'était une quête, elle ne devrait pas s'afficher là ». Une quête s'explique dans son dialogue, et se relit dans
