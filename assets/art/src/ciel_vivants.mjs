@@ -18,7 +18,7 @@ let _n = 0;
 
 // Cette methode permet de tracer un contour en bosses (laine, nuage) entre des points donnes dans le sens des aiguilles d'une montre ;
 // un point peut porter son propre gonflement en troisieme valeur.
-function bosses(pts, k = 0.6) {
+export function bosses(pts, k = 0.6) {
 	let d = `M ${f(pts[0][0])} ${f(pts[0][1])}`;
 	pts.forEach((a, i) => {
 		const b = pts[(i + 1) % pts.length], dx = b[0] - a[0], dy = b[1] - a[1], q = a[2] ?? k;
@@ -124,12 +124,10 @@ function ouate(pose, rendu = autocollant) {
 		// affalee dans sa flaque, elle s'essore elle-meme ; son megaphone lui sert de chapeau de pluie
 		const FL = blob(258, 470, 236, 24, 61, 0.05, 14);
 		C.push({ plein: [FL], art: plat(FL, EAU, 6.5) + reflet('M 60 470 C 76 462, 96 462, 110 468 M 402 476 C 420 468, 440 468, 456 474', 5, 0.9) });
-		// une touffe tordue comme une serpilliere, a bout de bras : l'eau en coule par filets
-		const FILETS = ['M 384 292 C 376 330, 392 360, 382 396 C 376 420, 384 440, 380 464', 'M 412 292 C 418 322, 404 344, 412 374 C 418 396, 410 410, 412 428'];
-		C.push({ trait: FILETS.map((d) => ({ d, w: 18 })), art: FILETS.map((d) => tube(d, 18, EAU)).join('') });
-		const M = 'M 336 268 C 366 232, 410 226, 446 250';
-		C.push({ trait: [{ d: M, w: 56 }], art: tube(M, 56, VIOLET) + encre('M 346 226 L 372 278 M 370 212 L 392 266 M 396 206 L 412 262 M 422 212 L 430 266', 5.5) });
-		C.push(laine(bosses([[440, 224], [474, 218], [494, 248], [484, 284], [450, 290], [428, 262]], 0.55)));
+		// une touffe tordue comme une serpilliere, a bout de bras, loin du corps pour que sa silhouette se lise
+		const M = 'M 312 246 C 344 190, 392 166, 436 170';
+		C.push({ trait: [{ d: M, w: 50 }], art: tube(M, 50, VIOLET) + encre('M 330 188 L 362 222 M 356 164 L 382 204 M 386 150 L 404 194', 5.5) });
+		C.push(laine(bosses([[424, 140], [462, 130], [488, 158], [480, 196], [444, 206], [416, 178]], 0.55)));
 		// la laine pend : grosses bosses molles en haut, meches qui coulent en bas
 		const CORPS = bosses([[92, 300, 0.5], [116, 232, 0.5], [180, 196, 0.45], [252, 196, 0.45], [318, 226, 0.5], [352, 290, 0.5], [366, 364, 0.42], [364, 430, 0.75], [306, 442, 0.7], [250, 446, 0.62], [190, 446, 0.7], [130, 442, 0.75], [76, 430, 0.42], [72, 362, 0.5]]);
 		C.push(laine(CORPS, reflet('M 122 252 C 134 230, 154 218, 176 214', 8, 0.7)));
@@ -142,12 +140,12 @@ function ouate(pose, rendu = autocollant) {
 			plat('M 202 350 C 210 344, 226 344, 234 350 C 232 362, 204 362, 202 350 Z', LANGUE, 5) + encre('M 196 388 C 206 376, 230 376, 240 386', 6) });
 		const FRANGE = 'M 144 262 C 134 214, 176 190, 218 192 C 266 190, 304 216, 292 262 C 284 280, 272 274, 270 256 C 266 282, 250 284, 244 260 C 238 288, 222 292, 214 264 C 212 306, 186 320, 180 268 C 172 288, 148 286, 144 262 Z';
 		C.push(laine(FRANGE));
-		C.push({ ...megaphone(206, 92, 84, 1.9) });
+		C.push({ ...megaphone(132, 94, 62, 1.9) });
 		// la patte qui essore
-		const PATTE = 'M 344 356 C 392 372, 436 348, 440 296';
-		C.push({ trait: [{ d: PATTE, w: 27 }], art: tube(PATTE, 27, PEAU_M) }, sabot(440, 276, 6, 1));
+		const PATTE = 'M 340 372 C 408 392, 466 330, 452 236';
+		C.push({ trait: [{ d: PATTE, w: 27 }], art: tube(PATTE, 27, PEAU_M) }, sabot(448, 206, -6, 1));
 		C.push(trombone(140, 210, -34, 1.1));
-		const G = [goutte(218, 414, 0.8), goutte(112, 172, 0.9), goutte(338, 150, 0.8), goutte(412, 436, 0.8), goutte(466, 306, 0.8)];
+		const G = [goutte(218, 414, 0.8), goutte(74, 188, 0.9), goutte(404, 226, 0.9), goutte(396, 284, 1), goutte(490, 230, 0.9), goutte(488, 300, 0.8)];
 		C.push({ plein: G, art: G.map((d) => plat(d, EAU, 4.5)).join('') });
 	} else {
 		// gonflee d'eau, sur la pointe des sabots : elle bele, et le megaphone brumise tout
@@ -176,16 +174,17 @@ function ouate(pose, rendu = autocollant) {
 	return rendu(W, H, C, ECH(repos ? 0.94 : 0.93, repos ? -8 : 0));
 }
 
-// =========================== BIZOU : l'abeille pirate, amoureuse de son dard (Bagarreur) ===========================
-const AILE_B = 'M 0 0 C -40 -46, -48 -128, 4 -146 C 56 -150, 62 -60, 0 0 Z';
-const aileB = (x, y, rot, k = 1, mx = 1) => ({ tr: tr(x, y, rot, k, mx), plein: [AILE_B], art: plat(AILE_B, '#dff3ff', 6.5) + encre('M 2 -26 C 0 -60, 6 -90, 10 -116 M 0 -56 L -18 -92 M 4 -62 L 28 -92', 4) });
-// Cette methode permet de monter l'abdomen raye et son dard, le long de l'axe donne.
-function abdomen(pts, larg, dard, rayures) {
-	const A = fuseau(pts, larg), id = `cvA${++_n}`;
-	return [
-		{ plein: [dard], art: plat(dard, METAL, 7) },
-		{ plein: [A.d], art: colorie([A.d], 'rouge') + `<clipPath id="${id}"><path d="${A.d}"/></clipPath><g clip-path="url(#${id})" fill="none" stroke="${NUIT}">${rayures.map(([u, w]) => `<path d="${A.rayure(u)}" stroke-width="${w}"/>`).join('')}</g>` + encre(A.d) },
-	];
+// =========================== BIZOU : le moustique pirate, qui embrasse avec sa trompe (Bagarreur) ===========================
+// Pas de rayures ni de fourrure : ce n'est pas une abeille. Un corps mince, de longues pattes pliees, un ventre rond plein de peinture.
+const AILE_B = 'M 0 0 C -28 -40, -36 -126, 0 -150 C 38 -130, 34 -46, 0 0 Z';
+const aileB = (x, y, rot, k = 1, mx = 1) => ({ tr: tr(x, y, rot, k, mx), plein: [AILE_B], art: plat(AILE_B, '#dff3ff', 6.5 / k) + encre('M 0 -22 C 0 -60, 2 -94, 2 -124 M 0 -58 L -16 -92 M 1 -58 L 18 -92', 4 / k) });
+const patteB = (d) => ({ trait: [{ d, w: 14 }], art: tube(d, 14, '#6a6188') });
+// Cette methode permet de poser son ventre : une outre translucide, ou l'on voit le niveau de la peinture.
+function outre(x, y, rx, ry, rot, niveau) {
+	const d = blob(x, y, rx, ry, 45, 0.02, 12), id = `cvV${++_n}`, n = y + niveau;
+	const NIV = `M ${x - 200} ${n} C ${x - 110} ${n - 16}, ${x - 60} ${n + 16}, ${x} ${n} C ${x + 60} ${n - 16}, ${x + 110} ${n + 14}, ${x + 200} ${n} L ${x + 200} ${y + 200} L ${x - 200} ${y + 200} Z`;
+	return { tr: `rotate(${rot} ${x} ${y})`, plein: [d], art: `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="${d}" fill="${TEINTE.rouge.light}"/>${plat(NIV, ROUGE, 6)}</g>` + encre(d) +
+		plat(rond(x - rx * 0.1, n + ry * 0.4, 7), '#ff8aa0', 3.5) + plat(rond(x + rx * 0.32, n + ry * 0.62, 10), '#ff8aa0', 3.5) + reflet(`M ${f(x + rx * 0.3)} ${f(y - ry * 0.72)} C ${f(x + rx * 0.56)} ${f(y - ry * 0.56)}, ${f(x + rx * 0.72)} ${f(y - ry * 0.3)}, ${f(x + rx * 0.76)} ${f(y - ry * 0.04)}`, 9, 0.9) };
 }
 // Cette methode permet de monter sa tete, centree sur (0, 0) : le bandana a pois, le bandeau sur l'oeil, les antennes.
 function teteBizou(x, y, rot, visage) {
@@ -204,41 +203,47 @@ function teteBizou(x, y, rot, visage) {
 	]);
 }
 const cacheOeil = (x, y) => encre(`M ${x - 92} ${y - 22} L ${x + 50} ${y + 4}`, 6) + plat(`M ${x - 26} ${y - 16} C ${x - 10} ${y - 24}, ${x + 14} ${y - 22}, ${x + 26} ${y - 12} C ${x + 28} ${y + 16}, ${x + 12} ${y + 28}, ${x - 2} ${y + 28} C ${x - 18} ${y + 26}, ${x - 28} ${y + 8}, ${x - 26} ${y - 16} Z`, ENCRE, 4) + reflet(`M ${x - 14} ${y - 6} C ${x - 6} ${y - 11}, ${x + 2} ${y - 11}, ${x + 8} ${y - 9}`, 4, 0.5);
-// son col de fourrure : c'est lui qui dit l'abeille (sans lui, enroulee, on voyait une crevette)
-const fourrure = (x, y, rx, ry, n = 9) => { const d = bosses(Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 - 1.4; return [x + Math.cos(a) * rx, y + Math.sin(a) * ry]; }), 0.5); return { plein: [d], art: plat(d, '#fff3d6', 7) + encre(`M ${x - rx * 0.4} ${y + ry * 0.2} l 6 14 M ${x} ${y + ry * 0.35} l 0 15 M ${x + rx * 0.4} ${y + ry * 0.2} l -6 14`, 4.5) }; };
 const COEUR = 'M 0 12 C -30 -8, -24 -32, -8 -30 C -2 -30, 0 -24, 0 -20 C 0 -24, 4 -30, 10 -30 C 26 -30, 28 -8, 0 12 Z';
 const coeur = (x, y, rot, k) => ({ tr: tr(x, y, rot, k), plein: [COEUR], art: plat(COEUR, LANGUE, 5.5) });
 function bizou(pose, rendu = autocollant) {
 	const repos = pose === 'repos';
 	const C = [];
 	if (repos) {
-		// enroulee sur elle-meme, elle embrasse son dard comme un champion sa coupe
-		C.push(aileB(300, 250, 28, 1.34), aileB(318, 262, 74, 1.1));
-		C.push(gant(116, 402, 112, 0.74));
-		C.push(...abdomen([[290, 270], [366, 322], [352, 404], [262, 434], [180, 404], [140, 350]], [104, 132, 134, 118, 88, 44], 'M 116 358 L 164 334 L 98 262 Z', [[0.17, 28], [0.38, 30], [0.6, 28], [0.81, 23]]));
-		C.push(fourrure(262, 264, 56, 44));
-		const BR = 'M 236 296 C 222 310, 216 326, 214 338';
-		C.push({ trait: [{ d: BR, w: 26 }], art: tube(BR, 26, NUIT) }, gant(206, 362, 62, 0.74));
-		const visage = oeilFerme(-32, 6, 19) + encre('M -52 6 l -9 5 M -46 14 l -7 8', 4.5) + cacheOeil(32, 6) + joue(8, 40, 14) +
-			plat(rond(-72, 36, 19, 15), LANGUE, 6) + plat(rond(-68, 60, 17, 13), LANGUE, 6) + encre('M -58 46 L -40 48', 5.5);
-		C.push(...teteBizou(192, 190, -6, visage));
-		C.push(coeur(62, 196, -18, 1.15), coeur(38, 252, 10, 0.75));
-		C.push(trombone(254, 128, 30, 1.1));
-		C.push(trait('M 452 116 l 20 -14', 8), trait('M 468 160 l 26 -4', 8));
+		// plein a craquer, assis sur son ventre, il envoie un baiser du bout de la trompe
+		C.push(aileB(300, 268, 22, 1.24), aileB(306, 276, 58, 1.1));
+		C.push(patteB('M 296 288 L 440 206 L 486 484'), patteB('M 262 300 L 168 338 L 126 484'));
+		C.push(outre(366, 384, 92, 96, -8, -34));
+		const THORAX = fuseau([[214, 236], [262, 282], [318, 318]], [52, 66, 40]).d;
+		C.push({ plein: [THORAX], art: plat(THORAX, NUIT, 7.5) + reflet('M 250 254 C 264 262, 276 270, 288 282', 6, 0.35) });
+		C.push(patteB('M 304 304 L 420 262 L 442 486'), patteB('M 268 308 L 226 372 L 204 486'));
+		const TROMPE = 'M 146 196 L 158 232 L 52 296 L 44 284 Z';
+		C.push({ plein: [TROMPE], art: plat(TROMPE, METAL, 6.5) + encre('M 128 212 L 138 238 M 108 226 L 116 250', 4.5) });
+		const visage = oeilFerme(-34, 8, 20) + encre('M -55 8 l -9 5 M -49 16 l -7 8', 4.5) + cacheOeil(32, 6) + joue(-8, 44, 15) + encre('M 4 50 C 14 58, 28 56, 36 46', 6);
+		C.push(...teteBizou(204, 180, -8, visage));
+		// la bouche en coeur, tout au bout
+		C.push({ plein: [rond(44, 274, 18, 14), rond(56, 302, 17, 13)], art: plat(rond(44, 274, 18, 14), LANGUE, 6) + plat(rond(56, 302, 17, 13), LANGUE, 6) });
+		C.push(coeur(66, 206, -14, 1.2), coeur(32, 160, 12, 0.8));
+		const BR = 'M 262 292 C 272 330, 290 350, 312 360';
+		C.push({ trait: [{ d: BR, w: 22 }], art: tube(BR, 22, NUIT) }, { ...gant(0, 0, 0, 0.72), tr: tr(334, 374, 26, 0.72, -1) });
+		C.push(trombone(262, 118, 30, 1.1));
 	} else {
-		// elle pique : cinq trous dans la page, le dard plante dans le cinquieme
+		// il pique : cinq trous dans la page, la trompe plantee dans le cinquieme
 		const TACHES = [flaque(50, 474, 32, 14, 8, 21), flaque(122, 480, 34, 14, 8, 22), flaque(392, 480, 34, 14, 8, 23), flaque(464, 474, 32, 14, 8, 24), flaque(256, 474, 84, 24, 11, 25)];
 		C.push({ plein: TACHES, art: TACHES.map((d) => plat(d, ROUGE, 5.5)).join('') + [[50, 473], [122, 479], [392, 479], [464, 473]].map(([x, y]) => plat(rond(x, y, 8, 5), ENCRE, 2)).join('') });
 		for (const d of ['M 56 452 C 66 424, 104 424, 116 456', 'M 132 456 C 150 420, 190 420, 206 452', 'M 398 456 C 410 424, 448 424, 458 452', 'M 306 452 C 322 420, 362 420, 382 456']) C.push({ trait: [{ d, w: 7 }], art: `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="7" stroke-dasharray="1 14"/>` });
-		C.push(aileB(296, 262, 74, 1.3), aileB(216, 262, -74, 1.3, -1), aileB(296, 284, 112, 0.96), aileB(216, 284, -112, 0.96, -1));
-		const BG = 'M 214 238 C 170 236, 132 214, 112 178', BD = 'M 298 238 C 342 236, 380 214, 400 178';
-		C.push({ trait: [{ d: BG, w: 26 }, { d: BD, w: 26 }], art: tube(BG, 26, NUIT) + tube(BD, 26, NUIT) }, gant(100, 142, 72, 0.8), { ...gant(0, 0, 0, 0.8), tr: tr(412, 142, -72, 0.8, -1) });
-		C.push(...abdomen([[256, 236], [257, 296], [257, 352], [256, 404]], [116, 164, 142, 50], 'M 228 396 L 284 396 L 256 482 Z', [[0.2, 27], [0.5, 27], [0.78, 24]]));
-		C.push(fourrure(256, 244, 74, 32, 11));
-		const visage = oeil(-32, 10, 25, -26, 18, 9) + plat(sourcil(-64, -28, -10, -8, 11), ENCRE, 4) + cacheOeil(34, 6) +
-			plat('M -52 40 C -20 52, 24 50, 54 34 C 52 62, 26 70, 0 70 C -26 70, -48 62, -52 40 Z', '#fff', 6) + plat('M 12 48 L 32 44 L 32 64 L 13 68 Z', JAUNE, 4) + encre('M -30 48 L -28 64 M -10 50 L -10 69', 4);
-		C.push(...teteBizou(256, 160, 0, visage));
-		C.push(trombone(310, 96, 34, 1.1));
+		C.push(aileB(278, 210, -64, 1.14), aileB(272, 220, -96, 0.94), aileB(306, 214, 78, 1.1));
+		C.push(patteB('M 300 196 L 424 210 L 446 330'), patteB('M 276 214 L 166 236 L 142 338'));
+		C.push(outre(338, 96, 74, 78, 28, -20));
+		const THORAX = fuseau([[262, 268], [284, 206], [312, 150]], [50, 62, 40]).d;
+		C.push({ plein: [THORAX], art: plat(THORAX, NUIT, 7.5) });
+		const BD = 'M 304 214 C 356 226, 380 268, 398 304', BG = 'M 262 232 C 216 236, 176 272, 154 306';
+		C.push(patteB('M 306 182 L 446 146 L 488 250'));
+		C.push({ trait: [{ d: BG, w: 22 }, { d: BD, w: 22 }], art: tube(BG, 22, NUIT) + tube(BD, 22, NUIT) }, gant(140, 334, -58, 0.76), { ...gant(0, 0, 0, 0.76), tr: tr(412, 332, 58, 0.76, -1) });
+		const TROMPE = 'M 234 338 L 278 338 L 263 474 L 256 486 L 249 474 Z';
+		C.push({ plein: [TROMPE], art: plat(TROMPE, METAL, 6.5) + encre('M 238 366 L 274 366 M 242 392 L 270 392', 4.5) });
+		const visage = oeil(-32, 8, 25, -26, 18, 9) + plat(sourcil(-64, -30, -10, -10, 11), ENCRE, 4) + cacheOeil(34, 6) + joue(-50, 42, 13) + joue(48, 44, 13) + encre('M -30 42 C -18 56, 12 56, 32 38', 6.5) + encre('M 27 36 L 37 42', 5);
+		C.push(...teteBizou(256, 286, 0, visage));
+		C.push(trombone(312, 224, 34, 1.1));
 	}
 	return rendu(W, H, C, ECH(repos ? 0.94 : 0.93, repos ? -4 : 0));
 }
@@ -291,7 +296,7 @@ function flash(pose, rendu = autocollant) {
 		]));
 		C.push(trait('M 470 90 L 420 108', 9), trait('M 494 160 L 452 168', 9), trait('M 120 120 L 146 92', 8), trait('M 90 96 L 108 76', 8));
 	}
-	return rendu(W, H, C, ECH(0.93, repos ? 0 : -4));
+	return rendu(W, H, C, ECH(repos ? 0.93 : 0.9, repos ? 0 : -4));
 }
 
 export const PERSOS = [
@@ -402,18 +407,19 @@ function kite(pose, rendu = autocollant) {
 		K(baguette('M 60 180 L 452 180'), { plein: [HG, HD], art: colorie([HG], 'bleu', TOILE) + colorie([HD], 'bleu', TOILE_F) + reflet('M 128 160 C 170 134, 204 102, 230 70', 8, 0.6) + oeil(206, 138, 34, 200, 150, 9) + oeil(304, 138, 28, 296, 149, 7) + plat(sourcil(150, 92, 244, 122, 16), ENCRE, 4) + plat(sourcil(358, 94, 272, 122, 15), ENCRE, 4) + piece(388, 160, 30) });
 		C.push(trait('M 392 34 L 372 64', 10), trait('M 414 130 L 390 160', 10), trait('M 210 56 L 190 84', 10));
 	} else {
-		// pris dans sa propre queue, la baguette cassee, la toile crevee
-		const T = 'translate(4 34) rotate(17 256 250)', K = (...cs) => C.push(...ensemble(T, cs));
-		K(houppe(212, 74, -52, 0.86), baguette('M 230 108 L 196 58'), baguette('M 92 196 L 200 176'), baguette('M 326 184 L 424 140'));
-		// le haut de la toile s'est plie, une baguette pointe
-		const HG = 'M 216 84 C 194 126, 156 160, 100 190 L 256 200 L 262 116 Z', HD = 'M 262 116 L 330 128 C 344 148, 366 158, 408 168 L 256 200 Z', BG = 'M 100 190 C 158 240, 216 318, 256 392 L 256 196 Z', BD = 'M 408 168 C 354 232, 296 316, 256 392 L 256 196 Z', PLI = 'M 262 116 L 330 128 L 300 176 Z';
-		K({ plein: [HG, HD, BG, BD], art: colorie([HG], 'bleu', TOILE) + colorie([BD], 'bleu', TOILE) + colorie([HD], 'bleu', TOILE_F) + colorie([BG], 'bleu', TOILE_F) + plat(PLI, '#bdf5ec', 6.5) + piece(148, 186, -30) });
-		K({ art: oeilCroix(206, 180, 32) + oeilSonne(296, 196, 25) + encre('M 176 252 C 190 236, 204 270, 220 252 C 236 236, 252 270, 268 252 C 282 238, 296 264, 320 246', 8.5) + plat('M 210 256 L 222 282 L 234 254 Z', '#fff', 4.5) + plat('M 252 262 C 250 304, 288 304, 286 256 Z', LANGUE, 6) });
-		const TOUR = 'M 254 388 C 200 420, 120 350, 160 306 C 210 276, 320 352, 372 312 C 400 290, 424 306, 420 338';
-		K(ficelle(TOUR), noeudK(170, 304, -30, ROUGE, 0.9), casquette(344, 330, -24, 1), chaussette(142, 372, 30, 0.95));
-		K(noeudK(420, 344, 70, JAUNE, 0.72));
-		C.push(eclaboussure(344, 170, 44, 'jaune', 27), gouttes([[346, 216, 0.9], [366, 236, 0.6]], JAUNE));
-		C.push(etoile(74, 128, 26, 6), etoile(440, 96, 20, 7), etoile(36, 214, 17, 8), trait('M 456 286 l 30 6', 9), trait('M 440 318 l 28 16', 9));
+		// la grande baguette a casse net : ses deux bouts se croisent par-dessus lui, et la toile pend
+		C.push(ficelle('M 258 432 C 262 470, 214 476, 176 470 C 138 464, 110 474, 78 480'));
+		C.push(noeudK(212, 472, 8, ROUGE, 0.86), chaussette(120, 452, 16, 0.9));
+		C.push(houppe(252, 150, -4, 0.92));
+		const TG = 'M 256 146 C 196 196, 128 256, 66 338 C 96 334, 118 344, 134 366 C 152 346, 176 340, 198 350 C 214 384, 234 414, 258 442 Z', TD = 'M 256 146 C 316 192, 386 246, 448 322 C 418 322, 396 334, 382 356 C 364 338, 340 334, 318 346 C 302 382, 282 414, 258 442 Z';
+		C.push({ plein: [TG, TD], art: colorie([TG], 'bleu', TOILE) + colorie([TD], 'bleu', TOILE_F) + reflet('M 128 280 C 156 246, 186 218, 214 196', 8, 0.6) + piece(152, 306, -46) });
+		// deux gros morceaux de bois, eclates du bout
+		const bois = (d, eclats) => ({ trait: [{ d, w: 26 }], plein: [eclats], art: tube(d, 26, '#e9b26a') + plat(eclats, '#ffe2b8', 6) });
+		C.push(bois('M 60 334 L 300 116', 'M 287 113 L 306 70 L 311 89 L 338 54 L 326 97 L 344 92 L 305 131 Z'));
+		C.push(bois('M 452 318 L 214 122', 'M 225 117 L 208 76 L 202 95 L 176 60 L 187 103 L 170 98 L 208 136 Z'));
+		C.push({ art: oeilCroix(212, 262, 33) + oeilSonne(304, 260, 27) + encre('M 190 326 C 204 310, 218 344, 234 326 C 250 310, 266 344, 282 326 C 296 312, 306 334, 322 322', 8.5) + plat('M 220 330 L 232 354 L 244 328 Z', '#fff', 4.5) + plat('M 268 336 C 266 372, 300 374, 298 328 Z', LANGUE, 6) });
+		C.push(eclaboussure(372, 284, 38, 'jaune', 27), gouttes([[392, 372, 0.9]], JAUNE));
+		C.push(etoile(68, 196, 26, 6), etoile(444, 190, 24, 7));
 	}
 	return rendu(W, H, C, ECH(0.94, 0));
 }

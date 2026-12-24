@@ -1,16 +1,17 @@
 // Planches des vivants de la cite du ciel (#141), a cote de nos dessins : sorties dans retours-6/images-vivantes/ (dossier des briefs).
 // Usage : node assets/art/maquettes/ciel_vivants.mjs essai [morceau de nom...]   (les dessins seuls, en grand, pendant qu'on les retouche)
 //         node assets/art/maquettes/ciel_vivants.mjs                              (les planches de comparaison)
-// Les images viennent de src/ciel_vivants.mjs, pas de png/ : la planche montre toujours la source.
+// Les images viennent de src/ciel_vivants.mjs et src/ciel_dessins.mjs, pas de png/ : la planche montre toujours la source.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { briefs, ouvrir, png, url } from './outils.mjs';
-import { images } from '../src/ciel_vivants.mjs';
+import { images as vivants } from '../src/ciel_vivants.mjs';
+import { images as dessins } from '../src/ciel_dessins.mjs';
 
 const LOT = join(briefs(), 'retours-6', 'images-vivantes'), VERS = '../../retours-6/images-vivantes/', SVG = join(LOT, 'svg');
 mkdirSync(SVG, { recursive: true });
 mkdirSync(join(LOT, 'essais'), { recursive: true });
-const TOUTES = images(), FAITES = {}, INFO = {};
+const TOUTES = [...vivants(), ...dessins()], FAITES = {}, INFO = {};
 for (const i of TOUTES) {
 	const cle = `${i.groupe}/${i.nom}`, fichier = join(SVG, `${i.nom}.svg`);
 	writeFileSync(fichier, i.svg);
@@ -36,7 +37,7 @@ function grille(liste, y0, t, parLigne, h = t) {
 
 // Cette methode permet de monter la planche des gribouillis : chaque nouveau a cote de ses deux voisins les plus proches.
 function gribouillis() {
-	const PROCHES = { vrill: [g('blot', 'repos'), g('mine', 'peinture')], ouate: [g('splaf', 'repos'), g('buvard', 'peinture')], bizou: [g('piko', 'peinture'), g('megalo', 'repos')], flash: [g('volt', 'repos'), g('zippy', 'repos')] };
+	const PROCHES = { vrill: [g('blot', 'repos'), g('mine', 'peinture')], ouate: [g('splaf', 'repos'), g('buvard', 'peinture')], bizou: [g('piko', 'repos'), g('tako', 'peinture')], flash: [g('volt', 'repos'), g('zippy', 'repos')] };
 	let s = titre(14, 'Les quatre gribouillis (en rouge), chacun avec ses deux voisins les plus proches (couleur, forme ou famille), même taille');
 	s += grille(NOUVEAUX.flatMap((n) => [g(n, 'repos'), g(n, 'peinture'), ...PROCHES[n]]), 56, 512, 4);
 	const y = 56 + 4 * 542 + 10;
@@ -79,18 +80,50 @@ function silhouettes() {
 	return [1750, 810, s];
 }
 
+// Cette methode permet de monter la planche des dessins de page : au trait, en couleur, a moitie peints, puis en petit et face a Kite Bully.
+function pages() {
+	const NEUFS = ['cerfvolant', 'montgolfiere', 'avionpapier', 'oiseau', 'soucoupe'], VOISINS = ['requin', 'mouette', 'scaphandre'], PETITS = ['avionpapier', 'oiseau', 'soucoupe', 'mouette'];
+	const T = (n, base) => (PETITS.includes(n) ? base * 0.75 : base);
+	let s = titre(14, 'Les cinq dessins de page (en rouge) et trois voisins, même échelle : au trait, en couleur, puis à moitié peints'), y = 56;
+	['trait', 'rempli', 'moitie'].forEach((v, j) => {
+		let x = 20;
+		for (const n of [...NEUFS, ...VOISINS]) {
+			const t = T(n, 280), haut = y + j * 310 + (290 - t);
+			s += v === 'moitie' ? img(`page/${n}_trait`, x, haut, t) + img(`page/${n}_rempli`, x, haut, t, t, 'clip-path:inset(50% 0 0 0)') : img(`page/${n}_${v}`, x, haut, t);
+			if (j === 2) s += texte(x, y + 930, t, n, NEUFS.includes(n) ? 'color:#d01f45' : 'font-weight:400');
+			x += t + 14;
+		}
+	});
+	y += 970;
+	s += titre(y, 'À 60 px : trait, couleur, ombre · à droite, Kite Bully et le cerf-volant à peindre, à l\'échelle du jeu, en grand puis à 60 px');
+	['trait', 'rempli', 'ombre'].forEach((v, j) => [...NEUFS, ...VOISINS].forEach((n, i) => { s += img(`page/${n}_${v === 'trait' ? 'trait' : 'rempli'}`, 30 + i * 84, y + 50 + j * 72, T(n, 60), T(n, 60), v === 'ombre' ? 'filter:brightness(0)' : ''); }));
+	['monstres/kite_repos', 'page/cerfvolant_trait', 'page/cerfvolant_rempli'].forEach((c, i) => { s += img(c, 800 + i * 340, y + 46, 320) + img(c, 1860, y + 50 + i * 76, 60) + img(c, 1940, y + 50 + i * 76, 60, 60, 'filter:brightness(0)'); });
+	return [2136, y + 390, s, '#fff6dc'];
+}
+
+// Cette methode permet de monter la planche du grand dessin : au trait, en couleur, a moitie peint, puis les quatre autres du jeu.
+function grand() {
+	const G = 'dragonvolant', cle = (v) => `${G}/${G}_${v}`, zones = TOUTES.filter((i) => i.famille === G && i.version === 'zone').map((i) => `${i.groupe}/${i.nom}`);
+	let s = titre(14, 'Le dragon-cerf-volant qui a le vertige, en 10 zones : au trait, en couleur');
+	s += img(cle('trait'), 30, 56, 1024, 512) + img(cle('rempli'), 1084, 56, 1024, 512);
+	s += titre(590, 'Zones impaires peintes, puis zones paires') + [0, 1].map((k) => img(cle('trait'), 30 + k * 1054, 632, 1024, 512) + zones.filter((_, i) => i % 2 === k).map((z) => img(z, 30 + k * 1054, 632, 1024, 512)).join('')).join('');
+	s += titre(1166, 'À côté des autres grands dessins, puis réduits à 160 px');
+	['dragonvolant', 'leviathan', 'tyranno', 'dragon'].forEach((n, i) => { s += img(`${n}/${n}_rempli`, 30 + i * 524, 1210, 510, 255) + img(`${n}/${n}_rempli`, 30 + i * 180, 1490, 160, 80) + img(`${n}/${n}_rempli`, 830 + i * 180, 1490, 160, 80, 'filter:brightness(0)'); });
+	return [2136, 1600, s, '#fff6dc'];
+}
+
 const S = await ouvrir();
 try {
 	if (process.argv[2] === 'essai') {
 		// un fichier par mot, dans une seule session du navigateur
 		for (const mot of process.argv.slice(3)) {
-			const choix = TOUTES.filter((i) => i.groupe !== 'bords' && i.nom.includes(mot));
+			const choix = TOUTES.filter((i) => i.groupe !== 'bords' && i.version !== 'zone' && i.nom.includes(mot));
 			const l = choix.reduce((a, i) => a + i.W + 6, 0), h = Math.max(...choix.map((i) => i.H));
 			let x = 0;
 			await S.photographier(page(l, h, choix.map((i) => { const r = img(`${i.groupe}/${i.nom}`, x, h - i.H, i.W, i.H); x += i.W + 6; return r; }).join('')), `${VERS}essais/${mot}.png`, l, h);
 		}
 	} else {
-		for (const [nom, [l, h, corps]] of [['etape1_gribouillis', gribouillis()], ['etape1_monstres_loopy', monstres()], ['etape1_silhouettes_60px', silhouettes()]]) await S.photographier(page(l, h, corps), `${VERS}${nom}.png`, l, h);
+		for (const [nom, [l, h, corps, fond]] of [['etape1_gribouillis', gribouillis()], ['etape1_monstres_loopy', monstres()], ['etape1_silhouettes_60px', silhouettes()], ['etape2_dessins_de_page', pages()], ['etape2_grand_dessin', grand()]]) await S.photographier(page(l, h, corps, fond), `${VERS}${nom}.png`, l, h);
 	}
 } finally {
 	await S.fermer();
