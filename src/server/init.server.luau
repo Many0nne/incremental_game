@@ -22,6 +22,7 @@ local CameraHold = require(script:WaitForChild("CameraHold"))
 local Clips = require(script:WaitForChild("Clips"))
 local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
+local Glider = require(script:WaitForChild("Glider"))
 local Guide = require(script:WaitForChild("Guide"))
 local Perks = require(script:WaitForChild("Perks"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
@@ -78,6 +79,10 @@ local function publish(player: Player, state)
 		BrushNotch = wallet.BrushNotch,
 		Slots = wallet.Slots,
 		ShoeTier = wallet.ShoeTier,
+		GliderTier = wallet.GliderTier,
+		TailTier = wallet.TailTier,
+		-- Son planeur est ouvert : les autres joueurs le voient voler
+		Gliding = Glider.isOpen(state),
 		BeatStacks = state.beatStacks,
 		BeatLeft = math.max(0, math.ceil(state.beatUntil - sim.now)),
 		BeatSource = state.beatSource,
@@ -360,7 +365,10 @@ local function flush()
 	for _, player in Players:GetPlayers() do
 		local list = {}
 		for _, event in events do
-			local isLaunched = event.type == "sling" and event.ok or event.type == "sneeze" and event.flies
+			local isLaunched = event.type == "sling" and event.ok
+				or event.type == "sneeze" and event.flies
+				or event.type == "caught"
+				or event.type == "glideUp"
 			if isLaunched and event.playerId == player.UserId then
 				-- Le lieu d'arrivée se charge pendant le vol
 				task.spawn(player.RequestStreamAroundAsync, player, Vector3.new(event.toX, event.toY, event.toZ))
@@ -375,10 +383,14 @@ local function flush()
 				holdCamera(player, "ko")
 			elseif event.type == "home" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
+			elseif
+				(event.type == "glideHome" or event.type == "cityBack")
+				and event.playerId == player.UserId
+				and player.Character
+			then
+				player.Character:PivotTo(CFrame.new(event.x, event.y + FEET + 0.5, event.z))
 			elseif event.type == "skyHome" and event.playerId == player.UserId and player.Character then
 				player.Character:PivotTo(CFrame.new(Sky.START.x, Sky.Y + FEET + 0.5, Sky.START.z))
-			elseif event.type == "cityBack" and event.playerId == player.UserId and player.Character then
-				player.Character:PivotTo(CFrame.new(event.x, event.y + FEET + 0.5, event.z))
 			elseif event.type == "wake" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
 				task.spawn(freeCamera, player, "ko")

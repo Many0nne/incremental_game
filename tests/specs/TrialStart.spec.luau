@@ -116,8 +116,16 @@ return function(T, Loader)
 			T.expectEqual(Zones.describe(open), Zones.describe(progress.zones), "les zones que donnent 13 gribouillis")
 			-- Rien qui vienne de derrière la vanne
 			for kind, list in Upgrades.LISTS do
-				local owned =
-					save[({ pot = "potTier", brush = "brushTier", scribble = "scribbles", shoes = "shoeTier" })[kind]]
+				local fields = {
+					pot = "potTier",
+					brush = "brushTier",
+					scribble = "scribbles",
+					shoes = "shoeTier",
+					glider = "gliderTier",
+					tail = "tailTier",
+				}
+				-- Absent d'une partie jouée avant que l'article n'existe
+				local owned = save[fields[kind]] or 0
 				for tier = 1, math.min(owned, #list) do
 					T.expect(list[tier].shop ~= "wreck", `{kind} {tier}`)
 				end

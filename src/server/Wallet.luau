@@ -20,16 +20,30 @@ function Wallet.new()
 		BrushNotch = 0,
 		-- Chaussures : 0, pieds nus
 		ShoeTier = 0,
+		-- Articles du Fossil Shop : 0, il ne l'a pas
+		GliderTier = 0,
+		TailTier = 0,
 		-- Feuilles de Buvard : elles boivent ce qui déborde, jusqu'au prochain versement
 		Sheets = 0,
 		-- Cases : combien de gribouillis sur le terrain (lesquels : voir Collection)
 		Slots = 1,
 		pourRate = nil,
 		pourPart = 0,
-		-- Fraction de pièce que la cuve doit encore, et ce que le château ajoute au prix de l'encre (server/City)
+		-- Fraction de pièce déjà gagnée, pas encore payée
 		coinPart = 0,
+		-- Part de pièces en plus que donne le château de la cité (server/City)
 		CitySell = 0,
 	}
+end
+
+-- Cette méthode permet de connaître ce que l'encre versée rapporte en plus : la somme des parts de chaque source (0,12 : 12 % de plus). Elles
+-- s'ajoutent, elles ne se multiplient pas ; une source de plus est une ligne ici.
+function Wallet.sellBonus(wallet): number
+	local bonus = 0
+	local tail = Balance.tails[wallet.TailTier]
+	bonus += if tail then tail.sells else 0
+	bonus += wallet.CitySell
+	return bonus
 end
 
 -- Cette méthode permet de connaître la contenance des pots, feuilles de Buvard comprises, lorsqu'on remplit ou qu'on affiche la jauge.
@@ -53,11 +67,6 @@ end
 function Wallet.drain(wallet, amount: number)
 	wallet.Ink -= amount
 	wring(wallet)
-end
-
--- Cette méthode permet de faire la somme des parts qui font mieux payer l'encre vendue : elles s'ajoutent, elles ne se multiplient pas.
-function Wallet.sellBonus(wallet): number
-	return wallet.CitySell
 end
 
 -- Cette méthode permet d'ajouter de l'encre lorsqu'un dessin est fini ; renvoie ce qui est vraiment entré dans les pots.
@@ -95,11 +104,10 @@ function Wallet.pour(wallet, dt: number, crew: number?): number
 	local poured = math.min(math.floor(wallet.pourPart), wallet.Ink)
 	wallet.pourPart -= poured
 	Wallet.drain(wallet, poured)
-	-- Des pièces entières ; la fraction attend le pas suivant, elle n'est jamais perdue
-	local price = Balance.workshop.coinsPerInk * (1 + Wallet.sellBonus(wallet)) * Balance.testCoinMultiplier
-	local due = poured * price + wallet.coinPart
-	local coins = math.floor(due + 1e-6)
-	wallet.coinPart = due - coins
+	-- Les pièces restent entières : ce qui dépasse attend le pas suivant, et le versement d'après
+	wallet.coinPart += poured * Balance.workshop.coinsPerInk * (1 + Wallet.sellBonus(wallet)) * Balance.testCoinMultiplier
+	local coins = math.floor(wallet.coinPart + 1e-6)
+	wallet.coinPart = math.max(wallet.coinPart - coins, 0)
 	wallet.Coins += coins
 	return coins
 end

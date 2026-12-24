@@ -131,7 +131,7 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x
 
 - **Case** : un gribouillis de plus sur le terrain. Les cases 2 à 4 amènent toujours Zippy, Grumpf puis Plume ; dès la 5e
   (2 400 pièces), on y met qui on veut. Échanger est gratuit, à l'atelier. Son gribouillis est déjà au carnet : la case donne un exemplaire de plus, donc une étoile (#101).
-- **Boulette** : un gribouillis au hasard pour le carnet. Son prix suit le nombre de gribouillis différents trouvés, ni les achats ni les doublons : 1 500 pièces jusqu'à 4, 9 000 à 8, 60 000 à 11, 100 000 dès 13 (#138).
+- **Boulette** : un gribouillis au hasard pour le carnet. Son prix suit le nombre de gribouillis différents trouvés, ni les achats ni les doublons : 1 500 pièces jusqu'à 4, 9 000 à 8, 45 000 à 11, 80 000 dès 13 (#138, #147).
 - **Ouvrir** : on la frappe 3 fois ; au 2e coup, le bord prend la couleur de la rareté (le suspense), puis elle se déplie, le
   gribouillis saute dehors et fait son tic. Un appui donne le coup suivant ; sans appui, ils
   partent seuls. 3 s sans rien toucher, 4 si le résultat compte (nouveau, étoile, aquarelle, néon) ; un appui ferme.

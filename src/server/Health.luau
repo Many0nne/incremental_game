@@ -61,8 +61,8 @@ function Health.knockOut(sim, player, isDead: boolean?)
 	end
 	local feet = player.y or Layout.groundAt(player.x, player.z)
 	player.health, player.downUntil, player.isDead = 0, sim.now + settings.fall, isDead == true
-	-- Un vol en cours s'arrête là
-	player.boostUntil, player.flyingUntil = 0, 0
+	-- Un vol en cours s'arrête là, en planeur compris
+	player.boostUntil, player.flyingUntil, player.glide = 0, 0, nil
 	player.stats.monsters.kos += 1
 	for _, scribble in player.scribbles do
 		Stride.release(scribble)

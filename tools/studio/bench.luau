@@ -2,7 +2,7 @@
 -- Le code du jeu ne connaît que ses propres modules : une sonde lancée par le MCP ne peut pas atteindre la partie en cours.
 -- Copier donc ce fichier en `src/server/Bench.server.luau` le temps de l'essai, et l'y supprimer ensuite (jamais versionné là).
 -- Puis, côté Server : `game:GetService("ServerStorage").Bench:Invoke({ coins = 5000 })`. Champs, tous facultatifs :
---   coins, ink, slots, pity, bought ; brush, notch, pot, shoes : paliers de l'équipement ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
+--   coins, ink, slots, pity, bought ; brush, notch, pot, shoes, glider, tail : paliers de l'équipement ; copies = { krok = 2 } ; team = "blot,krok,," ; gifts = { "feutre" } ; pages ;
 --   colored = true : tout le décor colorié, ou la liste de ce qui l'est, { "bridge" } ; turn = true : la page se tourne ; slices : parts de pizza sur le comptoir du camion ;
 --   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
 --   touched = 5 : les cinq dessins les plus proches devant lui, à moitié peints par lui (pour Boucan) ;
@@ -79,6 +79,8 @@ bench.OnInvoke = function(order: any): string
 	wallet.BrushNotch = order.notch or wallet.BrushNotch
 	wallet.PotTier = order.pot or wallet.PotTier
 	wallet.ShoeTier = order.shoes or wallet.ShoeTier
+	wallet.GliderTier = order.glider or wallet.GliderTier
+	wallet.TailTier = order.tail or wallet.TailTier
 	player.pagesTurned = order.pages or player.pagesTurned
 	collection.pity = order.pity or collection.pity
 	collection.bought = order.bought or collection.bought

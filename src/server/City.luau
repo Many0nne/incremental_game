@@ -52,7 +52,9 @@ end
 -- faux si la pointe (tipX, tipZ) ne touche aucun bâtiment à peindre.
 function City.paint(sim, player, tipX: number, tipZ: number): boolean
 	-- Haricot compris : sans la porte de la cité, ses barricades le ferment
-	local id = if player.zones[Sky.ID] then Data.siteAt(player.city, player.x, player.z, tipX, tipZ) else nil
+	-- Le nuage qui le ramène d'une chute passe devant : il ne verse pas en vol (en planeur, Sim:stroke refuse déjà)
+	local canPaint = player.zones[Sky.ID] and not player.paving.rideUntil
+	local id = if canPaint then Data.siteAt(player.city, player.x, player.z, tipX, tipZ) else nil
 	if not id then
 		return false
 	end

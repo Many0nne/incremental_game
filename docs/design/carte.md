@@ -81,7 +81,7 @@ l'état (acheter, déjà à toi, « Too expensive »). Rien d'autre. On sort qua
 |---|---|
 | Art Shop | bocaux 2 à 5, pinceau large, crans du petit pinceau puis du pinceau large, baskets (700) |
 | Prize Booth | bocal 6, rouleau, crans du rouleau, patins à roulettes (9 000) |
-| Fossil Shop | bocal 7, bottes-fusées (50 000) |
+| Fossil Shop | planeur (15 000), queue de dinosaure (40 000), bocal 7, bottes-fusées (50 000) ; voir [fossil.md](fossil.md) |
 | Wreck Shop | bocaux 8 et 9, aérographe, crans de l'aérographe |
 
 Les chaussures sont nouvelles : elles font marcher plus vite (à titre d'essai : +12, +25 et +40 %).

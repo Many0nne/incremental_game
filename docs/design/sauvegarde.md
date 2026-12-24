@@ -40,7 +40,7 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
 - **Version 4, quêtes de Rocky allongées** (#138) : `rockyNest` passe de 15 à 40, `rockySharp` de 2 à 4, `rockyPage` de 1 à 3. L'avancement est converti en proportion : une quête prête à rendre le reste.
   `collection.doubles` est ramené à 1, car un seul doublon suffit désormais. Allonger une quête existante demande toujours une telle étape.
 - **Quêtes en parallèle** : le format n'a pas changé (`quests[id]` = { done, count, accepted }), il y a seulement plusieurs quêtes acceptées à la fois.
-- **Chaussures** : `shoeTier`, 0 à 3 ; absent, pieds nus.
+- **Chaussures** : `shoeTier`, 0 à 3 ; absent, pieds nus. **Fossil Shop** : `gliderTier` et `tailTier`, 0 ou 1 ; absents, pas encore achetés.
 - **Trombones** (#77) : `clips`, `clipsFound`, `clipWait`, `clipSpots`, `items`, `signWait`, `trace`, `order`, `orderTurn`, `orderSulk`, `orderDropped`, décrits dans [explorer.md](explorer.md) et lus par `server/Clips`. `clipSpots` absent : les
   trombones du départ, et quatre par zone déjà ouverte. `clipSpots` et `items` ne réécrivent que des noms et des nombres bornés ; un nom inconnu reste.
 - **Feuilles de Buvard** (#101) : `sheets`, absent : 0. L'encre peut donc dépasser les pots ; un serveur d'avant la ramène à leur contenance. **Doublons de suite** :

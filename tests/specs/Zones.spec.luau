@@ -313,7 +313,7 @@ return function(T, Loader)
 				T.expect(player.pages.nest and not player.pages.reef and not player.pages.tongue)
 				-- Au bout de chaque famille, plus rien à annoncer ; et le dernier cran du Rouleau garde son prix
 				local Up = own:require("src/shared/Upgrades")
-				local tiers = { pot = 8, brush = 3, notch = 3, scribble = 14, shoes = 3 }
+				local tiers = { pot = 8, brush = 3, notch = 3, scribble = 14, shoes = 3, glider = 1, tail = 1 }
 				local function tierOf(kind: string): number
 					return tiers[kind]
 				end

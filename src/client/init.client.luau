@@ -52,6 +52,7 @@ local DrawingView = require(script:WaitForChild("DrawingView"))
 local DropView = require(script:WaitForChild("DropView"))
 local Effects = require(script:WaitForChild("Effects"))
 local GearView = require(script:WaitForChild("GearView"))
+local GlideView = require(script:WaitForChild("GlideView"))
 local Hud = require(script:WaitForChild("Hud"))
 local HurtView = require(script:WaitForChild("HurtView"))
 local KoView = require(script:WaitForChild("KoView"))
@@ -464,7 +465,8 @@ end
 local function onBuy(event)
 	askedUntil = 0
 	if event.ok then
-		ShopView.confirm(event.kind, event.tier)
+		-- Le planeur n'a pas de bouton à lui : le geste se dit au moment où on l'achète
+		ShopView.confirm(event.kind, event.tier, if event.kind == "glider" then "Jump twice to fly!" else nil)
 	else
 		refuse(event.reason)
 	end
@@ -508,6 +510,7 @@ local function onKo(event)
 	ShopView.close(true)
 	DialogueView.close()
 	SlingView.cancel()
+	GlideView.cancel()
 	RoadView.cancel()
 	BoostView.cancel()
 	local character = player.Character
@@ -659,9 +662,13 @@ local HANDLERS = {
 			refuse(event.reason)
 		end
 	end,
+	glideNo = GlideView.onRefused,
 	road = RoadView.onRoad,
 	roadNo = RoadView.onRefused,
 	caught = function(event)
+		if event.playerId == player.UserId then
+			GlideView.cancel()
+		end
 		RoadView.onCaught(event)
 		-- Sa troupe saute après lui, chacun de là où il est
 		TroopView.ride(
@@ -765,6 +772,7 @@ local DONE = { buy = true, slot = true, equip = true, boulette = true, quest = t
 -- oublié (PaintHold), il faudra appuyer de nouveau.
 local function canPaint(): boolean
 	return PaintHold.isUp(player.Character)
+		and not GlideView.isFlying()
 		and not KoView.isDown()
 		and not openPanel()
 		and not OpeningView.isBusy()
@@ -1102,6 +1110,9 @@ RoofView.watch("dam", QuayView.dam, Roofs.isDamAway)
 RoadView.start(function(list: { number })
 	Remotes.Road:FireServer(list)
 end)
+GlideView.start(function(isOpen: boolean, yaw: number?)
+	Remotes.Collection:FireServer("glide", isOpen, yaw)
+end)
 SlingView.start(function(id: string)
 	ask("sling", id)
 end)
@@ -1231,7 +1242,13 @@ RunService.RenderStepped:Connect(function(dt)
 	local zone = root and Layout.zoneAt(root.Position.X, root.Position.Z)
 	Audio.music(dt, zone, MusicView.isOn(), GearView.isPainting and state.onPage)
 	-- Avant l'affichage : ils règlent le champ de vision et la place de la caméra, dont dépend le cadrage
-	BoostView.step(dt, if SlingView.isFlying() or KoView.isDown() then nil else root)
+	local isCarried = SlingView.isFlying() or KoView.isDown() or RoadView.isRiding()
+	GlideView.step(
+		dt,
+		root,
+		not isCarried and not BoostView.isJumping() and not DialogueView.isOpen() and not OpeningView.isBusy()
+	)
+	BoostView.step(dt, if isCarried or GlideView.isFlying() then nil else root)
 	SlingView.step(dt, if root and not KoView.isDown() then root.Position else nil)
 	KoView.step(dt)
 	ZoneView.step(dt, root)

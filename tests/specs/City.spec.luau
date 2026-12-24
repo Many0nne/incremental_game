@@ -267,6 +267,43 @@ return function(T, Loader)
 			end
 		)
 
+		T.it(
+			"en planeur ou porté par le nuage, on ne verse rien ; et le planeur ne s'ouvre nulle part dans la cité",
+			function()
+				local kit = setup()
+				local player, sim = kit.player, kit.sim
+				atMill(player)
+				player.glide = { isOpen = true }
+				T.expect(not sim:stroke(1, player.x, player.z, -1, 0))
+				player.glide = nil
+				player.paving.rideUntil = sim.now + 9
+				sim:stroke(1, player.x, player.z, -1, 0)
+				T.expectEqual(player.city.mill.spent, 0)
+				T.expectEqual(player.wallet.Ink, 18000)
+				player.paving.rideUntil = nil
+				-- Du haut de la terrasse, d'un bord d'île, d'un rocher : partout où il y a du vide dessous
+				player.wallet.GliderTier = 1
+				player.city.castle.floors = 6
+				local Glide = kit.loader:require("src/shared/Glide")
+				local castle = kit.Sky.ISLANDS[2]
+				for _, spot in
+					{
+						{ 0, -955, 152, 0 },
+						{ castle.x - castle.halfX, -760, 80, -math.pi / 2 },
+						{ 0, -624, 80, math.pi },
+						{ 150, -668, 80, 0 },
+					}
+				do
+					local x, z, y, yaw = spot[1], spot[2], spot[3] + 7, spot[4]
+					T.expect(not Glide.canOpen(x, z, y, math.sin(yaw), math.cos(yaw), 6), `{x}, {z}`)
+					player.x, player.y, player.z = x, y, z
+					T.expect(not sim:request(1, "glide", true, yaw) or not (player.glide and player.glide.isOpen))
+					T.expectEqual(player.glide, nil, "aucun second nuage")
+					sim:step(0.2)
+				end
+			end
+		)
+
 		T.it("sans le haricot, rien ne se fait dans la cité, même la porte ouverte", function()
 			local kit = setup()
 			local player = kit.player
@@ -369,6 +406,13 @@ return function(T, Loader)
 				for _ = 1, 1000 do
 					kit.Wallet.pour(wallet, 1 / 60, 3)
 				end
+				wallet.TailTier = 1
+				T.expectNear(
+					kit.Wallet.sellBonus(wallet),
+					0.12 + kit.City.bonus(player.city, "sell"),
+					1e-9,
+					"elles s'ajoutent"
+				)
 				T.expectEqual(wallet.Ink, 0)
 				T.expectEqual(wallet.Coins, coins, `{floors} étages`)
 				T.expect(wallet.coinPart >= -1e-6 and wallet.coinPart < 1)
@@ -557,8 +601,9 @@ return function(T, Loader)
 
 		-- Tout au maximum, queue du Fossil Shop comprise (+ 12 %), contre rien
 		local ALL = { mill = 2, light = 2, bell = 2, castle = 6 }
+		-- Douze parties : d'une à l'autre, le revenu varie de 5 % ; sur quatre, le hasard passait le plafond à lui seul
 		local cases = {}
-		for seed = 1, 4 do
+		for seed = 1, 12 do
 			table.insert(cases, { seed = seed, isAll = true })
 			table.insert(cases, { seed = seed, isAll = false })
 		end
@@ -569,7 +614,7 @@ return function(T, Loader)
 				minutes = 15,
 				seed = case.seed,
 				city = if case.isAll then ALL else nil,
-				tail = if case.isAll then 0.12 else 0,
+				tail = if case.isAll then 1 else 0,
 			})
 			return { isAll = case.isAll, pay = pay }
 		end, function(results)

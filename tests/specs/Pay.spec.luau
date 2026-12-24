@@ -66,7 +66,7 @@ return function(T)
 			cases,
 			function(case)
 				if case.field == "kites" then
-					local _, pay = Tour.play({ order = {}, sells = 1, minutes = 15, seed = case.seed, tail = 0 })
+					local _, pay = Tour.play({ order = {}, sells = 1, minutes = 15, seed = case.seed })
 					return { field = case.field, pay = pay }
 				end
 				local stage = Gear.stage("baignoire")

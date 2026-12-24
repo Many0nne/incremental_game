@@ -4,18 +4,17 @@
 --   lune run tools/ciel.luau tournee <part vendue> <graine> <étages> [pots]     peint toute la liste du § 4, ou les premiers étages (« 3 »), et chronomètre
 --   lune run tools/ciel.luau limites <page> <graine>     tests/lib/Combo, moulin et phare finis, deux équipes fortes
 --   lune run tools/ciel.luau plan      redessine docs/design/ciel.svg, d'après shared/Sky
--- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Ajouter `queue` à la fin compte la queue du Fossil Shop, + 12 % d'encre vendue.
+-- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Ajouter `queue` à la fin lui donne la queue du Fossil Shop.
 local process = require("@lune/process")
 
 local Combo = require("../tests/lib/Combo")
 local Deep = require("../tests/lib/Deep")
 local Tour = require("../tests/lib/Tour")
 
-local TAIL = 0.12
 local args = table.clone(process.args)
 local tail = 0
 if args[#args] == "queue" then
-	tail = TAIL
+	tail = 1
 	table.remove(args)
 end
 
@@ -47,7 +46,7 @@ local function measure(text: string, seeds: number, minutes: number)
 		square += (pay - sum) ^ 2
 	end
 	local wrong = math.sqrt(square / math.max(seeds - 1, 1) / seeds)
-	print(string.format("%-34s queue %.2f : %6d pièces/min (± %d)", text, tail, sum, wrong))
+	print(string.format("%-34s queue %d : %6d pièces/min (± %d)", text, tail, sum, wrong))
 end
 
 -- Cette méthode permet de chronométrer la tournée, étage par étage.

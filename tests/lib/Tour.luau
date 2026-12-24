@@ -271,7 +271,7 @@ function Tour:step(): boolean
 end
 
 -- Cette méthode permet de jouer une tournée entière, équipement « baignoire » d'un bon joueur ; `job` : { order (Tour.ORDER sinon), sells, minutes, seed, pot
--- (palier des pots), city ({ [bâtiment] = étages déjà finis }), tail (part d'encre vendue en plus, comme la queue du Fossil Shop), until (il s'arrête une
+-- (palier des pots), city ({ [bâtiment] = étages déjà finis }), tail (1 : il a la queue du Fossil Shop), until (il s'arrête une
 -- fois sa liste finie) }. Deux monstres par page, ceux de la mer en attendant les siens. Renvoie le relevé de Bot, celui de la tournée dans `tour`, et
 -- les pièces par minute.
 function Tour.play(job)
@@ -281,8 +281,6 @@ function Tour.play(job)
 		pages[id] =
 			{ { species = "punch", level = 11, x = -0.5, z = 0.4 }, { species = "punch", level = 11, x = 0.6, z = 0 } }
 	end
-	-- La queue n'est pas encore dans le jeu : le haricot, fini d'avance, en tient lieu
-	loader:require("src/shared/Balance").city.buildings.bean.floors[1].sell = job.tail
 	local profile, stage = Gear.PROFILES.bon, Gear.stage("baignoire")
 	local meter = Gear.meter(job.minutes)
 	local log = Bot.play(loader, job.minutes, {
@@ -294,6 +292,7 @@ function Tour.play(job)
 			notch = stage.notch,
 			pot = job.pot or stage.pot,
 			page = stage.page,
+			tail = job.tail,
 			team = table.move(Gear.TEAM, 1, stage.size, 1, {}),
 		},
 		stand = "kites",
