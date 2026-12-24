@@ -69,6 +69,46 @@ return function(T, Loader)
 			end
 		)
 
+		T.it(
+			"la queue de dinosaure fait payer l'encre 12 % de plus, à la pièce près, quelle que soit la cadence",
+			function()
+				for _, size in { 7, 150, 5000, 18000 } do
+					for _, dt in { 1 / 60, 1 / 30, 0.25 } do
+						local wallet = Wallet.new()
+						T.expectEqual(Wallet.sellBonus(wallet), 0)
+						wallet.PotTier, wallet.TailTier = 7, 1
+						T.expectNear(Wallet.sellBonus(wallet), 0.12, 1e-9)
+						wallet.Ink = size
+						local paid = 0
+						for _ = 1, 4000 do
+							paid += Wallet.pour(wallet, dt, 1)
+							T.expect(wallet.Coins == math.floor(wallet.Coins), "des pièces entières")
+						end
+						T.expectEqual(wallet.Ink, 0)
+						T.expectEqual(paid, wallet.Coins)
+						T.expectEqual(
+							wallet.Coins,
+							math.floor(size * 1.12 * Balance.testCoinMultiplier + 1e-6),
+							`{size}, {dt}`
+						)
+					end
+				end
+			end
+		)
+
+		T.it("la fraction de pièce attend le versement suivant : dix petits valent un grand", function()
+			local wallet = Wallet.new()
+			wallet.TailTier = 1
+			for _ = 1, 10 do
+				wallet.Ink = 5
+				for _ = 1, 30 do
+					Wallet.pour(wallet, 1 / 30, 1)
+				end
+				Wallet.stopPour(wallet)
+			end
+			T.expectEqual(wallet.Coins, 56 * Balance.testCoinMultiplier)
+		end)
+
 		T.it("achète le palier suivant et débite son prix", function()
 			local wallet = Wallet.new()
 			wallet.Coins = Balance.brushes[2].price + 5
@@ -109,7 +149,7 @@ return function(T, Loader)
 		end)
 
 		T.it("annonce le prochain achat le moins cher, puis rien quand tout est acheté", function()
-			local tiers = { pot = 1, brush = 1, notch = 0, scribble = 1, shoes = 0 }
+			local tiers = table.clone(Upgrades.START)
 			local kind, item = Upgrades.cheapest(function(name)
 				return tiers[name]
 			end)

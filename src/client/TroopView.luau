@@ -238,7 +238,10 @@ end
 -- l'un après l'autre par la même courbe. `isBlown` : la baleine les souffle tous à la fois, chacun de là où il est.
 function TroopView.ride(playerId: number, from: Vector3, to: Vector3, isBlown: boolean?)
 	for _, scribble in TroopView.troops[playerId] or {} do
-		scribble.act = nil
+		scribble.act, scribble.sky = nil, nil
+		if scribble.plane then
+			scribble.plane.model.Parent = nil
+		end
 		if isBlown then
 			-- Vers la place qu'il aura derrière son joueur, une fois retombé
 			local x, z = Layout.followSpot(scribble.index, to.X, to.Z)

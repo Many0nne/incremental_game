@@ -35,6 +35,8 @@ local UNFOLD = 9
 
 -- `isPainting` : notre joueur peint en ce moment (les autres : attribut `Painting`)
 local GearView = { gears = {}, isPainting = false }
+-- [joueur] = son planeur est ouvert, même s'il vient de changer de corps
+local gliding: { [Player]: any } = {}
 
 -- Cette méthode permet de souder un modèle au personnage lorsqu'il en change ou réapparaît.
 local function attach(kit, part: BasePart, offset: CFrame, parent: Instance): Weld
@@ -238,6 +240,7 @@ end
 -- Cette méthode permet d'ouvrir ou de replier le planeur d'un joueur, à l'écran (GlideView).
 function GearView.glide(player: Player, isOpen: boolean)
 	local gear = GearView.gears[player]
+	gliding[player] = if isOpen then true else nil
 	if gear then
 		gear.isGliding = isOpen
 		if gear.wing then
@@ -334,7 +337,7 @@ end
 
 -- Cette méthode permet d'oublier l'équipement d'un joueur lorsqu'il quitte le serveur.
 function GearView.remove(player: Player)
-	GearView.gears[player] = nil
+	GearView.gears[player], gliding[player] = nil, nil
 end
 
 -- Cette méthode permet d'animer l'équipement de tous les joueurs à chaque image.
@@ -345,6 +348,7 @@ function GearView.step(dt: number)
 		local gear = GearView.gears[player]
 		if character and root and (not gear or gear.character ~= character or gear.root ~= root) then
 			gear = newGear(character, root)
+			gear.isGliding = gliding[player] == true
 			GearView.gears[player] = gear
 		end
 		if gear and character and root then

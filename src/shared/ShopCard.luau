@@ -65,8 +65,10 @@ function ShopCard.effect(article, tierOf: (kind: string) -> number): string
 			elseif article.gift == "more" then `Slot + 1 more {who}`
 			else `Slot + {who}`
 	elseif article.kind == "glider" or article.kind == "tail" then
-		-- Un seul exemplaire : rien à comparer, on dit ce qu'il fait
-		return Upgrades.LISTS[article.kind][article.tier].perk
+		-- Un seul exemplaire : rien à comparer, on dit ce qu'il fait ; le planeur à soi, comment s'en servir
+		return if article.kind == "glider" and article.state == "used"
+			then "Up high, jump twice to fly!"
+			else Upgrades.LISTS[article.kind][article.tier].perk
 	end
 	local measure = MEASURES[article.kind]
 	local goal, unit = measure(article.tier)

@@ -364,6 +364,7 @@ local function flush()
 			local isLaunched = event.type == "sling" and event.ok
 				or event.type == "sneeze" and event.flies
 				or event.type == "caught"
+				or event.type == "glideUp"
 			if isLaunched and event.playerId == player.UserId then
 				-- Le lieu d'arrivée se charge pendant le vol
 				task.spawn(player.RequestStreamAroundAsync, player, Vector3.new(event.toX, event.toY, event.toZ))

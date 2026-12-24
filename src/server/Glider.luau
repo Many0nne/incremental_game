@@ -5,7 +5,7 @@
 -- souffre pas. Le même compte court jusqu'à ce qu'il se pose : replier et rouvrir ne remet rien à zéro.
 --
 -- Événements : "glideNo", pour lui seul : ce vol est refusé, il se replie ; "caught" (voir Paving), vu de tous : un nuage le ramène, sans rien renverser. Pour
--- le serveur : "glideHome", `x`, `y`, `z` : il n'y est toujours pas, il faut l'y poser.
+-- le serveur : "glideUp", `toX`, `toY`, `toZ` : il s'envole par là, ce lieu peut se charger ; "glideHome", `x`, `y`, `z` : il n'y est toujours pas, il faut l'y poser.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -30,6 +30,8 @@ local SETTLE, HOP = 0.6, 9
 local FLOOR, STILL, SOONEST = 2, 0.35, 1
 -- Le nuage : durée de son vol, puis patience avant de reposer le joueur nous-mêmes ; arrivé, il est à moins de tant de studs
 local RIDE, PATIENCE, NEAR = 1.7, 1.5, 12
+-- Il va d'ordinaire à tant de studs de là où il s'envole
+local AWAY = 260
 -- Au plus un geste toutes les tant de secondes
 local REST = 0.12
 
@@ -119,7 +121,7 @@ function Glider.request(sim, id: number, isOpen: any, yaw: any): boolean
 	local isFree = owns
 		and not (glide and (glide.goal or glide.isOpen))
 		and sim.now >= (player.nextGlideAt or 0)
-		-- Ni en plein saut de rampe, ni au lance-pierres ; son propre vol, lui, se rouvre
+		-- Ni en plein saut de rampe, ni au lance-pierres ; son propre vol, lui, se rouvre
 		and (glide ~= nil or sim.now >= math.max(player.boostUntil, player.flyingUntil) - Balance.boost.graceSeconds)
 	player.nextGlideAt = sim.now + REST
 	local canOpen = isValid
@@ -138,6 +140,10 @@ function Glider.request(sim, id: number, isOpen: any, yaw: any): boolean
 	end
 	player.stats.glides.count += 1
 	follow(sim, player, true)
+	local edge = Layout.EDGE
+	local toX = math.clamp(player.x + math.sin(yaw) * AWAY, edge.minX, edge.maxX)
+	local toZ = math.clamp(player.z + math.cos(yaw) * AWAY, edge.minZ, edge.maxZ)
+	sim:emit({ type = "glideUp", playerId = id, toX = toX, toY = Layout.groundAt(toX, toZ), toZ = toZ })
 	return true
 end
 

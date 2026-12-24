@@ -20,6 +20,8 @@ return function(T, Loader)
 		brushNotch = 0,
 		scribbles = 1,
 		shoeTier = 0,
+		gliderTier = 0,
+		tailTier = 0,
 	}
 
 	-- Cette méthode permet d'accueillir un joueur neuf dans une partie à lui.
@@ -603,6 +605,51 @@ return function(T, Loader)
 			local progress =
 				SaveFormat.read({ version = 2, quests = { pigeonBridge = { count = 0, accepted = true } } })
 			T.expect(progress.quests.pigeonThree.accepted and not progress.quests.pigeonThree.done)
+		end)
+
+		T.it("planeur et queue se gardent ; une sauvegarde d'avant eux ne perd rien, et les trouve en vente", function()
+			local Upgrades = loader:require("src/shared/Upgrades")
+			-- Il avait déjà passé la colline, et tout acheté au Fossil Shop d'alors
+			local old = {
+				version = 4,
+				coins = 90000,
+				ink = 12000,
+				potTier = 7,
+				brushTier = 3,
+				shoeTier = 3,
+				scribbles = 9,
+				zones = { downtown = true, docks = true, fair = true, hill = true },
+			}
+			local progress, data, repairs = SaveFormat.read(old)
+			T.expectEqual(#repairs, 0, table.concat(repairs, ", "))
+			local sim, player = newPlayer()
+			SaveFormat.restore(sim, player, progress)
+			local wallet = player.wallet
+			T.expect(wallet.GliderTier == 0 and wallet.TailTier == 0)
+			T.expect(wallet.Coins == 90000 and wallet.Ink == 12000 and wallet.PotTier == 7 and wallet.ShoeTier == 3)
+			T.expect(player.zones.hill)
+			local states = {}
+			for _, article in
+				Upgrades.shelf("fossil", function(kind)
+					return wallet[Upgrades.FIELDS[kind]]
+				end)
+			do
+				states[article.kind] = article.state
+			end
+			T.expect(states.glider == "next" and states.tail == "next" and states.pot == "used")
+			-- Il les achète, une seule fois chacun
+			local counter = loader:require("src/shared/Layout").SHOPS.fossil.counter
+			player.x, player.z = counter.x, counter.z
+			T.expect(sim:buy(1, "glider", 1) and sim:buy(1, "tail", 1))
+			T.expectEqual(wallet.Coins, 90000 - 15000 - 40000)
+			T.expect(not sim:buy(1, "glider"))
+			T.expectEqual(wallet.Coins, 90000 - 15000 - 40000)
+			local saved = SaveFormat.write(data, player)
+			T.expect(saved.gliderTier == 1 and saved.tailTier == 1)
+			local sim2, back = newPlayer()
+			SaveFormat.restore(sim2, back, (SaveFormat.read(saved)))
+			T.expect(back.wallet.GliderTier == 1 and back.wallet.TailTier == 1)
+			T.expectNear(Wallet.sellBonus(back.wallet), 0.12, 1e-9)
 		end)
 
 		T.it("les chaussures se gardent, et un palier inconnu est conservé", function()

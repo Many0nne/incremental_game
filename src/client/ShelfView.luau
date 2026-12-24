@@ -105,11 +105,11 @@ local function build(article, wide: number): ({ model: Model, pieces: { any } },
 		-- Debout sur ses deux bouts, le dessus vers qui le regarde
 		local kit = GliderModel.open(true, true)
 		rescale(kit.pieces, WING_SCALE)
-		return kit, CFrame.new(0, 3.3 * WING_SCALE + CLEAR, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+		return kit, CFrame.new(0, 3.5 * WING_SCALE + CLEAR, 0) * CFrame.Angles(math.pi / 2, 0, 0)
 	elseif kind == "tail" then
 		local kit = TailModel.build(true)
 		rescale(kit.pieces, TAIL_SCALE)
-		return kit, CFrame.new(-0.4, 1.32 * TAIL_SCALE + CLEAR, 0) * CFrame.Angles(0, math.rad(62), 0)
+		return kit, CFrame.new(-0.4, 1.5 * TAIL_SCALE + CLEAR, 0) * CFrame.Angles(0, math.rad(62), 0)
 	elseif kind == "shoes" then
 		local model = Instance.new("Model")
 		local pieces = Paper.cutout(SHOES[tier], wide * 64 / Art.size(SHOES[tier]).X)

@@ -44,9 +44,8 @@ local shown: { [Player]: any } = {}
 
 -- Cette méthode permet de noter un appui sur le saut, quel que soit l'appareil ; un appui tenu n'en fait qu'un.
 local function onJump()
-	local now = os.clock()
-	isPressed = isPressed or now - askedAt > QUIET
-	askedAt = now
+	isPressed = isPressed or clock - askedAt > QUIET
+	askedAt = clock
 end
 
 -- Cette méthode permet d'ouvrir ou de refermer les murs invisibles qu'un vol traverse. Pendant le vol, à chaque image : un morceau du monde peut arriver
