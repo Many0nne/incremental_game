@@ -6,6 +6,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local CityData = require(Shared:WaitForChild("City"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
@@ -13,6 +14,7 @@ local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
+local City = require(Server:WaitForChild("City"))
 local Clips = require(Server:WaitForChild("Clips"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Guide = require(Server:WaitForChild("Guide"))
@@ -132,6 +134,49 @@ local function readTable(data, name: string, repairs: { string })
 		data[name] = {}
 	end
 	return data[name]
+end
+
+-- Cette méthode permet de lire la cité du ciel, bâtiment par bâtiment ; absente (sauvegarde d'avant elle), elle est toute blanche. L'encre versée fait foi :
+-- si un étage coûte un jour moins que ce qu'on y a mis, il est fini ; un étage fini le reste. Un bâtiment inconnu reste dans `data`.
+local function readCity(data, repairs: { string })
+	local city, saved = CityData.new(), readTable(data, "city", repairs)
+	for _, id in CityData.LIST do
+		local entry = saved[id]
+		if type(entry) == "table" then
+			local wrong, building = {}, city[id]
+			building.floors = readCount(entry, "floors", 0, 0, MAX_COUNT, wrong)
+			building.spent = readCount(entry, "spent", 0, 0, MAX_COUNT, wrong)
+			-- Des étages de plus, écrits par une version plus récente : `write` les garde
+			building.floors = math.min(building.floors, #Balance.city.buildings[id].floors)
+			local _, ink = CityData.next(city, id)
+			if ink and building.spent >= ink then
+				building.floors, building.spent = building.floors + 1, 0
+			elseif not ink then
+				building.spent = 0
+			end
+			for _, name in wrong do
+				table.insert(repairs, `city.{id}.{name}`)
+			end
+		elseif entry ~= nil then
+			table.insert(repairs, "city." .. id)
+			saved[id] = nil
+		end
+	end
+	return city
+end
+
+-- Cette méthode permet de compléter la cité enregistrée avec celle du joueur : rien pour un bâtiment qu'il n'a pas touché, et jamais moins d'étages que
+-- n'en a écrits une version plus récente.
+local function writeCity(saved, city)
+	for id, building in city do
+		local entry = saved[id] or {}
+		local isBeyond = CityData.isDone(city, id) and isFinite(entry.floors) and entry.floors > building.floors
+		if not isBeyond and building.floors + building.spent > 0 then
+			entry.floors, entry.spent = building.floors, building.spent
+			saved[id] = entry
+		end
+	end
+	return saved
 end
 
 -- Cette méthode permet de retirer d'une table les entrées dont la clé n'est pas du type attendu : textes et numéros mêlés, le
@@ -405,6 +450,7 @@ function SaveFormat.read(raw): (any, any, { string }?)
 			data.scenery[spot.id] = nil
 		end
 	end
+	progress.city = readCity(data, repairs)
 	progress.quests = readQuests(data, repairs)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
 	progress.pages = readPages(data, repairs)
@@ -441,6 +487,8 @@ function SaveFormat.restore(sim, state, progress)
 			item.fill, item.spent, item.changed = saved.fill, saved.spent, true
 		end
 	end
+	state.city = progress.city
+	City.sync(state)
 	for id in progress.posters do
 		state.posters[id] = true
 	end
@@ -491,6 +539,7 @@ function SaveFormat.write(data, state)
 			result.scenery[item.id] = entry
 		end
 	end
+	result.city = writeCity(result.city or {}, state.city)
 	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
 	result.poured = Guide.hasPoured(state)

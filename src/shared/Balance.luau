@@ -321,6 +321,36 @@ local Balance = {
 		storm = { radius = 28, pace = 3.5, lap = 45 },
 	},
 
+	-- LA CITÉ DU CIEL (shared/City, docs/design/ciel.md). Une seule règle pour tous ses bâtiments : chaque étage demande `ink`, versée en plusieurs voyages au
+	-- débit de la cuve, et ce qu'il donne s'ajoute à ce que le joueur a déjà :
+	--   crew  vitesse de la troupe (avec les étoiles ; au-delà de + 30 % en tout, elle joue seule : tests/lib/Combo)
+	--   gold  chance qu'un dessin paie `goldTimes` fois plus ; avec le x7 de Radin, le plus grand des deux compte
+	--   neon  chance d'un néon dans une boulette, prise sur la rareté la plus courante
+	--   sell  pièces de plus pour l'encre vendue (Wallet.sellBonus)
+	-- Plafond décidé : revenu total x1,5 au plus, articles du Fossil Shop compris
+	city = {
+		goldTimes = 5,
+		buildings = {
+			-- En ville : trois poussées, et il mène à la cité
+			bean = { name = "Beanstalk", floors = { { ink = 20000 }, { ink = 30000 }, { ink = 40000 } } },
+			mill = { name = "Windmill", floors = { { ink = 30000, crew = 0.15 }, { ink = 60000, crew = 0.15 } } },
+			light = { name = "Lighthouse", floors = { { ink = 50000, gold = 0.08 }, { ink = 120000, gold = 0.08 } } },
+			bell = { name = "Bell Tower", floors = { { ink = 150000, neon = 0.005 }, { ink = 400000, neon = 0.005 } } },
+			-- Chaque étage est un gradin où l'on monte
+			castle = {
+				name = "Castle",
+				floors = {
+					{ ink = 60000 },
+					{ ink = 150000, sell = 0.1 },
+					{ ink = 300000 },
+					{ ink = 500000 },
+					{ ink = 900000, sell = 0.1 },
+					{ ink = 1500000 },
+				},
+			},
+		} :: { [string]: { name: string, floors: { any } } },
+	},
+
 	-- La vie du joueur (server/Health) ; ce qu'un coup enlève : `hit` de shared/Species
 	health = {
 		most = 100,

@@ -275,6 +275,7 @@ function ShopView.step(dt: number, album, coins: number, isCovered: boolean)
 			button = words,
 			mood = mood,
 			pity = album.pity,
+			neon = album.neon,
 			promise = Album.promise(album),
 			picture = function()
 				return Shelves.place(shop, article.kind, article.tier),

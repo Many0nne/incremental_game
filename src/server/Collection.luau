@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
 local settings = Balance.boulettes
@@ -133,11 +134,11 @@ function Collection.equip(collection, slot: any, id: any): (boolean, string?)
 	return true, nil
 end
 
--- Cette méthode permet de tirer une rareté selon les chances annoncées ; renvoie son rang.
-local function roll(random: () -> number): number
+-- Cette méthode permet de tirer une rareté selon les chances annoncées ; `neon` : ce que le beffroi y ajoute (Rarity.oddsOf). Renvoie son rang.
+local function roll(random: () -> number, neon: number?): number
 	local pick = random()
-	for rank, rarity in RARITIES do
-		pick -= rarity.odds
+	for rank in RARITIES do
+		pick -= Rarity.oddsOf(rank, neon)
 		if pick < 0 then
 			return rank
 		end
@@ -175,9 +176,9 @@ end
 
 -- Cette méthode permet d'ouvrir une boulette ; `gift` : elle est offerte, donc donne un nouveau tant qu'il en reste (sa rareté
 -- promise, ou "any") ; celle qui suit trop de doublons aussi. `zones` : celles du joueur ; qui vit dans une zone fermée ne sort jamais, pas même d'une
--- offerte. Renvoie ce qui en sort : { id, rarity, isNew, copies, stars, hasStar, isSure }.
-function Collection.open(collection, random: () -> number, gift: string?, zones: Open)
-	local rank = roll(random)
+-- offerte. `neon` : chance de néon en plus. Renvoie ce qui en sort : { id, rarity, isNew, copies, stars, hasStar, isSure }.
+function Collection.open(collection, random: () -> number, gift: string?, zones: Open, neon: number?)
+	local rank = roll(random, neon)
 	rank = gift and Collection.RANKS[gift] or rank
 	local isSure = rank < SURE and collection.pity + 1 >= settings.sureAfter
 	if isSure then

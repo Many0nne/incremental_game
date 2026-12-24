@@ -1,5 +1,6 @@
 local Deep = require("../lib/Deep")
 local Gear = require("../lib/Gear")
+local Tour = require("../lib/Tour")
 
 -- Ce que rapporte le monde à un bon joueur (docs/design/equilibrage.md, « Une porte doit rapporter »), avec le calcul de tools/rythme.luau
 return function(T)
@@ -51,6 +52,36 @@ return function(T)
 				end
 			end
 		end)
+	end)
+
+	T.describe("La cité du ciel", function()
+		local cases = {}
+		for seed = 1, 4 do
+			table.insert(cases, { seed = seed, field = "kites" })
+			table.insert(cases, { seed = seed, field = "reef" })
+		end
+
+		T.itSplit(
+			"vendre aux cerfs-volants paie mieux que le récif, même sans rien avoir peint",
+			cases,
+			function(case)
+				if case.field == "kites" then
+					local _, pay = Tour.play({ order = {}, sells = 1, minutes = 15, seed = case.seed, tail = 0 })
+					return { field = case.field, pay = pay }
+				end
+				local stage = Gear.stage("baignoire")
+				local pay = Gear.income(Deep.new(), Gear.PROFILES.bon, stage, "reef", stage.page, case.seed, 15)
+				return { field = case.field, pay = pay }
+			end,
+			function(results)
+				local sums = { kites = 0, reef = 0 }
+				for _, result in results do
+					sums[result.field] += result.pay
+				end
+				local more = sums.kites / sums.reef
+				T.expect(more >= 1.17, string.format("x%.2f", more))
+			end
+		)
 	end)
 
 	T.describe("Remplir ses pots", function()

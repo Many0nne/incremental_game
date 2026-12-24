@@ -1,0 +1,109 @@
+-- La cité du ciel, côté serveur : l'encre versée dans un étage, ce que donnent les étages finis, et le refus de tout ce qui se fait sur un étage que ce
+-- joueur n'a pas peint. Règles pures, sans service Roblox ; calculs communs avec l'écran : shared/City. Chacun a sa cité : un ami plus avancé monte sans
+-- rien demander à personne.
+--
+-- Événements, pour son joueur seul : "city", un coup de pinceau sur un bâtiment : `id`, `floor` l'étage peint, `ink` versée, `result` "paint", "finish"
+-- (il est à lui) ou "dry" (pots vides) ; "cityBack", il est sur un étage qu'il n'a pas : le serveur le repose en `x`, `y`, `z`, et il ne perd rien.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Data = require(Shared:WaitForChild("City"))
+local Sky = require(Shared:WaitForChild("Sky"))
+local Upgrades = require(Shared:WaitForChild("Upgrades"))
+local Zones = require(Shared:WaitForChild("Zones"))
+local Server = ServerScriptService:WaitForChild("Server")
+local Health = require(Server:WaitForChild("Health"))
+local Wallet = require(Server:WaitForChild("Wallet"))
+
+-- Secondes laissées à qui déborde sur un étage qui n'est pas à lui, puis avant de l'en ramener encore : ses nouvelles arrivent en retard
+local GRACE, RETRY = 0.4, 1.5
+-- Jamais reposé plus loin du milieu d'un gradin : ses murs sont à 42 studs
+local ASIDE = 30
+
+local City = {}
+
+-- Cette méthode permet de donner à un joueur qui arrive une cité toute blanche.
+function City.setup(player)
+	player.city = Data.new()
+	-- Instant où on le ramène d'un étage qui n'est pas à lui ; nil : il est en règle
+	player.backAt = nil
+	City.sync(player)
+end
+
+-- Cette méthode permet de mettre à jour ce que vend la cuve lorsqu'un étage est fini ou une sauvegarde rendue ; la vitesse de la troupe : Sim:syncTroop.
+function City.sync(player)
+	player.wallet.CitySell = Data.bonus(player.city, "sell")
+end
+
+-- Cette méthode permet de savoir si un joueur a le droit d'agir en (x, z) : sa zone est ouverte, et l'étage est à lui.
+function City.allows(player, x: number, z: number): boolean
+	return Zones.allows(player.zones, x, z) and Data.allows(player.city, x, z)
+end
+
+-- Cette méthode permet de finir d'un coup tous les étages d'un bâtiment (panneau d'essai).
+function City.complete(player, id: string)
+	player.city[id] = { floors = #Balance.city.buildings[id].floors, spent = 0 }
+	City.sync(player)
+end
+
+-- Cette méthode permet de verser un coup de pinceau dans l'étage en cours, au débit de la cuve ; ce que l'étage ne boit pas reste dans les pots. Renvoie
+-- faux si la pointe (tipX, tipZ) ne touche aucun bâtiment à peindre.
+function City.paint(sim, player, tipX: number, tipZ: number): boolean
+	-- Haricot compris : sans la porte de la cité, ses barricades le ferment
+	local id = if player.zones[Sky.ID] then Data.siteAt(player.city, player.x, player.z, tipX, tipZ) else nil
+	if not id then
+		return false
+	end
+	local building, wallet = player.city[id], player.wallet
+	local floor, ink = Data.next(player.city, id)
+	local crew = if Health.isCrewUp(player, sim.now) then #player.scribbles else 1
+	local flow = Wallet.flow(wallet, crew) * Upgrades.strokeInterval(wallet.BrushNotch)
+	local sip = math.min(math.ceil(flow), ink - building.spent, wallet.Ink)
+	local result = "dry"
+	if sip > 0 then
+		Wallet.drain(wallet, sip)
+		building.spent += sip
+		result = "paint"
+		if building.spent >= ink then
+			building.floors, building.spent = floor, 0
+			result = "finish"
+			City.sync(player)
+			sim:syncTroop(player)
+		end
+	end
+	sim:emit({ type = "city", playerId = player.id, id = id, floor = floor, ink = sip, result = result })
+	return true
+end
+
+-- Cette méthode permet de savoir ce que paie un dessin s'il est doré (phare) ; nil : il ne l'est pas. `ink` : ce qu'il paierait sinon, peinture fraîche
+-- comprise. Sans phare, aucun tirage : le hasard de la partie ne change pas.
+function City.gild(sim, player, item, ink: number): number?
+	local chance = Data.bonus(player.city, "gold")
+	if chance <= 0 or item.zone or sim.random() >= chance then
+		return nil
+	end
+	return ink * Balance.city.goldTimes
+end
+
+-- Cette méthode permet de ramener un joueur posé sur un étage du château qu'il n'a pas peint : au milieu du dernier gradin qui est à lui, encre comprise.
+function City.step(sim, player)
+	local storey = Sky.storeyAt(player.x, player.z)
+	local floors = player.city.castle.floors
+	if not storey or storey <= floors or sim.now < player.flyingUntil or Health.isDown(player) then
+		player.backAt = nil
+		return
+	end
+	player.backAt = player.backAt or sim.now + GRACE
+	if sim.now < player.backAt then
+		return
+	end
+	player.backAt = sim.now + RETRY
+	local step = Sky.gradin(floors)
+	local x, z = math.clamp(player.x, step.x - ASIDE, step.x + ASIDE), step.z
+	player.x, player.y, player.z, player.lastX, player.lastZ = x, step.y, z, x, z
+	sim:emit({ type = "cityBack", playerId = player.id, x = x, y = step.y, z = z })
+end
+
+return table.freeze(City)

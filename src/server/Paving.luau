@@ -15,6 +15,7 @@ local Sky = require(Shared:WaitForChild("Sky"))
 local Tail = require(Shared:WaitForChild("Tail"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
+local City = require(Server:WaitForChild("City"))
 local Health = require(Server:WaitForChild("Health"))
 local Wallet = require(Server:WaitForChild("Wallet"))
 
@@ -105,7 +106,7 @@ function Paving.pave(sim, id: number, list: any)
 	end
 	local feet = (player.y or Sky.Y) - Sky.Y
 	local canPaint = Sky.covers(player.x, player.z)
-		and player.zones[Sky.ID] == true
+		and City.allows(player, player.x, player.z)
 		and not Health.isDown(player)
 		and not player.paving.rideUntil
 		and Paving.trusts(player, sim.now)

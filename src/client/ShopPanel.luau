@@ -191,6 +191,7 @@ local function buildCard()
 		{ LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 84), BackgroundTransparency = 1, ZIndex = 5 },
 		list
 	)
+	ui.chances = {}
 	for index, rarity in Rarity.LIST do
 		local chip = Ui.text({
 			Position = UDim2.new((index - 1) / #Rarity.LIST, 2, 0, 0),
@@ -203,6 +204,7 @@ local function buildCard()
 			ZIndex = 6,
 		}, ui.odds)
 		Ui.felt(chip, 9, 2)
+		ui.chances[index] = chip
 	end
 	ui.sure = Ui.text(
 		{ Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 24), TextSize = 19, ZIndex = 6 },
@@ -411,7 +413,7 @@ local function drawPicture(article, place, model: Model?, stand: CFrame)
 end
 
 -- Cette méthode permet de rafraîchir l'écran à chaque image. `view` : article (Upgrades.shelf), key (change quand la fiche doit être refaite),
--- effect, button et mood (ShopCard), pity, promise (Album.promise), et `picture()` : le modèle, sa place et son pied. `isAlone` : un seul article, donc pas de flèches.
+-- effect, button et mood (ShopCard), pity, neon (Rarity.chanceOf), promise (Album.promise), et `picture()` : le modèle, sa place et son pied. `isAlone` : un seul article, donc pas de flèches.
 -- Un article peut porter son image (`image`) et celle de sa monnaie (`coin`).
 function ShopPanel.step(dt: number, view)
 	clock += dt
@@ -422,7 +424,7 @@ function ShopPanel.step(dt: number, view)
 		toldUntil, shownKey = 0, ""
 	end
 	local article = view.article
-	local key = `{view.key}|{view.button}|{view.effect}|{view.pity}|{view.promise}`
+	local key = `{view.key}|{view.button}|{view.effect}|{view.pity}|{view.neon}|{view.promise}`
 	if shownKey ~= key then
 		local isNewItem = string.split(shownKey, "|")[1] ~= view.key
 		shownKey = key
@@ -440,6 +442,9 @@ function ShopPanel.step(dt: number, view)
 		ui.priceText.Text = Format.number(article.price or 0)
 		ui.priceText.TextColor3 = if view.mood == "poor" then RED else INK
 		ui.odds.Visible = article.kind == "ball"
+		for rank, chip in ui.chances do
+			chip.Text = Rarity.chanceOf(rank, view.neon)
+		end
 		ui.promise.Text = view.promise
 		local left = Balance.boulettes.sureAfter - view.pity
 		ui.sure.Text = if left <= 1

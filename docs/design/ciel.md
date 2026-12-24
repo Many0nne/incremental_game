@@ -1,6 +1,6 @@
 # La cité du ciel : un château que l'on peint pour y monter
 
-24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui ; rien n'est encore construit.** Seule la route peinte existe, en formes grises, dans Studio (`shared/Sky`, `shared/Road`). Prochaine étape : une version grise à essayer (lot 2).
+24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui.** Les règles sont écrites et testées (lot 1 : `shared/City`, `shared/Sky`, `server/City`, `Balance.city`), dans Studio seulement ; à l'écran, il n'y a encore que des îles et des gradins gris. Prochaine étape : une version grise à essayer (lot 2).
 « Mesuré » : simulé avec les vraies règles, bon joueur (`hesitation = 1`, `lost = 0.3`), par des scripts jetables hors du dépôt. « Calculé » : tiré de ces mesures. Le reste est un choix, ou marqué « non mesuré ».
 
 > **« Dans les nuages, il y a un château tout blanc : chaque étage que je peins devient vrai, et je monte dessus voir ce qu'il y a plus haut. »**
@@ -38,7 +38,7 @@ Une grande salle à ciel ouvert, en **sept gradins** : chacun est 12 studs plus 
 | **6. Terrasse** | 152 | 1 500 000 | une page à soi, le mini-boss, et un toboggan géant jusqu'à la cuve ; le château ouvre les yeux |
 
 - **On peint l'étage suivant depuis celui où l'on est**, au pied de la marche. Le mur de 84 × 12 studs se colore de bas en haut.
-- **L'escalier** : au fond de chaque gradin, contre la marche, long de 30 studs et large de 6 (pente 0,4), une fois à gauche, une fois à droite. On traverse donc chaque salle pour monter. De la cour au sommet : 20 s environ (calculé), d'où l'avion de Loopy.
+- **L'escalier** : au fond de chaque gradin, contre la marche, long de 30 studs et large de 6 (pente 0,4), une fois à gauche, une fois à droite ; son pied est vers le milieu, son haut contre le mur de côté. On traverse donc chaque salle pour monter. De la cour au sommet : 20 s environ (calculé), d'où l'avion de Loopy.
 - **Redescendre** : on saute de marche en marche, ou l'on prend le toboggan du sommet.
 
 ### Pourquoi des gradins, et ce que le code demande
@@ -46,7 +46,8 @@ Une grande salle à ciel ouvert, en **sept gradins** : chacun est 12 studs plus 
 `Layout.groundAt(x, z)` ne rend qu'une hauteur par point, et une quarantaine d'appels en dépendent. Aucun étage ne passe donc au-dessus d'un autre.
 
 - **Les gradins sont des `TERRACES` ordinaires, toujours à la même hauteur, pour tous.** Le sol ne dépend pas du joueur ; seul **le droit d'y monter** en dépend, comme pour une porte de zone.
-- **Chez le joueur**, la marche et l'escalier d'un étage non peint ne sont que du trait, et un mur invisible bouche le pied de l'escalier. **Sur le serveur**, une règle sœur de `Zones.allows` refuse tout ce qui se fait sur un étage que ce joueur n'a pas peint.
+- **Chez le joueur**, la marche et l'escalier d'un étage non peint ne sont que du trait, et un mur invisible bouche le pied de l'escalier. **Sur le serveur**, une règle sœur de `Zones.allows` (`City.allows`) refuse tout ce qui se fait sur un étage que ce joueur n'a pas peint, et le ramène au milieu de son dernier gradin, encre comprise (événement `cityBack`).
+- **Peindre, c'est verser** : l'étage boit au débit de la cuve, coup de pinceau par coup de pinceau (`City.paint`). Lâcher le bouton, tomber KO ou quitter le jeu ne perd rien de ce qui est versé.
 - **Ne pas passer par `air.holds`** (le sol de la route) : il ne connaît qu'une hauteur, et il est commun à tous les joueurs du serveur.
 - **À plusieurs**, chacun a son château. Un ami monté plus haut marche, chez moi, sur un étage encore au crayon : c'est voulu, cela donne envie.
 - `Layout.hasFloor` est vrai partout dans le château : le pinceau n'y pose jamais de route.
@@ -71,7 +72,7 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 
 | Bâtiment | Étages, encre | Ce qu'il donne | Où |
 |---|---|---|---|
-| Moulin (Windmill) | 30 000 ; 60 000 | la troupe peint 15 % plus vite par étage, 30 % au plus | île d'arrivée, **sans route** |
+| Moulin (Windmill) | 30 000 ; 60 000 | la troupe peint 15 % plus vite par étage, 30 % au plus ; s'ajoute aux étoiles, sans les multiplier | île d'arrivée, **sans route** |
 | Phare (Lighthouse) | 50 000 ; 120 000 | **dessin doré** : 8 % de chance par étage qu'un dessin paie 5 fois plus, 16 % au plus | rocher de l'est |
 | Beffroi (Bell Tower) | 150 000 ; 400 000 | chance de néon dans une boulette : 1,5 puis **2 %**, au lieu de 1 ; le chiffre du kiosque suit | rocher de l'ouest |
 
@@ -91,7 +92,7 @@ Trois modèles partagés, au trait et en couleur : 6 images, 26 pièces (une ima
 
 **Plafond décidé : revenu total x1,5, articles de [fossil.md](fossil.md) compris.** Tout au maximum (troupe + 30 %, doré 16 %, encre vendue + 32 % dont 12 du Fossil Shop) : 20 400 à 29 700 pièces par minute, soit **x1,46** (mesuré, 6 parties).
 
-- Les parts d'encre vendue **s'additionnent**. Un dessin doré emplit les pots, il ne donne pas de pièces à côté ; avec le x7 de Radin, le plus grand des deux compte (règle à écrire).
+- Les parts d'encre vendue **s'additionnent**. Un dessin doré emplit les pots, il ne donne pas de pièces à côté. Il paie cinq fois ce qu'il aurait payé, peinture fraîche comprise ; avec le x7 de Radin ou le panneau de Smudge (x4), le plus grand compte, jamais le produit (`City.gild`).
 - **Limites de `tests/lib/Combo`**, troupe + 30 % et doré à 20 %, 2 équipes fortes sur 5 pages : aucun dépassement. **À + 40 %, la troupe dépasse** (27 % du temps à x3 sur le quai, 25 permis) : ne rien ajouter ailleurs à cette statistique.
 - **Écartée : la contenance des pots.** + 40 % ne rapportent que 3 % (mesuré).
 
@@ -134,7 +135,7 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop (calculé ; r
 
 ## 5. Y aller, en revenir
 
-**Le haricot géant.** Au milieu de la place, entre les ateliers et le parc, (0 ; 66) : un carré de terre, une petite plante endormie, des barricades et un chiffre. Le château est juste derrière, dans le ciel, au même axe : on voit les deux dès la première minute. La place commune de secours (`Layout.SPARE`, (0 ; 78)) se décale.
+**Le haricot géant.** Au milieu de la place, entre les ateliers et le parc, (0 ; 66) : un carré de terre, une petite plante endormie, des barricades et un chiffre. Le château est juste derrière, dans le ciel, au même axe : on voit les deux dès la première minute. La place commune de secours (`Layout.SPARE`, (0 ; 78)) s'est décalée en (30 ; 78).
 
 1. **17 gribouillis trouvés** : les barricades tombent.
 2. On peint la plante : **90 000 encre en trois poussées** (20 000, 30 000, 40 000), soit 9 min environ. Elle dépasse les toits, puis les nuages. C'est la première fois qu'on choisit de ne pas vendre, sans rien risquer : le haricot apprend la cité.
@@ -144,11 +145,13 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop (calculé ; r
 **Le chiffre : 17.** Il existe 18 gribouillis, dont 3 néons. Trois des quatre nouveaux sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
 À 16, la porte s'ouvrirait 25 min après The Deep End : trop tôt. À 18, plus aucune place d'avance.
 
+Le 17 est écrit dans `Sky.NEED`, mais la zone garde `Zones.NEVER` tant que ces gribouillis n'existent pas : seul le panneau d'essai y mène. Les barricades suivent la porte. Sans le haricot fini, le serveur refuse tout dans la cité, même la porte ouverte.
+
 **Sans néon ni chance**, on entre donc, et le moulin est sur l'île d'arrivée : on le finit sans jamais prendre la route.
 
 ## 6. La zone
 
-344 × 516 studs, dont 72 000 studs carrés de sol (The Deep End : 37 000). Au nord du monde, hauteur 80, **jamais au-dessus d'un autre sol**. L'essai gris est au sud, dans le dos des ateliers : il faut le déplacer.
+344 × 516 studs, dont 72 000 studs carrés de sol (The Deep End : 37 000). Au nord du monde, hauteur 80, **jamais au-dessus d'un autre sol**. Plan tiré du code (`lune run tools/ciel.luau plan`) : [ciel.svg](ciel.svg).
 
 | Quartier | Milieu ; taille | Ce qu'on y trouve |
 |---|---|---|
@@ -162,7 +165,7 @@ Vers le château : 14 % des pots tout droit, au bord de l'orage ; 11 % par deux 
 | Page | Taille | Dessins | `work` ; `gain` ; `prize` | Revenu |
 |---|---|---|---|---:|
 | `kites`, les cerfs-volants | 120 × 76 | 14 petits, 7 moyens, grand dessin | 4,6 ; 1,40 ; 9 000 | 21 100, soit + 24 % sur la prairie (17 000) |
-| `court`, la cour | 84 × 60 | 10 petits, 5 moyens | 5 ; 1,70 ; - | 22 800, si elle avait une cuve |
+| `court`, la cour, en (0 ; -760) | 84 × 60 | 10 petits, 5 moyens | 5 ; 1,70 ; - | 22 800, si elle avait une cuve |
 | `roof`, la terrasse | 60 × 34 | 7 petits, 3 moyens | 5 ; 1,70 ; - | comme la cour, à 2 % près |
 
 Mesuré avec deux monstres par page et les dessins de la mer à la place des nouveaux. Ni boombox ni grand dessin sur `court` et `roof` (`equilibrage.md`, « Une petite page peut être en fête sans fin »). `kites` est à ajouter au test `Pay`.
@@ -208,10 +211,10 @@ Soit environ **350 pièces** de nuage (290 touffes, 32 dessous, 24 pour la mer) 
 
 ## 8. La route : règles gardées et pièges
 
-Réglages dans `Balance.road` : portée 16 studs, largeur 10, 0,16 % de la contenance des pots par stud, 6 s avant de tomber, moitié de l'encre perdue en tombant. Plan de l'essai gris actuel : [ciel.svg](ciel.svg), `tools/ciel.luau`.
+Réglages dans `Balance.road` : portée 16 studs, largeur 10, 0,16 % de la contenance des pots par stud, 6 s avant de tomber, moitié de l'encre perdue en tombant.
 
 - **Le prix est une part des pots, pas une somme** : une somme fixe ne pèserait plus rien avec de grands pots.
-- **Une page est à 16 studs au moins d'un bord d'où part la route** : sinon, peindre un dessin en pose.
+- **Une page est à 16 studs au moins d'un bord d'où part la route** : sinon, peindre un dessin en pose. La cour a été reculée de 2 studs pour cela.
 - **Le client pose, le serveur juge**, avec 0,6 s et 2 studs de tolérance : sans cela, on tombe à travers sa propre route.
 - **L'orage n'est pas répliqué** : sa place se calcule d'une horloge commune.
 - **La troupe suit la trace** (`shared/Tail`) : en l'entourant, elle marchait dans le vide.

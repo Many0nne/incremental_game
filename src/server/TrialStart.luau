@@ -14,6 +14,7 @@ local Layout = require(Shared:WaitForChild("Layout"))
 local Sky = require(Shared:WaitForChild("Sky"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
+local City = require(Server:WaitForChild("City"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Monsters = require(Server:WaitForChild("Monsters"))
 local SaveFormat = require(Server:WaitForChild("SaveFormat"))
@@ -52,6 +53,7 @@ function TrialStart.use(sim, saves, id: number, isSky: boolean?): any
 	local spot = if isSky then Sky.START else TrialStart.SPOT
 	if isSky then
 		state.zones[Sky.ID] = true
+		City.complete(state, "bean")
 		Wallet.addInk(state.wallet, math.huge)
 	else
 		Collection.give(state.collection)

@@ -19,8 +19,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Species = require(Shared:WaitForChild("Species"))
-local Zones = require(Shared:WaitForChild("Zones"))
 local Server = ServerScriptService:WaitForChild("Server")
+local City = require(Server:WaitForChild("City"))
 local Drops = require(Server:WaitForChild("Drops"))
 local Health = require(Server:WaitForChild("Health"))
 local Stride = require(Server:WaitForChild("Stride"))
@@ -341,8 +341,7 @@ function Monsters.step(sim, player, dt: number)
 		return
 	end
 	-- Ni à travers la vitre d'une zone fermée, ni depuis le pied d'une page perchée
-	local isAllowed = Zones.allows(player.zones, player.x, player.z)
-		and Fields.isInReach(player.page.field, sim.feet(player))
+	local isAllowed = City.allows(player, player.x, player.z) and Fields.isInReach(player.page.field, sim.feet(player))
 	-- Un joueur KO ne l'intéresse plus : il rentre chez lui
 	local isHere = isAllowed
 		and not Health.isDown(player)

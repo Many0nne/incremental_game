@@ -6,6 +6,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Boost = require(Shared:WaitForChild("Boost"))
+local CityData = require(Shared:WaitForChild("City"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
@@ -17,6 +18,7 @@ local Zones = require(Shared:WaitForChild("Zones"))
 
 local Server = ServerScriptService:WaitForChild("Server")
 local Brush = require(Server:WaitForChild("Brush"))
+local City = require(Server:WaitForChild("City"))
 local Clips = require(Server:WaitForChild("Clips"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Drops = require(Server:WaitForChild("Drops"))
@@ -215,6 +217,7 @@ function Sim:addPlayer(id: number)
 	}
 	Health.setup(player, player.x, player.z)
 	Paving.setup(player)
+	City.setup(player)
 	Clips.join(player)
 	self.players[id] = player
 	self:syncTroop(player)
@@ -291,7 +294,7 @@ function Sim:stepField(player)
 		return
 	end
 	local field = Fields.current(self.fields, player.page.field, player.x, player.z, Sim.feet(player), function(one)
-		return one.zone == nil or player.zones[one.zone] == true
+		return one.zone == nil or player.zones[one.zone] == true and CityData.allows(player.city, one.x, one.z)
 	end)
 	self:enterField(player, field)
 end
@@ -381,10 +384,11 @@ function Sim:see(id: number, zoneId: any): (boolean, string?)
 	return true, nil
 end
 
--- Cette méthode permet de mettre la troupe à jour lorsqu'une case, l'équipe ou les étoiles changent : ceux qui restent
+-- Cette méthode permet de mettre la troupe à jour lorsqu'une case, l'équipe, les étoiles ou le moulin changent : ceux qui restent
 -- continuent leur travail, les autres lâchent le leur.
 function Sim:syncTroop(player)
 	Collection.fill(player.collection, player.wallet.Slots)
+	local windmill = CityData.bonus(player.city, "crew")
 	local old, troop = {}, {}
 	for _, scribble in player.scribbles do
 		old[scribble.id] = scribble
@@ -393,7 +397,7 @@ function Sim:syncTroop(player)
 		if id ~= "" then
 			local scribble = old[id] or Troop.new(id, slot, player.x, player.z)
 			old[id] = nil
-			scribble.index, scribble.power = slot, Collection.power(player.collection, id)
+			scribble.index, scribble.power = slot, Collection.power(player.collection, id) + windmill
 			table.insert(troop, scribble)
 		end
 	end
@@ -552,10 +556,17 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 	if not ink then
 		return false
 	end
+	local plain = ink
 	ink = Pocket.finish(self, player, item, ink, double)
 	local hasMove = Moves.isEarned(self, player, item, source, scribble)
 	-- `due` : ce que vaut le dessin, coup compris ; `gained` : ce qui n'a pas débordé
 	local due = if hasMove then Moves.pay(self, player, scribble, item, ink) else ink
+	-- Un dessin doré (phare) ne se cumule ni avec le x7 de Radin, ni avec le panneau de Smudge : le plus grand compte
+	local golden = City.gild(self, player, item, plain) or 0
+	local isGold = golden > due
+	if isGold then
+		due, player.pocket.times = golden, nil
+	end
 	local gained = Wallet.addInk(player.wallet, due)
 	-- La main du joueur d'abord : sans lui, une boombox ou une bombe éclate et paie, rien de plus
 	local effect = if not item.zone and Page.isInHand(item, player, self.now)
@@ -571,14 +582,14 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 		stats.ink[author] += painted * Balance.page.inkPerWork * rate
 	end
 	stats.ink[source] += bonus * kept
-	stats.ink.move += (due - ink) * kept
+	stats.ink[if isGold then source else "move"] += (due - ink) * kept
 	self:payCrew(player, item.crew, rate)
 	-- Le double revient à celui dont le coup a mouillé ce dessin, sinon à qui le finit
 	local doubler = item.wetBy or scribble and scribble.id
 	if double and doubler then
 		Collection.earn(player.collection, doubler, bonus * kept)
 	end
-	if hasMove then
+	if hasMove and not isGold then
 		Collection.earn(player.collection, scribble.id, (due - ink) * kept)
 	end
 	stats.lost += due - gained
@@ -594,6 +605,8 @@ function Sim:paint(player, index: number, work: number, source: string, scribble
 		kind = item.kind,
 		ink = gained,
 		double = double,
+		-- Doré : il a payé Balance.city.goldTimes fois plus
+		gold = if isGold then true else nil,
 		-- Couleur du dessin (une zone n'en dit pas), et celle du gribouillis qui l'a fini : ce que regarde une quête
 		color = if item.zone then nil else Page.inkOf(item),
 		by = scribble and scribble.ink,
@@ -662,8 +675,8 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 	if self.now < player.nextStrokeAt - Balance.stroke.earlyTolerance then
 		return false
 	end
-	-- Ni depuis une zone fermée, ni par-dessus sa vitre
-	if not Zones.allows(player.zones, player.x, player.z) or not Zones.allows(player.zones, x, z) then
+	-- Ni depuis une zone fermée ou un étage qui n'est pas à lui, ni par-dessus leur bord
+	if not City.allows(player, player.x, player.z) or not City.allows(player, x, z) then
 		return false
 	end
 	player.nextStrokeAt = math.max(self.now, player.nextStrokeAt) + Upgrades.strokeInterval(player.wallet.BrushNotch)
@@ -690,7 +703,9 @@ function Sim:stroke(id: number, x: number, z: number, dirX: number, dirZ: number
 		end
 	end
 	local tipX, tipZ = Brush.tip(x, z, dirX, dirZ)
-	if #targets == 0 and not hasHit and Zones.allows(player.zones, tipX, tipZ) then
+	if #targets > 0 or hasHit or City.paint(self, player, tipX, tipZ) then
+		return true
+	elseif City.allows(player, tipX, tipZ) then
 		self:strokeScenery(player, tipX, tipZ)
 	end
 	return true
@@ -709,7 +724,7 @@ function Sim:atShop(id: number, shop: string?): (any, string?)
 		return nil, "unknown"
 	elseif Layout.shopAt(player.x, player.z) ~= shop then
 		return nil, "far"
-	elseif not Zones.allows(player.zones, player.x, player.z) then
+	elseif not City.allows(player, player.x, player.z) then
 		return nil, "closed"
 	end
 	return player, nil
@@ -783,7 +798,8 @@ end
 -- Cette méthode permet d'ouvrir une boulette et d'annoncer ce qui en sort ; le tirage est fait ici, et enregistré, avant
 -- que le client ne montre quoi que ce soit.
 function Sim:openBoulette(player, gift: string?)
-	local result = Collection.open(player.collection, self.random, gift, player.zones)
+	local neon = CityData.bonus(player.city, "neon")
+	local result = Collection.open(player.collection, self.random, gift, player.zones, neon)
 	self:syncTroop(player)
 	local event: any = table.clone(result)
 	event.type, event.playerId, event.ok, event.isGift = "boulette", player.id, true, gift ~= nil
@@ -968,7 +984,7 @@ end
 -- Cette méthode permet de verser l'encre lorsque le joueur se tient devant une cuve : celle de son atelier, ou son bus colorié.
 function Sim:stepPour(player, dt: number)
 	local vat = Layout.vatAt(player.x, player.z, Perks.has(player, "bus"), player.workshop)
-	if not vat or Health.isDown(player) or not Zones.allows(player.zones, player.x, player.z) then
+	if not vat or Health.isDown(player) or not City.allows(player, player.x, player.z) then
 		Wallet.stopPour(player.wallet)
 		return
 	end
@@ -1036,7 +1052,7 @@ function Sim:talk(id: number, action: any, questId: any): boolean
 		return false
 	elseif not Story.canTalk(asked.npc, Quests.book(player.quests), player.x, player.z, Story.LAG) then
 		return false
-	elseif not Zones.allows(player.zones, player.x, player.z) then
+	elseif not City.allows(player, player.x, player.z) then
 		return false
 	elseif action == "accept" then
 		return Quests.accept(player.quests, asked.npc, player)
@@ -1113,6 +1129,7 @@ function Sim:step(dt: number)
 		self:stepField(player)
 		Health.step(self, player, dt, Sim.feet(player))
 		Paving.step(self, player, dt)
+		City.step(self, player)
 		self:driftPages(player)
 		player.page:want(Quests.wanted(player.quests), self.now, player.x, player.z)
 		if player.page:step(self.now, #player.scribbles, player.x, player.z) then

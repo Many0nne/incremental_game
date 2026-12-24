@@ -19,4 +19,11 @@ function Deep.closed(services: { [string]: any }?, globals: { [string]: any }?)
 	return loader
 end
 
+-- Cette méthode permet de créer un chargeur où The Deep End est ouverte et la cité du ciel installée, comme dans Studio ; mêmes paramètres.
+function Deep.sky(services: { [string]: any }?, globals: { [string]: any }?)
+	local loader = Deep.new(services, globals)
+	loader:require("src/shared/Sky").install()
+	return loader
+end
+
 return Deep

@@ -1,94 +1,130 @@
--- Ce que rapporte un tour complet dans le ciel (issue #141), sans Studio : route payée à l'aller et au retour, encre rapportée à la cuve, et par minute.
---   lune run tools/ciel.luau <île> <joueur> [lenteur]      île : near, far ; joueur : moyen, bon ; lenteur : remplissage divisé par tant (1 : le jeu d'aujourd'hui)
+-- La cité du ciel sans Studio (docs/design/ciel.md) : ce que rapportent ses étages, et la partie qu'il faut pour tout peindre, avec les vraies règles et le
+-- joueur simulé (tests/lib/Tour), équipement « baignoire » d'un bon joueur. Depuis la racine, une commande par processus :
+--   lune run tools/ciel.luau revenu <étages> <graines> [minutes]     pièces par minute à ne faire que vendre, aux cerfs-volants, trajets compris
+--   lune run tools/ciel.luau tournee <part vendue> <graine> <étages> [pots]     peint toute la liste du § 4, ou les premiers étages (« 3 »), et chronomètre
+--   lune run tools/ciel.luau limites <page> <graine>     tests/lib/Combo, moulin et phare finis, deux équipes fortes
 --   lune run tools/ciel.luau plan      redessine docs/design/ciel.svg, d'après shared/Sky
--- Le remplissage est joué par le joueur simulé (tests/lib/Bot), équipement de deux heures, pots vidés sur place, 3 graines de 6 min. Les trajets sont ceux de
--- la vraie route (shared/Road), courus en patins : tout droit, ou par les îlots. Une île et un joueur par processus : à lancer en parallèle.
+-- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Ajouter `queue` à la fin compte la queue du Fossil Shop, + 12 % d'encre vendue.
 local process = require("@lune/process")
 
-local Bot = require("../tests/lib/Bot")
-local Loader = require("../tests/lib/Loader")
+local Combo = require("../tests/lib/Combo")
+local Deep = require("../tests/lib/Deep")
+local Tour = require("../tests/lib/Tour")
 
--- `POTS` : le palier des pots, 18 000
-local STEP, SPEED, POTS = 1 / 30, 25, 7
-local TEAM = { "blot", "zippy", "grumpf", "plume", "krok", "mine", "skwiz", "radin", "boucan" }
-local PLAYERS = { moyen = { hesitation = 3, lost = 0.7 }, bon = { hesitation = 1, lost = 0.3 } }
-local PAGES = { near = "skyNear", far = "skyFar" }
-
-local island, who = process.args[1] or "far", process.args[2] or "moyen"
-local slow = tonumber(process.args[3]) or 1
-
--- Cette méthode permet de charger un jeu où le ciel est installé.
-local function open()
-	local loader = Loader.new()
-	loader:require("src/shared/Sky").install()
-	return loader
+local TAIL = 0.12
+local args = table.clone(process.args)
+local tail = 0
+if args[#args] == "queue" then
+	tail = TAIL
+	table.remove(args)
 end
 
--- Cette méthode permet de courir d'un point de passage à l'autre en peignant la route qui manque ; renvoie l'encre et les secondes.
-local function run(way): (number, number)
-	local loader = open()
-	local Road, Layout = loader:require("src/shared/Road"), loader:require("src/shared/Layout")
-	local road, now, count = Road.new(), 0, 0
-	local x, z = way[1][1], way[1][2]
-	for index = 2, #way do
-		local goalX, goalZ = way[index][1], way[index][2]
-		while (goalX - x) ^ 2 + (goalZ - z) ^ 2 > 1 do
-			local length = math.sqrt((goalX - x) ^ 2 + (goalZ - z) ^ 2)
-			local dirX, dirZ = (goalX - x) / length, (goalZ - z) / length
-			now += STEP
-			x += dirX * SPEED * STEP
-			z += dirZ * SPEED * STEP
-			road:sweep(now)
-			for _, spot in road:plan(x, z, dirX, dirZ, now, true, 24, Layout.hasFloor) do
-				count += 1
-				road:add(tostring(count), spot.x, spot.z, now)
-			end
+-- Cette méthode permet de lire des étages finis : « mill=1,light=2 », `rien` ou `tout`.
+local function readCity(text: string): { [string]: number }
+	local city = {}
+	if text == "tout" then
+		for id, building in Deep.sky():require("src/shared/Balance").city.buildings do
+			city[id] = #building.floors
+		end
+	elseif text ~= "rien" then
+		for id, floors in string.gmatch(text, "(%a+)=(%d+)") do
+			city[id] = tonumber(floors) :: number
 		end
 	end
-	return count * Road.costFor(POTS), now
+	return city
 end
 
-local base = open()
-local Balance, Sky = base:require("src/shared/Balance"), base:require("src/shared/Sky")
-local spots = {}
-for _, spot in Sky.ISLANDS do
-	spots[spot.id] = spot
+-- Cette méthode permet de mesurer le revenu d'une cité, à ne faire que vendre : milieu des graines et erreur type.
+local function measure(text: string, seeds: number, minutes: number)
+	local list, sum = {}, 0
+	for seed = 1, seeds do
+		local _, pay = Tour.play({ order = {}, sells = 1, minutes = minutes, seed = seed, city = readCity(text), tail = tail })
+		table.insert(list, pay)
+		sum += pay :: number / seeds
+	end
+	local square = 0
+	for _, pay in list do
+		square += (pay - sum) ^ 2
+	end
+	local wrong = math.sqrt(square / math.max(seeds - 1, 1) / seeds)
+	print(string.format("%-34s queue %.2f : %6d pièces/min (± %d)", text, tail, sum, wrong))
 end
-local vat, far, near = Sky.VAT, spots.skyFar, spots.skyNear
-local a, b, c = spots.skyStoneA, spots.skyStoneB, spots.skyStoneC
-local gate = { spots.skyStub.x, spots.skyStub.z }
-local WAYS = {
-	near = {
-		["tout droit"] = { { vat.x, vat.z }, { 96, 607 }, { near.x + 30, near.z + 30 } },
-	},
-	far = {
-		["tout droit"] = {
-			{ vat.x, vat.z },
-			gate,
-			{ spots.skyStep.x, spots.skyStep.z },
-			{ 137, far.z + far.halfZ - 6 },
-		},
-		["par les îlots"] = {
-			{ vat.x, vat.z },
-			gate,
-			{ spots.skyStep.x - 8, spots.skyStep.z - 7 },
-			{ a.x + 14, a.z + 12 },
-			{ a.x - 14, a.z - 12 },
-			{ b.x + 14, b.z + 12 },
-			{ b.x + 2, b.z - 12 },
-			{ c.x - 14, c.z + 12 },
-			{ c.x + 14, c.z - 12 },
-			{ far.x - far.halfX + 5, far.z + far.halfZ - 5 },
-		},
-	},
-}
 
--- Cette méthode permet de dessiner le plan des îles vues de dessus, d'après shared/Sky et rien d'autre : docs/design/ciel.svg.
+-- Cette méthode permet de chronométrer la tournée, étage par étage.
+local function tour(sells: number, seed: number, count: number, pot: number?)
+	local order = table.move(Tour.ORDER, 1, count, 1, {})
+	local log = Tour.play({
+		order = order,
+		sells = sells,
+		minutes = 900,
+		seed = seed,
+		tail = tail,
+		pot = pot,
+		["until"] = true,
+	})
+	local last = 0
+	for _, floor in log.tour.floors do
+		print(
+			string.format(
+				"%-7s %d : à %5.1f min (+ %5.1f), %3d voyages",
+				floor.id,
+				floor.floor,
+				floor.at / 60,
+				(floor.at - last) / 60,
+				floor.trips
+			)
+		)
+		last = floor.at
+	end
+	local paving = log.player.paving
+	print(
+		string.format(
+			"part vendue %.2f, graine %d : %.2f h, %d voyages pour peindre, %d pour vendre, route %d encre, %d retours en nuage, %d encre renversée",
+			sells,
+			seed,
+			log.minutes / 60,
+			log.tour.trips,
+			log.tour.sales,
+			paving.spent,
+			paving.falls,
+			paving.lost
+		)
+	)
+end
+
+-- Cette méthode permet de juger deux équipes fortes sur une page, au plafond de la troupe et du doré.
+local function judge(field: string, seed: number)
+	local teams = {
+		{ "volt", "megalo", "piko", "tako", "plouf", "boucan", "skwiz", "krok", "zippy", "grumpf", "plume" },
+		{ "splaf", "volt", "meduz", "buvard", "piko", "kado", "radin", "boucan", "zippy", "blot", "mine" },
+	}
+	for index, team in teams do
+		local row = Combo.play({ stage = "3h", field = field, extra = "cite", team = team, seed = seed })
+		local wrong = Combo.judge(row)
+		print(
+			string.format(
+				"%-9s équipe %d : %6d encre/min ; fin %.1f s, ruée %.1f, fête %.0f %%, x3 %.0f %%, cri %.0f %%, immobile %.0f %% ; %s",
+				field,
+				index,
+				row.income,
+				row.tail,
+				row.rush,
+				row.party,
+				row.full,
+				row.hasty,
+				row.still * 100,
+				if #wrong == 0 then "rien ne dépasse" else table.concat(wrong, " | ")
+			)
+		)
+	end
+end
+
+-- Cette méthode permet de dessiner le plan de la cité vue de dessus, d'après shared/Sky et rien d'autre : docs/design/ciel.svg.
 local function drawPlan()
-	local loader = open()
+	local loader = Deep.sky()
 	local Place = loader:require("src/shared/Sky")
 	local storm = loader:require("src/shared/Balance").road.storm
-	local scale, minX, minZ, maxX, maxZ = 2, -34, 262, 260, 690
+	local scale, minX, minZ, maxX, maxZ = 2, -186, -1030, 186, -480
 	local lines = {}
 	-- Cette méthode permet d'ajouter une ligne au dessin.
 	local function add(text: string)
@@ -97,22 +133,12 @@ local function drawPlan()
 	-- Cette méthode permet de tracer un rectangle du monde.
 	local function rect(spot, style: string)
 		local x, z = (spot.x - spot.halfX - minX) * scale, (spot.z - spot.halfZ - minZ) * scale
-		add(`<rect x="{x}" y="{z}" width="{spot.halfX * 2 * scale}" height="{spot.halfZ * 2 * scale}" rx="6" {style}/>`)
+		add(`<rect x="{x}" y="{z}" width="{spot.halfX * 2 * scale}" height="{spot.halfZ * 2 * scale}" {style}/>`)
 	end
 	-- Cette méthode permet d'écrire un mot, centré.
 	local function word(x: number, z: number, text: string, size: number?)
 		add(
 			`<text x="{(x - minX) * scale}" y="{(z - minZ) * scale}" font-size="{size or 14}" text-anchor="middle">{text}</text>`
-		)
-	end
-	-- Cette méthode permet de tracer un trajet.
-	local function path(way, style: string)
-		local points = {}
-		for _, spot in way do
-			table.insert(points, `{(spot[1] - minX) * scale},{(spot[2] - minZ) * scale}`)
-		end
-		add(
-			`<polyline points="{table.concat(points, " ")}" fill="none" stroke-width="4" stroke-dasharray="9 7" {style}/>`
 		)
 	end
 	local width, height = (maxX - minX) * scale, (maxZ - minZ) * scale
@@ -125,97 +151,49 @@ local function drawPlan()
 	add(
 		`<ellipse {at} rx="{(loop.halfX + storm.radius) * scale}" ry="{(loop.halfZ + storm.radius) * scale}" fill="#8a90b8" opacity="0.35"/>`
 	)
-	add(
-		`<ellipse {at} rx="{loop.halfX * scale}" ry="{loop.halfZ * scale}" fill="none" stroke="#464a68" stroke-width="2"/>`
-	)
 	for _, island in Place.ISLANDS do
-		rect(island, if island.isPaint then 'fill="#ff4d5e"' else 'fill="#ffffff" stroke="#26203a" stroke-width="2"')
+		rect(island, 'rx="10" fill="#ffffff" stroke="#26203a" stroke-width="2"')
+	end
+	-- Les gradins d'abord : les escaliers sont posés dessus
+	for _, isStep in { true, false } do
+		for _, ground in Place.CASTLE do
+			if (ground.isStep == true) == isStep then
+				rect(ground, `fill="{if isStep then "#ffe08a" else "#b8733a"}" stroke="#26203a"`)
+			end
+			if isStep and ground.isStep then
+				word(0, ground.z + 2, `étage {ground.storey}, y {ground.y}`, 12)
+			end
+		end
 	end
 	for _, field in Place.PAGES do
 		rect(field, 'fill="#ffeec4" stroke="#26203a"')
+		word(field.x, field.z, field.id, 16)
+	end
+	for id, site in Place.SITES do
+		if Place.covers(site.x, site.z) then
+			rect(site, 'rx="8" fill="#ff8a1f" stroke="#26203a"')
+			word(site.x, site.z + site.halfZ + 7, id, 12)
+		end
 	end
 	add(
 		`<circle cx="{(Place.VAT.x - minX) * scale}" cy="{(Place.VAT.z - minZ) * scale}" r="{Place.VAT.radius * scale}" fill="#ffd633" stroke="#26203a"/>`
 	)
-	path(WAYS.far["tout droit"], 'stroke="#ff4d5e"')
-	path(WAYS.far["par les îlots"], 'stroke="#3080ff"')
-	path(WAYS.near["tout droit"], 'stroke="#2f9e44"')
-	word(175, 334, "île lointaine")
-	word(20, 552, "île proche")
-	word(135, 646, "départ")
 	word(Place.VAT.x, Place.VAT.z + 13, "cuve", 12)
-	word(loop.x + 20, loop.z + 48, "orage", 13)
+	word(Place.START.x, Place.START.z, "arrivée", 12)
+	word(loop.x + 20, loop.z, "orage", 13)
 	add("</svg>")
 	require("@lune/fs").writeFile("docs/design/ciel.svg", table.concat(lines, "\n") .. "\n")
 	print("docs/design/ciel.svg réécrit")
 end
 
-if process.args[1] == "plan" then
+if args[1] == "revenu" then
+	measure(args[2], tonumber(args[3]) :: number, tonumber(args[4]) or 15)
+elseif args[1] == "tournee" then
+	tour(tonumber(args[2]) :: number, tonumber(args[3]) :: number, tonumber(args[4]) or #Tour.ORDER, tonumber(args[5]))
+elseif args[1] == "limites" then
+	judge(args[2], tonumber(args[3]) or 1)
+elseif args[1] == "plan" then
 	drawPlan()
-	process.exit(0)
-end
-
--- Cette méthode permet de retourner un trajet.
-local function back(way)
-	local list = {}
-	for index = #way, 1, -1 do
-		table.insert(list, way[index])
-	end
-	return list
-end
-
-local inks, minutes = 0, 6
-for seed = 1, 3 do
-	local loader = open()
-	local Fields = loader:require("src/shared/Fields")
-	local log = Bot.play(loader, minutes, {
-		seed = seed * 97,
-		hesitation = PLAYERS[who].hesitation,
-		lost = PLAYERS[who].lost,
-		monsters = "none",
-		drain = true,
-		fields = { Fields.find(PAGES[island]) },
-		gear = { brush = 3, notch = 4, pot = POTS, page = 1, team = table.clone(TEAM) },
-	})
-	inks += log.total
-end
-local rate = inks / (3 * minutes) / slow
-local pots = Balance.pots[POTS].capacity
-print(
-	string.format(
-		"%s, joueur %s, lenteur %g : %.0f encre/min, pots pleins en %.0f s",
-		island,
-		who,
-		slow,
-		rate,
-		pots / rate * 60
-	)
-)
-for name, way in WAYS[island] do
-	local go, goSeconds = run(way)
-	local home, homeSeconds = run(back(way))
-	local pour = Balance.pots[POTS].pour / (1 + Balance.workshop.pourHelp * (#TEAM - 1))
-	-- Il garde à la cuve de quoi repartir : c'est l'aller du tour suivant
-	local sold = pots - home - go
-	local cycle = goSeconds + pots / rate * 60 + homeSeconds + pour
-	local spilled = math.floor(pots * Balance.health.spill)
-	local fallen = pots - spilled - go
-	local fallCycle = goSeconds + pots / rate * 60 + Balance.road.ride + pour
-	print(
-		string.format(
-			"  %s : aller %d (%.0f %% des pots, %.1f s), retour %d (%.1f s), chute %d | tour par la route : %d vendus en %.0f s, %.0f par minute | en tombant : %d vendus, %.0f par minute",
-			name,
-			go,
-			go / pots * 100,
-			goSeconds,
-			home,
-			homeSeconds,
-			spilled,
-			sold,
-			cycle,
-			sold / cycle * 60,
-			fallen,
-			fallen / fallCycle * 60
-		)
-	)
+else
+	error("revenu, tournee, limites ou plan : voir l'en-tête")
 end

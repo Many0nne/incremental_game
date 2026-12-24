@@ -28,8 +28,8 @@ local THICK, WAIST = 0.8, 3
 local GROW, FALL, WEIGHT = 0.1, 0.8, 70
 -- Sans réponse du serveur au bout de ce temps, elle s'efface
 local PATIENCE = 3
--- Pastilles qu'on peut poser d'un coup ; plus bas que tant de studs, on ne peint plus
-local BURST, LOW = 10, 2
+-- Pastilles qu'on peut poser d'un coup ; plus bas que `LOW` studs sous elle, ou plus haut que `HIGH`, on ne peint plus
+local BURST, LOW, HIGH = 10, 2, 12
 -- Un mot au plus tous les tant de secondes quand les pots sont vides
 local DRY_EVERY = 2.5
 -- Sur la route, la caméra monte de tant de studs, à cette vitesse (part du chemin par seconde), et redescend tant de secondes après l'avoir quittée
@@ -232,7 +232,9 @@ end)
 local function pave(root: BasePart, humanoid: Humanoid)
 	local cost = Road.costFor((player:GetAttribute("PotTier") :: number?) or 1)
 	local at, way = root.Position, humanoid.MoveDirection
-	if at.Y - WAIST < Sky.Y - LOW then
+	local feet = at.Y - WAIST - Sky.Y
+	-- Trop bas, il tombe ; bien au-dessus, il est dans le château : le serveur refuserait (Paving.pave)
+	if feet < -LOW or feet > HIGH then
 		return
 	end
 	local isMoving = way.Magnitude > 0.1

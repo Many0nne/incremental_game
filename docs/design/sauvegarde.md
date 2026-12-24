@@ -45,6 +45,8 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
   trombones du départ, et quatre par zone déjà ouverte. `clipSpots` et `items` ne réécrivent que des noms et des nombres bornés ; un nom inconnu reste.
 - **Feuilles de Buvard** (#101) : `sheets`, absent : 0. L'encre peut donc dépasser les pots ; un serveur d'avant la ramène à leur contenance. **Doublons de suite** :
   `collection.doubles`, absent : 0.
+- **Cité du ciel** (#141) : `city` = `{ [bâtiment de Balance.city] = { floors, spent } }`, étages finis et encre versée dans le suivant. Absent : tout est blanc. Un étage fini le
+  reste ; si son prix baisse sous ce qui est versé, il est fini à la lecture. Un bâtiment inconnu, ou plus d'étages que ce serveur n'en connaît, sont conservés. Ne jamais changer ni réutiliser un nom.
 - **Un serveur en version 1 renvoie un joueur déjà passé en version 2** (« older version »). Vaut aussi dans Studio, dont les sauvegardes
   (`PlayerDataStudio`) sont communes à tous les worktrees : une branche d'avant #74 n'ouvre plus une sauvegarde jouée depuis.
 - **Collection** : `collection` = `{ owned = { [id] = { copies, ink } }, team = { id ou "" par case }, pity, bought, gifts }`. Les étoiles se
