@@ -42,6 +42,7 @@ local BusView = require(script:WaitForChild("BusView"))
 local CameraGuard = require(script:WaitForChild("CameraGuard"))
 local CardView = require(script:WaitForChild("CardView"))
 local Cast = require(script:WaitForChild("Cast"))
+local CastleView = require(script:WaitForChild("CastleView"))
 local ClipView = require(script:WaitForChild("ClipView"))
 local CoatView = require(script:WaitForChild("CoatView"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
@@ -665,6 +666,20 @@ local HANDLERS = {
 	glideNo = GlideView.onRefused,
 	road = RoadView.onRoad,
 	roadNo = RoadView.onRefused,
+	city = CastleView.onCity,
+	-- Sur un étage du château qui n'est pas à lui : le nuage l'en ramène ; s'il n'y est toujours pas, le serveur l'y pose (`isHard`)
+	cityBack = function(event)
+		if not event.isHard then
+			RoadView.onCaught({
+				playerId = event.playerId,
+				toX = event.x,
+				toY = event.y,
+				toZ = event.z,
+				seconds = event.seconds,
+				ink = 0,
+			})
+		end
+	end,
 	caught = function(event)
 		if event.playerId == player.UserId then
 			GlideView.cancel()
@@ -681,6 +696,7 @@ local HANDLERS = {
 	-- Départ d'essai (server/TrialStart) : une partie déjà avancée arrive d'un coup. Rien n'en est à fêter, ni à apprendre
 	trial = function()
 		progress.pops, progress.doubles, sceneryKnown = 99, 99, false
+		CastleView.forget()
 		Objective.done(said)
 	end,
 	sneezeWarn = WhaleView.onWarn,
@@ -790,7 +806,7 @@ local function paint(root: BasePart?)
 	GearView.swing(player)
 	local position, look = root.Position, root.CFrame.LookVector
 	local canReach = Layout.sceneryAt(position.X, position.Z, Balance.sceneryReach, Balance.stroke.offset)
-	if Fields.onAny(position.X, position.Z, 5) or canReach then
+	if Fields.onAny(position.X, position.Z, 5) or canReach or CastleView.canPaint(position, look) then
 		Remotes.Stroke:FireServer(position.X, position.Z, look.X, look.Z)
 	end
 end
@@ -1107,6 +1123,7 @@ ZoneView.start()
 CameraGuard.start()
 RoofView.start()
 RoofView.watch("dam", QuayView.dam, Roofs.isDamAway)
+CastleView.start()
 RoadView.start(function(list: { number })
 	Remotes.Road:FireServer(list)
 end)
@@ -1254,6 +1271,7 @@ RunService.RenderStepped:Connect(function(dt)
 	ZoneView.step(dt, root)
 	TalkView.hush(ShopView.isOpen)
 	ShopView.step(dt, album, state.coins, OpeningView.isBusy())
+	CastleView.step(dt, root)
 	RoofView.step(dt, root and root.Position)
 	local camera = workspace.CurrentCamera
 	local screen = camera.ViewportSize

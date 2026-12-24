@@ -3,7 +3,8 @@
 -- rien demander à personne.
 --
 -- Événements, pour son joueur seul : "city", un coup de pinceau sur un bâtiment : `id`, `floor` l'étage peint, `ink` versée, `result` "paint", "finish"
--- (il est à lui) ou "dry" (pots vides) ; "cityBack", il est sur un étage qu'il n'a pas : le serveur le repose en `x`, `y`, `z`, et il ne perd rien.
+-- (il est à lui) ou "dry" (pots vides) ; "cityBack", il est sur un étage qu'il n'a pas : un nuage le repose en `x`, `y`, `z` en `seconds`,
+-- et il ne perd rien ; `isHard` : il n'y est toujours pas, le serveur l'y pose lui-même.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -18,7 +19,9 @@ local Health = require(Server:WaitForChild("Health"))
 local Wallet = require(Server:WaitForChild("Wallet"))
 
 -- Secondes laissées à qui déborde sur un étage qui n'est pas à lui, puis avant de l'en ramener encore : ses nouvelles arrivent en retard
-local GRACE, RETRY = 0.4, 1.5
+local GRACE, RETRY = 0.4, 1.8
+-- Durée du vol en nuage qui l'en ramène
+local RIDE = 0.9
 -- Jamais reposé plus loin du milieu d'un gradin : ses murs sont à 42 studs
 local ASIDE = 30
 
@@ -29,6 +32,8 @@ function City.setup(player)
 	player.city = Data.new()
 	-- Instant où on le ramène d'un étage qui n'est pas à lui ; nil : il est en règle
 	player.backAt = nil
+	-- On a déjà envoyé le nuage, et il est toujours là-haut
+	player.isBackLate = false
 	City.sync(player)
 end
 
@@ -94,7 +99,7 @@ function City.step(sim, player)
 	local storey = Sky.storeyAt(player.x, player.z)
 	local floors = player.city.castle.floors
 	if not storey or storey <= floors or sim.now < player.flyingUntil or Health.isDown(player) then
-		player.backAt = nil
+		player.backAt, player.isBackLate = nil, false
 		return
 	end
 	player.backAt = player.backAt or sim.now + GRACE
@@ -105,7 +110,16 @@ function City.step(sim, player)
 	local step = Sky.gradin(floors)
 	local x, z = math.clamp(player.x, step.x - ASIDE, step.x + ASIDE), step.z
 	player.x, player.y, player.z, player.lastX, player.lastZ = x, step.y, z, x, z
-	sim:emit({ type = "cityBack", playerId = player.id, x = x, y = step.y, z = z })
+	sim:emit({
+		type = "cityBack",
+		playerId = player.id,
+		x = x,
+		y = step.y,
+		z = z,
+		seconds = RIDE,
+		isHard = player.isBackLate,
+	})
+	player.isBackLate = true
 end
 
 return table.freeze(City)

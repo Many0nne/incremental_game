@@ -228,10 +228,24 @@ return function(T, Loader)
 					back = back or (if event.type == "cityBack" then event else nil)
 				end
 			end
+			T.expect(back.seconds > 0.5 and not back.isHard, "en douceur, sur un nuage")
 			T.expectEqual(kit.Sky.storeyAt(back.x, back.z), 1)
 			T.expectEqual(back.y, kit.Sky.Y + 12)
 			T.expectEqual(player.wallet.Ink, ink)
 			T.expectEqual(player.city.castle.floors, 1)
+			-- Le nuage n'est pas venu à bout de lui : le serveur l'y pose lui-même
+			local tries = {}
+			for _ = 1, 90 do
+				atWall(kit, player, 3)
+				sim:step(STEP)
+				for _, event in sim:drainEvents() do
+					if event.type == "cityBack" then
+						table.insert(tries, event.isHard)
+					end
+				end
+			end
+			T.expectEqual(#tries, 2)
+			T.expect(not tries[1] and tries[2])
 			-- La terrasse, et sa page
 			player.x, player.y, player.z = 0, nil, -980
 			sim:step(STEP)

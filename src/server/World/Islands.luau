@@ -1,10 +1,11 @@
--- Les îles du ciel, en formes simples (issue #141) : un plateau gris clair, des boules de nuage dessous, et les gradins nus du château, sans rien de ce
--- que chaque joueur y peint.
+-- Les îles du ciel, en formes simples (issue #141) : un plateau gris clair, des boules de nuage dessous. Du château, le serveur ne bâtit que ce qui porte
+-- et ce qui arrête, invisible : chacun a le sien, à moitié blanc ou tout en couleur (client/CastleView).
 -- Bâti dans Studio seulement (shared/Sky). Aucun mur : on tombe, un nuage ramène (server/Paving).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Castle = require(Shared:WaitForChild("Castle"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Sky = require(Shared:WaitForChild("Sky"))
 local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
@@ -60,6 +61,51 @@ local function addVat(kit)
 	end
 end
 
+-- Cette méthode permet de poser un bloc invisible qui porte ou arrête le joueur : la caméra de Roblox passe au travers.
+local function addSolid(kit, name: string, size: Vector3, at: CFrame)
+	kit:add({
+		shape = "box",
+		size = size,
+		at = at,
+		color = SIDE,
+		transparency = 1,
+		collide = true,
+		name = name,
+	})
+end
+
+-- Cette méthode permet de rendre solide le château : gradins, planches des escaliers, murs, façade et tours. La même chose pour tous les joueurs ; le mur
+-- au pied d'un escalier pas encore peint, lui, n'est que chez son joueur.
+local function addCastle(kit)
+	for _, ground in Sky.CASTLE :: { any } do
+		if ground.isStep and ground.storey > 0 then
+			local tall = ground.y - Sky.Y
+			addSolid(
+				kit,
+				"CastleStep",
+				Vector3.new(ground.halfX * 2, tall, ground.halfZ * 2),
+				CFrame.new(ground.x, Sky.Y + tall / 2, ground.z)
+			)
+		elseif not ground.isStep then
+			local slope = math.atan(ground.climbX)
+			addSolid(
+				kit,
+				"CastleStair",
+				Vector3.new(ground.halfX * 2 / math.cos(slope), 0.8, ground.halfZ * 2),
+				CFrame.new(ground.x, ground.y, ground.z) * CFrame.Angles(0, 0, slope) * CFrame.new(0, -0.4, 0)
+			)
+		end
+	end
+	for _, own in Castle.solids() do
+		addSolid(
+			kit,
+			"CastleWall",
+			Vector3.new(own.maxX - own.minX, own.maxY - own.minY, own.maxZ - own.minZ),
+			CFrame.new((own.minX + own.maxX) / 2, (own.minY + own.maxY) / 2, (own.minZ + own.maxZ) / 2)
+		)
+	end
+end
+
 -- Cette méthode permet de bâtir toutes les îles du ciel lorsque le monde se construit.
 function Islands.build(stage)
 	local kit = stage.ground
@@ -67,13 +113,7 @@ function Islands.build(stage)
 		Build.terrace(kit, island, island.y - THICK, TOP, SIDE)
 		addPuffs(kit, island)
 	end
-	for _, ground in Sky.CASTLE :: { any } do
-		if not ground.isStep then
-			Build.ramp(kit, ground, Sky.gradin(ground.storey - 1).y, TOP, SIDE)
-		elseif ground.storey > 0 then
-			Build.terrace(kit, ground, Sky.Y, TOP, SIDE)
-		end
-	end
+	addCastle(kit)
 	addVat(kit)
 end
 

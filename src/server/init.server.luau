@@ -384,7 +384,7 @@ local function flush()
 			elseif event.type == "home" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
 			elseif
-				(event.type == "glideHome" or event.type == "cityBack")
+				(event.type == "glideHome" or event.type == "cityBack" and event.isHard)
 				and event.playerId == player.UserId
 				and player.Character
 			then

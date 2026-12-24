@@ -27,8 +27,8 @@ local Tics = require(script.Parent:WaitForChild("Tics"))
 
 -- `troops[joueur][id]` : gribouillis affichés ; `teams[joueur]` : l'équipe (attribut `Team`) qu'ils représentent ; `hidden` :
 -- celui que notre joueur découvre dans une boulette, et qui ne doit pas se montrer avant ; `veil` : { x, z, radius } où personne ne se montre, le temps de
--- regarder une étagère
-local TroopView = { troops = {}, teams = {}, hidden = nil :: string?, veil = nil :: any }
+-- regarder une étagère ; `wall` : la marche du château que la nôtre peint en ce moment, où elle grimpe (client/CastleView)
+local TroopView = { troops = {}, teams = {}, hidden = nil :: string?, veil = nil :: any, wall = nil :: any }
 
 local folder = Instance.new("Folder")
 folder.Name = "Scribbles"
@@ -57,6 +57,8 @@ local HEAD = 3.4
 local SKY_PACE = 5
 -- Rangs du V, et studs d'un V au suivant
 local SKY_ROWS, SKY_WING = 4, 9
+-- Au mur du château : part du chemin faite par seconde, et de combien il monte et descend autour de la peinture
+local CLAMBER_PACE, CLAMBER_SWAY = 6, 0.9
 -- Il se bat dès qu'il est à tant de studs de sa place contre le monstre, même si celui-ci bouge
 local GRIPS = 2.6
 
@@ -315,6 +317,32 @@ local function soar(scribble, root: BasePart, dt: number)
 	for _, piece in plane.pieces do
 		table.insert(parts, piece.part)
 		table.insert(frames, frame * piece.offset)
+	end
+end
+
+-- Cette méthode permet de faire grimper un gribouillis à la marche que peint son joueur, à la hauteur de la couleur ; puis, `wall` absent, de le ramener
+-- au sol à sa place. `wall` : `spot(rang, combien)`, là où il se tient, et `isDone` : la marche est finie, il saute dessus.
+local function clamber(scribble, root: BasePart, wall: any, count: number, dt: number)
+	local at = scribble.clamber or Vector3.new(scribble.x, scribble.y, scribble.z)
+	local goal
+	if wall then
+		goal = wall.spot(scribble.index, count)
+		if not wall.isDone then
+			goal += Vector3.new(0, math.sin(clock * 3.1 + scribble.index * 2.3) * CLAMBER_SWAY, 0)
+		end
+	else
+		local x, z = Layout.followSpot(scribble.index, root.Position.X, root.Position.Z)
+		goal = Vector3.new(x, Layout.treadAt(x, z), z)
+	end
+	-- Chacun son allure : ils n'arrivent pas d'un bloc
+	at = at:Lerp(goal, 1 - math.exp(-dt * CLAMBER_PACE * scribble.tempo))
+	scribble.clamber = at
+	Gait.place(scribble, at.X, at.Z, function()
+		return at.Y
+	end)
+	if not wall and (goal - at).Magnitude < 1.2 then
+		scribble.clamber = nil
+		Gait.place(scribble, goal.X, goal.Z, Layout.treadAt)
 	end
 end
 
@@ -631,7 +659,7 @@ local function pose(
 	table.insert(parts, scribble.shadow)
 	-- Couché, son ombre est sous son corps, pas sous ses pieds
 	local under = if isAsleep then Vector3.new(scribble.x, 0, scribble.z) else feet
-	local floor = if scribble.sky then Layout.groundAt(under.X, under.Z) else ground
+	local floor = if scribble.sky or scribble.clamber then Layout.groundAt(under.X, under.Z) else ground
 	table.insert(frames, CFrame.new(under.X, floor + 0.12, under.Z) * ModelKit.UPRIGHT)
 	local round = SHADOW * scribble.size
 	if math.abs(scribble.shadow.Size.Y - round) > 0.05 then
@@ -700,6 +728,11 @@ local function advance(scribble, root: BasePart, dt: number, isOurs: boolean, ta
 		Gait.stay(scribble)
 		return false
 	end
+	local wall = if isOurs and (scribble.mode == "follow" or not scribble.goalX) then TroopView.wall else nil
+	if wall or scribble.clamber then
+		clamber(scribble, root, wall, count, dt)
+		return false
+	end
 	local goalX, goalZ, manner = scribble.goalX, scribble.goalZ, Gait.ERRAND
 	if scribble.mode == "follow" or not goalX then
 		if tail then
@@ -747,7 +780,8 @@ function TroopView.step(dt: number)
 			end
 			for _, scribble in troop do
 				local moving = advance(scribble, root, dt, player == Players.LocalPlayer, tail, count)
-				local painting = not moving and scribble.mode == "paint"
+				local isAtWall = scribble.clamber ~= nil and TroopView.wall ~= nil and not TroopView.wall.isDone
+				local painting = not moving and (scribble.mode == "paint" or isAtWall)
 				local toward = scribble.act and scribble.act.toward
 				if toward then
 					scribble.facing = if (toward.X - scribble.x) * right.X >= 0 then 1 else -1
