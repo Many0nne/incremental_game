@@ -1129,7 +1129,8 @@ RunService.RenderStepped:Connect(function(dt)
 		pourDrops(root, state.vatIn)
 	end
 	Audio.pour(dt, if isPouring then state.ink / state.capacity else nil)
-	Audio.music(dt, root and Layout.zoneAt(root.Position.X, root.Position.Z), MusicView.isOn())
+	local zone = root and Layout.zoneAt(root.Position.X, root.Position.Z)
+	Audio.music(dt, zone, MusicView.isOn(), GearView.isPainting and state.onPage)
 	-- Avant l'affichage : ils règlent le champ de vision et la place de la caméra, dont dépend le cadrage
 	BoostView.step(dt, if SlingView.isFlying() or KoView.isDown() then nil else root)
 	SlingView.step(dt, if root and not KoView.isDown() then root.Position else nil)
