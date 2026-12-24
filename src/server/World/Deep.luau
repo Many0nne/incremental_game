@@ -54,8 +54,9 @@ local PLANTS = {
 	{ "abysses/algue", -99, -222, 10, 1.6 },
 	{ "abysses/algue", -50, -204, 10, 1.6 },
 	-- Le coin de l'ancre
-	{ "abysses/ancre_geante", 137, -212, 17, 3.4 },
-	{ "abysses/algue", 122, -204, 12, 1.8 },
+	-- De même derrière elle (`bigAnchor`) : vu du nord et de l'ouest
+	{ "abysses/ancre_geante", 135.5, -213.5, 14.5, 3 },
+	{ "abysses/algue", 125, -219, 11, 1.8 },
 	{ "docks/bouee", 40, -207, 9, 1.8 },
 	-- Ce que le port a laissé couler, en deux tas : autour d'un conteneur (RELICS), puis d'une grosse bouée
 	{ "ambiance/canape", 83, -217, 11, 2 },
