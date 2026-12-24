@@ -11,6 +11,7 @@ local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local Sky = require(Shared:WaitForChild("Sky"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
 local Build = require(Here:WaitForChild("Build"))
@@ -19,6 +20,7 @@ local Docks = require(Here:WaitForChild("Docks"))
 local Downtown = require(Here:WaitForChild("Downtown"))
 local Fair = require(Here:WaitForChild("Fair"))
 local Hill = require(Here:WaitForChild("Hill"))
+local Islands = require(Here:WaitForChild("Islands"))
 
 local World = {}
 
@@ -167,7 +169,7 @@ function World.build()
 	-- Les pages, toujours là : on les voit de partout
 	local pages = Build.stage(folder, "pages").ground
 	for _, field in Fields.LIST do
-		if not Zones.isComing(field.zone) then
+		if not Zones.isComing(field.zone) or field.zone == Sky.ID then
 			buildPage(pages, field)
 		end
 	end
@@ -181,6 +183,9 @@ function World.build()
 	Hill.build(Build.stage(folder, "hill"), terraces)
 	if not Zones.isComing("deep") then
 		Deep.build(Build.stage(folder, "deep"), terraces)
+	end
+	if Sky.isOn() then
+		Islands.build(Build.stage(folder, Sky.ID))
 	end
 	buildWalls(folder)
 	addSpawn(0, folder)

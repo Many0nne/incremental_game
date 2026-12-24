@@ -6,6 +6,11 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+-- Le ciel à l'essai, dans Studio seulement : avant tout ce qui lit la liste des zones et des pages
+local Sky = require(Shared:WaitForChild("Sky"))
+if RunService:IsStudio() then
+	Sky.install()
+end
 local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
@@ -66,6 +71,7 @@ local PocketView = require(script:WaitForChild("PocketView"))
 local PigeonHead = require(script:WaitForChild("PigeonHead"))
 local PropView = require(script:WaitForChild("PropView"))
 local PuffView = require(script:WaitForChild("PuffView"))
+local RoadView = require(script:WaitForChild("RoadView"))
 local RoofView = require(script:WaitForChild("RoofView"))
 local QuayView = require(script:WaitForChild("QuayView"))
 local QuestPanel = require(script:WaitForChild("QuestPanel"))
@@ -106,6 +112,8 @@ local RICH = Balance.page.freshMultiplier + Balance.moves.radin.extra
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
 
+-- Vrai une fois le décor connu : ce qui se colorie ensuite se fête
+local sceneryKnown = false
 -- Ce que le joueur a déjà fait, pour ne lui montrer que la consigne suivante
 local progress = { pops = 0, doubles = 0 }
 local said, isOnPage = Objective.memory(), false
@@ -500,6 +508,7 @@ local function onKo(event)
 	ShopView.close(true)
 	DialogueView.close()
 	SlingView.cancel()
+	RoadView.cancel()
 	BoostView.cancel()
 	local character = player.Character
 	KoView.onKo(event, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
@@ -650,6 +659,23 @@ local HANDLERS = {
 			refuse(event.reason)
 		end
 	end,
+	road = RoadView.onRoad,
+	roadNo = RoadView.onRefused,
+	caught = function(event)
+		RoadView.onCaught(event)
+		-- Sa troupe saute après lui, chacun de là où il est
+		TroopView.ride(
+			event.playerId,
+			Vector3.new(event.x, event.y, event.z),
+			Vector3.new(event.toX, event.toY, event.toZ),
+			true
+		)
+	end,
+	-- Départ d'essai (server/TrialStart) : une partie déjà avancée arrive d'un coup. Rien n'en est à fêter, ni à apprendre
+	trial = function()
+		progress.pops, progress.doubles, sceneryKnown = 99, 99, false
+		Objective.done(said)
+	end,
 	sneezeWarn = WhaleView.onWarn,
 	sneeze = onSneeze,
 	scenery = function(event)
@@ -707,6 +733,8 @@ local HANDLERS = {
 		Audio.play("cash")
 		if event.vat == "bus" then
 			BusView.burp()
+		elseif event.vat == "sky" then
+			Effects.burst(RoadView.vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
 		else
 			WorkshopView.burp(player:GetAttribute("Workshop"))
 			Effects.burst(vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
@@ -765,7 +793,7 @@ local function pourDrops(root: BasePart, vat: string)
 		return
 	end
 	nextPourDrop = os.clock() + 0.06
-	local top = if vat == "bus" then BusView.top() else vatTop()
+	local top = if vat == "bus" then BusView.top() elseif vat == "sky" then RoadView.vatTop() else vatTop()
 	Effects.drop(GearView.potTop(player), function()
 		return top
 	end, ModelKit.PAINTS[math.random(1, 3)], 0.5, 5, 0.8)
@@ -1064,6 +1092,9 @@ ZoneView.start()
 CameraGuard.start()
 RoofView.start()
 RoofView.watch("dam", QuayView.dam, Roofs.isDamAway)
+RoadView.start(function(list: { number })
+	Remotes.Road:FireServer(list)
+end)
 SlingView.start(function(id: string)
 	ask("sling", id)
 end)
@@ -1108,7 +1139,6 @@ SceneryView.onFinish = function(id: string, silent: boolean)
 		end
 	end
 end
-local sceneryKnown = false
 -- Les quais sont-ils en couleur ; nil tant que la sauvegarde n'est pas là
 local isQuayColored: boolean? = nil
 Remotes.Drawings.OnClientEvent:Connect(function(list, id)
@@ -1185,6 +1215,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local text, wanted = Objective.pick(state)
 	local objective, goal = Objective.settle(said, text, wanted, os.clock())
 	paint(root)
+	RoadView.step(dt, root, PaintInput.isActive() and canPaint())
 	local isPouring = root ~= nil and state.vatIn ~= nil and state.ink > 0
 	if root and isPouring then
 		pourDrops(root, state.vatIn)
