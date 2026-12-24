@@ -276,7 +276,8 @@ return function(T, Loader)
 		end)
 
 		T.it("contre un mur invisible, aucun jeton ne tombe derrière", function()
-			for _, spot in { { 60, -309 }, { 20, -200 }, { 148, -240 } } do
+			-- Entre la langue et la baleine, au pied de la vanne, contre le bord est
+			for _, spot in { { 60, -299.5 }, { 20, -200 }, { 148, -240 } } do
 				local sim, player = setup()
 				tease(sim, player)
 				run(sim, settings.warn - 0.5)
@@ -290,7 +291,7 @@ return function(T, Loader)
 							and token.z <= wall.maxZ
 						T.expect(not isIn, `jeton dans le mur en {token.x}, {token.z}`)
 					end
-					T.expect(token.z > -311 or token.x < 37, "derrière la baleine")
+					T.expect(token.z > -301 or token.x < 37, "derrière la baleine")
 					T.expect(token.x < 150 and (token.z < -198 or token.x < 16), "hors de la fosse")
 				end
 			end

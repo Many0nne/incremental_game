@@ -57,8 +57,10 @@ local function isWalled(fromX: number, fromZ: number, toX: number, toZ: number):
 	local steps = math.ceil(math.sqrt((toX - fromX) ^ 2 + (toZ - fromZ) ^ 2))
 	for step = 1, steps do
 		local x, z = fromX + (toX - fromX) * step / steps, fromZ + (toZ - fromZ) * step / steps
-		for _, wall in Layout.WALLS do
-			if x >= wall.minX and x <= wall.maxX and z >= wall.minZ and z <= wall.maxZ then
+		for _, wall in Layout.WALLS :: { any } do
+			-- `untilBuilt` : il tombe une fois sa zone bâtie
+			local isIn = x >= wall.minX and x <= wall.maxX and z >= wall.minZ and z <= wall.maxZ
+			if isIn and not wall.untilBuilt then
 				return true
 			end
 		end
