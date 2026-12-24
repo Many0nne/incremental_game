@@ -121,11 +121,11 @@ function Glider.request(sim, id: number, isOpen: any, yaw: any): boolean
 	local owns = player.wallet.GliderTier > 0 and not Health.isDown(player)
 	-- La comparaison écarte aussi les NaN
 	local isValid = type(yaw) == "number" and math.abs(yaw) < 10
-	local isFree = owns
-		and not (glide and (glide.goal or glide.isOpen))
-		and sim.now >= (player.nextGlideAt or 0)
-		-- Ni en plein saut de rampe, ni au lance-pierres ; son propre vol, lui, se rouvre
-		and (glide ~= nil or sim.now >= math.max(player.boostUntil, player.flyingUntil) - Balance.boost.graceSeconds)
+	-- En plein saut de rampe ou au lance-pierres ; son propre vol, lui, se rouvre
+	local launchedUntil = math.max(player.boostUntil, player.flyingUntil) - Balance.boost.graceSeconds
+	local isLaunched = glide == nil and sim.now < launchedUntil
+	local isBusy = glide ~= nil and (glide.isOpen or glide.goal ~= nil)
+	local isFree = owns and not isLaunched and not isBusy and sim.now >= (player.nextGlideAt or 0)
 	player.nextGlideAt = sim.now + REST
 	local canOpen = isValid
 		and isFree
