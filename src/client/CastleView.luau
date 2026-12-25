@@ -1127,8 +1127,8 @@ function CastleView.start()
 		RoofView.watch(`plate{storey}`, function()
 			return sign.model:GetDescendants()
 		end, function(eye: Vector3, body: Vector3, wasAway: boolean)
+			-- Large : elle doit être effacée avant de passer devant lui, pas après
 			return (eye - at).Magnitude > READ_FAR + (if wasAway then 0 else 4)
-				-- Large : elle doit être effacée avant de passer devant lui, pas après
 				or Castle.cuts(box, eye, body + Vector3.new(0, 2, 0), PLATE_NEAR)
 				or Castle.cuts(box, eye, body - Vector3.new(0, 2.5, 0), PLATE_NEAR)
 		end)

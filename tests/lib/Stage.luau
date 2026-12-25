@@ -234,6 +234,15 @@ function Stage.new(attributes: { [string]: any }, width: number, height: number,
 		UserInputService = input,
 		GuiService = Stage.instance("GuiService"),
 		RunService = { PreSimulation = newSignal() },
+		-- Rien n'y porte d'étiquette : les toits qui s'effacent ont leurs propres tests (Roofs, CastleView)
+		CollectionService = {
+			AddTag = function() end,
+			GetTagged = function()
+				return {}
+			end,
+			GetInstanceAddedSignal = newSignal,
+			GetInstanceRemovedSignal = newSignal,
+		},
 	}, globals)
 	loader.globals.script = { Parent = loader.game:GetService("StarterPlayer").StarterPlayerScripts.Client }
 	for _, name in mutes do

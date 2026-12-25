@@ -215,6 +215,8 @@ end
 local HEAD, FEET, CLEAR = 2, 2.5, 1
 -- Un mur s'efface aussi s'il passe à moins de tant de studs de la vue : collé contre lui, le joueur dépasse à peine
 local BESIDE = 1.6
+-- Caméra au nord, une marche plus haute que lui part tant de studs avant de couper la vue : son fondu est fini quand elle y arrive
+local AHEAD = 6
 -- La façade part dès qu'il est à tant de studs de la porte, pour ne pas le cacher le temps du fondu
 local EARLY = 5
 -- Un sol à moins de tant de studs au-dessus de ses pieds est encore le sien : il le porte
@@ -246,7 +248,8 @@ function Castle.isAway(piece: Piece, eye: Vector3, body: Vector3, wasAway: boole
 			return true
 		end
 	end
-	local grow = (if wasAway then CLEAR else 0) + (if piece.kind == "wall" then BESIDE else 0)
+	local grow = (if wasAway then CLEAR else 0)
+		+ (if piece.kind == "wall" then BESIDE elseif piece.kind == "step" and eye.Z < body.Z then AHEAD else 0)
 	return Castle.cuts(own, eye, body + Vector3.new(0, HEAD, 0), grow)
 		or Castle.cuts(own, eye, body - Vector3.new(0, FEET, 0), grow)
 end
