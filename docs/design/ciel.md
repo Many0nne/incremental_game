@@ -46,7 +46,7 @@ Une grande salle à ciel ouvert, en **sept gradins** : chacun est 12 studs plus 
 - **Le réveil** (`client/WakeView`), quand l'étage 6 est plein : la caméra sort devant la façade, les yeux clignent puis s'ouvrent, le bonnet saute, les maisons aussi, des gerbes partent. Rien au milieu de l'écran. Le toboggan géant n'apparaît qu'ensuite (`WakeView.isDue`). Les gerbes partent de dehors : de l'intérieur, les murs les cachaient.
 - **À chaque voyage, du neuf** (`Castle.stage`, `Castle.treads`) : l'étage 2 demande neuf pots de 18 000, le 3 dix-sept. Un étage reste solide **seulement** quand il est plein, mais en chemin les marches de son escalier, encore à plat, se colorent une à une ; à un tiers, ses fenêtres s'allument et le bas de ses murs prend sa couleur ; aux deux tiers, ses murs entiers, et ce qui le meuble apparaît au trait. Une petite joie à chaque palier. À l'étage 3, un voyage sur trois environ ne montre que la couleur qui monte.
 - **On peint la marche de presque toute la salle** (portée 16) : à 9, tenir le pinceau au milieu de la salle ne faisait rien, sans que rien ne le dise.
-- **L'encre qui manque est sur une pancarte**, au bord de la marche, toujours face à la caméra (`client/InkSign`). Écrite à plat sur le mur, elle était illisible de biais sur un téléphone. Seulement du gradin d'où l'on peint : vue de plus bas, elle monterait sur la jauge d'encre.
+- **L'encre qui manque est sur la pancarte de la ville** (`client/PriceTag`, le même code que le décor à colorier) : papier crème, trait d'encre, goutte, nom du lieu, nombre, et dessous à quoi il sert (`City.gift`, chiffres de `Balance.city`). Plantée au bord de la marche, toujours face à la caméra (`client/InkSign`) : écrite à plat sur le mur, elle était illisible de biais sur un téléphone. Elle reste dans l'écran et sous la barre du haut. Au château, seulement du gradin d'où l'on peint : vue de plus bas, elle monterait sur la jauge d'encre. Le haricot, le moulin, le phare et le beffroi ont la même. Pas de pancarte noire à chiffres jaunes (rejetée par le bêta-testeur : deux styles pour la même chose).
 
 ### Pourquoi des gradins, et ce que le code demande
 
@@ -90,7 +90,7 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 - **Tous les étages sont en volume dès le début**, blancs et au trait : le fil de fer a disparu. Seul l'escalier du prochain étage est dessiné au sol.
 - **Une image du monde est un `Decal`, pas une toile** : elle prend la lumière du ciel comme les pièces, et suit la taille de la sienne quand le château grossit. `Paper.crop` n'en montre qu'un morceau, retourné au besoin (`UVScale`, `UVOffset`). Un `Decal` ne se répète pas, il étire son bord : une marche, qui montre trois fois son dessin, est une `Texture`, d'un seul tenant (trois panneaux coûtaient trois appels de dessin).
 - **Une image qui se colore de bas en haut** (`client/PaintCard`) est faite de deux moitiés bord à bord, couleur en bas, trait en haut. L'une sur l'autre, Roblox les trierait selon le milieu de leur pièce, et le trait passerait devant.
-- **Le nom d'une salle et son bonus sont sur une plaque**, posée au bord de la marche, et ne se lisent que de près (75 studs). Écrits sur le mur, ils passaient sur les yeux d'un coffre au Trésor, et derrière les dents vus de la cour.
+- **Le nom d'une salle et ce qu'elle donne sont sur une plaque** du même papier crème, posée au bord de la marche, et ne se lisent que de près (75 studs). Écrits sur le mur, ils passaient sur les yeux d'un coffre au Trésor, et derrière les dents vus de la cour.
 - **De dehors**, vu du sud, les marches se superposent : on retrouve le château blanc à étages de l'image d'ambiance, qui se colore par le bas.
 
 ## 3. Les autres bâtiments et les petites maisons
@@ -161,6 +161,8 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » :
 | Cerfs-volants → phare ou beffroi, puis saut | 27 000 | 138 s |
 | Cour → château, étage 1 | 30 000 | 92 s et la montée |
 | Cour → cuve, puis retour à la cour | 21 600 | 110 s |
+
+**La terrasse, avec son toboggan, est la page qui rapporte le plus** (25 décembre 2026, tout peint, même équipement, 12 parties de 15 min à ne faire que vendre, `tools/ciel.luau revenu tout 12 15 page=roof`) : 33 700 pièces par minute (± 450), contre 29 500 (± 500) aux cerfs-volants, 28 400 (± 570) à la cour (descente à pied depuis la terrasse comprise, où pose l'avion) et 22 200 au mieux hors de la cité (langue de la baleine ; récif 20 900, colline 20 900, foire 19 700, quai 19 400). Simulation, non vérifié en jeu. Sa ligne le dit : « Most coins! Slide to sell ».
 
 **La cour est riche, mais n'a pas de cuve.** Y vendre son encre rapporte 11 700 par minute, contre 13 800 aux cerfs-volants : on vient à la cour pour peindre le château, on reste aux cerfs-volants pour vendre. Choisir sa page, c'est choisir ce qu'on fait de son encre.
 

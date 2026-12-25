@@ -6,21 +6,26 @@
 --   lune run tools/ciel.luau grumble <moyen|bon> <gribouillis> <combats> [forte|faible|passif|neufs|neufsforts]     durée du combat contre Big Grumble (tests/lib/Brawl)
 --   lune run tools/ciel.luau plan      redessine docs/design/ciel.svg, d'après shared/Sky
 -- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Réglages, dans n'importe quel ordre : `queue` lui donne la queue du Fossil Shop, `rouleau` le
--- Cloud Roller, `pots=10` un autre palier de pots, et `prime=11000` une autre prime du grand dessin des cerfs-volants.
+-- Cloud Roller, `pots=10` un autre palier de pots, `prime=11000` une autre prime du grand dessin des cerfs-volants, et, pour `revenu` seulement, `page=roof` la seule
+-- page où il remplit ses pots (`court`, `roof`, ou une page de la ville, mesurée sans les autres réglages ; sinon les cerfs-volants).
 local process = require("@lune/process")
 
 local Brawl = require("../tests/lib/Brawl")
 local Combo = require("../tests/lib/Combo")
 local Deep = require("../tests/lib/Deep")
+local Gear = require("../tests/lib/Gear")
 local Tour = require("../tests/lib/Tour")
 
 -- Les réglages se retirent de la commande, où qu'ils soient ; ce qui reste garde son ordre
 local args: { string } = {}
 local tail = 0
 local pots, brush, prize = nil :: number?, nil :: number?, nil :: number?
+local home: string? = nil
 for index, text in process.args do
 	local name, value = string.match(text, "^(%a+)=(%d+)$")
-	if text == "queue" then
+	if string.match(text, "^page=%a+$") then
+		home = string.sub(text, 6)
+	elseif text == "queue" then
 		tail = 1
 	elseif text == "rouleau" then
 		brush = 5
@@ -33,6 +38,22 @@ for index, text in process.args do
 		assert(index == 2 or not string.find(text, "=", 1, true), `réglage illisible : {text}`)
 		table.insert(args, text)
 	end
+end
+
+-- Cette méthode permet de refuser une page inconnue, et de savoir si elle est dans la cité.
+local function isSkyPage(id: string): boolean
+	local own = Deep.sky()
+	local known = {}
+	for _, field in own:require("src/shared/Fields").LIST do
+		table.insert(known, field.id)
+	end
+	assert(table.find(known, id), `page inconnue : {id} (pages : {table.concat(known, ", ")})`)
+	for _, field in own:require("src/shared/Sky").PAGES do
+		if field.id == id then
+			return true
+		end
+	end
+	return false
 end
 
 -- Cette méthode permet de lire des étages finis : « mill=1,light=2 », `rien` ou `tout`.
@@ -53,7 +74,17 @@ end
 -- Cette méthode permet de mesurer le revenu d'une cité, à ne faire que vendre : milieu des graines et erreur type.
 local function measure(text: string, seeds: number, minutes: number, first: number)
 	local list, sum, turns = {}, 0, 0
+	local isSky = not home or isSkyPage(home)
+	assert(isSky or tail == 0 and not (pots or brush or prize), "page de la ville : sans queue, rouleau, pots ni prime")
 	for seed = first, first + seeds - 1 do
+		if not isSky then
+			local stage = Gear.stage("baignoire")
+			local page = home :: string
+			local pay = Gear.income(Deep.sky(), Gear.PROFILES.bon, stage, page, stage.page, seed, minutes, readCity(text))
+			table.insert(list, pay)
+			sum += pay / seeds
+			continue
+		end
 		local log, pay = Tour.play({
 			order = {},
 			sells = 1,
@@ -64,6 +95,7 @@ local function measure(text: string, seeds: number, minutes: number, first: numb
 			pot = pots,
 			brush = brush,
 			prize = prize,
+			home = home,
 		})
 		turns += #log.stats.pageTurns / minutes / seeds
 		table.insert(list, pay)
@@ -76,7 +108,8 @@ local function measure(text: string, seeds: number, minutes: number, first: numb
 	local wrong = math.sqrt(square / math.max(seeds - 1, 1) / seeds)
 	print(
 		string.format(
-			"%-34s queue %d, pots %d, pinceau %d, prime %s, graines %d à %d : %6d pièces/min (± %d), %.3f page/min",
+			"%-6s %-27s queue %d, pots %d, pinceau %d, prime %s, graines %d à %d : %6d pièces/min (± %d), %s page/min",
+			home or "kites",
 			text,
 			tail,
 			pots or 9,
@@ -86,7 +119,7 @@ local function measure(text: string, seeds: number, minutes: number, first: numb
 			first + seeds - 1,
 			sum,
 			wrong,
-			turns
+			if isSky then string.format("%.3f", turns) else "non mesuré,"
 		)
 	)
 end
@@ -268,6 +301,7 @@ local function drawPlan()
 	print("docs/design/ciel.svg réécrit")
 end
 
+assert(not home or args[1] == "revenu", "page= ne vaut que pour revenu")
 if args[1] == "revenu" then
 	measure(args[2], tonumber(args[3]) :: number, tonumber(args[4]) or 15, tonumber(args[5]) or 1)
 elseif args[1] == "tournee" then

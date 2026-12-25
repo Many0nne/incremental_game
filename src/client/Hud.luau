@@ -308,6 +308,18 @@ function Hud.top(): number
 	return inkBottom() + GuiService:GetGuiInset().Y
 end
 
+-- Cette méthode permet de connaître le bord droit des petits boutons de gauche, en pixels depuis celui de l'écran, lorsqu'une étiquette du monde ne doit pas
+-- les recouvrir.
+function Hud.side(): number
+	local right = 0
+	for _, entry in ui.buttons do
+		if entry.button.Visible then
+			right = math.max(right, entry.button.AbsolutePosition.X + entry.button.AbsoluteSize.X)
+		end
+	end
+	return right + GuiService:GetGuiInset().X
+end
+
 -- Cette méthode permet de connaître le milieu de l'encre ("ink") ou des pièces ("coins"), en pixels depuis le coin de l'écran, lorsqu'un
 -- effet du monde y entre ou en sort.
 function Hud.spot(name: string): Vector2
