@@ -148,6 +148,39 @@ Gestures.MOVES = {
 		local ride = swell(t, 0.1, 1)
 		return { slide = 2.2 * ride, roll = -0.4 * ride, hop = 0.8 * ride + 0.2 * ride * math.sin(t * 30) }
 	end,
+	-- Vrill s'arc-boute, puis perce : tout entier tendu vers l'avant, il vibre
+	vrill = function(t: number)
+		local wind, drill = swell(t, 0, 0.25), hold(math.clamp((t - 0.15) / 0.85, 0, 1))
+		return {
+			squash = 0.3 * wind - 0.2 * drill,
+			roll = 0.35 * wind + 0.05 * drill * math.sin(t * 130),
+			hop = 0.5 * drill + 0.12 * drill * math.sin(t * 95),
+		}
+	end,
+	-- Ouate se gonfle d'eau, puis bêle à pleins poumons
+	ouate = function(t: number)
+		local fill, bleat = swell(t, 0, 0.45), swell(t, 0.35, 1)
+		return {
+			squash = -0.24 * fill + 0.26 * bleat,
+			roll = 0.2 * fill - 0.24 * bleat + 0.05 * bleat * math.sin(t * 80),
+			poke = 0.6 * bleat,
+		}
+	end,
+	-- Bizou plante sa trompe cinq fois : tassé à chaque piqûre, étiré entre deux
+	bizou = function(t: number)
+		local sting = math.abs(math.cos(math.clamp((t - 0.17) / 0.8, 0, 1) * math.pi * 5))
+		return { squash = (0.36 * sting - 0.18) * hold(t), roll = 0.08 * math.sin(t * 60) * hold(t) }
+	end,
+	-- Flash tremble sur sa ligne de départ, puis file, penché en avant
+	flash = function(t: number)
+		local shake, run = swell(t, 0, 0.3), swell(t, 0.15, 1)
+		return {
+			slide = 0.3 * shake * math.sin(t * 170),
+			squash = 0.24 * shake - 0.16 * run,
+			roll = -0.3 * run,
+			hop = 0.5 * run * math.abs(math.sin(t * math.pi * 6)),
+		}
+	end,
 } :: { [string]: (number) -> any }
 
 return table.freeze(Gestures)

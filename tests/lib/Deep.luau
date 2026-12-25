@@ -26,4 +26,13 @@ function Deep.sky(services: { [string]: any }?, globals: { [string]: any }?)
 	return loader
 end
 
+-- Cette méthode permet de créer un chargeur où la cité du ciel s'ouvre à son vrai chiffre, comme le jour où elle sera complète : son gribouillis, Flash,
+-- existe alors ; mêmes paramètres.
+function Deep.city(services: { [string]: any }?, globals: { [string]: any }?)
+	local loader = Deep.sky(services, globals)
+	local Sky = loader:require("src/shared/Sky")
+	loader:require("src/shared/Zones").BY_ID[Sky.ID].need = Sky.NEED
+	return loader
+end
+
 return Deep

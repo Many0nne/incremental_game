@@ -75,7 +75,7 @@ l'état (acheter, déjà à toi, « Too expensive »). Rien d'autre. On sort qua
   Fossil Shop, l'article vedette (rouleau, bottes-fusées) est au milieu du fond, dans l'axe de la porte, pour se voir de la rue. Tout y est, même ce qu'on a déjà ou ce qu'on ne peut pas payer.
 - **Le kiosque** suit le même principe, dehors : le distributeur de boulettes, puis l'étal des cases d'équipe (celles de Zippy, Grumpf et Plume, puis la case vide suivante).
 - **L'ordre des paliers se voit** : l'article d'après est sur l'étagère, son bouton dit lequel prendre d'abord (« Twin Jars first »).
-- **L'écran de l'équipe** (touche C, à son atelier seulement) ne vend rien : il montre les dix-huit cases (une par gribouillis), les fermées comprises.
+- **L'écran de l'équipe** (touche C, à son atelier seulement) ne vend rien : il montre les vingt et une cases (une par gribouillis), les fermées comprises.
 
 | Boutique | Vend |
 |---|---|

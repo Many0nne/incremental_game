@@ -77,6 +77,14 @@ Buffs.LIST = {
 		lasts = Balance.moves.meduz.seconds,
 	},
 	{
+		id = "damp",
+		icon = "gribouillis/ouate_peinture",
+		name = "Slow-drying paint",
+		words = "Ouate rains on your paint: it stays wet much longer!",
+		left = "DampLeft",
+		lasts = Balance.moves.ouate.seconds,
+	},
+	{
 		id = "sign",
 		icon = Pocket.BY_ID.sign.image,
 		name = "Wet paint",

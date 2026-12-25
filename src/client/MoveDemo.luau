@@ -16,6 +16,7 @@ local MoveDemo = {}
 
 local INK, GOLD, WHITE = ModelKit.INK, ModelKit.GOLD, Color3.new(1, 1, 1)
 local RED, BLUE, YELLOW = ModelKit.PAINTS[1], ModelKit.PAINTS[2], ModelKit.PAINTS[3]
+local WATER = Color3.fromRGB(143, 211, 255)
 local VIOLET, SKIN, WOOD = Color3.fromRGB(168, 92, 255), Color3.fromRGB(255, 206, 160), Color3.fromRGB(230, 164, 92)
 -- Une boucle : on voit les dessins, le geste (plus lent que dans le monde), puis le résultat
 local LOOP, WAIT, GESTURE = 2.9, 0.45, 0.95
@@ -453,6 +454,90 @@ local PLAYS: { [string]: (number) -> any } = {
 			hop = if rides then 0.35 * math.sin(g * 18) else 0,
 		}
 	end,
+	vrill = function(g)
+		-- Son trait est mince et parfaitement droit ; il perce les deux dessins qui sont dessus. Il arrive avant la fin de son geste : après, il
+		-- reprendrait sa pose de repos en pleine course
+		local t = math.clamp((g - 0.25) / 0.7, 0, 1)
+		local x = FEET_X + 206 * t
+		if t > 0 then
+			scene.bar(FEET_X, 118, x, 118, 11, BLUE, false, 1)
+		end
+		scene.finish(1, g, 0.25 + 0.7 * (SPOTS[1][1] - FEET_X) / 206)
+		scene.finish(3, g, 0.25 + 0.7 * (SPOTS[3][1] - FEET_X) / 206)
+		if g >= 1 then
+			return nil
+		end
+		return { x = x, y = if t > 0 then 150 else FEET_Y, side = if t > 0 then 74 else SIDE }
+	end,
+	ouate = function(g)
+		-- Commencés par le joueur ; sous la pluie, ils restent mouillés jusqu'au bout de la scène
+		local come = math.clamp((g - 0.3) / 0.35, 0, 1)
+		local size = math.min(come, math.clamp((1.75 - g) / 0.2, 0, 1))
+		local x, y = MOUTH[1] + (208 - MOUTH[1]) * come, MOUTH[2] + (16 - MOUTH[2]) * come
+		if come >= 1 and size > 0 then
+			for drop = 0, 8 do
+				local fall = (clock * 1.7 + drop * 0.37) % 1
+				local dropX, dropY = 132 + drop * 18, 30 + fall * 104
+				scene.bar(dropX, dropY, dropX, dropY + 11, 5, WATER)
+			end
+		end
+		if size > 0 then
+			for _, puff in { { -30, 5, 34 }, { 30, 5, 34 }, { 0, -2, 48 } } do
+				scene.ball(x + puff[1] * size, y + puff[2] * size, puff[3] * size, WHITE)
+			end
+		end
+		for index in SPOTS do
+			local late = g - 0.75
+			scene.drawings[index].glow.Visible = late > 0
+			local tilt = if late > 0 then 8 * math.sin(late * 28) * math.max(1 - late * 1.4, 0) else 0
+			scene.paint(index, 0.4, tilt)
+		end
+		return nil
+	end,
+	bizou = function(g)
+		-- D'un bond à l'autre : il pique, la tache s'étale, il repart
+		local hop = math.clamp((g - 0.15) / 0.27, 0, 3)
+		local stops = { { FEET_X, FEET_Y }, { SPOTS[1][1], 140 }, { SPOTS[2][1], 76 }, { SPOTS[3][1], 146 } }
+		for index in SPOTS do
+			scene.finish(index, g, 0.15 + 0.27 * index)
+			if hop >= index and g < 2 then
+				scene.ball(stops[index + 1][1], stops[index + 1][2], 15, RED)
+			end
+		end
+		if hop <= 0 or g >= 1 then
+			return nil
+		end
+		local leg = math.min(math.floor(hop), 2)
+		local along = hop - leg
+		local from, to = stops[leg + 1], stops[leg + 2]
+		return {
+			x = from[1] + (to[1] - from[1]) * along,
+			y = from[2] + (to[2] - from[2]) * along - 26 * 4 * along * (1 - along),
+			side = 76,
+		}
+	end,
+	flash = function(g)
+		local t = math.clamp((g - 0.3) / 0.66, 0, 1)
+		-- Les dents de l'éclair passent par les trois dessins
+		local stops = { { FEET_X, 130 }, { 118, 74 }, SPOTS[1], { 172, 92 }, SPOTS[2], { 254, 74 }, SPOTS[3] }
+		local reach = t * (#stops - 1)
+		local x, y = stops[1][1], stops[1][2]
+		for leg = 1, #stops - 1 do
+			local along = math.clamp(reach - leg + 1, 0, 1)
+			if along > 0 then
+				local from, to = stops[leg], stops[leg + 1]
+				x, y = from[1] + (to[1] - from[1]) * along, from[2] + (to[2] - from[2]) * along
+				scene.bar(from[1], from[2], x, y, 9, YELLOW, false, 1)
+			end
+		end
+		for index in SPOTS do
+			scene.finish(index, g, 0.3 + 0.22 * index)
+		end
+		if t <= 0 or g >= 1 then
+			return nil
+		end
+		return { x = x, y = y + 32, side = 72 }
+	end,
 	megalo = function(g)
 		local big = math.clamp(g / 0.8, 0, 1)
 		-- Il grandit en trois à-coups, comme dans le monde
@@ -558,6 +643,7 @@ local KINDS = {
 	megalo = { "skate", "", "skull" },
 	kado = {},
 	splaf = { "banana", "", "eye" },
+	vrill = { "banana", "", "eye" },
 }
 
 -- Cette méthode permet de savoir si un gribouillis a sa propre animation, pour les tests.

@@ -1559,6 +1559,70 @@
 		"id": "131936071399526",
 		"empreinte": "ed30e064cc67"
 	},
+	"gribouillis/vrill_repos": {
+		"id": "80076648166958",
+		"empreinte": "df85b5e35247"
+	},
+	"gribouillis/vrill_peinture": {
+		"id": "110758896966926",
+		"empreinte": "479bdf969555"
+	},
+	"gribouillis/ouate_repos": {
+		"id": "130607735111244",
+		"empreinte": "9b9ec9a7c77f"
+	},
+	"gribouillis/ouate_peinture": {
+		"id": "95326029372253",
+		"empreinte": "2095c90910f6"
+	},
+	"gribouillis/bizou_repos": {
+		"id": "123419923939080",
+		"empreinte": "615b84c95187"
+	},
+	"gribouillis/bizou_peinture": {
+		"id": "75537879404353",
+		"empreinte": "6dea2a36683d"
+	},
+	"gribouillis/flash_repos": {
+		"id": "132506579525592",
+		"empreinte": "668910c690ff"
+	},
+	"gribouillis/flash_peinture": {
+		"id": "96736429767473",
+		"empreinte": "bbd8b7e0afa7"
+	},
+	"bords/vrill_repos_bord": {
+		"id": "88201410426283",
+		"empreinte": "c9cef04c5df4"
+	},
+	"bords/vrill_peinture_bord": {
+		"id": "139304213944642",
+		"empreinte": "cacafb13bd90"
+	},
+	"bords/ouate_repos_bord": {
+		"id": "96308980278892",
+		"empreinte": "06347447a74c"
+	},
+	"bords/ouate_peinture_bord": {
+		"id": "85959273962172",
+		"empreinte": "2103a4f01673"
+	},
+	"bords/bizou_repos_bord": {
+		"id": "117173974713976",
+		"empreinte": "51962ec685c7"
+	},
+	"bords/bizou_peinture_bord": {
+		"id": "113623008982353",
+		"empreinte": "ed65202def4f"
+	},
+	"bords/flash_repos_bord": {
+		"id": "131030976504085",
+		"empreinte": "581f4491239d"
+	},
+	"bords/flash_peinture_bord": {
+		"id": "103024082297376",
+		"empreinte": "d2a324f881d1"
+	},
 	"cite/moulin_trait": {
 		"id": "111161182804437",
 		"empreinte": "21ca40651053"

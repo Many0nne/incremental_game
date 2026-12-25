@@ -592,33 +592,54 @@ return function(T, Loader)
 			T.expect(Monsters.stun(sim, player, monster, plouf.stun, plouf.rest))
 		end)
 
-		T.it("face à lui, chacun des dix-huit fait son coup de temps en temps, sans rester bloqué", function()
-			for _, character in Characters.LIST do
+		-- Trois gribouillis par part : chacun joue une minute entière, et il en arrive d'autres
+		local parts = {}
+		for index, character in Characters.LIST do
+			local part = (index - 1) // 3 + 1
+			parts[part] = parts[part] or {}
+			table.insert(parts[part], character.id)
+		end
+
+		T.itSplit("face à lui, chacun fait son coup de temps en temps, sans rester bloqué", parts, function(ids)
+			local rows = {}
+			for _, id in ids do
 				local sim, player, monster = meet()
-				crew(sim, player, { character.id })
+				crew(sim, player, { id })
 				-- Il joue, même s'il ne bouge pas
 				player.lastPaintAt = math.huge
 				monster.health, monster.most = 1e6, 1e6
 				-- C'est la troupe qu'on regarde : lui ne tombe pas
 				player.health = 1e6
 				run(sim, 25)
-				local times = player.stats.moves[character.id] or 0
-				local hasMove = Moves.LIST[character.id].start ~= nil
-				T.expectEqual(times > 0, hasMove, `{character.id} : {times} coups`)
+				local times = player.stats.moves[id] or 0
 				local before = player.stats.monsters.hurt.scribble
 				run(sim, 12)
-				T.expect(player.stats.monsters.hurt.scribble > before, character.id)
+				local more = player.stats.monsters.hurt.scribble - before
+				table.insert(rows, { id = id, times = times, more = more })
 			end
+			return rows
+		end, function(results)
+			local seen = 0
+			for _, rows in results do
+				for _, row in rows do
+					seen += 1
+					local hasMove = Moves.LIST[row.id].start ~= nil
+					T.expectEqual(row.times > 0, hasMove, `{row.id} : {row.times} coups`)
+					T.expect(row.more > 0, row.id)
+				end
+			end
+			T.expectEqual(seen, #Characters.LIST, "tous jugés")
 		end)
 
-		T.it(
+		T.itSplit(
 			"joueur qui ne peint pas : ces coups blessent le monstre, et ne peignent, ne mouillent ni ne pressent rien",
-			function()
+			parts,
+			function(ids)
+				local rows = {}
 				for _, isPainting in { false, true } do
-					local painted = 0
-					for _, character in Characters.LIST do
+					for _, id in ids do
 						local sim, player, monster = meet()
-						crew(sim, player, { character.id })
+						crew(sim, player, { id })
 						player.lastPaintAt = if isPainting then math.huge else -math.huge
 						-- Il bouge : le monstre reste
 						player.movedAt = math.huge
@@ -629,17 +650,36 @@ return function(T, Loader)
 						for _, item in player.page.items do
 							count += item.by.move + (if item.wetBy then 1 else 0)
 						end
-						painted += count
-						if not isPainting then
-							T.expectEqual(count, 0, `{character.id} a peint seul`)
-							T.expect(player.hasteUntil < 0 and player.wideUntil < 0, character.id)
-							T.expect(#player.drops == 0, `{character.id} a laissé de l'encre`)
-							T.expectEqual(player.wallet.Sheets, 0, character.id)
-							T.expect(player.stats.monsters.hurt.scribble > 0, `{character.id} doit se battre`)
+						table.insert(rows, {
+							id = id,
+							isPainting = isPainting,
+							painted = count,
+							hasPower = player.hasteUntil >= 0 or player.wideUntil >= 0 or player.dampUntil >= 0,
+							drops = #player.drops,
+							sheets = player.wallet.Sheets,
+							hurt = player.stats.monsters.hurt.scribble,
+						})
+					end
+				end
+				return rows
+			end,
+			function(results)
+				local painted, seen = { [true] = 0, [false] = 0 }, 0
+				for _, rows in results do
+					for _, row in rows do
+						seen += 1
+						painted[row.isPainting] += row.painted
+						if not row.isPainting then
+							T.expectEqual(row.painted, 0, `{row.id} a peint seul`)
+							T.expect(not row.hasPower, row.id)
+							T.expect(row.drops == 0, `{row.id} a laissé de l'encre`)
+							T.expectEqual(row.sheets, 0, row.id)
+							T.expect(row.hurt > 0, `{row.id} doit se battre`)
 						end
 					end
-					T.expectEqual(painted > 0, isPainting, "avec le joueur, ils peignent aussi")
 				end
+				T.expectEqual(seen, 2 * #Characters.LIST, "tous jugés")
+				T.expect(painted[true] > 0, "avec le joueur, ils peignent aussi")
 			end
 		)
 

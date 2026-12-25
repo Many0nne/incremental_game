@@ -246,4 +246,19 @@ function MoveModels.wave(color: Color3)
 	return kit
 end
 
+-- Cette méthode permet de bâtir le nuage de Ouate lorsqu'elle bêle : quatre boules, trois côte à côte et une dessous, de face le long de Z.
+function MoveModels.cloud(color: Color3)
+	local kit = ModelKit.new("Cloud")
+	for _, puff in { { 0, 0.7, 4 }, { -2.6, 0, 3 }, { 2.6, 0, 3 }, { 0, -0.4, 3.2 } } do
+		kit:add({
+			shape = "ball",
+			size = Vector3.new(puff[3], puff[3] * 0.85, 2.4),
+			at = CFrame.new(puff[1], puff[2], 0),
+			color = color,
+			outline = 0.2,
+		})
+	end
+	return kit
+end
+
 return table.freeze(MoveModels)

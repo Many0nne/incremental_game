@@ -382,7 +382,8 @@ return function(T, Loader)
 			T.expectEqual(button("art", "Triple Jars", {}, 1e6), "Twin Jars first, wait")
 			T.expectEqual(button("kiosk", "Paper Ball", {}, 1e6), "Open one, buy")
 			T.expectEqual(button("kiosk", "Slot 3: Grumpf", {}, 1e6), "Slot 2 first, wait")
-			T.expectEqual(button("kiosk", "Empty slot 18", { scribble = 18 }, 1e9), "Yours, mine")
+			local last = Upgrades.MAX_SLOTS
+			T.expectEqual(button("kiosk", `Empty slot {last}`, { scribble = last }, 1e9), "Yours, mine")
 		end)
 
 		T.it("tout ce qu'affiche une fiche reste court", function()
@@ -474,13 +475,14 @@ return function(T, Loader)
 			-- Galaxy A06 couché, sous le bandeau de Roblox : même calcul que CrewView
 			local scale = math.min(320 / 710, 839 / 1220)
 			local inner = math.clamp(839 / scale - 40, 1180, 1420) - 24 - 46
-			local leftWide, rightWide = math.floor(inner * 0.56) - 20, inner - math.floor(inner * 0.56) - 16
+			local leftWide, rightWide = math.floor(inner * 0.49) - 20, inner - math.floor(inner * 0.49) - 16
 			for _, case in
 				{
 					{ count = Upgrades.MAX_SLOTS, wide = leftWide, tall = 656 - 72, under = CrewLayout.SLOT_NAME },
 					{ count = 1, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
 					{ count = 7, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
 					{ count = 18, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
+					{ count = 21, wide = rightWide, tall = 656 - 272, under = CrewLayout.NAME },
 				}
 			do
 				local side, cells = CrewLayout.grid(case.count, case.wide, case.tall, case.under, 150)

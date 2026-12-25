@@ -29,7 +29,9 @@ local WARNING, SOFT, GREY = Color3.fromRGB(255, 120, 90), Color3.fromRGB(110, 10
 local TAPE = Color3.fromRGB(255, 233, 168)
 -- Mêmes mesures que l'album (NotebookView) : hauteur, largeurs extrêmes, bord de la couverture, reliure, part de la page de gauche, titre
 local HEIGHT, MIN, MAX = 680, 1180, 1420
-local COVER, SPINE, LEFT_SHARE, HEAD = 12, 46, 0.56, 64
+local COVER, SPINE, HEAD = 12, 46, 64
+-- Part de la page de gauche : à vingt et un gribouillis, ceux de droite ont besoin de place pour rester sous un pouce (test Shops)
+local LEFT_SHARE = 0.49
 local SIGNS = { "interface/signe_rouge", "interface/signe_bleu", "interface/signe_jaune" }
 local TASTES = { "Red first", "Blue first", "Yellow first" }
 -- Papier scotché de celui qu'on regarde

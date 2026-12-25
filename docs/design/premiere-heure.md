@@ -116,7 +116,8 @@ chaque couleur a aussi un signe : flamme, goutte, éclair.
 | **Kado** | feutre | rouge | Porteur | bernard-l'ermite dans un pot à crayons | ne voyage jamais léger ; fouille dans son pot | 2 taches d'encre tombent autour du dessin : au joueur d'aller les ramasser, en 15 s |
 | **Plouf** | aquarelle | jaune | Bagarreur | blobfish en maillot | fait des plats partout | éclabousse tous les dessins autour ; un monstre touché reste étourdi 2,5 s |
 
-Méduz (aquarelle) et Splaf (néon) ne sortent du kiosque qu'une fois The Deep End ouverte : [abysses.md](abysses.md).
+Méduz (aquarelle) et Splaf (néon) ne sortent du kiosque qu'une fois The Deep End ouverte : [abysses.md](abysses.md). Vrill, Ouate et Bizou aussi ;
+Flash attend la cité du ciel : [ciel.md](ciel.md), partie 6.
 
 ✔ : déjà dessiné. La **famille** se voit à l'objet tenu ; elle range le carnet, sans bonus, mais les coups des Bagarreurs
 frappent aussi les gommes. La **rareté** se voit au bord : gris crayonné, trait épais, halo délavé, tube lumineux.
