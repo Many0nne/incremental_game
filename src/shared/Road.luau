@@ -143,11 +143,11 @@ function Road:plan(
 	return list
 end
 
--- Cette méthode permet de faire vieillir plus vite ce que l'orage, en (x, z), couvre pendant `dt` secondes.
-function Road:weather(x: number, z: number, dt: number)
+-- Cette méthode permet de faire vieillir plus vite ce que l'orage, en (x, z), couvre pendant `dt` secondes ; `isCalm(nom)` : les pastilles qu'il épargne.
+function Road:weather(x: number, z: number, dt: number, isCalm: ((key: string) -> boolean)?)
 	local extra, radius = dt * (set.storm.pace - 1), set.storm.radius
 	for _, blob in self.blobs do
-		if (blob.x - x) ^ 2 + (blob.z - z) ^ 2 <= radius * radius then
+		if (blob.x - x) ^ 2 + (blob.z - z) ^ 2 <= radius * radius and not (isCalm and isCalm(blob.key)) then
 			blob.fallsAt -= extra
 		end
 	end

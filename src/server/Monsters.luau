@@ -4,13 +4,15 @@
 --
 -- États : "absent", "appear" (intouchable), "chase", "windup" (il s'arrête et arme son coup).
 -- Événement "monster", toujours avec `id` (rang du repaire sur la page) et `act` :
---   appear  `species`, `level`, `health`, `x`, `z`, `seconds`   il surgit, et bougera dans `seconds`
+--   appear  `species`, `level`, `health`, `most` (sa vie entière), `x`, `z`, `seconds`   il surgit, et bougera dans `seconds`
 --   state   `x`, `z`, `health`, `hurt` (perdu depuis le dernier)   au plus toutes les Balance.monsters.tellEvery secondes, s'il a changé
 --   windup  `x`, `z`, `seconds`   son coup part dans `seconds` ; le client le fait frapper à cet instant, sans attendre la suite
 --   strike  `x`, `z`, `isHit`, `damage` (vie enlevée)   il a frappé, ou manqué ; touché, on le sait `grace` secondes plus tard
 --   stun    `x`, `z`, `seconds`   étourdi : il ne bouge plus, et le coup qu'il annonçait ne partira pas
 --   left    `x`, `z`   il a perdu le joueur et s'en va
 --   dead    `x`, `z`, `seconds` (avant son retour)
+-- Un mini-boss (Species.GUESTS) n'a pas de repaire : server/Grumble dit quand il est posé. Les autres se cachent alors ; il ne quitte pas la page quand il
+-- perd son joueur, et garde ses blessures jusqu'à la fin de sa visite.
 -- Une mort émet aussi "pop" avec `monster` = son espèce et `level` : c'est ce que comptent les quêtes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -23,6 +25,7 @@ local Server = ServerScriptService:WaitForChild("Server")
 local City = require(Server:WaitForChild("City"))
 local Drops = require(Server:WaitForChild("Drops"))
 local Health = require(Server:WaitForChild("Health"))
+local Page = require(Server:WaitForChild("Page"))
 local Stride = require(Server:WaitForChild("Stride"))
 
 local settings = Balance.monsters
@@ -48,7 +51,8 @@ end
 function Monsters.of(page)
 	if not page.monsters then
 		page.monsters = {}
-		local lairs: { Species.Lair } = Species.PAGES[page.field.id] or {}
+		local lairs: { Species.Lair } = table.clone(Species.PAGES[page.field.id] or {})
+		table.insert(lairs, Species.GUESTS[page.field.id])
 		for id, lair in lairs do
 			local species = Species.BY_ID[lair.species]
 			local homeX, homeZ = Species.homeOf(page.field, lair)
@@ -160,16 +164,18 @@ local function appear(sim, player, monster)
 		end
 	end
 	monster.x, monster.z = x, z
-	monster.state, monster.health, monster.hurt = "appear", monster.most, 0
+	-- Un mini-boss qui revient sur la même visite garde ses blessures
+	monster.state, monster.health, monster.hurt = "appear", monster.kept or monster.most, 0
 	monster.wakeAt, monster.strikeAt, monster.lostAt = sim.now + settings.appear, 0, nil
 	-- Étourdi jusque-là, puis solide sur ses pattes jusque-là (Monsters.stun)
 	monster.stunUntil, monster.steadyUntil = 0, 0
-	monster.bornAt, monster.claims = sim.now, 0
+	monster.bornAt, monster.claims, monster.bornWith = sim.now, 0, monster.health
 	player.stats.monsters.came += 1
 	announce(sim, player, monster, "appear", {
 		species = monster.species.id,
 		level = monster.level,
-		health = monster.most,
+		health = monster.health,
+		most = monster.most,
 		seconds = settings.appear,
 	})
 end
@@ -177,6 +183,7 @@ end
 -- Cette méthode permet de renvoyer un monstre à son repaire, sans rien perdre ni gagner ; il reviendra, guéri, dans `seconds` secondes.
 local function leave(sim, player, monster, seconds: number)
 	dismiss(player, monster)
+	monster.kept = if monster.species.isBoss then monster.health else nil
 	monster.state, monster.lostAt, monster.readyAt = "absent", nil, sim.now + seconds
 	player.stats.monsters.left += 1
 	announce(sim, player, monster, "left")
@@ -191,11 +198,33 @@ function Monsters.quit(sim, player)
 	end
 end
 
+-- Cette méthode permet de trouver le mini-boss d'une page de ce joueur, là ou non ; nil s'il n'y en a pas, ou s'il n'y est jamais allé.
+function Monsters.boss(player, pageId: string): any
+	local page = player.pages[pageId]
+	for _, monster in if page then Monsters.of(page) else {} do
+		if monster.species.isBoss then
+			return monster
+		end
+	end
+	return nil
+end
+
+-- Cette méthode permet de renvoyer le mini-boss d'une page à la fin de sa visite ; la prochaine fois, il sera guéri.
+function Monsters.sendAway(sim, player, pageId: string)
+	local monster = Monsters.boss(player, pageId)
+	if monster then
+		if monster.state ~= "absent" then
+			leave(sim, player, monster, 0)
+		end
+		monster.kept = nil
+	end
+end
+
 -- Cette méthode permet de battre un monstre : il éclate en jetons, et ne reviendra qu'après son délai.
 local function die(sim, player, monster)
 	dismiss(player, monster)
 	local species = monster.species
-	monster.state, monster.readyAt = "absent", sim.now + species.back
+	monster.state, monster.readyAt, monster.kept = "absent", sim.now + species.back, nil
 	local stats = player.stats.monsters
 	stats.beaten += 1
 	stats.fought += sim.now - monster.bornAt
@@ -212,14 +241,22 @@ local function die(sim, player, monster)
 end
 
 -- Cette méthode permet de blesser un monstre de `amount` lorsque le pinceau ("brush"), un gribouillis ("scribble") ou un coup ("move") le
--- touche ; renvoie vrai s'il vient d'en mourir.
+-- touche ; renvoie vrai s'il vient d'en mourir. Un mini-boss ne sent la troupe que si son joueur peint : le regarder faire ne rapporte rien.
 function Monsters.hurt(sim, player, monster, amount: number, source: string): boolean
 	if not Monsters.isAwake(monster) then
 		return false
+	elseif monster.species.isBoss and source ~= "brush" and not Page.isPainting(player, sim.now) then
+		return false
 	end
 	local taken = math.min(amount, monster.health)
+	if monster.species.isBoss then
+		-- La plus forte des équipes ne l'efface pas d'un coup : ce qu'il a pu perdre depuis qu'il est debout, une seconde d'avance comprise
+		local room = monster.most * (sim.now - monster.wakeAt + 1) / Balance.grumble.least
+		taken = math.clamp(room - (monster.bornWith - monster.health), 0, taken)
+	end
 	monster.health -= taken
 	monster.hurt += taken
+	monster.hurtAt = sim.now
 	player.stats.monsters.hurt[source] += taken
 	-- Les coups comptent des fractions : un dernier millième de vie ne se verrait pas
 	if monster.health > 1e-6 then
@@ -288,7 +325,7 @@ local function live(sim, player, monster, dt: number, isHere: boolean)
 			-- Il le perd de vue : son coup est oublié, ceux qui le combattaient rejoignent leur joueur
 			monster.lostAt, monster.state = sim.now, "chase"
 			dismiss(player, monster)
-		elseif sim.now - monster.lostAt >= settings.forget then
+		elseif sim.now - monster.lostAt >= settings.forget and not species.isBoss then
 			leave(sim, player, monster, settings.rest)
 			return
 		end
@@ -327,7 +364,7 @@ end
 
 -- Cette méthode permet de savoir si le joueur est vraiment là : il a bougé ou peint il y a peu. Parti sans quitter le jeu, il ne se fait
 -- pas voler dans son dos.
-local function isPlaying(sim, player): boolean
+function Monsters.isPlaying(sim, player): boolean
 	if not player.stillX or distance(player.x, player.z, player.stillX, player.stillZ) > STILL then
 		player.stillX, player.stillZ, player.movedAt = player.x, player.z, sim.now
 	end
@@ -345,11 +382,18 @@ function Monsters.step(sim, player, dt: number)
 	-- Un joueur KO ne l'intéresse plus : il rentre chez lui
 	local isHere = isAllowed
 		and not Health.isDown(player)
-		and isPlaying(sim, player)
+		and Monsters.isPlaying(sim, player)
 		and player.page:covers(player.x, player.z, settings.margin)
+	local hasBoss = player.grumble.landed == player.page.field.id
 	for _, monster in list do
-		if monster.state == "absent" then
-			local isNear = isHere and distance(monster.homeX, monster.homeZ, player.x, player.z) <= settings.sight
+		local isBoss = monster.species.isBoss == true
+		if hasBoss and not isBoss and monster.state ~= "absent" then
+			-- Même les autres monstres ont peur de lui
+			leave(sim, player, monster, settings.rest)
+		elseif monster.state == "absent" then
+			local isNear = isHere
+				and isBoss == hasBoss
+				and (isBoss or distance(monster.homeX, monster.homeZ, player.x, player.z) <= settings.sight)
 			if isNear and sim.now >= monster.readyAt and not player.page.turnAt then
 				appear(sim, player, monster)
 			end

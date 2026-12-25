@@ -181,9 +181,14 @@ function Cast.setBook(book, silent: boolean)
 	end
 end
 
+-- Cette méthode permet de trouver un personnage à l'écran ; Loopy n'y est pas encore (shared/SkyFolk) : Sket la remplace, plutôt que de planter.
+local function viewOf(npc: string)
+	return views[npc] or views.sket
+end
+
 -- Cette méthode permet de connaître la poitrine d'un personnage lorsque des pièces en jaillissent.
 function Cast.position(npc: string): Vector3
-	return views[npc].part.Position
+	return viewOf(npc).part.Position
 end
 
 -- Cette méthode permet de faire jouer un geste à un personnage (CharacterView.act).
@@ -202,7 +207,7 @@ end
 
 -- Cette méthode permet de connaître la tête d'un personnage, pour son portrait et la carte qui annonce sa quête : image et cadre.
 function Cast.face(npc: string)
-	local view = views[npc]
+	local view = viewOf(npc)
 	local pose = view.shownPose or view.pose
 	return { image = view.spec.images[pose], rect = view.spec.faces[pose] }
 end

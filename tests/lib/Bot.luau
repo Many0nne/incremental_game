@@ -62,7 +62,8 @@ local REACT = 0.4
 -- la rampe des quais : il ne saute pas ; sinon, il ignore tout cela), `bias(dessin)` (studs de détour en plus ou en moins pour ce dessin : tools/pocket),
 -- `seeks` (genre de dessin qu'il cherche avant tout ; il le finit lui-même, sauf `shares` : il en commence plusieurs, la troupe finit), `rests` ({ every, lasts } : sur
 -- la page, il lâche tout pendant `lasts` secondes toutes les `every` ; `onStep` reçoit alors l'activité "rest"), `city` ({ [bâtiment] = étages déjà
--- finis }, dans la cité du ciel), `tour` (il vit dans la cité et y fait sa tournée : tests/lib/Tour ; activité "tour"). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
+-- finis }, dans la cité du ciel), `tour` (il vit dans la cité et y fait sa tournée : tests/lib/Tour ; activité "tour"), `hunts` (un mini-boss est là : il lâche ses dessins et le frappe au
+-- pinceau, de plus loin que ses coups ; un coup de pinceau sur `lost` rate). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
 -- ([page] = secondes à y peindre), `log.zones` ([zone] = instant de son ouverture).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
@@ -612,6 +613,34 @@ function Bot.play(loader, minutes: number, options)
 		return if state and isFree and wallet.Ink >= Balance.scenery[id].ink - state.spent then id else nil
 	end
 
+	-- Cette méthode permet de trouver le mini-boss que le joueur va frapper (`hunts`).
+	local function prey()
+		for _, monster in if options.hunts then player.page.monsters or {} else {} do
+			local isUp = monster.state == "chase" or monster.state == "windup"
+			if monster.species.isBoss and isUp and not monster.lostAt then
+				return monster
+			end
+		end
+		return nil
+	end
+
+	-- Cette méthode permet de se tenir juste hors de portée d'un monstre, et de le frapper.
+	local function strikeAt(monster)
+		local dx, dz = monster.x - player.x, monster.z - player.z
+		local length = math.max(math.sqrt(dx * dx + dz * dz), 0.01)
+		local gap = length - monster.radius
+		if gap > 6 then
+			step(player.x + dx / length * (gap - 6), player.z + dz / length * (gap - 6))
+		end
+		if sim.now >= nextStroke then
+			nextStroke = sim.now + Upgrades.strokeInterval(wallet.BrushNotch)
+			-- Raté : il peint dans le vide, à l'opposé
+			dodgeSeed = (dodgeSeed * 1103515245 + 12345) % 2147483648
+			local way = if dodgeSeed / 2147483648 < (options.lost or 0) then -1 else 1
+			sim:stroke(1, player.x, player.z, dx / length * way, dz / length * way)
+		end
+	end
+
 	-- Cette méthode permet de trouver le monstre dont le joueur s'écarte : il arme un coup qui le toucherait, et il l'a vu venir.
 	local function threat()
 		for _, monster in player.page.monsters or {} do
@@ -663,6 +692,8 @@ function Bot.play(loader, minutes: number, options)
 			step(player.x + dx / length * 10, player.z + dz / length * 10)
 		elseif sim.now < flyUntil then
 			-- en l'air : il ne fait rien d'autre
+		elseif prey() then
+			strikeAt(prey())
 		elseif mode == "tour" then
 			if tour:step() then
 				mode, bound, paintingSince = "paint", tour.field, sim.now

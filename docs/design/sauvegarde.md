@@ -47,6 +47,7 @@ DataStore `PlayerData` (`PlayerDataStudio` depuis Studio), clé `User_<UserId>`.
   `collection.doubles`, absent : 0.
 - **Cité du ciel** (#141) : `city` = `{ [bâtiment de Balance.city] = { floors, spent } }`, étages finis et encre versée dans le suivant. Absent : tout est blanc. Un étage fini le
   reste ; si son prix baisse sous ce qui est versé, il est fini à la lecture. Un bâtiment inconnu, ou plus d'étages que ce serveur n'en connaît, sont conservés. Ne jamais changer ni réutiliser un nom.
+- **Big Grumble** (#141) : `grumble`, secondes à jouer dans la cité avant sa venue ; absent : l'attente entière. Parti pendant sa visite, le joueur l'y retrouve annoncé (0). `courtSeen` : il a déjà mis le pied au château ; absent, non, sauf si un étage y est fini.
 - **Un serveur en version 1 renvoie un joueur déjà passé en version 2** (« older version »). Vaut aussi dans Studio, dont les sauvegardes
   (`PlayerDataStudio`) sont communes à tous les worktrees : une branche d'avant #74 n'ouvre plus une sauvegarde jouée depuis.
 - **Collection** : `collection` = `{ owned = { [id] = { copies, ink } }, team = { id ou "" par case }, pity, bought, gifts }`. Les étoiles se

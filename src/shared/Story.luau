@@ -70,9 +70,14 @@ function Story.progress(npc: string, book): (number, string?)
 	return done, pose
 end
 
--- Cette méthode permet de savoir où trouver un personnage : une allure peut le faire changer de place.
+-- Cette méthode permet de savoir où trouver un personnage : une allure peut le faire changer de place, un étage du château aussi. Pour Loopy, le carnet doit
+-- porter la cité de son joueur : `book.city` (City.read) ; sans elle, elle est encore à l'arrivée.
 function Story.place(npc: string, book): { x: number, z: number, radius: number }
-	local home = Layout.CHARACTERS[npc]
+	local home: any = Layout.CHARACTERS[npc]
+	local upstairs = home.upstairs
+	if upstairs and book.city and book.city.castle.floors >= upstairs.floor then
+		return upstairs
+	end
 	local _, pose = Story.progress(npc, book)
 	return pose and home.places and home.places[pose] or home
 end

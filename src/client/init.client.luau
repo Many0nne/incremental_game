@@ -15,6 +15,7 @@ local Album = require(Shared:WaitForChild("Album"))
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local City = require(Shared:WaitForChild("City"))
 local Clips = require(Shared:WaitForChild("Clips"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
@@ -941,6 +942,7 @@ end
 local function onQuest(isFirst: boolean)
 	book = QuestBook.read(player:GetAttribute("Quests"))
 	accepted = QuestBook.accepted(book)
+	City.join(player:GetAttribute("City"), book)
 	Orders.join(player:GetAttribute("Order"), book, accepted)
 	Orders.hint(player:GetAttribute("ClipsFound"), book, accepted)
 	Cast.setBook(book, isFirst)
@@ -1186,6 +1188,13 @@ task.spawn(function()
 			onQuest(false)
 		end)
 	end
+	-- L'attribut change à chaque coup de pinceau : seul un étage fini du château déplace quelqu'un
+	player:GetAttributeChangedSignal("City"):Connect(function()
+		local city = City.read(player:GetAttribute("City"))
+		if book.city and city.castle.floors ~= book.city.castle.floors then
+			onQuest(false)
+		end
+	end)
 	player:GetAttributeChangedSignal("Posters"):Connect(WallView.refresh)
 end)
 

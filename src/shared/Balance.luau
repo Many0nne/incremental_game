@@ -373,6 +373,22 @@ local Balance = {
 		} :: { [string]: { name: string, floors: { any } } },
 	},
 
+	-- BIG GRUMBLE, le mini-boss de la cité (server/Grumble) ; sa vie, ses coups et son butin : shared/SkyFolk
+	grumble = {
+		-- Il vient toutes les `every` secondes passées à jouer dans la cité, s'annonce `warn` secondes avant de se poser, et repart au bout de `stays`
+		every = 720,
+		warn = 20,
+		stays = 180,
+		-- Il ne perd jamais toute sa vie en moins de `least` secondes, quelle que soit l'équipe : le surplus de dégâts est perdu
+		least = 25,
+		-- Ce qu'il laisse reste au sol tant de secondes : le temps de finir son dessin
+		lootSeconds = 45,
+	},
+	-- L'avion de Loopy (server/City.lift) : en papier, il ne porte pas l'encre. Pots remplis à plus de cette part, il refuse ; sinon, la route ne servirait plus
+	plane = { most = 0.1 },
+	-- La quête des pots pleins (server/Haul) : pleins au départ à cette part au moins, et encore à celle-là à l'arrivée
+	haul = { full = 0.9, left = 0.5 },
+
 	-- La vie du joueur (server/Health) ; ce qu'un coup enlève : `hit` de shared/Species
 	health = {
 		most = 100,

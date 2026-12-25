@@ -20,9 +20,10 @@ local SETTLE, PATIENCE = 0.1, 2
 local CHAINED = { offer = true, thanks = true }
 
 -- Cette méthode permet de mettre dans une réplique les nombres du jeu à la place des accolades : `{count}` cases, `{coins}` pièces,
--- `{ink}` ce que coûte le décor demandé, `{seconds}` la durée d'une boombox.
+-- `{ink}` ce que coûte le décor, ou le premier étage du bâtiment demandé, `{seconds}` la durée d'une boombox.
 function Dialogue.fill(quest, line: string): string
-	local cost = Balance.scenery[quest.goal.scenery or ""] or {}
+	local building = Balance.city.buildings[quest.goal.city or ""]
+	local cost = Balance.scenery[quest.goal.scenery or ""] or building and building.floors[1] or {}
 	local values = {
 		count = quest.goal.count or 1,
 		coins = Format.number((Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier),

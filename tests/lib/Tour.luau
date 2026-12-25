@@ -272,15 +272,10 @@ end
 
 -- Cette méthode permet de jouer une tournée entière, équipement « baignoire » d'un bon joueur ; `job` : { order (Tour.ORDER sinon), sells, minutes, seed, pot
 -- (palier des pots), city ({ [bâtiment] = étages déjà finis }), tail (1 : il a la queue du Fossil Shop), until (il s'arrête une
--- fois sa liste finie) }. Deux monstres par page, ceux de la mer en attendant les siens. Renvoie le relevé de Bot, celui de la tournée dans `tour`, et
+-- fois sa liste finie) }. Renvoie le relevé de Bot, celui de la tournée dans `tour`, et
 -- les pièces par minute.
 function Tour.play(job)
 	local loader = Deep.sky()
-	local pages = loader:require("src/shared/Species").PAGES
-	for _, id in { "kites", "court" } do
-		pages[id] =
-			{ { species = "punch", level = 11, x = -0.5, z = 0.4 }, { species = "punch", level = 11, x = 0.6, z = 0 } }
-	end
 	local profile, stage = Gear.PROFILES.bon, Gear.stage("baignoire")
 	local meter = Gear.meter(job.minutes)
 	local log = Bot.play(loader, job.minutes, {
@@ -298,6 +293,8 @@ function Tour.play(job)
 		stand = "kites",
 		city = job.city or {},
 		tour = { make = Tour.new, order = job.order or Tour.ORDER, sells = job.sells, ["until"] = job["until"] },
+		-- Il se bat contre Big Grumble quand il est sur sa page
+		hunts = true,
 		onStep = meter.onStep,
 	})
 	return log, if log.minutes >= job.minutes then meter.read() else nil

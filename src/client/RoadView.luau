@@ -382,6 +382,13 @@ function RoadView.vatTop(): Vector3
 	return Vector3.new(Sky.VAT.x, Sky.Y + 6.6, Sky.VAT.z)
 end
 
+-- Cette méthode permet de savoir si l'orage épargne une pastille : Big Grumble est posé chez qui l'a peinte (attribut `Grumble`), comme sur le serveur.
+local function isCalm(key: string): boolean
+	local id = string.match(key, "^(%-?%d+):")
+	local owner = if id then Players:GetPlayerByUserId(tonumber(id) :: number) else player
+	return owner ~= nil and (owner:GetAttribute("Grumble") or "") ~= ""
+end
+
 -- Cette méthode permet de faire passer l'orage, au même endroit que sur le serveur : son horloge arrive une fois par seconde, on s'y recale en douceur.
 local function stepStorm(dt: number)
 	stormClock += dt
@@ -392,7 +399,7 @@ local function stepStorm(dt: number)
 		stormClock += if math.abs(gap) > 1.5 then gap else gap * 0.2
 	end
 	local x, z = Sky.stormAt(stormClock)
-	road:weather(x, z, dt)
+	road:weather(x, z, dt, isCalm)
 	StormView.step(dt, x, z)
 end
 
