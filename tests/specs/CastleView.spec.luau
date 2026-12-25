@@ -186,6 +186,35 @@ return function(T, Loader)
 			end
 		)
 
+		T.it("l'image en couleur du mur est prête avant la fin de son étage, presque invisible", function()
+			-- Cette méthode permet de lire les images collées sur le mur du premier étage : transparence de celle au trait, puis en couleur.
+			local function read(city: string): (number?, number?)
+				local kit = setup(city)
+				kit.run(0.5)
+				local line, color = nil, nil
+				for _, model in kit.workspace.Castle:GetChildren() do
+					local riser = model.Name == "step1" and model:FindFirstChild("Riser")
+					for _, print in if riser then riser:GetChildren() else {} do
+						if string.find(print.Name, "_trait") then
+							line = print.Transparency
+						elseif string.find(print.Name, "_rempli") then
+							color = print.Transparency
+						end
+					end
+				end
+				return line, color
+			end
+			local line, color = read("bean=3:0,castle=0:0")
+			T.expectEqual(line, 0)
+			T.expectEqual(color, nil, "rien à préparer tant que l'étage est blanc")
+			line, color = read("bean=3:0,castle=0:30000")
+			T.expectEqual(line, 0)
+			T.expect(color ~= nil and color > 0.95 and color < 1, "l'image en couleur ne se tient pas prête")
+			line, color = read("bean=3:0,castle=1:0")
+			T.expectEqual(line, nil)
+			T.expectEqual(color, 0)
+		end)
+
 		T.it("une avance d'encre sur l'étage suivant : il apparaît déjà habillé, sans autre fête", function()
 			local kit = setup("bean=3:0,castle=0:59000")
 			kit.run(0.2)
