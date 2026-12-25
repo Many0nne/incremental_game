@@ -33,6 +33,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local Roofs = require(Shared:WaitForChild("Roofs"))
 local ShopCard = require(Shared:WaitForChild("ShopCard"))
 local Sling = require(Shared:WaitForChild("Sling"))
+local Species = require(Shared:WaitForChild("Species"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -57,6 +58,7 @@ local DropView = require(script:WaitForChild("DropView"))
 local Effects = require(script:WaitForChild("Effects"))
 local GearView = require(script:WaitForChild("GearView"))
 local GlideView = require(script:WaitForChild("GlideView"))
+local GrumbleView = require(script:WaitForChild("GrumbleView"))
 local Hud = require(script:WaitForChild("Hud"))
 local HurtView = require(script:WaitForChild("HurtView"))
 local KoView = require(script:WaitForChild("KoView"))
@@ -119,6 +121,8 @@ local FOE_NEAR, FOE_SIZE, FOE_SECONDS = 15, 0.42, 0.32
 local RICH = Balance.page.freshMultiplier + Balance.moves.radin.extra
 -- Une demande sans réponse après ce délai est oubliée : les boutons ne restent jamais bloqués
 local ASK_SECONDS = 1.5
+-- Une goutte de peinture vole vers Big Grumble toutes les tant de secondes, tant qu'on peint à côté de lui
+local SPLASH_EVERY = 0.9
 
 -- Vrai une fois le décor connu : ce qui se colorie ensuite se fête
 local sceneryKnown = false
@@ -127,6 +131,7 @@ local progress = { pops = 0, doubles = 0 }
 local said, isOnPage = Objective.memory(), false
 -- Le moins cher de ce que vend le kiosque à qui n'y a jamais rien acheté : la première case, ou la première boulette
 local KIOSK_PRICE = math.min(Upgrades.slotPrice(Upgrades.START.scribble + 1) :: number, Upgrades.boulettePrice({}))
+local nextSplash = 0
 local nextStroke, nextPourDrop, combo, comboAt, turningUntil = 0, 0, 0, 0, 0
 -- Dessins que le dernier coup vient de finir
 local wave = Wave.new()
@@ -602,8 +607,12 @@ local HANDLERS = {
 		if event.act == "strike" and event.isHit then
 			HurtView.flash()
 		end
+		if event.act == "appear" and Species.BY_ID[event.species].isBoss then
+			event.from = GrumbleView.place()
+		end
 		MonsterView.onEvent(event, onBeaten)
 	end,
+	grumble = GrumbleView.onEvent,
 	drop = function(event)
 		local gear = GearView.gears[player]
 		DropView.onDrop(
@@ -688,6 +697,9 @@ local HANDLERS = {
 		end
 		if event.ok then
 			LiftView.onLift(event)
+		elseif event.playerId == player.UserId and event.reason == "heavy" then
+			-- L'avion le montre lui-même : rien au milieu de l'écran
+			LiftView.refuse()
 		elseif event.playerId == player.UserId then
 			refuse(event.reason)
 		end
@@ -723,6 +735,7 @@ local HANDLERS = {
 		progress.pops, progress.doubles, sceneryKnown = 99, 99, false
 		CastleView.forget()
 		SiteView.forget()
+		GrumbleView.forget()
 		Objective.done(said)
 	end,
 	sneezeWarn = WhaleView.onWarn,
@@ -842,6 +855,15 @@ local function paint(root: BasePart?)
 	nextStroke = os.clock() + Upgrades.strokeInterval(tierOf("notch"))
 	GearView.swing(player)
 	local position, look = root.Position, root.CFrame.LookVector
+	local boss = MonsterView.bossAt()
+	if boss and isOnPage and os.clock() >= nextSplash then
+		-- C'est sa peinture qui blesse l'orage : elle y vole, une goutte de temps en temps
+		nextSplash = os.clock() + SPLASH_EVERY
+		local gear, spread = GearView.gears[player], Vector3.new(math.random() * 6 - 3, 5 + math.random() * 3, 0)
+		Effects.drop(position + look * 3, function()
+			return (MonsterView.bossAt() or boss) + spread
+		end, if gear then gear.color else ModelKit.PAINTS[1], 0.5, 5, 0.9)
+	end
 	local canReach = Layout.sceneryAt(position.X, position.Z, Balance.sceneryReach, Balance.stroke.offset)
 	if Fields.onAny(position.X, position.Z, 5) or canReach or CastleView.canPaint(position, look) then
 		Remotes.Stroke:FireServer(position.X, position.Z, look.X, look.Z)
@@ -1182,7 +1204,7 @@ task.spawn(function()
 	-- de suite, et l'appel échoue sans rien charger
 	ContentProvider:PreloadAsync(OpeningView.images())
 	local labels = {}
-	for _, id in Art.all() do
+	for _, id in Art.all(Sky.isOn()) do
 		local label = Instance.new("ImageLabel")
 		label.Image = id
 		table.insert(labels, label)
@@ -1331,13 +1353,14 @@ RunService.RenderStepped:Connect(function(dt)
 		ShopView.setShown(CloudShop.ID, hasShop(CloudShop.ID))
 	end
 	SiteView.step(dt, root, Hud.top())
-	LiftView.step(root and root.Position)
+	LiftView.step(dt, root and root.Position)
 	RoofView.step(dt, root and root.Position)
 	local camera = workspace.CurrentCamera
 	local screen = camera.ViewportSize
 	local view = Framing.view(camera.CFrame, camera.FieldOfView, screen.X / screen.Y, root and root.Position)
 	DrawingView.step(dt, root and root.Position)
-	MonsterView.step(dt, view)
+	MonsterView.step(dt, view, Hud.top(), read("Hand") ~= true)
+	GrumbleView.step(dt, root and root.Position)
 	DropView.step(dt)
 	local clips = readClips()
 	ClipView.step(dt, clips.spots, root and root.Position)
@@ -1368,7 +1391,7 @@ RunService.RenderStepped:Connect(function(dt)
 	NotebookView.step(dt, album, read("Earned"))
 	CrewView.step(dt, album, state.inWorkshop)
 	Effects.step(dt)
-	Trail.step(dt, root and root.Position, goal)
+	Trail.step(dt, root and root.Position, if LiftView.isGuiding() then "skyVat" else goal)
 	remind()
 	WallView.step(dt)
 	SketCorner.step(dt)

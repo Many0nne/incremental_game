@@ -73,7 +73,7 @@ SkyFolk.LOOPY = {
 	upstairs = { floor = 1, x = -18, z = -833, radius = 9 },
 }
 
--- Même forme que QuestList ; `coins` va rejoindre Balance.quests avec les autres. Images : celles d'autres choses, en attendant les leurs
+-- Même forme que QuestList ; `coins` va rejoindre Balance.quests avec les autres
 SkyFolk.QUESTS = {
 	{
 		id = "loopyMill",
@@ -81,7 +81,7 @@ SkyFolk.QUESTS = {
 		-- Un étage déjà peint compte : il se mesure
 		goal = { city = "mill", count = 1 },
 		zone = "sky",
-		icon = "page/bombe",
+		icon = "cite/moulin",
 		coins = 80000,
 		clips = 3,
 		offer = {
@@ -100,7 +100,7 @@ SkyFolk.QUESTS = {
 		-- Déjà atteinte, elle compte (server/Haul)
 		goal = { stat = "courtSeen" },
 		zone = "sky",
-		icon = "page/mouette",
+		icon = "page/avionpapier",
 		coins = 90000,
 		clips = 3,
 		offer = {
@@ -137,7 +137,7 @@ SkyFolk.QUESTS = {
 		npc = "loopy",
 		goal = { on = "pop", where = { monster = SkyFolk.KITE }, count = 4 },
 		zone = "sky",
-		icon = { "monstres/clown_repos", "monstres/clown_touche" },
+		icon = { "monstres/kite_repos", "monstres/kite_touche" },
 		coins = 120000,
 		clips = 4,
 		offer = {
@@ -155,7 +155,7 @@ SkyFolk.QUESTS = {
 		npc = "loopy",
 		goal = { on = "pop", where = { monster = SkyFolk.GRUMBLE } },
 		zone = "sky",
-		icon = { "monstres/crayosaure_repos", "monstres/crayosaure_touche" },
+		icon = { "monstres/grumble_repos", "monstres/grumble_touche" },
 		gift = "aquarelle",
 		clips = 5,
 		offer = {

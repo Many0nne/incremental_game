@@ -21,6 +21,8 @@ local STROLL = 7
 local NO_SECONDS, NO_EVERY = 0.7, 3.2
 -- Un jet de bombe ; le lancer, élan compris, et l'instant où la bombe quitte sa main
 local SPRAY_SECONDS, THROW_SECONDS, THROW_AT = 0.45, 1.1, 0.3
+-- Son avion quand elle change d'île (`flies`) : plus loin que `APART` studs, elle vole au lieu de marcher ; durée, et hauteur de la cloche
+local APART, FLIGHT, LOOP = 40, 4.2, 34
 -- Son salut à qui passe : durée, et temps au moins entre deux
 local GREET_SECONDS, GREET_EVERY = 1.1, 6
 
@@ -87,6 +89,8 @@ function CharacterView.new(spec)
 		-- Sa quête n'est pas encore ouverte (Cast.step)
 		isWaiting = false,
 		morphAt = -10,
+		-- Son vol vers une place lointaine : { from, age }
+		flight = nil :: any,
 		-- Il parle au joueur (Cast.step)
 		isSpeaking = false,
 		-- Où sont ses pieds en ce moment
@@ -246,11 +250,11 @@ function CharacterView:show(pose: string)
 end
 
 -- Cette méthode permet de jouer son tic à cet instant, s'il en a un en cours : montre son objet et l'allure du moment ; renvoie penché,
--- écrasement et bond à ajouter. `isIdle` : rien d'autre ne l'occupe ; sinon, tout se range aussitôt.
-function CharacterView:stepTic(isIdle: boolean): (number, number, number)
+-- écrasement, bond et pas de côté à ajouter. `isIdle` : rien d'autre ne l'occupe ; sinon, tout se range aussitôt.
+function CharacterView:stepTic(isIdle: boolean): (number, number, number, number)
 	local prop = self.prop
 	if not prop then
-		return 0, 0, 0
+		return 0, 0, 0, 0
 	end
 	local t = if isIdle and self.isNear then CharacterTics.at(self.spec.tic, self.clock - self.nearAt) else nil
 	local tic = CharacterTics.LIST[self.spec.tic]
@@ -268,10 +272,10 @@ function CharacterView:stepTic(isIdle: boolean): (number, number, number)
 		end
 	end
 	if not act then
-		return 0, 0, 0
+		return 0, 0, 0, 0
 	end
 	self:show(act.pose or self.shownPose)
-	return act.lean, act.squash, act.hop
+	return act.lean, act.squash, act.hop, act.slide or 0
 end
 
 -- Cette méthode permet de changer d'allure au milieu de l'éclat, quand il est tassé sur lui-même.
@@ -300,6 +304,32 @@ function CharacterView:stroll(dt: number): boolean
 	self.x += gapX * stride
 	self.z += gapZ * stride
 	return true
+end
+
+-- Cette méthode permet de l'emporter dans les airs jusqu'à une place trop lointaine pour ses jambes, en hurlant ; renvoie ses pieds, nil s'il ne vole pas.
+function CharacterView:fly(dt: number): Vector3?
+	local home = self.place
+	if not self.flight then
+		local gap = math.sqrt((home.x - self.x) ^ 2 + (home.z - self.z) ^ 2)
+		if not self.spec.flies or gap < APART then
+			return nil
+		end
+		self.flight = { from = self.feet, age = 0 }
+		Audio.play("rise", 1.3)
+		Effects.label(self:crown(), self.spec.flies, Color3.new(1, 1, 1), true)
+	end
+	local flight = self.flight
+	flight.age += dt
+	local t = math.min(flight.age / FLIGHT, 1)
+	local to = Vector3.new(home.x, Layout.floorAt(home.x, home.z) + self.spec.pedestal, home.z)
+	if t >= 1 then
+		self.flight, self.x, self.z = nil, home.x, home.z
+		Audio.play("pop", 0.8)
+		Effects.burst(to, { ModelKit.PAPER, ModelKit.GOLD }, 14, 7)
+		return nil
+	end
+	local eased = t * t * (3 - 2 * t)
+	return flight.from:Lerp(to, eased) + Vector3.new(0, LOOP * 4 * t * (1 - t), 0)
 end
 
 -- Cette méthode permet de l'animer à chaque image. `quest` : sa quête en cours (nil : il ne demande rien) ; `isReady` : à rendre ;
@@ -333,7 +363,17 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 		if joyful then
 			feet += Vector3.new(0, math.abs(math.sin(clock * 9)) * 0.8, 0)
 		end
-	else
+	elseif self.flight or self.spec.flies then
+		feet = self:fly(dt)
+		-- Elle vient peut-être de se poser, plus haut que d'où elle est partie
+		floor = Layout.floorAt(self.x, self.z)
+		ground = floor + 0.12
+	end
+	if feet and self.flight then
+		-- Elle ne tient pas en place, là-haut
+		self.feet, ground = feet, feet.Y - 200
+		lean, squash = 0.12 * math.sin(clock * 6) + 0.05 * math.sin(clock * 47), 0.04 * math.sin(clock * 31)
+	elseif not feet then
 		local isWalking = self:stroll(dt)
 		self.feet = Vector3.new(self.x, floor + spec.pedestal, self.z)
 		local beat = if joyful or isWalking then 9 else spec.beat
@@ -352,11 +392,14 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 			feet = Vector3.new(self.x, floor + spec.pedestal + jump, self.z)
 			lean, squash = tilt, crouch
 		end
-		local ticLean, ticSquash, ticHop = self:stepTic(hop == 0 and not jump and not self.isSpeaking and morph >= 1)
+		local ticLean, ticSquash, ticHop, ticSlide =
+			self:stepTic(hop == 0 and not jump and not self.isSpeaking and morph >= 1)
 		-- `lean` penche vers la gauche de l'écran, un tic vers la droite
 		lean -= ticLean
 		squash += ticSquash
-		feet += Vector3.new(0, ticHop, 0)
+		feet += Vector3.new(0, ticHop, 0) + camera.RightVector * ticSlide
+		-- Il grelotte, un rien, tout le temps
+		lean += (spec.shiver or 0) * math.sin(clock * 41)
 		local no = (clock - self.nearAt) % NO_EVERY
 		if self.isSpeaking and hop == 0 then
 			-- Il parle avec tout le corps

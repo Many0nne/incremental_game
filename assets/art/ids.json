@@ -1810,5 +1810,129 @@
 	"bords/flash_peinture_bord": {
 		"id": "103024082297376",
 		"empreinte": "d2a324f881d1"
+	},
+	"cite/moulin_trait": {
+		"id": "111161182804437",
+		"empreinte": "21ca40651053"
+	},
+	"cite/moulin_rempli": {
+		"id": "140481369726795",
+		"empreinte": "6f0b0f4941d9"
+	},
+	"personnages/loopy": {
+		"id": "138181157445779",
+		"empreinte": "4aef76fd359c"
+	},
+	"monstres/kite_repos": {
+		"id": "119310972949366",
+		"empreinte": "611da9f7e37e"
+	},
+	"monstres/kite_attaque": {
+		"id": "117198029039933",
+		"empreinte": "931fe8572ed9"
+	},
+	"monstres/kite_touche": {
+		"id": "102192444355376",
+		"empreinte": "4ec58a323d99"
+	},
+	"monstres/grumble_repos": {
+		"id": "123285539790855",
+		"empreinte": "d8a96022f586"
+	},
+	"monstres/grumble_attaque": {
+		"id": "129720882743949",
+		"empreinte": "0a423e53e0e9"
+	},
+	"monstres/grumble_touche": {
+		"id": "78337359022276",
+		"empreinte": "b90079007b57"
+	},
+	"page/cerfvolant_trait": {
+		"id": "131897829692085",
+		"empreinte": "afc9ac60925a"
+	},
+	"page/cerfvolant_rempli": {
+		"id": "99471065180339",
+		"empreinte": "82fda939aca2"
+	},
+	"page/montgolfiere_trait": {
+		"id": "99487294230326",
+		"empreinte": "32e8bbc3d816"
+	},
+	"page/montgolfiere_rempli": {
+		"id": "123744080439791",
+		"empreinte": "df578e205d6d"
+	},
+	"page/avionpapier_trait": {
+		"id": "85233608130421",
+		"empreinte": "0c8e9a28c71d"
+	},
+	"page/avionpapier_rempli": {
+		"id": "72218939365620",
+		"empreinte": "579355ab73fd"
+	},
+	"page/oiseau_trait": {
+		"id": "130454192300455",
+		"empreinte": "5575d6a0d135"
+	},
+	"page/oiseau_rempli": {
+		"id": "138745266796114",
+		"empreinte": "50ba15d53666"
+	},
+	"page/soucoupe_trait": {
+		"id": "129083870499597",
+		"empreinte": "109c30d51b1f"
+	},
+	"page/soucoupe_rempli": {
+		"id": "136817676199076",
+		"empreinte": "f13fbbf72a6d"
+	},
+	"dragonvolant/dragonvolant_trait": {
+		"id": "120760855726996",
+		"empreinte": "7f64a7865385"
+	},
+	"dragonvolant/dragonvolant_rempli": {
+		"id": "74369275905060",
+		"empreinte": "c2b961791eaa"
+	},
+	"dragonvolant/dragonvolant_zone_01": {
+		"id": "110865527488856",
+		"empreinte": "6926c294685e"
+	},
+	"dragonvolant/dragonvolant_zone_02": {
+		"id": "113823811964940",
+		"empreinte": "1fe3b918a89a"
+	},
+	"dragonvolant/dragonvolant_zone_03": {
+		"id": "78692592595603",
+		"empreinte": "381628ae1961"
+	},
+	"dragonvolant/dragonvolant_zone_04": {
+		"id": "91713954515483",
+		"empreinte": "2252efd894ef"
+	},
+	"dragonvolant/dragonvolant_zone_05": {
+		"id": "116909377373287",
+		"empreinte": "6f4822fdb6d6"
+	},
+	"dragonvolant/dragonvolant_zone_06": {
+		"id": "80436683754540",
+		"empreinte": "a2d8921d1feb"
+	},
+	"dragonvolant/dragonvolant_zone_07": {
+		"id": "108218999099811",
+		"empreinte": "8aa7c23075ea"
+	},
+	"dragonvolant/dragonvolant_zone_08": {
+		"id": "123061633575635",
+		"empreinte": "de191698e51f"
+	},
+	"dragonvolant/dragonvolant_zone_09": {
+		"id": "140444175564803",
+		"empreinte": "b4fee35caccf"
+	},
+	"dragonvolant/dragonvolant_zone_10": {
+		"id": "101857587501486",
+		"empreinte": "4245c4a712f5"
 	}
 }

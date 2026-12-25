@@ -432,6 +432,30 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it(
+			"battu, dix secondes de paix sur sa page, puis les Kite Bullies reviennent ; un absent garde son attente",
+			function()
+				local kit = setup()
+				local player, sim = kit.player, kit.sim
+				local boss = land(kit, player)
+				local kites = kit.Monsters.of(player.page)
+				-- Celui-ci vient d'être battu : il lui reste bien plus à attendre
+				kites[2].readyAt = sim.now + 200
+				local late = kites[2].readyAt
+				boss.wakeAt = -1000
+				T.expect(kit.Monsters.hurt(sim, player, boss, 1e6, "brush"))
+				sim:drainEvents()
+				-- Il ramasse tout près du repaire
+				local function gather()
+					player.x, player.z = kites[1].homeX + 3 * math.sin(sim.now), kites[1].homeZ + 18
+					player.health = 100
+				end
+				T.expectEqual(#run(kit, kit.Balance.grumble.calm - 0.5, "appear", gather), 0)
+				T.expectEqual(#run(kit, 2, "appear", gather), 1)
+				T.expectEqual(kites[2].readyAt, late)
+			end
+		)
+
 		T.it("aucune moustache ne lui va : l'objet reste dans la poche", function()
 			local kit = setup()
 			local player = kit.player

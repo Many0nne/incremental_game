@@ -1,10 +1,14 @@
 -- L'allure de chaque espèce de monstre (shared/Species), et rien que des données : en ajouter une, c'est ajouter une entrée ici, au même `id`, et
 -- ses trois images dans assets/art. MonsterView n'en connaît aucune en particulier.
 --
--- `art` : début du nom de ses images, suivi de `_repos`, `_attaque` et `_touche`, toutes au même cadrage. `side` : côté de l'image, en studs.
+-- `art` : début du nom de ses images, suivi de `_repos`, `_attaque` et `_touche`, toutes au même cadrage. `side` : hauteur de l'image, en studs ; sa
+-- largeur suit ses proportions.
 -- `faces` : -1 si, sur ses images, il regarde vers la gauche.
 -- `gait` : sa façon de marcher (MonsterPoses.GAITS) ; `perStud` : ce que sa marche avance par stud, un pas tous les pi ; `isHeavy` : ses pas
 -- soulèvent la poussière. `lunge` : studs dont il se jette sur le joueur en frappant.
+-- `acts` : ses gestes à lui, à la place de ceux de tous (MonsterPoses.ACTS) : `appear`, `windup`, `hit`, `miss`.
+-- Un mini-boss : `half`, sa demi-largeur, s'il est plus large que haut ; `veil`, combien il se laisse voir au travers quand il cache le joueur ;
+-- `popAt`, moment où il éclate, en part de sa mort ; `isGuest`, il ne rentre pas dans le papier : GrumbleView le montre dès que MonsterView le lâche.
 -- `death` : sa façon de mourir (MonsterPoses.ACTS) ; `tint` : sa couleur ; `chips` : ce qui vole quand on le tape et quand il meurt.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +22,8 @@ local GREEN = Color3.fromRGB(76, 214, 84)
 local STEEL = Color3.fromRGB(200, 206, 222)
 local WOOD = Color3.fromRGB(255, 222, 170)
 local NIGHT = Color3.fromRGB(58, 74, 140)
+local TEAL = Color3.fromRGB(26, 190, 176)
+local CLOUD, RAIN = Color3.fromRGB(141, 145, 184), Color3.fromRGB(143, 205, 255)
 
 export type Style = {
 	art: string,
@@ -34,6 +40,13 @@ export type Style = {
 	chips: { Color3 },
 	-- Trous qu'il se fait en mourant : milieu et largeur, en pixels de l'image `_touche` (512), et moment, en part de sa mort
 	holes: { { x: number, y: number, wide: number, at: number } }?,
+	acts: { [string]: string }?,
+	-- Il monte haut : son étiquette le suit, sinon elle lui cacherait la gueule
+	isFlying: boolean?,
+	half: number?,
+	veil: number?,
+	popAt: number?,
+	isGuest: boolean?,
 }
 
 local STYLES: { [string]: Style } = {
@@ -110,33 +123,40 @@ local STYLES: { [string]: Style } = {
 			{ x = 228, y = 246, wide = 74, at = 0.62 },
 		},
 	},
-	-- Les deux du ciel (shared/SkyFolk) portent l'image d'un autre, sa marche et sa mort, tant que les leurs ne sont pas envoyées : le ballon pour le
-	-- cerf-volant, le dinosaure pour l'orage. Les leurs : monstres/kite (512 × 512), et monstres/grumble, plus large que haute (768 × 640)
+	-- Les deux du ciel (shared/SkyFolk). Kite Bully plane, monte, pique ; battu, son fil casse et le vent l'emporte
 	kite = {
-		mustache = { x = 268, y = 262, wide = 220, turn = 4 },
-		art = "monstres/clown",
-		side = 10.5,
-		faces = 1,
-		gait = "float",
+		mustache = { x = 226, y = 268, wide = 196, turn = 22 },
+		art = "monstres/kite",
+		side = 10,
+		faces = -1,
+		gait = "soar",
+		isFlying = true,
 		perStud = 0.4,
 		lunge = 3.4,
-		death = "deflate",
-		tint = ModelKit.PAINTS[1],
-		chips = { ModelKit.PAINTS[1], ModelKit.PAINTS[3], WHITE },
+		death = "snap",
+		acts = { windup = "climb", hit = "dive", miss = "tangle" },
+		tint = TEAL,
+		chips = { TEAL, ModelKit.PAINTS[1], ModelKit.PAINTS[3] },
 	},
+	-- L'orage en personne, large et plat : image de 768 × 640
 	grumble = {
 		-- Aucune moustache ne lui va (server/Pocket)
 		mustache = { x = 240, y = 176, wide = 176, turn = -6 },
-		art = "monstres/crayosaure",
-		side = 18,
-		faces = -1,
-		gait = "stomp",
+		art = "monstres/grumble",
+		side = 14,
+		half = 7,
+		veil = 0.45,
+		faces = 1,
+		gait = "brood",
 		perStud = 0.3,
 		isHeavy = true,
 		lunge = 3,
-		death = "grind",
-		tint = NIGHT,
-		chips = { NIGHT, STEEL, WHITE },
+		death = "rainburst",
+		popAt = 0.64,
+		isGuest = true,
+		acts = { appear = "square", windup = "thunder", hit = "slam", miss = "slip" },
+		tint = CLOUD,
+		chips = { CLOUD, RAIN, WHITE },
 	},
 }
 

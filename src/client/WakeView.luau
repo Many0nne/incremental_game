@@ -66,7 +66,8 @@ local function burst(storey: number)
 					else WHITE,
 				0.9 + 0.5 * math.random(),
 				14 + 10 * math.random(),
-				2 + 1.6 * math.random()
+				-- Plus loin de la caméra, plus grosses
+				(2 + 1.6 * math.random()) * (1 + storey * 0.14)
 			)
 		end
 	end

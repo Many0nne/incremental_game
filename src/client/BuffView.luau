@@ -231,7 +231,8 @@ function BuffView.step(dt: number, get: (name: string) -> any, isHidden: boolean
 	end
 	local key = tostring(chosen)
 	for _, buff in list do
-		key ..= `|{buff.id} {buff.icon} {buff.stacks}`
+		-- Ses mots aussi : Big Grumble garde son image quand ce qu'il fait change
+		key ..= `|{buff.id} {buff.icon} {buff.stacks} {buff.words}`
 	end
 	if key ~= shownKey then
 		shownKey = key

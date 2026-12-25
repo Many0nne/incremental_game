@@ -23,6 +23,7 @@ local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local GearView = require(script.Parent:WaitForChild("GearView"))
 local InkSign = require(script.Parent:WaitForChild("InkSign"))
+local LiftView = require(script.Parent:WaitForChild("LiftView"))
 local RoofView = require(script.Parent:WaitForChild("RoofView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
 local WakeView = require(script.Parent:WaitForChild("WakeView"))
@@ -62,6 +63,8 @@ local READY = 0.985
 -- Vu de la ville, ses traits grossissent encore de tant de studs, et sa silhouette est cernée d'un vrai contour, que la brume ne pâlit pas : blanc sur un ciel
 -- clair, on ne le remarquait pas. Le contour redessine tout ce qu'il cerne : seulement ces pièces-là
 local BOLD, OUTLINED = 2.4, { front = true, tower = true, cap = true, back = true }
+-- La page de la terrasse s'efface pour qui est à moins de tant de studs de sa marche, plus bas, caméra au nord
+local PAGE_NEAR = 40
 -- L'avion du hangar : papier à lignes bleues, dessous gris, roues rouges, comme celui de Loopy (personnages/loopy)
 local RULE, UNDER, WHEEL = Color3.fromRGB(120, 180, 236), Color3.fromRGB(200, 210, 228), Color3.fromRGB(255, 61, 92)
 -- Un meuble surgit en tant de secondes, un peu trop grand d'abord
@@ -1081,10 +1084,54 @@ function CastleView.start()
 			return if view.model then view.model:GetDescendants() else {}
 		end, function(eye: Vector3, body: Vector3, wasAway: boolean)
 			-- Pendant son réveil, on le regarde du dehors : rien ne s'efface
+			if piece.id == "goods1" and LiftView.isOnPlane() then
+				return true
+			end
 			return not WakeView.isOn() and Castle.isAway(piece, eye, body, wasAway)
 		end)
 		views[piece.id] = view
 	end
+	-- Les articles de la Cloud Shop s'effacent avec leur étal ; la caméra de visite, elle, est devant
+	RoofView.watch("castle_shop", function()
+		local list = {}
+		local shelves = workspace:FindFirstChild("Shelves")
+		for _, model in if shelves then shelves:GetChildren() else {} do
+			if string.find(model.Name, CloudShop.ID .. "_", 1, true) == 1 then
+				for _, item in model:GetDescendants() do
+					table.insert(list, item)
+				end
+			end
+		end
+		return list
+	end, function(eye: Vector3, body: Vector3, wasAway: boolean)
+		local isVisiting = workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable
+		return not isVisiting and Castle.isAway(Castle.BY_ID.goods3, eye, body, wasAway)
+	end)
+	-- La page de la terrasse est pleine et visible : de l'étage d'en dessous, caméra au nord, Roblox butait dessus et la caméra bondissait. Elle s'efface donc avant
+	-- que la caméra n'y arrive
+	local roof = Sky.gradin(Castle.COUNT)
+	RoofView.watch("castle_page", function()
+		local list = {}
+		local world = workspace:FindFirstChild("World")
+		for _, model in if world then world:GetChildren() else {} do
+			for _, part in model:GetChildren() do
+				if
+					part:IsA("BasePart")
+					and string.find(part.Name, "^Page")
+					and part.Position.Y > roof.y - 1
+					and math.abs(part.Position.Z - roof.z) < roof.halfZ
+				then
+					table.insert(list, part)
+					for _, print in part:GetChildren() do
+						table.insert(list, print)
+					end
+				end
+			end
+		end
+		return list
+	end, function(eye: Vector3, body: Vector3): boolean
+		return body.Y < roof.y and body.Z < roof.z + roof.halfZ + PAGE_NEAR and body.Z > Castle.NORTH and eye.Z < body.Z
+	end)
 	-- Cette fonction fabrique une pièce de peinture, rangée tant que rien ne monte.
 	local function newPaint(): Part
 		local part = Paper.part("CastlePaint", Vector3.one)

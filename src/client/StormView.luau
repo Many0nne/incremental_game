@@ -43,7 +43,9 @@ local ALOFT, TOWN = 66, -338
 local clock, angryUntil = 0, 0
 local home: Instance? = nil
 local cloud: Model? = nil
-local place = Vector3.new(0, -500, 0)
+local place = Vector3.new(0, -300, 0)
+-- Ce qui ne se voit pas se range à cette hauteur : pas plus bas, Roblox détruit ce qui passe sous -500 studs, et le disque ne reviendrait jamais
+local SUNK = -300
 local parts, frames = {}, {}
 local drops = {}
 -- Ses deux visages : { guette, tonne }
@@ -131,14 +133,12 @@ function StormView.step(dt: number, x: number, z: number)
 		return
 	end
 	frames[1] = CFrame.new(place) * CFrame.Angles(0, math.atan2(eye.X - x, eye.Z - z), 0)
-	-- Ce qui ne se voit pas est rangé sous la mer
-	local sunk = if StormView.isDry then Vector3.new(0, 500, 0) else Vector3.zero
-	frames[2] = CFrame.new(at - Vector3.new(0, LOW, 0) - sunk) * ModelKit.UPRIGHT
+	frames[2] = CFrame.new(x, if StormView.isDry then SUNK else Sky.Y - LOW, z) * ModelKit.UPRIGHT
 	for index, drop in drops do
 		local down = (drop.start * RAIN_TOP + clock * FALL) % RAIN_TOP
 		local spot = at + Vector3.new(drop.x, RAIN_TOP - LONG / 2 - down, drop.z)
 		local isClose = (spot.X - eye.X) ^ 2 + (spot.Z - eye.Z) ^ 2 < CLOSE * CLOSE
-		frames[index + 2] = CFrame.new(if isClose then spot - Vector3.new(0, 150, 0) else spot - sunk)
+		frames[index + 2] = CFrame.new(spot.X, if isClose or StormView.isDry then SUNK else spot.Y, spot.Z)
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end

@@ -9,7 +9,8 @@ local Paper = require(Shared:WaitForChild("Paper"))
 local NearTag = require(script.Parent:WaitForChild("NearTag"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
-local MonsterTag = {}
+-- `AHEAD` : une étiquette se montre d'autant de studs plus près de la caméra que ce qu'elle nomme
+local MonsterTag = { AHEAD = 6 }
 
 -- Dessinée pour un écran de 720 px de haut, puis mise à l'échelle : lisible sur un téléphone, jamais géante sur un grand écran
 local DESIGN, LEAST, MOST = 720, 0.72, 1.35
@@ -21,6 +22,13 @@ local FROM, SPAN = 0.05, 0.855
 -- Elle se voit entière jusqu'à `NEAR` studs du joueur, plus du tout à `FAR` ; le temps de retour, juste au bord du repaire
 local NEAR, FAR = 26, 34
 local SIGN_NEAR, SIGN_FAR = 7, 10
+-- Celle d'un mini-boss : tant de fois plus grosse, elle se voit de toute sa page. Dans sa barre, ce qu'il craint, tant que son joueur ne peint pas
+local BOSS_GROW, BOSS_NEAR, BOSS_FAR = 1.35, 80, 95
+-- Passé tant de studs du joueur, elle rapetisse avec lui, jusque-là : sinon, de loin, elle serait plus grosse que lui et le cacherait
+local BOSS_FULL, BOSS_LEAST = 24, 0.95
+local HINT = "Paint to hurt him!"
+-- Sa vie, quand rien ne peut l'entamer
+local NUMB = Color3.fromRGB(150, 148, 168)
 -- Vitesse à laquelle la barre rattrape la vie
 local CATCH_UP = 9
 
@@ -34,7 +42,7 @@ local function billboard(name: string, wide: number, tall: number)
 		ResetOnSpawn = false,
 		-- Plus près de la caméra que ce qu'elle nomme : un gribouillis qui saute devant ne la cache pas. Pas `AlwaysOnTop` : elle ne se voyait plus
 		-- dans Studio
-		StudsOffset = Vector3.new(0, 0, 6),
+		StudsOffset = Vector3.new(0, 0, MonsterTag.AHEAD),
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	}, nil)
 	local frame = Ui.new("Frame", {
@@ -44,12 +52,12 @@ local function billboard(name: string, wide: number, tall: number)
 		BackgroundTransparency = 1,
 	}, gui)
 	local scale = Ui.new("UIScale", {}, frame)
-	return { anchor = anchor, gui = gui, frame = frame, scale = scale, wide = wide, tall = tall, shown = 0 }
+	return { anchor = anchor, gui = gui, frame = frame, scale = scale, wide = wide, tall = tall, shown = 0, grow = 1 }
 end
 
 -- Cette méthode permet de mettre une étiquette à l'échelle de l'écran, seulement s'il a changé.
 local function fit(board)
-	local scale = math.clamp(workspace.CurrentCamera.ViewportSize.Y / DESIGN, LEAST, MOST)
+	local scale = math.clamp(workspace.CurrentCamera.ViewportSize.Y / DESIGN, LEAST, MOST) * board.grow
 	if math.abs(scale - board.shown) > 0.01 then
 		board.shown = scale
 		board.scale.Scale = scale
@@ -66,9 +74,26 @@ local function hang(board, parent: Instance, near: number, far: number)
 	return board
 end
 
--- Cette méthode permet de construire l'étiquette d'un monstre : son nom, son niveau dans une pastille, et sa barre pleine.
-function MonsterTag.new(name: string, level: number, parent: Instance)
+-- Cette méthode permet de construire l'étiquette d'un monstre : son nom, son niveau dans une pastille, et sa barre pleine. `isBoss` : plus grosse, et avec
+-- ce qu'il craint.
+function MonsterTag.new(name: string, level: number, parent: Instance, isBoss: boolean?)
 	local board: any = billboard("MonsterTag", WIDE, TALL)
+	if isBoss then
+		board.grow = BOSS_GROW
+		-- Accrochée par le bas : de loin, sur un petit écran, elle lui couvrirait le visage
+		board.gui.SizeOffset = Vector2.new(0, 0.5)
+		board.hint = Ui.text({
+			Name = "Hint",
+			-- Dans la barre, à droite de la pastille : dessous, il lui passait sur la tête
+			Position = UDim2.fromOffset(42, 36),
+			Size = UDim2.fromOffset(WIDE - 46, BAR_TALL),
+			Text = HINT,
+			TextColor3 = ModelKit.GOLD,
+			TextSize = 21,
+			Visible = false,
+			ZIndex = 6,
+		}, board.frame, true)
+	end
 	Ui.text({
 		Position = UDim2.fromOffset(20, 0),
 		Size = UDim2.new(1, -20, 0, 36),
@@ -95,6 +120,7 @@ function MonsterTag.new(name: string, level: number, parent: Instance)
 		layer.Size = UDim2.fromOffset(BAR_WIDE, BAR_TALL)
 		if order == 1 then
 			layer.ImageColor3 = ModelKit.PAINTS[1]
+			board.paint = layer
 		end
 	end
 	local badge = Ui.text({
@@ -110,13 +136,31 @@ function MonsterTag.new(name: string, level: number, parent: Instance)
 	}, board.frame)
 	Ui.felt(badge, 21, 4)
 	board.level, board.badge = 1, badge
-	return hang(board, parent, NEAR, FAR)
+	return hang(board, parent, if isBoss then BOSS_NEAR else NEAR, if isBoss then BOSS_FAR else FAR)
+end
+
+-- Cette méthode permet de dire si un mini-boss craint la troupe en ce moment : sinon sa barre est grise, et ce qu'il faut faire est écrit dedans.
+function MonsterTag.numb(tag, isNumb: boolean)
+	if tag.hint and tag.hint.Visible ~= isNumb then
+		tag.hint.Visible = isNumb
+		tag.paint.ImageColor3 = if isNumb then NUMB else ModelKit.PAINTS[1]
+	end
+end
+
+-- Cette méthode permet de connaître la hauteur d'une étiquette à l'écran, en pixels.
+function MonsterTag.height(tag): number
+	return tag.tall * tag.shown
 end
 
 -- Cette méthode permet d'animer l'étiquette d'un monstre : `at` : le dessus de sa tête, `part` : sa vie de 0 à 1, `isFighting` : on se bat.
 function MonsterTag.step(tag, dt: number, from: Vector3?, at: Vector3, part: number, isFighting: boolean)
 	tag.level += (part - tag.level) * (1 - math.exp(-dt * CATCH_UP))
 	tag.anchor.CFrame = CFrame.new(at)
+	if tag.hint and from then
+		-- Par petits pas : la retailler à chaque image coûterait cher
+		local away = ((at - from) * Vector3.new(1, 0, 1)).Magnitude
+		tag.grow = math.round(math.clamp(BOSS_GROW * BOSS_FULL / math.max(away, 1), BOSS_LEAST, BOSS_GROW) * 20) / 20
+	end
 	if NearTag.step(tag.near, dt, from, at, if isFighting then nil else false) then
 		fit(tag)
 		tag.clip.Size = UDim2.fromScale(if tag.level > 0.995 then 1 else FROM + SPAN * tag.level, 1)
