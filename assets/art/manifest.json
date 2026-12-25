@@ -9821,6 +9821,1166 @@
 				269,
 				146
 			]
+		},
+		"chateau/marches_hangar_tresor_trait": {
+			"fichier": "png/chateau/marches_hangar_tresor_trait.png",
+			"px": [
+				1024,
+				896
+			],
+			"studs": [
+				28,
+				24.5
+			],
+			"usage": "calque",
+			"repete": "largeur",
+			"reperes": {
+				"hangar": [
+					0,
+					4,
+					1024,
+					439
+				],
+				"tresor": [
+					0,
+					452,
+					1024,
+					439
+				]
+			},
+			"note": "chaque salle : 28 x 12 studs, trois fois par marche",
+			"famille": "marches_hangar_tresor",
+			"version": "trait",
+			"boite": [
+				0,
+				15,
+				1024,
+				881
+			]
+		},
+		"chateau/marches_hangar_tresor_rempli": {
+			"fichier": "png/chateau/marches_hangar_tresor_rempli.png",
+			"px": [
+				1024,
+				896
+			],
+			"studs": [
+				28,
+				24.5
+			],
+			"usage": "face",
+			"repete": "largeur",
+			"reperes": {
+				"hangar": [
+					0,
+					4,
+					1024,
+					439
+				],
+				"tresor": [
+					0,
+					452,
+					1024,
+					439
+				]
+			},
+			"note": "chaque salle : 28 x 12 studs, trois fois par marche",
+			"famille": "marches_hangar_tresor",
+			"version": "rempli",
+			"boite": [
+				0,
+				0,
+				1024,
+				896
+			]
+		},
+		"chateau/marches_nuages_chambre_trait": {
+			"fichier": "png/chateau/marches_nuages_chambre_trait.png",
+			"px": [
+				1024,
+				896
+			],
+			"studs": [
+				28,
+				24.5
+			],
+			"usage": "calque",
+			"repete": "largeur",
+			"reperes": {
+				"nuages": [
+					0,
+					4,
+					1024,
+					439
+				],
+				"chambre": [
+					0,
+					452,
+					1024,
+					439
+				]
+			},
+			"note": "chaque salle : 28 x 12 studs, trois fois par marche",
+			"famille": "marches_nuages_chambre",
+			"version": "trait",
+			"boite": [
+				0,
+				0,
+				1024,
+				888
+			]
+		},
+		"chateau/marches_nuages_chambre_rempli": {
+			"fichier": "png/chateau/marches_nuages_chambre_rempli.png",
+			"px": [
+				1024,
+				896
+			],
+			"studs": [
+				28,
+				24.5
+			],
+			"usage": "face",
+			"repete": "largeur",
+			"reperes": {
+				"nuages": [
+					0,
+					4,
+					1024,
+					439
+				],
+				"chambre": [
+					0,
+					452,
+					1024,
+					439
+				]
+			},
+			"note": "chaque salle : 28 x 12 studs, trois fois par marche",
+			"famille": "marches_nuages_chambre",
+			"version": "rempli",
+			"boite": [
+				0,
+				0,
+				1024,
+				896
+			]
+		},
+		"chateau/marches_observatoire_terrasse_trait": {
+			"fichier": "png/chateau/marches_observatoire_terrasse_trait.png",
+			"px": [
+				1024,
+				896
+			],
+			"studs": [
+				28,
+				24.5
+			],
+			"usage": "calque",
+			"repete": "largeur",
+			"reperes": {
+				"observatoire": [
+					0,
+					4,
+					1024,
+					439
+				],
+				"terrasse": [
+					0,
+					452,
+					1024,
+					439
+				]
+			},
+			"note": "chaque salle : 28 x 12 studs, trois fois par marche",
+			"famille": "marches_observatoire_terrasse",
+			"version": "trait",
+			"boite": [
+				0,
+				19,
+				1024,
+				877
+			]
+		},
+		"chateau/marches_observatoire_terrasse_rempli": {
+			"fichier": "png/chateau/marches_observatoire_terrasse_rempli.png",
+			"px": [
+				1024,
+				896
+			],
+			"studs": [
+				28,
+				24.5
+			],
+			"usage": "face",
+			"repete": "largeur",
+			"reperes": {
+				"observatoire": [
+					0,
+					4,
+					1024,
+					439
+				],
+				"terrasse": [
+					0,
+					452,
+					1024,
+					439
+				]
+			},
+			"note": "chaque salle : 28 x 12 studs, trois fois par marche",
+			"famille": "marches_observatoire_terrasse",
+			"version": "rempli",
+			"boite": [
+				0,
+				0,
+				1024,
+				896
+			]
+		},
+		"chateau/visage": {
+			"fichier": "png/chateau/visage.png",
+			"px": [
+				1024,
+				568
+			],
+			"studs": [
+				27.1,
+				15
+			],
+			"usage": "calque",
+			"reperes": {
+				"oeil_ferme": [
+					0,
+					0,
+					400,
+					397
+				],
+				"oeil_ouvert": [
+					400,
+					0,
+					400,
+					397
+				],
+				"joue": [
+					800,
+					0,
+					224,
+					210
+				],
+				"dents_endormi": [
+					0,
+					404,
+					1024,
+					76
+				],
+				"dents_eveille": [
+					0,
+					488,
+					1024,
+					76
+				]
+			},
+			"note": "oeil 10,6 x 10,5 studs, joue 6 x 5,6, dents 54 x 4 ; l'oeil et la joue de droite sont ceux de gauche, retournes ; `oeil_ferme` se teinte de la couleur de la facade, le reste jamais",
+			"famille": "visage",
+			"boite": [
+				0,
+				8,
+				1024,
+				546
+			]
+		},
+		"chateau/bonnet_trait": {
+			"fichier": "png/chateau/bonnet_trait.png",
+			"px": [
+				768,
+				592
+			],
+			"studs": [
+				46,
+				35.5
+			],
+			"usage": "silhouette",
+			"quoi": "le bonnet de nuit, sur la tour derriere la terrasse",
+			"famille": "bonnet",
+			"version": "trait",
+			"boite": [
+				17,
+				36,
+				740,
+				544
+			]
+		},
+		"chateau/bonnet_rempli": {
+			"fichier": "png/chateau/bonnet_rempli.png",
+			"px": [
+				768,
+				592
+			],
+			"studs": [
+				46,
+				35.5
+			],
+			"usage": "silhouette",
+			"quoi": "le bonnet de nuit, sur la tour derriere la terrasse",
+			"famille": "bonnet",
+			"version": "rempli",
+			"boite": [
+				15,
+				34,
+				742,
+				546
+			]
+		},
+		"chateau/toit_trait": {
+			"fichier": "png/chateau/toit_trait.png",
+			"px": [
+				512,
+				592
+			],
+			"studs": [
+				18,
+				20.8
+			],
+			"usage": "silhouette",
+			"quoi": "le toit des quatre tours d'angle ; une sur deux est retournee",
+			"famille": "toit",
+			"version": "trait",
+			"boite": [
+				18,
+				22,
+				483,
+				551
+			]
+		},
+		"chateau/toit_rempli": {
+			"fichier": "png/chateau/toit_rempli.png",
+			"px": [
+				512,
+				592
+			],
+			"studs": [
+				18,
+				20.8
+			],
+			"usage": "silhouette",
+			"quoi": "le toit des quatre tours d'angle ; une sur deux est retournee",
+			"famille": "toit",
+			"version": "rempli",
+			"boite": [
+				17,
+				21,
+				484,
+				552
+			]
+		},
+		"cite/moulin_trait": {
+			"fichier": "png/cite/moulin_trait.png",
+			"px": [
+				512,
+				1024
+			],
+			"studs": [
+				16,
+				31.9
+			],
+			"usage": "silhouette",
+			"reperes": {
+				"moyeu": [
+					256,
+					192
+				]
+			},
+			"famille": "moulin",
+			"version": "trait",
+			"boite": [
+				28,
+				40,
+				465,
+				966
+			]
+		},
+		"cite/moulin_ailes_trait": {
+			"fichier": "png/cite/moulin_ailes_trait.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				22,
+				22
+			],
+			"usage": "silhouette",
+			"pied": false,
+			"reperes": {
+				"centre": [
+					256,
+					256
+				]
+			},
+			"famille": "moulin_ailes",
+			"version": "trait",
+			"boite": [
+				55,
+				55,
+				407,
+				408
+			]
+		},
+		"cite/moulin_rempli": {
+			"fichier": "png/cite/moulin_rempli.png",
+			"px": [
+				512,
+				1024
+			],
+			"studs": [
+				16,
+				31.9
+			],
+			"usage": "silhouette",
+			"reperes": {
+				"moyeu": [
+					256,
+					192
+				]
+			},
+			"famille": "moulin",
+			"version": "rempli",
+			"boite": [
+				26,
+				38,
+				467,
+				968
+			]
+		},
+		"cite/moulin_ailes_rempli": {
+			"fichier": "png/cite/moulin_ailes_rempli.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				22,
+				22
+			],
+			"usage": "silhouette",
+			"pied": false,
+			"reperes": {
+				"centre": [
+					256,
+					256
+				]
+			},
+			"famille": "moulin_ailes",
+			"version": "rempli",
+			"boite": [
+				54,
+				54,
+				408,
+				409
+			]
+		},
+		"cite/nuage_touffe_a": {
+			"fichier": "png/cite/nuage_touffe_a.png",
+			"px": [
+				640,
+				352
+			],
+			"studs": [
+				22,
+				12.1
+			],
+			"usage": "silhouette",
+			"pied": false,
+			"quoi": "le haut du bord des iles",
+			"famille": "nuage",
+			"boite": [
+				19,
+				19,
+				605,
+				332
+			]
+		},
+		"cite/nuage_touffe_b": {
+			"fichier": "png/cite/nuage_touffe_b.png",
+			"px": [
+				640,
+				352
+			],
+			"studs": [
+				22,
+				12.1
+			],
+			"usage": "silhouette",
+			"pied": false,
+			"quoi": "le haut du bord des iles, une sur deux",
+			"famille": "nuage",
+			"boite": [
+				19,
+				22,
+				601,
+				323
+			]
+		},
+		"cite/nuage_panse": {
+			"fichier": "png/cite/nuage_panse.png",
+			"px": [
+				768,
+				370
+			],
+			"studs": [
+				44,
+				21.2
+			],
+			"usage": "silhouette",
+			"pied": false,
+			"quoi": "ce qui pend : le rang du bas, et le dessous des iles",
+			"famille": "nuage",
+			"boite": [
+				16,
+				39,
+				730,
+				323
+			]
+		},
+		"cite/nuage_mer": {
+			"fichier": "png/cite/nuage_mer.png",
+			"px": [
+				768,
+				768
+			],
+			"studs": [
+				64,
+				64
+			],
+			"usage": "face",
+			"repete": "largeur et hauteur",
+			"quoi": "la mer sous les iles, et le dessous de leur sol",
+			"famille": "nuage",
+			"opaque": true,
+			"boite": [
+				0,
+				0,
+				768,
+				768
+			]
+		},
+		"cite/phare_trait": {
+			"fichier": "png/cite/phare_trait.png",
+			"px": [
+				432,
+				1024
+			],
+			"studs": [
+				16.4,
+				38.9
+			],
+			"usage": "silhouette",
+			"quoi": "rocher de l'est ; son faisceau est au jeu",
+			"reperes": {
+				"lampe": [
+					216,
+					251
+				]
+			},
+			"famille": "phare",
+			"version": "trait",
+			"boite": [
+				36,
+				36,
+				376,
+				981
+			]
+		},
+		"cite/phare_rempli": {
+			"fichier": "png/cite/phare_rempli.png",
+			"px": [
+				432,
+				1024
+			],
+			"studs": [
+				16.4,
+				38.9
+			],
+			"usage": "silhouette",
+			"quoi": "rocher de l'est ; son faisceau est au jeu",
+			"reperes": {
+				"lampe": [
+					216,
+					251
+				]
+			},
+			"famille": "phare",
+			"version": "rempli",
+			"boite": [
+				35,
+				35,
+				377,
+				982
+			]
+		},
+		"cite/beffroi_trait": {
+			"fichier": "png/cite/beffroi_trait.png",
+			"px": [
+				432,
+				1024
+			],
+			"studs": [
+				16.4,
+				38.9
+			],
+			"usage": "silhouette",
+			"quoi": "rocher de l'ouest",
+			"reperes": {
+				"cloche": [
+					216,
+					202
+				]
+			},
+			"famille": "beffroi",
+			"version": "trait",
+			"boite": [
+				44,
+				29,
+				349,
+				986
+			]
+		},
+		"cite/beffroi_rempli": {
+			"fichier": "png/cite/beffroi_rempli.png",
+			"px": [
+				432,
+				1024
+			],
+			"studs": [
+				16.4,
+				38.9
+			],
+			"usage": "silhouette",
+			"quoi": "rocher de l'ouest",
+			"reperes": {
+				"cloche": [
+					216,
+					202
+				]
+			},
+			"famille": "beffroi",
+			"version": "rempli",
+			"boite": [
+				43,
+				28,
+				350,
+				987
+			]
+		},
+		"cite/beffroi_cloche_trait": {
+			"fichier": "png/cite/beffroi_cloche_trait.png",
+			"px": [
+				208,
+				208
+			],
+			"studs": [
+				7.9,
+				7.9
+			],
+			"usage": "silhouette",
+			"quoi": "pendue a `reperes.cloche` du beffroi, par le haut ; elle balance quand il est fini",
+			"pied": false,
+			"famille": "beffroi_cloche",
+			"version": "trait",
+			"boite": [
+				20,
+				10,
+				175,
+				190
+			]
+		},
+		"cite/beffroi_cloche_rempli": {
+			"fichier": "png/cite/beffroi_cloche_rempli.png",
+			"px": [
+				208,
+				208
+			],
+			"studs": [
+				7.9,
+				7.9
+			],
+			"usage": "silhouette",
+			"quoi": "pendue a `reperes.cloche` du beffroi, par le haut ; elle balance quand il est fini",
+			"pied": false,
+			"famille": "beffroi_cloche",
+			"version": "rempli",
+			"boite": [
+				20,
+				9,
+				175,
+				191
+			]
+		},
+		"cite/maison_a_trait": {
+			"fichier": "png/cite/maison_a_trait.png",
+			"px": [
+				384,
+				512
+			],
+			"studs": [
+				9,
+				12
+			],
+			"usage": "silhouette",
+			"quoi": "petite maison qui n'a pas dormi",
+			"famille": "maison_a",
+			"version": "trait",
+			"boite": [
+				17,
+				36,
+				358,
+				471
+			]
+		},
+		"cite/maison_a_rempli": {
+			"fichier": "png/cite/maison_a_rempli.png",
+			"px": [
+				384,
+				512
+			],
+			"studs": [
+				9,
+				12
+			],
+			"usage": "silhouette",
+			"quoi": "petite maison qui n'a pas dormi",
+			"famille": "maison_a",
+			"version": "rempli",
+			"boite": [
+				16,
+				35,
+				359,
+				472
+			]
+		},
+		"cite/maison_b_trait": {
+			"fichier": "png/cite/maison_b_trait.png",
+			"px": [
+				384,
+				512
+			],
+			"studs": [
+				9,
+				12
+			],
+			"usage": "silhouette",
+			"quoi": "petite maison en bottes",
+			"famille": "maison_b",
+			"version": "trait",
+			"boite": [
+				21,
+				15,
+				350,
+				484
+			]
+		},
+		"cite/maison_b_rempli": {
+			"fichier": "png/cite/maison_b_rempli.png",
+			"px": [
+				384,
+				512
+			],
+			"studs": [
+				9,
+				12
+			],
+			"usage": "silhouette",
+			"quoi": "petite maison en bottes",
+			"famille": "maison_b",
+			"version": "rempli",
+			"boite": [
+				20,
+				14,
+				351,
+				485
+			]
+		},
+		"cite/maison_c_trait": {
+			"fichier": "png/cite/maison_c_trait.png",
+			"px": [
+				384,
+				512
+			],
+			"studs": [
+				9,
+				12
+			],
+			"usage": "silhouette",
+			"quoi": "petite maison au parapluie",
+			"famille": "maison_c",
+			"version": "trait",
+			"boite": [
+				53,
+				31,
+				323,
+				468
+			]
+		},
+		"cite/maison_c_rempli": {
+			"fichier": "png/cite/maison_c_rempli.png",
+			"px": [
+				384,
+				512
+			],
+			"studs": [
+				9,
+				12
+			],
+			"usage": "silhouette",
+			"quoi": "petite maison au parapluie",
+			"famille": "maison_c",
+			"version": "rempli",
+			"boite": [
+				52,
+				30,
+				324,
+				469
+			]
+		},
+		"chateau/meuble_or_trait": {
+			"fichier": "png/chateau/meuble_or_trait.png",
+			"px": [
+				512,
+				272
+			],
+			"studs": [
+				14,
+				7.4
+			],
+			"usage": "silhouette",
+			"quoi": "salle du Tresor",
+			"famille": "meuble_or",
+			"version": "trait",
+			"boite": [
+				25,
+				41,
+				466,
+				220
+			]
+		},
+		"chateau/meuble_or_rempli": {
+			"fichier": "png/chateau/meuble_or_rempli.png",
+			"px": [
+				512,
+				272
+			],
+			"studs": [
+				14,
+				7.4
+			],
+			"usage": "silhouette",
+			"quoi": "salle du Tresor",
+			"famille": "meuble_or",
+			"version": "rempli",
+			"boite": [
+				24,
+				40,
+				467,
+				221
+			]
+		},
+		"chateau/meuble_etal_trait": {
+			"fichier": "png/chateau/meuble_etal_trait.png",
+			"px": [
+				512,
+				344
+			],
+			"studs": [
+				14,
+				9.4
+			],
+			"usage": "silhouette",
+			"quoi": "salle des nuages, le Cloud Shop ; ajoure",
+			"famille": "meuble_etal",
+			"version": "trait",
+			"boite": [
+				19,
+				20,
+				479,
+				314
+			]
+		},
+		"chateau/meuble_etal_rempli": {
+			"fichier": "png/chateau/meuble_etal_rempli.png",
+			"px": [
+				512,
+				344
+			],
+			"studs": [
+				14,
+				9.4
+			],
+			"usage": "silhouette",
+			"quoi": "salle des nuages, le Cloud Shop ; ajoure",
+			"famille": "meuble_etal",
+			"version": "rempli",
+			"boite": [
+				18,
+				19,
+				480,
+				315
+			]
+		},
+		"chateau/meuble_lit_trait": {
+			"fichier": "png/chateau/meuble_lit_trait.png",
+			"px": [
+				512,
+				278
+			],
+			"studs": [
+				14,
+				7.6
+			],
+			"usage": "silhouette",
+			"quoi": "chambre ; on rebondit dessus",
+			"famille": "meuble_lit",
+			"version": "trait",
+			"boite": [
+				24,
+				35,
+				466,
+				232
+			]
+		},
+		"chateau/meuble_lit_rempli": {
+			"fichier": "png/chateau/meuble_lit_rempli.png",
+			"px": [
+				512,
+				278
+			],
+			"studs": [
+				14,
+				7.6
+			],
+			"usage": "silhouette",
+			"quoi": "chambre ; on rebondit dessus",
+			"famille": "meuble_lit",
+			"version": "rempli",
+			"boite": [
+				22,
+				33,
+				468,
+				234
+			]
+		},
+		"chateau/meuble_longuevue_trait": {
+			"fichier": "png/chateau/meuble_longuevue_trait.png",
+			"px": [
+				352,
+				352
+			],
+			"studs": [
+				9,
+				9
+			],
+			"usage": "silhouette",
+			"quoi": "observatoire ; ajouree",
+			"famille": "meuble_longuevue",
+			"version": "trait",
+			"boite": [
+				21,
+				38,
+				291,
+				305
+			]
+		},
+		"chateau/meuble_longuevue_rempli": {
+			"fichier": "png/chateau/meuble_longuevue_rempli.png",
+			"px": [
+				352,
+				352
+			],
+			"studs": [
+				9,
+				9
+			],
+			"usage": "silhouette",
+			"quoi": "observatoire ; ajouree",
+			"famille": "meuble_longuevue",
+			"version": "rempli",
+			"boite": [
+				20,
+				37,
+				292,
+				306
+			]
+		},
+		"cite/haricot_plant_trait": {
+			"fichier": "png/cite/haricot_plant_trait.png",
+			"px": [
+				256,
+				304
+			],
+			"studs": [
+				5,
+				5.9
+			],
+			"usage": "silhouette",
+			"quoi": "la plante avant la premiere poussee",
+			"famille": "haricot_plant",
+			"version": "trait",
+			"boite": [
+				16,
+				25,
+				231,
+				274
+			]
+		},
+		"cite/haricot_plant_rempli": {
+			"fichier": "png/cite/haricot_plant_rempli.png",
+			"px": [
+				256,
+				304
+			],
+			"studs": [
+				5,
+				5.9
+			],
+			"usage": "silhouette",
+			"quoi": "la plante avant la premiere poussee",
+			"famille": "haricot_plant",
+			"version": "rempli",
+			"boite": [
+				15,
+				24,
+				232,
+				275
+			]
+		},
+		"cite/haricot_feuille_trait": {
+			"fichier": "png/cite/haricot_feuille_trait.png",
+			"px": [
+				256,
+				144
+			],
+			"studs": [
+				7,
+				3.9
+			],
+			"usage": "silhouette",
+			"quoi": "le long de la tige, attachee par son bout gauche",
+			"pied": false,
+			"famille": "haricot_feuille",
+			"version": "trait",
+			"boite": [
+				17,
+				12,
+				228,
+				124
+			]
+		},
+		"cite/haricot_feuille_rempli": {
+			"fichier": "png/cite/haricot_feuille_rempli.png",
+			"px": [
+				256,
+				144
+			],
+			"studs": [
+				7,
+				3.9
+			],
+			"usage": "silhouette",
+			"quoi": "le long de la tige, attachee par son bout gauche",
+			"pied": false,
+			"famille": "haricot_feuille",
+			"version": "rempli",
+			"boite": [
+				15,
+				11,
+				230,
+				125
+			]
+		},
+		"cite/haricot_barricade": {
+			"fichier": "png/cite/haricot_barricade.png",
+			"px": [
+				512,
+				218
+			],
+			"studs": [
+				12,
+				5.1
+			],
+			"usage": "silhouette",
+			"quoi": "une par cote du carre de terre ; la pancarte du chiffre reste une piece du jeu, sur un seul cote",
+			"famille": "haricot_barricade",
+			"boite": [
+				21,
+				26,
+				470,
+				188
+			]
+		},
+		"cite/toboggan": {
+			"fichier": "png/cite/toboggan.png",
+			"px": [
+				512,
+				512
+			],
+			"studs": [
+				11,
+				11
+			],
+			"usage": "sol",
+			"repete": "hauteur",
+			"quoi": "la rigole du toboggan, le bas de l'image vers l'arrivee",
+			"famille": "toboggan",
+			"boite": [
+				10,
+				0,
+				491,
+				512
+			]
+		},
+		"cite/orage_guet": {
+			"fichier": "png/cite/orage_guet.png",
+			"px": [
+				768,
+				500
+			],
+			"studs": [
+				40,
+				26
+			],
+			"usage": "silhouette",
+			"pied": false,
+			"quoi": "Big Grumble, en orage au-dessus de la route",
+			"famille": "orage",
+			"pose": "guet",
+			"boite": [
+				35,
+				3,
+				693,
+				416
+			]
+		},
+		"cite/orage_tonne": {
+			"fichier": "png/cite/orage_tonne.png",
+			"px": [
+				768,
+				500
+			],
+			"studs": [
+				40,
+				26
+			],
+			"usage": "silhouette",
+			"pied": false,
+			"quoi": "le meme, quand un joueur est dessous",
+			"famille": "orage",
+			"pose": "tonne",
+			"boite": [
+				35,
+				3,
+				694,
+				490
+			]
 		}
 	}
 }
