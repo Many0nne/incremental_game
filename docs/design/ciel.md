@@ -75,7 +75,10 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 ### Volume et images
 
 - **En volume** : gradins, escaliers, murs de côté, façade percée, quatre tours d'angle, garde-corps. Environ 65 pièces, meubles compris.
-- **À plat** : le dessin de chaque marche (trois motifs, au trait et en couleur), le visage endormi puis éveillé, le bonnet, les toits des tours, les meubles.
+- **À plat** : le dessin de chaque marche, le visage endormi puis éveillé, le bonnet, les toits des tours, les meubles.
+- **Les marches** (`png/chateau/marches_…`) : chaque salle a son mur, à sa couleur (`Castle.TINTS`) : avions en papier, tas d'or et coffre à dents, pots sur des nuages, moutons, planète et longue-vue, tuiles. Deux salles par image, donc toujours six images. Un mur fait 28 studs sur 12 : on le répète trois fois, sans raccord. Ton sur ton, encre comprise : la troupe et ce qui est écrit restent devant. Le fond de chaque image est la couleur du code, au chiffre près : l'éclairage du ciel décale les images comme les pièces (mesuré : 172 de vert s'affiche 192), la marche reste donc d'accord avec ses murs et son escalier.
+- **Le visage est sur la façade, pas en haut** : la porte est sa bouche ouverte, un œil et une joue de chaque côté, une gencive et des dents sous le linteau. Mesuré sur la capture de la cour : le haut de l'écran s'arrête à 10° au-dessus de l'horizon, la tour du fond est à 14°. Là-haut, on ne l'aurait jamais vu en arrivant. Il s'efface avec la façade, dont les créneaux s'en vont. Un œil, cils compris, tient entre la tour et la porte : milieu à 33,3 studs de l'axe, 10,6 × 10,5, son haut un stud sous celui du mur.
+- **Le bonnet** coiffe une tour qui reste à bâtir : 34 studs de large, 8 de profondeur, haute de 190, juste derrière le mur du fond. On le voit de l'arrivée et de la route.
 - **De dehors**, vu du sud, les marches se superposent : on retrouve le château blanc à étages de l'image d'ambiance, qui se colore par le bas.
 
 ## 3. Les autres bâtiments et les petites maisons
@@ -86,7 +89,7 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 | Phare (Lighthouse) | 50 000 ; 120 000 | **dessin doré** : 8 % de chance, puis 14, qu'un dessin paie 5 fois plus | rocher de l'est |
 | Beffroi (Bell Tower) | 150 000 ; 400 000 | chance de néon dans une boulette : 1,5 puis **2 %**, au lieu de 1 ; le chiffre du kiosque suit | rocher de l'ouest |
 
-Pas d'intérieur : une image qui se colore de bas en haut, comme le décor d'aujourd'hui. Fini, un bâtiment s'anime : les ailes tournent, le phare éclaire l'orage, la cloche sonne.
+Pas d'intérieur : une image qui se colore de bas en haut, comme le décor d'aujourd'hui (moulin 16 × 32 studs, phare et beffroi 16,4 × 39). Fini, un bâtiment s'anime : les ailes tournent, le phare éclaire l'orage, la cloche sonne.
 
 **Vingt-six petites maisons blanches** font la ville. Elles n'ont ni prix ni statistique : elles se colorent d'elles-mêmes quand l'étage voisin est plein.
 
@@ -197,7 +200,9 @@ Il a vu des plateformes grises sous « 2-3 ovales ». Quatre règles :
 1. **Le sol est mince et rentré de 6 studs** sous les nuages : de nulle part on n'en voit la tranche.
 2. **Deux rangs de touffes en quinconce** autour de chaque bord, une tous les 14 studs : images fixes à deux faces, pas des boules. Le rang du haut dépasse le sol de 2 studs, celui du bas pend sous l'île.
 3. **De grosses touffes pendent** sous chaque île, pour la vue d'en bas et de la route.
-4. **Une mer de nuages** 20 studs plus bas ferme la vue : ni le vide, ni les collines d'horizon.
+4. **Une mer de nuages** 20 studs plus bas ferme la vue : ni le vide, ni les collines d'horizon. Ce ne sont pas des touffes mais **un carreau opaque de 64 studs** (`cite/nuage_mer`), répété sur une seule grande pièce, bordée de grosses touffes. Le même carreau va sous le sol des îles.
+
+Quatre images (`png/cite/nuage_…`), essayées en montage, pas encore en jeu : `touffe_a` et `touffe_b` en alternance au rang du haut, `panse` au rang du bas et dessous, `mer`. Au nord et au sud d'une île, tourner les touffes de 23° d'un côté puis de l'autre ; à l'est et à l'ouest, de 14° au plus : au-delà, on en voit la tranche en regardant vers le château.
 
 Soit environ **350 pièces** de nuage (290 touffes, 32 dessous, 24 pour la mer) et 4 images partagées. Avec le château et les maisons : 440. Fixes, elles ne demandent pas de calcul à chaque image, contrairement aux cartes de `CardView`. 
 
@@ -213,13 +218,13 @@ Soit 3 à 13 ms de plus par image. Une boule de nuage pèse des centaines de tri
 
 ## 7. Images et lots
 
-**80 images.** Lieu, 43 : trois bâtiments (6), marches du château (6), visage (2), bonnet et toits (4), meubles (8), petites maisons (6), nuages (4), haricot et barricades (4), toboggan (1), orage (2). Vivant, 37 : cinq dessins (10), grand dessin (12), Kite Bully (3), Big Grumble (3), Loopy (1), quatre gribouillis (8).
+**84 images.** Lieu, 47, soit 61 Mo en mémoire (calculé, sans compression) : trois bâtiments (6), ailes du moulin et cloche du beffroi (4, à part pour bouger), marches du château (6), visage (1, tous ses morceaux), bonnet et toits (4), meubles (8), petites maisons (6), nuages (4), haricot et barricade (5), toboggan (1), orage (2). L'orage est Big Grumble avant qu'il se pose : le même nuage, sans jambes ; il guette, puis il tonne quand on passe dessous. Le meuble du hangar est l'avion de Loopy, déjà dessiné avec elle. Vivant, 37 : cinq dessins (10), grand dessin (12), Kite Bully (3), Big Grumble (3), Loopy (1), quatre gribouillis (8).
 
 | Lot | Contenu | Studio | Dépend de |
 |---|---|---|---|
 | 1. Socle | zone, étages et droit d'y monter, encre versée, statistiques, sauvegarde ; un joueur simulé qui fait la tournée | non | rien |
 | 2. **Version grise** | haricot, route, moulin, château en volume jusqu'à l'étage 3, sans images ; **il l'essaie avant la suite** | oui | 1 |
-| 3. Images | les 80 | non | 2 |
+| 3. Images | les 84 | non | 2 |
 | 4. La cité | îles, nuages, château complet, maisons, boutique | oui | 2, 3 |
 | 5. Règles | gribouillis, monstre, mini-boss, quêtes | non | 1 |
 | 6. Ce qu'on voit | gribouillis, monstre, mini-boss, Loopy | oui | 3, 5 |
