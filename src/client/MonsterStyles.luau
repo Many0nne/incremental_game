@@ -110,6 +110,34 @@ local STYLES: { [string]: Style } = {
 			{ x = 228, y = 246, wide = 74, at = 0.62 },
 		},
 	},
+	-- Les deux du ciel (shared/SkyFolk) portent l'image d'un autre, sa marche et sa mort, tant que les leurs ne sont pas envoyées : le ballon pour le
+	-- cerf-volant, le dinosaure pour l'orage. Les leurs : monstres/kite (512 × 512), et monstres/grumble, plus large que haute (768 × 640)
+	kite = {
+		mustache = { x = 268, y = 262, wide = 220, turn = 4 },
+		art = "monstres/clown",
+		side = 10.5,
+		faces = 1,
+		gait = "float",
+		perStud = 0.4,
+		lunge = 3.4,
+		death = "deflate",
+		tint = ModelKit.PAINTS[1],
+		chips = { ModelKit.PAINTS[1], ModelKit.PAINTS[3], WHITE },
+	},
+	grumble = {
+		-- Aucune moustache ne lui va (server/Pocket)
+		mustache = { x = 240, y = 176, wide = 176, turn = -6 },
+		art = "monstres/crayosaure",
+		side = 18,
+		faces = -1,
+		gait = "stomp",
+		perStud = 0.3,
+		isHeavy = true,
+		lunge = 3,
+		death = "grind",
+		tint = NIGHT,
+		chips = { NIGHT, STEEL, WHITE },
+	},
 }
 
 return table.freeze(STYLES)

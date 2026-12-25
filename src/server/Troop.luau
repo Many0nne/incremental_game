@@ -124,9 +124,23 @@ local function isFighting(scribble): boolean
 end
 
 -- Cette méthode permet d'envoyer une partie de la troupe au combat lorsqu'un monstre est là : les Bagarreurs d'abord, puis les plus
--- proches, au monstre qui a le moins de monde contre lui. Les autres continuent de peindre.
+-- proches, au monstre qui a le moins de monde contre lui. Les autres continuent de peindre. Un mini-boss ne la sent que si son joueur peint
+-- (Monsters.hurt) : sinon elle le laisse, ceux qui se battaient compris.
 function Troop.rally(sim, player)
 	local foes = if player.welcome then {} else Monsters.awake(player.page)
+	if not Page.isPainting(player, sim.now) then
+		for at = #foes, 1, -1 do
+			if foes[at].species.isBoss then
+				table.remove(foes, at)
+			end
+		end
+		for _, scribble in player.scribbles do
+			if isFighting(scribble) and scribble.target.species.isBoss then
+				Stride.release(scribble)
+				scribble.mode = "done"
+			end
+		end
+	end
 	if #foes == 0 then
 		return
 	end

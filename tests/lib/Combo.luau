@@ -109,9 +109,9 @@ end
 -- Cette méthode permet de jouer une partie et d'en relever ce que jugent les limites.
 function Combo.play(job)
 	local loader = Deep.new()
-	if not loader:require("src/shared/Fields").find(job.field) then
-		-- Une page de la cité du ciel
-		loader = Deep.sky()
+	if not loader:require("src/shared/Fields").find(job.field) or table.find(job.team, "flash") then
+		-- Une page de la cité du ciel, ou son gribouillis
+		loader = Deep.city()
 	end
 	local isSky = loader:require("src/shared/Sky").isOn()
 	local stage, extra = Combo.STAGES[job.stage], Combo.EXTRAS[job.extra or "rien"]

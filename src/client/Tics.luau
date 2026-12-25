@@ -134,6 +134,39 @@ Tics.MOVES = {
 			hop = 0.5 * ride,
 		}
 	end,
+	-- Vrill a le tournis : il tangue comme une toupie qui va tomber, se rattrape
+	dizzy = function(t: number)
+		local spin = swell(t, 0, 0.9)
+		return {
+			roll = 0.34 * spin * math.sin(t * math.pi * 5),
+			slide = 0.5 * spin * math.cos(t * math.pi * 5),
+			squash = 0.12 * swell(t, 0.84, 1),
+		}
+	end,
+	-- Ouate s'essore : elle se tord d'un côté, de l'autre, puis s'ébroue
+	wring = function(t: number)
+		local twist, shake = swell(t, 0, 0.7), swell(t, 0.66, 1)
+		return {
+			squash = 0.2 * twist * math.abs(math.sin(t * math.pi * 3)),
+			roll = 0.16 * twist * math.sin(t * math.pi * 3),
+			slide = 0.22 * shake * math.sin(t * 80),
+		}
+	end,
+	-- Bizou envoie un baiser du bout de la trompe : il prend son élan, se penche, puis volette, fier de lui
+	kiss = function(t: number)
+		local lean = swell(t, 0.2, 0.62)
+		return {
+			roll = 0.16 * swell(t, 0, 0.26) - 0.34 * lean,
+			poke = 0.6 * lean,
+			hop = 0.6 * swell(t, 0.58, 1) + 0.1 * math.sin(t * 60) * swell(t, 0, 1),
+		}
+	end,
+	-- Flash est à vos marques : il tremble de plus en plus fort, bondit… et ses lacets le retiennent
+	ready = function(t: number)
+		local shake = if t < 0.62 then t / 0.62 else 0
+		local trip = swell(t, 0.62, 1)
+		return { slide = 0.18 * shake * math.sin(t * 170) + 0.7 * trip, squash = 0.14 * shake, roll = -0.5 * trip }
+	end,
 }
 
 -- Cette méthode permet de courir en rond pendant un tic "circle" ; renvoie le décalage au sol (studs) et le sens du regard.

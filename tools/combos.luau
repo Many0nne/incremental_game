@@ -17,7 +17,7 @@ Jobs.reply(Combo.play)
 local kind, stage, field = process.args[1], process.args[2] or "", process.args[3] or ""
 local extra, wanted = process.args[4] or "decor", process.args[5] and string.split(process.args[5], ",")
 local seeds = tonumber(process.args[6]) or 1
-local loader = Deep.sky()
+local loader = Deep.city()
 local isKnown = Combo.STAGES[stage] and loader:require("src/shared/Fields").find(field) and Combo.EXTRAS[extra]
 if not isKnown or not table.find({ "seuls", "paires", "equipes" }, kind) then
 	print("lune run tools/combos.luau <seuls|paires|equipes> <40min|3h> <page> [ajout] [gribouillis]")

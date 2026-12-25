@@ -34,7 +34,7 @@ return function(T, Loader)
 
 		T.it("aucun autocollant ne touche son voisin ni ne sort de la page, nom et étoiles compris", function()
 			for _, page in PAGES do
-				for _, count in { 14, 16, 18 } do
+				for _, count in { 14, 16, 18, 21, 22 } do
 					local cells = AlbumLayout.cells(page[1], page[2], roster(count))
 					local rows = {}
 					for id, cell in cells do
@@ -109,7 +109,15 @@ return function(T, Loader)
 		)
 
 		T.it("un doigt y trouve chaque autocollant : 44 px au moins sur le plus petit écran", function()
+			-- À vingt et un puis vingt-deux, l'image n'en fait plus que 38 et 36 de large ; mais on touche aussi son nom et ses étoiles
 			for _, page in PAGES do
+				for _, count in { 21, 22 } do
+					for id, cell in AlbumLayout.cells(page[1], page[2], roster(count)) do
+						local tall = cell.side + AlbumLayout.NAME + AlbumLayout.STARS
+						T.expect(cell.side * page[3] >= 36, `{page.name}, {count} : {id} fait {cell.side * page[3]} px`)
+						T.expect(tall * page[3] >= 60, `{page.name}, {count} : {id} fait {tall * page[3]} px de haut`)
+					end
+				end
 				for _, count in { 14, 16, 18 } do
 					for id, cell in AlbumLayout.cells(page[1], page[2], roster(count)) do
 						T.expect(cell.side * page[3] >= 44, `{page.name}, {count} : {id} fait {cell.side * page[3]} px`)

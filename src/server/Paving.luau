@@ -154,7 +154,23 @@ end
 -- Cette méthode permet de faire sécher la route commune, à chaque pas de la partie ; plus vite sous l'orage.
 function Paving.dry(sim, dt: number)
 	local x, z = Sky.stormAt(sim.now)
-	sim.road:weather(x, z, dt)
+	-- Big Grumble posé, c'est l'orage qui est sur la page : la route de son joueur, et elle seule, ne le craint plus
+	local calm, hasCalm = {}, false
+	for id, player in sim.players do
+		if player.grumble.landed then
+			calm[tostring(id)], hasCalm = true, true
+		end
+	end
+	sim.road:weather(
+		x,
+		z,
+		dt,
+		if hasCalm
+			then function(key: string): boolean
+				return calm[string.match(key, "^[^:]+") :: string] == true
+			end
+			else nil
+	)
 	sim.road:sweep(sim.now, LATE)
 end
 

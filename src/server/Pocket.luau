@@ -152,7 +152,7 @@ local USES = {
 		local best, bestGap = nil, Data.mustache.reach
 		for _, monster in Monsters.awake(player.page) do
 			local gap = Monsters.distance(monster, player.x, player.z)
-			if gap <= bestGap and not monster.angry then
+			if gap <= bestGap and not monster.angry and not monster.species.isBoss then
 				best, bestGap = monster, gap
 			end
 		end

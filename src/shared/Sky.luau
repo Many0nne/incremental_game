@@ -1,7 +1,7 @@
 -- La cité du ciel (docs/design/ciel.md, issue #141) : ses îles, le vide entre elles, qu'on traverse sur la route que l'on peint (shared/Road), et le château
 -- en gradins. Elle est au nord du monde et bien plus haut, jamais au-dessus de lui : chaque point de la carte garde ainsi un seul sol.
 --
--- Elle n'existe que dans Studio : `install` l'ajoute aux listes du jeu (Zones, Layout, Fields) avant qu'on ne les lise. Ailleurs, rien d'elle n'est nulle
+-- Elle n'existe que dans Studio : `install` l'ajoute, avec ceux qui y vivent (SkyFolk), aux listes du jeu (Zones, Layout, Fields) avant qu'on ne les lise. Ailleurs, rien d'elle n'est nulle
 -- part. Son chiffre est encore Zones.NEVER : seul le panneau d'essai (server/TrialStart) y mène.
 --
 -- Les gradins sont des sols comme les autres, à la même hauteur pour tous ; seul le droit d'y monter dépend du joueur (shared/City).
@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local SkyFolk = require(Shared:WaitForChild("SkyFolk"))
 local Zones = require(Shared:WaitForChild("Zones"))
 
 -- Hauteur des îles et de la route
@@ -29,8 +30,8 @@ local REACH = 16
 
 local Sky = {
 	ID = "sky",
-	-- Gribouillis à trouver pour y entrer : le vrai chiffre, prêt à servir. Il en manque encore trois au jeu (ciel.md, partie 5) ; le jour venu, il remplace
-	-- Zones.NEVER dans `install`
+	-- Gribouillis à trouver pour y entrer : le vrai chiffre, prêt à servir ; le jeu en a dix-huit sans aucun néon (ciel.md, partie 5). Il remplacera
+	-- Zones.NEVER dans `install` quand la zone sera finie : Flash (shared/Characters) apparaîtra alors aussi
 	NEED = 17,
 	Y = Y,
 	-- Là où l'on arrive, et où le nuage ramène
@@ -42,6 +43,8 @@ local Sky = {
 	-- En ville, au pied du haricot : la feuille qui monte. Sur l'île d'arrivée, à côté de la cuve : le toboggan qui redescend (shared/Lift)
 	LEAF = { x = 0, z = 73, radius = 3.5 },
 	SLIDE = { x = 36, z = -506, radius = 4 },
+	-- À côté de Loopy : son avion en papier, qui emmène au plus haut étage peint (shared/Lift)
+	PLANE = { x = -38, z = -508, radius = 4 },
 	-- Le chemin de l'orage : une boucle au bord de la ligne droite vers le château ; milieu et demi-axes
 	STORM = { x = 24, z = -669, halfX = 22, halfZ = 6 },
 }
@@ -174,6 +177,7 @@ function Sky.install()
 		table.insert(Fields.LIST, field :: any)
 	end
 	Layout.setAir({ area = Sky.AREA, vat = Sky.VAT, y = Y })
+	SkyFolk.install()
 end
 
 -- Cette méthode permet de savoir si la cité est dans cette partie.
@@ -191,6 +195,16 @@ end
 -- Cette méthode permet de savoir si un point est dans le ciel, îles comprises.
 function Sky.covers(x: number, z: number): boolean
 	return isInstalled and Layout.zoneAt(x, z) == Sky.ID
+end
+
+-- Cette méthode permet de nommer l'île qui porte un point ; nil au-dessus du vide, sur un îlot, et hors du ciel.
+function Sky.islandAt(x: number, z: number): string?
+	for _, island in if isInstalled then Sky.ISLANDS else {} do
+		if not island.isStone and math.abs(x - island.x) <= island.halfX and math.abs(z - island.z) <= island.halfZ then
+			return island.id
+		end
+	end
+	return nil
 end
 
 -- Cette méthode permet de connaître l'étage du château qui porte un point, 0 pour le vestibule ; nil hors du château. Un escalier est de l'étage où il mène.

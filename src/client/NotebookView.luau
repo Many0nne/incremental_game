@@ -418,7 +418,8 @@ local function drawCells()
 		cell.name.Position, cell.name.Size = UDim2.new(0.5, 0, 0, side), UDim2.new(1.4, 0, 0, AlbumLayout.NAME)
 		cell.name.TextSize = AlbumLayout.NAME - 5
 		local stars = Album.progress(copies or 1)
-		local star = AlbumLayout.STARS - 2
+		-- Jamais plus larges que lui, à elles toutes : celles de deux voisins se touchaient à vingt et un
+		local star = math.min(AlbumLayout.STARS - 2, math.floor(side * 0.9 / #cell.stars))
 		for index, image in cell.stars do
 			image.Visible = copies ~= nil
 			image.Size = UDim2.fromOffset(star, star)

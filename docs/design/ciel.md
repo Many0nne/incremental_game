@@ -107,10 +107,10 @@ Trois modèles partagés, au trait et en couleur : 6 images, 26 pièces (une ima
 
 ## 4. Ce que cela vaut
 
-**Plafond décidé : revenu total x1,5, articles de [fossil.md](fossil.md) compris.** Tout au maximum (troupe + 25 %, doré 14 %, encre vendue + 32 % dont 12 du Fossil Shop) : 21 400 à 31 100 pièces par minute, soit **x1,45** (mesuré, 48 parties de chaque côté, erreur 0,01). Avec les + 30 % et 16 % prévus d'abord, x1,51 : les seconds étages du moulin et du phare ont baissé.
+**Plafond décidé : revenu total x1,5, articles de [fossil.md](fossil.md) compris.** Tout au maximum (troupe + 25 %, doré 14 %, encre vendue + 32 % dont 12 du Fossil Shop) : 21 400 à 31 100 pièces par minute, soit **x1,45** (mesuré, 48 parties de chaque côté, erreur 0,01). Rejoué avec les vrais Kite Bullies : x1,46, contre x1,45 avant eux (24 parties, erreur 0,02) ; Big Grumble ne donne ni pièces ni encre. Les quêtes de Loopy, 400 000 pièces une seule fois, n'y sont pas comptées. Avec les + 30 % et 16 % prévus d'abord, x1,51 : les seconds étages du moulin et du phare ont baissé.
 
 - Les parts d'encre vendue **s'additionnent**. Un dessin doré emplit les pots, il ne donne pas de pièces à côté. Il paie cinq fois ce qu'il aurait payé, peinture fraîche comprise ; avec le x7 de Radin ou le panneau de Smudge (x4), le plus grand compte, jamais le produit (`City.gild`).
-- **Limites de `tests/lib/Combo`** (`tools/combos.luau equipes 3h <page> cite`, 16 équipes sur 10 pages) : 2 parties sur 160 dépassent, sur le quai (27 % du temps à x3, 25 permis) et au parc (ruée 3,1 pour 3). Rejouées sur 8 graines, ces équipes sont à 21 % en moyenne et sous 1,7 sept fois sur huit ; sans la cité, aucun dépassement. **La marge est mince** : ne rien ajouter ailleurs à la vitesse de la troupe. À + 30 %, la moyenne du quai monte à 23 %.
+- **Limites de `tests/lib/Combo`** (`tools/combos.luau equipes 3h <page> cite`, 16 équipes sur 10 pages) : 2 parties sur 160 dépassent, sur le quai (27 % du temps à x3, 25 permis) et au parc (ruée 3,1 pour 3). Rejouées sur 8 graines, ces équipes sont à 21 % en moyenne et sous 1,7 sept fois sur huit ; sans la cité, aucun dépassement. **La marge est mince** : ne rien ajouter ailleurs à la vitesse de la troupe. À + 30 %, la moyenne du quai monte à 23 %. **Avec les Kite Bullies**, 48 équipes sur les trois pages du ciel : aucun dépassement à la cour ni sur la terrasse, deux aux cerfs-volants (joueur immobile, 0,37 pour 0,35 permis ; 0,32 au pire sans eux). Rejouées sur 4 graines, ces deux équipes sont à 0,22 et 0,09 en moyenne. Moins de vie au monstre n'y change rien.
 - **Écartée : la contenance des pots.** + 40 % ne rapportent que 3 % (mesuré).
 
 Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » : du dernier étage à celui-ci, trajets compris, sans rien vendre (mesuré). Remboursement (calculé sur des revenus mesurés, 48 parties par ligne : l'encre versée, au prix où on l'aurait vendue, divisée par les pièces gagnées en plus) :
@@ -161,10 +161,10 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » :
 
 Les deux vols passent par la demande `lift` (`server/City.lift`), et leur courbe est dans `shared/Lift` : elle ne passe jamais sous la hauteur des îles, sans quoi le nuage de secours croirait à une chute.
 
-**Le chiffre : 17.** Il existe 18 gribouillis, dont 3 néons. Trois des quatre nouveaux sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
+**Le chiffre : 17.** Il existe 22 gribouillis, dont 4 néons ; l'un d'eux, Flash, attend la cité. Vrill, Ouate et Bizou sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré avec eux et les articles du Fossil Shop, bon joueur, six parties sans un seul néon : le 17e arrive entre 113 et 168 min, 129 au milieu, dans les six. Avant qu'ils existent : mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
 À 16, la porte s'ouvrirait 25 min après The Deep End : trop tôt. À 18, plus aucune place d'avance.
 
-Le 17 est écrit dans `Sky.NEED`, mais la zone garde `Zones.NEVER` tant que ces gribouillis n'existent pas : seul le panneau d'essai y mène. Les barricades suivent la porte. Sans le haricot fini, le serveur refuse tout dans la cité, même la porte ouverte.
+Le 17 est écrit dans `Sky.NEED`, et ces gribouillis existent, mais la zone garde `Zones.NEVER` tant qu'elle n'est pas finie : seul le panneau d'essai y mène. Les barricades suivent la porte. Sans le haricot fini, le serveur refuse tout dans la cité, même la porte ouverte.
 
 **Sans néon ni chance**, on entre donc, et le moulin est sur l'île d'arrivée : on le finit sans jamais prendre la route.
 
@@ -189,15 +189,76 @@ Grossi ne suffisait pas : les nuages de l'île d'arrivée cachaient sa façade e
 | `court`, la cour, en (0 ; -760) | 84 × 60 | 10 petits, 5 moyens | 5 ; 1,70 ; - | 22 800, si elle avait une cuve |
 | `roof`, la terrasse | 60 × 34 | 7 petits, 3 moyens | 5 ; 1,70 ; - | comme la cour, à 2 % près |
 
-Mesuré avec deux monstres par page et les dessins de la mer à la place des nouveaux. Ni boombox ni grand dessin sur `court` et `roof` (`equilibrage.md`, « Une petite page peut être en fête sans fin »). À vendre aux cerfs-volants sans avoir rien peint, on gagne plus qu'au récif : le test `Pay` le vérifie.
+Mesuré avec deux monstres de la mer par page, et ses dessins à la place des nouveaux. Ni boombox ni grand dessin sur `court` et `roof` (`equilibrage.md`, « Une petite page peut être en fête sans fin »). À vendre aux cerfs-volants sans avoir rien peint, on gagne plus qu'au récif : le test `Pay` le vérifie.
 
 - **Dessins** : cerf-volant, avion en papier, montgolfière, oiseau à casquette, soucoupe. **Grand dessin** : un dragon-cerf-volant qui a le vertige.
-- **Loopy**, aviatrice dans un avion en papier, qui a le vertige elle aussi. À l'arrivée, puis dans son hangar (`places`, dans `Layout.CHARACTERS`). Cinq quêtes : un étage du moulin ; atteindre la cour ; livrer des pots pleins sans tomber ; battre 4 Kite Bullies ; battre Big Grumble.
-- **Monstre** : Kite Bully, cerf-volant à dents qui tire en piqué. Jamais sur la route : l'orage suffit.
-- **Mini-boss : Big Grumble**, l'orage. Toutes les 12 min passées dans la cité, il se pose sur la cour, puis sur la terrasse une fois celle-ci peinte. Annoncé 20 s avant par son ombre et un grondement ; battu en 40 s environ ; parti ou perdu, il n'enlève rien. Il laisse 3 trombones, et une boulette une fois sur quatre.
-  Pendant ce temps, la route est sans danger. Pas de matériau nouveau : une troisième monnaie à expliquer pour rien. Durée et butin non mesurés.
-- **Gribouillis** : Vrill (feutre, file tout droit), Ouate (aquarelle, peinture fraîche plus longue) et Bizou (aquarelle, pique 5 dessins) dès la mer ; Flash (néon, zigzague) au ciel. Aucun n'agit sur la route. Forces à régler avec `tools/moves.luau`, puis `tools/combos.luau`.
+- **Loopy, Kite Bully et Big Grumble** : règles en place (`shared/SkyFolk`), détaillées plus bas ; leurs images ne sont pas posées.
+- **Gribouillis, faits** : Vrill, Ouate et Bizou sortent du kiosque dès la mer ; Flash au ciel. Aucun n'agit sur la route. Forces : [equilibrage.md](equilibrage.md), « Les coups dans le jeu ».
+
+| Gribouillis | Son coup | Ce qu'on voit |
+|---|---|---|
+| **Vrill**, feutre | perce un couloir droit de 44 studs : 5 dessins au plus | il file de côté, foret en avant ; un trait parfaitement droit reste derrière lui |
+| **Ouate**, aquarelle | pendant 10 s, la peinture du joueur sèche en 14 s au lieu de 6 ; ses dessins commencés et les 10 plus proches sont mouillés d'autant | elle bêle, un nuage se pose sur la page et pleut ; les dessins restent dorés ; un carré en haut à droite dit combien de temps |
+| **Bizou**, aquarelle | pique les 5 dessins les plus proches, monstres d'abord | il bondit de l'un à l'autre, une tache à chaque piqûre |
+| **Flash**, néon | un large couloir de 70 studs : 8 dessins au plus | il va de l'un à l'autre en éclair, un zigzag de peinture reste au sol |
+
+  - **Vrill et Flash partent de côté**, à 35° près (`lane`, `server/Moves`) : vers le fond de la page, on ne voyait que le dos du foret, et le zigzag se tassait.
+  - **Un trait de peinture s'enfonce à moitié dans la page** (`LIFT`, `Painters`) : posé dessus, il ressemblait à une barrière.
+  - **Rejeté** : une Ouate qui mouille sans peindre. Son coup valait 0,1 % : la troupe finit presque tout avant que la peinture ait séché. Elle pose maintenant un soupçon de couleur.
+  - **Flash n'existe pour le jeu que si la zone `sky` est ouverte** (`Characters`) : ni en chantier (Studio), ni absente (ailleurs). Le jour où `Sky.install` prend `Sky.NEED`, il apparaît partout, et le carnet passe à vingt-deux :
+    l'écran de l'équipe tombe alors à 35 px par autocollant sur Galaxy A06, sous les 40 voulus. À revoir ce jour-là.
 - **Cloud Shop** : pots 100 000 (600 000 pièces), pinceau Cloud Roller (1,5 M), pots 200 000 (3 M). En vendant la moitié du temps : environ 45, 110, puis 205 min d'écart (calculé). Effet du pinceau non mesuré.
+
+### Ceux qui y vivent
+
+Tout est dans `shared/SkyFolk`, qui n'entre dans les listes du jeu qu'avec la cité. Le client les montre avec l'image d'un autre monstre (`MonsterStyles`) ; Loopy et l'avion ne s'y voient pas encore.
+
+**Kite Bully** : niveau 12 et 13, 170 de vie, 33 par coup, 3 400 pièces + 1 700 encre, retour en 4 min. Deux aux cerfs-volants, deux à la cour, un sur la terrasse. Il ne quitte jamais sa page, donc jamais sur la route : l'orage suffit.
+
+**Big Grumble**, l'orage en personne (`server/Grumble`) :
+
+- **Il vient toutes les 12 min jouées dans la cité.** Ni en ville, ni immobile depuis 20 s, ni à terre, le temps ne passe pas ; il s'enregistre. Annoncé 20 s avant, il se pose sur la cour, puis sur la terrasse une fois le château fini, et y reste 3 min, ou tant qu'on se bat.
+- **Posé, la route de son joueur ne craint plus l'orage.** La route est commune : seules les pastilles que ce joueur a peintes sont épargnées, chez lui comme chez les autres (attribut `Grumble`).
+- Les Kite Bullies lui laissent la page. Quitter la page, ou tomber KO, ne le guérit pas. Parti, il n'enlève rien.
+- **3 trombones à coup sûr, une boulette une fois sur quatre**, au sol 45 s. Ni pièces ni encre, ni matériau nouveau : une troisième monnaie à expliquer pour rien.
+- **À plusieurs, chacun a le sien**, comme ses dessins, ses monstres et son château : lui seul le voit, le bat et est payé. Un boss commun sur la cour, privé sur la terrasse, aurait demandé deux règles, et il aurait fallu compter la part de chacun pour qu'un ami immobile ne soit pas payé.
+- **On ne gagne rien sans rien faire** : la troupe ne le blesse que si son joueur a peint depuis moins de 9 s (`Page.isPainting`). Peindre la page à côté de lui suffit. Son joueur arrêté, elle le laisse et ne dépense aucun coup (`Troop.rally`).
+- **Il ne perd jamais toute sa vie en moins de 25 s** (`Balance.grumble.least`), une seconde d'avance comprise : sans ce plafond, l'équipe la plus forte le battait en 13 s.
+
+Durée du combat, mesurée (`lune run tools/ciel.luau grumble`, joueur qui esquive un coup sur deux, 16 combats par ligne, 8 et 6 pour la plus forte) : milieu, puis du plus court au plus long.
+
+| Équipe | Joueur « bon » | Joueur « moyen » |
+|---|---:|---:|
+| 4 gribouillis | 52 s (51 à 83) | 53 s (51 à 88) |
+| 7 gribouillis | 38 s (34 à 44) | 39 s (35 à 54) |
+| 13 gribouillis | 41 s (38 à 43) | 40 s (37 à 55) |
+| 14, la plus forte, toutes ses étoiles, sous boombox | 24 s | 24 s |
+| Il ne peint pas | jamais battu | - |
+
+Une troupe de 7 fait aussi bien qu'une de 13 : quatre combattants au plus (`Balance.monsters.crowd`). Avec un seul gribouillis et un pinceau sans cran, 3 min 50 : on n'arrive pas là-haut ainsi équipé.
+
+**Ce qu'il rapporte en une heure**, face au reste du jeu (calculé ; le reste vient de [explorer.md](explorer.md)) :
+
+| Source | Trombones | Boulettes |
+|---|---:|---:|
+| Big Grumble, une heure entière dans la cité | 15 au plus | 1,25 au plus |
+| Cachettes et monstres | 18 à 27 | - |
+| Commandes de Smudge | 12 à 14 | - |
+| Boulettes achetées 80 000, à 21 400 pièces par minute | - | 16 |
+
+Il ajoute environ un tiers de trombones à qui les cherche partout, et la cité n'a pas encore de cachette : une raison de monter, pas la meilleure façon d'en gagner.
+
+**Loopy**, aviatrice dans un avion en papier, qui a le vertige. À l'arrivée, puis dans son hangar dès l'étage 1 du château (`upstairs`, lu par `Story.place` dans `book.city`). Un étage déjà peint et une cour déjà vue comptent (`courtSeen`, enregistré) : rien n'est à refaire. L'encre versée d'avance par le panneau TEST, elle, ne compte pas.
+
+| Quête | But | Récompense |
+|---|---|---|
+| `loopyMill` | un étage du moulin | 80 000 pièces, 3 trombones |
+| `loopyCourt` | atteindre la cour | 90 000, 3 |
+| `loopyJars` | 3 fois, pots pleins à 90 % au départ de l'île, encore à moitié au château, sans chute, KO ni vol (`server/Haul`) | 110 000, 3 |
+| `loopyKites` | 4 Kite Bullies | 120 000, 4 |
+| `loopyGrumble` | Big Grumble | une boulette aquarelle, 5 trombones |
+
+**Son avion** : troisième vol de `shared/Lift` (« plane »), du disque `Sky.PLANE` au bord du plus haut étage peint, en 3 s. **Il ne porte pas l'encre** : pots remplis à plus de 10 %, il refuse (« Too heavy! »). Sinon, on irait des cerfs-volants au château pots pleins sans jamais peindre la route ni croiser l'orage. À rouvrir d'un chiffre : `Balance.plane.most = 1`.
 
 ### Cacher le dessous des îles
 
@@ -247,7 +308,7 @@ Plus léger partout, sauf sur la route, où l'écart est dans le bruit. Mémoire
 | 2. **Version grise** | haricot, route, moulin, château en volume jusqu'à l'étage 3, sans images ; **il l'essaie avant la suite** | oui | 1 |
 | 3. Images | les 84 | non | 2 |
 | 4. La cité | îles, nuages, château complet, maisons, boutique | oui | 2, 3 |
-| 5. Règles | gribouillis, monstre, mini-boss, quêtes | non | 1 |
+| 5. Règles | gribouillis ; monstre, mini-boss, quêtes, avion : **faits** | non | 1 |
 | 6. Ce qu'on voit | gribouillis, monstre, mini-boss, Loopy | oui | 3, 5 |
 | 7. Réglage | prix, porte, partie entière | non | tous |
 

@@ -468,6 +468,9 @@ function Page:reset(item)
 	item.crew = {}
 	item.wetBy = nil
 	item.freshUntil = 0
+	-- `keptBy` : celui qui garde ce dessin frais plus longtemps (Ouate) ; `dryAt` : instant où il aurait séché sans lui. Au-delà, le double lui revient
+	item.keptBy = nil
+	item.dryAt = 0
 	item.wasFresh = false
 	item.claims = 0
 end
@@ -503,15 +506,21 @@ end
 function Page.keepFresh(item, seconds: number, now: number)
 	if now < item.freshUntil then
 		item.freshUntil = math.max(item.freshUntil, now + seconds)
+		-- Celui qui le peint l'aurait aussi gardé frais sans Ouate, s'il est arrivé à temps
+		if now < item.dryAt then
+			item.dryAt = math.max(item.dryAt, now + seconds)
+		end
 	end
 end
 
 -- Cette méthode permet de mouiller un dessin pendant `seconds` secondes lorsqu'un coup le touche : la troupe y court, et il paie
--- double comme si le joueur venait de le peindre.
-function Page:wet(index: number, seconds: number, now: number, who: string?)
+-- double comme si le joueur venait de le peindre. `isKept` : s'il était déjà frais, ce coup le prolonge, et on le note (`keptBy`).
+function Page:wet(index: number, seconds: number, now: number, who: string?, isKept: boolean?)
 	local item = self.items[index]
 	if not Page.isFresh(item, now) then
-		item.wetBy = who
+		item.wetBy, item.keptBy = who, nil
+	elseif isKept then
+		item.keptBy = who
 	end
 	item.freshUntil = math.max(item.freshUntil, now + seconds)
 	item.wasFresh = true
@@ -519,8 +528,16 @@ function Page:wet(index: number, seconds: number, now: number, who: string?)
 end
 
 -- Cette méthode permet de passer des couches sur un dessin lorsque le joueur ("brush"), sa troupe ("scribble"), une bombe de
--- peinture ("rain") ou un coup ("move") le touche. Renvoie, s'il vient d'être fini (sinon nil), l'encre gagnée et si elle est doublée.
-function Page:paint(index: number, work: number, source: string, now: number): (number?, boolean)
+-- peinture ("rain") ou un coup ("move") le touche ; `dries` : secondes que met à sécher la peinture du joueur, si ce n'est pas comme d'habitude, et
+-- `keeper` : à qui il le doit. Renvoie, s'il vient d'être fini (sinon nil), l'encre gagnée et si elle est doublée.
+function Page:paint(
+	index: number,
+	work: number,
+	source: string,
+	now: number,
+	dries: number?,
+	keeper: string?
+): (number?, boolean)
 	local item = self.items[index]
 	if not Page.isAlive(item) then
 		return nil, false
@@ -535,7 +552,10 @@ function Page:paint(index: number, work: number, source: string, now: number): (
 	if item.painted < item.work then
 		if not byTroop then
 			item.wetBy = nil
-			item.freshUntil = math.max(item.freshUntil, now + settings.freshSeconds)
+			item.dryAt = now + settings.freshSeconds
+			-- Repeint après la brume : ce qu'elle avait prolongé plus loin que ce coup de pinceau reste à elle
+			item.keptBy = keeper or if item.freshUntil > item.dryAt then item.keptBy else nil
+			item.freshUntil = math.max(item.freshUntil, now + (dries or settings.freshSeconds))
 			item.wasFresh = true
 		end
 		return nil, false
@@ -733,6 +753,7 @@ function Page:resume(now: number, troopSize: number)
 	local away = now - self.pausedAt
 	for _, item in self.items do
 		item.freshUntil += if item.wasFresh then away else 0
+		item.dryAt += away
 	end
 	for _, strike in self.strikes do
 		strike.at += away

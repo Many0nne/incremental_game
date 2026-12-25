@@ -486,6 +486,42 @@ return function(T, Loader)
 			T.expectEqual(saved.scenery.bus.spent, 60)
 		end)
 
+		T.it("sauvegarde d'un carnet complet à dix-huit : tout revient, et trois cases s'ajoutent, vides", function()
+			-- Le même jeu, The Deep End ouverte
+			local deep = require("../lib/Deep").new()
+			local Rules, Format = deep:require("src/server/Sim"), deep:require("src/server/SaveFormat")
+			local List = deep:require("src/shared/Characters")
+			local later = { vrill = true, ouate = true, bizou = true }
+			local owned, team = {}, {}
+			for _, character in List.LIST do
+				if not later[character.id] then
+					owned[character.id] = { copies = 2, ink = 100 }
+					table.insert(team, character.id)
+				end
+			end
+			T.expectEqual(#team, 18)
+			local progress, data, repairs = Format.read({
+				version = Format.VERSION,
+				scribbles = 18,
+				collection = { owned = owned, team = table.clone(team), pity = 2, bought = 30, gifts = {} },
+			})
+			T.expectEqual(#repairs, 0, table.concat(repairs, ", "))
+			local sim = Rules.new(function()
+				return 0.5
+			end)
+			local state = sim:addPlayer(1)
+			Format.restore(sim, state, progress)
+			T.expectEqual(table.concat(state.collection.team, ","), table.concat(team, ","))
+			T.expectEqual(deep:require("src/server/Collection").found(state.collection), 18)
+			local summary = deep:require("src/server/Collection").describe(state.collection)
+			for id in later do
+				T.expectEqual(state.collection.copies[id], nil, id)
+				T.expect(not string.find(summary.Carnet, id, 1, true), `{id} : encore à trouver`)
+			end
+			T.expectEqual(#List.LIST, 21, "cases du carnet")
+			T.expectEqual(Format.write(data, state).collection.owned.splaf.copies, 2)
+		end)
+
 		T.it(
 			"décor : retrouvé par son nom même si la liste change d'ordre ; un prix qui change ne défait rien",
 			function()

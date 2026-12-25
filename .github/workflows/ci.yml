@@ -8,8 +8,8 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # environ cinq fois la durée normale : un contrôle figé ne tourne pas jusqu'à la limite de GitHub (6 h)
-    timeout-minutes: 6
+    # deux fois la durée la plus longue vue (4 à 6 min selon la machine) : un contrôle figé ne tourne pas jusqu'à la limite de GitHub (6 h)
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:

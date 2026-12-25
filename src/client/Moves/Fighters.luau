@@ -1,4 +1,4 @@
--- Les coups des Bagarreurs : Grumpf, Krok, Piko, Mégalo, Plouf. Même forme que Painters.
+-- Les coups des Bagarreurs : Grumpf, Krok, Piko, Mégalo, Plouf, Bizou. Même forme que Painters.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,6 +13,7 @@ local DrawingView = require(Client:WaitForChild("DrawingView"))
 local Effects = require(Client:WaitForChild("Effects"))
 local MonsterView = require(Client:WaitForChild("MonsterView"))
 local TroopView = require(Client:WaitForChild("TroopView"))
+local Dash = require(script.Parent:WaitForChild("Dash"))
 local MoveKit = require(script.Parent:WaitForChild("MoveKit"))
 local Target = require(script.Parent:WaitForChild("Target"))
 
@@ -21,6 +22,8 @@ local LANDS = Balance.moves.lands
 local GIANT, POLITE, PRINT_SECONDS = 4.2, 1.7, 2.6
 -- Onde de Plouf : ses segments, l'instant où il s'écrase (Gestures.plouf) et le temps qu'elle met à s'ouvrir
 local WAVE, SLAM, SPREAD = 24, 0.3, 0.34
+-- Piqûres de Bizou : hauteur de ses bonds, taille des taches qu'il laisse, et leur temps au sol
+local HOP, STING, STING_SECONDS = 4.5, 3.4, 1.8
 local WHITE = Color3.new(1, 1, 1)
 
 local Fighters = {}
@@ -235,6 +238,49 @@ Fighters.plouf = {
 				Target.jolt(index)
 			end)
 		end
+	end,
+}
+
+-- Cette méthode permet de tracer les bonds de Bizou : toujours vers le plus proche de ceux qui restent. Renvoie aussi les dessins dans cet ordre.
+local function stingsOf(hits: { number }, at: Vector3)
+	local left, order, points = table.clone(hits), {}, { at }
+	while #left > 0 do
+		local best, bestAway = 1, math.huge
+		for index, hit in left do
+			local away = (MoveKit.target(hit) - points[#points]).Magnitude
+			if away < bestAway then
+				best, bestAway = index, away
+			end
+		end
+		local hit = table.remove(left, best) :: number
+		local heart = MoveKit.target(hit)
+		table.insert(order, hit)
+		table.insert(points, Vector3.new(heart.X, at.Y, heart.Z))
+	end
+	return Dash.course(points, true), order
+end
+
+-- Bizou bondit de dessin en dessin, trompe en bas : chaque piqûre laisse une petite tache
+Fighters.bizou = {
+	ride = function(event, at: Vector3)
+		return Dash.ride((stingsOf(Target.list(event), at)), HOP)
+	end,
+	play = function(show)
+		local course, order = stingsOf(show.hits, TroopView.place(show.owner, show.id) or show.at)
+		local stung = 0
+		MoveKit.run(function(age, _, isCut): boolean
+			local share = Dash.share(age)
+			while stung < #order and share >= course.marks[stung + 2] - 0.02 do
+				stung += 1
+				local spot = course.points[stung + 1]
+				MoveKit.stamp(spot.X, spot.Z, STING, show.color, STING_SECONDS)
+				Target.splash(order[stung], show.color)
+				Target.jolt(order[stung])
+				Audio.play("pop", 0.9 + stung * 0.12)
+			end
+			return stung < #order and not isCut
+		end)
+		Dash.home(show)
 	end,
 }
 

@@ -110,4 +110,12 @@ function City.read(text: string?): State
 	return state
 end
 
+-- Cette méthode permet d'ajouter la cité d'un joueur à son carnet de quêtes, chez le client : elle dit où est Loopy (Story.place). Carnet vide (sauvegarde pas
+-- encore là) : il le reste.
+function City.join(text: string?, book: any)
+	if next(book) then
+		book.city = City.read(text)
+	end
+end
+
 return table.freeze(City)

@@ -245,6 +245,16 @@ local Balance = {
 		meduz = { seconds = 10, wide = 2.2, layers = 3, rest = 10 },
 		-- Une bande de `width` studs sur toute la largeur de la page
 		splaf = { count = 12, width = 14, work = 5 },
+		-- Un couloir droit de `long` studs sur `width`, dans le sens où il croise le plus de dessins, `most` au plus
+		-- `lands` : il est emporté d'un dessin à l'autre, ils se peignent quand il y passe (Bizou et Flash aussi)
+		vrill = { most = 5, long = 44, width = 3, work = 1.95, lands = 0.55 },
+		-- Pendant `seconds`, la peinture du joueur met `dries` secondes à sécher (page.freshSeconds sinon) ; ses dessins commencés, et les `near` plus
+		-- proches, sont mouillés d'autant, avec un soupçon de couleur (`work`). Puis `rest` de souffle. Mouiller seulement ne valait rien (1 %) : la
+		-- troupe finit presque tout avant 6 s
+		ouate = { seconds = 10, dries = 14, near = 10, work = 0.35, rest = 10 },
+		bizou = { count = 5, work = 1.6, lands = 0.55 },
+		-- Comme Vrill, mais un large couloir où il va d'un dessin à l'autre en zigzag
+		flash = { most = 8, long = 70, width = 26, work = 2.2, lands = 0.55 },
 	},
 
 	-- L'ÉTERNUEMENT de la baleine (docs/design/abysses.md), sur la page `field`. Seuls comptent les dessins que le joueur a touchés, tant qu'il peint
@@ -362,6 +372,22 @@ local Balance = {
 			},
 		} :: { [string]: { name: string, floors: { any } } },
 	},
+
+	-- BIG GRUMBLE, le mini-boss de la cité (server/Grumble) ; sa vie, ses coups et son butin : shared/SkyFolk
+	grumble = {
+		-- Il vient toutes les `every` secondes passées à jouer dans la cité, s'annonce `warn` secondes avant de se poser, et repart au bout de `stays`
+		every = 720,
+		warn = 20,
+		stays = 180,
+		-- Il ne perd jamais toute sa vie en moins de `least` secondes, quelle que soit l'équipe : le surplus de dégâts est perdu
+		least = 25,
+		-- Ce qu'il laisse reste au sol tant de secondes : le temps de finir son dessin
+		lootSeconds = 45,
+	},
+	-- L'avion de Loopy (server/City.lift) : en papier, il ne porte pas l'encre. Pots remplis à plus de cette part, il refuse ; sinon, la route ne servirait plus
+	plane = { most = 0.1 },
+	-- La quête des pots pleins (server/Haul) : pleins au départ à cette part au moins, et encore à celle-là à l'arrivée
+	haul = { full = 0.9, left = 0.5 },
 
 	-- La vie du joueur (server/Health) ; ce qu'un coup enlève : `hit` de shared/Species
 	health = {

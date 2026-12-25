@@ -167,7 +167,7 @@ local function appear(event)
 		glide = 0,
 		pace = 0,
 		stride = 0,
-		most = event.health,
+		most = event.most or event.health,
 		health = event.health,
 		tall = style.side * sticker.box.height,
 		facing = 1,
