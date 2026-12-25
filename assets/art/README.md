@@ -654,6 +654,40 @@ répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
 - Un éclat blanc sous le nez se lit comme une moustache : l'éternuement sort de la gueule, derrière les dents.
 - `eclat` prend deux rayons (extérieur, intérieur), pas une largeur et une hauteur : pour un éclat ovale, `eclatOvale`.
 
+### Le château du ciel (`png/chateau/`) et la cité (`png/cite/`) : `src/chateau.mjs`, `ciel_lieux.mjs`, `ciel_decor.mjs`
+
+| Nom | Image | Studs | Usage |
+|---|---|---|---|
+| `marches_<salle>_<salle>_trait`, `_rempli` | 1024 × 896 | 28 × 12 par salle | deux murs par image (`reperes` : un rectangle par salle, à passer à `ImageRectOffset`) ; se répète trois fois sur les 84 studs d'une marche. Le trait est transparent, à poser sur du blanc ; le rempli est opaque et se dévoile de bas en haut |
+| `visage` | 1024 × 568 | œil 10,6 × 10,5 ; joue 6 × 5,6 ; dents 54 × 4 | tous les morceaux des deux visages, à prendre par `reperes` : `oeil_ferme`, `oeil_ouvert`, `joue`, `dents_endormi`, `dents_eveille`. Ils sont dessinés pour le côté gauche : à droite, les retourner. `oeil_ferme` est blanc et se teinte de la couleur de la façade ; le reste, jamais |
+| `bonnet`, `toit` (`_trait`, `_rempli`) | 768 × 592 ; 512 × 592 | 46 × 35,5 ; 18 × 20,8 | cartes dressées ; un seul toit pour les quatre tours, retourné une fois sur deux |
+| `moulin`, `moulin_ailes` (`_trait`, `_rempli`) | 512 × 1024 ; 512 × 512 | 16 × 31,9 ; 22 × 22 | les ailes tournent autour du centre de leur image, posé sur `reperes.moyeu`, au milieu de la calotte. Pas plus grandes : elles balaieraient son visage |
+| `phare`, `beffroi`, `beffroi_cloche` (idem) | 432 × 1024 ; 208 × 208 | 16,4 × 38,9 ; 7,9 × 7,9 | la cloche pend par le haut à `reperes.cloche` du beffroi, pour balancer ; `reperes.lampe` du phare : d'où part le faisceau |
+| `maison_a`, `_b`, `_c` (idem) | 384 × 512 | 9 × 12 | les vingt-six petites maisons ; en retourner une sur deux |
+| `meuble_or`, `_etal`, `_lit`, `_longuevue` (idem) | 512 de large ; 352 | 14 × 7,4 ; 14 × 9,4 ; 14 × 7,6 ; 9 × 9 | contre un mur de côté ; bas ou ajourés, on voit qui passe derrière |
+| `haricot_plant`, `haricot_feuille` (idem) | 256 × 304 ; 256 × 144 | 5 × 5,9 ; 7 × 3,9 | la plante avant sa première poussée ; la feuille s'attache à la tige par son bout gauche |
+| `haricot_barricade` | 512 × 218 | 12 × 5,1 | une par côté du carré ; la pancarte du chiffre reste une pièce du jeu |
+| `toboggan` | 512 × 512 | 11 × 11 | la rigole vue de dessus, se répète en longueur ; les chevrons descendent |
+| `orage_guet`, `orage_tonne` | 768 × 500 | 40 × 26 | Big Grumble au-dessus de la route (`src/ciel_vivants.mjs`, mêmes formes que ses poses) ; la pluie est au jeu |
+| `nuage_touffe_a`, `_b`, `nuage_panse` | 640 × 352 ; 768 × 370 | 22 × 12,1 ; 44 × 21,2 | bord des îles, puis ce qui pend dessous |
+| `nuage_mer` | 768 × 768, opaque | 64 × 64 | se répète dans les deux sens, de dessus comme de dessous |
+
+```bash
+node assets/art/controle_raccord.mjs            # une image qui se répète a-t-elle une couture ? (champ `repete`)
+node assets/art/maquettes/ciel_lieux.mjs        # planches, à côté des bâtiments de la ville
+node assets/art/maquettes/ciel_montages.mjs     # les images posées sur les captures du jeu, à leur vraie place (caméra retrouvée : maquettes/camera.mjs)
+```
+
+- **Une image qui se répète a un tremblé qui se répète** : option `periodique` de `dessin` (`style.mjs`), et ce qui touche un bord est dessiné des deux côtés.
+- **Un mur qui sert de fond se dessine ton sur ton** : cernés d'encre noire, les motifs passaient devant la troupe. Encre : la teinte, foncée de moitié (`nuances`).
+- **Rien au milieu d'un nuage** : deux petits arcs s'y lisaient comme des yeux, et la même tête revenait partout. Pas d'encre noire non plus, un trait bleu pâle.
+- **Un pot de peinture à anse sur le côté est une tasse** : l'anse passe devant, en ligne.
+- **Une mer de nuages entiers est un pavage** : des contours fermés de même taille se comptent. Que des crêtes ouvertes, de quatre tailles, et rien d'autre.
+- **Des dents larges sous une poutre sont des pots, puis des fanions** : il leur faut une gencive, et être étroites et courbes.
+- **Des bosses fermées bout à bout sont un collier de perles** (toboggan) : un seul ruban festonné.
+- **Juger une couleur sur un montage demande la lumière du jeu** : le ciel décale les verts vers le haut. Sans cette courbe (`maquettes/camera.mjs`), le Trésor paraissait orange alors qu'il
+  était juste.
+
 ### Lance-pierres (`png/monde/`) et chaussures (`png/objets/`)
 
 `lancepierre_support` et `lancepierre_elastique` ont le même cadrage (512 × 700, 8 × 11 studs) : on les empile, l'élastique
