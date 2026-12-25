@@ -88,7 +88,7 @@ local views: { [string]: any } = {}
 local blockers: { [number]: Part } = {}
 -- La couleur qui monte : ses panneaux ({ part, print }), les bosses de son bord, l'étage en cours, la part montrée
 local paint = { storey = 0, sheets = {}, bumps = {}, shown = 0, goal = 0 }
--- Ce qui est écrit sur chaque marche peinte : { gui, name, number } ; et la pancarte de l'étage en cours
+-- Ce qui est écrit sur chaque marche peinte : { gui, name, does } ; et la pancarte de l'étage en cours
 local signs: { [number]: any } = {}
 local inkSign: any = nil
 -- Palier montré de l'étage en cours, et marches de son escalier déjà en couleur
@@ -675,7 +675,16 @@ local function stepSign(dt: number, root: BasePart?, top: number)
 		local x = Castle.signAt(storey, workspace.CurrentCamera.CFrame.Position, root.Position)
 		at = Vector3.new(x, own.maxY + SIGN_LIFT, own.maxZ)
 	end
-	InkSign.set(inkSign, dt, at, left, storey and Castle.NAMES[storey], top, storey and City.gift("castle", storey))
+	InkSign.set(
+		inkSign,
+		dt,
+		at,
+		left,
+		storey and Castle.NAMES[storey],
+		top,
+		storey and City.gift("castle", storey),
+		storey and Castle.BY_ID[`step{storey}`].box
+	)
 end
 
 -- Cette méthode permet de fermer le pied des escaliers qui mènent à un étage pas encore peint, et d'ouvrir les autres.

@@ -300,6 +300,150 @@ return function(T, _Loader)
 			T.expectEqual(#wrong, 0, table.concat(wrong, " | ", 1, math.min(#wrong, 5)))
 		end)
 
+		T.it("de côté, elle glisse sans saut et reste à droite des boutons", function()
+			local loader = Client.world({ Client.newPlayer(1, "Moi", {}) })
+			local InkSign = loader:require("src/client/InkSign")
+			local eye, screen = roblox.CFrame.new(0, 0, 0), roblox.Vector2.new(705, 338)
+			local size = roblox.Vector2.new(281, 66)
+			local per = screen.Y / (2 * 30 * math.tan(math.rad(35)))
+			local last: number? = nil
+			for x = -600, 1400 do
+				local place = InkSign.under(V((x - screen.X / 2) / per, 0, -30), eye, 70, screen, 0, size, 150) :: any
+				local seen = screen.X / 2 + place.X * per
+				if last then
+					T.expect(math.abs(seen - last) <= 2.01, `à {x} : un saut de {seen - last}`)
+				end
+				if x > 0 and x < screen.X then
+					T.expect(
+						seen - size.X / 2 >= 150 and seen + size.X / 2 <= screen.X,
+						`à {x} : son milieu à {seen}`
+					)
+				end
+				last = seen
+			end
+		end)
+
+		-- Au moulin, au phare, au beffroi et aux six étages, caméra droite et tournée des deux côtés : aucun coin derrière le bâtiment, dans la marche ou
+		-- hors de l'écran
+		T.it("la carte entière se voit : devant les bâtiments et les marches, et dans l'écran", function()
+			local loader, workspace = Client.world({ Client.newPlayer(1, "Moi", {}) })
+			loader:require("src/shared/Sky").install()
+			local Sky = loader:require("src/shared/Sky")
+			local Castle = loader:require("src/shared/Castle")
+			local City = loader:require("src/shared/City")
+			local InkSign = loader:require("src/client/InkSign")
+			local camera = workspace.CurrentCamera
+			local fov, top, left = camera.FieldOfView, 58, 150
+			local sign = InkSign.new(workspace, "Hangar", "-")
+			local seen, wrong, covered = {}, {}, 0
+			-- Cette méthode permet de juger la carte d'un lieu, le joueur en `body`, la caméra tournée de `turn` degrés autour de lui.
+			local function judge(
+				label: string,
+				around: any,
+				name: string,
+				does: string,
+				aim,
+				body: Vector3,
+				ahead: number
+			)
+				for _, screen in
+					{ roblox.Vector2.new(705, 338), roblox.Vector2.new(1530, 548), roblox.Vector2.new(1920, 1080) }
+				do
+					camera.ViewportSize = screen
+					for _, turn in { -50, -25, 0, 25, 50 } do
+						for _, far in { { 13.5, 24.5 }, { 16, 30 } } do
+							local yaw = ahead + math.rad(turn)
+							local from = body + V(math.sin(yaw) * far[2], far[1], math.cos(yaw) * far[2])
+							local way = (body + V(0, 1.5, 0) - from).Unit
+							local eye = roblox.CFrame.new(from)
+								* roblox.CFrame.Angles(0, math.atan2(-way.X, -way.Z), 0)
+								* roblox.CFrame.Angles(math.asin(way.Y), 0, 0)
+							local at = aim(eye)
+							camera.CFrame = eye
+							InkSign.set(sign, STEP, at, 1500000, name, 0, does)
+							local size = roblox.Vector2.new(sign.tag.gui.Size.X.Offset, sign.tag.gui.Size.Y.Offset)
+							local under = InkSign.under(at, eye, fov, screen, top, size, left)
+							local start = eye:PointToObjectSpace(at)
+							local per = screen.Y / (2 * -start.Z * math.tan(math.rad(fov) / 2))
+							local x = screen.X / 2 + start.X * per
+							if not under or start.Z > -1 or x <= 0 or x >= screen.X then
+								continue
+							end
+							local walls = InkSign.walls(around, eye.Position)
+							local place = InkSign.front(under, eye, fov, screen, size, walls, body)
+							seen[label] = (seen[label] or 0) + 1
+							local placed = eye:PointToObjectSpace(place)
+							local unit = -placed.Z * 2 * math.tan(math.rad(fov) / 2) / screen.Y
+							local him = eye:PointToObjectSpace(body)
+							-- La carte recouvre-t-elle le joueur à l'écran ? Alors elle doit rester derrière lui
+							local his = -him.Z * 2 * math.tan(math.rad(fov) / 2) / screen.Y
+							local over = math.abs(placed.X / unit - him.X / his) < size.X / 2 + 2 / his
+								and math.abs(placed.Y / unit - him.Y / his) < size.Y / 2 + 2.5 / his
+							if over then
+								covered += 1
+								if -placed.Z < -him.Z - 0.01 then
+									table.insert(wrong, `{label} {screen.X}, tour {turn}, {far[2]} : sur le joueur`)
+								end
+							end
+							for _, side in { -1, 1 } do
+								for _, rise in { -1, 1 } do
+									local corner = place
+										+ eye.RightVector * (side * size.X / 2 * unit)
+										+ eye.UpVector * (rise * size.Y / 2 * unit)
+									local own = eye:PointToObjectSpace(corner)
+									local sx = screen.X / 2 + own.X / unit
+									local sy = screen.Y / 2 - own.Y / unit
+									local bad = if sx < left - 1 or sx > screen.X + 1
+										then "de côté"
+										elseif sy < top - 1 then "sous la barre"
+										else nil
+									for _, wall in walls do
+										local hidden = (corner - wall.point):Dot(wall.normal) < -0.05
+										-- Le joueur passe d'abord : il peut la tenir derrière le bâtiment, jamais la marche de devant
+										if
+											hidden
+											and (not wall.height or corner.Y < wall.height - 0.05)
+											and not over
+										then
+											bad = "dans un mur"
+										end
+									end
+									if bad then
+										table.insert(wrong, `{label} {screen.X}, tour {turn}, {far[2]} : {bad}`)
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+			for _, id in { "mill", "light", "bell" } do
+				local site = Sky.SITES[id]
+				for _, dz in { 24, 40 } do
+					local body = V(site.x, Sky.Y + 3, site.z + dz)
+					judge(id, site, "Bell Tower", City.gift(id, 1), function(eye)
+						local right = V(eye.RightVector.X, 0, eye.RightVector.Z).Unit
+						return V(site.x, Sky.Y + 9.5, site.z) + right * (site.body + 11)
+					end, body, 0)
+				end
+			end
+			for storey = 1, #Castle.NAMES do
+				local own = Castle.BY_ID[`step{storey}`].box
+				local ground = Sky.gradin(storey - 1)
+				for _, z in { ground.z, ground.z - 9 } do
+					local body = V(0, ground.y + 3, z)
+					judge(`étage {storey}`, own, Castle.NAMES[storey], City.gift("castle", storey), function(eye)
+						return V(Castle.signAt(storey, eye.Position, body), own.maxY + 3.4, own.maxZ)
+					end, body, 0)
+				end
+			end
+			print(`  cartes sur le joueur (il passe devant) : {covered}`)
+			for _, label in { "mill", "light", "bell", "étage 1", "étage 6" } do
+				T.expect((seen[label] or 0) > 10, `{label} : {seen[label] or 0} vues`)
+			end
+			T.expectEqual(#wrong, 0, `{#wrong} coins cachés : {table.concat(wrong, " | ", 1, math.min(#wrong, 6))}`)
+		end)
+
 		T.it("près d'un côté, elle rentre dans l'écran ; hors de vue, elle n'est pas retenue au bord", function()
 			local loader = Client.world({ Client.newPlayer(1, "Moi", {}) })
 			local InkSign = loader:require("src/client/InkSign")

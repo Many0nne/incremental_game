@@ -622,7 +622,7 @@ local function stepSite(id: string, entry, dt: number, root: BasePart?, top: num
 		end
 		entry.wall = nil
 	end
-	InkSign.set(entry.sign, dt, at, left, nil, top, floor and City.gift(id, floor))
+	InkSign.set(entry.sign, dt, at, left, nil, top, floor and City.gift(id, floor), entry.site)
 end
 
 -- Cette méthode permet de faire vivre les bâtiments à chaque image ; `root` : le corps du joueur ; `top` : bas de la barre du haut, en pixels.

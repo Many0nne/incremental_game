@@ -162,7 +162,7 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » :
 | Cour → château, étage 1 | 30 000 | 92 s et la montée |
 | Cour → cuve, puis retour à la cour | 21 600 | 110 s |
 
-**La terrasse, avec son toboggan, n'est pas une page pauvre** (25 décembre 2026, tout peint, 12 parties de 15 min, `tools/ciel.luau revenu tout 12 15 page=roof`, à ne faire que vendre) : 33 700 pièces par minute (± 450), contre 29 500 (± 500) aux cerfs-volants et 28 400 (± 570) à la cour, ce dernier chiffre comptant la descente à pied depuis la terrasse, où pose l'avion. Écart de 14 %, non vérifié en jeu : la pancarte dit le toboggan, sans « best » ni « richest ».
+**La terrasse, avec son toboggan, est la page qui rapporte le plus** (25 décembre 2026, tout peint, même équipement, 12 parties de 15 min à ne faire que vendre, `tools/ciel.luau revenu tout 12 15 page=roof`) : 33 700 pièces par minute (± 450), contre 29 500 (± 500) aux cerfs-volants, 28 400 (± 570) à la cour (descente à pied depuis la terrasse comprise, où pose l'avion) et 22 200 au mieux hors de la cité (langue de la baleine ; récif 20 900, colline 20 900, foire 19 700, quai 19 400). Simulation, non vérifié en jeu. Sa ligne le dit : « Most coins! Slide to sell ».
 
 **La cour est riche, mais n'a pas de cuve.** Y vendre son encre rapporte 11 700 par minute, contre 13 800 aux cerfs-volants : on vient à la cour pour peindre le château, on reste aux cerfs-volants pour vendre. Choisir sa page, c'est choisir ce qu'on fait de son encre.
 

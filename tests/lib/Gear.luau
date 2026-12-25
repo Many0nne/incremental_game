@@ -90,9 +90,11 @@ function Gear.income(
 	field: string,
 	page: number,
 	seed: number,
-	minutes: number
+	minutes: number,
+	city: { [string]: number }?
 ): (number, number, number)
 	local own = options(profile, stage, seed, page)
+	own.city = city
 	local meter = Gear.meter(minutes)
 	own.stand, own.given, own.onStep = field, { "bus" }, meter.onStep
 	local log = Bot.play(loader, minutes, own)

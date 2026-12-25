@@ -79,7 +79,7 @@ function City.gift(id: string, floor: number): string
 		"Opens the Cloud Shop",
 		"Bouncy bed, hidden clips",
 		`{coins} and a telescope`,
-		"Fill up, slide down, sell!",
+		"Most coins! Slide to sell",
 	})[floor]
 end
 
