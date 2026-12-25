@@ -258,6 +258,8 @@ function LiftView.step(from: Vector3?)
 	local hasTop = canClimb and City.isDone(state, "castle") and not WakeView.isOn()
 	local eye = workspace.CurrentCamera.CFrame.Position
 	pads.up.model.Parent = if canClimb then folder else nil
+	-- De la ville, sa rigole ne ferait que quelques pixels
+	pads.down.model.Parent = if Castle.swell(eye.X, eye.Z) < 1.6 then folder else nil
 	pads.top.model.Parent = if hasTop and Castle.swell(eye.X, eye.Z) == 1 then folder else nil
 	for way, pad in pads do
 		local isOn = from ~= nil

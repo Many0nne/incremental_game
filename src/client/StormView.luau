@@ -12,6 +12,9 @@ local Paper = require(Shared:WaitForChild("Paper"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
 local StormView = {
+	-- Big Grumble en visite (client/GrumbleView) : `isAway`, le nuage a quitté la route, mais il y pleut encore ; `isDry`, il n'y pleut plus
+	isAway = false,
+	isDry = false,
 	-- Pour les essais : sa taille et sa hauteur
 	SIZE = { wide = 31, tall = 20.2, high = 37.6 },
 }
@@ -34,7 +37,12 @@ local WARY = 64
 -- Il gronde encore tant de secondes après le dernier passant : au bord de la pluie, son visage n'hésite pas
 local GRUDGE = 1.2
 
+-- De la ville, il ne ferait qu'une tache sur la façade du château : sous cette hauteur, et au sud de ce bord, la caméra est en ville
+local ALOFT, TOWN = 66, -338
+
 local clock, angryUntil = 0, 0
+local home: Instance? = nil
+local cloud: Model? = nil
 local place = Vector3.new(0, -500, 0)
 local parts, frames = {}, {}
 local drops = {}
@@ -77,6 +85,7 @@ function StormView.start(folder: Instance)
 		)
 	end
 	kit.model.Parent = folder
+	cloud, home = kit.model, folder
 end
 
 -- Cette méthode permet de savoir si un joueur est sous le nuage, ou vient vers lui sur la route.
@@ -110,19 +119,26 @@ function StormView.step(dt: number, x: number, z: number)
 	local far = math.sqrt((eye.X - x) ^ 2 + (eye.Z - z) ^ 2)
 	local gone = math.clamp((FADE_FAR - far) / (FADE_FAR - FADE_NEAR), 0, 1)
 	for index, face in faces do
-		local veil = if (index == 2) == isAngry then gone else 1
+		local veil = if (index == 2) == isAngry and not StormView.isAway then gone else 1
 		if face.Transparency ~= veil then
 			face.Transparency = veil
 		end
 	end
 	place = at + Vector3.new(0, HIGH, 0)
+	local isSeen = eye.Y > ALOFT or eye.Z < TOWN;
+	(cloud :: Model).Parent = if isSeen then home else nil
+	if not isSeen then
+		return
+	end
 	frames[1] = CFrame.new(place) * CFrame.Angles(0, math.atan2(eye.X - x, eye.Z - z), 0)
-	frames[2] = CFrame.new(at - Vector3.new(0, LOW, 0)) * ModelKit.UPRIGHT
+	-- Ce qui ne se voit pas est rangé sous la mer
+	local sunk = if StormView.isDry then Vector3.new(0, 500, 0) else Vector3.zero
+	frames[2] = CFrame.new(at - Vector3.new(0, LOW, 0) - sunk) * ModelKit.UPRIGHT
 	for index, drop in drops do
 		local down = (drop.start * RAIN_TOP + clock * FALL) % RAIN_TOP
 		local spot = at + Vector3.new(drop.x, RAIN_TOP - LONG / 2 - down, drop.z)
 		local isClose = (spot.X - eye.X) ^ 2 + (spot.Z - eye.Z) ^ 2 < CLOSE * CLOSE
-		frames[index + 2] = CFrame.new(if isClose then spot - Vector3.new(0, 150, 0) else spot)
+		frames[index + 2] = CFrame.new(if isClose then spot - Vector3.new(0, 150, 0) else spot - sunk)
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end

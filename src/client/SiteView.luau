@@ -433,6 +433,9 @@ local function drawSite(entry, dt: number)
 	local camera = workspace.CurrentCamera.CFrame
 	local isNear = (camera.Position - built.at).Magnitude < SEEN
 	if not isNear and built.frame and card.shown == entry.shown then
+		if style.lamp then
+			aimBeam(built.at, false)
+		end
 		return
 	end
 	built.turn = Framing.swivel(camera, built.at, 0, built.turn, math.min(dt * TURN_SPEED, 1))
@@ -458,7 +461,8 @@ local function drawSite(entry, dt: number)
 			* CFrame.new(0, -(hang or 0), 0)
 	end
 	if style.lamp then
-		aimBeam((built.frame * PaintCard.spot(card, style.lamp[1], style.lamp[2], 0.5)).Position, isDone)
+		local lamp = (built.frame * PaintCard.spot(card, style.lamp[1], style.lamp[2], 0.5)).Position
+		aimBeam(lamp, isDone and not StormView.isAway and not isInTown(camera.Position))
 	end
 end
 

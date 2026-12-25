@@ -116,12 +116,12 @@ local function addPuffs(kit, island)
 	addEdge(kit, island, math.pi, island.halfX, island.halfZ, isFar)
 	addEdge(kit, island, math.pi / 2, island.halfZ, island.halfX, isFar)
 	addEdge(kit, island, -math.pi / 2, island.halfZ, island.halfX, isFar)
-	-- Un rocher n'a pas de ventre : ses rideaux se touchent presque, et son sol porte le carreau de la mer dessous
+	-- Une seule face, vers le sud : on ne les voit que de la route, ou en tombant d'elle. Un rocher n'a pas de ventre : ses rideaux se touchent presque, et son sol porte le carreau de la mer dessous
 	local count = if island.halfX < SMALL then 0 else math.round(island.halfZ * 2 / BELLY)
 	for row = 1, count do
 		local z = island.z - island.halfZ + (row - 0.5) * island.halfZ * 2 / count
 		local at = CFrame.new(island.x, island.y - BELLY_LOW, z)
-		hang(kit, "cite/nuage_panse", at, island.halfX * 1.9, 46 - row % 2 * 8, 1, true)
+		hang(kit, "cite/nuage_panse", at, island.halfX * 1.9, 46 - row % 2 * 8, 0, true)
 	end
 end
 
@@ -139,7 +139,7 @@ local function addSea(kit)
 	})
 	Paper.tile(sea, Enum.NormalId.Top, "cite/nuage_mer", TILE).Color3 = SEA_TINT
 	Paper.tile(sea, Enum.NormalId.Bottom, "cite/nuage_mer", TILE)
-	-- Deux rideaux par bord, tournés vers l'intérieur ; personne ne les voit de derrière, sauf au sud : la ville
+	-- Des rideaux tournés vers l'intérieur ; personne ne les voit de derrière, sauf au sud : la ville
 	for _, rim in
 		{
 			{ x = (minX + maxX) / 2, z = minZ, turn = 0, long = maxX - minX, high = RIM_HIGH },
@@ -151,6 +151,10 @@ local function addSea(kit)
 		local at = CFrame.new(rim.x, y + rim.high, rim.z) * CFrame.Angles(0, rim.turn, 0)
 		local isSouth = rim.high == RIM_SOUTH
 		hang(kit, "cite/nuage_panse", at, rim.long, RIM_WIDE, if isSouth then 1 else 0, false)
+		if rim.turn ~= 0 then
+			continue
+		end
+		-- Un second rideau au nord et au sud, là où l'on regarde le plus
 		hang(kit, "cite/nuage_panse", at * CFrame.new(0, -5, 14), rim.long, RIM_BACK, if isSouth then 1 else 0, false)
 	end
 end

@@ -14,13 +14,15 @@ local CloudShop = {
 	STOREY = 3,
 	-- Au fond à gauche, dos au coin, tournée vers le milieu de la salle et vers la caméra, qui vient du sud
 	PLACE = { x = -29, z = -888, turn = 45, counter = { x = -23, z = -882, radius = 13 } },
+	-- `pour`, `work` : mesurés pour que toute la cité, articles compris, reste sous x1,5 (ciel.md, partie 6). Plus gros, ces pots épargnent des trajets : le temps
+	-- gagné se rend à la cuve
 	POTS = {
 		{
 			name = "Rain Cloud",
 			perk = "Holds 100,000 ink",
 			price = 600000,
 			capacity = 100000,
-			pour = 26,
+			pour = 45,
 			shop = "cloud",
 		},
 		{
@@ -28,11 +30,11 @@ local CloudShop = {
 			perk = "Holds 200,000 ink",
 			price = 3000000,
 			capacity = 200000,
-			pour = 32,
+			pour = 90,
 			shop = "cloud",
 		},
 	},
-	-- Aucun cran pour lui (Balance.notches.shops) : il vaut d'emblée mieux que l'Airbrush et ses quatre crans
+	-- Aucun cran pour lui (Balance.notches.shops) : il vaut d'emblée l'Airbrush et ses quatre crans, et couvre bien plus large. À 7, le plafond est atteint
 	BRUSH = {
 		name = "Cloud Roller",
 		shop = "cloud",
@@ -41,7 +43,7 @@ local CloudShop = {
 		shape = "band",
 		width = 34,
 		depth = 22,
-		work = 12,
+		work = 6.5,
 	},
 }
 

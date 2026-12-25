@@ -224,6 +224,54 @@ return function(T, _Loader)
 		end)
 	end)
 
+	T.describe("Big Grumble en visite", function()
+		T.it("le nuage quitte la route, puis sa pluie s'arrête ; de la ville, il n'y est jamais", function()
+			local loader, workspace = Client.world({ Client.newPlayer(1, "Moi", {}) })
+			loader:require("src/shared/Sky").install()
+			-- Lune n'a pas ce déplacement groupé
+			local world = { CurrentCamera = workspace.CurrentCamera }
+			function world.BulkMoveTo(_, parts, frames)
+				for index, part in parts do
+					part.CFrame = frames[index]
+				end
+			end
+			loader.globals.workspace = world
+			local StormView = loader:require("src/client/StormView")
+			StormView.start(workspace)
+			local storm = workspace.Storm
+			-- Cette méthode permet de vivre une image ; renvoie si l'on voit le nuage, et combien de traits tombent encore sur la route.
+			local function look(): (boolean, number)
+				StormView.step(1 / 60, 24, -669)
+				local isSeen, drops = false, 0
+				for _, part in storm:GetChildren() do
+					if part.Name == "Grumble" then
+						for _, face in part:GetChildren() do
+							isSeen = isSeen or face.Transparency < 1
+						end
+					elseif part.Name == "Rain" and part.CFrame.Position.Y > 70 then
+						drops += 1
+					end
+				end
+				return isSeen, drops
+			end
+			world.CurrentCamera.CFrame = roblox.CFrame.new(16, 104, -590)
+			local isSeen, drops = look()
+			T.expect(isSeen and drops > 15, `{drops} traits`)
+			StormView.isAway = true
+			isSeen, drops = look()
+			T.expect(not isSeen and drops > 15, "parti, il pleut encore")
+			StormView.isDry = true
+			isSeen, drops = look()
+			T.expect(not isSeen and drops == 0, "posé, il ne pleut plus")
+			StormView.isAway, StormView.isDry = false, false
+			T.expect((look()), "il revient")
+			world.CurrentCamera.CFrame = roblox.CFrame.new(7, 17, 121)
+			look()
+			T.expectEqual(storm.Parent, nil, "vu de la ville")
+			T.expectEqual(StormView.at().Z, -669, "sa place se sait toujours")
+		end)
+	end)
+
 	T.describe("Le panneau « THE TOP »", function()
 		T.it("trois étages peints, la boutique abordable, et deux voyages par étage jusqu'en haut", function()
 			local loader = Deep.sky({
