@@ -334,6 +334,9 @@ end
 function LiftView.cancel()
 	if flight then
 		finish()
+		if riders[player.UserId] then
+			drop(player.UserId)
+		end
 	end
 end
 
@@ -392,9 +395,7 @@ RunService.PreSimulation:Connect(function(dt)
 	if Lift.isCut(flight.way) and t >= Lift.CUT and not flight.hasCrossed then
 		-- Sous le blanc : la caméra de Roblox suit son joueur, et garde la direction qu'on lui donne ici
 		flight.hasCrossed = true
-		local camera = workspace.CurrentCamera
-		local look = if flight.way == "up" then TO_CASTLE else TO_PARK
-		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + look)
+		turnCamera(if flight.way == "up" then TO_CASTLE else TO_PARK, 1)
 	end
 	-- Debout, face à sa route : au sud sur un toboggan, au nord sinon
 	local isSliding = flight.way == "down" or flight.way == "top"

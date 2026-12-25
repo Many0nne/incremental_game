@@ -57,8 +57,7 @@ local Layout = {
 		Color3.fromRGB(75, 224, 75),
 		Color3.fromRGB(31, 143, 255),
 	},
-	-- Place commune de secours, pour qui arrive quand les quatre sont pris : à montrer seulement ce jour-là. À l'écart du milieu, où poussera le haricot
-	-- (Sky.SITES)
+	-- Place commune de secours, pour qui arrive quand les quatre sont pris : à montrer seulement ce jour-là
 	SPARE = { x = 30, z = 78, radius = 7, door = 84, spawn = 66, room = 10 },
 
 	-- Boutiques : `x`, `z`, `turn` : le bâtiment et sa façade ; `counter` : là où « E » montre les étagères, et jusqu'où l'on achète. Dans une

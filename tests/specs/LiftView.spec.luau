@@ -14,8 +14,14 @@ return function(T, _Loader)
 		local attributes = { City = "bean=3:0,castle=2:0", Zones = "downtown,sky" }
 		local ours, other = Client.newPlayer(1, "Moi", attributes), Client.newPlayer(2, "Autre", attributes)
 		-- Le corps de l'autre : une pièce, et le compte de ses pots
-		local skin, gui = roblox.Instance.new("Part"), roblox.Instance.new("SurfaceGui")
-		skin.Name = "Head"
+		local function newItem(class: string, own)
+			function own.IsA(_, name: string): boolean
+				return name == class
+			end
+			return own
+		end
+		local skin = newItem("BasePart", { LocalTransparencyModifier = 0 })
+		local gui = newItem("LayerCollector", { Enabled = true })
 		function other.Character.GetDescendants()
 			return { skin, gui }
 		end
@@ -131,7 +137,7 @@ return function(T, _Loader)
 				T.expectEqual(kit.veil.part, 0)
 				T.expect(
 					kit.workspace.CurrentCamera.CFrame.LookVector.Z < -0.9,
-					"il arrive face au château, ou au parc"
+					`{way} : il arrive tourné vers {kit.workspace.CurrentCamera.CFrame.LookVector}`
 				)
 			end
 		end)
@@ -146,7 +152,7 @@ return function(T, _Loader)
 			for _ = 1, 40 do
 				kit.run()
 				local leaf = kit.workspace.Lifts:FindFirstChild("Leaf")
-				T.expect((leaf.Position - kit.ours.root.Position).Magnitude < 3.5)
+				T.expect((leaf.CFrame.Position - kit.ours.root.Position).Magnitude < 3.5)
 				T.expectEqual(pad:FindFirstChild("Leaf"), nil)
 			end
 			for _ = 1, 160 do
@@ -154,6 +160,13 @@ return function(T, _Loader)
 			end
 			T.expectEqual(kit.workspace.Lifts:FindFirstChild("Leaf"), nil)
 			T.expect(pad:FindFirstChild("Leaf") ~= nil)
+			-- KO en plein vol : elle ne reste pas sous le corps
+			kit.fly(kit.ours, "up")
+			kit.run()
+			kit.view.cancel()
+			kit.run()
+			T.expectEqual(kit.workspace.Lifts:FindFirstChild("Leaf"), nil)
+			T.expect(not kit.view.isFlying())
 		end)
 	end)
 

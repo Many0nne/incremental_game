@@ -9,12 +9,20 @@ local Layout = require(Shared:WaitForChild("Layout"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
 -- Une touffe : une image toujours parallèle à l'écran ; `size` : la place qu'elle prend, vue de n'importe où
-export type Puff = { at: Vector3, size: Vector3, image: string, width: number, height: number, isFlipped: boolean }
+export type Puff = {
+	at: Vector3,
+	size: Vector3,
+	image: string,
+	width: number,
+	height: number,
+	isFlipped: boolean,
+	isInner: boolean,
+}
 export type Tier = { at: Vector3, size: Vector3 }
 
 local Loft = {
 	-- Haut de la tige finie, au-dessus du sol : dans le nuage
-	TOP = 30,
+	TOP = 34,
 	-- Le château : le milieu de son pied, le tour de sa façade en degrés (vers les ateliers), et sa taille. À droite de la tige vue des ateliers, il laisse voir
 	-- le volcan et ne passe ni sous la barre d'encre ni sous les pièces, sur ordinateur comme sur petit téléphone (Loft.spec)
 	CASTLE = { x = 145, y = 31, z = 20, turn = -50, wide = 26, deep = 19, tall = 23 },
@@ -34,24 +42,23 @@ local FIRST, NEXT, LESS = 6, 2.1, 0.11
 -- Le bonnet : sa hauteur, sur le dernier étage
 Loft.HAT = Loft.CASTLE.tall - FIRST - NEXT * (Loft.COUNT - 1)
 
--- Les touffes du nuage : { vers la tige, de côté (au nord), au-dessus du pied du château, largeur, image, retournée }. De tailles et de hauteurs inégales, les
+-- Les touffes du nuage : { vers la tige, de côté (au nord), au-dessus du pied du château, largeur, image, retournée, au milieu des autres }. De tailles et de hauteurs inégales, les
 -- grandes panses sous le château, les petites au bord. Deux touffes entourent le bout de la tige : d'où qu'on la regarde, il est dedans
 local PUFFS: { any } = {
-	{ -6, -5, -4, 36, "panse" },
+	{ -6, -5, -4, 36, "panse", false, true },
 	{ 9, 4, -4, 38, "panse", true },
-	{ 27, 1, -4.6, 35, "panse" },
-	{ 2, 0, -7, 27, "panse" },
+	{ 29, 1, -6, 31, "panse" },
+	{ 2, 0, -7, 27, "panse", false, true },
 	{ 43, 5, -4.2, 30, "touffe_b", true },
-	{ 54, 0, -3.4, 23, "touffe_a" },
-	{ 63, -5, -2.6, 23, "touffe_b" },
-	{ 67, 4, -2, 19, "touffe_a", true },
+	{ 52.5, -1, -2.4, 20, "touffe_a" },
+	{ 66.5, -4.5, 2.8, 16.5, "touffe_b" },
+	{ 67.5, 3.5, 3.4, 15, "touffe_a", true },
 	{ 11, -12, -4.8, 21, "touffe_b", true },
 	{ -6, -15, -4.6, 24, "touffe_a" },
 	{ -18, -5, -3, 19, "touffe_b" },
 	{ -15, 12, -3, 23, "touffe_a", true },
 	{ 9, 15, -3.4, 26, "touffe_b" },
 	{ 35, -7, -6.8, 22, "touffe_a", true },
-	{ 26, -10, -3, 12, "touffe_b" },
 }
 -- Le dessin s'arrête un peu avant le bord de son image
 local DRAWN = 0.93
@@ -80,6 +87,8 @@ function Loft.puffs(): { Puff }
 			width = width,
 			height = height,
 			isFlipped = puff[6] == true,
+			-- Elle ne touche presque jamais le bord du nuage : on ne cerne que les autres
+			isInner = puff[7] == true,
 		})
 	end
 	return list

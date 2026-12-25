@@ -27,6 +27,8 @@ function RoofView.watch(key: any, items: () -> { Instance }, isHiding: (Vector3,
 		rest = math.huge,
 		isStale = true,
 		isNew = true,
+		-- À changer pour un modèle dont la coque noire, plus grosse, se verrait quand même
+		rush = LINE_RUSH,
 	}
 	roofs[key] = roof
 	return roof
@@ -45,14 +47,15 @@ local function add(model: Instance)
 	end)
 end
 
--- Cette méthode permet de rendre transparent, pour ce joueur, tout ce qui fait un toit : pièces, images et texte.
-local function paint(items: { Instance }, clear: number)
+-- Cette méthode permet de rendre transparent, pour ce joueur, tout ce qui fait un toit : pièces, images et texte ; `rush` : de combien ses traits
+-- partent plus vite.
+local function paint(items: { Instance }, clear: number, rush: number)
 	-- Départ et arrivée en douceur
 	local eased = clear * clear * (3 - 2 * clear)
 	for _, item in items do
 		if item:IsA("BasePart") or item:IsA("Decal") then
 			local isLine = item.Name == "Edge" or string.find(item.Name, "Line$") ~= nil
-			(item :: any).LocalTransparencyModifier = if isLine then math.min(eased * LINE_RUSH, 1) else eased
+			(item :: any).LocalTransparencyModifier = if isLine then math.min(eased * rush, 1) else eased
 		elseif item:IsA("TextLabel") then
 			item.TextTransparency = eased
 		end
@@ -87,7 +90,7 @@ function RoofView.step(dt: number, body: Vector3?)
 		if roof.clear ~= goal or roof.isStale then
 			roof.clear = if goal == 1 then math.min(roof.clear + dt / GO, 1) else math.max(roof.clear - dt / COME, 0)
 			roof.isStale = false
-			paint(roof.items(), roof.clear)
+			paint(roof.items(), roof.clear, roof.rush)
 		end
 	end
 end

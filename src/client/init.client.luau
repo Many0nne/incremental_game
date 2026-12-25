@@ -1359,7 +1359,7 @@ RunService.RenderStepped:Connect(function(dt)
 		ShopView.setShown(CloudShop.ID, hasShop(CloudShop.ID) and Loft.isAloft(workspace.CurrentCamera.CFrame.Position))
 	end
 	SiteView.step(dt, root, Hud.top())
-	LoftView.step()
+	LoftView.step(LiftView.isFlying())
 	LiftView.step(dt, root and root.Position)
 	RoofView.step(dt, root and root.Position)
 	local camera = workspace.CurrentCamera

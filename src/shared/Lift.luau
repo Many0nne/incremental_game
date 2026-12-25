@@ -27,8 +27,8 @@ local TURNS, AWAY, CLOSE, UNDER = 1.25, 4.5, 2, 1
 local SPROUT_X, SPROUT_Z, BELL = 6, 3, 14
 -- Part de la première moitié passée sur le toboggan, sa longueur ; puis la longueur et la hauteur du saut dans le vide
 local CHUTE, LONG, LEAP, HUMP = 0.52, 30, 20, 7
--- Il ressort sous le nuage de la ville, entre la tige et le château, et sa chute s'arrondit d'autant
-local EXIT, ROUND = Vector3.new(109, 25, 28), 5
+-- Il ressort au bord du nuage de la ville, entre la tige et le château, et sa chute s'arrondit d'autant
+local EXIT, ROUND = Vector3.new(104, 23, 40), 5
 -- L'avion : de combien de studs sa cloche passe au-dessus de la ligne droite, et à combien du bord de la marche il se pose
 local LOOP, EDGE = 46, 5
 
@@ -110,13 +110,13 @@ function Lift.at(way: string, from: Vector3, to: Vector3, t: number): Vector3
 	t = math.clamp(t, 0, 1)
 	if way == "up" then
 		if t < Lift.CUT then
-			-- Il tourne autour de la tige, de plus en plus vite, et entre dans le nuage
+			-- Il tourne autour de la tige, de plus en plus vite ; quand l'écran est tout blanc, il est déjà dans le nuage
 			local bean, part = Sky.SITES.bean, t / Lift.CUT
 			local angle = math.atan2(from.Z - bean.z, from.X - bean.x) + TURNS * math.pi * 2 * part
 			local away = AWAY + (CLOSE - AWAY) * part
 			local ring = Vector3.new(bean.x + math.cos(angle) * away, from.Y, bean.z + math.sin(angle) * away)
 			local place = from:Lerp(ring, math.min(part * 4, 1))
-			return Vector3.new(place.X, from.Y + (Loft.TOP - UNDER) * part ^ 1.6, place.Z)
+			return Vector3.new(place.X, from.Y + (Loft.TOP - UNDER) * part ^ 1.3, place.Z)
 		end
 		local part = (t - Lift.CUT) / (1 - Lift.CUT)
 		local sprout = Vector3.new(Sky.TIP.x + SPROUT_X, to.Y, Sky.TIP.z + SPROUT_Z)

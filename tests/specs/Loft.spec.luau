@@ -253,7 +253,7 @@ return function(T, _Loader)
 				end,
 			}
 			local view = loader:require("src/client/LoftView")
-			local Castle = loader:require("src/shared/Castle")
+			local Castle, Loft = loader:require("src/shared/Castle"), loader:require("src/shared/Loft")
 			workspace.CurrentCamera.CFrame = roblox.CFrame.new(7, 18, 122)
 			view.start()
 			view.step()
@@ -275,12 +275,24 @@ return function(T, _Loader)
 			local camera, clouds, rims = workspace.CurrentCamera.CFrame, {}, {}
 			for _, part in workspace.Loft.Cloud:GetChildren() do
 				T.expect(part.CFrame.LookVector:Dot(camera.LookVector) > 0.9999)
-				table.insert(if part.Name == "Cloud" then clouds else rims, part)
+				if part.Name ~= "Core" then
+					table.insert(if part.Name == "Cloud" then clouds else rims, part)
+				end
+			end
+			-- Celles du milieu n'ont pas de contour
+			for index, puff in Loft.puffs() do
+				if puff.isInner then
+					table.insert(rims, index, false)
+				end
 			end
 			T.expectEqual(#clouds, #rims)
 			for index, cloud in clouds do
+				if not rims[index] then
+					continue
+				end
 				local front, back =
-					camera:PointToObjectSpace(cloud.Position), camera:PointToObjectSpace(rims[index].Position)
+					camera:PointToObjectSpace(cloud.CFrame.Position),
+					camera:PointToObjectSpace(rims[index].CFrame.Position)
 				T.expect(back.Z < front.Z - 5, "le contour est devant")
 				T.expectNear(back.X / back.Z, front.X / front.Z, 1e-3)
 				T.expectNear(back.Y / back.Z, front.Y / front.Z, 1e-3)

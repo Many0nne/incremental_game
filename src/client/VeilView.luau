@@ -34,7 +34,8 @@ local cover, way, isPast = 0, 1, false
 local function build(): ScreenGui
 	local screen = Ui.new("ScreenGui", {
 		Name = "Veil",
-		DisplayOrder = -3,
+		-- Au-dessus des signes de ceux à qui parler (TalkView)
+		DisplayOrder = -1,
 		IgnoreGuiInset = true,
 		ResetOnSpawn = false,
 		Enabled = false,

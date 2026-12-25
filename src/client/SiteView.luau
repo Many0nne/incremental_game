@@ -157,7 +157,10 @@ local function newStalk(index: number, x: number, floor: number, z: number, tall
 		* CFrame.Angles(0, (index % 3 - 1) * 0.6, 0)
 		* CFrame.new(side * LEAF.out, 0, 0)
 	local prints = {}
-	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+	-- Le dernier morceau finit dans le nuage : sa feuille en dépasserait
+	local isLeafy = index * PIECE <= tall
+	local faces: { Enum.NormalId } = if isLeafy then { Enum.NormalId.Back, Enum.NormalId.Front } else {}
+	for _, face in faces do
 		local print = CardModel.print(leaf, face, name)
 		-- Elle tient à la tige par le bout gauche de son image ; à gauche de la tige, ou vue de dos, l'image se retourne
 		if (side < 0) == (face == Enum.NormalId.Back) then
@@ -166,7 +169,7 @@ local function newStalk(index: number, x: number, floor: number, z: number, tall
 		end
 		table.insert(prints, print)
 	end
-	leaf.Parent = kit.model
+	leaf.Parent = if isLeafy then kit.model else nil
 	return { kit = kit, prints = prints, low = (index - 1) * PIECE, isGreen = false, isSeen = false }
 end
 
