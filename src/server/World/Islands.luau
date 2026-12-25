@@ -32,9 +32,9 @@ local CURTAINS = {
 -- Une île plus étroite que tant de studs, de son milieu à son bord, est un rocher ou un îlot
 local SMALL = 25
 -- Roblox trie les images transparentes selon le milieu de leur pièce, mesuré dans l'axe du regard. La face qu'on voit de l'île est donc le devant d'un bloc qui
--- part de tant de studs vers le large, et celle d'un bord est ou ouest, qu'on longe des yeux, est coupée en tronçons : ce qui est sur l'île passe devant elle.
--- Sans cela, un rideau coupait le pied du moulin
-local BEHIND, SPLIT = 60, 60
+-- part de tant de studs vers le large, et celle d'un bord est ou ouest, qu'on longe des yeux, est coupée en tronçons (Sky.SPLIT) : ce qui est sur l'île passe
+-- devant elle. Sans cela, un rideau coupait le pied du moulin
+local BEHIND = 60
 -- Aucun rideau du haut devant le toboggan : tant de studs de chaque côté
 local CHUTE = 9
 -- Sous une île, un rideau de grosses touffes tous les tant de studs, son haut à tant de studs sous le sol
@@ -79,7 +79,9 @@ end
 local function addEdge(kit, island, turn: number, long: number, across: number, isFar: boolean, gap: { number }?)
 	local face = CFrame.new(island.x, island.y, island.z) * CFrame.Angles(0, turn, 0)
 	for _, curtain in CURTAINS do
-		if curtain.isBig and island.halfX < SMALL then
+		-- De la route, on voit les côtés d'un îlot par la tranche : ce qui y pendrait ferait des plumes
+		local isEdge = island.isStone and turn % math.pi ~= 0 and curtain.over < 0
+		if curtain.isBig and island.halfX < SMALL or isEdge then
 			continue
 		end
 		local spans = { { -long, long } }
@@ -98,10 +100,7 @@ local function addEdge(kit, island, turn: number, long: number, across: number, 
 					* CFrame.Angles(0, slant, 0),
 				wide,
 				curtain.wide,
-				if not curtain.isInner
-					then 0
-					elseif turn % math.pi == 0 then 1
-					else math.max(math.round(wide / SPLIT), 1),
+				if not curtain.isInner then 0 elseif turn % math.pi == 0 then 1 else Sky.SPLIT[island.id] or 1,
 				isFar
 			)
 		end

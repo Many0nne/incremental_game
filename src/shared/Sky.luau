@@ -107,18 +107,20 @@ Sky.SITES = {
 }
 
 -- Les vingt-six petites maisons blanches (client/SiteView) : ni prix, ni statistique ; chacune prend ses couleurs quand l'étage `floor` du bâtiment `by` est
--- plein. `kind` : son dessin ; une sur deux est retournée. Au plus 12 studs de haut : plus grandes, elles cacheraient la page derrière elles
+-- plein. `kind` : son dessin ; une sur deux est retournée. Près d'un bord est ou ouest, elles sont à la jointure de deux tronçons de nuage (SPLIT) : vues du sud
+-- comme du nord, elles passent devant lui, sinon il les coupait en deux. Au plus 12 studs de haut : plus grandes, elles cacheraient la page derrière elles
+Sky.SPLIT = { skyTown = 6, skyCastle = 7 } :: { [string]: number }
 Sky.HOUSES = {
-	{ kind = "a", by = "mill", floor = 1, x = -87, z = -597 },
+	{ kind = "a", by = "mill", floor = 1, x = -87, z = -602.7 },
 	{ kind = "c", by = "mill", floor = 1, x = -64, z = -604 },
-	{ kind = "b", by = "mill", floor = 1, x = -87, z = -553 },
-	{ kind = "a", by = "mill", floor = 1, x = -72, z = -541 },
-	{ kind = "c", by = "mill", floor = 1, x = -86, z = -528 },
-	{ kind = "b", by = "mill", floor = 2, x = 81, z = -607 },
-	{ kind = "a", by = "mill", floor = 2, x = 88, z = -590 },
-	{ kind = "c", by = "mill", floor = 2, x = 81, z = -572 },
-	{ kind = "b", by = "mill", floor = 2, x = 88, z = -554 },
-	{ kind = "a", by = "mill", floor = 2, x = 82, z = -536 },
+	{ kind = "b", by = "mill", floor = 1, x = -87, z = -560 },
+	{ kind = "a", by = "mill", floor = 1, x = -72, z = -538.7 },
+	{ kind = "c", by = "mill", floor = 1, x = -86, z = -517.3 },
+	{ kind = "b", by = "mill", floor = 2, x = 76, z = -602.7 },
+	{ kind = "a", by = "mill", floor = 2, x = 89, z = -602.7 },
+	{ kind = "c", by = "mill", floor = 2, x = 81, z = -581.3 },
+	{ kind = "b", by = "mill", floor = 2, x = 88, z = -560 },
+	{ kind = "a", by = "mill", floor = 2, x = 81, z = -538.7 },
 	{ kind = "b", by = "light", floor = 1, x = 141, z = -707 },
 	{ kind = "c", by = "light", floor = 2, x = 166, z = -677 },
 	{ kind = "a", by = "bell", floor = 1, x = -141, z = -717 },
@@ -132,7 +134,7 @@ for storey = 1, CASTLE.count do
 			by = "castle",
 			floor = storey,
 			x = side * (if storey % 2 == 0 then 63 else 59),
-			z = CASTLE.south + 44 - (storey - 1) * 44,
+			z = CASTLE.south + 82 - storey * 298 / Sky.SPLIT.skyCastle,
 		})
 	end
 end

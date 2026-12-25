@@ -412,12 +412,16 @@ return function(T, _Loader)
 
 		T.it("au réveil, la caméra voit tout le château, du sol au bonnet, sous la barre du haut", function()
 			local Castle, Sky = setup()
-			local eye = roblox.CFrame.lookAt(Castle.WAKE.eye, Castle.WAKE.look)
+			-- Elle regarde droit vers le nord, un peu relevée. (CFrame.lookAt de Lune est à l'envers de celui de Roblox)
+			local eye, look = Castle.WAKE.eye, (Castle.WAKE.look - Castle.WAKE.eye).Unit
+			T.expectEqual(look.X, 0)
 			local slope = math.tan(math.rad(35))
 			-- Cette méthode permet de situer un point à l'écran, de -1 (bas, gauche) à 1.
 			local function seen(at: any): (number, number)
-				local place = eye:PointToObjectSpace(at)
-				return place.X / -place.Z / slope, place.Y / -place.Z / slope
+				local way = at - eye
+				local deep, high = way.Y * look.Y + way.Z * look.Z, -way.Y * look.Z + way.Z * look.Y
+				T.expect(deep > 0, "derrière la caméra")
+				return way.X / deep / slope, high / deep / slope
 			end
 			local hat = Castle.HAT
 			for _, at in

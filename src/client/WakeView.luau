@@ -26,6 +26,8 @@ local BLINKS = { { 1.5, true }, { 1.68, false }, { 2.1, true }, { 2.24, false },
 local HAT_AT, HAT_FOR, HAT_HIGH = 2.7, 0.9, 16
 -- Les gerbes : la première à cet instant, une toutes les tant de secondes ; elles montent avec les étages
 local BURST_AT, BURST_GAP = 2.75, 0.32
+-- Gouttes d'une gerbe
+local DROPS = 9
 
 -- Le réveil en cours : { age, blink : clignements passés, bursts : gerbes tirées, own : ce que CastleView laisse faire }
 local wake: any = nil
@@ -44,17 +46,29 @@ function WakeView.start(root: any, own: { eyes: (boolean) -> (), hat: (number) -
 	ShopCamera.go(CFrame.lookAt(Castle.WAKE.eye, Castle.WAKE.look), root, AWAY)
 end
 
--- Cette méthode permet de tirer une gerbe de chaque côté du château, à la hauteur de l'étage `storey`.
+-- Cette méthode permet de tirer une gerbe de chaque côté du château, à la hauteur de l'étage `storey` : de grosses gouttes, lancées de dehors vers la cour. Nées
+-- dans les salles, les murs les cachaient.
 local function burst(storey: number)
 	local ground = Sky.gradin(math.min(storey, Castle.COUNT))
 	for _, side in { -1, 1 } do
-		Effects.burst(
-			Vector3.new(side * 38, ground.y + 16, ground.z + ground.halfZ),
-			{ Castle.TINTS[(storey - 1) % Castle.COUNT + 1], ModelKit.GOLD, WHITE },
-			10,
-			26,
-			3.4
-		)
+		local from = Vector3.new(side * 50, ground.y + 10, ground.z + ground.halfZ)
+		for index = 1, DROPS do
+			local spread = (index - (DROPS + 1) / 2) / DROPS
+			local to = from + Vector3.new(side * (6 + 26 * math.random()), -30 * math.random(), 20 + 40 * spread)
+			Effects.drop(
+				from,
+				function()
+					return to
+				end,
+				if index % 3 == 0
+					then ModelKit.GOLD
+					elseif index % 3 == 1 then Castle.TINTS[(storey - 1) % Castle.COUNT + 1]
+					else WHITE,
+				0.9 + 0.5 * math.random(),
+				14 + 10 * math.random(),
+				2 + 1.6 * math.random()
+			)
+		end
 	end
 	Audio.play("pop", 0.8 + storey * 0.08)
 end

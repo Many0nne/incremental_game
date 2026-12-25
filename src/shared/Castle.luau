@@ -79,7 +79,7 @@ local Castle = {
 	-- `shelf` : l'étagère, à tant de studs du sol, trop haute pour un saut
 	BED = { halfX = 6.2, halfZ = 2.6, lift = 78, shelf = 14 },
 	-- Le réveil : la caméra devant le château, au-dessus de la cour, d'où l'on voit tout, visage et bonnet compris
-	WAKE = { eye = Vector3.new(0, 118, -655), look = Vector3.new(0, 128, -800) },
+	WAKE = { eye = Vector3.new(0, 118, -700), look = Vector3.new(0, 122, -800) },
 }
 
 -- Cette méthode permet de décrire une boîte par ses bords.
