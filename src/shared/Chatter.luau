@@ -53,6 +53,13 @@ return table.freeze({
 			"I'm not small. Everything else got big.",
 		},
 	},
+	loopy = {
+		start = {
+			"I've flown a thousand times. With my eyes closed. That's why I crash.",
+			"How high are we? No! Don't tell me. Tell me. NO!",
+			"My plane is folded from my homework. It got a C.",
+		},
+	},
 	bob = {
 		start = {
 			"No sea, no bob. I just sit now.",

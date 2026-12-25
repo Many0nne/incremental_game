@@ -28,6 +28,8 @@ Le même soir, #103 : un coup enlève de la vie au lieu de faire lâcher de l'en
 | Ballon clown `clown` | `bigtop` (2), `ghosts` | 5 et 6 | 76 | 25 (4) | 170 s | 270 + 135 | 2 % |
 | Taille-crayosaure `sharpener` | `nest`, `hill` (2) | 8 et 9 | 94 (112 avant #101 : la troupe n'est plus sous boombox en permanence) | 33 (4) | 240 s | 1 200 + 600 | 3 % |
 
+Ceux de la cité du ciel, Kite Bully et le mini-boss Big Grumble, sont dans [ciel.md](ciel.md), « Ceux qui y vivent ».
+
 Vie et jetons sont ceux du plus bas niveau ; un niveau de plus : + 35 % de vie, + 30 % de jetons.
 
 ## Le KO

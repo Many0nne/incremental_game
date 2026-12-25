@@ -110,6 +110,9 @@ local function measure(goal, player): number
 		end
 		return 0
 	end
+	if goal.city then
+		return player.city[goal.city].floors
+	end
 	return player[goal.stat]
 end
 

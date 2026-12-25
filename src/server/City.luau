@@ -1,11 +1,12 @@
 -- La cité du ciel, côté serveur : l'encre versée dans un étage, ce que donnent les étages finis, et le refus de tout ce qui se fait sur un étage que ce
 -- joueur n'a pas peint. Règles pures, sans service Roblox ; calculs communs avec l'écran : shared/City. Chacun a sa cité : un ami plus avancé monte sans
--- rien demander à personne. C'est ici aussi que se décident les deux vols, la feuille du haricot et le toboggan (shared/Lift).
+-- rien demander à personne. C'est ici aussi que se décident les vols : la feuille du haricot, le toboggan et l'avion
+-- de Loopy (shared/Lift).
 --
 -- Événements, pour son joueur seul : "city", un coup de pinceau sur un bâtiment : `id`, `floor` l'étage peint, `ink` versée, `result` "paint", "finish"
 -- (il est à lui) ou "dry" (pots vides) ; "cityBack", il est sur un étage qu'il n'a pas : un nuage le repose en `x`, `y`, `z` en `seconds`,
 -- et il ne perd rien ; `isHard` : il n'y est toujours pas, le serveur l'y pose lui-même.
--- "lift", vu de tous : il s'envole, `way` "up" ou "down", de `x`, `y`, `z` à `toX`, `toY`, `toZ` en `seconds` ; ou `ok` faux, avec `reason`.
+-- "lift", vu de tous : il s'envole, `way` "up", "down" ou "plane", de `x`, `y`, `z` à `toX`, `toY`, `toZ` en `seconds` ; ou `ok` faux, avec `reason`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -106,8 +107,8 @@ function City.paint(sim, player, tipX: number, tipZ: number): boolean
 	return true
 end
 
--- Cette méthode permet de lancer un joueur par la feuille du haricot (`way` = "up") ou par le toboggan ("down"), depuis leur disque. Refus : "far", "closed"
--- (la porte ou le haricot), "unknown".
+-- Cette méthode permet de lancer un joueur par la feuille du haricot (`way` = "up"), par le toboggan ("down") ou par l'avion de Loopy ("plane"), depuis leur
+-- disque. Refus : "far", "closed" (la porte, le haricot ou, pour l'avion, aucun étage du château), "heavy" (l'avion ne porte pas l'encre), "unknown".
 function City.lift(sim, id: number, way: any): (boolean, string?)
 	local player, spot = sim.players[id], Lift.spot(way)
 	if not Sky.isOn() or not player or not spot or sim.now < player.flyingUntil or Health.isDown(player) then
@@ -121,7 +122,16 @@ function City.lift(sim, id: number, way: any): (boolean, string?)
 	elseif not Data.canClimb(player.city, player.zones) or player.paving.rideUntil then
 		return false, "closed"
 	end
-	local to = Lift.landing(way, player.workshop)
+	local floors = player.city.castle.floors
+	if way == "plane" then
+		if floors < 1 then
+			return false, "closed"
+		elseif player.wallet.Ink > Wallet.capacity(player.wallet) * Balance.plane.most then
+			sim:emit({ type = "lift", playerId = id, ok = false, way = way, reason = "heavy" })
+			return false, "heavy"
+		end
+	end
+	local to = Lift.landing(way, player.workshop, floors)
 	player.flyingUntil = sim.now + Lift.SECONDS + Balance.boost.graceSeconds
 	player.boostUntil = player.flyingUntil
 	player.boostSpeed = math.sqrt((to.X - player.x) ^ 2 + (to.Z - player.z) ^ 2) / Lift.SECONDS

@@ -116,6 +116,8 @@ local function publish(player: Player, state)
 		-- Sa cité du ciel (City.read), et la chance de néon que son beffroi ajoute (Rarity.chanceOf)
 		City = City.describe(state.city),
 		Neon = City.bonus(state.city, "neon"),
+		-- Page où est posé son Big Grumble, "" sinon ; lu par tous : sa route ne craint alors plus l'orage (client/RoadView)
+		Grumble = state.grumble.landed or "",
 		-- Zones dont il a vu la scène d'ouverture, séparées par des virgules ; le client le dit par la demande "seen", avec leur `id`
 		Seen = Zones.describe(state.seen),
 		-- Parts de pizza au comptoir du camion

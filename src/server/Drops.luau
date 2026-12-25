@@ -77,6 +77,9 @@ function Drops.scatter(sim, player, spread)
 	if spread.hasBall then
 		table.insert(list, { kind = "boulette", amount = 1 })
 	end
+	if #list == 0 then
+		return
+	end
 	local start = sim.random() * math.pi * 2
 	for order, drop in list do
 		local angle = start + order / #list * math.pi * 2
@@ -101,7 +104,7 @@ function Drops.loot(sim, player, monster)
 		hasBall = sim.random() < monster.species.boulette,
 		x = monster.x,
 		z = monster.z,
-		seconds = settings.lootSeconds,
+		seconds = if monster.species.isBoss then Balance.grumble.lootSeconds else settings.lootSeconds,
 	})
 end
 

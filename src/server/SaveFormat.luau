@@ -17,6 +17,7 @@ local Server = ServerScriptService:WaitForChild("Server")
 local City = require(Server:WaitForChild("City"))
 local Clips = require(Server:WaitForChild("Clips"))
 local Collection = require(Server:WaitForChild("Collection"))
+local Grumble = require(Server:WaitForChild("Grumble"))
 local Guide = require(Server:WaitForChild("Guide"))
 local Page = require(Server:WaitForChild("Page"))
 local Quests = require(Server:WaitForChild("Quests"))
@@ -454,6 +455,9 @@ function SaveFormat.read(raw): (any, any, { string }?)
 		end
 	end
 	progress.city = readCity(data, repairs)
+	-- Secondes à jouer dans la cité avant Big Grumble ; absent : l'attente entière
+	local every = Balance.grumble.every
+	progress.grumble = readCount(data, "grumble", every, 0, every, repairs)
 	progress.quests = readQuests(data, repairs)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
 	progress.pages = readPages(data, repairs)
@@ -492,6 +496,7 @@ function SaveFormat.restore(sim, state, progress)
 	end
 	state.city = progress.city
 	City.sync(state)
+	state.grumble.wait = progress.grumble
 	for id in progress.posters do
 		state.posters[id] = true
 	end
@@ -543,6 +548,8 @@ function SaveFormat.write(data, state)
 		end
 	end
 	result.city = writeCity(result.city or {}, state.city)
+	local left = Grumble.left(state)
+	result.grumble = if left < Balance.grumble.every then left else nil
 	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
 	result.poured = Guide.hasPoured(state)
