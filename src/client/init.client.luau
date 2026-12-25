@@ -145,7 +145,6 @@ local album = Album.read(function()
 	return nil
 end)
 local askedUntil = 0
-local ALBUM_FIELDS = { "Slots", "Team", "Carnet", "Pity", "Doubles", "BoulettesGifted" }
 local albumKey, knownAlbum = "", album
 
 -- Carnet de quêtes du joueur (QuestBook), et celles qu'il mène (QuestBook.accepted) ; vides tant que la sauvegarde n'est pas là
@@ -895,7 +894,7 @@ end
 -- Cette méthode permet de relire le carnet, seulement si un de ses attributs a changé : c'est demandé à chaque image.
 local function readAlbum()
 	local key = ""
-	for _, name in ALBUM_FIELDS do
+	for _, name in Album.FIELDS do
 		key ..= `{player:GetAttribute(name)};`
 	end
 	if key ~= albumKey then
