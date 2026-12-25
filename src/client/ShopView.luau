@@ -31,6 +31,8 @@ local VEIL_EVERY = 0.1
 local player = Players.LocalPlayer
 local tierOf = Upgrades.reader(player)
 local ask: any = nil
+-- [boutique] = son invite
+local prompts: { [string]: ProximityPrompt } = {}
 -- La visite : boutique, articles dans l'ordre des étagères, celui qu'on regarde (sa clé, puis son rang)
 local shop, list, at = "", {} :: { any }, 1
 local clock, openedAt, closedAt = 0, 0, -10
@@ -193,6 +195,15 @@ function ShopView.refuse(reason: string?)
 	end
 end
 
+-- Cette méthode permet d'ouvrir ou de fermer une boutique qui n'est pas toujours là : ses étagères, et son invite.
+function ShopView.setShown(id: string, isShown: boolean)
+	ShelfView.setShown(id, isShown)
+	local prompt = prompts[id]
+	if prompt and prompt.Enabled ~= isShown then
+		prompt.Enabled = isShown
+	end
+end
+
 -- Cette méthode permet de poser l'invite « E » au comptoir de chaque boutique.
 local function addPrompts(onTalk: (shop: string) -> ())
 	for id, place in Layout.SHOPS do
@@ -220,6 +231,7 @@ local function addPrompts(onTalk: (shop: string) -> ())
 		end)
 		prompt.Parent = spot
 		spot.Parent = workspace
+		prompts[id] = prompt
 	end
 end
 

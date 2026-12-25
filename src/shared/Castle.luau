@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CloudShop = require(Shared:WaitForChild("CloudShop"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
 export type Box = { minX: number, maxX: number, minY: number, maxY: number, minZ: number, maxZ: number }
@@ -71,6 +72,14 @@ local Castle = {
 		[4] = { image = "chateau/meuble_lit", width = 14 },
 		[5] = { image = "chateau/meuble_longuevue", width = 9 },
 	},
+	-- La plaque d'un étage peint, au bord de sa marche : taille, et son milieu au-dessus du bord. Pas sur le mur : trois dessins sur six n'ont aucun vide assez
+	-- large, et le texte y passait sur les yeux d'un coffre. Basse : le joueur se voit par-dessus
+	PLATE = { wide = 10.5, tall = 3.2, up = 2.1 },
+	-- Le lit : on y rebondit, assez haut pour l'étagère au-dessus. `halfX`, `halfZ` : là où l'on rebondit ; `lift` : vitesse vers le haut, en studs par seconde ;
+	-- `shelf` : l'étagère, à tant de studs du sol, trop haute pour un saut
+	BED = { halfX = 6.2, halfZ = 2.6, lift = 78, shelf = 14 },
+	-- Le réveil : la caméra devant le château, au-dessus de la cour, d'où l'on voit tout, visage et bonnet compris
+	WAKE = { eye = Vector3.new(0, 118, -655), look = Vector3.new(0, 128, -800) },
 }
 
 -- Cette méthode permet de décrire une boîte par ses bords.
@@ -146,6 +155,18 @@ for storey = 1, COUNT do
 	-- Ce qui meuble la salle : contre un mur de côté, à l'opposé de l'arrivée, jamais au milieu
 	local far = -math.sign(stair.x)
 	local south = ground.z + ground.halfZ
+	if storey == CloudShop.STOREY then
+		-- L'étal de la Cloud Shop : de l'autre côté, au fond, tourné vers qui arrive (shared/CloudShop)
+		local shop = CloudShop.PLACE
+		add(
+			"goods3",
+			"goods",
+			storey,
+			-far,
+			box(shop.x - 8, shop.x + 8, ground.y, ground.y + 9.5, shop.z - 8, shop.z + 8)
+		)
+		continue
+	end
 	add(
 		`goods{storey}`,
 		"goods",
@@ -291,6 +312,12 @@ end
 -- que l'étage soit plein.
 function Castle.treads(part: number, count: number): number
 	return math.clamp(math.floor(part * count + 1e-6), 0, count - 1)
+end
+
+-- Cette méthode permet de situer le lit : le milieu de son pied.
+function Castle.bed(): Vector3
+	local own = Castle.BY_ID.goods4.box
+	return Vector3.new((own.minX + own.maxX) / 2, own.minY, (own.minZ + own.maxZ) / 2)
 end
 
 -- Ce qui est écrit sur la marche en cours : écart avec le joueur vu de côté, et bord à ne pas dépasser

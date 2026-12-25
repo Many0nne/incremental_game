@@ -11,13 +11,19 @@ local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
-local StormView = {}
+local StormView = {
+	-- Pour les essais : sa taille et sa hauteur
+	SIZE = { wide = 31, tall = 20.2, high = 37.6 },
+}
 
 local RADIUS = Balance.road.storm.radius
--- Son image : largeur, hauteur, et milieu au-dessus de la route ; toujours plus haut que la caméra, même relevée
-local WIDE, TALL, HIGH = 40, 26, 49
+-- Son image : largeur, hauteur, et milieu au-dessus de la route. En approchant, ses yeux et sa bouche passent sous la barre du haut de l'écran (StormView.spec) ;
+-- plus grand et plus haut, on n'en voyait que le menton
+local WIDE, TALL, HIGH = StormView.SIZE.wide, StormView.SIZE.tall, StormView.SIZE.high
+-- La caméra passe dessous et derrière lui : il s'efface entre ces deux distances, sans quoi il remplirait l'écran
+local FADE_FAR, FADE_NEAR = 34, 20
 -- D'où tombe la pluie, et à quelle profondeur est son disque, juste sous la route
-local RAIN_TOP, LOW = 41, 1.6
+local RAIN_TOP, LOW = 32, 1.6
 local DARK, RAIN = Color3.fromRGB(70, 74, 104), Color3.fromRGB(96, 150, 255)
 -- Traits de pluie, leur longueur, et leur chute en studs par seconde
 local DROPS, LONG, FALL = 22, 7, 60
@@ -99,14 +105,16 @@ function StormView.step(dt: number, x: number, z: number)
 	if hasPrey(x, z) then
 		angryUntil = clock + GRUDGE
 	end
+	local at, eye = Vector3.new(x, Sky.Y, z), workspace.CurrentCamera.CFrame.Position
 	local isAngry = clock < angryUntil
+	local far = math.sqrt((eye.X - x) ^ 2 + (eye.Z - z) ^ 2)
+	local gone = math.clamp((FADE_FAR - far) / (FADE_FAR - FADE_NEAR), 0, 1)
 	for index, face in faces do
-		local veil = if (index == 2) == isAngry then 0 else 1
+		local veil = if (index == 2) == isAngry then gone else 1
 		if face.Transparency ~= veil then
 			face.Transparency = veil
 		end
 	end
-	local at, eye = Vector3.new(x, Sky.Y, z), workspace.CurrentCamera.CFrame.Position
 	place = at + Vector3.new(0, HIGH, 0)
 	frames[1] = CFrame.new(place) * CFrame.Angles(0, math.atan2(eye.X - x, eye.Z - z), 0)
 	frames[2] = CFrame.new(at - Vector3.new(0, LOW, 0)) * ModelKit.UPRIGHT

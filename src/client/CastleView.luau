@@ -13,6 +13,7 @@ local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Castle = require(Shared:WaitForChild("Castle"))
 local City = require(Shared:WaitForChild("City"))
+local CloudShop = require(Shared:WaitForChild("CloudShop"))
 local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -24,6 +25,7 @@ local GearView = require(script.Parent:WaitForChild("GearView"))
 local InkSign = require(script.Parent:WaitForChild("InkSign"))
 local RoofView = require(script.Parent:WaitForChild("RoofView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
+local WakeView = require(script.Parent:WaitForChild("WakeView"))
 
 local CastleView = {}
 local player = Players.LocalPlayer
@@ -55,6 +57,12 @@ local DRY_EVERY = 2.5
 local GLASS, GLOW, BAND = Color3.fromRGB(150, 208, 255), Color3.fromRGB(255, 205, 60), 7
 -- Hauteur de la pancarte au-dessus du bord de la marche
 local SIGN_LIFT = 3.4
+-- Une image qui va servir est déjà là, presque invisible : sans cela, elle arrivait floue au moment de la fête
+local READY = 0.985
+-- L'avion du hangar : papier à lignes bleues, dessous gris, roues rouges, comme celui de Loopy (personnages/loopy)
+local RULE, UNDER, WHEEL = Color3.fromRGB(120, 180, 236), Color3.fromRGB(200, 210, 228), Color3.fromRGB(255, 61, 92)
+-- Un meuble surgit en tant de secondes, un peu trop grand d'abord
+local POP = 0.45
 
 local folder = Instance.new("Folder")
 folder.Name = "Castle"
@@ -86,6 +94,10 @@ local floors: number? = nil
 local lastPaintAt, nextDry, nextDrop = -math.huge, 0, 0
 -- La marche où la troupe grimpe, si c'est nous qui l'y avons envoyée
 local ownWall: any = nil
+-- Le château a les yeux ouverts : tout est peint, et son réveil a commencé
+local isAwake = false
+-- Le meuble qui surgit : { view, age }
+local popping: any = nil
 
 -- Cette méthode permet de donner le milieu et la taille d'une boîte.
 local function shape(own: Castle.Box): (Vector3, Vector3)
@@ -114,6 +126,16 @@ local function block(kit, name: string, size: Vector3, at: CFrame, color: Color3
 	})
 end
 
+-- Cette méthode permet de tenir prête l'image en couleur d'une pièce encore au trait, une fois son étage bien avancé.
+local function stand(part: BasePart, face: Enum.NormalId, name: string, isFlipped: boolean?)
+	local spare = CardModel.print(part, face, name, nil, 0)
+	spare.Transparency = READY
+	if isFlipped then
+		local size = Art.size(name)
+		Paper.crop(spare, name, { 0, 0, size.X, size.Y }, true)
+	end
+end
+
 -- Cette méthode permet de coller un morceau d'image face au sud, son milieu en `at` ; il s'efface et grandit avec sa pièce du château.
 local function stick(
 	kit,
@@ -136,7 +158,7 @@ end
 
 -- Cette méthode permet de bâtir la façade : deux pans, un linteau au-dessus de la porte, et son visage, qui dort tant que tout n'est pas peint. Renvoie ses
 -- paupières : elles ont la couleur du mur.
-local function buildFront(kit, own: Castle.Box, color: Color3, bodies: { Part }, isAwake: boolean): { Decal }
+local function buildFront(kit, own: Castle.Box, color: Color3, bodies: { Part }): { Decal }
 	local middle, size = shape(own)
 	local wide = (size.X - Castle.DOOR * 2) / 2
 	for _, side in { -1, 1 } do
@@ -182,7 +204,14 @@ local function buildFront(kit, own: Castle.Box, color: Color3, bodies: { Part },
 end
 
 -- Cette méthode permet de bâtir une tour : un fût rond, et l'image de son toit, que `turnRoofs` tourne vers la caméra. Renvoie ce toit.
-local function buildTower(kit, piece: Castle.Piece, color: Color3, bodies: { Part }, isReal: boolean): any
+local function buildTower(
+	kit,
+	piece: Castle.Piece,
+	color: Color3,
+	bodies: { Part },
+	isReal: boolean,
+	isNear: boolean
+): any
 	local own, roof = piece.box, Castle.ROOF
 	local middle, size = shape(own)
 	local foot = own.maxY - roof.under
@@ -204,6 +233,9 @@ local function buildTower(kit, piece: Castle.Piece, color: Color3, bodies: { Par
 	if piece.side < 0 then
 		Paper.crop(print, name, { 0, 0, 512, 592 }, true)
 	end
+	if isNear then
+		stand(card, Enum.NormalId.Back, "chateau/toit_rempli", piece.side < 0)
+	end
 	card.Parent = kit.model
 	return {
 		part = card,
@@ -215,7 +247,7 @@ local function buildTower(kit, piece: Castle.Piece, color: Color3, bodies: { Par
 end
 
 -- Cette méthode permet de bâtir la tour du fond, sa fenêtre ronde et le bonnet de nuit qui la coiffe.
-local function buildCap(kit, own: Castle.Box, color: Color3, bodies: { Part }, isReal: boolean)
+local function buildCap(kit, own: Castle.Box, color: Color3, bodies: { Part }, isReal: boolean, isNear: boolean)
 	local middle, size = shape(own)
 	local hat = Castle.HAT
 	table.insert(bodies, block(kit, "Cap", size, CFrame.new(middle), color))
@@ -235,6 +267,9 @@ local function buildCap(kit, own: Castle.Box, color: Color3, bodies: { Part }, i
 		hat.width,
 		hat.tall
 	)
+	if isNear then
+		stand(kit.model:FindFirstChild("Print"), Enum.NormalId.Back, "chateau/bonnet_rempli")
+	end
 end
 
 -- Cette méthode permet de bâtir un pan de mur de côté, percé d'une fenêtre ronde.
@@ -328,27 +363,87 @@ local function buildStair(kit, piece: Castle.Piece, isReal: boolean, color: Colo
 	return steps
 end
 
--- Cette méthode permet de meubler une salle : ce qu'on y découvre en montant, au trait dès le second palier (`isDrawn`). Rien ne s'y achète encore.
+-- Cette méthode permet de poser l'avion en papier du hangar, nez vers la salle ; `isDrawn` : encore au trait.
+local function buildPlane(kit, at: CFrame, side: number, isDrawn: boolean)
+	-- Cette fonction choisit la couleur d'une pièce : blanche tant qu'elle n'est qu'au trait.
+	local function tint(color: Color3): Color3
+		return if isDrawn then WHITE else color
+	end
+	local plane = at * CFrame.new(0, 3.4, 0) * CFrame.Angles(0, side * math.rad(60), 0)
+	for _, way in { -1, 1 } do
+		local wing = plane * CFrame.Angles(0, 0, way * math.rad(14)) * CFrame.new(way * 2.6, 0, 0)
+		block(kit, "Wing", Vector3.new(5, 0.4, 7), wing, WHITE, nil, 0.24)
+		-- Les lignes de la feuille de cahier où il est plié
+		for line = -2, 2 do
+			kit:add({
+				shape = "box",
+				size = Vector3.new(4.9, 0.06, 0.16),
+				at = wing * CFrame.new(0, 0.21, line * 1.25),
+				color = tint(RULE),
+				name = "Rule",
+			})
+		end
+		block(
+			kit,
+			"Wheel",
+			Vector3.new(0.6, 1.5, 1.5),
+			at * CFrame.new(0, 0.95, 0) * CFrame.Angles(0, side * math.rad(60), 0) * CFrame.new(way * 1.2, 0, 1.6),
+			tint(WHEEL),
+			"tube",
+			0.2
+		)
+	end
+	block(kit, "Keel", Vector3.new(0.6, 2.4, 9), plane * CFrame.new(0, -0.8, -0.6), tint(UNDER), nil, 0.24)
+	block(kit, "Nose", Vector3.new(0.9, 0.9, 1.4), plane * CFrame.new(0, -0.1, -5.2), tint(WHEEL), "ball", 0.2)
+end
+
+-- Cette méthode permet de donner du volume au lit : son matelas, derrière l'image, et l'étagère au-dessus, où l'on n'arrive qu'en rebondissant.
+local function buildBed(kit, isDrawn: boolean)
+	local at, bed, tint = CFrame.new(Castle.bed()), Castle.BED, Castle.TINTS[4]
+	block(
+		kit,
+		"Mattress",
+		Vector3.new(bed.halfX * 2 - 0.6, 1.5, bed.halfZ * 2),
+		at * CFrame.new(0, 1.7, -bed.halfZ - 0.2),
+		if isDrawn then WHITE else tint:Lerp(WHITE, 0.55),
+		nil,
+		0.2
+	)
+	block(
+		kit,
+		"Shelf",
+		Vector3.new(5, 0.5, 6),
+		at * CFrame.new(-6, bed.shelf - 0.25, 0),
+		if isDrawn then WHITE else Color3.fromRGB(184, 115, 58),
+		nil,
+		0.2
+	)
+end
+
+-- Cette méthode permet de meubler une salle : ce qu'on y découvre en montant, au trait dès le second palier (`isDrawn`).
 local function buildGoods(kit, piece: Castle.Piece, isDrawn: boolean)
 	local own = piece.box
 	local middle = shape(own)
 	local goods = Castle.GOODS[piece.storey]
+	if piece.storey == 1 then
+		buildPlane(kit, CFrame.new(middle.X, own.minY, middle.Z), piece.side, isDrawn)
+	elseif piece.storey == 4 then
+		buildBed(kit, isDrawn)
+	end
 	if goods then
 		-- Une carte à deux faces : en redescendant, on la voit de dos
 		local name = goods.image .. (if isDrawn then "_trait" else "_rempli")
 		local tall, lift = CardModel.measure(name, goods.width)
 		stick(kit, name, nil, Vector3.new(middle.X, own.minY + lift, middle.Z), goods.width, tall)
-		CardModel.print(kit.model:FindFirstChild("Print"), Enum.NormalId.Front, name)
-	elseif piece.storey == 1 then
-		-- Un avion en papier, nez vers la salle
-		local at = CFrame.new(middle.X, own.minY, middle.Z)
-		local plane = at * CFrame.new(0, 3.4, 0) * CFrame.Angles(0, piece.side * math.rad(60), 0)
-		for _, side in { -1, 1 } do
-			local wing = CFrame.Angles(0, 0, side * math.rad(14)) * CFrame.new(side * 2.6, 0, 0)
-			block(kit, "Wing", Vector3.new(5, 0.4, 7), plane * wing, WHITE, nil, 0.2)
+		local card = kit.model:FindFirstChild("Print")
+		if piece.storey == CloudShop.STOREY then
+			-- Derrière son comptoir, tourné comme lui
+			card.CFrame *= CFrame.Angles(0, math.rad(CloudShop.PLACE.turn), 0)
 		end
-		block(kit, "Keel", Vector3.new(0.6, 2.4, 9), plane * CFrame.new(0, -0.8, -0.6), WHITE, nil, 0.2)
-		block(kit, "Stand", Vector3.new(5, 1, 5), at * CFrame.new(0, 0.5, 0), if isDrawn then WHITE else GOLD, nil, 0.2)
+		CardModel.print(card, Enum.NormalId.Front, name)
+		if isDrawn then
+			stand(card, Enum.NormalId.Back, goods.image .. "_rempli")
+		end
 	end
 end
 
@@ -367,6 +462,7 @@ local function measure(view)
 			-- L'échelle d'un contour est la sienne ; celle d'une sphère suit déjà sa pièce
 			local mesh = part:FindFirstChildOfClass("SpecialMesh")
 			local own = if mesh and mesh.MeshType == Enum.MeshType.FileMesh then mesh else nil
+			local tile = part:FindFirstChildOfClass("Texture")
 			table.insert(list, {
 				part = part,
 				color = part.Color,
@@ -376,6 +472,9 @@ local function measure(view)
 				mesh = own,
 				scale = own and own.Scale,
 				offset = own and own.Offset,
+				-- Une image qui se répète a sa taille en studs : elle grandit à part
+				tile = tile,
+				tileSize = tile and Vector3.new(tile.StudsPerTileU, tile.StudsPerTileV, tile.OffsetStudsV),
 			})
 		end
 	end
@@ -390,6 +489,19 @@ local function dyeAt(dye: Color3): Color3
 	return if dye == PLAIN then Castle.warm(swell) else Castle.vivid(dye, swell)
 end
 
+-- Cette méthode permet de donner à une pièce la taille `size` fois la sienne, `at` disant où va chacun de ses points.
+local function scale(each, size: number, at: (Vector3) -> Vector3)
+	each.part.Size = each.size * size
+	each.part.CFrame = each.at.Rotation + at(each.at.Position)
+	if each.mesh then
+		each.mesh.Scale, each.mesh.Offset = each.scale * size, each.offset * size
+	end
+	if each.tile then
+		local own = each.tileSize * size
+		each.tile.StudsPerTileU, each.tile.StudsPerTileV, each.tile.OffsetStudsV = own.X, own.Y, own.Z
+	end
+end
+
 -- Cette méthode permet de montrer une pièce à la taille du moment, et ses couleurs à travers la brume ; déjà à cette taille, elle n'y touche pas.
 local function stretch(view)
 	if view.swell == swell then
@@ -401,11 +513,9 @@ local function stretch(view)
 		if each.print then
 			each.print.Color3 = dyeAt(each.dye)
 		end
-		each.part.Size = each.size * swell
-		each.part.CFrame = each.at.Rotation + Castle.place(each.at.Position, swell)
-		if each.mesh then
-			each.mesh.Scale, each.mesh.Offset = each.scale * swell, each.offset * swell
-		end
+		scale(each, swell, function(at: Vector3): Vector3
+			return Castle.place(at, swell)
+		end)
 	end
 end
 
@@ -429,39 +539,40 @@ local function turnRoofs()
 	end
 end
 
--- Cette méthode permet d'habiller le devant d'une marche de son dessin : au trait sur du blanc, ou en couleur.
+-- Cette méthode permet d'habiller le devant d'une marche de son dessin, répété sur toute sa largeur : au trait sur du blanc, ou en couleur. Une seule pièce, un
+-- seul appel de dessin.
 local function buildRiser(kit, piece: Castle.Piece, isReal: boolean)
 	local own, wall = piece.box, Castle.WALLS[piece.storey]
 	local _, size = shape(own)
 	local rise = own.maxY - Sky.gradin(piece.storey - 1).y
 	local name = wall.image .. (if isReal then "_rempli" else "_trait")
-	local wide = size.X / Castle.TIMES
-	for index = 1, Castle.TIMES do
-		local riser = kit:add({
-			shape = "box",
-			size = Vector3.new(wide, rise, 0.5),
-			at = CFrame.new(own.minX + (index - 0.5) * wide, own.maxY - rise / 2, own.maxZ + 0.2),
-			color = if isReal then Castle.TINTS[piece.storey] else WHITE,
-			name = "Riser",
-		})
-		Paper.crop(CardModel.print(riser, Enum.NormalId.Back, name), name, wall.rect)
-	end
+	local riser = kit:add({
+		shape = "box",
+		size = Vector3.new(size.X, rise, 0.5),
+		at = CFrame.new(0, own.maxY - rise / 2, own.maxZ + 0.2),
+		color = if isReal then Castle.TINTS[piece.storey] else WHITE,
+		name = "Riser",
+	})
+	local print = Paper.tile(riser, Enum.NormalId.Back, name, size.X / Castle.TIMES)
+	-- Deux salles par image : la hauteur entière, et ce qu'il faut sauter pour arriver à la nôtre
+	print.StudsPerTileV = rise * Art.size(name).Y / wall.rect[4]
+	print.OffsetStudsV = rise * wall.rect[2] / wall.rect[4]
 end
 
 -- Cette méthode permet de rebâtir une pièce du château quand son allure change (Castle.look) ; déjà bonne, elle n'y touche pas. `done`, `colored` : paliers
 -- passés, et marches d'escalier en couleur, pour l'étage en cours ; `colored` absent : trop haut encore, son escalier n'est pas dessiné.
 local function dress(view, look: string, done: number?, colored: number?)
 	local passed, colors = done or 0, colored or -1
-	local isAwake = view.piece.kind == "front" and (floors or 0) >= Castle.COUNT
+	local eyes = view.piece.kind == "front" and isAwake
 	if
 		view.look == look
 		and view.passed == passed
-		and view.isAwake == isAwake
+		and view.eyes == eyes
 		and (view.piece.kind ~= "stair" or view.colors == colors)
 	then
 		return
 	end
-	view.look, view.passed, view.colors, view.isAwake = look, passed, colors, isAwake
+	view.look, view.passed, view.colors, view.eyes = look, passed, colors, eyes
 	if view.model then
 		view.model:Destroy()
 	end
@@ -483,11 +594,11 @@ local function dress(view, look: string, done: number?, colored: number?)
 			view.steps = buildStair(kit, piece, isReal, if isReal then color else WHITE, colors)
 		end
 	elseif piece.kind == "front" then
-		view.lids = buildFront(kit, own, color, view.bodies, isAwake)
+		view.lids = buildFront(kit, own, color, view.bodies)
 	elseif piece.kind == "tower" then
-		view.top = buildTower(kit, piece, color, view.bodies, isReal)
+		view.top = buildTower(kit, piece, color, view.bodies, isReal, not isReal and passed >= 1)
 	elseif piece.kind == "cap" then
-		buildCap(kit, own, color, view.bodies, isReal)
+		buildCap(kit, own, color, view.bodies, isReal, not isReal and passed >= 1)
 	elseif piece.kind == "step" then
 		local middle, size = shape(own)
 		table.insert(view.bodies, block(kit, "Floor", size, CFrame.new(middle), color))
@@ -502,53 +613,68 @@ local function dress(view, look: string, done: number?, colored: number?)
 	view.roof.isStale = true
 end
 
--- Cette méthode permet d'écrire sur la marche d'un étage peint : son nom, et ce qu'il donne.
-local function newSign(storey: number)
-	local own = Castle.BY_ID[`step{storey}`].box
-	local low = Sky.gradin(storey - 1).y
-	local part = Instance.new("Part")
-	part.Name = "CastleSign"
-	part.Size = Vector3.new(34, own.maxY - low - 1, 0.1)
-	part.CFrame = CFrame.new(Castle.signX(storey), (own.maxY + low) / 2, own.maxZ + 1.1)
-	part.Transparency = 1
-	part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = true, false, false, false, false
-	local gui = Instance.new("SurfaceGui")
-	-- La face « Back » regarde vers +Z : le sud, d'où l'on arrive
-	gui.Face = Enum.NormalId.Back
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 30
-	gui.LightInfluence = 0
-	gui.MaxDistance = READ_FAR
-	local labels = {}
-	for index, place in { { 0.06, 0.3 }, { 0.36, 0.56 } } do
-		local label = Instance.new("TextLabel")
-		label.Position, label.Size = UDim2.fromScale(0, place[1]), UDim2.fromScale(1, place[2])
-		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.LuckiestGuy
-		label.TextScaled = true
-		label.TextColor3 = WHITE
-		label.Text = ""
-		local stroke = Instance.new("UIStroke")
-		stroke.Thickness, stroke.Color = 7, INK
-		stroke.Parent = label
-		label.Parent = gui
-		labels[index] = label
-	end
-	gui.Parent = part
-	part.Parent = folder
-	return { gui = gui, name = labels[1], number = labels[2] }
-end
-
 -- Cette méthode permet de dire, sur sa marche, ce que donne un étage peint ; "" : une salle, et rien de plus.
 local function giftOf(storey: number): string
 	local entry: any = Balance.city.buildings.castle.floors[storey]
 	return if entry.sell then `+{math.round(entry.sell * 100)}% INK PRICE` else ""
 end
 
--- Cette méthode permet de mettre à jour ce qui est écrit sur les marches : les étages peints, et eux seuls.
+-- Cette méthode permet de planter la plaque d'un étage peint, au bord de sa marche : son nom, et ce qu'il donne. Même fond et mêmes couleurs que la pancarte qui
+-- en disait le prix (InkSign), à la même place.
+local function newSign(storey: number)
+	local own, plate = Castle.BY_ID[`step{storey}`].box, Castle.PLATE
+	local kit = ModelKit.new("CastlePlate")
+	local at = CFrame.new(Castle.signX(storey), own.maxY + plate.up, own.maxZ - 0.4)
+	local part = kit:add({
+		shape = "box",
+		size = Vector3.new(plate.wide, plate.tall, 0.3),
+		at = at,
+		color = INK,
+		outline = 0.15,
+		lineColor = WHITE,
+		name = "CastleSign",
+	})
+	for _, side in { -1, 1 } do
+		kit:add({
+			shape = "box",
+			size = Vector3.new(0.5, plate.up, 0.3),
+			at = at * CFrame.new(side * plate.wide * 0.32, -plate.up / 2, -0.05),
+			color = INK,
+			name = "Post",
+		})
+	end
+	local gui = Instance.new("SurfaceGui")
+	-- La face « Back » regarde vers +Z : le sud, d'où l'on arrive
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	gui.MaxDistance = READ_FAR
+	local labels = {}
+	local hasGift = giftOf(storey) ~= ""
+	local rows: { { number } } = if hasGift then { { 0.06, 0.46 }, { 0.54, 0.4 } } else { { 0.16, 0.68 }, { 0.9, 0.1 } }
+	for index, place in rows do
+		local label = Instance.new("TextLabel")
+		label.Position, label.Size = UDim2.fromScale(0.05, place[1]), UDim2.fromScale(0.9, place[2])
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.LuckiestGuy
+		label.TextScaled = true
+		label.TextColor3 = if index == 1 then ModelKit.PAPER else GOLD
+		label.Text = ""
+		label.Parent = gui
+		labels[index] = label
+	end
+	gui.Parent = part
+	return { model = kit.model, gui = gui, name = labels[1], number = labels[2] }
+end
+
+-- Cette méthode permet de mettre à jour les plaques : celles des étages peints, et elles seules. De plus loin, le château est montré plus grand : elles ne
+-- seraient plus à leur place.
 local function writeSigns()
 	for storey, sign in signs do
-		sign.gui.Enabled = storey <= (floors or 0)
+		local isShown = storey <= (floors or 0) and swell == 1
+		sign.gui.Enabled = isShown
+		sign.model.Parent = if isShown then folder else nil
 		sign.name.Text = string.upper(Castle.NAMES[storey])
 		sign.number.Text = giftOf(storey)
 	end
@@ -670,7 +796,9 @@ local function settle(done: number)
 	local _, ink = City.next(state, "castle")
 	local part = if ink then state.castle.spent / ink else 0
 	stage, treads = Castle.stage(part), Castle.treads(part, STEPS)
-	floors, party = done, nil
+	floors, party, popping = done, nil, nil
+	-- Le réveil, lui, ouvre ses yeux au bon moment
+	isAwake = done >= Castle.COUNT and not WakeView.isOn()
 	for _, view in views do
 		local isNext = view.piece.storey == done + 1
 		dress(view, Castle.look(view.piece.storey, done), if isNext then stage else 0, if isNext then treads else nil)
@@ -708,6 +836,39 @@ local function advance(storey: number)
 			9,
 			1.4
 		)
+	end
+end
+
+-- Cette méthode permet de faire surgir du sol le meuble d'un étage qui vient d'être fini.
+local function popGoods(dt: number)
+	popping.age += dt
+	local t = math.min(popping.age / POP, 1)
+	-- Il dépasse un peu, puis se pose
+	local size = math.max(t + 0.9 * math.sin(math.pi * t) * (1 - t), 0.02)
+	local own = popping.view.piece.box
+	local foot = Vector3.new((own.minX + own.maxX) / 2, own.minY, (own.minZ + own.maxZ) / 2)
+	for _, each in popping.view.base do
+		scale(each, size, function(at: Vector3): Vector3
+			return foot + (at - foot) * size
+		end)
+	end
+	if t >= 1 then
+		popping = nil
+	end
+end
+
+-- Cette méthode permet d'ouvrir ou de fermer les yeux du château, pendant son réveil.
+local function setEyes(isOpen: boolean)
+	isAwake = isOpen
+	dress(views.front, "real")
+end
+
+-- Cette méthode permet de faire sauter le bonnet de nuit : `high`, en studs au-dessus de sa place.
+local function tossHat(high: number)
+	for _, each in views.cap.base do
+		if each.part.Name == "Print" then
+			each.part.CFrame = each.at + Vector3.new(0, high, 0)
+		end
 	end
 end
 
@@ -816,6 +977,22 @@ local function stepParty(dt: number)
 		drawPaint()
 		writeSigns()
 		Audio.play("rise")
+		local goods = views[`goods{storey}`]
+		if #goods.base > 0 and swell == 1 then
+			popping = { view = goods, age = 0 }
+			local spot = goods.piece.box
+			Effects.burst(
+				Vector3.new((spot.minX + spot.maxX) / 2, spot.minY + 3, spot.maxZ),
+				{ Castle.TINTS[storey], GOLD, WHITE },
+				14,
+				9,
+				1.3
+			)
+		end
+		if storey == Castle.COUNT and player.Character then
+			WakeView.start(player.Character:FindFirstChild("HumanoidRootPart"), { eyes = setEyes, hat = tossHat })
+			setEyes(not WakeView.isOn())
+		end
 	end
 end
 
@@ -865,10 +1042,12 @@ local function resize()
 		paint.shown = -1
 		writeSigns()
 	end
+	popping = nil
 	for _, view in views do
 		stretch(view)
 	end
 	drawPaint()
+	writeSigns()
 end
 
 -- Cette méthode permet d'oublier la partie d'avant (départ d'essai) : ce qui arrive ensuite se pose sans fête.
@@ -886,7 +1065,8 @@ function CastleView.start()
 		view.roof = RoofView.watch(`castle_{piece.id}`, function()
 			return if view.model then view.model:GetDescendants() else {}
 		end, function(eye: Vector3, body: Vector3, wasAway: boolean)
-			return Castle.isAway(piece, eye, body, wasAway)
+			-- Pendant son réveil, on le regarde du dehors : rien ne s'efface
+			return not WakeView.isOn() and Castle.isAway(piece, eye, body, wasAway)
 		end)
 		views[piece.id] = view
 	end
@@ -994,6 +1174,10 @@ function CastleView.step(dt: number, root: BasePart?, top: number)
 		end
 	end
 	stepSign(dt, root, top)
+	WakeView.step(dt)
+	if popping then
+		popGoods(dt)
+	end
 	if party then
 		stepParty(dt)
 		return

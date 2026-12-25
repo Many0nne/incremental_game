@@ -119,12 +119,13 @@ end
 -- Cette méthode permet de calculer le prochain cran du pinceau tenu lorsqu'il en reste ; prix arrondi à deux chiffres.
 local function nextNotch(brush: number, notch: number)
 	local settings = Balance.notches
-	if notch >= settings.count then
+	-- Un pinceau sans boutique à crans n'en a pas (le Cloud Roller)
+	if notch >= settings.count or not settings.shops[brush] then
 		return nil
 	end
 	local held, following = Balance.brushes[brush], Balance.brushes[brush + 1]
 	local low = math.max(settings.first, held.price)
-	local high = if following then following.price else settings.after
+	local high = if following and settings.shops[brush + 1] then following.price else settings.after
 	local price = low * (high / low) ^ ((notch + 1) / (settings.count + 1))
 	return {
 		name = `Brush Speed +{notch + 1}`,

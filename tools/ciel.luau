@@ -5,7 +5,8 @@
 --   lune run tools/ciel.luau limites <page> <graine>     tests/lib/Combo, moulin et phare finis, deux équipes fortes
 --   lune run tools/ciel.luau grumble <moyen|bon> <gribouillis> <combats> [forte|faible|passif]     durée du combat contre Big Grumble (tests/lib/Brawl)
 --   lune run tools/ciel.luau plan      redessine docs/design/ciel.svg, d'après shared/Sky
--- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Ajouter `queue` à la fin lui donne la queue du Fossil Shop.
+-- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Ajouter `queue` à la fin lui donne la queue du Fossil Shop ; avant elle, `rouleau` le
+-- Cloud Roller, et `pots=10` un autre palier de pots.
 local process = require("@lune/process")
 
 local Brawl = require("../tests/lib/Brawl")
@@ -18,6 +19,14 @@ local tail = 0
 if args[#args] == "queue" then
 	tail = 1
 	table.remove(args)
+end
+local pots, brush = nil :: number?, nil :: number?
+if args[#args] == "rouleau" then
+	brush = 5
+	table.remove(args)
+end
+if string.match(args[#args] or "", "^pots=%d+$") then
+	pots = tonumber(string.match(table.remove(args) :: string, "%d+"))
 end
 
 -- Cette méthode permet de lire des étages finis : « mill=1,light=2 », `rien` ou `tout`.
@@ -39,7 +48,16 @@ end
 local function measure(text: string, seeds: number, minutes: number)
 	local list, sum = {}, 0
 	for seed = 1, seeds do
-		local _, pay = Tour.play({ order = {}, sells = 1, minutes = minutes, seed = seed, city = readCity(text), tail = tail })
+		local _, pay = Tour.play({
+			order = {},
+			sells = 1,
+			minutes = minutes,
+			seed = seed,
+			city = readCity(text),
+			tail = tail,
+			pot = pots,
+			brush = brush,
+		})
 		table.insert(list, pay)
 		sum += pay :: number / seeds
 	end
@@ -48,7 +66,17 @@ local function measure(text: string, seeds: number, minutes: number)
 		square += (pay - sum) ^ 2
 	end
 	local wrong = math.sqrt(square / math.max(seeds - 1, 1) / seeds)
-	print(string.format("%-34s queue %d : %6d pièces/min (± %d)", text, tail, sum, wrong))
+	print(
+		string.format(
+			"%-34s queue %d, pots %d, pinceau %d : %6d pièces/min (± %d)",
+			text,
+			tail,
+			pots or 9,
+			brush or 4,
+			sum,
+			wrong
+		)
+	)
 end
 
 -- Cette méthode permet de chronométrer la tournée, étage par étage.

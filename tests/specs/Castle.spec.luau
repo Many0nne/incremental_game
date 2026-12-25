@@ -398,6 +398,54 @@ return function(T, _Loader)
 			end
 		end)
 
+		T.it("la plaque d'un étage peint reste basse, à l'écart de l'escalier et des meubles", function()
+			local Castle = setup()
+			local plate = Castle.PLATE
+			T.expect(plate.up + plate.tall / 2 <= 4, "elle dépasse 4 studs")
+			for storey = 1, 6 do
+				local x, goods, stair =
+					Castle.signX(storey), Castle.BY_ID[`goods{storey}`].box, Castle.BY_ID[`stair{storey}`].box
+				T.expect(x + plate.wide / 2 <= goods.minX + 0.5 or x - plate.wide / 2 >= goods.maxX - 0.5)
+				T.expect(x + plate.wide / 2 < stair.minX or x - plate.wide / 2 > stair.maxX, `étage {storey}`)
+			end
+		end)
+
+		T.it("au réveil, la caméra voit tout le château, du sol au bonnet, sous la barre du haut", function()
+			local Castle, Sky = setup()
+			local eye = roblox.CFrame.lookAt(Castle.WAKE.eye, Castle.WAKE.look)
+			local slope = math.tan(math.rad(35))
+			-- Cette méthode permet de situer un point à l'écran, de -1 (bas, gauche) à 1.
+			local function seen(at: any): (number, number)
+				local place = eye:PointToObjectSpace(at)
+				return place.X / -place.Z / slope, place.Y / -place.Z / slope
+			end
+			local hat = Castle.HAT
+			for _, at in
+				{
+					V(hat.x, Sky.Y + hat.y + hat.tall, Castle.NORTH - 2),
+					V(-52, Sky.Y, Castle.SOUTH),
+					V(52, 133, Castle.SOUTH),
+					V(0, Sky.Y, Castle.SOUTH + 30),
+				}
+			do
+				local x, y = seen(at)
+				-- Sur l'écran le plus étroit, la largeur fait deux fois la hauteur ; la barre en couvre le haut
+				T.expect(math.abs(x) < 1.95 and y > -0.98 and y < 0.76, `{at} : {x}, {y}`)
+			end
+			T.expectEqual(Castle.swell(Castle.WAKE.eye.X, Castle.WAKE.eye.Z), 1)
+		end)
+
+		T.it("un saut ne suffit pas pour l'étagère du lit ; un rebond, si", function()
+			local Castle, _, _, loader = setup()
+			local Clips = loader:require("src/shared/Clips")
+			local bed, spot = Castle.BED, Clips.BY_ID.bedShelf
+			local floor = Castle.bed().Y
+			-- Un saut de Roblox monte de 7,2 studs ; le trombone se prend à moins de `step` studs
+			T.expect(floor + 7.2 < spot.y - Clips.step, "on l'attrape sans rebondir")
+			T.expect(floor + bed.lift ^ 2 / (2 * 196.2) > spot.y - Clips.step + 2, "on ne l'attrape jamais")
+			T.expect(math.abs(spot.x - Castle.bed().X) < bed.halfX + Clips.take, "trop loin du lit")
+		end)
+
 		T.it("la troupe s'étale sur toute la marche", function()
 			local Castle = setup()
 			for _, count in { 1, 6, 13, 21 } do

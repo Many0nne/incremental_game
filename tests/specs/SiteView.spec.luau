@@ -118,11 +118,13 @@ return function(T, _Loader)
 			local before = part.CFrame.RightVector
 			kit.run(1)
 			T.expectNear((part.CFrame.RightVector - before).Magnitude, 0, 1e-3, "elles tournent déjà")
-			local line = part:FindFirstChildOfClass("Decal").Texture
+			local line, fill =
+				part:FindFirstChild("cite/moulin_ailes_trait"), part:FindFirstChild("cite/moulin_ailes_rempli")
+			T.expect(line.Transparency == 0 and fill.Transparency > 0.9, "déjà en couleur")
 			kit.player.set("City", "bean=3:0,mill=2:0")
 			kit.run(1)
 			T.expect((part.CFrame.RightVector - before).Magnitude > 0.3, "elles ne tournent pas")
-			T.expect(line == "" or part:FindFirstChildOfClass("Decal").Texture ~= line, "toujours au trait")
+			T.expect(line.Transparency == 1 and fill.Transparency == 0, "toujours au trait")
 			T.expectEqual(kit.troop.cheers, 1)
 		end)
 

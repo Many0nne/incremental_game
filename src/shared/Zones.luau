@@ -49,7 +49,8 @@ end
 -- Cette méthode permet de savoir si une boutique (Layout.SHOPS) est dans une zone en chantier : ni étagères, ni invite, ni article annoncé.
 function Zones.isShopComing(shop: string): boolean
 	local place = (Layout.SHOPS :: any)[shop]
-	return place ~= nil and Zones.isComing(Layout.zoneAt(place.x, place.z))
+	local id = if place then Layout.zoneAt(place.x, place.z) else nil
+	return place ~= nil and Zones.isComing(id) and not (id and (Zones.BY_ID[id] :: any).isStocked)
 end
 
 -- Cette méthode permet de lister les murs invisibles du moment (Layout.WALLS) : ceux qui bouchent l'entrée d'une zone en chantier tombent une fois bâtie.

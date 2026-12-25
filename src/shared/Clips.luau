@@ -16,6 +16,10 @@ export type Spot = {
 	-- Déduits de Layout : sa zone, et la hauteur du sol
 	zone: string,
 	y: number,
+	-- De combien de studs elle est au-dessus du sol : une étagère, qu'on atteint en rebondissant
+	up: number?,
+	-- L'étage du château qu'il faut avoir peint
+	storey: number?,
 }
 
 local Clips = {
@@ -90,11 +94,24 @@ local PLACES: { { any } } = {
 	{ "whaleCheek", 143, -238, "Next to a whale. Bring a tissue." },
 }
 
-for index, place in PLACES do
-	local id, x, z = place[1], place[2], place[3]
-	local spot: Spot =
-		{ id = id, x = x, z = z, riddle = place[4], zone = Layout.zoneAt(x, z) :: string, y = Layout.floorAt(x, z) }
-	Clips.SPOTS[index], Clips.BY_ID[id] = spot, spot
+-- Cette méthode permet d'ajouter une cachette ; la cité du ciel ajoute les siennes en s'ouvrant (shared/SkyFolk).
+function Clips.add(id: string, x: number, z: number, riddle: string, up: number?, storey: number?)
+	local spot: Spot = {
+		id = id,
+		x = x,
+		z = z,
+		riddle = riddle,
+		zone = Layout.zoneAt(x, z) :: string,
+		y = Layout.floorAt(x, z) + (up or 0),
+		up = up,
+		storey = storey,
+	}
+	table.insert(Clips.SPOTS, spot)
+	Clips.BY_ID[id] = spot
+end
+
+for _, place in PLACES do
+	Clips.add(place[1], place[2], place[3], place[4])
 end
 
 -- Cette méthode permet de connaître le nombre de dessins qu'un gribouillis doit finir pour se recopier sur le papier calque.

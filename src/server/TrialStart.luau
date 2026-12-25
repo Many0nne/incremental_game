@@ -5,6 +5,9 @@
 -- À côté, un second panneau « TEST » montre la cité du ciel (shared/Sky, issue #141) : le même équipement, des pots pleins, jusqu'à dix-sept gribouillis, et
 -- de l'encre déjà versée un peu partout, pour tout voir en un quart d'heure aux vrais prix. On part au pied du haricot. Il ressert autant qu'on veut.
 --
+-- Un troisième, « THE TOP », montre le haut du château sans les heures qu'il demande : trois étages sont peints, la Cloud Shop est ouverte avec de quoi y
+-- acheter un article, et deux voyages suffisent à chacun des étages 4 à 6. On part de la cour.
+--
 -- À retirer avant une sortie : ce fichier, TrialSave, leur test, et la ligne `TrialStart.start` d'init.server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -31,6 +34,11 @@ local TrialStart = {
 	BESIDE = { x = 12, z = -17 },
 	-- Celui du ciel, juste à sa droite
 	SKY_BESIDE = { x = 21, z = -17 },
+	TOP_BESIDE = { x = 30, z = -17 },
+	-- Le haut du château : dans la cour, devant la porte
+	TOP_SPOT = { x = 0, z = -724 },
+	-- De quoi s'offrir le premier article de la Cloud Shop, puis le rouleau
+	TOP_COINS = 2200000,
 	-- Pour la cité, il est posé devant le haricot, le château derrière lui dans le ciel
 	SKY_SPOT = { x = 0, z = 82 },
 	-- Encre qu'il reste à verser dans chaque étage ; tout le reste est donné. Un pot plein : 18 000
@@ -38,6 +46,13 @@ local TrialStart = {
 		bean = { 0, 0, 6000 },
 		mill = { 9000 },
 		castle = { 12000, 36000, 36000 },
+	},
+	TOP_LEFT = {
+		bean = { 0, 0, 0 },
+		mill = { 0, 0 },
+		light = { 0, 9000 },
+		bell = { 9000 },
+		castle = { 0, 0, 0, 36000, 36000, 36000 },
 	},
 }
 
@@ -49,13 +64,13 @@ function TrialStart.isOn(): boolean
 end
 
 -- Cette méthode permet de donner l'avance de l'essai : l'étage en cours de chaque bâtiment, et ceux qui suivent quand viendra leur tour (cityAhead).
-local function pourAhead(state)
+local function pourAhead(state, left)
 	state.cityAhead = {}
-	for id, list in TrialStart.LEFT do
+	for id, list in left do
 		local ahead, floors = {}, 0
-		for floor, left in list do
-			ahead[floor] = Balance.city.buildings[id].floors[floor].ink - left
-			floors += if left == 0 and floors == floor - 1 then 1 else 0
+		for floor, missing in list do
+			ahead[floor] = Balance.city.buildings[id].floors[floor].ink - missing
+			floors += if missing == 0 and floors == floor - 1 then 1 else 0
 		end
 		state.city[id] = { floors = floors, spent = ahead[floors + 1] or 0 }
 		state.cityAhead[id] = ahead
@@ -79,8 +94,8 @@ local function fillCrew(state)
 end
 
 -- Cette méthode permet de remplacer la partie d'un joueur par celle de TrialSave, comme s'il venait de se reconnecter avec cette sauvegarde ; il garde
--- son atelier et sa musique. `isSky` : il part au pied du haricot, pots pleins. Renvoie son nouvel état, ou nil si le départ d'essai n'existe pas ici.
-function TrialStart.use(sim, saves, id: number, isSky: boolean?): any
+-- son atelier et sa musique. `isSky` : il part au pied du haricot, pots pleins ; `isTop` : dans la cour, trois étages peints. Renvoie son nouvel état, ou nil si le départ d'essai n'existe pas ici.
+function TrialStart.use(sim, saves, id: number, isSky: boolean?, isTop: boolean?): any
 	local old, session = sim.players[id], saves.sessions[id]
 	if not TrialStart.isOn() or not old or not session then
 		return nil
@@ -91,11 +106,16 @@ function TrialStart.use(sim, saves, id: number, isSky: boolean?): any
 	local state = sim:addPlayer(id)
 	SaveFormat.restore(sim, state, progress)
 	state.isMusicOff = old.isMusicOff
-	local spot = if isSky then TrialStart.SKY_SPOT else TrialStart.SPOT
+	local spot = if isTop then TrialStart.TOP_SPOT elseif isSky then TrialStart.SKY_SPOT else TrialStart.SPOT
 	if isSky then
 		state.zones[Sky.ID] = true
-		pourAhead(state)
+		pourAhead(state, if isTop then TrialStart.TOP_LEFT else TrialStart.LEFT)
 		fillCrew(state)
+		if isTop then
+			-- La Cloud Shop vend la suite de la baignoire et de l'Airbrush
+			state.wallet.PotTier, state.wallet.BrushTier, state.wallet.BrushNotch = 9, 4, Balance.notches.count
+			state.wallet.Coins = TrialStart.TOP_COINS
+		end
 		Wallet.addInk(state.wallet, math.huge)
 	else
 		Collection.give(state.collection)
@@ -209,14 +229,20 @@ function TrialStart.start(sim, saves, remotes)
 		if Sky.isOn() then
 			local skyModel, skyPrompt = buildSign(index, TrialStart.SKY_BESIDE, "THE SKY", "Try the sky city")
 			table.insert(signs[player], skyModel)
-			skyPrompt.Triggered:Connect(function(by: Player)
-				if by ~= player or not saves.sessions[player.UserId] then
-					return
-				end
-				if player.Parent and TrialStart.use(sim, saves, player.UserId, true) then
-					drop(player, remotes, TrialStart.SKY_SPOT)
-				end
-			end)
+			local topModel, topPrompt = buildSign(index, TrialStart.TOP_BESIDE, "THE TOP", "Try the castle top")
+			table.insert(signs[player], topModel)
+			for isTop, sky in { [false] = skyPrompt, [true] = topPrompt } do
+				sky.Triggered:Connect(function(by: Player)
+					if by ~= player or not saves.sessions[player.UserId] then
+						return
+					end
+					local spot = if isTop then TrialStart.TOP_SPOT else TrialStart.SKY_SPOT
+					player:RequestStreamAroundAsync(Vector3.new(spot.x, 0, spot.z), 5)
+					if player.Parent and TrialStart.use(sim, saves, player.UserId, true, isTop) then
+						drop(player, remotes, spot)
+					end
+				end)
+			end
 		end
 		local isUsed = false
 		prompt.Triggered:Connect(function(by: Player)

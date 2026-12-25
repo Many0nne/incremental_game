@@ -138,7 +138,7 @@ function ClipView.step(dt: number, spots: { [string]: any }, from: Vector3?)
 			hidden[id] = nil
 		end
 		if hidden[id] then
-			local ground = Layout.groundAt(spot.x, spot.z)
+			local ground = Layout.groundAt(spot.x, spot.z) + (spot.up or 0)
 			place(hidden[id], Vector3.new(spot.x, ground + 0.15, spot.z), 1, ground, facing)
 		end
 	end

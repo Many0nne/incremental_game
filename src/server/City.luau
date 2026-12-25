@@ -6,7 +6,7 @@
 -- Événements, pour son joueur seul : "city", un coup de pinceau sur un bâtiment : `id`, `floor` l'étage peint, `ink` versée, `result` "paint", "finish"
 -- (il est à lui) ou "dry" (pots vides) ; "cityBack", il est sur un étage qu'il n'a pas : un nuage le repose en `x`, `y`, `z` en `seconds`,
 -- et il ne perd rien ; `isHard` : il n'y est toujours pas, le serveur l'y pose lui-même.
--- "lift", vu de tous : il s'envole, `way` "up", "down" ou "plane", de `x`, `y`, `z` à `toX`, `toY`, `toZ` en `seconds` ; ou `ok` faux, avec `reason`.
+-- "lift", vu de tous : il s'envole, `way` "up", "down", "plane" ou "top", de `x`, `y`, `z` à `toX`, `toY`, `toZ` en `seconds` ; ou `ok` faux, avec `reason`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -107,7 +107,7 @@ function City.paint(sim, player, tipX: number, tipZ: number): boolean
 	return true
 end
 
--- Cette méthode permet de lancer un joueur par la feuille du haricot (`way` = "up"), par le toboggan ("down") ou par l'avion de Loopy ("plane"), depuis leur
+-- Cette méthode permet de lancer un joueur par la feuille du haricot (`way` = "up"), par le toboggan ("down"), par l'avion de Loopy ("plane") ou par le toboggan géant ("top"), depuis leur
 -- disque. Refus : "far", "closed" (la porte, le haricot ou, pour l'avion, aucun étage du château), "heavy" (l'avion ne porte pas l'encre), "unknown".
 function City.lift(sim, id: number, way: any): (boolean, string?)
 	local player, spot = sim.players[id], Lift.spot(way)
@@ -123,7 +123,9 @@ function City.lift(sim, id: number, way: any): (boolean, string?)
 		return false, "closed"
 	end
 	local floors = player.city.castle.floors
-	if way == "plane" then
+	if way == "top" and floors < #Balance.city.buildings.castle.floors then
+		return false, "closed"
+	elseif way == "plane" then
 		if floors < 1 then
 			return false, "closed"
 		elseif player.wallet.Ink > Wallet.capacity(player.wallet) * Balance.plane.most then

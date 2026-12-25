@@ -1,5 +1,5 @@
--- Les trois vols de la cité du ciel : la feuille du haricot, qui monte ("up"), le toboggan de nuage, qui redescend ("down"), et l'avion de Loopy, qui emmène de
--- l'île d'arrivée au plus haut étage peint du château ("plane"). Trois secondes chacun, quelle que soit la distance. Calcul pur : le serveur autorise (server/City), le client du joueur le fait voler (client/LiftView).
+-- Les vols de la cité du ciel : la feuille du haricot, qui monte ("up"), le toboggan de nuage, qui redescend ("down"), et l'avion de Loopy, qui emmène de
+-- l'île d'arrivée au plus haut étage peint du château ("plane") ; et le toboggan géant, de la terrasse à la cuve ("top"). Trois secondes chacun, quelle que soit la distance. Calcul pur : le serveur autorise (server/City), le client du joueur le fait voler (client/LiftView).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -22,9 +22,31 @@ local CHUTE, LONG, HUMP = 0.22, 30, 34
 -- L'avion : de combien de studs sa cloche passe au-dessus de la ligne droite, et à combien du bord de la marche il se pose
 local LOOP, EDGE = 46, 5
 
+-- Le toboggan géant : il bondit d'abord par-dessus le mur de côté, puis longe le château. Part de sa longueur pour sortir de la salle, et sa bosse
+local OUT, OVER, ASIDE = 0.17, 19, 62
+
+-- Cette méthode permet de situer un point du toboggan géant, de 0 (la terrasse) à 1 (la cuve) : là où l'on voit sa rigole, et où glisse son joueur.
+function Lift.slide(part: number): Vector3
+	local top = Sky.TOP
+	local out = math.clamp(part / OUT, 0, 1)
+	local eased = out * out * (3 - 2 * out)
+	local low = math.clamp((part - OUT) / (1 - OUT), 0, 1)
+	local x = top.x + (ASIDE - top.x) * eased + (top.toX - ASIDE) * low * low
+	local high = Sky.gradin(6).y
+	-- Raide au milieu, à plat à l'arrivée
+	local fall = part * part * (3 - 2 * part)
+	local y = high + (Sky.Y - high) * fall + OVER * math.sin(math.pi * math.clamp(part / (OUT * 2.4), 0, 1))
+	return Vector3.new(x, y, top.z + (top.toZ - top.z) * part)
+end
+
 -- Cette méthode permet de trouver le disque d'où part un vol ; nil : ce vol n'existe pas.
 function Lift.spot(way: any): any
-	return if way == "up" then Sky.LEAF elseif way == "down" then Sky.SLIDE elseif way == "plane" then Sky.PLANE else nil
+	return if way == "up"
+		then Sky.LEAF
+		elseif way == "down" then Sky.SLIDE
+		elseif way == "plane" then Sky.PLANE
+		elseif way == "top" then Sky.TOP
+		else nil
 end
 
 -- Cette méthode permet de situer, au sol, l'arrivée d'un vol ; `workshop` : l'atelier de son joueur ; `floors` : les étages finis de son château.
@@ -36,6 +58,8 @@ function Lift.landing(way: string, workshop: number?, floors: number?): Vector3
 	end
 	if way == "up" then
 		return Vector3.new(Sky.START.x, Sky.Y, Sky.START.z)
+	elseif way == "top" then
+		return Vector3.new(Sky.TOP.toX, Sky.Y, Sky.TOP.toZ)
 	end
 	local home = Layout.workshop(workshop)
 	return Vector3.new(home.x, Layout.groundAt(home.x, home.spawn), home.spawn)
@@ -62,6 +86,11 @@ function Lift.at(way: string, from: Vector3, to: Vector3, t: number): Vector3
 	end
 	if way == "plane" then
 		return from:Lerp(to, t) + Vector3.new(0, LOOP * 4 * t * (1 - t), 0)
+	elseif way == "top" then
+		-- De là où il est jusqu'à la rigole, puis le long d'elle ; `from.Y` et `to.Y` sont à la même hauteur au-dessus du sol
+		local part = t * t * (3 - 2 * t) * 0.35 + t * 0.65
+		local sit = Vector3.new(0, to.Y - Sky.Y, 0)
+		return from:Lerp(Lift.slide(part) + sit, math.min(t * 12, 1))
 	end
 	local edge = Vector3.new(Sky.SLIDE.x, from.Y + 2, Sky.SLIDE.z + LONG)
 	if t < CHUTE then

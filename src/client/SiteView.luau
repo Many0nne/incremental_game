@@ -24,6 +24,7 @@ local InkSign = require(script.Parent:WaitForChild("InkSign"))
 local PaintCard = require(script.Parent:WaitForChild("PaintCard"))
 local RoofView = require(script.Parent:WaitForChild("RoofView"))
 local StormView = require(script.Parent:WaitForChild("StormView"))
+local WakeView = require(script.Parent:WaitForChild("WakeView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
 local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
 
@@ -67,6 +68,11 @@ local SPIN, SWING, SWAY_ANGLE, SEEN = 0.16, 0.36, 0.3, 420
 local TURN_SPEED = 7
 -- Au-dessus de cette hauteur, la caméra est dans les nuages ; les collines de l'horizon plus au nord que `HILLS` les perceraient
 local ALOFT, HILLS = 66, -338
+-- Une image qui va servir est déjà là, presque invisible : sans cela, les ailes finies arrivaient floues
+local READY = 0.985
+-- Les petites maisons : leur largeur ; en prenant leurs couleurs, elles sautent, l'une après l'autre, d'autant de studs ; au-delà de `SEEN`, elles ne se
+-- tournent plus vers la caméra
+local HOUSE_WIDE, HOUSE_HOP, HOUSE_GAP, HOUSE_HIGH = 9, 0.5, 0.12, 5
 -- Le faisceau du phare : sa largeur au bout, son épaisseur, sa couleur
 local BEAM_WIDE, BEAM_THICK, BEAM_COLOR = 14, 0.4, Color3.fromRGB(255, 236, 150)
 -- Part du chemin que fait la couleur montrée vers la vraie, par seconde ; sans coup de pinceau, la troupe redescend au bout de tant de secondes
@@ -81,6 +87,9 @@ local clock, nextDrop = 0, 0
 local sites: { [string]: any } = {}
 local bean = { pieces = {}, plant = nil :: any, tall = 0, goal = 0, from = 0, age = math.huge, fence = nil :: Model? }
 local beam: Part? = nil
+-- Les petites maisons : { spot, part, prints, at, turn, isPainted, hopAt } ; angle trop petit pour en tourner une
+local houses: { any } = {}
+local STILL = math.rad(0.5)
 -- Ce qui s'efface en ville ou au ciel ; le monde arrive morceau par morceau : pendant les premières secondes, on repasse dessus
 local worlds: { any } = {}
 local LOADING, nextLook = 30, 0
@@ -221,8 +230,13 @@ local function buildSite(style, site, floor: number)
 	if rider then
 		local name = rider.image .. "_trait"
 		local part = Paper.part("Rider", Vector3.new(rider.width, CardModel.measure(name, rider.width), 0.05))
-		built.rider =
-			{ part = part, print = CardModel.print(part, Enum.NormalId.Back, name), isPainted = false, age = 0 }
+		-- Ses deux images, au trait puis en couleur, toujours là toutes les deux
+		local prints = {}
+		for index, version in { "_trait", "_rempli" } do
+			prints[index] = CardModel.print(part, Enum.NormalId.Back, rider.image .. version, nil, index)
+			prints[index].Transparency = if index == 1 then 0 else READY
+		end
+		built.rider = { part = part, prints = prints, isPainted = false, age = 0 }
 		part.Parent = folder
 	end
 	if style.lamp then
@@ -233,6 +247,46 @@ local function buildSite(style, site, floor: number)
 		beam = part
 	end
 	return built
+end
+
+-- Cette méthode permet de bâtir les petites maisons, au trait.
+local function buildHouses()
+	for index, spot in Sky.HOUSES do
+		local image = "cite/maison_" .. spot.kind
+		local line = image .. "_trait"
+		local tall, lift = CardModel.measure(line, HOUSE_WIDE)
+		local part = Paper.part("House", Vector3.new(HOUSE_WIDE, tall, 0.05))
+		local prints = {}
+		for order, version in { "_trait", "_rempli" } do
+			local name = image .. version
+			local print = CardModel.print(part, Enum.NormalId.Back, name, nil, order)
+			if index % 2 == 0 then
+				local size = Art.size(name)
+				Paper.crop(print, name, { 0, 0, size.X, size.Y }, true)
+			end
+			prints[order] = print
+		end
+		part.Parent = folder
+		houses[index] = {
+			spot = spot,
+			part = part,
+			prints = prints,
+			at = Vector3.new(spot.x, Layout.floorAt(spot.x, spot.z) + lift, spot.z),
+			turn = nil,
+			isPainted = nil,
+			-- Instant de son saut ; passé, elle ne bouge plus
+			hopAt = -math.huge,
+		}
+	end
+end
+
+-- Cette méthode permet de faire sauter de joie toutes les maisons peintes, du sud au nord : le château se réveille.
+local function cheerHouses()
+	for _, house in houses do
+		if house.isPainted then
+			house.hopAt = clock + (Sky.START.z - house.spot.z) / 160
+		end
+	end
 end
 
 -- Cette méthode permet de trouver, dans le monde, ce qui ne se montre que d'en bas ou que d'en haut : les pièces dont le nom commence par `name`, plus au
@@ -274,6 +328,8 @@ function SiteView.start()
 			cheerUntil = 0,
 		}
 	end
+	buildHouses()
+	WakeView.onWake = cheerHouses
 	folder.Parent = workspace
 	-- Les collines de l'horizon qui monteraient dans la cité font le lointain de la ville ; les nuages du fond, eux, ne se voient pas de la ville
 	worlds[1] = RoofView.watch("skyHills", function()
@@ -373,7 +429,8 @@ local function drawSite(entry, dt: number)
 	if rider then
 		if rider.isPainted ~= isDone then
 			rider.isPainted = isDone
-			paintPrint(rider.print, style.rider.image, isDone)
+			rider.prints[1].Transparency = if isDone then 1 else 0
+			rider.prints[2].Transparency = if isDone then 0 else READY
 		end
 		-- Arrêtées, les ailes font une croix de travers, la cloche pend droit
 		rider.age += if isDone then dt else 0
@@ -388,6 +445,42 @@ local function drawSite(entry, dt: number)
 	end
 	if style.lamp then
 		aimBeam((built.frame * PaintCard.spot(card, style.lamp[1], style.lamp[2], 0.5)).Position, isDone)
+	end
+end
+
+-- Cette méthode permet de donner ses couleurs à une maison quand l'étage voisin est plein, et de la tourner vers la caméra.
+local function stepHouses(dt: number)
+	local camera = workspace.CurrentCamera.CFrame
+	local fresh = 0
+	for _, house in houses do
+		local spot = house.spot
+		local isPainted = state[spot.by].floors >= spot.floor
+		if house.isPainted ~= isPainted then
+			-- La première fois, et après un départ d'essai, sans fête
+			if house.isPainted == false and isPainted and isKnown and clock >= quietUntil then
+				house.hopAt = clock + 0.5 + fresh * HOUSE_GAP
+				fresh += 1
+				Effects.burst(house.at + Vector3.new(0, 4, 1), { GOLD, WHITE, GREEN }, 6, 7, 1.2)
+			end
+			house.isPainted = isPainted
+			house.prints[1].Transparency = if isPainted then 1 else 0
+			house.prints[2].Transparency = if isPainted then 0 else 1
+			house.frame = nil
+		end
+		local age = clock - house.hopAt
+		local isHopping = age >= 0 and age < HOUSE_HOP
+		if house.frame and not isHopping and (camera.Position - house.at).Magnitude > SEEN then
+			continue
+		end
+		local turn = Framing.swivel(camera, house.at, 0, house.turn, math.min(dt * TURN_SPEED, 1))
+		if house.frame and not isHopping and not house.isAloft and math.abs(turn - house.shown) < STILL then
+			house.turn = turn
+			continue
+		end
+		local t = if isHopping then age / HOUSE_HOP else 0
+		house.turn, house.shown, house.isAloft = turn, turn, isHopping
+		house.frame = CFrame.new(house.at + Vector3.new(0, HOUSE_HIGH * 4 * t * (1 - t), 0)) * CFrame.Angles(0, turn, 0)
+		house.part.CFrame = house.frame
 	end
 end
 
@@ -527,6 +620,7 @@ function SiteView.step(dt: number, root: BasePart?, top: number)
 		end
 	end
 	refresh()
+	stepHouses(dt)
 	for id, entry in sites do
 		stepSite(id, entry, dt, root, top)
 	end
