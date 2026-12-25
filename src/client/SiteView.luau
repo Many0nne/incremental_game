@@ -35,7 +35,7 @@ local WHITE, INK, GOLD = Color3.fromRGB(250, 250, 252), ModelKit.INK, ModelKit.G
 local GREEN, SOIL = Color3.fromRGB(75, 200, 75), Color3.fromRGB(150, 98, 60)
 -- Hauteur de la plante : le petit plant, puis après chaque poussée ; elle grandit en tant de secondes. Avant la dernière, il s'en faut d'un bon tiers pour
 -- qu'elle atteigne le nuage (shared/Loft) : on voit qu'il manque de la tige
-local TALL = { 5, 12, 20, Loft.TOP }
+local TALL = { 5, 11, 17, Loft.TOP }
 local GROW = 1.1
 -- La tige : longueur d'un morceau, rayon en bas et en haut, et son ondulation
 local PIECE, THICK, THIN, SWAY = 6, 1.7, 0.9, 1.2
@@ -190,18 +190,11 @@ local function buildTip(): Model
 		paintStalk(piece, true)
 		piece.kit.model.Parent = model
 	end
-	-- Son bout est rond, et porte une dernière feuille
+	-- Son bout est rond
 	local last = math.ceil((TIP_LOW + tip.tall) / PIECE)
-	local crown = newStalk(last + 1, tip.x, floor, tip.z, TIP_LOW + tip.tall)
-	paintStalk(crown, true)
-	for _, own in crown.kit.model:GetChildren() do
-		if own.Name ~= "Leaf" then
-			own:Destroy()
-		end
-	end
-	crown.kit:add({
+	kit:add({
 		shape = "ball",
-		size = Vector3.new(THIN * 2, THIN * 2, THIN * 2),
+		size = Vector3.one * THIN * 2,
 		at = CFrame.new(
 			tip.x + math.sin(last * 0.7) * SWAY,
 			floor + last * PIECE + 0.3,
@@ -211,7 +204,6 @@ local function buildTip(): Model
 		outline = 0.25,
 		name = "Bud",
 	})
-	crown.kit.model.Parent = model
 	return model
 end
 
