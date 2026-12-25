@@ -23,6 +23,23 @@ export const TEINTE = {
 
 export const f = (n) => Math.round(n * 100) / 100;
 
+// Cette methode permet de melanger deux couleurs « #rrggbb » : t = 0 donne la premiere, 1 la seconde.
+export function melange(a, b, t) {
+	const v = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+	const [x, y] = [v(a), v(b)];
+	return '#' + x.map((n, i) => Math.round(n + (y[i] - n) * t).toString(16).padStart(2, '0')).join('');
+}
+
+// Cette methode permet de tirer d'une couleur ses quatre nuances et son encre, pour un dessin ton sur ton : <nom>, <nom>Clair, <nom>Pale, <nom>Fonce.
+export function nuances(nom, base, pen) {
+	const teinte = (b) => ({ base: b, dark: melange(b, ENCRE, 0.34), light: melange(b, '#ffffff', 0.6), pen });
+	TEINTE[nom] = teinte(base);
+	TEINTE[`${nom}Clair`] = teinte(melange(base, '#ffffff', 0.26));
+	TEINTE[`${nom}Pale`] = teinte(melange(base, '#ffffff', 0.58));
+	TEINTE[`${nom}Fonce`] = teinte(melange(base, ENCRE, 0.15));
+	return melange(base, ENCRE, 0.54);
+}
+
 // Cette methode permet d'obtenir un tirage pseudo-aleatoire reproductible, pour que deux rendus donnent le meme dessin.
 export function rng(seed) {
 	let s = seed >>> 0;
@@ -136,10 +153,15 @@ export function ruban(pts, w0, w1, n = 8) {
 export function filtres(W, H, o = {}) {
 	const S = o.tremble ?? Math.max(6, Math.round(Math.max(W, H) / 64));
 	const F = o.frequence ?? f(5.6 / Math.max(W, H));
-	const reg = `filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" color-interpolation-filters="sRGB"`;
-	const dep = (seed, scale) => `<feTurbulence type="fractalNoise" baseFrequency="${F}" numOctaves="2" seed="${seed}" result="n"/>` +
+	// o.periodique : le bruit se raccorde d'un bord a l'autre de l'image, et la region deborde pour que le bord ne tire jamais du vide
+	const per = o.periodique, hors = per ? 64 : 0;
+	const reg = `filterUnits="userSpaceOnUse" x="${-hors}" y="${-hors}" width="${W + 2 * hors}" height="${H + 2 * hors}" color-interpolation-filters="sRGB"`;
+	const bruit = (attributs, nom) => (per
+		? `<feTurbulence type="fractalNoise" ${attributs} stitchTiles="stitch" x="0" y="0" width="${W}" height="${H}" result="${nom}0"/><feTile in="${nom}0" x="${-hors}" y="${-hors}" width="${W + 2 * hors}" height="${H + 2 * hors}" result="${nom}"/>`
+		: `<feTurbulence type="fractalNoise" ${attributs} result="${nom}"/>`);
+	const dep = (seed, scale) => bruit(`baseFrequency="${F}" numOctaves="2" seed="${seed}"`, 'n') +
 		`<feDisplacementMap in="SourceGraphic" in2="n" scale="${scale}" xChannelSelector="R" yChannelSelector="G" result="d"/>`;
-	const grain = (seed, k, b) => `<feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="1" seed="${seed}" result="g"/>` +
+	const grain = (seed, k, b) => bruit(`baseFrequency="0.78" numOctaves="1" seed="${seed}"`, 'g') +
 		`<feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${k} ${b}" result="ga"/>` +
 		`<feComposite in="d" in2="ga" operator="in"/>`;
 	return `
@@ -148,7 +170,7 @@ export function filtres(W, H, o = {}) {
 <filter id="crayon" ${reg}>${dep(3, S)}${grain(8, -2.3, 1.98)}</filter>
 <filter id="crayon2" ${reg}>${dep(3, S)}${grain(5, -2.7, 1.75)}</filter>
 <filter id="bombe" ${reg}>
-  <feTurbulence type="fractalNoise" baseFrequency="${f(F * 1.6)} ${f(F * 7)}" numOctaves="3" seed="12" result="t"/>
+  ${bruit(`baseFrequency="${f(F * 1.6)} ${f(F * 7)}" numOctaves="3" seed="12"`, 't')}
   <feColorMatrix in="t" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.7 0 0 0 -0.31" result="w"/>
   <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.3 1.3 1.3 0 -1.1" result="clair"/>
   <feComposite in="w" in2="clair" operator="in" result="wi"/>
@@ -238,11 +260,11 @@ export function dessin(def, version, W, H, o = {}) {
 					(p.plat ? '' : `<path d="${p.d}" fill="${T.dark}" opacity=".5"/><path d="${p.d}" fill="${T.base}" transform="translate(${f(-dec)},${f(-dec * 1.25)})"/>`) +
 					(p.motif || '') + `</g>`;
 			}
-			g += `<path d="${p.d}" fill="none" stroke="${ENCRE}" stroke-width="${f(t2 * (p.fin ? 0.7 : 1))}"/>`;
+			g += `<path d="${p.d}" fill="none" stroke="${p.encre || def.encre || ENCRE}" stroke-width="${f(t2 * (p.fin ? 0.7 : 1))}"/>`;
 			s += `<g${m}>${g}</g>`;
 		});
 		lignes.filter(gardeL).forEach((l) => {
-			s += `<path d="${l.d}" fill="none" stroke="${l.clair ? '#ffffff' : ENCRE}" stroke-width="${f(t1 * (l.fin ? 0.58 : 0.86))}"${masqueL(l)}/>`;
+			s += `<path d="${l.d}" fill="none" stroke="${l.clair ? '#ffffff' : l.encre || def.encre || ENCRE}" stroke-width="${f(t1 * (l.fin ? 0.58 : 0.86))}"${masqueL(l)}/>`;
 		});
 		(def.joues || []).map(obj3).filter(gardeL).forEach((j) => { s += `<ellipse cx="${j.x}" cy="${j.y}" rx="${j.r}" ry="${f(j.r * 0.62)}" fill="#ff4f8b" opacity=".5"/>`; });
 		yeux.filter(gardeL).forEach((e) => { s += `<circle cx="${e.x}" cy="${e.y}" r="${e.r}" fill="${e.fond || '#fff'}" stroke="${ENCRE}" stroke-width="${f(t1 * 0.72)}"/>`; });

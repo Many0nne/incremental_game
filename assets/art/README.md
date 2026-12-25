@@ -654,6 +654,28 @@ répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
 - Un éclat blanc sous le nez se lit comme une moustache : l'éternuement sort de la gueule, derrière les dents.
 - `eclat` prend deux rayons (extérieur, intérieur), pas une largeur et une hauteur : pour un éclat ovale, `eclatOvale`.
 
+### Le château du ciel (`png/chateau/`, `src/chateau.mjs`) et la cité (`png/cite/`, `src/ciel_lieux.mjs`)
+
+| Nom | Image | Studs | Usage |
+|---|---|---|---|
+| `marches_<salle>_<salle>_trait`, `_rempli` | 1024 × 896 | 28 × 12 par salle | deux murs par image (`reperes` : un rectangle par salle, à passer à `ImageRectOffset`) ; se répète trois fois sur les 84 studs d'une marche. Le trait est transparent, à poser sur du blanc ; le rempli est opaque et se dévoile de bas en haut |
+| `visage_endormi`, `visage_eveille` | 1024 × 1024 | œil et joue 15 × 25,8 ; dents 54 × 6,75 | `reperes` : `gauche`, `droite` (sur les deux pans, le haut à 4,5 studs au-dessus du mur), `dents` (sous le linteau). Endormi, les deux yeux sont blancs et se teintent de la couleur de la façade ; les dents, jamais |
+| `bonnet`, `toit` (`_trait`, `_rempli`) | 1024 × 764 ; 512 × 592 | 46 × 34,3 ; 18 × 20,8 | cartes dressées ; un seul toit pour les quatre tours, retourné une fois sur deux |
+| `moulin`, `moulin_ailes` (`_trait`, `_rempli`) | 512 × 1024 ; 768 × 768 | 16 × 31,9 ; 28 × 28 | les ailes tournent autour du centre de leur image, posé sur `reperes.moyeu` : c'est son nez, et il louche dessus |
+| `nuage_touffe_a`, `_b`, `nuage_panse` | 640 × 352 ; 1024 × 493 | 22 × 12,1 ; 44 × 21,2 | bord des îles, puis ce qui pend dessous |
+| `nuage_mer` | 1024 × 1024, opaque | 64 × 64 | se répète dans les deux sens, de dessus comme de dessous |
+
+```bash
+node assets/art/controle_raccord.mjs            # une image qui se répète a-t-elle une couture ? (champ `repete`)
+node assets/art/maquettes/ciel_lieux.mjs        # planches, à côté des bâtiments de la ville
+node assets/art/maquettes/ciel_montages.mjs     # les images posées sur les captures du jeu, à leur vraie place (caméra retrouvée : maquettes/camera.mjs)
+```
+
+- **Une image qui se répète a un tremblé qui se répète** : option `periodique` de `dessin` (`style.mjs`), et ce qui touche un bord est dessiné des deux côtés.
+- **Un mur qui sert de fond se dessine ton sur ton** : cernés d'encre noire, les motifs passaient devant la troupe. Encre : la teinte, foncée de moitié (`nuances`).
+- **Rien au milieu d'un nuage** : deux petits arcs s'y lisaient comme des yeux, et la même tête revenait partout. Pas d'encre noire non plus, un trait bleu pâle.
+- **Un pot de peinture à anse sur le côté est une tasse** : l'anse passe devant, en ligne.
+
 ### Lance-pierres (`png/monde/`) et chaussures (`png/objets/`)
 
 `lancepierre_support` et `lancepierre_elastique` ont le même cadrage (512 × 700, 8 × 11 studs) : on les empile, l'élastique
