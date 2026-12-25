@@ -50,7 +50,7 @@ Une grande salle à ciel ouvert, en **sept gradins** : chacun est 12 studs plus 
 
 - **Les gradins sont des `TERRACES` ordinaires, toujours à la même hauteur, pour tous.** Le sol ne dépend pas du joueur ; seul **le droit d'y monter** en dépend, comme pour une porte de zone.
 - **Chez le joueur**, la marche et l'escalier d'un étage non peint ne sont que du trait, et un mur invisible bouche le pied de l'escalier. **Sur le serveur**, une règle sœur de `Zones.allows` (`City.allows`) refuse tout ce qui se fait sur un étage que ce joueur n'a pas peint, et le ramène au milieu de son dernier gradin, encre comprise (événement `cityBack`).
-- **Peindre, c'est verser** : l'étage boit au débit de la cuve, coup de pinceau par coup de pinceau (`City.paint`). Lâcher le bouton, tomber KO ou quitter le jeu ne perd rien de ce qui est versé.
+- **Peindre, c'est verser** : l'étage boit au débit de la cuve, coup de pinceau par coup de pinceau (`City.paint`). Lâcher le bouton, tomber KO ou quitter le jeu ne perd rien de ce qui est versé. **Un étage plein ferme le robinet** : il faut relâcher le bouton et le reprendre pour verser dans le suivant (#158). Payer la suite est un choix, pas une suite de l'élan.
 - **Ne pas passer par `air.holds`** (le sol de la route) : il ne connaît qu'une hauteur, et il est commun à tous les joueurs du serveur.
 - **À plusieurs**, chacun a son château. Un ami monté plus haut marche, chez moi, sur un étage encore au crayon : c'est voulu, cela donne envie.
 - `Layout.hasFloor` est vrai partout dans le château : le pinceau n'y pose jamais de route.
@@ -172,7 +172,7 @@ Le 17 est écrit dans `Sky.NEED`, mais la zone garde `Zones.NEVER` tant que ces 
 | Rocher du phare | (150 ; -690) ; 44 × 44 | 61 studs de vide, 10 % des pots |
 | Rocher du beffroi | (-150 ; -700) ; 44 × 44 | 67 studs de vide, 11 % des pots |
 
-Vers le château : 14 % des pots tout droit, au bord de l'orage ; 11 % par deux îlots, à l'écart. **Vu des ateliers**, il va de 4° (la porte) à 9° (le bonnet) au-dessus de l'horizon, juste sous le bord de l'écran (calculé). Vu dans Studio : **trop petit, on ne le remarque pas**, et la vanne du quai le cache en partie. **Le monter ne sert à rien** : 60 ou 110 studs plus haut, son propre plancher de nuages le cache tout entier. Grossi deux fois, il dépasse de la vanne avec ses couleurs. Proposé : le montrer deux fois plus grand à qui est en ville, à sa vraie taille à qui est monté ; pas encore fait.
+Vers le château : 14 % des pots tout droit, au bord de l'orage ; 11 % par deux îlots, à l'écart. **Vu des ateliers**, il va de 4° (la porte) à 9° (le bonnet) au-dessus de l'horizon, juste sous le bord de l'écran (calculé). Vu dans Studio : **trop petit, on ne le remarque pas**, et la vanne du quai le cache en partie. **Le monter ne sert à rien** : 60 ou 110 studs plus haut, son propre plancher de nuages le cache tout entier. Grossi deux fois, il dépasse de la vanne avec ses couleurs. **Décidé : deux fois plus grand vu de la ville, à sa vraie taille partout dans la cité**, étages peints compris (`Castle.swell`). Sa taille dépend de la distance de la caméra : passé 456 studs, il ne rapetisse plus à l'écran. Il n'y a donc aucun moment de bascule à cacher, ni en vol, ni après une chute ou un KO.
 
 | Page | Taille | Dessins | `work` ; `gain` ; `prize` | Revenu |
 |---|---|---|---|---:|

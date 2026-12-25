@@ -141,7 +141,13 @@ end
 -- Cette méthode permet de faire partir un joueur que le serveur a accepté ; sa troupe le suit, chez tout le monde.
 function LiftView.onLift(event)
 	local from, to = Vector3.new(event.x, event.y, event.z), Vector3.new(event.toX, event.toY, event.toZ)
-	TroopView.ride(event.playerId, from, to)
+	-- Par la même courbe que lui, et aussi longtemps : l'un après l'autre, derrière lui
+	TroopView.ride(event.playerId, from, to, false, {
+		seconds = event.seconds,
+		at = function(a: Vector3, b: Vector3, t: number): Vector3
+			return Lift.at(event.way, a, b, t)
+		end,
+	})
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")

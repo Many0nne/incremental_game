@@ -64,6 +64,12 @@ local stage, treads = 0, 0
 local party: any = nil
 local state: City.State = City.new()
 local known: string? = nil
+-- Après un départ d'essai, tout se pose sans fête jusqu'à cet instant : l'annonce arrive avant la nouvelle cité, ou après, selon les fois
+local quietUntil = 0
+local QUIET = 2
+-- Combien de fois plus grand il est montré (Castle.swell), et l'écart à partir duquel on le retaille
+local swell = 1
+local NOTCH = 0.01
 -- Étages montrés comme peints ; nil : rien de connu, tout se pose sans fête
 local floors: number? = nil
 local lastPaintAt, nextDry, nextDrop = -math.huge, 0, 0
@@ -328,6 +334,48 @@ local function buildGoods(kit, piece: Castle.Piece, isDrawn: boolean)
 	end
 end
 
+-- Cette méthode permet de placer une boîte de la couleur qui monte, à la taille où le château est montré.
+local function put(part: Part, size: Vector3, at: Vector3)
+	part.Size = size * swell
+	part.CFrame = CFrame.new(Castle.PIVOT + (at - Castle.PIVOT) * swell)
+end
+
+-- Cette méthode permet de noter la vraie taille et la vraie place de tout ce qui fait une pièce, quand elle vient d'être bâtie.
+local function measure(view)
+	local list = {}
+	for _, part in view.model:GetChildren() do
+		if part:IsA("BasePart") then
+			-- L'échelle d'un contour est la sienne ; celle d'une sphère suit déjà sa pièce
+			local mesh = part:FindFirstChildOfClass("SpecialMesh")
+			local own = if mesh and mesh.MeshType == Enum.MeshType.FileMesh then mesh else nil
+			table.insert(list, {
+				part = part,
+				size = part.Size,
+				at = part.CFrame,
+				mesh = own,
+				scale = own and own.Scale,
+				offset = own and own.Offset,
+			})
+		end
+	end
+	view.base, view.swell = list, 1
+end
+
+-- Cette méthode permet de montrer une pièce à la taille du moment ; déjà à cette taille, elle n'y touche pas.
+local function stretch(view)
+	if view.swell == swell then
+		return
+	end
+	view.swell = swell
+	for _, each in view.base do
+		each.part.Size = each.size * swell
+		each.part.CFrame = each.at.Rotation + (Castle.PIVOT + (each.at.Position - Castle.PIVOT) * swell)
+		if each.mesh then
+			each.mesh.Scale, each.mesh.Offset = each.scale * swell, each.offset * swell
+		end
+	end
+end
+
 -- Cette méthode permet de rebâtir une pièce du château quand son allure change (Castle.look) ; déjà bonne, elle n'y touche pas. `done`, `colored` : paliers
 -- passés, et marches d'escalier en couleur, pour l'étage en cours.
 local function dress(view, look: string, done: number?, colored: number?)
@@ -380,8 +428,10 @@ local function dress(view, look: string, done: number?, colored: number?)
 	else
 		buildWall(kit, piece, color, view.bodies, if isReal then 2 else passed)
 	end
-	kit.model.Parent = folder
 	view.model = kit.model
+	measure(view)
+	stretch(view)
+	kit.model.Parent = folder
 	view.roof.isStale = true
 end
 
@@ -401,6 +451,8 @@ local function newSign(storey: number)
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 30
 	gui.LightInfluence = 0
+	-- De plus loin, le château est montré plus grand : ce qui est écrit ne serait plus sur sa marche
+	gui.MaxDistance = 400
 	local labels = {}
 	for index, place in { { 0.06, 0.3 }, { 0.36, 0.56 } } do
 		local label = Instance.new("TextLabel")
@@ -438,7 +490,7 @@ end
 
 -- Cette méthode permet de tenir la pancarte de l'étage en cours : au bord de sa marche, là où le joueur la lit en peignant ; absent, trop loin ou en
 -- pleine fête, elle n'y est pas.
-local function stepSign(dt: number, root: BasePart?)
+local function stepSign(dt: number, root: BasePart?, top: number)
 	local storey, ink = City.next(state, "castle")
 	local left: number? = nil
 	local at = Vector3.zero
@@ -450,7 +502,7 @@ local function stepSign(dt: number, root: BasePart?)
 		local x = Castle.signAt(storey, workspace.CurrentCamera.CFrame.Position, root.Position)
 		at = Vector3.new(x, own.maxY + SIGN_LIFT, own.maxZ)
 	end
-	InkSign.set(inkSign, dt, at, left, storey and string.upper(Castle.NAMES[storey]))
+	InkSign.set(inkSign, dt, at, left, storey and string.upper(Castle.NAMES[storey]), top)
 end
 
 -- Cette méthode permet de fermer le pied des escaliers qui mènent à un étage pas encore peint, et d'ouvrir les autres.
@@ -490,22 +542,20 @@ local function drawPaint()
 	local own = (step :: Castle.Piece).box
 	local low, z = Sky.gradin(storey - 1).y, own.maxZ + 0.2
 	local tall, wide = own.maxY - low, (own.maxX - own.minX) / COLUMNS
-	local swell = math.sin(math.pi * math.min(part, 1))
+	local wave = math.sin(math.pi * math.min(part, 1))
 	for index = 1, COLUMNS do
 		local x = own.minX + wide * (index - 0.5)
-		local lead = WOBBLE * swell * math.sin(index * 2.4 + storey)
+		local lead = WOBBLE * wave * math.sin(index * 2.4 + storey)
 		local high = math.clamp(tall * part + lead, 0.05, tall)
 		local column, bump = paint.columns[index], paint.bumps[index]
 		local color = Castle.TINTS[storey]
 		column.Color, bump.Color = color, color
-		column.Size = Vector3.new(wide, high, 0.5)
-		column.CFrame = CFrame.new(x, low + high / 2, z)
+		put(column, Vector3.new(wide, high, 0.5), Vector3.new(x, low + high / 2, z))
 		-- La bosse ne dépasse jamais le haut de la marche
 		local puff = math.min(BUMP, (tall - high) * 2)
 		column.Parent = folder
 		if puff > 0.1 then
-			bump.Size = Vector3.new(wide * 1.05, puff * 2, 0.7)
-			bump.CFrame = CFrame.new(x, low + high, z)
+			put(bump, Vector3.new(wide * 1.05, puff * 2, 0.7), Vector3.new(x, low + high, z))
 			bump.Parent = folder
 		else
 			bump.Parent = nil
@@ -523,6 +573,7 @@ end
 local function newWall(storey: number)
 	local z = Castle.BY_ID[`step{storey}`].box.maxZ
 	local wall = { storey = storey, isDone = false }
+	-- Cette méthode permet de situer le n-ième de `count` gribouillis : au bord de la couleur, ou debout sur la marche une fois finie.
 	function wall.spot(index: number, count: number): Vector3
 		local x = Castle.perch(index, count)
 		if wall.isDone then
@@ -700,9 +751,10 @@ local function refresh()
 	end
 	known, state = text, City.read(text)
 	local done = state.castle.floors
-	if floors and done == floors + 1 and not party then
+	local isQuiet = clock < quietUntil
+	if floors and done == floors + 1 and not party and not isQuiet then
 		celebrate(done)
-	elseif done ~= floors then
+	elseif done ~= floors or isQuiet then
 		if party then
 			party.sheet:Destroy()
 		end
@@ -723,9 +775,29 @@ local function flatAt(x: number, z: number): number?
 	return nil
 end
 
+-- Cette méthode permet de tailler le château selon la distance de la caméra ; une fête en cours se finit d'un coup si son joueur n'est plus là (KO).
+local function resize()
+	local eye = workspace.CurrentCamera.CFrame.Position
+	local wanted = Castle.swell(eye.X, eye.Z)
+	if wanted == swell or math.abs(wanted - swell) < NOTCH * swell and wanted > 1 and wanted < 2 then
+		return
+	end
+	swell = wanted
+	if party then
+		party.sheet:Destroy()
+		settle(party.storey)
+		paint.shown = -1
+		writeSigns()
+	end
+	for _, view in views do
+		stretch(view)
+	end
+	drawPaint()
+end
+
 -- Cette méthode permet d'oublier la partie d'avant (départ d'essai) : ce qui arrive ensuite se pose sans fête.
 function CastleView.forget()
-	floors, known = nil, nil
+	floors, known, quietUntil = nil, nil, clock + QUIET
 end
 
 -- Cette méthode permet de bâtir le château lorsque le client démarre, s'il y a un ciel.
@@ -819,12 +891,13 @@ local function throwInk(root: BasePart)
 	Audio.play("splash", 0.9 + 0.5 * paint.shown)
 end
 
--- Cette méthode permet de faire vivre le château à chaque image ; `root` : le corps du joueur.
-function CastleView.step(dt: number, root: BasePart?)
+-- Cette méthode permet de faire vivre le château à chaque image ; `root` : le corps du joueur ; `top` : bas de la barre du haut, en pixels.
+function CastleView.step(dt: number, root: BasePart?, top: number)
 	if not Sky.isOn() then
 		return
 	end
 	clock += dt
+	resize()
 	refresh()
 	if root then
 		-- Plus bas que lui, une marche arrête la caméra comme un vrai sol ; plus haut, elle s'efface (Castle.isAway)
@@ -839,7 +912,7 @@ function CastleView.step(dt: number, root: BasePart?)
 			end
 		end
 	end
-	stepSign(dt, root)
+	stepSign(dt, root, top)
 	if party then
 		stepParty(dt)
 		return
@@ -879,6 +952,7 @@ function CastleView.state(): any
 		closed = closed,
 		stage = stage,
 		treads = treads,
+		swell = swell,
 	}
 end
 

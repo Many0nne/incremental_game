@@ -113,6 +113,8 @@ return function(T, Loader)
 							TrialStart.LEFT[id][floor],
 							id
 						)
+						-- Il a relâché le bouton en allant de l'un à l'autre
+						sim:request(7, "release")
 						state.x, state.z = job[2], job[3] or load("src/shared/Sky").site("castle", floor).z + 5
 						state.y = load("src/shared/Layout").groundAt(state.x, state.z)
 						for _ = 1, 30 * 60 do

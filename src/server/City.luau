@@ -25,6 +25,8 @@ local Wallet = require(Server:WaitForChild("Wallet"))
 local GRACE, RETRY = 0.4, 1.8
 -- Durée du vol en nuage qui l'en ramène
 local RIDE = 0.9
+-- Un étage plein ferme le robinet jusqu'à ce que le bouton soit relâché (demande "release"), ou que plus un coup ne vienne pendant tant de secondes
+local LET_GO = 1
 -- Jamais reposé plus loin du milieu d'un gradin : ses murs sont à 42 studs
 local ASIDE = 30
 
@@ -37,6 +39,8 @@ function City.setup(player)
 	player.backAt = nil
 	-- Départ d'essai seulement (TrialStart) : [bâtiment] = { [étage] = encre déjà versée quand vient son tour }
 	player.cityAhead = nil
+	-- Dernier coup reçu depuis qu'il a fini un étage sans relâcher le bouton ; nil : il peut verser
+	player.heldAt = nil
 	-- On a déjà envoyé le nuage, et il est toujours là-haut
 	player.isBackLate = false
 	City.sync(player)
@@ -58,6 +62,11 @@ function City.complete(player, id: string)
 	City.sync(player)
 end
 
+-- Cette méthode permet de noter que le joueur a relâché son bouton : le prochain appui versera dans l'étage suivant.
+function City.release(player)
+	player.heldAt = nil
+end
+
 -- Cette méthode permet de verser un coup de pinceau dans l'étage en cours, au débit de la cuve ; ce que l'étage ne boit pas reste dans les pots. Renvoie
 -- faux si la pointe (tipX, tipZ) ne touche aucun bâtiment à peindre.
 function City.paint(sim, player, tipX: number, tipZ: number): boolean
@@ -68,6 +77,12 @@ function City.paint(sim, player, tipX: number, tipZ: number): boolean
 	if not id then
 		return false
 	end
+	-- Il tient encore le bouton qui a fini l'étage d'avant : c'est à lui de choisir de payer le suivant
+	if player.heldAt and sim.now - player.heldAt < LET_GO then
+		player.heldAt = sim.now
+		return true
+	end
+	player.heldAt = nil
 	local building, wallet = player.city[id], player.wallet
 	local floor, ink = Data.next(player.city, id)
 	local crew = if Health.isCrewUp(player, sim.now) then #player.scribbles else 1
@@ -82,6 +97,7 @@ function City.paint(sim, player, tipX: number, tipZ: number): boolean
 			local ahead = player.cityAhead and player.cityAhead[id]
 			building.floors, building.spent = floor, ahead and ahead[floor + 1] or 0
 			result = "finish"
+			player.heldAt = sim.now
 			City.sync(player)
 			sim:syncTroop(player)
 		end

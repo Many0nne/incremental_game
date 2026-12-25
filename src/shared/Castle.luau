@@ -200,6 +200,18 @@ function Castle.isAway(piece: Piece, eye: Vector3, body: Vector3, wasAway: boole
 		or Castle.cuts(own, eye, body - Vector3.new(0, FEET, 0), grow)
 end
 
+-- Vu de plus loin que `FAR` studs, il ne rapetisse plus à l'écran, jusqu'à être montré `MOST` fois plus grand : de la ville, on le remarque. Partout dans
+-- la cité on est plus près : il a sa vraie taille. Rien ne bascule jamais, donc rien ne se voit, ni en vol, ni après une chute ou un KO.
+local FAR, MOST = 456, 2
+-- Il grandit autour du pied de sa façade : elle reste au bord de la cour
+Castle.PIVOT = Vector3.new(0, Sky.Y, SOUTH)
+
+-- Cette méthode permet de savoir combien de fois plus grand montrer le château à une caméra en (x, z).
+function Castle.swell(x: number, z: number): number
+	local far = math.sqrt((x - Castle.PIVOT.X) ^ 2 + (z - Castle.PIVOT.Z) ^ 2)
+	return math.clamp(far / FAR, 1, MOST)
+end
+
 -- Cette méthode permet de savoir comment se montre un étage : "real" (peint), "paper" (blanc, en volume) ou "line" (au trait seulement).
 function Castle.look(storey: number, floors: number): string
 	if storey <= floors then

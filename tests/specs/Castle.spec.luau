@@ -204,6 +204,50 @@ return function(T, _Loader)
 		end)
 	end)
 
+	T.describe("Vu de loin", function()
+		T.it("deux fois plus grand en ville, sa vraie taille partout dans la cité, à tout zoom", function()
+			local Castle, Sky, Layout = setup()
+			for _, shop in Layout.WORKSHOPS do
+				T.expectNear(Castle.swell(shop.x, shop.spawn + 24.5), 2, 0.02)
+			end
+			for _, island in Sky.ISLANDS do
+				for _, side in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+					for turn = 0, 7 do
+						-- Au bord de l'île, caméra au plus loin
+						local x = island.x + side[1] * island.halfX + math.cos(turn * math.pi / 4) * 60
+						local z = island.z + side[2] * island.halfZ + math.sin(turn * math.pi / 4) * 60
+						T.expectEqual(Castle.swell(x, z), 1, `{island.id}, caméra en {x}, {z}`)
+					end
+				end
+			end
+		end)
+
+		T.it("pendant la feuille et le toboggan, il ne saute ni ne rapetisse jamais quand on s'approche", function()
+			local Castle, Sky, Layout, loader = setup()
+			local Lift = loader:require("src/shared/Lift")
+			for _, way in { "up", "down" } do
+				local spot = Lift.spot(way)
+				local from, to = V(spot.x, Layout.floorAt(spot.x, spot.z), spot.z), Lift.landing(way, 1)
+				local last = nil
+				for step = 0, 180 do
+					local at = Lift.at(way, from, to, step / 180)
+					local eye = at + V(0, 13.5, 24.5)
+					local size = Castle.swell(eye.X, eye.Z)
+					local far = (eye - Castle.PIVOT).Magnitude
+					local seen = size / far
+					if last then
+						local change = seen / last - 1
+						T.expect(math.abs(change) < 0.045, `{way} : {change * 100} % en une image`)
+						if way == "up" then
+							T.expect(change > -0.012, `{way} : il rapetisse de {-change * 100} % en une image`)
+						end
+					end
+					last = seen
+				end
+			end
+		end)
+	end)
+
 	T.describe("Ce qu'on montre d'un étage", function()
 		T.it("peint, blanc, puis au trait ; le suivant est toujours en volume", function()
 			local Castle = setup()

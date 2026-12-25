@@ -111,6 +111,54 @@ return function(T, Loader)
 			end
 		)
 
+		T.it(
+			"un étage fini, le bouton toujours tenu : l'étage suivant ne boit rien, jusqu'à ce qu'on relâche et reprenne",
+			function()
+				for _, isTold in { true, false } do
+					local kit = setup()
+					local player = kit.player
+					local need = kit.Balance.city.buildings.mill.floors[1].ink
+					player.city.mill.spent = need - 1000
+					atMill(player)
+					local events = paint(kit, player, 6, -1, 0)
+					T.expectEqual(events[#events].result, "finish", "plus rien après")
+					T.expectEqual(player.city.mill.floors, 1)
+					T.expectEqual(player.city.mill.spent, 0)
+					T.expectEqual(player.wallet.Ink, 17000)
+					if isTold then
+						-- Son écran le dit au serveur dès qu'il relâche
+						T.expect(kit.sim:request(player.id, "release"))
+					else
+						-- Il ne l'a pas su : une seconde sans un coup suffit
+						for _ = 1, 33 do
+							kit.sim:step(STEP)
+						end
+					end
+					paint(kit, player, 1, -1, 0)
+					T.expect(player.city.mill.spent > 0, "il a choisi de continuer")
+				end
+			end
+		)
+
+		T.it("bouton tenu depuis le moulin, on peint quand même la page d'à côté", function()
+			local kit = setup()
+			local player = kit.player
+			player.city.mill.spent = kit.Balance.city.buildings.mill.floors[1].ink - 500
+			atMill(player)
+			paint(kit, player, 2, -1, 0)
+			player.x, player.z = 0, -560
+			kit.sim:step(STEP)
+			T.expectEqual(player.page.field.id, "kites")
+			local touched = nil
+			for _, item in player.page.items do
+				touched = touched or if item.state == "alive" and item.x > 0 then item else nil
+			end
+			player.x, player.z = touched.x, touched.z + kit.Balance.stroke.offset
+			local before = touched.painted
+			paint(kit, player, 0.6, 0, -1)
+			T.expect(touched.painted > before or touched.state ~= "alive", "son pinceau ne marque plus la page")
+		end)
+
 		T.it("fini, un bâtiment ne boit plus rien", function()
 			local kit = setup()
 			local player = kit.player
@@ -354,8 +402,10 @@ return function(T, Loader)
 				T.expectEqual(#paint(kit, player, 1, 0, -1), 0, "barricades")
 				T.expectEqual(player.wallet.Ink, 18000)
 				player.zones.sky = true
-				for _ = 1, 5 do
+				-- Trois poussées : à chacune, il relâche avant de payer la suivante
+				for _ = 1, 7 do
 					player.wallet.Ink = 18000
+					kit.sim:request(player.id, "release")
 					paint(kit, player, 16, 0, -1)
 				end
 				T.expect(kit.City.canClimb(player.city, player.zones))

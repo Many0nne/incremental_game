@@ -55,6 +55,9 @@ local spin = 0
 local state: City.State = City.new()
 local known: string? = nil
 local isKnown = false
+-- Après un départ d'essai, tout se pose sans fête jusqu'à cet instant : l'annonce arrive avant la nouvelle cité, ou après, selon les fois
+local quietUntil = 0
+local QUIET = 2
 
 -- Cette méthode permet de bâtir un morceau de tige et sa feuille, à la hauteur `index` ; cachés d'abord.
 local function newStalk(index: number, x: number, floor: number, z: number)
@@ -327,25 +330,27 @@ local function refresh()
 		return
 	end
 	known, state = text, City.read(text)
+	local isQuiet = not isKnown or clock < quietUntil
 	for id, entry in sites do
 		local before = entry.floors
 		entry.floors = state[id].floors
-		if not isKnown then
-			entry.shown = -1
-		elseif entry.floors == before + 1 then
+		if not isQuiet and entry.floors == before + 1 then
 			celebrate(id, entry)
+		elseif isQuiet or entry.floors ~= before then
+			-- Tout autre écart se pose d'un coup, la hauteur de la plante comprise
+			entry.shown = -1
+			if id == "bean" then
+				bean.tall = TALL[math.min(entry.floors + 1, #TALL)]
+				bean.goal, bean.from, bean.age = bean.tall, bean.tall, math.huge
+			end
 		end
-	end
-	if not isKnown then
-		bean.tall = TALL[math.min(state.bean.floors + 1, #TALL)]
-		bean.goal, bean.from, bean.age = bean.tall, bean.tall, math.huge
 	end
 	isKnown = text ~= nil
 end
 
 -- Cette méthode permet d'oublier la partie d'avant (départ d'essai).
 function SiteView.forget()
-	isKnown = false
+	isKnown, quietUntil = false, clock + QUIET
 end
 
 -- Cette méthode permet de dire à la troupe où grimper : autour du bâtiment, du côté de son joueur, à la hauteur de la couleur, sans sortir de l'écran.
@@ -353,6 +358,7 @@ local function newWall(entry, root: BasePart)
 	local site = entry.site
 	local angle = math.atan2(root.Position.Z - site.z, root.Position.X - site.x)
 	local wall = { isDone = false }
+	-- Cette méthode permet de situer le n-ième de `count` gribouillis, au bord de la couleur, sur l'arc tourné vers son joueur.
 	function wall.spot(index: number, count: number): Vector3
 		local around = angle + (index - (count + 1) / 2) / math.max(count, 1) * math.pi * 1.3
 		local high = if entry.style then entry.shown * entry.style.tall else greenOf(entry.shown)
@@ -373,7 +379,7 @@ function SiteView.onCity(event)
 end
 
 -- Cette méthode permet de peindre à l'écran un bâtiment en cours : l'encre vole vers lui, la troupe grimpe, la pancarte dit ce qui manque.
-local function stepSite(id: string, entry, dt: number, root: BasePart?)
+local function stepSite(id: string, entry, dt: number, root: BasePart?, top: number)
 	local part = partOf(id)
 	if entry.shown < 0 then
 		entry.shown = part
@@ -423,18 +429,18 @@ local function stepSite(id: string, entry, dt: number, root: BasePart?)
 		end
 		entry.wall = nil
 	end
-	InkSign.set(entry.sign, dt, at, left)
+	InkSign.set(entry.sign, dt, at, left, nil, top)
 end
 
--- Cette méthode permet de faire vivre les bâtiments à chaque image ; `root` : le corps du joueur.
-function SiteView.step(dt: number, root: BasePart?)
+-- Cette méthode permet de faire vivre les bâtiments à chaque image ; `root` : le corps du joueur ; `top` : bas de la barre du haut, en pixels.
+function SiteView.step(dt: number, root: BasePart?, top: number)
 	if not Sky.isOn() then
 		return
 	end
 	clock += dt
 	refresh()
 	for id, entry in sites do
-		stepSite(id, entry, dt, root)
+		stepSite(id, entry, dt, root, top)
 	end
 	-- La plante grandit, dépasse un peu, puis se pose
 	if bean.age < GROW then

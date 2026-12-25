@@ -152,6 +152,22 @@ local function stepVeil(dt: number)
 	end
 end
 
+-- Cette méthode permet de savoir si la lumière du moment est celle qu'on vise. L'heure seule ne suffit pas : la ville et la cité ont la même.
+local function hasArrived(): boolean
+	for _, name in { "clock", "brightness", "exposure", "density" } do
+		if math.abs((goal[name] or 0) - (now[name] or 0)) >= CLOSE then
+			return false
+		end
+	end
+	for _, name in { "light", "haze" } do
+		local a, b = goal[name], now[name]
+		if math.max(math.abs(a.R - b.R), math.abs(a.G - b.G), math.abs(a.B - b.B)) >= CLOSE then
+			return false
+		end
+	end
+	return veil == 0 and goal.isNight == isNight
+end
+
 -- Cette méthode permet de glisser vers le ciel de la zone où est le joueur, si elle lui est ouverte ; `from` : sa position.
 function SkyView.step(dt: number, from: Vector3?, open: { [string]: boolean })
 	local id = if from then Layout.zoneAt(from.X, from.Z) else nil
@@ -170,7 +186,7 @@ function SkyView.step(dt: number, from: Vector3?, open: { [string]: boolean })
 	now.light = now.light:Lerp(goal.light, part)
 	now.haze = now.haze:Lerp(goal.haze, part)
 	stepVeil(dt)
-	if math.abs(goal.clock - now.clock) < CLOSE and veil == 0 and goal.isNight == isNight then
+	if hasArrived() then
 		now, isMoving = table.clone(goal), false
 	end
 	apply()

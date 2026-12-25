@@ -931,6 +931,10 @@ function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?
 		-- Il l'a ouvert : la leçon du kiosque est finie pour toujours (server/Guide)
 		player.seenKiosk = true
 		return true
+	elseif player and action == "release" then
+		-- Il a relâché le pinceau après avoir fini un étage de la cité
+		City.release(player)
+		return true
 	elseif action == "glide" then
 		-- Il vole déjà sur son écran : sa propre cadence, sans retarder un achat
 		return Glider.request(self, id, a, b)

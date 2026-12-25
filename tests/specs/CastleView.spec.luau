@@ -2,8 +2,25 @@
 -- escalier, une partie rendue se pose sans fête.
 local Client = require("../lib/Client")
 
-return function(T, _Loader)
+return function(T, Loader)
 	local STEP = 1 / 60
+	local Format = Loader.new():require("src/shared/Format")
+
+	-- Cette méthode permet d'imiter la pancarte (son test : SiteView.spec) : elle retient ce qu'elle dit.
+	local function signs()
+		local shown = nil :: any
+		return {
+			new = function()
+				return {}
+			end,
+			set = function(_, _, _, left: number?, name: string?)
+				shown = if left then { name, `{Format.number(left)} INK` } else nil
+			end,
+			words = function()
+				return shown or {}
+			end,
+		}
+	end
 
 	-- Cette méthode permet d'installer le château chez un joueur ; `city` : son attribut au départ, nil si la sauvegarde n'est pas là.
 	local function setup(city: string?)
@@ -24,11 +41,22 @@ return function(T, _Loader)
 		loader.cache["src/client/Effects.luau"].label = function(_, words: string)
 			table.insert(labels, words)
 		end
+		loader.cache["src/client/InkSign.luau"] = signs()
 		local view = loader:require("src/client/CastleView")
 		view.start()
+		-- Au ciel : de la ville, le château est montré plus grand
+		workspace.CurrentCamera.CFrame = require("@lune/roblox").CFrame.new(0, 96, -786)
 		-- Dans le vestibule, au pied de la première marche
 		player.root.Position = require("@lune/roblox").Vector3.new(0, 83, -810)
-		local kit = { player = player, view = view, troop = troop, calls = calls, labels = labels, loader = loader }
+		local kit = {
+			player = player,
+			view = view,
+			troop = troop,
+			calls = calls,
+			labels = labels,
+			loader = loader,
+			workspace = workspace,
+		}
 		-- Cette méthode permet de poser le joueur au milieu du gradin d'un étage.
 		function kit.at(storey: number)
 			local ground = loader:require("src/shared/Sky").gradin(storey)
@@ -37,7 +65,7 @@ return function(T, _Loader)
 		-- Cette méthode permet de vivre `seconds` secondes.
 		function kit.run(seconds: number)
 			for _ = 1, math.round(seconds / STEP) do
-				view.step(STEP, player.root)
+				view.step(STEP, player.root, 60)
 			end
 			return view.state()
 		end
@@ -54,13 +82,8 @@ return function(T, _Loader)
 					end
 				end
 			end
-			local gui = workspace.Castle:FindFirstChild("InkSign"):FindFirstChildOfClass("BillboardGui")
-			if gui.Enabled then
-				for _, label in gui:FindFirstChildOfClass("Frame"):GetChildren() do
-					if label:IsA("TextLabel") then
-						table.insert(list, label.Text)
-					end
-				end
+			for _, word in loader.cache["src/client/InkSign.luau"].words() do
+				table.insert(list, word)
 			end
 			return list
 		end
@@ -151,6 +174,74 @@ return function(T, _Loader)
 			state = kit.run(0.1)
 			T.expectEqual(state.floors, 0)
 			T.expect(state.closed[1])
+		end)
+
+		T.it("départ d'essai annoncé avant sa cité : l'encre d'avance se pose, elle ne se fête pas", function()
+			for _, isEarly in { true, false } do
+				local kit = setup("bean=0:0,castle=0:0")
+				kit.run(1)
+				if isEarly then
+					kit.view.forget()
+					kit.run(0.2)
+					kit.player.set("City", "bean=2:34000,castle=0:48000")
+				else
+					kit.player.set("City", "bean=2:34000,castle=0:48000")
+					kit.view.forget()
+				end
+				local state = kit.run(0.05)
+				T.expectNear(state.shown, 0.8, 1e-6)
+				T.expectEqual(state.stage, 2)
+				kit.run(3)
+				T.expectEqual(kit.troop.cheers, 0, `annonce d'abord : {isEarly}`)
+			end
+		end)
+
+		T.it(
+			"vu de la ville, il est deux fois plus grand, étages peints compris ; revenu au ciel, chaque pièce est à sa place",
+			function()
+				local kit = setup("bean=3:0,castle=1:75000")
+				local CFrame = require("@lune/roblox").CFrame
+				local V = require("@lune/roblox").Vector3.new
+				kit.run(0.1)
+				local pivot = kit.loader:require("src/shared/Castle").PIVOT
+				local before = {}
+				for _, part in kit.workspace.Castle:GetDescendants() do
+					if part:IsA("BasePart") and part.Parent.ClassName == "Model" then
+						before[part] = { part.Size, part.CFrame }
+					end
+				end
+				-- Tout près de lui à l'écran d'un joueur KO, réveillé chez lui
+				kit.workspace.CurrentCamera.CFrame = CFrame.new(0, 16, 116)
+				T.expectEqual(kit.run(1 / 60).swell, 2, "dès la première image")
+				local count = 0
+				for part, own in before do
+					count += 1
+					T.expectNear((part.Size - own[1] * 2).Magnitude, 0, 1e-3)
+					T.expectNear((part.CFrame.Position - (pivot + (own[2].Position - pivot) * 2)).Magnitude, 0, 1e-2)
+				end
+				T.expect(count > 100)
+				-- Un étage de plus en ville (sauvegarde) : lui aussi à la bonne taille
+				kit.player.set("City", "bean=3:0,castle=3:0")
+				kit.run(0.1)
+				local step = kit.workspace.Castle:FindFirstChild("step3"):FindFirstChild("Floor")
+				T.expectNear(step.Size.X, 168, 1e-2)
+				kit.workspace.CurrentCamera.CFrame = CFrame.new(0, 96, -494)
+				T.expectEqual(kit.run(1 / 60).swell, 1)
+				T.expectNear(step.Size.X, 84, 1e-3)
+				T.expectNear((step.CFrame.Position - V(0, 98, -887)).Magnitude, 0, 1e-2)
+			end
+		)
+
+		T.it("KO en pleine fête : réveillé en ville, le château est fini et entier", function()
+			local kit = setup("bean=3:0,castle=0:59000")
+			kit.run(0.2)
+			kit.player.set("City", "bean=3:0,castle=1:0")
+			T.expect(kit.run(0.4).isParty)
+			kit.workspace.CurrentCamera.CFrame = require("@lune/roblox").CFrame.new(0, 16, 116)
+			local state = kit.run(0.1)
+			T.expect(not state.isParty and not state.closed[1])
+			T.expectEqual(state.floors, 1)
+			T.expectNear(kit.workspace.Castle:FindFirstChild("stair1"):FindFirstChild("Step").Size.Z, 18, 1e-2)
 		end)
 
 		T.it("le trésor peint dit ce qu'il donne ; pots vides, un mot, pas une rafale", function()

@@ -562,6 +562,9 @@ local function launchOf(event)
 	return { from = WhaleView.mouth(), wait = 0.1, seconds = 0.9 }
 end
 
+-- Un étage de la cité vient d'être fini, bouton tenu : le serveur attend qu'on le relâche pour verser dans le suivant
+local hasFinished = false
+
 local HANDLERS = {
 	clips = onClips,
 	pocket = onPocket,
@@ -670,6 +673,7 @@ local HANDLERS = {
 	road = RoadView.onRoad,
 	roadNo = RoadView.onRefused,
 	city = function(event)
+		hasFinished = hasFinished or event.result == "finish"
 		CastleView.onCity(event)
 		SiteView.onCity(event)
 	end,
@@ -1271,6 +1275,10 @@ RunService.RenderStepped:Connect(function(dt)
 	local state = describe(root)
 	local text, wanted = Objective.pick(state)
 	local objective, goal = Objective.settle(said, text, wanted, os.clock())
+	if hasFinished and not PaintInput.isActive() then
+		hasFinished = false
+		Remotes.Collection:FireServer("release")
+	end
 	paint(root)
 	RoadView.step(dt, root, PaintInput.isActive() and canPaint() and not LiftView.isFlying(), LiftView.isFlying())
 	local isPouring = root ~= nil and state.vatIn ~= nil and state.ink > 0
@@ -1293,8 +1301,8 @@ RunService.RenderStepped:Connect(function(dt)
 	ZoneView.step(dt, root)
 	TalkView.hush(ShopView.isOpen)
 	ShopView.step(dt, album, state.coins, OpeningView.isBusy())
-	CastleView.step(dt, root)
-	SiteView.step(dt, root)
+	CastleView.step(dt, root, Hud.top())
+	SiteView.step(dt, root, Hud.top())
 	LiftView.step(root and root.Position)
 	RoofView.step(dt, root and root.Position)
 	local camera = workspace.CurrentCamera

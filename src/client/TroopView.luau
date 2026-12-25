@@ -252,10 +252,11 @@ function TroopView.leap(playerId: number, seconds: number)
 end
 
 -- Cette méthode permet d'emporter une troupe dans le vol de son joueur au lance-pierres, de `from` à `to` (au sol) : ceux qui le suivaient partent
--- l'un après l'autre par la même courbe. `isBlown` : la baleine les souffle tous à la fois, chacun de là où il est.
-function TroopView.ride(playerId: number, from: Vector3, to: Vector3, isBlown: boolean?)
+-- l'un après l'autre par la même courbe. `isBlown` : la baleine les souffle tous à la fois, chacun de là où il est. `course` : une autre courbe que celle
+-- du lance-pierres, { at (de, vers, 0 à 1), seconds }.
+function TroopView.ride(playerId: number, from: Vector3, to: Vector3, isBlown: boolean?, course: any)
 	for _, scribble in TroopView.troops[playerId] or {} do
-		scribble.act, scribble.sky = nil, nil
+		scribble.act, scribble.sky, scribble.clamber = nil, nil, nil
 		if scribble.plane then
 			scribble.plane.model.Parent = nil
 		end
@@ -269,7 +270,12 @@ function TroopView.ride(playerId: number, from: Vector3, to: Vector3, isBlown: b
 				at = clock + 0.03 * scribble.index,
 			}
 		else
-			scribble.ride = { from = from, to = to, at = clock + Sling.PULL + 0.09 * scribble.index }
+			scribble.ride = {
+				from = from,
+				to = to,
+				at = clock + (if course then 0 else Sling.PULL) + 0.09 * scribble.index,
+				course = course,
+			}
 		end
 	end
 end
@@ -278,7 +284,7 @@ end
 function TroopView.glide(playerId: number, isOpen: boolean)
 	for _, scribble in TroopView.troops[playerId] or {} do
 		if isOpen then
-			scribble.act, scribble.ride = nil, nil
+			scribble.act, scribble.ride, scribble.clamber = nil, nil, nil
 			scribble.sky = scribble.sky or { at = Vector3.new(scribble.x, scribble.y, scribble.z) }
 			scribble.sky.isDown = false
 		elseif scribble.sky then
@@ -333,19 +339,13 @@ local function soar(scribble, root: BasePart, dt: number)
 	end
 end
 
--- Cette méthode permet de faire grimper un gribouillis à la marche que peint son joueur, à la hauteur de la couleur ; puis, `wall` absent, de le ramener
--- au sol à sa place. `wall` : `spot(rang, combien)`, là où il se tient, et `isDone` : la marche est finie, il saute dessus.
-local function clamber(scribble, root: BasePart, wall: any, count: number, dt: number)
+-- Cette méthode permet de faire grimper un gribouillis à la marche que peint son joueur, à la hauteur de la couleur. `wall` : `spot(rang, combien)`, là où
+-- il se tient, et `isDone` : la marche est finie, il saute dessus.
+local function clamber(scribble, wall: any, count: number, dt: number)
 	local at = scribble.clamber or Vector3.new(scribble.x, scribble.y, scribble.z)
-	local goal
-	if wall then
-		goal = wall.spot(scribble.index, count)
-		if not wall.isDone then
-			goal += Vector3.new(0, math.sin(clock * 3.1 + scribble.index * 2.3) * CLAMBER_SWAY, 0)
-		end
-	else
-		local x, z = Layout.followSpot(scribble.index, root.Position.X, root.Position.Z)
-		goal = Vector3.new(x, treadAt(x, z), z)
+	local goal = wall.spot(scribble.index, count)
+	if not wall.isDone then
+		goal += Vector3.new(0, math.sin(clock * 3.1 + scribble.index * 2.3) * CLAMBER_SWAY, 0)
 	end
 	-- Chacun son allure : ils n'arrivent pas d'un bloc
 	at = at:Lerp(goal, 1 - math.exp(-dt * CLAMBER_PACE * scribble.tempo))
@@ -353,16 +353,22 @@ local function clamber(scribble, root: BasePart, wall: any, count: number, dt: n
 	Gait.place(scribble, at.X, at.Z, function()
 		return at.Y
 	end)
-	if not wall and (goal - at).Magnitude < 1.2 then
-		scribble.clamber = nil
-		Gait.place(scribble, goal.X, goal.Z, treadAt)
-	end
+end
+
+-- Cette méthode permet de lâcher le mur, dès que son joueur s'arrête de peindre ou qu'il a autre chose à faire : il retombe sur place, puis marche comme
+-- d'habitude. Le ramener en l'air jusqu'à son joueur le faisait glisser au-dessus du vide.
+local function letGo(scribble)
+	local at = scribble.clamber
+	scribble.clamber = nil
+	Gait.place(scribble, at.X, at.Z, treadAt)
+	scribble.lift = math.max(at.Y - scribble.ground, 0)
+	scribble.y = scribble.ground + scribble.lift
 end
 
 -- Cette méthode permet de savoir où en est le vol d'un gribouillis au lance-pierres : 0 à 1 ; négatif, il attend son tour. nil : il ne vole pas.
 local function rideOf(scribble): number?
 	local ride = scribble.ride
-	return if ride then (clock - ride.at) / Sling.FLIGHT else nil
+	return if ride then (clock - ride.at) / (if ride.course then ride.course.seconds else Sling.FLIGHT) else nil
 end
 
 -- Cette méthode permet de connaître la place affichée d'un gribouillis, à ses pieds, lorsqu'un effet part de lui ; nil s'il n'est pas là.
@@ -723,7 +729,7 @@ local function advance(scribble, root: BasePart, dt: number, isOurs: boolean, ta
 	local ride = rideOf(scribble)
 	if ride and ride >= 0 then
 		local course = scribble.ride
-		local at = Sling.at(course.from, course.to, ride)
+		local at = (if course.course then course.course.at else Sling.at)(course.from, course.to, ride)
 		if ride >= 1 then
 			scribble.ride = nil
 			local x, z = course.to.X, course.to.Z
@@ -742,9 +748,11 @@ local function advance(scribble, root: BasePart, dt: number, isOurs: boolean, ta
 		return false
 	end
 	local wall = if isOurs and (scribble.mode == "follow" or not scribble.goalX) then TroopView.wall else nil
-	if wall or scribble.clamber then
-		clamber(scribble, root, wall, count, dt)
+	if wall then
+		clamber(scribble, wall, count, dt)
 		return false
+	elseif scribble.clamber then
+		letGo(scribble)
 	end
 	local goalX, goalZ, manner = scribble.goalX, scribble.goalZ, Gait.ERRAND
 	if scribble.mode == "follow" or not goalX then
