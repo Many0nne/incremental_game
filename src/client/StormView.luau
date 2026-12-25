@@ -1,10 +1,11 @@
--- Le nuage d'orage du ciel : Big Grumble, face à la caméra, et la pluie qui tombe sur la route qu'il abîme. Il guette ; quand un joueur passe dessous, il
--- tonne. Il se voit de loin, et son disque dit jusqu'où il pleut. Rien n'y clignote. Où il est : shared/Sky ; ce qu'il fait : Road.weather.
+-- Le nuage d'orage du ciel : Big Grumble, face à la caméra, et la pluie qui tombe sur la route qu'il abîme. Il guette ; quand un joueur vient vers lui sur
+-- la route, ou passe dessous, il tonne. Il se voit de loin, et son disque dit jusqu'où il pleut. Rien n'y clignote. Où il est : shared/Sky ; ce qu'il fait : Road.weather.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Layout = require(Shared:WaitForChild("Layout"))
 local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -22,6 +23,8 @@ local DARK, RAIN = Color3.fromRGB(70, 74, 104), Color3.fromRGB(96, 150, 255)
 local DROPS, LONG, FALL = 22, 7, 60
 -- Aucun trait à moins de tant de studs de la caméra : de si près, il barrerait l'écran
 local CLOSE = 22
+-- Juste dessous, on ne le voit plus : il est plus haut que l'écran. Il se fâche donc dès qu'un joueur, sur la route, est à tant de studs de lui
+local WARY = 64
 -- Il gronde encore tant de secondes après le dernier passant : au bord de la pluie, son visage n'hésite pas
 local GRUDGE = 1.2
 
@@ -70,12 +73,16 @@ function StormView.start(folder: Instance)
 	kit.model.Parent = folder
 end
 
--- Cette méthode permet de savoir si un joueur est sous le nuage.
+-- Cette méthode permet de savoir si un joueur est sous le nuage, ou vient vers lui sur la route.
 local function hasPrey(x: number, z: number): boolean
 	for _, player in Players:GetPlayers() do
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if root and (root.Position.X - x) ^ 2 + (root.Position.Z - z) ^ 2 < RADIUS * RADIUS then
-			return true
+		if root then
+			local at = root.Position
+			local far = math.sqrt((at.X - x) ^ 2 + (at.Z - z) ^ 2)
+			if far < RADIUS or far < WARY and Sky.covers(at.X, at.Z) and not Layout.hasFloor(at.X, at.Z) then
+				return true
+			end
 		end
 	end
 	return false

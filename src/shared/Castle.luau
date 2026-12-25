@@ -250,7 +250,8 @@ function Castle.place(at: Vector3, swell: number): Vector3
 	return Castle.PIVOT + (at - Castle.PIVOT) * swell + Vector3.new(0, RISE * (swell - 1), 0)
 end
 
--- La brume de la ville, et la part de sa couleur qu'elle met sur le château montré deux fois plus grand (réglé à l'œil sur la capture de la place : les images, qu'on ne peut que multiplier, viraient au brun : `warm` en fait bien moins)
+-- La brume de la ville, et la part de sa couleur qu'elle met sur le château montré deux fois plus grand (réglé à l'œil depuis la place).
+-- Les images, qu'on ne peut que multiplier, viraient au brun : `warm` en fait bien moins
 local HAZE, VEIL = Color3.fromRGB(214, 234, 247), 0.42
 
 -- Cette méthode permet de donner à une pièce la couleur qui, vue à travers la brume, redonne la sienne ; à sa vraie taille, elle ne change pas.

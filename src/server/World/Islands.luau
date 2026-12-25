@@ -38,6 +38,8 @@ local RANKS = {
 }
 -- Les touffes tournent un peu, d'un côté puis de l'autre. À 23°, une sur deux se voyait par la tranche dès qu'on longeait l'île : une plume, pas un nuage
 local TWIST, TWIST_SIDE = 0.18, 0.18
+-- Un rocher ou un îlot se regarde surtout de la route, au milieu : ses touffes du nord et du sud tournent d'autant vers elle
+local SMALL, TOWARD = 25, 0.6
 -- Aucune touffe de côté à moins de tant de studs d'un coin : celles du bord nord ou sud le couvrent, et vue par la tranche, elle y ressemblait à une plume
 local CORNER = 10
 -- Aucune touffe du haut devant le toboggan : tant de studs de chaque côté
@@ -77,6 +79,7 @@ end
 -- Cette méthode permet de cacher le bord d'une île d'un rang de touffes.
 local function addRank(kit, island, rank)
 	local index = 0
+	local toward = if island.halfX < SMALL then -math.sign(island.x) * TOWARD else 0
 	for _, isAlongZ in { false, true } do
 		local long, across = island.halfX, island.halfZ
 		if isAlongZ then
@@ -106,7 +109,7 @@ local function addRank(kit, island, rank)
 				local image = rank.images[index % #rank.images + 1]
 				local tall = CardModel.measure(image, rank.width * scale)
 				local swing = if index % 2 == 0 then 1 else -1
-				local turn = if isAlongZ then math.pi / 2 + swing * TWIST_SIDE else swing * TWIST
+				local turn = if isAlongZ then math.pi / 2 + swing * TWIST_SIDE else swing * TWIST + toward
 				addTuft(
 					kit,
 					image,

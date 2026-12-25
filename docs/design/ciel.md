@@ -1,6 +1,6 @@
 # La cité du ciel : un château que l'on peint pour y monter
 
-24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui.** Les règles sont écrites et testées (lot 1 : `shared/City`, `shared/Sky`, `server/City`, `Balance.city`), dans Studio seulement. **Version grise (lot 2) construite** : haricot, toboggan, route, moulin, nuages, et le château qui se peint et se gravit, en formes simples (`shared/Castle`, `shared/Lift`, `client/CastleView`, `SiteView`, `LiftView`). Le bêta-testeur essaiera la cité entière, pas la version grise.
+24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui.** Les règles sont écrites et testées (lot 1 : `shared/City`, `shared/Sky`, `server/City`, `Balance.city`), dans Studio seulement. **Version grise (lot 2) construite** : haricot, toboggan, route, moulin, nuages, et le château qui se peint et se gravit, en formes simples (`shared/Castle`, `shared/Lift`, `client/CastleView`, `SiteView`, `LiftView`). **Vrais dessins posés** (lot 4, étape 1) sur ce qui existe : château, bâtiments, haricot, orage, nuages. Restent les étages 4 à 6, les petites maisons et la boutique. Le bêta-testeur essaiera la cité entière, pas la version grise.
 « Mesuré » : simulé avec les vraies règles, bon joueur (`hesitation = 1`, `lost = 0.3`), avec `tools/ciel.luau` pour la partie 4, par des scripts jetables hors du dépôt pour le reste. « Calculé » : tiré de ces mesures. Le reste est un choix, ou marqué « non mesuré ».
 
 > **« Dans les nuages, il y a un château tout blanc : chaque étage que je peins devient vrai, et je monte dessus voir ce qu'il y a plus haut. »**
@@ -78,7 +78,11 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 - **À plat** : le dessin de chaque marche, le visage endormi puis éveillé, le bonnet, les toits des tours, les meubles.
 - **Les marches** (`png/chateau/marches_…`) : chaque salle a son mur, à sa couleur (`Castle.TINTS`) : avions en papier, tas d'or et coffre à dents, pots sur des nuages, moutons, planète et longue-vue, tuiles. Deux salles par image, donc toujours six images. Un mur fait 28 studs sur 12 : on le répète trois fois, sans raccord. Ton sur ton, encre comprise : la troupe et ce qui est écrit restent devant. Le fond de chaque image est la couleur du code, au chiffre près : l'éclairage du ciel décale les images comme les pièces (mesuré : 172 de vert s'affiche 192), la marche reste donc d'accord avec ses murs et son escalier.
 - **Le visage est sur la façade, pas en haut** : la porte est sa bouche ouverte, un œil et une joue de chaque côté, une gencive et des dents sous le linteau. Mesuré sur la capture de la cour : le haut de l'écran s'arrête à 10° au-dessus de l'horizon, la tour du fond est à 14°. Là-haut, on ne l'aurait jamais vu en arrivant. Il s'efface avec la façade, dont les créneaux s'en vont. Un œil, cils compris, tient entre la tour et la porte : milieu à 33,3 studs de l'axe, 10,6 × 10,5, son haut un stud sous celui du mur.
-- **Le bonnet** coiffe une tour qui reste à bâtir : 34 studs de large, 8 de profondeur, haute de 190, juste derrière le mur du fond. On le voit de l'arrivée et de la route.
+- **Le bonnet** coiffe une tour (`cap`) : 34 studs de large, 8 de profondeur, haute de 190, juste derrière le mur du fond. On le voit de l'arrivée et de la route.
+- **Tous les étages sont en volume dès le début**, blancs et au trait : le fil de fer a disparu. Seul l'escalier du prochain étage est dessiné au sol.
+- **Une image du monde est un `Decal`, pas une toile** : elle prend la lumière du ciel comme les pièces, et suit la taille de la sienne quand le château grossit. `Paper.crop` n'en montre qu'un morceau, retourné au besoin (`UVScale`, `UVOffset`). Un `Decal` ne se répète pas, il étire son bord : une marche est faite de trois panneaux.
+- **Une image qui se colore de bas en haut** (`client/PaintCard`) est faite de deux moitiés bord à bord, couleur en bas, trait en haut. L'une sur l'autre, Roblox les trierait selon le milieu de leur pièce, et le trait passerait devant.
+- **Le nom d'une salle ne se lit que de près** (75 studs) : de la cour, il passait derrière les dents.
 - **De dehors**, vu du sud, les marches se superposent : on retrouve le château blanc à étages de l'image d'ambiance, qui se colore par le bas.
 
 ## 3. Les autres bâtiments et les petites maisons
@@ -177,6 +181,8 @@ Le 17 est écrit dans `Sky.NEED`, mais la zone garde `Zones.NEVER` tant que ces 
 
 Vers le château : 14 % des pots tout droit, au bord de l'orage ; 11 % par deux îlots, à l'écart. **Vu des ateliers**, il va de 4° (la porte) à 9° (le bonnet) au-dessus de l'horizon, juste sous le bord de l'écran (calculé). Vu dans Studio : **trop petit, on ne le remarque pas**, et la vanne du quai le cache en partie. **Le monter ne sert à rien** : 60 ou 110 studs plus haut, son propre plancher de nuages le cache tout entier. Grossi deux fois, il dépasse de la vanne avec ses couleurs. **Décidé : deux fois plus grand vu de la ville, à sa vraie taille partout dans la cité**, étages peints compris (`Castle.swell`). Sa taille dépend de la distance de la caméra : passé 456 studs, il ne rapetisse plus à l'écran. Il n'y a donc aucun moment de bascule à cacher, ni en vol, ni après une chute ou un KO.
 
+Grossi ne suffisait pas : les nuages de l'île d'arrivée cachaient sa façade et ses deux premiers étages, la brume délavait le reste. **En grossissant, il monte aussi, de 34 studs au plus** (`Castle.place`) : de la place, ses six étages tiennent entre les nuages (6,4°) et la barre du haut (12,3°), un test le vérifie. Monter lui seul marche, monter toute la cité non. Et ses couleurs se forcent d'autant (`Castle.vivid`, `Castle.warm`), pour revenir à travers la brume.
+
 | Page | Taille | Dessins | `work` ; `gain` ; `prize` | Revenu |
 |---|---|---|---|---:|
 | `kites`, les cerfs-volants | 120 × 76 | 14 petits, 7 moyens, grand dessin | 4,6 ; 1,40 ; 9 000 | 21 100, soit + 24 % sur la prairie (17 000) |
@@ -202,9 +208,13 @@ Il a vu des plateformes grises sous « 2-3 ovales ». Quatre règles :
 3. **De grosses touffes pendent** sous chaque île, pour la vue d'en bas et de la route.
 4. **Une mer de nuages** 20 studs plus bas ferme la vue : ni le vide, ni les collines d'horizon. Ce ne sont pas des touffes mais **un carreau opaque de 64 studs** (`cite/nuage_mer`), répété sur une seule grande pièce, bordée de grosses touffes. Le même carreau va sous le sol des îles.
 
-Quatre images (`png/cite/nuage_…`), essayées en montage, pas encore en jeu : `touffe_a` et `touffe_b` en alternance au rang du haut, `panse` au rang du bas et dessous, `mer`. Au nord et au sud d'une île, tourner les touffes de 23° d'un côté puis de l'autre ; à l'est et à l'ouest, de 14° au plus : au-delà, on en voit la tranche en regardant vers le château.
+Quatre images (`png/cite/nuage_…`), en jeu (`World/Islands`) : `touffe_a` et `touffe_b` en alternance au rang du haut, `panse` au rang du bas et dessous, `mer`. Fixes, elles ne demandent pas de calcul à chaque image, contrairement aux cartes de `CardView`. Ce que la pose a appris :
 
-Soit environ **350 pièces** de nuage (290 touffes, 32 dessous, 24 pour la mer) et 4 images partagées. Avec le château et les maisons : 440. Fixes, elles ne demandent pas de calcul à chaque image, contrairement aux cartes de `CardView`. 
+- **Tourner les touffes de 10° au plus.** À 23°, une sur deux se voyait par la tranche dès qu'on longeait l'île : une plume, pas un nuage. Autour d'un rocher ou d'un îlot, celles du nord et du sud se tournent vers la route. Aucune touffe de côté près d'un coin.
+- **Le sol qu'on voit fait 0,2 stud d'épaisseur** : penché au-dessus du bord, on voyait sa tranche entre deux touffes.
+- **Le dessus de la mer se teinte de gris** : il prend plus de lumière que les touffes dressées, et ses crêtes se perdaient dans le blanc.
+- **Deux collines de l'horizon perçaient la mer** : elles s'effacent en fondu quand la caméra passe au-dessus des nuages (`SiteView`), et reviennent en ville.
+- **Chaque face d'une touffe est un appel de dessin.** Celles que la ville ne peut pas voir s'éteignent tant qu'on y est : 824 appels, puis 550.
 
 **Mesuré avec la version grise**, au vrai nombre de nuages, mais en boules : poste chargé (67 à 96 %, huit simulations en même temps), même cadrage, base bdf3e09 mesurée entre les deux séries de la version grise. Durée d'une image, puis celle du ciel vide au même moment :
 
@@ -214,11 +224,22 @@ Soit environ **350 pièces** de nuage (290 touffes, 32 dessous, 24 pour la mer) 
 | Cour | 52 ms (41) | 59 et 65 ms (40 et 39) |
 | Château | 48 ms (39) | 51 et 54 ms (39 et 42) |
 
-Soit 3 à 13 ms de plus par image. Une boule de nuage pèse des centaines de triangles (route : 70 000 au lieu de 26 000), une image à plat deux : à remesurer au lot 4, sur un poste au repos. Les images par seconde absolues ne sont pas connues.
+Soit 3 à 13 ms de plus par image. Une boule de nuage pèse des centaines de triangles, une image à plat deux.
+
+**Remesuré avec les vraies images** (base a31667c, puis la branche, mêmes caméras, mêmes étages peints, poste chargé de 79 à 100 % par un autre lot, sauf la fin d'une série). « En plus du vide » : durée d'une image moins celle du ciel vide au même moment, médiane de 9 alternances ; deux séries de la base, trois de la branche.
+
+| Vue | En plus du vide, avant | Après | Triangles | Appels de dessin |
+|---|---:|---:|---:|---:|
+| Ville | 28 et 32 ms | 21 à 24 ms | 254 000 → 125 000 | 317 → 550 |
+| Route | 20 et 24 ms | 17 à 28 ms | 140 000 → 39 000 | 58 → 370 |
+| Cour | 33 et 42 ms | 13 à 30 ms | 65 000 → 36 000 | 55 → 135 |
+| Château | 24 et 28 ms | 14 à 25 ms | 18 400 → 14 100 | 8 → 25 |
+
+Plus léger partout, sauf sur la route, où l'écart est dans le bruit. Mémoire des images : 178 Mo, puis 212. **Jamais mesuré sur un poste au repos ni sur un vrai téléphone** : les appels de dessin, qui montent, y pèsent plus qu'ici.
 
 ## 7. Images et lots
 
-**84 images.** Lieu, 47, soit 61 Mo en mémoire (calculé, sans compression) : trois bâtiments (6), ailes du moulin et cloche du beffroi (4, à part pour bouger), marches du château (6), visage (1, tous ses morceaux), bonnet et toits (4), meubles (8), petites maisons (6), nuages (4), haricot et barricade (5), toboggan (1), orage (2). L'orage est Big Grumble avant qu'il se pose : le même nuage, sans jambes ; il guette, puis il tonne quand on passe dessous. Le meuble du hangar est l'avion de Loopy, déjà dessiné avec elle. Vivant, 37 : cinq dessins (10), grand dessin (12), Kite Bully (3), Big Grumble (3), Loopy (1), quatre gribouillis (8).
+**84 images.** Lieu, 47, soit 61 Mo en mémoire (calculé, sans compression) : trois bâtiments (6), ailes du moulin et cloche du beffroi (4, à part pour bouger), marches du château (6), visage (1, tous ses morceaux), bonnet et toits (4), meubles (8), petites maisons (6), nuages (4), haricot et barricade (5), toboggan (1), orage (2). L'orage est Big Grumble avant qu'il se pose : le même nuage, sans jambes ; il guette, puis il tonne dès qu'un joueur vient vers lui sur la route. Seulement dessous, personne ne l'aurait vu : il est alors plus haut que l'écran. Le meuble du hangar est l'avion de Loopy, déjà dessiné avec elle. Vivant, 37 : cinq dessins (10), grand dessin (12), Kite Bully (3), Big Grumble (3), Loopy (1), quatre gribouillis (8).
 
 | Lot | Contenu | Studio | Dépend de |
 |---|---|---|---|
