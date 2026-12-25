@@ -17,6 +17,7 @@ local Data = require(Shared:WaitForChild("Clips"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Orders = require(Shared:WaitForChild("Orders"))
 local PocketData = require(Shared:WaitForChild("Pocket"))
+local Species = require(Shared:WaitForChild("Species"))
 local Story = require(Shared:WaitForChild("Story"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Server = ServerScriptService:WaitForChild("Server")
@@ -250,6 +251,15 @@ function Clips.step(sim, player, dt: number)
 	end
 end
 
+-- Cette méthode permet de laisser au sol, là où un monstre est mort, un trombone à ramasser avant `seconds` secondes.
+local function dropLoose(sim, player, x: number, z: number, seconds: number)
+	local clips = player.clips
+	clips.looseCount += 1
+	local drop = { id = clips.looseCount, x = x, z = z, untilAt = sim.now + seconds }
+	table.insert(clips.loose, drop)
+	sim:emit({ type = "clipDrop", playerId = player.id, id = drop.id, x = x, z = z, seconds = seconds })
+end
+
 -- Cette méthode permet de tenir compte de ce qu'annonce la partie (Sim:emit) : commande qui avance, calque qui se remplit, monstre battu, zone ouverte,
 -- et quête rendue, dont elle ajoute les trombones à l'événement.
 function Clips.notify(sim, player, event)
@@ -258,19 +268,21 @@ function Clips.notify(sim, player, event)
 	if event.type == "zone" then
 		welcome(sim, player, event.id)
 	elseif event.type == "pop" and event.monster then
-		if event.x and luck(sim) < Data.loot then
-			clips.looseCount += 1
-			local seconds = Balance.monsters.lootSeconds
-			local drop = { id = clips.looseCount, x = event.x, z = event.z, untilAt = sim.now + seconds }
-			table.insert(clips.loose, drop)
-			sim:emit({
-				type = "clipDrop",
-				playerId = player.id,
-				id = drop.id,
-				x = drop.x,
-				z = drop.z,
-				seconds = seconds,
-			})
+		local species = Species.BY_ID[event.monster]
+		local sure = if species then species.clips else nil
+		if event.x and sure then
+			-- Ceux d'un mini-boss, à coup sûr, en rond autour de lui
+			local field = player.page.field
+			for order = 1, sure do
+				local angle = order / sure * math.pi * 2
+				local x = event.x + math.cos(angle) * Balance.monsters.ring
+				local z = event.z + math.sin(angle) * Balance.monsters.ring
+				x = math.clamp(x, field.x - field.halfX, field.x + field.halfX)
+				z = math.clamp(z, field.z - field.halfZ, field.z + field.halfZ)
+				dropLoose(sim, player, x, z, Balance.grumble.lootSeconds)
+			end
+		elseif event.x and luck(sim) < Data.loot then
+			dropLoose(sim, player, event.x, event.z, Balance.monsters.lootSeconds)
 		end
 	elseif event.type == "pop" and clips.trace and event.helper == clips.trace.id then
 		clips.trace.count += 1

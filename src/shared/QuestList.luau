@@ -6,6 +6,7 @@
 -- `npc` : personnage qui demande et à qui on la rend (sa place est dans Layout.CHARACTERS).
 -- `goal`, au choix (`count` : nombre de cases à cocher, 1 par défaut) :
 --   { scenery = "ramp1" }             un élément du décor colorié ;
+--   { city = "mill", count = 1 }      des étages finis d'un bâtiment de la cité du ciel (shared/City) ;
 --   { stat = "pagesTurned" }          une valeur du joueur dans la simulation, déjà atteinte ou non ;
 --   { on = "pop", where = { ... } }   des événements de la partie (Sim:emit) dont tous les champs cités correspondent, comptés
 --                                     depuis que le joueur a accepté ; `samePage` : repart de zéro à chaque page.
@@ -376,4 +377,5 @@ for _, quest in require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("E
 	table.insert(QuestList, quest)
 end
 
-return table.freeze(QuestList)
+-- Ouverte à la suite : celles de Loopy y entrent avec la cité du ciel, avant qu'on ne la lise (SkyFolk.install)
+return QuestList

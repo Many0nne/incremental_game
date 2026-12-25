@@ -161,6 +161,8 @@ local REFUSALS = {
 	last = "Finish a drawing here first!",
 	busy = "Already using one!",
 	monster = "No monster close enough",
+	-- L'avion de Loopy (server/City.lift)
+	heavy = "Too heavy! Empty your jars",
 }
 
 -- Cette méthode permet d'expliquer un refus au joueur en quelques mots.

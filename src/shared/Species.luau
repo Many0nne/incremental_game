@@ -7,6 +7,10 @@
 -- `windup` : secondes où il s'arrête et annonce son coup ; `every` : secondes entre deux coups. `hit` : points de vie qu'un coup enlève (Balance.health).
 -- `back` : secondes avant qu'il revienne, une fois battu.
 -- `coins`, `ink` : ce que valent ses jetons, en tout ; `boulette` : chance qu'il en laisse une.
+-- Facultatifs : `clips`, les trombones qu'il laisse à coup sûr ; `isBoss` : un mini-boss, de passage (server/Grumble). Il ne craint la troupe que si son joueur
+-- peint lui aussi (Monsters.hurt), et aucune moustache ne lui va (server/Pocket).
+--
+-- Ceux de la cité du ciel sont dans SkyFolk, qui les ajoute ici quand elle est là.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Balance = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Balance"))
@@ -25,6 +29,8 @@ export type Species = {
 	coins: number,
 	ink: number,
 	boulette: number,
+	clips: number?,
+	isBoss: boolean?,
 }
 
 -- Un repaire : l'espèce, son niveau, et sa place sur la page, de -1 à 1 du bord ouest au bord est (`x`) et du nord au sud (`z`)
@@ -144,6 +150,8 @@ local Species = {
 		},
 		tongue = { { species = "punch", level = 10, x = 0.5, z = 0.2 } },
 	} :: { [string]: { Lair } },
+	-- Le mini-boss qui se pose parfois au milieu d'une page, par `id` de page ; son rang y suit ceux des repaires
+	GUESTS = {} :: { [string]: Lair },
 }
 
 for _, species in LIST do

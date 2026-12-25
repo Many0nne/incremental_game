@@ -23,6 +23,8 @@ local Clips = require(Server:WaitForChild("Clips"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Drops = require(Server:WaitForChild("Drops"))
 local Glider = require(Server:WaitForChild("Glider"))
+local Grumble = require(Server:WaitForChild("Grumble"))
+local Haul = require(Server:WaitForChild("Haul"))
 local Health = require(Server:WaitForChild("Health"))
 local Monsters = require(Server:WaitForChild("Monsters"))
 local Moves = require(Server:WaitForChild("Moves"))
@@ -91,6 +93,7 @@ function Sim:emit(event)
 		Pocket.notify(self, player, event)
 		Quests.notify(player.quests, event)
 		Clips.notify(self, player, event)
+		Grumble.notify(self, player, event)
 	end
 end
 
@@ -223,6 +226,8 @@ function Sim:addPlayer(id: number)
 	Health.setup(player, player.x, player.z)
 	Paving.setup(player)
 	City.setup(player)
+	Grumble.setup(player)
+	Haul.setup(player)
 	Clips.join(player)
 	self.players[id] = player
 	self:syncTroop(player)
@@ -1063,7 +1068,11 @@ function Sim:talk(id: number, action: any, questId: any): boolean
 	local asked = if type(questId) == "string" then Quests.find(player and player.quests, questId) else nil
 	if not asked or Quests.current(player.quests, asked.npc) ~= asked then
 		return false
-	elseif not Story.canTalk(asked.npc, Quests.book(player.quests), player.x, player.z, Story.LAG) then
+	end
+	local book: any = Quests.book(player.quests)
+	-- Loopy s'installe au château quand son premier étage est peint (Story.place)
+	book.city = player.city
+	if not Story.canTalk(asked.npc, book, player.x, player.z, Story.LAG) then
 		return false
 	elseif not City.allows(player, player.x, player.z) then
 		return false
@@ -1143,6 +1152,8 @@ function Sim:step(dt: number)
 		Health.step(self, player, dt, Sim.feet(player))
 		Paving.step(self, player, dt)
 		City.step(self, player)
+		Haul.step(self, player)
+		Grumble.step(self, player, dt)
 		Glider.step(self, player)
 		self:driftPages(player)
 		player.page:want(Quests.wanted(player.quests), self.now, player.x, player.z)

@@ -3,10 +3,12 @@
 --   lune run tools/ciel.luau revenu <étages> <graines> [minutes]     pièces par minute à ne faire que vendre, aux cerfs-volants, trajets compris
 --   lune run tools/ciel.luau tournee <part vendue> <graine> <étages> [pots]     peint toute la liste du § 4, ou les premiers étages (« 3 »), et chronomètre
 --   lune run tools/ciel.luau limites <page> <graine>     tests/lib/Combo, moulin et phare finis, deux équipes fortes
+--   lune run tools/ciel.luau grumble <moyen|bon> <gribouillis> <combats> [forte|faible|passif]     durée du combat contre Big Grumble (tests/lib/Brawl)
 --   lune run tools/ciel.luau plan      redessine docs/design/ciel.svg, d'après shared/Sky
 -- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Ajouter `queue` à la fin lui donne la queue du Fossil Shop.
 local process = require("@lune/process")
 
+local Brawl = require("../tests/lib/Brawl")
 local Combo = require("../tests/lib/Combo")
 local Deep = require("../tests/lib/Deep")
 local Tour = require("../tests/lib/Tour")
@@ -118,6 +120,45 @@ local function judge(field: string, seed: number)
 	end
 end
 
+-- Cette méthode permet de mesurer le combat contre Big Grumble : durée, coups reçus, butin.
+local function fight(profile: string, size: number, count: number, kind: string?)
+	local list, lost, hits, kos, clips, balls = {}, 0, 0, 0, 0, 0
+	for seed = 1, count do
+		local row = Brawl.play({
+			profile = profile,
+			size = size,
+			seed = seed,
+			isStrong = kind == "forte",
+			weak = kind == "faible",
+			passive = kind == "passif",
+		})
+		if row.seconds then
+			table.insert(list, row.seconds)
+		else
+			lost += 1
+		end
+		hits, kos, clips, balls = hits + row.hits, kos + row.kos, clips + row.clips, balls + row.balls
+	end
+	table.sort(list)
+	print(
+		string.format(
+			"%-5s %2d gribouillis %-6s : battu en %5.1f s (%.1f à %.1f), reparti %d fois sur %d ; par combat : %.1f coups, %.1f KO, %.1f trombones, %.2f boulette",
+			profile,
+			size,
+			kind or "",
+			list[math.ceil(#list / 2)] or 0,
+			list[1] or 0,
+			list[#list] or 0,
+			lost,
+			count,
+			hits / count,
+			kos / count,
+			clips / count,
+			balls / count
+		)
+	)
+end
+
 -- Cette méthode permet de dessiner le plan de la cité vue de dessus, d'après shared/Sky et rien d'autre : docs/design/ciel.svg.
 local function drawPlan()
 	local loader = Deep.sky()
@@ -191,8 +232,10 @@ elseif args[1] == "tournee" then
 	tour(tonumber(args[2]) :: number, tonumber(args[3]) :: number, tonumber(args[4]) or #Tour.ORDER, tonumber(args[5]))
 elseif args[1] == "limites" then
 	judge(args[2], tonumber(args[3]) or 1)
+elseif args[1] == "grumble" then
+	fight(args[2], tonumber(args[3]) :: number, tonumber(args[4]) or 6, args[5])
 elseif args[1] == "plan" then
 	drawPlan()
 else
-	error("revenu, tournee, limites ou plan : voir l'en-tête")
+	error("revenu, tournee, limites, grumble ou plan : voir l'en-tête")
 end

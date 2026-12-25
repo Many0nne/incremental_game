@@ -1,5 +1,5 @@
--- Les deux vols de la cité du ciel : la feuille du haricot, qui monte ("up"), et le toboggan de nuage, qui redescend ("down"). Trois secondes chacun, quelle
--- que soit la distance. Calcul pur : le serveur autorise (server/City), le client du joueur le fait voler (client/LiftView).
+-- Les trois vols de la cité du ciel : la feuille du haricot, qui monte ("up"), le toboggan de nuage, qui redescend ("down"), et l'avion de Loopy, qui emmène de
+-- l'île d'arrivée au plus haut étage peint du château ("plane"). Trois secondes chacun, quelle que soit la distance. Calcul pur : le serveur autorise (server/City), le client du joueur le fait voler (client/LiftView).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19,13 +19,21 @@ local STEM, TURNS, AWAY, BELL = 0.36, 1.25, 4.5, 26
 -- Part du vol passée sur le toboggan, sa longueur, et la bosse d'où il jette dans le vide
 local CHUTE, LONG, HUMP = 0.22, 30, 34
 
+-- L'avion : de combien de studs sa cloche passe au-dessus de la ligne droite, et à combien du bord de la marche il se pose
+local LOOP, EDGE = 46, 5
+
 -- Cette méthode permet de trouver le disque d'où part un vol ; nil : ce vol n'existe pas.
 function Lift.spot(way: any): any
-	return if way == "up" then Sky.LEAF elseif way == "down" then Sky.SLIDE else nil
+	return if way == "up" then Sky.LEAF elseif way == "down" then Sky.SLIDE elseif way == "plane" then Sky.PLANE else nil
 end
 
--- Cette méthode permet de situer, au sol, l'arrivée d'un vol ; `workshop` : l'atelier de son joueur.
-function Lift.landing(way: string, workshop: number?): Vector3
+-- Cette méthode permet de situer, au sol, l'arrivée d'un vol ; `workshop` : l'atelier de son joueur ; `floors` : les étages finis de son château.
+function Lift.landing(way: string, workshop: number?, floors: number?): Vector3
+	if way == "plane" then
+		-- Au bord de la marche : l'escalier est au fond, et la page de la terrasse n'est pas dessous
+		local step = Sky.gradin(floors or 1)
+		return Vector3.new(step.x, step.y, step.z + step.halfZ - EDGE)
+	end
 	if way == "up" then
 		return Vector3.new(Sky.START.x, Sky.Y, Sky.START.z)
 	end
@@ -51,6 +59,9 @@ function Lift.at(way: string, from: Vector3, to: Vector3, t: number): Vector3
 		local part = (t - STEM) / (1 - STEM)
 		local leave = Vector3.new(bean.x + math.cos(top) * AWAY, Lift.TOP, bean.z + math.sin(top) * AWAY)
 		return leave:Lerp(to, part) + Vector3.new(0, BELL * 4 * part * (1 - part), 0)
+	end
+	if way == "plane" then
+		return from:Lerp(to, t) + Vector3.new(0, LOOP * 4 * t * (1 - t), 0)
 	end
 	local edge = Vector3.new(Sky.SLIDE.x, from.Y + 2, Sky.SLIDE.z + LONG)
 	if t < CHUTE then
