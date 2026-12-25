@@ -30,8 +30,8 @@ local REACH = 16
 
 local Sky = {
 	ID = "sky",
-	-- Gribouillis à trouver pour y entrer : le vrai chiffre, prêt à servir. Il en manque encore trois au jeu (ciel.md, partie 5) ; le jour venu, il remplace
-	-- Zones.NEVER dans `install`
+	-- Gribouillis à trouver pour y entrer : le vrai chiffre, prêt à servir ; le jeu en a dix-huit sans aucun néon (ciel.md, partie 5). Il remplacera
+	-- Zones.NEVER dans `install` quand la zone sera finie : Flash (shared/Characters) apparaîtra alors aussi
 	NEED = 17,
 	Y = Y,
 	-- Là où l'on arrive, et où le nuage ramène

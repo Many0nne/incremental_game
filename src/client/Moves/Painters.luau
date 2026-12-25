@@ -1,4 +1,4 @@
--- Les coups des Peintres : Blot, Mine, Skwiz, Tako, Splaf. `play(show)` : ce qui part du gribouillis ; `show` = { event, at (sa bouche),
+-- Les coups des Peintres : Blot, Mine, Skwiz, Tako, Splaf, Vrill, Flash. `play(show)` : ce qui part du gribouillis ; `show` = { event, at (sa bouche),
 -- color, hits (dessins touchés, tels que le client les connaît), id, owner }. Les gestes sont dans Gestures.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,6 +13,7 @@ local DrawingView = require(Client:WaitForChild("DrawingView"))
 local Effects = require(Client:WaitForChild("Effects"))
 local MarkView = require(Client:WaitForChild("MarkView"))
 local TroopView = require(Client:WaitForChild("TroopView"))
+local Dash = require(script.Parent:WaitForChild("Dash"))
 local MoveKit = require(script.Parent:WaitForChild("MoveKit"))
 local Target = require(script.Parent:WaitForChild("Target"))
 
@@ -27,8 +28,11 @@ local TIPS = { ModelKit.PAINTS[1], ModelKit.PAINTS[3], Color3.fromRGB(86, 214, 1
 local STEP, TRAIL_SECONDS, PATIENCE = 1.5, 2.2, 7
 
 -- Vague de Splaf : elle part à `START` et traverse la page en `CROSS` secondes, le temps de son geste ; une tache tous les `WASH` studs, et leur temps ;
--- hauteur où il surfe, et temps qu'il met à regrandir chez lui
-local START, CROSS, WASH, WASH_SECONDS, CREST, REGROW = 0.05, 0.53, 6.5, 1.5, 6.4, 0.25
+-- hauteur où il surfe
+local START, CROSS, WASH, WASH_SECONDS, CREST = 0.05, 0.53, 6.5, 1.5, 6.4
+-- Trait que laissent Vrill (parfaitement droit) et Flash (en zigzag) : épaisseurs, écart des dents de l'éclair, hauteur au-dessus de la page, et instant
+-- où il est effacé. Sous zéro, il s'enfonce à moitié : de la peinture à plat, pas une barrière
+local DRILL_THICK, FLASH_THICK, TOOTH, LIFT, LINE_SECONDS = 1.7, 1.5, 3, -0.45, 1.5
 
 local Painters = {}
 
@@ -269,17 +273,123 @@ Painters.splaf = {
 			end
 			return true
 		end)
-		-- Son geste fini, il est de retour à sa place : il y regrandit au lieu d'y surgir
-		MoveKit.run(function(age): boolean
-			local since = (age - Balance.moves.seconds) / REGROW
-			if since >= 1 then
-				TroopView.setSize(show.owner, show.id, 1)
-				return false
-			elseif since > 0 then
-				TroopView.setSize(show.owner, show.id, math.max(since, 0.05))
-			end
+		Dash.home(show)
+	end,
+}
+
+-- Cette méthode permet de tirer derrière un gribouillis le trait de son chemin, et d'éclabousser chaque dessin quand il l'atteint (`marks[dessin]` : part du
+-- chemin) ; puis le trait s'amincit et disparaît. `first` : étape où le trait commence, la première s'il n'est pas dit.
+local function trace(show, course, thick: number, marks: { [number]: number }, first: number?)
+	local legs = #course.points - 1
+	local line = MoveKit.takeLine(math.max(legs, 1))
+	local lift, wet = Vector3.new(0, LIFT, 0), {}
+	MoveKit.run(function(age, _, isCut): boolean
+		if age >= LINE_SECONDS or isCut then
+			MoveKit.give(line)
+			return false
+		end
+		local share = Dash.share(age)
+		if share <= 0 then
 			return true
+		end
+		local head, at = course.at(share)
+		local wide = thick * math.min((LINE_SECONDS - age) / 0.3, 1)
+		for leg = first or 1, math.min(at, legs) do
+			local to = if leg == at then head else course.points[leg + 1]
+			MoveKit.segment(line, leg, course.points[leg] + lift, to + lift, wide, show.color)
+		end
+		for hit, mark in marks do
+			if not wet[hit] and share >= mark then
+				wet[hit] = true
+				Target.splash(hit, show.color)
+				Target.jolt(hit)
+			end
+		end
+		return true
+	end)
+	Dash.home(show)
+end
+
+-- Cette méthode permet de situer les deux bouts du couloir que donne le serveur, à la hauteur de `at` ; sans couloir, il ne va nulle part.
+local function laneOf(event, at: Vector3): (Vector3, Vector3)
+	local from, to = event.from, event.to
+	if not from or not to then
+		return at, at
+	end
+	return Vector3.new(from.x, at.Y, from.z), Vector3.new(to.x, at.Y, to.z)
+end
+
+-- Cette méthode permet de tracer le chemin de Vrill : il rejoint le début du couloir, au milieu du dessin fini, puis file tout droit jusqu'au bout.
+local function drillOf(event, at: Vector3)
+	local from, to = laneOf(event, at)
+	return Dash.course({ at, from, to })
+end
+
+-- Vrill se couche, foret en avant, et perce la page d'un trait parfaitement droit
+Painters.vrill = {
+	ride = function(event, at: Vector3)
+		return Dash.ride(drillOf(event, at), 0)
+	end,
+	play = function(show)
+		local course = drillOf(show.event, TroopView.place(show.owner, show.id) or show.at)
+		local from, way = course.points[2], course.points[3] - course.points[2]
+		local marks = {}
+		for _, hit in show.hits do
+			local along = math.clamp((MoveKit.target(hit) - from):Dot(way) / math.max(way:Dot(way), 1), 0, 1)
+			marks[hit] = course.marks[2] + (1 - course.marks[2]) * along
+		end
+		Audio.play("spray", 0.8)
+		MoveKit.after(0.1, function()
+			Audio.play("rise", 1.6)
+			Effects.burst(from + Vector3.new(0, 1, 0), { WOOD, show.color }, 6, 5)
 		end)
+		-- Le trait ne commence qu'au couloir : il reste parfaitement droit
+		trace(show, course, DRILL_THICK, marks, 2)
+	end,
+}
+
+-- Cette méthode permet de tracer le chemin de Flash : d'une cible à la suivante, avec une dent d'éclair entre deux. Elles sont rangées le long de son
+-- couloir : `hits` donne les monstres d'abord, et il reviendrait sur ses pas. Renvoie aussi, par cible, la part du chemin où il l'atteint.
+local function boltOf(hits: { number }, event, at: Vector3)
+	local from, to = laneOf(event, at)
+	local along, line = {}, table.clone(hits)
+	for _, hit in hits do
+		along[hit] = (MoveKit.target(hit) - from):Dot(to - from)
+	end
+	table.sort(line, function(a, b)
+		return if along[a] == along[b] then a < b else along[a] < along[b]
+	end)
+	local points, stops = { at }, {}
+	for order, hit in line do
+		local last, heart = points[#points], MoveKit.target(hit)
+		local goal = Vector3.new(heart.X, at.Y, heart.Z)
+		local way = goal - last
+		if way.Magnitude > 1 then
+			local side = Vector3.new(-way.Z, 0, way.X).Unit * TOOTH * (if order % 2 == 0 then 1 else -1)
+			table.insert(points, last:Lerp(goal, 0.5) + side)
+			table.insert(points, goal)
+		end
+		stops[hit] = #points
+	end
+	local course, marks = Dash.course(points), {}
+	for hit, stop in stops do
+		marks[hit] = course.marks[stop]
+	end
+	return course, marks
+end
+
+-- Flash tremble, puis file en éclair d'un dessin à l'autre : un zigzag de peinture reste derrière lui
+Painters.flash = {
+	ride = function(event, at: Vector3)
+		return Dash.ride((boltOf(Target.list(event), event, at)), 0)
+	end,
+	play = function(show)
+		local course, marks = boltOf(show.hits, show.event, TroopView.place(show.owner, show.id) or show.at)
+		MoveKit.after(0.1, function()
+			Audio.play("bass", 2.4)
+			Audio.play("rise", 1.9)
+		end)
+		trace(show, course, FLASH_THICK, marks)
 	end,
 }
 

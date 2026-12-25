@@ -1,4 +1,4 @@
--- Les coups des Supporters : Zippy, Boucan, Volt, Méduz. Même forme que Painters.
+-- Les coups des Supporters : Zippy, Boucan, Volt, Méduz, Ouate. Même forme que Painters.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,6 +26,12 @@ local LIGHTNING = Color3.fromRGB(255, 232, 110)
 local ZAP = 0.5
 -- Dessins qu'il relie et tache, les plus proches ; les autres sursautent : à 17, toute la page devenait jaune
 local BOLT_MOST = 6
+-- Brume de Ouate : hauteur du nuage au-dessus des dessins, instants où il arrive puis s'en va, gouttes qui en tombent, dessins qui ont leur flaque (les
+-- autres brillent seulement), et couleur de l'eau
+local CLOUD_HIGH, CLOUD_IN, CLOUD_OUT, RAIN, PUDDLES = 8, 0.35, 1.8, 10, 6
+-- Taille du nuage, et écart entre deux gouttes : assez gros pour qu'on le voie à l'autre bout de la page
+local CLOUD_SIZE, RAIN_GAP = 1.9, 1.35
+local WATER = Color3.fromRGB(143, 211, 255)
 local WHITE = Color3.new(1, 1, 1)
 
 -- Seul le bord droit d'un cercle reste : c'est un arc
@@ -264,6 +270,53 @@ Supporters.meduz = {
 			-- L'attribut arrive un rien après le coup ; s'il ne vient pas, on n'attend pas pour rien
 			return wasWide or age < 2
 		end)
+	end,
+}
+
+-- Ouate bêle dans son mégaphone : un nuage en sort, se pose au-dessus des dessins les plus proches et pleut dessus
+Supporters.ouate = {
+	play = function(show)
+		local wet = table.move(show.hits, 1, math.min(#show.hits, PUDDLES), 1, {})
+		local middle = Vector3.zero
+		for _, index in wet do
+			middle += MoveKit.target(index) / #wet
+		end
+		middle = if #wet > 0 then middle else show.at
+		local over = Vector3.new(middle.X, show.at.Y + CLOUD_HIGH, middle.Z)
+		local cloud, line = MoveKit.take("cloud", WHITE), MoveKit.takeLine(RAIN)
+		Audio.play("cheer", 0.7)
+		MoveKit.after(CLOUD_IN, function()
+			Audio.play("spray", 0.7)
+		end)
+		MoveKit.run(function(age, _, isCut): boolean
+			if age >= CLOUD_OUT or isCut then
+				MoveKit.give(cloud)
+				MoveKit.give(line)
+				return false
+			end
+			local come = math.clamp(age / CLOUD_IN, 0, 1)
+			local size = math.clamp(math.min(come, (CLOUD_OUT - age) / 0.25), 0.05, 1)
+			local at = show.at:Lerp(over, 1 - (1 - come) ^ 2)
+			MoveKit.place(cloud, CFrame.new(at) * MoveKit.profile(), size * CLOUD_SIZE * MoveKit.slim(at))
+			for drop = 1, RAIN do
+				-- Chacune sa colonne et son départ : une pluie, pas un rideau
+				local fall = (age * 2.6 + drop * 0.37) % 1
+				local x = (drop - (RAIN + 1) / 2) * RAIN_GAP
+				local from = at + MoveKit.right() * x - Vector3.new(0, 1.2 + fall * (CLOUD_HIGH - 1), 0)
+				local isFalling = come >= 1 and age < CLOUD_OUT - 0.25
+				MoveKit.segment(line, drop, if isFalling then from else nil, from - Vector3.new(0, 1.6, 0), 0.65, WATER)
+			end
+			return true
+		end)
+		for order, index in show.hits do
+			MoveKit.after(LANDS + 0.04 * math.min(order, PUDDLES), function()
+				Target.jolt(index)
+				if order <= PUDDLES then
+					local spot = MoveKit.target(index)
+					MoveKit.stamp(spot.X, spot.Z, 5, WATER, 1.6)
+				end
+			end)
+		end
 	end,
 }
 

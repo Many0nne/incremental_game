@@ -23,9 +23,10 @@ local STAGES = {
 -- Minutes des boulettes offertes par les quêtes à venir, comme `tools/pace.luau collection gifts`
 local GIFTS = { 18, 28, 36 }
 
--- Cette méthode permet de préparer un jeu neuf : réglages à l'essai, et coups gardés (`only` : une liste ; nil : tous).
-local function newLoader(sets: { string }, only: { string }?)
-	local loader = Deep.new()
+-- Cette méthode permet de préparer un jeu neuf : réglages à l'essai, et coups gardés (`only` : une liste ; nil : tous). `id` : le gribouillis mesuré ; celui
+-- de la cité du ciel n'existe qu'avec elle, les autres se mesurent sans, comme dans les tableaux d'avant.
+local function newLoader(sets: { string }, only: { string }?, id: string?)
+	local loader = if id == "flash" then Deep.city() else Deep.new()
 	local Balance = loader:require("src/shared/Balance")
 	for _, text in sets do
 		local id, name, value = string.match(text, "^(%w+)%.(%w+)=([%d%.]+)$")
@@ -63,7 +64,7 @@ local function playFixed(job)
 	options.monsters = "none"
 	local meter = Gear.meter(20)
 	options.onStep = meter.onStep
-	local log = Bot.play(newLoader(job.sets, job.only), 20, options)
+	local log = Bot.play(newLoader(job.sets, job.only, job.id), 20, options)
 	local stats, count = log.stats, 0
 	for _, times in stats.moves do
 		count += times
@@ -189,7 +190,7 @@ end
 -- Cette méthode permet de mesurer la force des coups : la même partie avec et sans le coup d'un seul, les autres n'en ayant pas.
 local function reportForce()
 	local stage, games = words[1] or "heure", tonumber(words[2]) or 40
-	local Characters = Deep.new():require("src/shared/Characters")
+	local Characters = Deep.city():require("src/shared/Characters")
 	local ids = {}
 	for _, character in Characters.LIST do
 		if not words[3] or table.find(string.split(words[3], ","), character.id) then

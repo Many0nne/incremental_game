@@ -157,10 +157,10 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » :
 
 Les deux vols passent par la demande `lift` (`server/City.lift`), et leur courbe est dans `shared/Lift` : elle ne passe jamais sous la hauteur des îles, sans quoi le nuage de secours croirait à une chute.
 
-**Le chiffre : 17.** Il existe 18 gribouillis, dont 3 néons. Trois des quatre nouveaux sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
+**Le chiffre : 17.** Il existe 22 gribouillis, dont 4 néons ; l'un d'eux, Flash, attend la cité. Vrill, Ouate et Bizou sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré avec eux et les articles du Fossil Shop, bon joueur, six parties sans un seul néon : le 17e arrive entre 113 et 168 min, 129 au milieu, dans les six. Avant qu'ils existent : mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
 À 16, la porte s'ouvrirait 25 min après The Deep End : trop tôt. À 18, plus aucune place d'avance.
 
-Le 17 est écrit dans `Sky.NEED`, mais la zone garde `Zones.NEVER` tant que ces gribouillis n'existent pas : seul le panneau d'essai y mène. Les barricades suivent la porte. Sans le haricot fini, le serveur refuse tout dans la cité, même la porte ouverte.
+Le 17 est écrit dans `Sky.NEED`, et ces gribouillis existent, mais la zone garde `Zones.NEVER` tant qu'elle n'est pas finie : seul le panneau d'essai y mène. Les barricades suivent la porte. Sans le haricot fini, le serveur refuse tout dans la cité, même la porte ouverte.
 
 **Sans néon ni chance**, on entre donc, et le moulin est sur l'île d'arrivée : on le finit sans jamais prendre la route.
 
@@ -187,7 +187,20 @@ Mesuré avec deux monstres de la mer par page, et ses dessins à la place des no
 
 - **Dessins** : cerf-volant, avion en papier, montgolfière, oiseau à casquette, soucoupe. **Grand dessin** : un dragon-cerf-volant qui a le vertige.
 - **Loopy, Kite Bully et Big Grumble** : règles en place (`shared/SkyFolk`), détaillées plus bas ; leurs images ne sont pas posées.
-- **Gribouillis** : Vrill (feutre, file tout droit), Ouate (aquarelle, peinture fraîche plus longue) et Bizou (aquarelle, pique 5 dessins) dès la mer ; Flash (néon, zigzague) au ciel. Aucun n'agit sur la route. Forces à régler avec `tools/moves.luau`, puis `tools/combos.luau`.
+- **Gribouillis, faits** : Vrill, Ouate et Bizou sortent du kiosque dès la mer ; Flash au ciel. Aucun n'agit sur la route. Forces : [equilibrage.md](equilibrage.md), « Les coups dans le jeu ».
+
+| Gribouillis | Son coup | Ce qu'on voit |
+|---|---|---|
+| **Vrill**, feutre | perce un couloir droit de 44 studs : 5 dessins au plus | il file de côté, foret en avant ; un trait parfaitement droit reste derrière lui |
+| **Ouate**, aquarelle | pendant 10 s, la peinture du joueur sèche en 14 s au lieu de 6 ; ses dessins commencés et les 10 plus proches sont mouillés d'autant | elle bêle, un nuage se pose sur la page et pleut ; les dessins restent dorés ; un carré en haut à droite dit combien de temps |
+| **Bizou**, aquarelle | pique les 5 dessins les plus proches, monstres d'abord | il bondit de l'un à l'autre, une tache à chaque piqûre |
+| **Flash**, néon | un large couloir de 70 studs : 8 dessins au plus | il va de l'un à l'autre en éclair, un zigzag de peinture reste au sol |
+
+  - **Vrill et Flash partent de côté**, à 35° près (`lane`, `server/Moves`) : vers le fond de la page, on ne voyait que le dos du foret, et le zigzag se tassait.
+  - **Un trait de peinture s'enfonce à moitié dans la page** (`LIFT`, `Painters`) : posé dessus, il ressemblait à une barrière.
+  - **Rejeté** : une Ouate qui mouille sans peindre. Son coup valait 0,1 % : la troupe finit presque tout avant que la peinture ait séché. Elle pose maintenant un soupçon de couleur.
+  - **Flash n'existe pour le jeu que si la zone `sky` est ouverte** (`Characters`) : ni en chantier (Studio), ni absente (ailleurs). Le jour où `Sky.install` prend `Sky.NEED`, il apparaît partout, et le carnet passe à vingt-deux :
+    l'écran de l'équipe tombe alors à 35 px par autocollant sur Galaxy A06, sous les 40 voulus. À revoir ce jour-là.
 - **Cloud Shop** : pots 100 000 (600 000 pièces), pinceau Cloud Roller (1,5 M), pots 200 000 (3 M). En vendant la moitié du temps : environ 45, 110, puis 205 min d'écart (calculé). Effet du pinceau non mesuré.
 
 ### Ceux qui y vivent
