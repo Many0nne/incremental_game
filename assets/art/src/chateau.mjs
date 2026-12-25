@@ -2,11 +2,12 @@
 // Les volumes sont dans shared/Castle ; ces images les habillent, a leurs mesures. Le chateau dort : la porte est sa bouche ouverte.
 // - Les six murs de marche se repetent en largeur (28 studs sur 12, trois fois par marche). Ton sur ton, encre comprise : ils restent derriere les
 //   gribouillis qui y grimpent et ce qui y est ecrit. Deux salles par image, l'une au-dessus de l'autre (`reperes`).
-// - Le visage endormi est blanc, a teinter de la couleur de la facade ; l'eveille a deja la sienne.
+// - Le visage tient dans une image : un oeil ferme (blanc, a teinter de la couleur de la facade), un oeil ouvert, une joue, deux rangs de dents.
 import { rond, blob, eclat, ruban, smooth, rng, dessin, nuances, melange, f, TEINTE, ENCRE } from './style.mjs';
 import { rect, poly, tourne, bouge, miroir } from './monde_kit.mjs';
 
-// Castle.TINTS, au chiffre pres ; la mine du crayon annonce la couleur a venir
+// Castle.TINTS, au chiffre pres : le ciel du jeu decale les images comme les pieces (mesure sur les captures), la salle reste donc d'accord avec son
+// escalier et ses murs. La mine du crayon annonce la couleur a venir
 const ENCRES = {
 	hangar: nuances('hangar', '#ff8a1f', '#ee7410'),
 	tresor: nuances('tresor', '#ffac00', '#e09600'),
@@ -212,8 +213,11 @@ const CHAMBRE = {
 	],
 };
 
-// --- 5. l'observatoire : une planete vexee, une comete, un canard dans les etoiles, une longue-vue ----------------------------------------------------------
-const CANARD = [[306, 72], [340, 52], [366, 74], [362, 104], [420, 112], [466, 84], [450, 138], [396, 156], [348, 140], [362, 104]];
+// --- 5. l'observatoire : une planete vexee, un canard dans les etoiles, une longue-vue --------------------------------------------------------------------------
+// La constellation se lit a sa silhouette, a peine plus claire que le ciel ; ses six etoiles ne font que l'appuyer
+const SILHOUETTE = 'M 330 92 C 318 98, 300 100, 290 94 C 296 84, 312 80, 326 78 C 328 50, 356 38, 378 48 C 400 58, 402 84, 390 102 C 404 114, 436 116, 462 108 C 480 102, 494 90, 506 74 C 520 112, 510 154, 470 172 C 430 188, 376 186, 350 166 C 330 150, 330 124, 344 108 C 338 104, 332 98, 330 92 Z';
+const CANARD = [[292, 94], [362, 60], [392, 106], [504, 80], [462, 172], [352, 160]];
+TEINTE.observatoireCanard = { ...TEINTE.observatoire, base: melange('#3080ff', '#ffffff', 0.2) };
 const OBSERVATOIRE = {
 	h: HAUT, pen: 'observatoire', encre: ENCRES.observatoire,
 	pieces: [
@@ -221,10 +225,9 @@ const OBSERVATOIRE = {
 		barre(-20, 34, 'observatoireFonce'),
 		{ d: rond(120, 98, 50), c: 'observatoirePale', motif: `<path d="M 60 86 C 90 98, 150 98, 180 82 L 180 102 C 150 116, 90 116, 60 104 Z" fill="${TEINTE.observatoireClair.base}"/>` },
 		{ d: `${tourne(rond(0, 0, 88, 20), -14, 0, 0, 120, 104)}`, c: 'observatoireClair', fin: true, anneau: true },
-		{ d: ruban([[556, 34], [526, 44], [500, 58]], 8, 26), c: 'observatoireClair', fin: true },
-		{ d: etoile(492, 62, 20, -1.1), c: 'observatoirePale', fin: true },
-		...CANARD.slice(0, 9).map(([x, y], i) => ({ d: etoile(x, y, i === 1 ? 14 : 10, -Math.PI / 2 + i), c: 'observatoirePale', fin: true })),
-		{ d: etoile(236, 48, 12), c: 'observatoireClair', fin: true }, { d: etoile(24, 58, 11, -1), c: 'observatoireClair', fin: true }, { d: etoile(262, 128, 9, -2), c: 'observatoireClair', fin: true }, { d: etoile(528, 134, 11, -0.8), c: 'observatoireClair', fin: true },
+		{ d: SILHOUETTE, c: 'observatoireCanard', plat: true, fin: true, encre: TEINTE.observatoireClair.base },
+		...CANARD.map(([x, y], i) => ({ d: etoile(x, y, i === 1 ? 17 : 13, -Math.PI / 2 + i), c: 'observatoirePale', fin: true })),
+		{ d: etoile(238, 46, 12), c: 'observatoireClair', fin: true }, { d: etoile(24, 58, 11, -1), c: 'observatoireClair', fin: true },
 		// la longue-vue, sur le sol de la lune
 		{ d: poly([206, 176], [216, 176], [186, 250], [174, 250]), c: 'observatoireFonce', fin: true }, { d: poly([206, 176], [216, 176], [250, 250], [238, 250]), c: 'observatoireFonce', fin: true },
 		...[[rect(-60, -12, 56, 24, 4), 'observatoireClair'], [rect(-8, -17, 60, 34, 4), 'observatoirePale'], [rect(48, -22, 14, 44, 4), 'observatoireClair']].map(([d, c]) => ({ d: tourne(d, -28, 0, 0, 212, 172), c, fin: true })),
@@ -232,7 +235,8 @@ const OBSERVATOIRE = {
 		{ d: rond(60, 234, 26, 8), c: 'observatoire', fin: true }, { d: rond(330, 226, 34, 9), c: 'observatoire', fin: true }, { d: rond(470, 236, 22, 7), c: 'observatoire', fin: true },
 	],
 	lignes: [
-		{ d: [...CANARD.slice(1).map((q, i) => [CANARD[i], q]), [CANARD[0], CANARD[2]]].map(([p, q]) => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / n * 15, (q[1] - p[1]) / n * 15]; return `M ${f(p[0] + u[0])} ${f(p[1] + u[1])} L ${f(q[0] - u[0])} ${f(q[1] - u[1])}`; }).join(' '), fin: true, clair: true },
+		{ d: CANARD.map((p, i) => [p, CANARD[(i + 1) % 6]]).map(([p, q]) => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / n * 15, (q[1] - p[1]) / n * 15]; return `M ${f(p[0] + u[0])} ${f(p[1] + u[1])} L ${f(q[0] - u[0])} ${f(q[1] - u[1])}`; }).join(' '), fin: true, encre: TEINTE.observatoirePale.base },
+		{ d: 'M 350 72 L 351 72 M 420 140 C 440 150, 466 146, 478 130', encre: TEINTE.observatoirePale.base },
 		{ d: 'M 92 72 L 112 80 M 148 70 L 130 80' }, { d: point([106, 90], [136, 88]) },
 	],
 };
@@ -272,70 +276,61 @@ export function planche(W, H, cellules) {
 // Cette methode permet de rendre le mur d'une salle, au trait ou en couleur : 1024 x 448, dont 439 de haut se voient (4 px de debord en haut, 5 en bas).
 export const mur = (def, version) => dessin({ ...periodique(def), h: HAUT }, version, 1024, 448, { marge: 0, trait: 8, contour: 9, tremble: 9, frequence: 0.006, periodique: true });
 
-// --- le visage : un pan de facade par oeil (15 studs sur 25,8), et les dents sous le linteau (54 sur 6,75) --------------------------------------------------
-const pierre = (liste) => liste.map(([x, y, l]) => ({ d: `M ${x} ${y} L ${x + l} ${y} M ${x + l * 0.3} ${y + 14} L ${x + l * 1.05} ${y + 14}`, fin: true }));
+// --- le visage : un oeil et une joue pour les deux cotes (l'autre se retourne), et les dents sous le linteau (54 studs sur 4) ---------------------------------------
+// L'oeil tient entier entre la tour et la porte, avec du mur autour : 10,6 studs de large, cils compris.
 const GLOBE = 'M 18 120 C 14 48, 66 14, 128 14 C 192 14, 242 50, 238 122 C 236 184, 190 214, 128 214 C 66 214, 20 184, 18 120 Z';
-// Cette methode permet de tracer une paupiere fermee : elle pend, le bord epais, et ses cils tombent. `s` : -1, l'oeil de gauche ; 1, celui de droite.
-function endormi(s) {
-	const m = (d) => (s < 0 ? miroir(d, 128) : d);
-	return {
-		w: 256, h: 440,
-		pieces: [
-			{ d: GLOBE, c: 'blanc' },
-			...[[38, 176, 44], [80, 202, 22], [130, 212, 0], [180, 201, -24], [220, 172, -46]].map(([x, y, r]) => ({ d: m(tourne('M -7 -5 C -6 8, -2 20, 6 32 C 9 20, 9 8, 7 -5 Z', r, 0, 0, x, y)), c: 'encre', plat: true, fin: true })),
-			{ d: m('M 10 118 C 44 176, 90 184, 130 184 C 172 184, 214 172, 248 122 C 230 194, 182 217, 130 217 C 76 217, 30 194, 10 118 Z'), c: 'encre', plat: true, fin: true },
-		],
-		lignes: [
-			{ d: m('M 50 74 C 84 48, 168 46, 206 78'), fin: true }, { d: m('M 40 98 C 60 82, 74 76, 92 72'), fin: true },
-			{ d: m('M 74 252 C 100 266, 156 266, 184 250'), fin: true },
-			...pierre(s < 0 ? [[30, 392, 34], [168, 408, 40]] : [[180, 388, 36], [40, 412, 34]]),
-		],
-		joues: [[128, 318, 58]],
-	};
-}
-// Cette methode permet de tracer l'oeil grand ouvert : il regarde la cour, en bas, tout content.
-function eveille(s) {
-	const m = (d) => (s < 0 ? miroir(d, 128) : d), px = 128 - s * 16;
-	return {
-		w: 256, h: 440,
-		pieces: [
-			{ d: GLOBE, c: 'hangarClair' },
-			{ d: rond(128, 122, 90, 82), c: 'blanc', plat: true, motif: `<ellipse cx="${px}" cy="138" rx="46" ry="50" fill="${ENCRE}"/><circle cx="${px - 15}" cy="118" r="17" fill="#fff"/><circle cx="${px + 17}" cy="158" r="8" fill="#fff"/>` },
-			{ d: m('M 19 104 C 26 46, 70 15, 128 14 C 188 14, 232 48, 238 104 C 190 62, 70 62, 19 104 Z'), c: 'hangar' },
-		],
-		lignes: pierre(s < 0 ? [[30, 392, 34], [168, 408, 40]] : [[180, 388, 36], [40, 412, 34]]),
-		joues: [[128, 300, 64]],
-	};
-}
-const croc = (x, l, h, c = 'os') => ({ d: `M ${x - l / 2} -20 L ${x + l / 2} -20 L ${x + l / 2 - 2} ${h * 0.55} C ${x + l * 0.3} ${h}, ${x - l * 0.3} ${h}, ${x - l / 2 + 2} ${h * 0.55} Z`, c });
+// la paupiere fermee : elle pend, son bord est un croissant d'encre, ses cils tombent
+const OEIL_FERME = {
+	w: 264, h: 262,
+	pieces: [
+		{ d: GLOBE, c: 'blanc' },
+		...[[38, 176, 44], [80, 202, 22], [130, 212, 0], [180, 201, -24], [220, 172, -46]].map(([x, y, r]) => ({ d: tourne('M -7 -5 C -6 8, -2 20, 6 32 C 9 20, 9 8, 7 -5 Z', r, 0, 0, x, y), c: 'encre', plat: true, fin: true })),
+		{ d: 'M 10 118 C 44 176, 90 184, 130 184 C 172 184, 214 172, 248 122 C 230 194, 182 217, 130 217 C 76 217, 30 194, 10 118 Z', c: 'encre', plat: true, fin: true },
+	],
+	lignes: [{ d: 'M 50 74 C 84 48, 168 46, 206 78 M 40 98 C 60 82, 74 76, 92 72', fin: true }],
+};
+// l'oeil grand ouvert regarde la cour, en bas
+const OEIL_OUVERT = {
+	w: 264, h: 262,
+	pieces: [
+		{ d: GLOBE, c: 'hangarClair' },
+		{ d: rond(128, 122, 90, 82), c: 'blanc', plat: true, motif: `<ellipse cx="138" cy="138" rx="46" ry="50" fill="${ENCRE}"/><circle cx="123" cy="118" r="17" fill="#fff"/><circle cx="154" cy="158" r="8" fill="#fff"/>` },
+		{ d: 'M 19 104 C 26 46, 70 15, 128 14 C 188 14, 232 48, 238 104 C 190 62, 70 62, 19 104 Z', c: 'hangar' },
+	],
+};
+const JOUE = { w: 160, h: 150, pieces: [], lignes: [{ d: 'M 34 8 C 56 20, 104 20, 126 8', fin: true }, { d: 'M 20 122 L 56 122 M 34 136 L 66 136 M 106 130 L 140 130', fin: true }], joues: [[80, 66, 52]] };
+// des dents etroites et courbes, plantees dans une gencive : larges et sans gencive, elles se lisaient comme une guirlande de fanions
+const pointe = (x, l, h, c = 'os', s = 1) => { const X = (v) => f(x + v * l * s); return { d: `M ${X(-0.5)} -20 L ${X(0.5)} -20 L ${X(0.48)} 6 C ${X(0.46)} ${f(h * 0.55)}, ${X(0.3)} ${f(h * 0.85)}, ${X(0.02)} ${h} C ${X(0)} ${f(h * 0.75)}, ${X(-0.4)} ${f(h * 0.6)}, ${X(-0.48)} 6 Z`, c, fin: true }; };
+const GENCIVE = (() => {
+	let d = 'M -20 -20 L 532 -20 L 532 5';
+	for (let i = 0; i < 12; i++) { const a = 532 - i * 46; d += ` C ${a - 8} ${i % 3 ? 11 : 13}, ${a - 38} ${i % 2 ? 11 : 13}, ${a - 46} 5`; }
+	return { d: d + ' Z', c: 'rose', fin: true };
+})();
 const DENTS_ENDORMI = {
-	w: 512, h: 64,
+	w: 512, h: 38,
 	pieces: [
 		// un filet de bave, et la goutte au bout
-		{ d: 'M 62 -20 L 86 -20 C 84 14, 80 24, 84 38 C 90 54, 60 58, 62 38 C 66 24, 62 10, 62 -20 Z', c: 'bleuClair', fin: true },
-		croc(130, 40, 23), croc(178, 34, 18), croc(268, 46, 27), croc(318, 36, 19, 'jaune'), croc(404, 38, 24),
+		{ d: 'M 56 -20 L 72 -20 C 71 10, 68 16, 71 25 C 75 38, 53 40, 55 26 C 58 16, 56 10, 56 -20 Z', c: 'bleuClair', fin: true },
+		pointe(110, 24, 27), pointe(300, 19, 21, 'jaune', -1), pointe(402, 24, 28, 'os', -1), GENCIVE,
 	],
-	lignes: [{ d: 'M 72 4 L 72 24', clair: true, fin: true }],
+	lignes: [],
 };
 const DENTS_EVEILLE = {
-	w: 512, h: 64,
-	pieces: [[60, 38, 16], [105, 42, 21], [153, 45, 25], [204, 47, 28], [256, 48, 29], [308, 47, 28, 'jaune'], [359, 45, 25], [407, 42, 21], [452, 38, 16]].map((a) => croc(...a)),
-	lignes: [{ d: 'M 194 3 L 194 13 M 246 3 L 246 13', clair: true, fin: true }],
+	w: 512, h: 38,
+	pieces: [[58, 18, 18], [90, 20, 21], [124, 26, 31], [164, 20, 21], [198, 19, 23], [236, 21, 20], [276, 21, 22, 'jaune', -1], [314, 19, 20, 'os', -1], [348, 20, 22, 'os', -1], [388, 26, 31, 'os', -1], [422, 20, 20, 'os', -1], [454, 18, 18, 'os', -1]].map((a) => pointe(...a)).concat(GENCIVE),
+	lignes: [],
 };
-const VISAGE = { W: 1024, H: 1024, gauche: [0, 0, 512, 880], droite: [512, 0, 512, 880], dents: [0, 890, 1024, 128] };
-// Cette methode permet de reunir les trois morceaux d'un visage dans une image.
-function visage(oeil, dents) {
-	const o = { trait: 11, contour: 14, tremble: 8 }, place = ([x, y, w, h], svg) => ({ x, y, w, h, svg });
-	return planche(VISAGE.W, VISAGE.H, [
-		place(VISAGE.gauche, dessin(oeil(-1), 'rempli', 512, 880, { ...o, marge: 0 })), place(VISAGE.droite, dessin(oeil(1), 'rempli', 512, 880, { ...o, marge: 0 })),
-		place(VISAGE.dents, dessin(dents, 'rempli', 1024, 128, { trait: 7, contour: 9, tremble: 5, marge: 0 })),
-	]);
+const VISAGE = { oeil_ferme: [0, 0, 400, 397], oeil_ouvert: [400, 0, 400, 397], joue: [800, 0, 224, 210], dents_endormi: [0, 404, 1024, 76], dents_eveille: [0, 488, 1024, 76] };
+// Cette methode permet de reunir les morceaux des deux visages, endormi et eveille, dans une seule image.
+function visage() {
+	const de = (nom, def, o) => { const [x, y, w, h] = VISAGE[nom]; return { x, y, w, h, svg: dessin(def, 'rempli', w, h, { marge: 0, tremble: 6, ...o }) }; }, gros = { trait: 9, contour: 11 }, fin = { trait: 6, contour: 8, tremble: 4 };
+	return planche(1024, 568, [de('oeil_ferme', OEIL_FERME, gros), de('oeil_ouvert', OEIL_OUVERT, gros), de('joue', JOUE, gros), de('dents_endormi', DENTS_ENDORMI, fin), de('dents_eveille', DENTS_EVEILLE, fin)]);
 }
 
 // --- le bonnet de nuit, sur la tour du fond ----------------------------------------------------------------------------------------------------------------
 const rayure = (d) => `<path d="${d}" fill="${TEINTE.jaune.light}"/>`;
 const BONNET = {
-	w: 460, h: 338, ancreBas: true, pen: 'violet',
+	w: 460, h: 346, ancreBas: true, pen: 'violet',
 	pieces: [
 		{
 			d: 'M 46 274 C 48 176, 104 60, 206 20 C 300 -12, 384 44, 414 128 C 424 160, 428 190, 424 216 L 398 216 C 392 170, 366 124, 316 108 C 330 160, 334 222, 322 272 Z', c: 'violet',
@@ -377,11 +372,11 @@ const TOIT = {
 };
 
 const DRESSES = [
-	{ nom: 'bonnet', def: BONNET, W: 1024, H: 764, studs: [46, 34.3], quoi: 'le bonnet de nuit, sur la tour derriere la terrasse' },
-	{ nom: 'toit', def: TOIT, W: 512, H: 592, studs: [18, 20.8], fin: true, quoi: 'le toit des quatre tours d\'angle ; une sur deux est retournee' },
+	{ nom: 'bonnet', def: BONNET, W: 768, H: 592, studs: [46, 35.5], quoi: 'le bonnet de nuit, sur la tour derriere la terrasse' },
+	{ nom: 'toit', def: TOIT, W: 512, H: 592, studs: [18, 20.8], quoi: 'le toit des quatre tours d\'angle ; une sur deux est retournee' },
 ];
 
-// Cette methode permet de lister les images du chateau : marches (deux salles par image), visages, bonnet et toit.
+// Cette methode permet de lister les images du chateau : marches (deux salles par image), visage, bonnet et toit.
 export function images() {
 	const out = [];
 	for (let i = 0; i < 6; i += 2) {
@@ -394,14 +389,18 @@ export function images() {
 			});
 		}
 	}
-	const { gauche, droite, dents } = VISAGE;
-	for (const [nom, oeil, d, note] of [['visage_endormi', endormi, DENTS_ENDORMI, 'blanc : `gauche` et `droite` se teintent de la couleur de la facade, `dents` jamais'], ['visage_eveille', eveille, DENTS_EVEILLE, 'deja en couleur : ne rien teinter']]) {
-		out.push({ groupe: 'chateau', nom, W: VISAGE.W, H: VISAGE.H, studs: [30, 30], famille: 'visage', meta: { usage: 'calque', reperes: { gauche, droite, dents }, note }, svg: visage(oeil, d) });
-	}
+	out.push({
+		groupe: 'chateau', nom: 'visage', W: 1024, H: 568, studs: [27.1, 15], famille: 'visage',
+		meta: {
+			usage: 'calque', reperes: VISAGE,
+			note: 'oeil 10,6 x 10,5 studs, joue 6 x 5,6, dents 54 x 4 ; l\'oeil et la joue de droite sont ceux de gauche, retournes ; `oeil_ferme` se teinte de la couleur de la facade, le reste jamais',
+		},
+		svg: visage(),
+	});
 	for (const D of DRESSES) for (const version of ['trait', 'rempli']) {
 		out.push({
 			groupe: 'chateau', nom: `${D.nom}_${version}`, W: D.W, H: D.H, studs: D.studs, famille: D.nom, version, meta: { usage: 'silhouette', quoi: D.quoi },
-			svg: dessin(D.def, version, D.W, D.H, { marge: D.fin ? 14 : 20, trait: D.fin ? 6.5 : 9, contour: D.fin ? 8.5 : 12, papier: version === 'trait', ombre: version === 'rempli' }),
+			svg: dessin(D.def, version, D.W, D.H, { marge: 14, trait: 6.5, contour: 8.5, papier: version === 'trait', ombre: version === 'rempli' }),
 		});
 	}
 	return out;

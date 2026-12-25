@@ -6,9 +6,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { briefs, ouvrir, png, url } from './outils.mjs';
 import { images as chateau } from '../src/chateau.mjs';
-import { images as cite } from '../src/ciel_lieux.mjs';
+import { images as lieux } from '../src/ciel_lieux.mjs';
+import { images as decor } from '../src/ciel_decor.mjs';
 
-const LOT = join(briefs(), 'retours-6', 'images-lieu'), VERS = '../../retours-6/images-lieu/', TOUTES = [...chateau(), ...cite()], INFO = Object.fromEntries(TOUTES.map((i) => [i.nom, i]));
+const LOT = join(briefs(), 'retours-6', 'images-lieu'), VERS = '../../retours-6/images-lieu/', TOUTES = [...chateau(), ...lieux(), ...decor()], INFO = Object.fromEntries(TOUTES.map((i) => [i.nom, i]));
 mkdirSync(join(LOT, 'essais'), { recursive: true });
 const page = (l, h, corps, c = '#dfe9f5') => `<!doctype html><html lang="fr"><meta charset="utf-8"><style>html,body{margin:0;background:${c};font-family:'Segoe UI',Arial,sans-serif;color:#17141f}body{position:relative;width:${l}px;height:${h}px;overflow:hidden}img,div{position:absolute}</style>${corps}</html>`;
 const img = (cle, x, y, l, h, style = '') => `<img src="${png(cle)}" style="left:${x}px;top:${y}px;width:${l}px;height:${h}px;object-fit:contain;object-position:bottom;${style}">`;
@@ -16,16 +17,18 @@ const texte = (x, y, l, t, plus = '') => `<div style="left:${x}px;top:${y}px;wid
 const titre = (y, t) => texte(30, y, 2100, t, 'text-align:left;font-size:24px;font-weight:600');
 const cle = (nom) => `${INFO[nom].groupe}/${nom}`;
 
-// Cette methode permet de montrer toutes les images de l'etape, chacune avec son nom et sa taille, sur le bleu du ciel.
+// Cette methode permet de montrer toutes les images du lot, chacune avec son nom et sa taille, sur le bleu du ciel.
 function planche() {
+	const deux = (...noms) => noms.flatMap((n) => [`${n}_trait`, `${n}_rempli`]);
 	const RANGS = [
-		['marches_hangar_tresor_trait', 'marches_hangar_tresor_rempli', 'marches_nuages_chambre_trait', 'marches_nuages_chambre_rempli'], ['marches_observatoire_terrasse_trait', 'marches_observatoire_terrasse_rempli', 'visage_endormi', 'visage_eveille'],
-		['bonnet_trait', 'bonnet_rempli', 'toit_trait', 'toit_rempli'], ['moulin_trait', 'moulin_rempli', 'moulin_ailes_trait', 'moulin_ailes_rempli'], ['nuage_touffe_a', 'nuage_touffe_b', 'nuage_panse', 'nuage_mer'],
+		deux('marches_hangar_tresor', 'marches_nuages_chambre'), [...deux('marches_observatoire_terrasse'), 'visage', 'nuage_mer'], deux('bonnet', 'toit'), deux('moulin', 'moulin_ailes'), deux('phare', 'beffroi'),
+		[...deux('beffroi_cloche'), 'orage_guet', 'orage_tonne'], [...deux('maison_a', 'maison_b')], [...deux('maison_c', 'haricot_plant')], deux('meuble_or', 'meuble_etal'), deux('meuble_lit', 'meuble_longuevue'),
+		[...deux('haricot_feuille'), 'haricot_barricade', 'toboggan'], ['nuage_touffe_a', 'nuage_touffe_b', 'nuage_panse'],
 	];
 	let s = '', y = 20;
 	for (const rang of RANGS) {
-		const h = Math.max(...rang.map((n) => Math.min(520, (520 * INFO[n].H) / INFO[n].W)));
-		rang.forEach((n, i) => { const { W, H, studs } = INFO[n], k = Math.min(520 / W, 520 / H); s += img(cle(n), 20 + i * 535 + (520 - W * k) / 2, y + h - H * k, W * k, H * k) + texte(20 + i * 535, y + h + 4, 520, `${n} · ${W} × ${H} px · ${studs.map((v) => String(Math.round(v * 10) / 10).replace('.', ',')).join(' × ')} studs`); });
+		const h = Math.max(...rang.map((n) => INFO[n].H * Math.min(520 / INFO[n].W, 400 / INFO[n].H, 1)));
+		rang.forEach((n, i) => { const { W, H, studs } = INFO[n], k = Math.min(520 / W, 400 / H, 1); s += img(cle(n), 20 + i * 535 + (520 - W * k) / 2, y + h - H * k, W * k, H * k) + texte(20 + i * 535, y + h + 4, 520, `${n} · ${W} × ${H} px · ${studs.map((v) => String(Math.round(v * 10) / 10).replace('.', ',')).join(' × ')} studs`); });
 		y += h + 44;
 	}
 	return [2160, Math.round(y), s, '#a9d3ec'];
@@ -36,7 +39,7 @@ function cotes() {
 	const rang = (liste, y, h) => { let x = 24, s = ''; for (const [c, l] of liste) { s += img(c, x, y, l, h) + texte(x, y + h + 4, l, c.replace(/^.*\//, ''), INFO[c.replace(/^.*\//, '')] ? 'color:#d01f45;font-weight:600' : ''); x += l + 22; } return s; };
 	let s = titre(12, 'Les nouvelles (en rouge) entre des bâtiments déjà en ville, même hauteur');
 	s += rang([['fossilshop_devanture', 440, 'prehistoire'], ['moulin_rempli', 230], ['kiosque', 340, 'ville'], ['bonnet_rempli', 480], ['artshop_enseigne', 480, 'ville']].map(([n, l, g]) => [g ? `${g}/${n}` : cle(n), l]), 56, 380);
-	s += rang([['visage_endormi', 380], ['baleine_repos', 640, 'abysses'], ['volcan', 460, 'prehistoire'], ['toit_rempli', 330]].map(([n, l, g]) => [g ? `${g}/${n}` : cle(n), l]), 480, 380);
+	s += rang([['phare_rempli', 170], ['reverbere', 160, 'ville'], ['beffroi_rempli', 170], ['maison_a_rempli', 280], ['maison_b_rempli', 280], ['rdc_c', 420, 'ville'], ['maison_c_rempli', 280]].map(([n, l, g]) => [g ? `${g}/${n}` : cle(n), l]), 480, 380);
 	let y = 900;
 	s += titre(y, 'Les six salles, un gribouillis et une pièce du jeu devant : à la taille du jeu vu de près, puis de la cour');
 	const SALLES = ['hangar', 'tresor', 'nuages', 'chambre', 'observatoire', 'terrasse'], mur = (i, v, x, haut, l) => {
@@ -60,7 +63,7 @@ try {
 			await S.photographier(page(l, h, corps, mot.includes('nuage') ? '#8cc4ee' : '#e9eef4'), `${VERS}essais/${mot}.png`, l, h);
 		}
 	} else {
-		for (const [nom, [l, h, corps, fond]] of [['etape1_planche', planche()], ['etape1_a_cote', cotes()]]) await S.photographier(page(l, h, corps, fond), `${VERS}${nom}.png`, l, h);
+		for (const [nom, [l, h, corps, fond]] of [['planche_toutes', planche()], ['planche_a_cote', cotes()]]) await S.photographier(page(l, h, corps, fond), `${VERS}${nom}.png`, l, h);
 	}
 } finally {
 	await S.fermer();

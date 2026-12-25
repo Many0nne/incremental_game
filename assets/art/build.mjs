@@ -105,7 +105,7 @@ async function boite(S, base64) {
 }
 
 // les modules ajoutes apres coup restent en fin de liste : les identifiants internes des SVG deja livres ne bougent pas
-const modules = ['gribouillis', 'dessins', 'dragon', 'decor', 'page', 'sket', 'collection', 'grands', 'dessins2', 'interface', 'collection2', 'boulettes', 'bords', 'personnages', 'lieux', 'ambiance', 'signes', 'envol', 'hud', 'atelier', 'porte', 'ville', 'fete', 'prehistoire', 'docks', 'objets', 'monstres', 'personnages2', 'dessins3', 'grands2', 'butin', 'ciel', 'tics', 'explorer', 'abysses_vivants', 'abysses', 'ciel_vivants', 'ciel_dessins', 'chateau', 'ciel_lieux'];
+const modules = ['gribouillis', 'dessins', 'dragon', 'decor', 'page', 'sket', 'collection', 'grands', 'dessins2', 'interface', 'collection2', 'boulettes', 'bords', 'personnages', 'lieux', 'ambiance', 'signes', 'envol', 'hud', 'atelier', 'porte', 'ville', 'fete', 'prehistoire', 'docks', 'objets', 'monstres', 'personnages2', 'dessins3', 'grands2', 'butin', 'ciel', 'tics', 'explorer', 'abysses_vivants', 'abysses', 'ciel_vivants', 'ciel_dessins', 'chateau', 'ciel_lieux', 'ciel_decor'];
 const toutes = [];
 for (const m of modules) {
 	const chemin = join(RACINE, 'src', `${m}.mjs`);

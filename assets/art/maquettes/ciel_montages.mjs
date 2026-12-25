@@ -1,22 +1,23 @@
 // Montages de la cite du ciel (#141) : les images du lieu posees sur les captures de la version grise, aux places et aux tailles du jeu
 // (shared/Sky, shared/Castle, server/World/Islands). Sorties dans retours-6/images-lieu/ (dossier des briefs).
-// Usage : node assets/art/maquettes/ciel_montages.mjs [cour] [entier] [arrivee] [salle] [dessous]   (sans argument : tous ; un par processus va plus vite)
+// Usage : node assets/art/maquettes/ciel_montages.mjs [cour] [entier] [arrivee] [salle] [dessous] [ville] [route] [moulin] [meubles]   (sans argument : tous ; un par processus va plus vite)
 // Les images sont celles de png/ : lancer d'abord build.mjs. Il faut ffmpeg dans le PATH.
 import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { briefs } from './outils.mjs';
 import { images as desChateau } from '../src/chateau.mjs';
-import { images as desCite } from '../src/ciel_lieux.mjs';
-import { camera, retrouver, scene, pixels, devant, dedans, ecrire, ton } from './camera.mjs';
+import { images as desLieux } from '../src/ciel_lieux.mjs';
+import { images as desDecors } from '../src/ciel_decor.mjs';
+import { camera, retrouver, scene, pixels, devant, dedans, ecrire, al_ecran } from './camera.mjs';
 import { melange } from '../src/style.mjs';
 
 const LOT = join(briefs(), 'retours-6', 'images-lieu'), GRIS = join(briefs(), 'retours-6', 'version-grise', 'etape-2'), PNG = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'png');
 mkdirSync(LOT, { recursive: true });
-const W = 1913, H = 685, INFO = Object.fromEntries([...desChateau(), ...desCite()].map((i) => [i.nom, i]));
+const W = 1913, H = 685, INFO = Object.fromEntries([...desChateau(), ...desLieux(), ...desDecors()].map((i) => [i.nom, i]));
 const fichier = (nom) => join(PNG, INFO[nom].groupe, `${nom}.png`), capture = (n) => pixels(join(GRIS, `${n}.jpg`), W, H);
-// ce que l'eclairage du jeu fait d'un blanc, et d'une couleur franche
-const LUMIERE = 0.94, BLANC = '#ebebee';
+// un mur blanc, tel qu'il se voit dans le ciel
+const BLANC = '#e3e3e4';
 const TINTS = ['#ff8a1f', '#ffac00', '#ff5eae', '#8f5bff', '#3080ff', '#ff4d5e'], SALLES = ['hangar', 'tresor', 'nuages', 'chambre', 'observatoire', 'terrasse'];
 const Y = 80, SUD = -796, PROFOND = 26, HAUT = 12, DEMI = 42, NORD = -1002;
 const image = (S, nom, coins, o) => S.image(fichier(nom), coins, o);
@@ -29,14 +30,14 @@ function marche(S, etage, part) {
 	for (const version of ['trait', 'rempli']) {
 		if (version === 'rempli' ? part <= 0 : part >= 1) continue;
 		const nom = `marches_${paire}_${version}`, rect = INFO[nom].meta.reperes[salle];
-		for (let i = 0; i < 3; i++) { const g = -DEMI + i * 28, d = g + 28; image(S, nom, [[g, bas + HAUT, z], [d, bas + HAUT, z], [d, bas, z], [g, bas, z]], { rect, bas: version === 'rempli' && part < 1 ? part : undefined, lumiere: LUMIERE }); }
+		for (let i = 0; i < 3; i++) { const g = -DEMI + i * 28, d = g + 28; image(S, nom, [[g, bas + HAUT, z], [d, bas + HAUT, z], [d, bas, z], [g, bas, z]], { rect, bas: version === 'rempli' && part < 1 ? part : undefined }); }
 	}
 }
-const clair = (etage, peint, t = 0.3) => (peint ? ton(melange(TINTS[etage - 1], '#ffffff', t), LUMIERE) : BLANC);
+const clair = (etage, peint, t = 0.3) => (peint ? al_ecran(melange(TINTS[etage - 1], '#ffffff', t)) : BLANC);
 
 // Cette methode permet de dresser tout le chateau, du fond vers la cour ; `etages` : ceux qui sont peints, `part` : la couleur du suivant.
 function chateau(S, etages, part) {
-	const fini = etages >= 6, v = (e) => (e <= etages ? 'rempli' : 'trait'), lum = { lumiere: LUMIERE };
+	const fini = etages >= 6, v = (e) => (e <= etages ? 'rempli' : 'trait'), lum = {};
 	const toit = (cote, z, pied, etage) => { S.fut([cote * 46.4, z], [Y, pied + 1.5], 6, clair(etage, etage <= etages)); carte(S, `toit_${v(etage)}`, [cote * 46.4, pied, z + 0.5], { miroir: cote < 0, ...lum }); };
 	// la tour du bonnet, derriere la terrasse
 	S.boite([-17, 17], [Y, 190], [-1012, -1004], clair(6, fini));
@@ -54,16 +55,21 @@ function chateau(S, etages, part) {
 		if (e) {
 			marche(S, e, e <= etages ? 1 : e === etages + 1 ? part : 0);
 			// l'escalier, contre la marche
-			if (e <= etages) for (let i = 12; i >= 1; i--) { const cote = e % 2 ? -1 : 1, x = cote * (9 + (i - 0.5) * 2.75), t = ton(TINTS[e - 1], LUMIERE); S.boite([x - 1.375, x + 1.375], [sol - HAUT, sol - HAUT + i], [z1, z1 + 9], i % 2 ? melange(t, '#ffffff', 0.4) : t, 0.15); }
+			if (e <= etages) for (let i = 12; i >= 1; i--) { const cote = e % 2 ? -1 : 1, x = cote * (9 + (i - 0.5) * 2.75), t = al_ecran(TINTS[e - 1]); S.boite([x - 1.375, x + 1.375], [sol - HAUT, sol - HAUT + i], [z1, z1 + 9], i % 2 ? melange(t, '#ffffff', 0.4) : t, 0.15); }
 		}
 	}
 	// la facade, son visage, ses tours
 	const f = clair(1, etages >= 1), F = -794;
 	S.boite([-44, -27], [Y, 106], [SUD, F], f).boite([27, 44], [Y, 106], [SUD, F], f).boite([-27, 27], [102.5, 106], [SUD, F], f);
 	S.face([[-26.6, 106, F], [26.6, 106, F], [26.6, 102.7, F], [-26.6, 102.7, F]], f, 0);
-	const visage = fini ? 'visage_eveille' : 'visage_endormi', R = INFO[visage].meta.reperes, z = F + 0.1, teinte = fini ? undefined : f;
-	for (const [cote, g] of [['gauche', -42], ['droite', 27]]) image(S, visage, [[g, 110.5, z], [g + 15, 110.5, z], [g + 15, 84.7, z], [g, 84.7, z]], { rect: R[cote], teinte, ...(fini ? lum : {}) });
-	image(S, visage, [[-27, 102.5, z], [27, 102.5, z], [27, 95.75, z], [-27, 95.75, z]], { rect: R.dents, ...lum });
+	const R = INFO.visage.meta.reperes, z = F + 0.1, etat = fini ? 'eveille' : 'endormi';
+	for (const cote of [-1, 1]) {
+		// entre la tour (39,4) et la porte (27) ; l'image regarde a droite : celle de l'est se retourne
+		const pan = (rect, y, l, h, teinte) => { const x = cote * 33.3, g = x + (cote * l) / 2, d = x - (cote * l) / 2; image(S, 'visage', [[g, y, z], [d, y, z], [d, y - h, z], [g, y - h, z]], { rect, teinte }); };
+		pan(R[fini ? 'oeil_ouvert' : 'oeil_ferme'], 105, 10.6, 10.5, fini ? undefined : melange(TINTS[0], '#ffffff', etages >= 1 ? 0.3 : 1));
+		pan(R.joue, 93.4, 6, 5.6);
+	}
+	image(S, 'visage', [[-27, 102.5, z], [27, 102.5, z], [27, 98.5, z], [-27, 98.5, z]], { rect: R[`dents_${etat}`] });
 	for (const cote of [-1, 1]) toit(cote, F, 112, 1);
 }
 const rondZ = (x, y, z, r) => Array.from({ length: 24 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 12), y + r * Math.sin((i * Math.PI) / 12), z]);
@@ -97,18 +103,21 @@ function mer(S, cam) {
 	const etaler = (x, z, l, dx, dy) => {
 		const loin = [[x, z], [x + l, z], [x, z + l], [x + l, z + l]].map(([a, b]) => cam.loin([a, 54, b]));
 		if (Math.max(...loin) < 3) return;
-		if (Math.min(...loin) > 3) { const k = 16, e = 0.05; image(S, 'nuage_mer', [[x, 54, z], [x + l + e, 54, z], [x + l + e, 54, z + l + e], [x, 54, z + l + e]], { rect: [dx * k, dy * k, l * k, l * k] }); return; }
+		if (Math.min(...loin) > 3) { const k = INFO.nuage_mer.W / P, e = 0.05; image(S, 'nuage_mer', [[x, 54, z], [x + l + e, 54, z], [x + l + e, 54, z + l + e], [x, 54, z + l + e]], { rect: [dx * k, dy * k, l * k, l * k] }); return; }
 		if (l > 2) for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) etaler(x + (i * l) / 2, z + (j * l) / 2, l / 2, dx + (i * l) / 2, dy + (j * l) / 2);
 	};
 	for (const [x, z] of tuiles) etaler(x, z, P, 0, 0);
 	poser(S, cam, [-1, 1].flatMap((c) => Array.from({ length: 11 }, (_, i) => ({ nom: 'nuage_panse', x: c * 322, y: 42, z: -1120 + i * 58, k: 1.6, lacet: -c * 1.05, miroir: i % 2 === 0 }))));
 }
+// au trait ou en couleur : ce que montrent phare et beffroi
+const ETAT = { v: 'rempli' };
 // Cette methode permet de poser une ile entiere ; `dessus` bati entre les touffes du nord et celles de devant.
 function ile(S, cam, i, bati) {
 	const I = ILES[i], C = cartesDe(I), r = Math.min(6, I.a / 3), moulin = cam.loin([-74, Y, -574]);
+	if (i === 2 || i === 3) bati = bati || (() => carte(S, `${i === 2 ? 'phare' : 'beffroi'}_${ETAT.v}`, i === 2 ? [156, Y - 0.6, -696] : [-156, Y - 0.6, -706], { lacet: i === 2 ? -0.25 : 0.25 }));
 	const devantCam = i === 1 ? (c) => c.z > -800 : i === 0 ? (c) => !c.nord && loinDe(cam, c) < moulin - 18 : (c) => !c.nord;
 	poser(S, cam, C.filter((c) => !devantCam(c)));
-	S.face([[I.x - I.a + r, Y, I.z - I.b + r], [I.x + I.a - r, Y, I.z - I.b + r], [I.x + I.a - r, Y, I.z + I.b - r], [I.x - I.a + r, Y, I.z + I.b - r]], '#eef0f5', 0);
+	S.face([[I.x - I.a + r, Y, I.z - I.b + r], [I.x + I.a - r, Y, I.z - I.b + r], [I.x + I.a - r, Y, I.z + I.b - r], [I.x - I.a + r, Y, I.z + I.b - r]], '#e6e8ee', 0);
 	if (bati) bati();
 	poser(S, cam, C.filter(devantCam));
 }
@@ -152,6 +161,7 @@ function arrivee() {
 	console.log('arrivee : camera', cam.p.map((v) => v.toFixed(2)).join(' '), `ecart ${cam.ecart.toFixed(1)} px`);
 	return [[0, 0, 0], [6, 0, 1]].map(([n, part, m]) => {
 		const S = scene(cam), v = m ? 'rempli' : 'trait', lacet = 0.12;
+		ETAT.v = v;
 		S.ciel(0, W, H, ['#a9d3e8', '#b9d2de', '#bccfdb', '#bccfdb', '#bccfdb']);
 		mer(S, cam);
 		ile(S, cam, 1, () => chateau(S, n, part));
@@ -159,9 +169,11 @@ function arrivee() {
 		const page_ = [[893, 257], [1535, 257], [W, 313], [W, 612], [630, 612], [650, 580]];
 		ile(S, cam, 0, () => {
 			const R = INFO['moulin_trait'], [l, h] = R.studs, x = -74, zz = -567, k = l / R.W;
-			carte(S, `moulin_${v}`, [x, Y - 0.6, zz], { lacet, lumiere: LUMIERE });
+			carte(S, `moulin_${v}`, [x, Y - 0.6, zz], { lacet });
 			const my = Y - 0.6 + h - R.meta.reperes.moyeu[1] * k;
-			carte(S, `moulin_ailes_${v}`, [x, my - 14, zz + 1.2], { lacet, lumiere: LUMIERE });
+			carte(S, `moulin_ailes_${v}`, [x, my - 11, zz + 1.2], { lacet });
+			// les petites maisons autour du moulin
+			for (const [n, hx, hz, mi] of [['a', -86, -596, false], ['c', -62, -604, true], ['b', -52, -584, false], ['c', -88, -552, false], ['a', -70, -540, true]]) carte(S, `maison_${n}_${v}`, [hx, Y - 0.3, hz], { lacet, miroir: mi });
 		});
 		// la page et ceux qui y jouent viennent de la capture
 		return garder(S, px, page_, [[18, 192], [78, 188], [80, 246], [66, 250], [64, 270], [32, 270], [30, 250], [18, 244]], [[100, 194], [132, 187], [162, 192], [162, 250], [146, 254], [144, 270], [114, 270], [112, 252], [100, 248]], [[14, 284], [24, 275], [70, 275], [79, 284], [79, 328], [62, 340], [58, 349], [36, 349], [32, 338], [14, 328]]).pixels();
@@ -179,7 +191,7 @@ function dessous() {
 			const I = ILES[1], C = cartesDe(I);
 			poser(S, cam, C.filter((c) => c.z < -1000));
 			chateau(S, 3, 0.5);
-			for (let z = -1010; z < -720; z += 73) for (let x = -66; x < 60; x += 66) image(S, 'nuage_mer', [[x, 78.5, z + 73], [x + 66, 78.5, z + 73], [x + 66, 78.5, z], [x, 78.5, z]], { lumiere: 0.95 });
+			for (let z = -1010; z < -720; z += 73) for (let x = -66; x < 60; x += 66) image(S, 'nuage_mer', [[x, 78.5, z + 73], [x + 66, 78.5, z + 73], [x + 66, 78.5, z], [x, 78.5, z]], {});
 			poser(S, cam, C.filter((c) => c.z >= -1000));
 			ile(S, cam, 5);
 		} else {
@@ -221,6 +233,92 @@ function salle() {
 	});
 }
 
+// demi-cotes de la page de la ville (shared/Layout, PAGE)
+const PAGE = { x: 70, z: 54 };
+// Cette methode permet de monter la place de la ville : la plante gardee, la premiere poussee, puis le haricot fini.
+function ville() {
+	const px = capture('pc-ville-barricades'), X = PAGE.x, Z = PAGE.z, P = 0.4;
+	const cam = retrouver([[[-X, P, -Z], [580, 301]], [[X, P, -Z], [1006, 291]], [[X, P, Z], [1220, 348]], [[-5.2, 0, 71.2], [704, 425]], [[5.2, 0, 71.2], [823.5, 416]]], [14, 17, 104, -0.1, -0.29], W, H);
+	console.log('ville : camera', cam.p.map((v) => v.toFixed(2)).join(' '), `ecart ${cam.ecart.toFixed(1)} px`);
+	// l'ancienne barricade s'efface sous le bout de rue d'a cote
+	const net = Buffer.from(px);
+	for (let y = 338; y < 432; y++) for (let x = 694; x < 834; x++) { const d = Math.round(9 + Math.max(0, y - 375) * 0.05); px.copy(net, (y * W + x) * 4, ((y + d) * W + x - 144) * 4, ((y + d) * W + x - 143) * 4); }
+	return [0, 1, 2].map((etape) => {
+		const S = scene(cam).capture(net), v = etape ? 'rempli' : 'trait', haut = [0, 22, 114][etape];
+		S.face([[-4, 0.1, 62], [4, 0.1, 62], [4, 0.1, 70], [-4, 0.1, 70]], '#96623c', 0.25);
+		const barriere = (cote) => { const c = [[0, 71.2, 0], [5.2, 66, Math.PI / 2], [0, 60.8, 0], [-5.2, 66, Math.PI / 2]][cote]; S.carte(fichier('haricot_barricade'), [c[0], 0, c[1]], 12, 5.1, { lacet: c[2], brut: true }); };
+		if (!etape) for (const c of [2, 1, 3]) barriere(c);
+		if (haut) for (let i = 0; i < haut / 6; i++) {
+			const r = 1.7 - (0.8 * i * 6) / 114, x = Math.sin((i + 1) * 0.7) * 1.2, z = 66 + Math.cos((i + 1) * 0.9) * 1.2 - 1.2, y = i * 6;
+			if (cam.ecran(cam.local([x, y, z]))[1] < -60) break;
+			const feuille = () => S.carte(fichier('haricot_feuille_rempli'), [x + (i % 2 ? -1 : 1) * 3.8, y + 2.2, z + (i % 3 ? 0.6 : -0.6)], 7, 3.9, { miroir: i % 2 === 1, brut: true });
+			if (i % 3 === 0) feuille();
+			S.fut([x, z], [y, y + 6.6], r, '#4bc84b', 0.25);
+			if (i % 3) feuille();
+		} else S.carte(fichier(`haricot_plant_${v}`), [0, 0.2, 67], 5, 5.9, { brut: true });
+		if (!etape) {
+			barriere(0);
+			// la pancarte du jeu, avec le chiffre de la capture
+			S.face([[-1.9, 4.5, 71.6], [1.9, 4.5, 71.6], [1.9, 1.7, 71.6], [-1.9, 1.7, 71.6]], '#e8d400', 0.25);
+			const a = cam.voir([0, 3.1, 71.6]), large = 38, haute = 24, x0 = 743, y0 = 366, t = Buffer.from(net), g = new Uint8Array(W * H);
+			for (let y = 0; y < haute; y++) for (let x = 0; x < large; x++) { const s = ((y0 + y) * W + x0 + x) * 4, d = (Math.round(a[1] - haute / 2) + y) * W + Math.round(a[0] - large / 2) + x; if (px[s] + px[s + 1] + px[s + 2] < 260) { px.copy(t, d * 4, s, s + 4); g[d] = 1; } }
+			S.coller(t, g);
+		}
+		garder(S, px);
+		return S.pixels();
+	});
+}
+
+// Cette methode permet de monter la route sous l'orage : il guette, puis il tonne sur qui passe dessous. Camera relevee, comme sur la route.
+function route() {
+	const ici = [16, -622], orage = [24, -669], G = (n) => join(PNG, 'gribouillis', `${n}.png`);
+	return [['guet', [44, -690]], ['tonne', [18, -684]]].map(([pose, [ox, oz]]) => {
+		const cam = camera([ici[0] - 1, Y + 24, ici[1] + 25, 0.02, -0.12], 1100, 640, 70), S = scene(cam);
+		S.ciel(0, 1100, 640, ['#a9d3e8', '#b9d2de', '#bccfdb', '#bccfdb']);
+		mer(S, cam);
+		ile(S, cam, 1, () => chateau(S, 1, 0.4));
+		ile(S, cam, 5);
+		ile(S, cam, 4);
+		const rond_ = (x, y, z, r) => Array.from({ length: 32 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 16), y, z + r * Math.sin((i * Math.PI) / 16)]);
+		// la route peinte, pastille par pastille
+		for (let i = 14; i >= 0; i--) { const z = ici[1] - 26 + 4 * (14 - i); S.face(rond_(ici[0] + Math.sin(z * 0.05) * 3, Y, z, 5), al_ecran(i % 2 ? '#ff4d5e' : '#ff6272'), 0); }
+		const goutte = (i) => { const a = i * 2.4, d = Math.sqrt((i - 0.5) / 34) * 26; return [ox + Math.cos(a) * d, oz + Math.sin(a) * d, (i * 0.37) % 1]; };
+		const pluie = (devant_) => { for (let i = 1; i <= 34; i++) { const [x, z, t] = goutte(i), y = Y + 29 * t; if (z > ici[1] === devant_ && Math.hypot(x - cam.oeil[0], z - cam.oeil[2]) > 22) S.face([[x - 0.12, y, z], [x + 0.12, y, z], [x + 0.12, y + 7, z], [x - 0.12, y + 7, z]], '#6096ff', 0); } };
+		S.image(fichier(`orage_${pose}`), [[ox - 20, Y + 62, oz], [ox + 20, Y + 62, oz], [ox + 20, Y + 36, oz], [ox - 20, Y + 36, oz]], {});
+		pluie(false);
+		for (const [n, x, z] of [['plume_repos', -3, -17], ['krok_repos', 2, -13], ['blot_repos', -2.5, -8], ['tako_repos', 2.5, -4]]) S.carte(G(n), [ici[0] + x, Y, ici[1] + z], 3.4, 3.4);
+		pluie(true);
+		return S.pixels();
+	});
+}
+
+// Cette methode permet de verifier que les ailes, a quatre angles, ne passent pas devant le regard du moulin avec leur moyeu.
+function moulin() {
+	return [0, 22.5, 45, 67.5].map((angle) => {
+		const cam = camera([-74, Y + 17, -532, 0, 0.02], 440, 560, 62), S = scene(cam), [, h] = INFO.moulin_rempli.studs, k = h / 1024, my = Y + h - INFO.moulin_rempli.meta.reperes.moyeu[1] * k;
+		S.ciel(0, 440, 560, ['#a9d3e8', '#bccfdb']).face([[-120, Y, -600], [-20, Y, -600], [-20, Y, -535], [-120, Y, -535]], '#e6e8ee', 0);
+		carte(S, 'moulin_rempli', [-74, Y, -574]);
+		S.carte(fichier('moulin_ailes_rempli'), [-74, my - 11, -572.8], 22, 22, { roulis: (-angle * Math.PI) / 180 });
+		return S.pixels();
+	});
+}
+
+// Cette methode permet de verifier qu'un meuble, a sa place contre le mur de cote, laisse voir qui passe derriere : camera du jeu, dans l'axe du meuble.
+function meubles() {
+	return [['or', 2, 7.4], ['etal', 3, 9.4], ['lit', 4, 7.6], ['longuevue', 5, 9]].flatMap(([n, e]) => ['trait', 'rempli'].map((v) => {
+		const sol = Y + e * HAUT, z1 = SUD - e * PROFOND, cote = e % 2 ? 1 : -1, x = cote * 33, peint = v === 'rempli';
+		// le joueur est a 4 studs derriere le meuble, la camera a 24,5 derriere lui et 16,5 plus haut que le sol
+		const cam = camera([x - cote * 5, sol + 16.5, z1 - 11 + 24.5, 0, -0.42], 470, 400, 62), S = scene(cam), c = (t) => (peint ? al_ecran(melange(TINTS[e - 1], '#ffffff', t)) : BLANC);
+		S.ciel(0, 470, 400, ['#a9d3e8', '#bccfdb']);
+		S.face([[-DEMI, sol, z1 - PROFOND], [DEMI, sol, z1 - PROFOND], [DEMI, sol, z1], [-DEMI, sol, z1]], c(0.5), 0.2);
+		marche(S, e + 1, 0);
+		S.boite(cote < 0 ? [-44, -42] : [42, 44], [Y, sol + 16], [z1 - PROFOND, z1], c(0.3));
+		S.carte(join(PNG, 'personnages', 'sket_debout.png'), [x - cote * 2, sol, z1 - 11], 4.4, 5.5).carte(join(PNG, 'gribouillis', 'blot_repos.png'), [x - cote * 6, sol, z1 - 10], 3.4, 3.4);
+		carte(S, `meuble_${n}_${v}`, [x, sol, z1 - 6.5]);
+		return S.pixels();
+	}));
+}
+
 // Cette methode permet de ranger des vues de meme taille, l'une sous l'autre ou cote a cote, separees d'un filet.
 function ranger(vues, l, h, enColonne) {
 	const F = 10, n = vues.length, L = enColonne ? l : n * (l + F) - F, HT = enColonne ? n * (h + F) - F : h, out = Buffer.alloc(L * HT * 4);
@@ -231,6 +329,7 @@ function ranger(vues, l, h, enColonne) {
 const MONTAGES = {
 	cour: ['montage_cour', cour, W, H, true], entier: ['montage_chateau_entier', leve, 940, 800, false], arrivee: ['montage_arrivee', arrivee, W, H, true],
 	salle: ['montage_salle_tresor', salle, W, H, true], dessous: ['montage_nuages', dessous, 1100, 640, false],
+	ville: ['montage_ville_haricot', ville, W, H, true], route: ['montage_route_orage', route, 1100, 640, false], moulin: ['montage_moulin_ailes', moulin, 440, 560, false], meubles: ['montage_meubles', meubles, 470, 400, false],
 };
 const choix = process.argv.slice(2).filter((m) => MONTAGES[m]);
 for (const m of choix.length ? choix : Object.keys(MONTAGES)) {

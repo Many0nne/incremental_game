@@ -426,7 +426,7 @@ function kite(pose, rendu = autocollant) {
 
 // =========================== BIG GRUMBLE : l'orage au ventre qui gronde (mini-boss) ===========================
 // C'est le nuage gris de l'image d'ambiance de la cite, qui a plu : memes gris, memes volutes, memes yeux vexes, le meme eclair en bas a droite.
-const WG = 768, HG = 640, GRIS = '#8d93b8', OMBRE = '#5e6490';
+const WG = 768, HG = 640, HO = 500, GRIS = '#8d93b8', OMBRE = '#5e6490';
 const volute = (x, y, t, w = 5) => encre(`M ${x} ${y} C ${f(x + t * 0.2)} ${f(y - t)}, ${f(x + t * 1.6)} ${f(y - t)}, ${f(x + t * 1.8)} ${y} C ${f(x + t * 1.8)} ${f(y + t * 0.8)}, ${f(x + t * 0.8)} ${f(y + t * 0.8)}, ${f(x + t * 0.8)} ${f(y + t * 0.1)}`, w);
 // Cette methode permet de remplir une nuee : gris au feutre, et une ombre qui suit ses bosses par en dessous.
 function nuee(d, o = {}) {
@@ -436,18 +436,34 @@ function nuee(d, o = {}) {
 const ECLAIR = 'M -22 -64 L 30 -64 L 8 -18 L 38 -20 L -30 74 L -10 12 L -40 14 Z';
 const eclair = (x, y, rot, k = 1, mx = 1) => ({ tr: tr(x, y, rot, k, mx), plein: [ECLAIR], art: plat(ECLAIR, JAUNE, 7.5 / k) + `<path d="M -10 -52 L 8 -52 L -8 -12" fill="none" stroke="#fff" stroke-width="${f(6 / k)}" opacity=".8"/>` });
 const pluie = (liste, L = 34) => { const D = liste.map(([x, y]) => `M ${x} ${y} l ${f(-L * 0.35)} ${L}`); return { trait: D.map((d) => ({ d, w: 9 })), art: D.map((d) => `<path d="${d}" fill="none" stroke="#5f7fd0" stroke-width="9"/>`).join('') }; };
-// Cette methode permet de composer Big Grumble dans une de ses trois poses : « repos », « attaque » ou « touche ».
+// Cette methode permet de composer Big Grumble dans une de ses trois poses : « repos », « attaque » ou « touche » ; et, avant qu'il se pose sur la page,
+// en orage au-dessus de la route : « guet » (il cherche qui passe) et « tonne » (quelqu'un est dessous). Sans jambes : la pluie est au jeu.
 function grumble(pose, rendu = autocollant) {
 	const C = [];
 	// ses jambes sont deux eclairs plantes dans le sol
 	const jambe = (x, mx, d) => ({ tr: tr(x, 0, 0, 1, mx), plein: [d], art: plat(d, JAUNE, 8) });
 	const JAMBE = 'M -34 440 L 38 440 L 14 508 L 46 510 L -28 612 L -8 540 L -44 540 Z';
-	if (pose === 'repos') {
+	const VENTRE = bosses([[58, 344, 0.55], [86, 254, 0.5], [172, 200, 0.45], [262, 164, 0.55], [384, 150, 0.45], [486, 156, 0.5], [592, 196, 0.45], [680, 252, 0.5], [708, 344, 0.55], [654, 420, 0.5], [566, 458, 0.5], [466, 478, 0.45], [372, 480, 0.5], [276, 474, 0.45], [186, 454, 0.5], [104, 412, 0.5]]);
+	if (pose === 'guet' || pose === 'tonne') {
+		const noir = pose === 'tonne' ? { teinte: '#767ca6', ombre: '#4a4f78' } : {};
+		if (pose === 'tonne') C.push(eclair(282, 500, 8, 1.15, -1), eclair(500, 500, -8, 1.15));
+		C.push(nuee(VENTRE, noir));
+		C.push({ art: volute(150, 256, 20) + volute(566, 236, 24) + volute(616, 306, 17) + volute(372, 186, 17) });
+		if (pose === 'guet') {
+			// les yeux au sol, penche sur la route, les poings au bord comme a une fenetre
+			C.push({ art: plat('M 208 236 L 330 268 L 325 292 L 203 260 Z', ENCRE, 5) + plat('M 526 224 L 414 264 L 420 287 L 532 248 Z', ENCRE, 5) + oeil(276, 316, 42, 292, 338, 17) + oeil(466, 312, 36, 452, 332, 15) + encre('M 334 402 C 354 380, 398 380, 418 400', 11) + encre('M 322 408 L 334 396 M 418 394 L 430 406', 7) });
+			for (const mx of [1, -1]) C.push({ ...nuee(bosses([[150, 420, 0.5], [190, 404, 0.5], [232, 420, 0.6], [244, 456, 0.6], [212, 482, 0.5], [170, 482, 0.5], [138, 456, 0.6]], 0.5), { haut: 14 }), ...(mx < 0 ? { tr: `translate(${WG} 0) scale(-1 1)` } : {}) });
+		} else {
+			const GUEULE = 'M 214 336 C 290 362, 476 362, 552 332 C 562 412, 496 456, 384 456 C 272 456, 206 414, 214 336 Z', id = `cvG${++_n}`;
+			C.push({ art: plat('M 206 206 L 336 254 L 330 280 L 200 234 Z', ENCRE, 5) + plat('M 560 202 L 430 252 L 437 278 L 568 230 Z', ENCRE, 5) + oeil(282, 290, 38, 290, 304, 10) + oeil(478, 288, 33, 470, 302, 9) +
+				plat(GUEULE, ENCRE, 9) + `<clipPath id="${id}"><path d="${GUEULE}"/></clipPath><g clip-path="url(#${id})">${plat('M 290 470 C 296 410, 374 402, 388 428 C 404 400, 478 410, 482 470 Z', LANGUE, 7)}` +
+				plat('M 206 326 L 250 396 L 272 350 L 312 402 L 338 356 L 384 412 L 428 356 L 456 402 L 494 350 L 518 394 L 562 322 Z', JAUNE, 6.5) + '</g>' + encre(GUEULE, 9) });
+		}
+	} else if (pose === 'repos') {
 		// il boude, une main sur son ventre qui gargouille
 		C.push(pluie([[250, 490], [300, 520], [350, 500], [400, 524], [200, 470], [270, 560], [380, 566], [540, 480], [590, 470]]));
 		C.push(jambe(300, -1, JAMBE), jambe(462, 1, JAMBE));
-		const CORPS = bosses([[58, 344, 0.55], [86, 254, 0.5], [172, 200, 0.45], [262, 164, 0.55], [384, 150, 0.45], [486, 156, 0.5], [592, 196, 0.45], [680, 252, 0.5], [708, 344, 0.55], [654, 420, 0.5], [566, 458, 0.5], [466, 478, 0.45], [372, 480, 0.5], [276, 474, 0.45], [186, 454, 0.5], [104, 412, 0.5]]);
-		C.push(nuee(CORPS));
+		C.push(nuee(VENTRE));
 		C.push({ art: volute(150, 256, 20) + volute(566, 236, 24) + volute(616, 306, 17) + volute(372, 186, 17) });
 		// le ventre qui gronde
 		C.push({ art: encre('M 380 424 l 16 -15 l 14 20 l 16 -19 l 14 19 l 16 -17', 8) + encre('M 388 454 l 13 -11 l 12 15 l 13 -15 l 13 13', 7) });
@@ -493,6 +509,7 @@ function grumble(pose, rendu = autocollant) {
 		for (const d of ['M 84 396 C 44 386, 24 410, 22 446', 'M 688 416 C 728 404, 746 430, 748 464']) C.push({ trait: [{ d, w: 20 }], art: `<path d="${d}" fill="none" stroke="${ENCRE}" stroke-width="20"/><path d="${d}" fill="none" stroke="${EAU}" stroke-width="8"/>` });
 		C.push(gouttes([[22, 470, 1.1], [748, 488, 1.1], [30, 524, 0.8]], EAU));
 	}
+	if (pose === 'guet' || pose === 'tonne') return rendu(WG, HO, C, { tr: 'translate(384 0) scale(0.95) translate(-384 -88)' });
 	return rendu(WG, HG, C, { tr: 'translate(384 616) scale(0.95) translate(-384 -616)' });
 }
 
@@ -512,4 +529,12 @@ export function images() {
 	for (const pose of POSES) out.push({ groupe: 'monstres', nom: `kite_${pose}`, W, H, svg: kite(pose), studs: [8, 8], famille: 'kite', pose, meta: { role: 'monstre', anglais: 'Kite Bully', lieu } });
 	for (const pose of POSES) out.push({ groupe: 'monstres', nom: `grumble_${pose}`, W: WG, H: HG, svg: grumble(pose), studs: [14.4, 12], famille: 'grumble', pose, meta: { role: 'mini-boss', anglais: 'Big Grumble', lieu } });
 	return out;
+}
+
+// Cette methode permet de lister les deux images de l'orage. A part : elles viennent d'un autre lot que les vivants, et se rangent apres eux.
+export function orage() {
+	return ['guet', 'tonne'].map((pose) => ({
+		groupe: 'cite', nom: `orage_${pose}`, W: WG, H: HO, svg: grumble(pose), studs: [40, 26], famille: 'orage', pose,
+		meta: { usage: 'silhouette', pied: false, quoi: pose === 'guet' ? 'Big Grumble, en orage au-dessus de la route' : 'le meme, quand un joueur est dessous' },
+	}));
 }

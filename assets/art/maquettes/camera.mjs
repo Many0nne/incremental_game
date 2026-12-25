@@ -66,6 +66,13 @@ function texture(fichier) {
 	return niveaux;
 }
 
+// Ce que l'eclairage du ciel fait d'une couleur, canal par canal : mesure entre les PNG ou le code et les captures (images et pieces, meme courbe)
+const COURBE = [[0, 0], [10, 0], [31, 12], [51, 37], [85, 85], [94, 102], [140, 154], [173, 192], [205, 217], [250, 226], [255, 232]];
+const ECRAN = Array.from({ length: 256 }, (_, v) => { const i = Math.max(1, COURBE.findIndex((p) => p[0] >= v)), [a, b] = [COURBE[i - 1], COURBE[i]]; return a[1] + ((v - a[0]) / (b[0] - a[0])) * (b[1] - a[1]); });
+const courbe = (v) => { const w = Math.max(0, Math.min(255, v)), i = Math.min(254, w | 0); return ECRAN[i] + (ECRAN[i + 1] - ECRAN[i]) * (w - i); };
+// Cette methode permet de donner la couleur vue a l'ecran d'une couleur « #rrggbb » du code.
+export const al_ecran = (c) => '#' + [1, 3, 5].map((i) => Math.round(courbe(parseInt(c.slice(i, i + 2), 16))).toString(16).padStart(2, '0')).join('');
+
 // Cette methode permet de composer une scene, de l'arriere vers l'avant : des faces de couleur (cernees d'encre) et des images posees dans le monde.
 // Le resultat est un tableau de pixels RVBA de la taille de l'ecran (`pixels()`).
 export function scene(cam, encre = '#26203a') {
@@ -114,11 +121,11 @@ export function scene(cam, encre = '#26203a') {
 			return S;
 		},
 		// une image : `coins` = haut gauche, haut droite, bas droite, bas gauche ; `rect` : le morceau a montrer ; `bas` : la part devoilee, de bas en haut ;
-		// `teinte` et `lumiere` : ce qui la multiplie
+		// `teinte` : ce qui la multiplie ; `brut` : sans la lumiere du ciel
 		image(fichier, coins, o = {}) {
 			if (coins.some((c) => cam.loin(c) < 1)) return S;
 			const niveaux = texture(fichier), [rx, ry, w, h] = o.rect || [0, 0, niveaux[0].w, niveaux[0].h], q = coins.map(cam.voir), I = homographie(w, h, q);
-			const m = (o.teinte ? rvb(o.teinte).map((v) => v / 255) : [1, 1, 1]).map((v) => v * (o.lumiere ?? 1)), cache = o.bas === undefined ? 0 : (1 - o.bas) * h;
+			const m = o.teinte ? rvb(o.teinte).map((v) => v / 255) : [1, 1, 1], voir = o.brut ? (v) => v : courbe, cache = o.bas === undefined ? 0 : (1 - o.bas) * h;
 			const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
 			const x0 = Math.max(0, Math.floor(Math.min(...xs) * X)), x1 = Math.min(LW - 1, Math.ceil(Math.max(...xs) * X)), y0 = Math.max(0, Math.floor(Math.min(...ys) * X)), y1 = Math.min(LH - 1, Math.ceil(Math.max(...ys) * X));
 			for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -129,13 +136,15 @@ export function scene(cam, encre = '#26203a') {
 				const tx = Math.max(0, Math.min(N.w - 1.001, (rx + u) * k - 0.5)), ty = Math.max(0, Math.min(N.h - 1.001, (ry + v) * k - 0.5)), ix = tx | 0, iy = ty | 0, fx = tx - ix, fy = ty - iy, j = (iy * N.w + ix) * 4, i = (y * LW + x) * 3, D = N.d, B = N.w * 4;
 				const lu = (c) => (D[j + c] * (1 - fx) + D[j + 4 + c] * fx) * (1 - fy) + (D[j + B + c] * (1 - fx) + D[j + B + 4 + c] * fx) * fy, a = lu(3);
 				if (a < 0.004) continue;
-				for (let c = 0; c < 3; c++) T[i + c] = T[i + c] * (1 - a) + lu(c) * m[c];
+				for (let c = 0; c < 3; c++) T[i + c] = T[i + c] * (1 - a) + voir((lu(c) / a) * m[c]) * a;
 			}
 			return S;
 		},
 		// une carte dressee : pied au point donne, tournee de `lacet` (0 : face au sud), large de l et haute de h
 		carte(fichier, [x, y, z], l, h, o = {}) {
-			const c = Math.cos(o.lacet || 0) * (o.miroir ? -1 : 1), s = Math.sin(o.lacet || 0) * (o.miroir ? -1 : 1), g = (a, b) => [x + a * c, y + b, z - a * s];
+			const c = Math.cos(o.lacet || 0) * (o.miroir ? -1 : 1), s = Math.sin(o.lacet || 0) * (o.miroir ? -1 : 1), u = o.roulis || 0;
+			// `roulis` : la carte tourne dans son plan, autour de son milieu
+			const g = (a, b) => { const v = b - h / 2, p = a * Math.cos(u) - v * Math.sin(u), q = a * Math.sin(u) + v * Math.cos(u) + h / 2; return [x + p * c, y + q, z - p * s]; };
 			return S.image(fichier, [g(-l / 2, h), g(l / 2, h), g(l / 2, 0), g(-l / 2, 0)], o);
 		},
 		// une boite : les faces tournees vers la camera, chacune avec sa part de lumiere
