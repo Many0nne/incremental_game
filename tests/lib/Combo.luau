@@ -4,6 +4,7 @@
 -- Une partie (`job`) : { stage = "40min" | "3h", field = page, team = { ids }, movers = { ids } ou nil (tous), extra = nom d'EXTRAS, seed, minutes }.
 local Bot = require("./Bot")
 local Deep = require("./Deep")
+local Tour = require("./Tour")
 
 local Combo = {}
 
@@ -32,6 +33,8 @@ Combo.EXTRAS = {
 	monstre = { given = { "truck", "speakers", "tower" }, hasMonsters = true },
 	-- La cité du ciel au plafond : troupe + 25 %, un dessin doré sur sept (Balance.city) ; avec tout ce qui précède
 	cite = { given = { "truck", "speakers", "tower" }, hasMonsters = true, city = { mill = 2, light = 2 } },
+	-- La même sans monstres : dans la cité, un Kite Bully met KO en une vingtaine de secondes qui ne bouge plus, et la fin de la pause n'est plus jugée
+	calme = { given = { "truck", "speakers", "tower" }, city = { mill = 2, light = 2 } },
 } :: { [string]: any }
 
 -- La poche de Smudge (shared/Pocket), jamais vide : le joueur se sert de chaque objet dès qu'il le peut, tant qu'il joue. Grands décors compris, pour le
@@ -93,6 +96,8 @@ local EVERY, LASTS = 110, 60
 -- Il n'est « immobile » qu'une fois ses derniers gestes digérés
 local CALM_AFTER = 30
 local STILL_MINUTES = 10
+-- Pauses qu'il faut au moins pour juger une partie de neuf minutes
+local PAUSES = 2
 
 -- Cette méthode permet de compter les pièces de la cuve, pour repérer celles qui viendraient d'ailleurs ; le module est figé, Sim en reçoit une copie.
 local function countPours(loader, add: (number) -> ())
@@ -134,6 +139,17 @@ function Combo.play(job)
 	if isSky then
 		-- Sans le haricot, rien ne se peint là-haut ; ni sur la terrasse, sans le château
 		options.city.bean, options.city.castle = 3, 6
+	end
+	if field.zone == "sky" then
+		-- Il va vider ses pots par les vrais chemins de la cité, et revient toujours sur cette page. À la cour, sans cuve, il peint le château : à partir du
+		-- deuxième étage, pour que l'avion l'y ramène s'il en est chassé
+		local isCourt = job.field == "court"
+		options.city.castle = if isCourt then 1 else 6
+		options.tour = {
+			make = Tour.new,
+			order = if isCourt then { "castle", "castle", "castle", "castle", "castle" } else {},
+			home = job.field,
+		}
 	end
 	options.given, options.rests = extra.given, { every = EVERY, lasts = LASTS }
 	-- Le pire cas : il cherche les boombox
@@ -224,6 +240,8 @@ function Combo.play(job)
 		end
 	end
 	local log = Bot.play(loader, job.minutes or 9, options)
+	-- Sans pause, « suite », « élan » et « immobile » vaudraient zéro et passeraient sans rien vérifier (#164)
+	assert(rests >= PAUSES, `{job.field} : {rests} pause(s) seulement, le banc ne vérifie rien`)
 	local income = activeInk / activeSeconds * 60
 	-- Ses pots, feuilles de Buvard au complet
 	local Balance = loader:require("src/shared/Balance")
@@ -243,6 +261,7 @@ function Combo.play(job)
 		still = math.min(stillInk / math.max(stillSeconds, 1) * 60, room / STILL_MINUTES) / income,
 		isWhole = job.movers == nil or #job.movers == #job.team,
 		moves = log.stats.moves,
+		pauses = rests,
 		-- Objets de poche utilisés
 		pocket = log.stats.pocket or 0,
 	}
