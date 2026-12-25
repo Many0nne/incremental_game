@@ -88,7 +88,7 @@ local views: { [string]: any } = {}
 local blockers: { [number]: Part } = {}
 -- La couleur qui monte : ses panneaux ({ part, print }), les bosses de son bord, l'étage en cours, la part montrée
 local paint = { storey = 0, sheets = {}, bumps = {}, shown = 0, goal = 0 }
--- Ce qui est écrit sur chaque marche peinte : { gui, name, number } ; et la pancarte de l'étage en cours
+-- Ce qui est écrit sur chaque marche peinte : { gui, name, does } ; et la pancarte de l'étage en cours
 local signs: { [number]: any } = {}
 local inkSign: any = nil
 -- Palier montré de l'étage en cours, et marches de son escalier déjà en couleur
@@ -593,14 +593,8 @@ local function dress(view, look: string, done: number?, colored: number?)
 	view.roof.isStale = true
 end
 
--- Cette méthode permet de dire, sur sa marche, ce que donne un étage peint ; "" : une salle, et rien de plus.
-local function giftOf(storey: number): string
-	local entry: any = Balance.city.buildings.castle.floors[storey]
-	return if entry.sell then `+{math.round(entry.sell * 100)}% INK PRICE` else ""
-end
-
--- Cette méthode permet de planter la plaque d'un étage peint, au bord de sa marche : son nom, et ce qu'il donne. Même fond et mêmes couleurs que la pancarte qui
--- en disait le prix (InkSign), à la même place.
+-- Cette méthode permet de planter la plaque d'un étage peint, au bord de sa marche : son nom, et ce qu'il donne. Même papier et même encre que la pancarte qui en
+-- disait le prix (client/PriceTag), à la même place.
 local function newSign(storey: number)
 	local own, plate = Castle.BY_ID[`step{storey}`].box, Castle.PLATE
 	local kit = ModelKit.new("CastlePlate")
@@ -609,9 +603,8 @@ local function newSign(storey: number)
 		shape = "box",
 		size = Vector3.new(plate.wide, plate.tall, 0.3),
 		at = at,
-		color = INK,
+		color = ModelKit.PAPER,
 		outline = 0.15,
-		lineColor = WHITE,
 		name = "CastleSign",
 	})
 	for _, side in { -1, 1 } do
@@ -630,22 +623,30 @@ local function newSign(storey: number)
 	gui.PixelsPerStud = 40
 	gui.LightInfluence = 0
 	gui.MaxDistance = READ_FAR + 40
+	local card = Instance.new("Frame")
+	card.Position, card.Size = UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -12)
+	card.BackgroundColor3 = ModelKit.PAPER
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.22, 0)
+	corner.Parent = card
+	local line = Instance.new("UIStroke")
+	line.Color, line.Thickness = INK, 4
+	line.Parent = card
+	card.Parent = gui
 	local labels = {}
-	local hasGift = giftOf(storey) ~= ""
-	local rows: { { number } } = if hasGift then { { 0.06, 0.46 }, { 0.54, 0.4 } } else { { 0.16, 0.68 }, { 0.9, 0.1 } }
-	for index, place in rows do
+	for index, place in { { 0.04, 0.52 }, { 0.56, 0.4 } } do
 		local label = Instance.new("TextLabel")
-		label.Position, label.Size = UDim2.fromScale(0.05, place[1]), UDim2.fromScale(0.9, place[2])
+		label.Position, label.Size = UDim2.fromScale(0.04, place[1]), UDim2.fromScale(0.92, place[2])
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.LuckiestGuy
+		label.Font = Enum.Font.FredokaOne
 		label.TextScaled = true
-		label.TextColor3 = if index == 1 then ModelKit.PAPER else GOLD
+		label.TextColor3 = INK
 		label.Text = ""
-		label.Parent = gui
+		label.Parent = card
 		labels[index] = label
 	end
 	gui.Parent = part
-	return { model = kit.model, gui = gui, name = labels[1], number = labels[2], at = at.Position }
+	return { model = kit.model, gui = gui, name = labels[1], does = labels[2], at = at.Position }
 end
 
 -- Cette méthode permet de mettre à jour les plaques : celles des étages peints, et elles seules. De plus loin, le château est montré plus grand : elles ne
@@ -655,8 +656,8 @@ local function writeSigns()
 		local isShown = storey <= (floors or 0) and swell == 1
 		sign.gui.Enabled = isShown
 		sign.model.Parent = if isShown then folder else nil
-		sign.name.Text = string.upper(Castle.NAMES[storey])
-		sign.number.Text = giftOf(storey)
+		sign.name.Text = Castle.NAMES[storey]
+		sign.does.Text = City.gift("castle", storey)
 	end
 end
 
@@ -674,7 +675,16 @@ local function stepSign(dt: number, root: BasePart?, top: number)
 		local x = Castle.signAt(storey, workspace.CurrentCamera.CFrame.Position, root.Position)
 		at = Vector3.new(x, own.maxY + SIGN_LIFT, own.maxZ)
 	end
-	InkSign.set(inkSign, dt, at, left, storey and string.upper(Castle.NAMES[storey]), top)
+	InkSign.set(
+		inkSign,
+		dt,
+		at,
+		left,
+		storey and Castle.NAMES[storey],
+		top,
+		storey and City.gift("castle", storey),
+		storey and Castle.BY_ID[`step{storey}`].box
+	)
 end
 
 -- Cette méthode permet de fermer le pied des escaliers qui mènent à un étage pas encore peint, et d'ouvrir les autres.
@@ -1139,7 +1149,7 @@ function CastleView.start()
 				or Castle.cuts(box, eye, body - Vector3.new(0, 2.5, 0), PLATE_NEAR)
 		end)
 	end
-	inkSign = InkSign.new(folder, Castle.NAMES[1])
+	inkSign = InkSign.new(folder, Castle.NAMES[1], City.gift("castle", 1))
 	settle(0)
 	floors = nil
 	TroopView.flatAt = flatAt

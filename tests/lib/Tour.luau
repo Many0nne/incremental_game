@@ -378,7 +378,7 @@ function Tour:step(): boolean
 end
 
 -- Cette méthode permet de jouer une tournée entière, équipement « baignoire » d'un bon joueur ; `job` : { order (Tour.ORDER sinon), sells, minutes, seed, pot
--- (palier des pots), brush (pinceau de la Cloud Shop, sans cran), city ({ [bâtiment] = étages déjà finis }), tail (1 : il a la queue du Fossil Shop), prize (prime du grand dessin des cerfs-volants, à l'essai), until (il s'arrête une
+-- (palier des pots), brush (pinceau de la Cloud Shop, sans cran), city ({ [bâtiment] = étages déjà finis }), tail (1 : il a la queue du Fossil Shop), prize (prime du grand dessin des cerfs-volants, à l'essai), home (la seule page où il peint), until (il s'arrête une
 -- fois sa liste finie) }. Renvoie le relevé de Bot, celui de la tournée dans `tour`, et
 -- les pièces par minute.
 function Tour.play(job)
@@ -399,7 +399,13 @@ function Tour.play(job)
 		},
 		stand = "kites",
 		city = job.city or {},
-		tour = { make = Tour.new, order = job.order or Tour.ORDER, sells = job.sells, ["until"] = job["until"] },
+		tour = {
+			make = Tour.new,
+			order = job.order or Tour.ORDER,
+			sells = job.sells,
+			home = job.home,
+			["until"] = job["until"],
+		},
 		tune = if job.prize
 			then function(own)
 				own:require("src/shared/Fields").find("kites").prize = job.prize

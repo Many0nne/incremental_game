@@ -18,6 +18,7 @@ local Story = require(Shared:WaitForChild("Story"))
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local NearTag = require(script.Parent:WaitForChild("NearTag"))
+local PriceTag = require(script.Parent:WaitForChild("PriceTag"))
 
 local SceneryView = {
 	-- Prévenu quand un élément prend sa couleur : son nom, et vrai s'il l'avait déjà au chargement
@@ -92,97 +93,12 @@ local folder = Instance.new("Folder")
 folder.Name = "Scenery"
 folder.Parent = workspace
 
--- Cette méthode permet de dessiner le signe d'une étiquette, à gauche de son nombre : une goutte d'encre, ou une page
--- pour ce qui se gagne en tournant des pages.
-local function buildSign(card: Frame, isPage: boolean)
-	local sign = Instance.new("Frame")
-	sign.AnchorPoint = Vector2.new(0.5, 0.5)
-	sign.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	sign.BackgroundColor3 = if isPage then ModelKit.PAGE else ModelKit.PAINTS[2]
-	local corner = Instance.new("UICorner")
-	local edge = Instance.new("UIStroke")
-	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	edge.Thickness = 2.5
-	edge.Color = ModelKit.INK
-	edge.Parent = sign
-	if isPage then
-		sign.Position = UDim2.fromScale(0, 0.5)
-		sign.Size = UDim2.fromScale(0.46, 0.6)
-		corner.CornerRadius = UDim.new(0.12, 0)
-		for line = 1, 3 do
-			local rule = Instance.new("Frame")
-			rule.BorderSizePixel = 0
-			rule.BackgroundColor3 = ModelKit.PAINTS[2]
-			rule.Position = UDim2.fromScale(0.18, line * 0.25 - 0.04)
-			rule.Size = UDim2.fromScale(0.64, 0.08)
-			rule.Parent = sign
-		end
-	else
-		-- Un carré debout sur un coin, arrondi partout sauf en haut : une goutte
-		sign.Position = UDim2.fromScale(0, 0.55)
-		sign.Size = UDim2.fromScale(0.42, 0.42)
-		sign.Rotation = 45
-		corner.CornerRadius = UDim.new(0.5, 0)
-		corner.TopLeftRadius = UDim.new(0, 0)
-	end
-	corner.Parent = sign
-	sign.Parent = card
-	return sign
-end
-
--- Cette méthode permet d'ajouter un texte à gauche d'une étiquette.
-local function newText(card: Frame, words: string): TextLabel
-	local text = Instance.new("TextLabel")
-	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.FredokaOne
-	text.TextXAlignment = Enum.TextXAlignment.Left
-	text.TextColor3 = ModelKit.INK
-	text.Text = words
-	text.Parent = card
-	return text
-end
-
--- Cette méthode permet de créer l'étiquette d'une silhouette : une goutte (ou une page) et ce qu'il en manque. Sa taille
--- est en pixels : elle se lit aussi bien sur un grand écran que sur un téléphone.
+-- Cette méthode permet de créer l'étiquette d'une silhouette, accrochée à `anchor`.
 local function buildTag(anchor: BasePart, cost)
-	local gui = Instance.new("BillboardGui")
-	gui.LightInfluence = 0
-	gui.Adornee = anchor
-	gui.ResetOnSpawn = false
-	local card = Instance.new("Frame")
-	-- Marge pour le trait, que le cadre couperait
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = UDim2.fromScale(0.5, 0.5)
-	card.Size = UDim2.new(1, -8, 1, -8)
-	card.BackgroundColor3 = ModelKit.PAPER
-	card.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.35, 0)
-	corner.Parent = card
-	local edge = Instance.new("UIStroke")
-	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	edge.Thickness = 3
-	edge.Color = ModelKit.INK
-	edge.Parent = card
-	local tag: any = {
-		gui = gui,
-		text = newText(card, ""),
-		card = card,
-		corner = corner,
-		up = TAG_UP,
-		sign = buildSign(card, cost.pages ~= nil),
-	}
-	if cost.does then
-		-- Son nom devant le nombre, et dessous, à quoi il sert
-		tag.name, tag.does = newText(card, cost.name), newText(card, table.concat(cost.does, "\n"))
-		tag.does.TextYAlignment = Enum.TextYAlignment.Top
-		tag.widest = 0
-		for _, line in cost.does do
-			tag.widest = math.max(tag.widest, #line)
-		end
-		tag.sign.SizeConstraint = Enum.SizeConstraint.RelativeXY
-	end
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local tag = PriceTag.new(cost)
+	tag.up = TAG_UP
+	tag.gui.Adornee = anchor
+	tag.gui.Parent = player:WaitForChild("PlayerGui")
 	return tag
 end
 
@@ -211,57 +127,6 @@ local function hang(tag, sheet: BasePart, roof: number, thick: number)
 	if (offset - tag.gui.StudsOffsetWorldSpace).Magnitude > 0.02 then
 		tag.gui.StudsOffsetWorldSpace = offset
 	end
-end
-
--- Cette méthode permet de ranger l'étiquette d'un grand décor : son nom, ce qu'il en manque s'il n'est pas fini, et à quoi il sert ; `height` : hauteur
--- d'une ligne, `letter` : celle de ses lettres.
-local function layGrand(tag, message: string, height: number, letter: number)
-	local left, small = height * 0.36, math.max(math.round(letter * 0.74), 15)
-	local after = left + letter * 0.57 * #tag.name.Text
-	local hasPrice = message ~= ""
-	tag.sign.Visible = hasPrice and tag.hasSign
-	tag.name.Position, tag.name.Size = UDim2.fromOffset(left, 0), UDim2.fromOffset(after - left, height)
-	tag.name.TextSize = letter
-	if hasPrice then
-		tag.sign.Position, tag.sign.Size =
-			UDim2.fromOffset(after + height * 0.5, height * 0.56), UDim2.fromOffset(height * 0.4, height * 0.4)
-		tag.text.Position = UDim2.fromOffset(after + height * 0.84, 0)
-		after += height * 0.84 + letter * 0.6 * #message
-		tag.text.Size, tag.text.TextSize = UDim2.fromOffset(letter * 0.6 * #message + 8, height), letter
-	end
-	tag.text.Text = message
-	local _, breaks = string.gsub(tag.does.Text, "\n", "")
-	local tall = small * 1.1 * (breaks + 1)
-	tag.does.Position, tag.does.Size = UDim2.fromOffset(left, height * 0.92), UDim2.new(1, -left, 0, tall)
-	tag.does.TextSize = small
-	tag.corner.CornerRadius = UDim.new(0, height * 0.32)
-	tag.gui.Size = UDim2.fromOffset(
-		math.max(after, left + small * 0.55 * tag.widest) + left + 8,
-		height * 0.92 + tall + height * 0.28 + 8
-	)
-end
-
--- Cette méthode permet d'écrire une étiquette et de l'ajuster à son texte et à l'écran, seulement lorsqu'ils changent.
-local function writeTag(tag, message: string, screenHeight: number)
-	if tag.message == message and tag.screenHeight == screenHeight then
-		return
-	end
-	tag.message, tag.screenHeight = message, screenHeight
-	local height = math.clamp(math.round(screenHeight * 0.06), 34, 64)
-	local letter = height * 0.62
-	if tag.does then
-		layGrand(tag, message, height, letter)
-		return
-	end
-	-- FredokaOne : un caractère fait environ six dixièmes de sa hauteur
-	local width = letter * 0.6 * #message
-	local before = height * (if tag.sign.Visible then 0.78 else 0.36)
-	tag.gui.Size = UDim2.fromOffset(before + height * 0.47 + width, height)
-	tag.sign.Position = UDim2.new(0, height * 0.42, tag.sign.Position.Y.Scale, 0)
-	tag.text.Position = UDim2.fromOffset(before, 0)
-	tag.text.Size = UDim2.new(1, -before, 1, 0)
-	tag.text.TextSize = letter
-	tag.text.Text = message
 end
 
 -- Cette méthode permet de coucher un raccourci (`flat`) là où il servira : une bande de papier où il est dessiné au crayon, du pied à son sommet,
@@ -645,7 +510,7 @@ end
 
 -- Cette méthode permet de garder lisible, tout près d'un grand décor fini, à quoi il sert ; il le dit aussi de lui-même juste après avoir surgi.
 local function stepDone(item, dt: number, from: Vector3?, roof: number, screenHeight: number)
-	writeTag(item.tag, "", screenHeight)
+	PriceTag.write(item.tag, "", screenHeight)
 	local isTelling = item.placed and os.clock() < item.toldUntil
 	if NearTag.step(item.near, dt, from, item.sheet.Position, if isTelling then true else nil) then
 		hang(item.tag, item.sheet, roof, item.spot.radius)
@@ -678,7 +543,7 @@ function SceneryView.step(dt: number, from: Vector3?, roof: number)
 				finish(item, false)
 			else
 				local text, ready = describe(item, pages)
-				writeTag(item.tag, text, screenHeight)
+				PriceTag.write(item.tag, text, screenHeight)
 				item.tag.card.BackgroundColor3 = if ready then ModelKit.GOLD else ModelKit.PAPER
 				local isPainted = os.clock() - item.strokeAt < TAG_SECONDS
 				if NearTag.step(item.near, dt, from, item.sheet.Position, if isPainted then true else nil) then
