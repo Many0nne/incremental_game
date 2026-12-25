@@ -41,8 +41,8 @@ local TOWERS = {
 local SPIN, SEEN = 0.09, 420
 -- Part du chemin que fait la couleur montrée vers la vraie, par seconde ; sans coup de pinceau, la troupe redescend au bout de tant de secondes
 local PACE, IDLE, CHEER = 7, 0.9, 1.6
--- La pancarte se lit à moins de tant de studs du bâtiment
-local NEAR = 46
+-- La pancarte se lit à moins de tant de studs du bâtiment, et se tient à tant de studs de son flanc : plus près, il la cacherait à moitié sur un téléphone
+local NEAR, SIDE = 46, 11
 
 local folder = Instance.new("Folder")
 folder.Name = "Sites"
@@ -400,7 +400,7 @@ local function stepSite(id: string, entry, dt: number, root: BasePart?)
 		local eye = workspace.CurrentCamera.CFrame
 		local right = Vector3.new(eye.RightVector.X, 0, eye.RightVector.Z)
 		right = if right.Magnitude > 0.01 then right.Unit else Vector3.xAxis
-		at = Vector3.new(site.x, entry.floor + 9.5, site.z) + right * (site.body + 7)
+		at = Vector3.new(site.x, entry.floor + 9.5, site.z) + right * (site.body + SIDE)
 		if isBusy and clock >= nextDrop then
 			nextDrop = clock + 0.09
 			local tint = if entry.style then entry.style.tint else GREEN
