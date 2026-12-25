@@ -203,7 +203,7 @@ Tout est dans `shared/SkyFolk`, qui n'entre dans les listes du jeu qu'avec la ci
 - Les Kite Bullies lui laissent la page. Quitter la page, ou tomber KO, ne le guérit pas. Parti, il n'enlève rien.
 - **3 trombones à coup sûr, une boulette une fois sur quatre**, au sol 45 s. Ni pièces ni encre, ni matériau nouveau : une troisième monnaie à expliquer pour rien.
 - **À plusieurs, chacun a le sien**, comme ses dessins, ses monstres et son château : lui seul le voit, le bat et est payé. Un boss commun sur la cour, privé sur la terrasse, aurait demandé deux règles, et il aurait fallu compter la part de chacun pour qu'un ami immobile ne soit pas payé.
-- **On ne gagne rien sans rien faire** : la troupe ne le blesse que si son joueur a peint depuis moins de 9 s (`Page.isPainting`). Peindre la page à côté de lui suffit.
+- **On ne gagne rien sans rien faire** : la troupe ne le blesse que si son joueur a peint depuis moins de 9 s (`Page.isPainting`). Peindre la page à côté de lui suffit. Son joueur arrêté, elle le laisse et ne dépense aucun coup (`Troop.rally`).
 - **Il ne perd jamais toute sa vie en moins de 25 s** (`Balance.grumble.least`), une seconde d'avance comprise : sans ce plafond, l'équipe la plus forte le battait en 13 s.
 
 Durée du combat, mesurée (`lune run tools/ciel.luau grumble`, joueur qui esquive un coup sur deux, 16 combats par ligne, 8 et 6 pour la plus forte) : milieu, puis du plus court au plus long.
@@ -229,7 +229,7 @@ Une troupe de 7 fait aussi bien qu'une de 13 : quatre combattants au plus (`Bala
 
 Il ajoute environ un tiers de trombones à qui les cherche partout, et la cité n'a pas encore de cachette : une raison de monter, pas la meilleure façon d'en gagner.
 
-**Loopy**, aviatrice dans un avion en papier, qui a le vertige. À l'arrivée, puis dans son hangar dès l'étage 1 du château (`upstairs`, lu par `Story.place` dans `book.city`). Un étage déjà peint et une cour déjà vue comptent : rien n'est à refaire.
+**Loopy**, aviatrice dans un avion en papier, qui a le vertige. À l'arrivée, puis dans son hangar dès l'étage 1 du château (`upstairs`, lu par `Story.place` dans `book.city`). Un étage déjà peint et une cour déjà vue comptent (`courtSeen`, enregistré) : rien n'est à refaire. L'encre versée d'avance par le panneau TEST, elle, ne compte pas.
 
 | Quête | But | Récompense |
 |---|---|---|

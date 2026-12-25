@@ -1,5 +1,7 @@
 -- Ceux qui vivent dans la cité du ciel (docs/design/ciel.md, partie 6) : Kite Bully, Big Grumble et ses visites, Loopy, ses quêtes et son avion. Une règle, un
 -- test.
+local fs = require("@lune/fs")
+
 local Brawl = require("../lib/Brawl")
 local Deep = require("../lib/Deep")
 local Talk = require("../lib/Talk")
@@ -22,6 +24,7 @@ return function(T, Loader)
 				Folk = "shared/SkyFolk",
 				Layout = "shared/Layout",
 				Lift = "shared/Lift",
+				QuestBook = "shared/QuestBook",
 				QuestList = "shared/QuestList",
 				QuestLog = "shared/QuestLog",
 				Sky = "shared/Sky",
@@ -34,6 +37,7 @@ return function(T, Loader)
 				Page = "server/Page",
 				Paving = "server/Paving",
 				Pocket = "server/Pocket",
+				Quests = "server/Quests",
 				SaveFormat = "server/SaveFormat",
 				Wallet = "server/Wallet",
 			}
@@ -334,6 +338,51 @@ return function(T, Loader)
 			T.expectEqual(kite.health, kite.most - 5)
 		end)
 
+		T.it(
+			"tant que son joueur ne peint pas, sa troupe le laisse ; dès qu'il s'arrête, ceux qui se battaient aussi",
+			function()
+				local kit = setup()
+				local player, sim = kit.player, kit.sim
+				local team = { "blot", "zippy", "grumpf", "plume" }
+				player.wallet.Slots, player.collection.team = #team, table.clone(team)
+				for _, id in team do
+					player.collection.copies[id] = 1
+				end
+				sim:syncTroop(player)
+				local boss = land(kit, player)
+				-- Ceux qu'ils ont déjà portés aux Kite Bullies, avant lui
+				local before = {}
+				for index, scribble in player.scribbles do
+					before[index] = scribble.blows
+				end
+				local move = stay(kit, player, "court")
+				-- Cette méthode permet de compter ceux qui sont sur lui ; `seconds` : le plus grand nombre pendant ce temps.
+				local function fighters(seconds: number): number
+					local most = 0
+					run(kit, seconds, nil, function()
+						move()
+						local count = 0
+						for _, scribble in player.scribbles do
+							count += if scribble.target == boss then 1 else 0
+						end
+						most = math.max(most, count)
+					end)
+					return most
+				end
+				T.expectEqual(fighters(5), 0, "il ne peint pas")
+				for index, scribble in player.scribbles do
+					T.expectEqual(scribble.blows, before[index], "un coup dépensé pour rien")
+				end
+				player.lastPaintAt = sim.now
+				T.expect(fighters(3) >= 2, "il peint : elle y va")
+				local hurt = boss.health
+				T.expect(hurt < boss.most)
+				fighters(kit.Balance.page.handSeconds)
+				T.expectEqual(fighters(3), 0, "il s'est arrêté : elle le lâche")
+				T.expectEqual(boss.claims, 0)
+			end
+		)
+
 		T.it("aucun coup, si fort soit-il, ne l'abat en moins de 24 s", function()
 			local kit = setup()
 			local player, sim = kit.player, kit.sim
@@ -473,6 +522,31 @@ return function(T, Loader)
 			T.expect(sim:talk(1, "accept", "loopyMill"))
 		end)
 
+		T.it("le carnet de l'écran la place au même endroit que le serveur, et suit chaque étage", function()
+			for floors = 0, 2 do
+				local kit = setup(floors)
+				local player = kit.player
+				kit.sim:step(STEP)
+				-- Ce que publie le serveur, relu comme le fait init.client
+				local book = kit.QuestBook.read(kit.Quests.describe(player.quests))
+				kit.Data.join(kit.Data.describe(player.city), book)
+				local shown = kit.Story.place("loopy", book)
+				T.expectEqual(shown, kit.Story.place("loopy", { city = player.city }), `{floors} étages`)
+				player.x, player.z, player.nextTalkAt = shown.x, shown.z, 0
+				T.expect(
+					kit.sim:talk(1, "accept", "loopyMill"),
+					`{floors} étages : elle ne répond pas là où on la voit`
+				)
+			end
+			-- Sauvegarde pas encore là : le carnet reste vide, comme Cast l'attend
+			local empty = {}
+			setup().Data.join(nil, empty)
+			T.expectEqual(next(empty), nil)
+			local source = fs.readFile("src/client/init.client.luau")
+			T.expect(string.find(source, 'City.join(player:GetAttribute("City"), book)', 1, true), "le carnet")
+			T.expect(string.find(source, 'GetAttributeChangedSignal("City")', 1, true), "un étage fini le rafraîchit")
+		end)
+
 		-- Cette méthode permet de lui faire proposer la quête `id`, celles d'avant déjà rendues, et de l'accepter à sa place du moment.
 		local function ask(kit, id: string)
 			local player = kit.player
@@ -501,6 +575,15 @@ return function(T, Loader)
 			entry = ask(kit, "loopyCourt")
 			T.expect(not entry.isReady)
 			kit.player.x, kit.player.z = 0, -735
+			kit.sim:step(STEP)
+			T.expect(entry.isReady)
+			-- L'avance que verse le panneau d'essai (TrialStart) n'est pas une visite : c'est cette quête qui apprend la route
+			kit = setup()
+			kit.player.city.castle.spent = 48000
+			entry = ask(kit, "loopyCourt")
+			T.expect(not entry.isReady, "réussie sans avoir bougé")
+			-- Le bord de l'île du château suffit
+			kit.player.x, kit.player.y, kit.player.z = 40, kit.Sky.Y, -718
 			kit.sim:step(STEP)
 			T.expect(entry.isReady)
 			-- Son château a déjà un étage : il y est forcément allé
@@ -673,6 +756,26 @@ return function(T, Loader)
 			T.expect(back.quests.done.loopyMill)
 			T.expectEqual(back.quests.active.loopyJars.count, 2)
 		end)
+
+		T.it(
+			"la cour déjà vue, même sans rien y avoir peint ; une ancienne sauvegarde ne l'a pas vue, sauf un étage peint",
+			function()
+				local kit = setup()
+				kit.player.x, kit.player.y, kit.player.z = 0, kit.Sky.Y, -735
+				kit.sim:step(STEP)
+				local saved = kit.SaveFormat.write({}, kit.player)
+				local back, _, repairs = rejoin(kit, saved)
+				T.expectEqual(#repairs, 0)
+				T.expectEqual(back.courtSeen, 1)
+				T.expectEqual(rejoin(kit, { version = 4, welcomed = true }).courtSeen, 0)
+				local old, other =
+					rejoin(kit, { version = 4, welcomed = true, city = { castle = { floors = 1, spent = 0 } } })
+				other.sim:step(STEP)
+				T.expectEqual(old.courtSeen, 1)
+				-- Jamais vue : rien à noter
+				T.expectEqual(kit.SaveFormat.write({}, setup().player).courtSeen, nil)
+			end
+		)
 
 		T.it("parti pendant sa visite : il se réannonce au retour, au lieu d'être perdu", function()
 			local kit = setup()

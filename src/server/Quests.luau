@@ -1,6 +1,6 @@
 -- Avancement des quêtes d'un joueur : une suite par personnage, dans l'ordre de QuestList, et autant de quêtes acceptées à la fois qu'il y a de
 -- personnages. Chacune est proposée, acceptée, remplie, puis rendue à la main (Sim:talk), sans toucher aux autres. Rien ne se compte avant
--- l'accord ; un même événement peut en faire avancer plusieurs. Le moteur ne connaît aucune quête en particulier, seulement leurs trois formes
+-- l'accord ; un même événement peut en faire avancer plusieurs. Le moteur ne connaît aucune quête en particulier, seulement leurs quatre formes
 -- de but. Règles pures, sans service Roblox.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

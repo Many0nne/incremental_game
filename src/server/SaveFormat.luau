@@ -458,6 +458,8 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	-- Secondes à jouer dans la cité avant Big Grumble ; absent : l'attente entière
 	local every = Balance.grumble.every
 	progress.grumble = readCount(data, "grumble", every, 0, every, repairs)
+	-- Il a déjà mis le pied au château du ciel ; absent : non, ou pas noté (Haul le déduit d'un étage fini)
+	progress.courtSeen = data.courtSeen == true
 	progress.quests = readQuests(data, repairs)
 	progress.posters = readPosters(data, progress.pagesTurned, repairs)
 	progress.pages = readPages(data, repairs)
@@ -497,6 +499,7 @@ function SaveFormat.restore(sim, state, progress)
 	state.city = progress.city
 	City.sync(state)
 	state.grumble.wait = progress.grumble
+	state.courtSeen = if progress.courtSeen then 1 else 0
 	for id in progress.posters do
 		state.posters[id] = true
 	end
@@ -550,6 +553,7 @@ function SaveFormat.write(data, state)
 	result.city = writeCity(result.city or {}, state.city)
 	local left = Grumble.left(state)
 	result.grumble = if left < Balance.grumble.every then left else nil
+	result.courtSeen = if state.courtSeen > 0 then true else nil
 	result.collection = writeCollection(result.collection or {}, state.collection)
 	result.welcomed = state.welcome == nil
 	result.poured = Guide.hasPoured(state)

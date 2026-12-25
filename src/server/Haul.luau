@@ -20,7 +20,8 @@ local Haul = {}
 
 -- Cette méthode permet de donner à un joueur qui arrive ce que suit ce module.
 function Haul.setup(player)
-	-- 1 dès qu'il a mis le pied à la cour, ou s'il a déjà peint au château (Quests, `stat`)
+	-- 1 dès qu'il a mis le pied sur l'île du château, ou s'il y a un étage fini (Quests, `stat`) ; enregistré. Jamais l'encre versée : le panneau d'essai en
+	-- donne d'avance (TrialStart), et la quête qui apprend la route se réussirait sans bouger
 	player.courtSeen = 0
 	-- Parti de l'île d'arrivée pots pleins, et pas encore tombé
 	player.isHauling = false
@@ -29,8 +30,7 @@ end
 -- Cette méthode permet de suivre un joueur à chaque pas : pots pleins en quittant l'île, encore à moitié au château. Une chute, un KO ou un vol annule tout.
 function Haul.step(sim, player)
 	local island = Sky.islandAt(player.x, player.z)
-	local castle = player.city.castle
-	if player.page.field.id == "court" or castle.floors + castle.spent > 0 then
+	if island == TO or player.city.castle.floors > 0 then
 		player.courtSeen = 1
 	end
 	local isCarried = player.paving.rideUntil ~= nil or sim.now < player.flyingUntil
