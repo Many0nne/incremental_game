@@ -1,6 +1,6 @@
 # La cité du ciel : un château que l'on peint pour y monter
 
-24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui.** Les règles sont écrites et testées (lot 1 : `shared/City`, `shared/Sky`, `server/City`, `Balance.city`), dans Studio seulement. **Version grise (lot 2) construite** : haricot, toboggan, route, moulin, nuages, et le château qui se peint et se gravit, en formes simples (`shared/Castle`, `shared/Lift`, `client/CastleView`, `SiteView`, `LiftView`). **Vrais dessins posés** (lot 4, étape 1) sur ce qui existe : château, bâtiments, haricot, orage, nuages. Restent les étages 4 à 6, les petites maisons et la boutique. Le bêta-testeur essaiera la cité entière, pas la version grise.
+24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui.** Les règles sont écrites et testées (lot 1 : `shared/City`, `shared/Sky`, `server/City`, `Balance.city`), dans Studio seulement. **Version grise (lot 2) construite** : haricot, toboggan, route, moulin, nuages, et le château qui se peint et se gravit, en formes simples (`shared/Castle`, `shared/Lift`, `client/CastleView`, `SiteView`, `LiftView`). **Cité entière bâtie** (lot 4) : vrais dessins, six étages, Cloud Shop, petites maisons, réveil du château. Reste l'essai du bêta-testeur ; la zone garde `Zones.NEVER` d'ici là.
 « Mesuré » : simulé avec les vraies règles, bon joueur (`hesitation = 1`, `lost = 0.3`), avec `tools/ciel.luau` pour la partie 4, par des scripts jetables hors du dépôt pour le reste. « Calculé » : tiré de ces mesures. Le reste est un choix, ou marqué « non mesuré ».
 
 > **« Dans les nuages, il y a un château tout blanc : chaque étage que je peins devient vrai, et je monte dessus voir ce qu'il y a plus haut. »**
@@ -39,7 +39,9 @@ Une grande salle à ciel ouvert, en **sept gradins** : chacun est 12 studs plus 
 
 - **On peint l'étage suivant depuis celui où l'on est**, au pied de la marche. Le mur de 84 × 12 studs se colore de bas en haut.
 - **L'escalier** : au fond de chaque gradin, contre la marche, long de 33 studs et large de 9 (pente 0,36), une fois à gauche, une fois à droite ; son pied est vers le milieu, son haut touche le mur de côté. Large de 6 et à 3 studs du mur, on le prenait mal et on se coinçait au bout. On traverse donc chaque salle pour monter. De la cour au sommet : 20 s environ (calculé), d'où l'avion de Loopy.
-- **Redescendre** : on saute de marche en marche, ou l'on prend le toboggan du sommet.
+- **Redescendre** : on saute de marche en marche, ou l'on prend le toboggan géant de la terrasse (`Sky.TOP`, `Lift.slide`) : il bondit par-dessus le mur de l'est, longe le château et arrive à côté de la cuve.
+- **La Chambre** : le lit renvoie à 16 studs, assez pour l'étagère, à 14 (`client/CastleToys`). Trois cachettes à trombones de 2 000 pièces : l'étagère, le pied du lit, le coin d'en face (`SkyFolk.CLIPS`) ; elles ne se garnissent qu'à l'étage 4 peint.
+- **Le réveil** (`client/WakeView`), quand l'étage 6 est plein : la caméra sort devant la façade, les yeux clignent puis s'ouvrent, le bonnet saute, les maisons aussi, des gerbes partent. Rien au milieu de l'écran. Les gerbes partent de dehors : de l'intérieur, les murs les cachaient.
 - **À chaque voyage, du neuf** (`Castle.stage`, `Castle.treads`) : l'étage 2 demande neuf pots de 18 000, le 3 dix-sept. Un étage reste solide **seulement** quand il est plein, mais en chemin les marches de son escalier, encore à plat, se colorent une à une ; à un tiers, ses fenêtres s'allument et le bas de ses murs prend sa couleur ; aux deux tiers, ses murs entiers, et ce qui le meuble apparaît au trait. Une petite joie à chaque palier. À l'étage 3, un voyage sur trois environ ne montre que la couleur qui monte.
 - **On peint la marche de presque toute la salle** (portée 16) : à 9, tenir le pinceau au milieu de la salle ne faisait rien, sans que rien ne le dise.
 - **L'encre qui manque est sur une pancarte**, au bord de la marche, toujours face à la caméra (`client/InkSign`). Écrite à plat sur le mur, elle était illisible de biais sur un téléphone. Seulement du gradin d'où l'on peint : vue de plus bas, elle monterait sur la jauge d'encre.
@@ -70,7 +72,9 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 - **Tout ce qui se dresse plus haut que ses pieds s'efface pour lui seul** quand il passe entre la caméra et lui : murs, façade, tours, meubles, marches (`Castle.isAway`, fondu de `RoofView`). La marche qui le porte, et celles d'en dessous, restent pleines et arrêtent la caméra.
 - **Ce qu'on voit n'arrête rien, ce qui arrête ne se voit pas** : les pièces visibles sont chez le joueur, sans collision ; les blocs solides sont au serveur, invisibles. Une seule pièce à la fois visible et solide au-dessus de lui, et la caméra bondit.
 - **Un escalier est plein dessous** (une cale, pas une planche) : sinon on y entre par le côté.
-- Mesuré, vestibule à étage 3, caméra derrière, devant et de chaque côté : caché 8 images sur 611, 0,13 s au plus, aucun bond.
+- **Caméra au nord, une marche plus haute s'efface 6 studs d'avance** (`AHEAD`) : elle s'effaçait en 0,2 s, mais à partir du moment où elle coupait déjà la vue. 77 à 113 images cachées avant, 11 après.
+- **La page de la terrasse s'efface aussi**, vue de l'étage d'en dessous : pleine et visible, elle faisait bondir la caméra.
+- Mesuré dans tout le château, montée et descente, images où le joueur est caché : au sud 1 sur 962, au nord 11 sur 873, à l'est 17 sur 882, à l'ouest 9 sur 919 ; aucun bond. Au nord et à l'est, le plus long (0,8 et 1,5 s) est le toboggan géant que l'outil croyait visible : il s'efface en 0,15 s (vérifié sur ses images).
 
 ### Volume et images
 
@@ -80,9 +84,9 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 - **Le visage est sur la façade, pas en haut** : la porte est sa bouche ouverte, un œil et une joue de chaque côté, une gencive et des dents sous le linteau. Mesuré sur la capture de la cour : le haut de l'écran s'arrête à 10° au-dessus de l'horizon, la tour du fond est à 14°. Là-haut, on ne l'aurait jamais vu en arrivant. Il s'efface avec la façade, dont les créneaux s'en vont. Un œil, cils compris, tient entre la tour et la porte : milieu à 33,3 studs de l'axe, 10,6 × 10,5, son haut un stud sous celui du mur.
 - **Le bonnet** coiffe une tour (`cap`) : 34 studs de large, 8 de profondeur, haute de 190, juste derrière le mur du fond. On le voit de l'arrivée et de la route.
 - **Tous les étages sont en volume dès le début**, blancs et au trait : le fil de fer a disparu. Seul l'escalier du prochain étage est dessiné au sol.
-- **Une image du monde est un `Decal`, pas une toile** : elle prend la lumière du ciel comme les pièces, et suit la taille de la sienne quand le château grossit. `Paper.crop` n'en montre qu'un morceau, retourné au besoin (`UVScale`, `UVOffset`). Un `Decal` ne se répète pas, il étire son bord : une marche est faite de trois panneaux.
+- **Une image du monde est un `Decal`, pas une toile** : elle prend la lumière du ciel comme les pièces, et suit la taille de la sienne quand le château grossit. `Paper.crop` n'en montre qu'un morceau, retourné au besoin (`UVScale`, `UVOffset`). Un `Decal` ne se répète pas, il étire son bord : une marche, qui montre trois fois son dessin, est une `Texture`, d'un seul tenant (trois panneaux coûtaient trois appels de dessin).
 - **Une image qui se colore de bas en haut** (`client/PaintCard`) est faite de deux moitiés bord à bord, couleur en bas, trait en haut. L'une sur l'autre, Roblox les trierait selon le milieu de leur pièce, et le trait passerait devant.
-- **Le nom d'une salle ne se lit que de près** (75 studs) : de la cour, il passait derrière les dents.
+- **Le nom d'une salle et son bonus sont sur une plaque**, posée au bord de la marche, et ne se lisent que de près (75 studs). Écrits sur le mur, ils passaient sur les yeux d'un coffre au Trésor, et derrière les dents vus de la cour.
 - **De dehors**, vu du sud, les marches se superposent : on retrouve le château blanc à étages de l'image d'ambiance, qui se colore par le bas.
 
 ## 3. Les autres bâtiments et les petites maisons
@@ -103,7 +107,7 @@ Pas d'intérieur : une image qui se colore de bas en haut, comme le décor d'auj
 | De chaque côté de la cour et du château | 12 | deux par étage du château, en remontant vers le nord |
 | Rochers du phare et du beffroi | 2 et 2 | une par étage |
 
-Trois modèles partagés, au trait et en couleur : 6 images, 26 pièces (une image fixe à deux faces chacune, 9 studs de large). Hautes de 12 studs au plus au sud d'une page : au-delà, elles la cachent.
+Trois modèles partagés, au trait et en couleur : 6 images, 26 pièces (une image fixe à deux faces chacune, 9 studs de large). Hautes de 12 studs au plus au sud d'une page : au-delà, elles la cachent. Près d'un bord, chacune est à la jointure de deux tronçons de nuage (`Sky.SPLIT`), sinon le nuage la coupait en deux.
 
 ## 4. Ce que cela vaut
 
@@ -112,6 +116,18 @@ Trois modèles partagés, au trait et en couleur : 6 images, 26 pièces (une ima
 - Les parts d'encre vendue **s'additionnent**. Un dessin doré emplit les pots, il ne donne pas de pièces à côté. Il paie cinq fois ce qu'il aurait payé, peinture fraîche comprise ; avec le x7 de Radin ou le panneau de Smudge (x4), le plus grand compte, jamais le produit (`City.gild`).
 - **Limites de `tests/lib/Combo`** (`tools/combos.luau equipes 3h <page> cite`, 16 équipes sur 10 pages) : 2 parties sur 160 dépassent, sur le quai (27 % du temps à x3, 25 permis) et au parc (ruée 3,1 pour 3). Rejouées sur 8 graines, ces équipes sont à 21 % en moyenne et sous 1,7 sept fois sur huit ; sans la cité, aucun dépassement. **La marge est mince** : ne rien ajouter ailleurs à la vitesse de la troupe. À + 30 %, la moyenne du quai monte à 23 %. **Avec les Kite Bullies**, 48 équipes sur les trois pages du ciel : aucun dépassement à la cour ni sur la terrasse, deux aux cerfs-volants (joueur immobile, 0,37 pour 0,35 permis ; 0,32 au pire sans eux). Rejouées sur 4 graines, ces deux équipes sont à 0,22 et 0,09 en moyenne. Moins de vie au monstre n'y change rien.
 - **Écartée : la contenance des pots.** + 40 % ne rapportent que 3 % (mesuré).
+- **La Cloud Shop tient sous ce plafond parce qu'on l'a baissée** (mesuré, même joueur, contre la cité blanche à 21 446 pièces par minute, erreur 0,01) :
+
+| Articles | Revenu |
+|---|---:|
+| aucun, tout le reste au maximum | x1,46 |
+| rouleau prévu d'abord (`work` 12) | x1,89 |
+| rouleau à `work` 7 ; 6,5 ; 6 ; 5 | x1,51 ; **1,46** ; 1,42 ; 1,30 |
+| pots de 100 000, versés en 26 s comme les autres | x1,53 |
+| pots de 100 000, versés en 45 s | x1,47 |
+| **les trois : rouleau à 6,5, pots versés en 45 et 90 s** | **x1,47** |
+
+  Le rouleau vaut donc l'Airbrush et ses quatre crans, sans cran à acheter, avec une bande bien plus large (34 × 22) ; les pots épargnent des trajets, pas du temps à la cuve. **Aucun des deux ne rend plus riche** : c'est du confort, à dire si l'on trouve leurs prix trop hauts. Pots de 200 000 seuls : non mesurés.
 
 Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » : du dernier étage à celui-ci, trajets compris, sans rien vendre (mesuré). Remboursement (calculé sur des revenus mesurés, 48 parties par ligne : l'encre versée, au prix où on l'aurait vendue, divisée par les pièces gagnées en plus) :
 
@@ -181,7 +197,7 @@ Le 17 est écrit dans `Sky.NEED`, et ces gribouillis existent, mais la zone gard
 
 Vers le château : 14 % des pots tout droit, au bord de l'orage ; 11 % par deux îlots, à l'écart. **Vu des ateliers**, il va de 4° (la porte) à 9° (le bonnet) au-dessus de l'horizon, juste sous le bord de l'écran (calculé). Vu dans Studio : **trop petit, on ne le remarque pas**, et la vanne du quai le cache en partie. **Le monter ne sert à rien** : 60 ou 110 studs plus haut, son propre plancher de nuages le cache tout entier. Grossi deux fois, il dépasse de la vanne avec ses couleurs. **Décidé : deux fois plus grand vu de la ville, à sa vraie taille partout dans la cité**, étages peints compris (`Castle.swell`). Sa taille dépend de la distance de la caméra : passé 456 studs, il ne rapetisse plus à l'écran. Il n'y a donc aucun moment de bascule à cacher, ni en vol, ni après une chute ou un KO.
 
-Grossi ne suffisait pas : les nuages de l'île d'arrivée cachaient sa façade et ses deux premiers étages, la brume délavait le reste. **En grossissant, il monte aussi, de 34 studs au plus** (`Castle.place`) : de la place, ses six étages tiennent entre les nuages (6,4°) et la barre du haut (12,3°), un test le vérifie. Monter lui seul marche, monter toute la cité non. Et ses couleurs se forcent d'autant (`Castle.vivid`, `Castle.warm`), pour revenir à travers la brume.
+Grossi ne suffisait pas : les nuages de l'île d'arrivée cachaient sa façade et ses deux premiers étages, la brume délavait le reste. **En grossissant, il monte aussi, de 34 studs au plus** (`Castle.place`) : de la place, ses six étages tiennent entre les nuages (6,4°) et la barre du haut (12,3°), un test le vérifie. Monter lui seul marche, monter toute la cité non. Et ses couleurs se forcent d'autant (`Castle.vivid`, `Castle.warm`), pour revenir à travers la brume. Un trait sombre cerne sa silhouette, vue de la ville seulement (`Highlight`, 18 appels de dessin) : blanc sur nuages blancs, on ne le voyait pas.
 
 | Page | Taille | Dessins | `work` ; `gain` ; `prize` | Revenu |
 |---|---|---|---|---:|
@@ -207,7 +223,7 @@ Mesuré avec deux monstres et les dessins de la mer ; les siens, de mêmes taill
   - **Rejeté** : une Ouate qui mouille sans peindre. Son coup valait 0,1 % : la troupe finit presque tout avant que la peinture ait séché. Elle pose maintenant un soupçon de couleur.
   - **Flash n'existe pour le jeu que si la zone `sky` est ouverte** (`Characters`) : ni en chantier (Studio), ni absente (ailleurs). Le jour où `Sky.install` prend `Sky.NEED`, il apparaît partout, et le carnet passe à vingt-deux :
     l'écran de l'équipe tombe alors à 35 px par autocollant sur Galaxy A06, sous les 40 voulus. À revoir ce jour-là.
-- **Cloud Shop** : pots 100 000 (600 000 pièces), pinceau Cloud Roller (1,5 M), pots 200 000 (3 M). En vendant la moitié du temps : environ 45, 110, puis 205 min d'écart (calculé). Effet du pinceau non mesuré.
+- **Cloud Shop** (`shared/CloudShop`), étage 3 : pots 100 000 (600 000 pièces), pinceau Cloud Roller (1,5 M), pots 200 000 (3 M). En vendant la moitié du temps : environ 45, 110, puis 205 min d'écart (calculé). Effet mesuré : partie 4. Articles en volume (`PotModel`, `BrushModel`), étal `chateau/meuble_etal` ; ni enseigne ni vignette dessinées pour elle.
 
 ### Ceux qui y vivent
 
@@ -227,6 +243,7 @@ Tout est dans `shared/SkyFolk`, qui n'entre dans les listes du jeu qu'avec la ci
 
 **Ce qu'on en voit** (`client/GrumbleView`) :
 
+- **L'orage fait 31 × 20,2 studs, à 37,6 de haut** (`StormView.SIZE`), assez bas pour que son visage reste sous la barre du haut quand on approche. Big Grumble le remplace à la même image, à la même place et à sa largeur (`GrumbleView.CLOUD` ; mesuré : 31,0 puis 31,5) : changer l'un, c'est changer l'autre, un test le vérifie.
 - **Annoncé**, l'orage de la route se fâche : il gonfle, gronde, et son ombre grandit sur la page où il va tomber. Il ne la quitte que dans la dernière seconde et demie, et **la pluie et son disque restent sur la route jusqu'à ce qu'il se pose** : c'est là que la route cesse de le craindre.
 - **Posé et seul**, il boude sur sa page, montré plus grand quand on est loin (`FAR`, `MOST`) : à sa vraie taille, il ferait 45 pixels de large environ depuis l'arrivée (calculé, écran haut de 720). Dès que le combat commence, `MonsterView` le reprend là où il est ; quitter la page le lui rend.
 - **Un carré en haut à droite** (`Buffs`, attribut `GrumbleNews`) dit ce qu'il fait et où, de toute la cité.
@@ -255,7 +272,7 @@ Une troupe de 7 fait aussi bien qu'une de 13 : quatre combattants au plus (`Bala
 | Commandes de Smudge | 12 à 14 | - |
 | Boulettes achetées 80 000, à 21 400 pièces par minute | - | 16 |
 
-Il ajoute environ un tiers de trombones à qui les cherche partout, et la cité n'a pas encore de cachette : une raison de monter, pas la meilleure façon d'en gagner.
+Il ajoute environ un tiers de trombones à qui les cherche partout : une raison de monter, pas la meilleure façon d'en gagner.
 
 **Loopy**, aviatrice dans un avion en papier, qui a le vertige. À l'arrivée, puis dans son hangar dès l'étage 1 du château (`upstairs`, lu par `Story.place` dans `book.city`). Un étage déjà peint et une cour déjà vue comptent (`courtSeen`, enregistré) : rien n'est à refaire. L'encre versée d'avance par le panneau TEST, elle, ne compte pas. Son vertige se voit : elle grelotte, avance d'un tour de roue pour regarder en bas, et recule d'un bond. Son hangar peint, elle le rejoint en avion, en hurlant.
 
@@ -274,7 +291,7 @@ Il ajoute environ un tiers de trombones à qui les cherche partout, et la cité 
 Il a vu des plateformes grises sous « 2-3 ovales ». Quatre règles :
 
 1. **Le sol est mince et rentré de 6 studs** sous les nuages : de nulle part on n'en voit la tranche.
-2. **Deux rangs de touffes en quinconce** autour de chaque bord, une tous les 14 studs : images fixes à deux faces, pas des boules. Le rang du haut dépasse le sol de 2 studs, celui du bas pend sous l'île.
+2. **Des rideaux de nuages** autour de chaque bord : une longue image répétée (`Texture`), pas des boules ni une touffe par pièce. Le rang du haut dépasse le sol de 2 studs, celui du bas pend sous l'île.
 3. **De grosses touffes pendent** sous chaque île, pour la vue d'en bas et de la route.
 4. **Une mer de nuages** 20 studs plus bas ferme la vue : ni le vide, ni les collines d'horizon. Ce ne sont pas des touffes mais **un carreau opaque de 64 studs** (`cite/nuage_mer`), répété sur une seule grande pièce, bordée de grosses touffes. Le même carreau va sous le sol des îles.
 
@@ -284,7 +301,8 @@ Quatre images (`png/cite/nuage_…`), en jeu (`World/Islands`) : `touffe_a` et `
 - **Le sol qu'on voit fait 0,2 stud d'épaisseur** : penché au-dessus du bord, on voyait sa tranche entre deux touffes.
 - **Le dessus de la mer se teinte de gris** : il prend plus de lumière que les touffes dressées, et ses crêtes se perdaient dans le blanc.
 - **Deux collines de l'horizon perçaient la mer** : elles s'effacent en fondu quand la caméra passe au-dessus des nuages (`SiteView`), et reviennent en ville.
-- **Chaque face d'une touffe est un appel de dessin.** Celles que la ville ne peut pas voir s'éteignent tant qu'on y est : 824 appels, puis 550.
+- **Chaque face d'image est un appel de dessin**, quelle que soit sa longueur : c'est pour cela que les touffes sont devenues des rideaux (`World/Islands`, `CURTAINS`). Ce que la ville ne peut pas voir s'éteint tant qu'on y est.
+- **Roblox trie les images transparentes par le milieu de leur pièce.** Un rideau long comme l'île passait devant le moulin et les maisons, ou derrière eux, d'un seul bloc : il est coupé en tronçons (`Sky.SPLIT`), et ses faces intérieures sont reculées.
 
 **Mesuré avec la version grise**, au vrai nombre de nuages, mais en boules : poste chargé (67 à 96 %, huit simulations en même temps), même cadrage, base bdf3e09 mesurée entre les deux séries de la version grise. Durée d'une image, puis celle du ciel vide au même moment :
 
@@ -305,7 +323,19 @@ Soit 3 à 13 ms de plus par image. Une boule de nuage pèse des centaines de tri
 | Cour | 33 et 42 ms | 13 à 30 ms | 65 000 → 36 000 | 55 → 135 |
 | Château | 24 et 28 ms | 14 à 25 ms | 18 400 → 14 100 | 8 → 25 |
 
-Plus léger partout, sauf sur la route, où l'écart est dans le bruit. Mémoire des images : 178 Mo, puis 212. **Jamais mesuré sur un poste au repos ni sur un vrai téléphone** : les appels de dessin, qui montent, y pèsent plus qu'ici.
+Plus léger partout, sauf sur la route, où l'écart est dans le bruit. Mémoire des images : 178 Mo, puis 212.
+
+**Cité entière, rideaux compris** (base 571d0b6, puis la branche ; château à trois étages). Objectif : 400 appels de dessin en ville, 150 sur la route.
+
+| Vue | Appels : base, touffes, **rideaux** | Triangles : base, rideaux | Poste calme : image (ciel vide 16 ms) |
+|---|---:|---:|---:|
+| Ville | 317, 550, **408** | 254 000, 103 000 | 23,8 ms |
+| Route | 57, 370, **143** | 138 000, 72 000 | 18,7 ms |
+| Cour | 56, 135, **87** | 67 000, 70 000 | 21,8 ms |
+| Château | 8, 25, **28** | 18 000, 43 000 | 22,5 ms |
+| Arrivée | 57, -, **177** | 149 000, 72 000 | 22,6 ms |
+
+La ville reste 8 appels au-dessus de l'objectif : le trait autour du château en coûte 18. La base n'a été mesurée que sur un poste un peu plus chargé (vide 22 à 31 ms) : elle ajoutait alors 7 à 12 ms au ciel vide, la branche 5 à 11 dans les mêmes conditions, donc **pas plus lente**. **Jamais mesuré sur un vrai téléphone.**
 
 ## 7. Images et lots
 
@@ -327,7 +357,9 @@ Plus léger partout, sauf sur la route, où l'écart est dans le bruit. Mémoire
 
 **Repli** si l'intérieur ne tient pas à l'essai (caméra, téléphone) : le château redevient une image à étages, comme le moulin. Prix et bonus ne changent pas ; boutique et Loopy retournent sur l'île d'arrivée.
 
-**L'essai** : dans Studio, le panneau TEST « The Sky » (`TrialStart`) pose le joueur au pied du haricot, pots pleins, avec de l'encre déjà versée partout ; il reste 99 000 encre jusqu'à l'étage 3, aux vrais prix. Un étage déjà avancé quand vient son tour : `player.cityAhead`, qui n'existe que là. Joué aux vraies touches, sans aide : étage 3 en 13 min 57.
+**L'essai** : dans Studio, le panneau TEST « The Sky » (`TrialStart`) pose le joueur au pied du haricot, pots pleins, avec de l'encre déjà versée partout ; il reste 99 000 encre jusqu'à l'étage 3, aux vrais prix. Un étage déjà avancé quand vient son tour : `player.cityAhead`, qui n'existe que là. Joué aux vraies touches, sans aide : étage 3 en 13 min 57 en version grise ; cité entière, marche en partie conduite par un script : 12 min 33. Un second panneau, **« The Top »**, montre le haut sans des heures : trois étages peints, départ dans la cour, pots de 50 000, 2,2 M de pièces pour la boutique, et 36 000 d'encre à verser pour chacun des étages 4 à 6.
+
+**Le panneau fait entrer dans une zone encore en chantier** : les pages n'y étaient créées qu'à l'arrivée, et celle des cerfs-volants restait vide un moment. Elles sont prêtes d'avance pour qui y est déjà entré (`Sim`, `stepOpening`).
 
 ## 8. La route : règles gardées et pièges
 
