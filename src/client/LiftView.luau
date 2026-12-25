@@ -1,6 +1,8 @@
--- Les vols de la cité du ciel à l'écran : la feuille au pied du haricot, qui emporte dans les nuages, le toboggan de nuage, à côté de la cuve de
--- là-haut, qui ramène devant son atelier, l'avion en papier de Loopy (PaperPlane), qui dépose au plus haut étage peint du château, et le toboggan géant, de la terrasse à la cuve. On monte sur le disque, « E ». Le serveur accepte (server/City), le client de son joueur le fait voler, par la
--- courbe de shared/Lift ; sa troupe vole derrière lui.
+-- Les vols de la cité du ciel à l'écran : la feuille au pied du haricot, qui emporte dans le nuage, le toboggan de nuage, à côté de la cuve de
+-- là-haut, qui ramène devant son atelier, l'avion en papier de Loopy (PaperPlane), qui dépose au plus haut étage peint du château, et le toboggan géant, de
+-- la terrasse à la cuve. On monte sur le disque, « E ». Le serveur accepte (server/City), le client de son joueur le fait voler, par la courbe de
+-- shared/Lift ; sa troupe vole derrière lui. Entre la ville et la cité, un nuage passe devant l'écran (VeilView) ; les autres joueurs voient le voyageur
+-- entrer dans un nuage et sortir de l'autre, jamais ce qu'il y a entre les deux.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -22,6 +24,7 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 local PaperPlane = require(script.Parent:WaitForChild("PaperPlane"))
 local RoofView = require(script.Parent:WaitForChild("RoofView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
+local VeilView = require(script.Parent:WaitForChild("VeilView"))
 local WakeView = require(script.Parent:WaitForChild("WakeView"))
 local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
 
@@ -40,6 +43,14 @@ local WAYS = {
 }
 -- La feuille du bas, à plat : largeur, profondeur
 local LEAF_WIDE, LEAF_DEEP = 10, 5.6
+-- Où regarde la caméra : vers la ville, en glissant (elle s'y tourne en tant de secondes) ; puis, sous le nuage, vers le château en arrivant là-haut, et vers le
+-- parc, comme au début de la partie, en revenant
+local TO_TOWN, TURNING = Vector3.new(0, -0.32, 1).Unit, 0.9
+local TO_CASTLE, TO_PARK = Vector3.new(0, -0.14, -1).Unit, Vector3.new(0.25, -0.2, -1).Unit
+-- Les autres voient un voyageur en retard : on le suit encore tant de secondes après son vol
+local LATE = 1
+-- La feuille tourne sous lui, de tant de radians par seconde
+local SPIN = 5
 -- Le toboggan géant : autant de morceaux, où le dessin se répète tous les `GIANT_TILE` studs ; les `GIANT_OVER` premiers passent au-dessus des salles
 local GIANT, GIANT_TILE, GIANT_OVER = 16, 11, 6
 -- La rigole du toboggan, du disque au vide : morceaux, longueur et largeur de chacun ; elle ne plonge qu'une fois passé le bord de l'île
@@ -52,6 +63,8 @@ local pads: { [string]: any } = {}
 local chutes: { any } = {}
 local plane: any = nil
 local flight: any = nil
+-- Ceux qui passent de la ville à la cité, ou l'inverse : [joueur] = { way, character, root, left, leaf : la feuille sous lui, hidden : ce qu'on a éteint sur lui }
+local riders: { [number]: any } = {}
 -- Secondes depuis le départ de notre joueur, au pas de la physique ; elles courent encore après lui, le temps que toute sa troupe arrive
 local aloft = 0
 
@@ -59,6 +72,15 @@ local aloft = 0
 local function chuteAt(spot, part: number): Vector3
 	local dip = math.sin(math.clamp((part - CHUTE_EDGE) / (1 - CHUTE_EDGE), 0, 1) * math.pi)
 	return Vector3.new(spot.x, Sky.Y + 0.4 - CHUTE_DIP * dip, spot.z + 4 + part * CHUTE * CHUTE_LONG)
+end
+
+-- Cette méthode permet de découper une feuille du haricot, à plat : celle du bas, ou celle qui emporte un joueur ; on la voit aussi d'en dessous.
+local function newLeaf(): Part
+	local leaf = Paper.part("Leaf", Vector3.new(LEAF_WIDE, 0.05, LEAF_DEEP))
+	for _, face in { Enum.NormalId.Top, Enum.NormalId.Bottom } do
+		CardModel.print(leaf, face, "cite/haricot_feuille_rempli")
+	end
+	return leaf
 end
 
 -- Cette méthode permet de poser le disque d'un vol, son invite, et ce qui l'annonce : une grande feuille, un avion en papier, ou un toboggan de nuage.
@@ -76,12 +98,13 @@ local function newPad(way: string, ask: (string) -> ())
 			name = "LiftDisc",
 		})
 	end
+	local leaf: Part? = nil
 	if way == "up" then
 		-- La feuille du bas, sur laquelle on saute
-		local leaf = Paper.part("Leaf", Vector3.new(LEAF_WIDE, 0.05, LEAF_DEEP))
-		leaf.CFrame = CFrame.new(at + Vector3.new(0, 0.6, 0))
-		CardModel.print(leaf, Enum.NormalId.Top, "cite/haricot_feuille_rempli")
-		leaf.Parent = kit.model
+		local own = newLeaf()
+		own.CFrame = CFrame.new(at + Vector3.new(0, 0.6, 0))
+		own.Parent = kit.model
+		leaf = own
 	elseif way == "top" then
 		for index = 1, GIANT do
 			local from, to = Lift.slide((index - 1) / GIANT), Lift.slide(index / GIANT)
@@ -129,7 +152,7 @@ local function newPad(way: string, ask: (string) -> ())
 		end
 	end)
 	prompt.Parent = seat
-	return { spot = spot, at = at, prompt = prompt, model = kit.model }
+	return { spot = spot, at = at, prompt = prompt, model = kit.model, leaf = leaf }
 end
 
 -- Cette méthode permet de poser les trois disques lorsque le client démarre, s'il y a un ciel ; `ask` demande le vol au serveur.
@@ -194,6 +217,119 @@ local function finish()
 	end
 end
 
+-- Cette méthode permet de cacher un voyageur aux autres joueurs, avec tout ce qu'il porte, ou de le leur rendre ; à chaque image : ce qui lui arrive entre-temps
+-- s'éteint aussi.
+local function setHidden(rider, isHidden: boolean)
+	if not isHidden and not next(rider.hidden) then
+		return
+	end
+	for _, item in if isHidden then rider.character:GetDescendants() else {} do
+		if item:IsA("BasePart") or item:IsA("Decal") then
+			(item :: any).LocalTransparencyModifier = 1
+			rider.hidden[item] = true
+		elseif item:IsA("LayerCollector") and item.Enabled then
+			item.Enabled = false
+			rider.hidden[item] = true
+		end
+	end
+	if not isHidden then
+		for item in rider.hidden do
+			if item:IsA("LayerCollector") then
+				item.Enabled = true
+			else
+				(item :: any).LocalTransparencyModifier = 0
+			end
+		end
+		table.clear(rider.hidden)
+	end
+end
+
+-- Cette méthode permet d'oublier un voyageur arrivé, ou parti.
+local function drop(id: number)
+	local rider = riders[id]
+	riders[id] = nil
+	setHidden(rider, false)
+	if rider.leaf then
+		rider.leaf:Destroy()
+	end
+end
+
+-- Cette méthode permet de suivre un joueur qui passe de la ville à la cité, ou l'inverse : sa feuille est sous lui, et personne d'autre ne le voit traverser.
+local function follow(event)
+	local owner = Players:GetPlayerByUserId(event.playerId)
+	local character = owner and owner.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or not Lift.isCut(event.way) then
+		return
+	end
+	if riders[event.playerId] then
+		drop(event.playerId)
+	end
+	local leaf = if event.way == "up" then newLeaf() else nil
+	if leaf then
+		leaf.Parent = folder
+	end
+	riders[event.playerId] = {
+		way = event.way,
+		character = character,
+		root = root,
+		-- Le nôtre n'est pas en retard sur lui-même
+		left = event.seconds + (if event.playerId == player.UserId then 0 else LATE),
+		leaf = leaf,
+		hidden = {},
+	}
+end
+
+-- Cette méthode permet de tenir à jour les voyageurs à chaque image.
+local function stepRiders(dt: number)
+	local isLeafAway = false
+	for id, rider in riders do
+		rider.left -= dt
+		if rider.left <= 0 or not rider.root.Parent then
+			drop(id)
+			continue
+		end
+		local at = rider.root.Position
+		local isAway = id ~= player.UserId and Lift.isCrossing(rider.way, at)
+		setHidden(rider, isAway)
+		if rider.leaf then
+			isLeafAway = true
+			rider.leaf.Parent = if isAway then nil else folder
+			rider.leaf.CFrame = CFrame.new(at - Vector3.new(0, WAIST - 0.1, 0)) * CFrame.Angles(0, rider.left * SPIN, 0)
+		end
+	end
+	-- Celle du bas est partie avec lui ; une autre la remplace
+	pads.up.leaf.Parent = if isLeafAway then nil else pads.up.model
+end
+
+-- Cette méthode permet de tourner la caméra autour de son joueur, vers `look` : une part `part` du chemin, par le plus court.
+local function turnCamera(look: Vector3, part: number)
+	local camera = workspace.CurrentCamera
+	local own, focus = camera.CFrame.LookVector, camera.Focus.Position
+	local from, to = math.atan2(-own.X, -own.Z), math.atan2(-look.X, -look.Z)
+	local turn = from + ((to - from + math.pi) % (math.pi * 2) - math.pi) * part
+	local tilt = math.asin(own.Y) + (math.asin(look.Y) - math.asin(own.Y)) * part
+	local wanted = CFrame.Angles(0, turn, 0) * CFrame.Angles(tilt, 0, 0)
+	camera.CFrame = wanted + (focus - wanted.LookVector * (camera.CFrame.Position - focus).Magnitude)
+end
+
+-- Cette méthode permet de faire vivre notre passage dans le nuage, à chaque image : le blanc, et la caméra qui se tourne vers la ville quand on glisse.
+local function stepVeil(dt: number)
+	if not flight then
+		VeilView.clear(dt)
+		return
+	end
+	local t = math.min(flight.age / flight.seconds, 1)
+	VeilView.show(Lift.veil(flight.way, t), flight.way == "up", t >= Lift.CUT)
+	if flight.way == "down" and flight.age < TURNING then
+		-- Le reste du chemin, réparti sur le temps qui reste : elle part et s'arrête en douceur
+		local before = math.clamp((flight.age - dt) / TURNING, 0, 1)
+		local now = flight.age / TURNING
+		local was, is = before * before * (3 - 2 * before), now * now * (3 - 2 * now)
+		turnCamera(TO_TOWN, if was < 1 then (is - was) / (1 - was) else 1)
+	end
+end
+
 -- Cette méthode permet d'arrêter le vol en cours lorsque son joueur tombe KO.
 function LiftView.cancel()
 	if flight then
@@ -206,6 +342,7 @@ function LiftView.onLift(event)
 	local from, to = Vector3.new(event.x, event.y, event.z), Vector3.new(event.toX, event.toY, event.toZ)
 	local isOurs = event.playerId == player.UserId
 	aloft = if isOurs then 0 else aloft
+	follow(event)
 	-- Par la même courbe que lui, et aussi longtemps : l'un après l'autre, derrière lui
 	TroopView.ride(event.playerId, from, to, false, {
 		seconds = event.seconds,
@@ -252,6 +389,13 @@ RunService.PreSimulation:Connect(function(dt)
 	flight.age += dt
 	local t = math.min(flight.age / flight.seconds, 1)
 	local at = Lift.at(flight.way, flight.from, flight.to, t)
+	if Lift.isCut(flight.way) and t >= Lift.CUT and not flight.hasCrossed then
+		-- Sous le blanc : la caméra de Roblox suit son joueur, et garde la direction qu'on lui donne ici
+		flight.hasCrossed = true
+		local camera = workspace.CurrentCamera
+		local look = if flight.way == "up" then TO_CASTLE else TO_PARK
+		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + look)
+	end
 	-- Debout, face à sa route : au sud sur un toboggan, au nord sinon
 	local isSliding = flight.way == "down" or flight.way == "top"
 	root.CFrame = CFrame.new(at) * CFrame.Angles(0, if isSliding then math.pi else 0, 0)
@@ -301,6 +445,8 @@ function LiftView.step(dt: number, from: Vector3?)
 	if not Sky.isOn() then
 		return
 	end
+	stepRiders(dt)
+	stepVeil(dt)
 	local state = City.read(player:GetAttribute("City") :: string?)
 	local canClimb = City.canClimb(state, ZoneView.open())
 	-- Le toboggan géant n'est là qu'une fois le château fini, et après la fête et son réveil

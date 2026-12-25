@@ -10,7 +10,7 @@ return function(T, _Loader)
 
 	-- Cette méthode permet de charger la place du nuage dans un jeu où le ciel est installé.
 	local function setup()
-		local loader = Deep.sky()
+		local loader = Deep.sky(nil, { Vector2 = roblox.Vector2 })
 		return loader:require("src/shared/Loft"),
 			loader:require("src/shared/Sky"),
 			loader:require("src/shared/Layout"),
@@ -128,13 +128,13 @@ return function(T, _Loader)
 	end)
 
 	T.describe("Ce que le nuage ne cache pas", function()
-		-- Cette méthode permet de savoir si une boule du nuage, son trait compris, coupe la vue de `eye` à `at`.
+		-- Cette méthode permet de savoir si une touffe du nuage, parallèle à l'écran, trait compris, passe devant `at` vu de `eye`.
 		local function isHidden(puffs, eye, at): boolean
 			for _, puff in puffs do
-				local half = puff.size / 2 + V(0.45, 0.45, 0.45)
-				local from, way = (eye - puff.at) / half, (at - eye) / half
-				local part = math.clamp(-from:Dot(way) / way:Dot(way), 0, 1)
-				if (from + way * part).Magnitude < 1 then
+				local part = (puff.at - eye):Dot(LOOK) / (at - eye):Dot(LOOK)
+				local gap = eye + (at - eye) * part - puff.at
+				local x, y = gap:Dot(RIGHT) / (puff.size.X / 2 + 0.45), gap:Dot(UP) / (puff.size.Y / 2 + 0.45)
+				if part > 0 and part < 1 and x * x + y * y < 1 then
 					return true
 				end
 			end
@@ -182,7 +182,7 @@ return function(T, _Loader)
 			end
 			T.expect(isIn, "le bout de la tige est hors du nuage")
 			-- On marche et l'on saute dessous, caméra au-dessus de soi
-			T.expect(low > 19, `le nuage descend à {low}`)
+			T.expect(low > 17.5, `le nuage descend à {low}`)
 		end)
 
 		T.it("il porte le château : sous chaque coin de sa façade, il y a du nuage", function()
@@ -217,7 +217,7 @@ return function(T, _Loader)
 		T.it("d'en bas on ne voit que le petit, de la cité que le vrai, à tout zoom", function()
 			local Loft, Sky, Layout = setup()
 			for turn = 0, 15 do
-				for _, up in { 0, 30, 55 } do
+				for _, up in { 0, 15, 30, 45, 55 } do
 					local angle, flat = turn * math.pi / 8, math.sqrt(60 ^ 2 - up ^ 2)
 					local away = V(math.cos(angle) * flat, up, math.sin(angle) * flat)
 					for _, island in Sky.ISLANDS do
@@ -227,7 +227,15 @@ return function(T, _Loader)
 						end
 					end
 					-- Le fond de la mer et la colline vont jusqu'au bord nord du monde
-					for _, spot in { V(0, -8, Layout.EDGE.minZ), V(300, 40, Layout.EDGE.minZ), V(0, 4, 92) } do
+					-- Et en planeur, un peu plus haut que la colline
+					for _, spot in
+						{
+							V(0, -8, Layout.EDGE.minZ),
+							V(300, 40, Layout.EDGE.minZ),
+							V(300, 54, Layout.EDGE.minZ),
+							V(0, 4, 92),
+						}
+					do
 						T.expect(not Loft.isAloft(spot + away), `en ville, caméra en {spot + away}`)
 					end
 				end
@@ -263,6 +271,22 @@ return function(T, _Loader)
 				return painted, rising
 			end
 			T.expectEqual((count()), 0)
+			-- Chaque touffe est parallèle à l'écran ; son contour, derrière elle, a le même milieu à l'image et la dépasse d'autant de tous côtés
+			local camera, clouds, rims = workspace.CurrentCamera.CFrame, {}, {}
+			for _, part in workspace.Loft.Cloud:GetChildren() do
+				T.expect(part.CFrame.LookVector:Dot(camera.LookVector) > 0.9999)
+				table.insert(if part.Name == "Cloud" then clouds else rims, part)
+			end
+			T.expectEqual(#clouds, #rims)
+			for index, cloud in clouds do
+				local front, back =
+					camera:PointToObjectSpace(cloud.Position), camera:PointToObjectSpace(rims[index].Position)
+				T.expect(back.Z < front.Z - 5, "le contour est devant")
+				T.expectNear(back.X / back.Z, front.X / front.Z, 1e-3)
+				T.expectNear(back.Y / back.Z, front.Y / front.Z, 1e-3)
+				local more = rims[index].Size.X / -back.Z - cloud.Size.X / -front.Z
+				T.expect(more * -front.Z > 0.4 and more * -front.Z < 1.4, `contour de {more * -front.Z} studs`)
+			end
 			player.set("City", "bean=3:0,castle=3:200000")
 			view.step()
 			local painted, rising = count()

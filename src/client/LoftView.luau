@@ -1,7 +1,8 @@
 -- Le château vu de la ville, chez son seul joueur : un nuage au-dessus du parc, où entre la tige du haricot, et dessus le château en petit, ses six étages
--- blancs ou peints comme le vrai (client/CastleView). Tout est en volume : on passe dessous et autour tous les jours, rien n'a de dos ni de tranche. Les
--- boules du nuage portent chacune leur trait, plus grand qu'elles et retourné : là où deux se touchent, il disparaît, et il n'en reste que le tour. Le
--- nuage s'efface quand la caméra y entre. Là-haut, il n'y est plus : on voit la vraie cité. Places : shared/Loft.
+-- blancs ou peints comme le vrai (client/CastleView). Le château est en volume : on passe dessous et autour tous les jours. Le nuage est dessiné, avec les
+-- touffes des îles (server/World/Islands), toujours parallèles à l'écran : ni dos, ni tranche, même d'en dessous. Derrière chacune, la même en plus grand et
+-- plus sombre, reculée : il n'en dépasse que le tour du nuage, au trait épais des arbres. Il s'efface quand la caméra y entre. Là-haut, il n'y est plus :
+-- on voit la vraie cité. Places : shared/Loft.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,15 +18,18 @@ local Sky = require(Shared:WaitForChild("Sky"))
 
 local CastleToys = require(script.Parent:WaitForChild("CastleToys"))
 local RoofView = require(script.Parent:WaitForChild("RoofView"))
+local ShopCamera = require(script.Parent:WaitForChild("ShopCamera"))
 
 local LoftView = {}
 local player = Players.LocalPlayer
 
 local WHITE, INK = Color3.fromRGB(250, 250, 252), ModelKit.INK
--- Le nuage, et son trait, du bleu pâle des nuages dessinés
-local CLOUD, RIM = Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 178, 214)
--- Épaisseur du trait du château et de celui du nuage : à cette distance, un stud fait trois pixels environ
-local LINE, SOFT = 0.4, 0.45
+-- Le nuage, et ce qui assombrit le trait de son tour
+local CLOUD, RIM = Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 140, 190)
+-- Épaisseur du trait du château et du tour du nuage : à cette distance, un stud fait trois pixels environ
+local LINE, THICK = 0.4, 0.45
+-- Le tour du nuage est à tant de studs derrière lui ; on ne le retaille que s'il change de tant
+local BACK, NOTCH = 9, 0.01
 -- Un étage peint, à peine éclairci ; la couleur qui monte dépasse du mur de tant
 local PALE, FILL = 0.12, 0.12
 local RADIUS, ROOF = Loft.RADIUS, Loft.ROOF
@@ -37,31 +41,70 @@ local TURN = math.rad(1)
 local folder = Instance.new("Folder")
 folder.Name = "Loft"
 local puffs: { Loft.Puff } = {}
+-- [touffe] = { front, back : ses deux cartes, scale : taille de celle de derrière }
+local clouds: { any } = {}
+local moved, frames = {}, {}
 -- Par étage : { body : son volume, fill : la couleur qui monte } ; ce qui se tourne : { part, print, at, ahead, image, storey, turn }
 local tiers: { any }, cards: { any }, towers: { any } = {}, {}, {}
 -- Les yeux et les dents : { print, name : nom du morceau de Castle.FACE sans son début, isFlipped }
 local faces: { any } = {}
 local known: string? = nil
 local isKnown, isShown = false, false
+-- La caméra pour laquelle les touffes sont placées
+local seenFrom: CFrame? = nil
 
 -- Cette méthode permet de donner la couleur d'un étage peint.
 local function tintOf(storey: number): Color3
 	return Castle.TINTS[storey]:Lerp(WHITE, PALE)
 end
 
--- Cette méthode permet de gonfler le nuage.
-local function buildCloud(kit)
-	for _, puff in puffs do
-		kit:add({
-			shape = "ball",
-			size = puff.size,
-			at = CFrame.new(puff.at),
-			color = CLOUD,
-			outline = SOFT,
-			lineColor = RIM,
-			name = "Cloud",
-		})
+-- Cette méthode permet de découper une touffe du nuage, plus grande de `more` studs tout autour, teintée de `color`.
+local function newPuff(puff: Loft.Puff, name: string, more: number, color: Color3, parent: Instance): Part
+	local part = Paper.part(name, Vector3.new(puff.width + more * 2, puff.height + more * 2, 0.05))
+	local print = CardModel.print(part, Enum.NormalId.Back, puff.image, color)
+	if puff.isFlipped then
+		local size = Art.size(puff.image)
+		Paper.crop(print, puff.image, { 0, 0, size.X, size.Y }, true)
 	end
+	part.Parent = parent
+	return part
+end
+
+-- Cette méthode permet de découper toutes les touffes du nuage ; `placeCloud` les met à leur place.
+local function buildCloud(parent: Instance)
+	for index, puff in puffs do
+		clouds[index] = {
+			front = newPuff(puff, "Cloud", 0, CLOUD, parent),
+			back = newPuff(puff, "CloudRim", THICK, RIM, parent),
+			scale = 1,
+		}
+	end
+end
+
+-- Cette méthode permet de tourner les touffes vers l'écran, et de mettre derrière chacune celle qui en fait le tour ; caméra immobile, elle n'y touche pas.
+local function placeCloud(camera: CFrame)
+	if camera == seenFrom then
+		return
+	end
+	seenFrom = camera
+	table.clear(moved)
+	table.clear(frames)
+	local eye, look, turn = camera.Position, camera.LookVector, camera.Rotation
+	for index, puff in puffs do
+		local cloud, away = clouds[index], puff.at - eye
+		-- Reculée, elle est agrandie d'autant : à l'écran, elle reste derrière la sienne
+		local far = math.max(away:Dot(look), 1)
+		local scale = (far + BACK) / far
+		if math.abs(scale - cloud.scale) > NOTCH * cloud.scale then
+			cloud.scale = scale
+			cloud.back.Size = Vector3.new((puff.width + THICK * 2) * scale, (puff.height + THICK * 2) * scale, 0.05)
+		end
+		table.insert(moved, cloud.front)
+		table.insert(frames, turn + puff.at)
+		table.insert(moved, cloud.back)
+		table.insert(frames, turn + (eye + away * scale))
+	end
+	workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 -- Cette méthode permet de poser une image que `turnCards` tourne vers la caméra : `at` son milieu, `ahead` studs devant.
@@ -191,10 +234,11 @@ function LoftView.start()
 		return
 	end
 	puffs = Loft.puffs()
-	local cloud, castle = ModelKit.new("Cloud"), ModelKit.new("SmallCastle")
+	local cloud, castle = Instance.new("Model"), ModelKit.new("SmallCastle")
+	cloud.Name = "Cloud"
 	buildCloud(cloud)
 	buildCastle(castle)
-	cloud.model.Parent, castle.model.Parent = folder, folder
+	cloud.Parent, castle.model.Parent = folder, folder
 	RoofView.watch("loft", function()
 		return folder:GetDescendants()
 	end, function(eye: Vector3, body: Vector3, wasAway: boolean)
@@ -202,13 +246,16 @@ function LoftView.start()
 	end)
 end
 
--- Cette méthode permet de tenir à jour ce qu'on voit de la ville, à chaque image : rien là-haut, ni à la longue-vue, où le nuage cacherait la page.
+-- Cette méthode permet de tenir à jour ce qu'on voit de la ville, à chaque image : rien là-haut, ni à la longue-vue, où le nuage cacherait la page, ni
+-- quand la caméra en revient.
 function LoftView.step()
 	if not Sky.isOn() then
 		return
 	end
-	local eye = workspace.CurrentCamera.CFrame.Position
-	local isSeen = not Loft.isAloft(eye) and not CastleToys.isSpying()
+	local camera = workspace.CurrentCamera.CFrame
+	local eye = camera.Position
+	local isSpying = CastleToys.isSpying() or ShopCamera.isOn() and eye.Y > Sky.Y
+	local isSeen = not Loft.isAloft(eye) and not isSpying
 	if isSeen ~= isShown then
 		isShown = isSeen
 		folder.Parent = if isSeen then workspace else nil
@@ -222,6 +269,7 @@ function LoftView.step()
 		dress(City.read(text))
 	end
 	turnCards(eye)
+	placeCloud(camera)
 end
 
 return LoftView

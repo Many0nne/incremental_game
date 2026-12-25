@@ -66,9 +66,17 @@ function Client.world(players)
 		hasEvents = true
 		(roblox :: any).implementProperty("ProximityPrompt", "Triggered", signal);
 		-- Plus récent que Lune
-		(roblox :: any).implementProperty("Atmosphere", "StartDistance", function()
-			return 0
-		end, function() end)
+		(roblox :: any)
+			.implementProperty("Atmosphere", "StartDistance", function()
+				return 0
+			end, function() end)
+			-- Déplacer plusieurs pièces d'un coup
+			(roblox :: any)
+			.implementMethod("Workspace", "BulkMoveTo", function(_, parts, frames)
+				for index, part in parts do
+					part.CFrame = frames[index]
+				end
+			end)
 		-- Le cadrage d'une image, retenu pour que les tests le relisent
 		for _, class in { "Decal", "Texture" } do
 			for name, default in { UVScale = roblox.Vector2.one, UVOffset = roblox.Vector2.zero } :: any do
@@ -120,6 +128,14 @@ function Client.world(players)
 			LocalPlayer = players[1],
 			GetPlayers = function()
 				return players
+			end,
+			GetPlayerByUserId = function(_, id: number)
+				for _, player in players do
+					if player.UserId == id then
+						return player
+					end
+				end
+				return nil
 			end,
 		},
 		Lighting = lighting,

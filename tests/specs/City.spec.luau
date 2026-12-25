@@ -9,7 +9,7 @@ return function(T, Loader)
 
 	-- Cette méthode permet de charger un jeu où la cité est là, avec un joueur sur l'île d'arrivée, pots pleins : `pot`, leur palier.
 	local function setup(pot: number?)
-		local loader = Deep.sky()
+		local loader = Deep.sky(nil, { Vector2 = require("@lune/roblox").Vector2 })
 		local kit = {
 			loader = loader,
 			Balance = loader:require("src/shared/Balance"),
@@ -502,7 +502,7 @@ return function(T, Loader)
 		end)
 
 		T.it(
-			"les deux courbes évitent la ville et les îles, et ne passent jamais sous la hauteur de la cité au-dessus d'elle",
+			"les deux vols ne sautent que sous le nuage, écran tout blanc, et ne passent jamais sous la hauteur de la cité au-dessus d'elle",
 			function()
 				local kit = setup()
 				local Lift = kit.loader:require("src/shared/Lift")
@@ -512,20 +512,78 @@ return function(T, Loader)
 						local spot = Lift.spot(way)
 						local from = V(spot.x, kit.Layout.floorAt(spot.x, spot.z) + 3, spot.z)
 						local to = Lift.landing(way, index) + V(0, 3, 0)
-						local last = from
+						local last, jumps = from, 0
 						for step = 0, 300 do
 							local at = Lift.at(way, from, to, step / 300)
-							T.expect((at - last).Magnitude < 9, `{way} : un saut de {(at - last).Magnitude}`)
+							if (at - last).Magnitude > 3 then
+								jumps += 1
+								T.expectNear(Lift.veil(way, step / 300), 1, 1e-6)
+								T.expectNear(Lift.veil(way, (step - 1) / 300), 1, 1e-6)
+							end
+							T.expect(
+								not Lift.isCrossing(way, at) or Lift.veil(way, step / 300) == 1,
+								`{way} : caché aux autres à {at}`
+							)
 							if kit.Sky.covers(at.X, at.Z) then
 								T.expect(at.Y > kit.Sky.Y - 1, `{way} : à {at.Y} dans la cité`)
 							end
 							last = at
 						end
 						T.expectNear((last - to).Magnitude, 0, 1e-3)
+						T.expectEqual(jumps, 1, way)
+						T.expectEqual(Lift.veil(way, 0), 0)
+						T.expectEqual(Lift.veil(way, 1), 0)
 					end
 				end
 			end
 		)
+
+		T.it(
+			"la feuille monte à la verticale jusque dans le nuage, puis l'on sort à côté du bout de la tige",
+			function()
+				local kit = setup()
+				local Lift, Loft = kit.loader:require("src/shared/Lift"), kit.loader:require("src/shared/Loft")
+				local V = require("@lune/roblox").Vector3.new
+				local bean, tip = kit.Sky.SITES.bean, kit.Sky.TIP
+				local from, to = V(kit.Sky.LEAF.x, 0, kit.Sky.LEAF.z), Lift.landing("up")
+				local high = 0
+				for step = 0, 299 do
+					local t = step / 600
+					local at = Lift.at("up", from, to, t)
+					T.expect((V(at.X, 0, at.Z) - V(bean.x, 0, bean.z)).Magnitude < 7.5, `loin de la tige à {t}`)
+					T.expect(at.Y >= high, `il redescend à {t}`)
+					high = at.Y
+					if Lift.veil("up", t) == 1 then
+						local isIn = false
+						for _, puff in Loft.puffs() do
+							isIn = isIn or ((at + V(0, 3, 0) - puff.at) / (puff.size / 2)).Magnitude < 1
+						end
+						T.expect(isIn, `écran blanc hors du nuage, en {at}`)
+					end
+				end
+				local out = Lift.at("up", from, to, Lift.CUT)
+				T.expect((V(out.X, 0, out.Z) - V(tip.x, 0, tip.z)).Magnitude < 8, `il sort en {out}`)
+			end
+		)
+
+		T.it("les autres ne voient jamais un voyageur glisser d'un lieu à l'autre", function()
+			local kit = setup()
+			local Lift = kit.loader:require("src/shared/Lift")
+			for _, way in { "up", "down" } do
+				local spot = Lift.spot(way)
+				local V = require("@lune/roblox").Vector3.new
+				local from = V(spot.x, kit.Layout.floorAt(spot.x, spot.z) + 3, spot.z)
+				local to = Lift.landing(way, 2) + V(0, 3, 0)
+				local a, b = Lift.at(way, from, to, Lift.CUT - 1e-4), Lift.at(way, from, to, Lift.CUT)
+				for part = 10, 90 do
+					local at = a:Lerp(b, part / 100)
+					T.expect(Lift.isCrossing(way, at), `{way} : vu en {at}`)
+				end
+				T.expect(not Lift.isCrossing(way, from))
+				T.expect(not Lift.isCrossing(way, to))
+			end
+			T.expect(not Lift.isCrossing("plane", Lift.landing("up")))
+		end)
 	end)
 
 	T.describe("Ce que donnent les étages", function()

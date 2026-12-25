@@ -4,9 +4,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Art = require(Shared:WaitForChild("Art"))
+local Layout = require(Shared:WaitForChild("Layout"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
-export type Puff = { at: Vector3, size: Vector3 }
+-- Une touffe : une image toujours parallèle à l'écran ; `size` : la place qu'elle prend, vue de n'importe où
+export type Puff = { at: Vector3, size: Vector3, image: string, width: number, height: number, isFlipped: boolean }
 export type Tier = { at: Vector3, size: Vector3 }
 
 local Loft = {
@@ -22,7 +25,7 @@ local Loft = {
 	ROOF = 5.6,
 	-- Hauteur du seuil de la porte : le bas du mur se noie dans les touffes, jamais la porte ni le visage
 	SILL = 1.6,
-	-- La caméra est dans le nuage à moins de tant de studs d'une de ses boules : tout s'efface
+	-- La caméra est dans le nuage à moins de tant de studs d'une de ses touffes : tout s'efface
 	NEAR = 5,
 }
 
@@ -31,33 +34,27 @@ local FIRST, NEXT, LESS = 6, 2.1, 0.11
 -- Le bonnet : sa hauteur, sur le dernier étage
 Loft.HAT = Loft.CASTLE.tall - FIRST - NEXT * (Loft.COUNT - 1)
 
--- Les boules du nuage : { vers la tige, de côté, au-dessus du pied du château, largeurs, hauteur }. De tailles et de hauteurs inégales : alignées, on verrait des ronds.
--- Le bout de la tige est plus bas que la façade : des ateliers, il est devant elle
-local BALLS = {
-	{ 0, 0, -4.8, 34, 28, 10 },
-	{ 14, -6, -4, 18, 15, 8.4 },
-	{ 6, -14, -3.6, 17, 13, 8 },
-	{ 15, 6, -3.8, 17, 15, 8.6 },
-	{ 19, 9, -2.4, 9, 8, 6 },
-	{ 4, -19, -2.2, 9, 8, 6.4 },
-	{ -12, 10, -2.6, 18, 16, 10 },
-	{ -15, -4, -2.6, 16, 18, 10 },
-	{ 3, 15, -3, 18, 13, 9 },
-	{ -6, -13, -3, 18, 14, 9 },
-	{ -2, -2, -7.4, 22, 20, 7 },
-	{ 24, 3, -4.7, 20, 18, 9 },
-	{ 32, -3, -5.2, 16, 14, 8.4 },
-	{ 35, 8, -4, 16, 14, 9 },
-	{ 42, 3, -5.6, 18, 17, 8.6 },
-	{ 31, 2, -7.4, 16, 14, 6 },
-	{ 40, 11, -3.4, 12, 11, 8 },
-	{ 50, 3, -5, 15, 13, 9 },
-	{ 50, 10, -3, 14, 13, 10 },
-	{ 57.5, 1, -2.4, 17, 17, 11.6 },
-	{ 54, 7, 1, 12, 11, 7 },
-	{ 64, -1.5, -2.8, 9, 9, 7.6 },
-	{ 53, 3, -7, 14, 12, 6 },
+-- Les touffes du nuage : { vers la tige, de côté (au nord), au-dessus du pied du château, largeur, image, retournée }. De tailles et de hauteurs inégales, les
+-- grandes panses sous le château, les petites au bord. Deux touffes entourent le bout de la tige : d'où qu'on la regarde, il est dedans
+local PUFFS: { any } = {
+	{ -6, -5, -4, 36, "panse" },
+	{ 9, 4, -4, 38, "panse", true },
+	{ 27, 1, -4.6, 35, "panse" },
+	{ 2, 0, -7, 27, "panse" },
+	{ 43, 5, -4.2, 30, "touffe_b", true },
+	{ 54, 0, -3.4, 23, "touffe_a" },
+	{ 63, -5, -2.6, 23, "touffe_b" },
+	{ 67, 4, -2, 19, "touffe_a", true },
+	{ 11, -12, -4.8, 21, "touffe_b", true },
+	{ -6, -15, -4.6, 24, "touffe_a" },
+	{ -18, -5, -3, 19, "touffe_b" },
+	{ -15, 12, -3, 23, "touffe_a", true },
+	{ 9, 15, -3.4, 26, "touffe_b" },
+	{ 35, -7, -6.8, 22, "touffe_a", true },
+	{ 26, -10, -3, 12, "touffe_b" },
 }
+-- Le dessin s'arrête un peu avant le bord de son image
+local DRAWN = 0.93
 
 -- Cette méthode permet de situer un point du petit château ou de son nuage, donné depuis le milieu de son pied, façade vers +Z.
 function Loft.frame(): CFrame
@@ -65,18 +62,24 @@ function Loft.frame(): CFrame
 	return CFrame.new(own.x, own.y, own.z) * CFrame.Angles(0, math.rad(own.turn), 0)
 end
 
--- Cette méthode permet de lister les boules du nuage : de sous le château jusqu'à la tige.
+-- Cette méthode permet de lister les touffes du nuage : de sous le château jusqu'à la tige.
 function Loft.puffs(): { Puff }
 	local own, bean = Loft.CASTLE, Sky.SITES.bean
 	local foot = Vector3.new(own.x, own.y, own.z)
 	local way = Vector3.new(bean.x - own.x, 0, bean.z - own.z).Unit
 	local aside = Vector3.new(-way.Z, 0, way.X)
 	local list = {}
-	for _, ball in BALLS do
-		-- Une boule reste droite sur les axes du monde : ses deux largeurs sont presque égales, son tour ne se voit pas
+	for _, puff in PUFFS do
+		local image, width = `cite/nuage_{puff[5]}`, puff[4]
+		local pixels = Art.size(image)
+		local height = width * pixels.Y / pixels.X
 		table.insert(list, {
-			at = foot + way * ball[1] + aside * ball[2] + Vector3.new(0, ball[3], 0),
-			size = Vector3.new(ball[4], ball[6], ball[5]),
+			at = foot + way * puff[1] + aside * puff[2] + Vector3.new(0, puff[3], 0),
+			size = Vector3.new(width, height, width) * DRAWN,
+			image = image,
+			width = width,
+			height = height,
+			isFlipped = puff[6] == true,
 		})
 	end
 	return list
@@ -93,10 +96,15 @@ function Loft.tier(storey: number): Tier
 	}
 end
 
--- Cette méthode permet de savoir si une caméra est là-haut, dans la vraie cité ; sinon elle voit la ville, son nuage et son petit château. Au bord nord de la
--- ville, caméra tournée vers le sud, elle est encore en ville ; au bord sud des îles, dans l'autre sens, elle est encore là-haut.
+-- Le plus loin qu'une caméra s'écarte de son joueur, et le plus haut qu'il soit au bord nord de la ville (la colline, le planeur)
+local ZOOM, HILL = 62, 55
+
+-- Cette méthode permet de savoir si une caméra est là-haut, dans la vraie cité ; sinon elle voit la ville, son nuage et son petit château. Elle est en ville
+-- tant qu'un joueur de la ville peut l'avoir là : ni sa hauteur seule ni sa place seule ne le disent, au bord nord de la colline ou en planeur.
 function Loft.isAloft(eye: Vector3): boolean
-	return eye.Z < -415 or eye.Z < -366 and eye.Y > 82
+	local north = Layout.EDGE.minZ - eye.Z
+	local above = math.max(eye.Y - HILL, 0)
+	return north > 0 and north * north + above * above > ZOOM * ZOOM
 end
 
 -- Cette méthode permet de savoir si une caméra touche le nuage, ou s'il passe entre elle et son joueur `body` ; `wasAway` : il est déjà effacé, et attend
@@ -105,7 +113,7 @@ function Loft.isInside(puffs: { Puff }, eye: Vector3, body: Vector3, wasAway: bo
 	local grow = Loft.NEAR + (if wasAway then 2 else 0)
 	for _, puff in puffs do
 		local half = puff.size / 2 + Vector3.one * grow
-		-- Dans un monde étiré à la taille de la boule, elle est ronde, de rayon 1
+		-- Dans un monde étiré à la taille de la touffe, elle est ronde, de rayon 1
 		local from = (eye - puff.at) / half
 		local to = (body - puff.at) / half
 		local way = to - from
