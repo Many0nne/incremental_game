@@ -315,6 +315,9 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
 - **`BillboardGui`** : `AlwaysOnTop` le rend invisible dans les captures du MCP Studio (jamais vérifié à l'œil) ; on s'en
   passe. Ne pas changer sa taille à chaque image, et le dimensionner en pixels pour un effet bref, sinon il devient géant
   près de la caméra.
+- **Essai à deux joueurs** : `StudioTestService:ExecuteMultiplayerTestAsync(2, "nom")`, lancé par le MCP en mode Edit dans un `task.spawn`, ouvre un serveur et deux
+  clients, que le MCP ne voit pas. Un script serveur temporaire joue donc le scénario (`GetTestArgs`), interroge chaque client par une `RemoteFunction`, et rend
+  son constat par `EndTest`. Côté client, ne charger les vues qu'une fois le dossier `Castle` là : avant `Sky.install`, les pages du ciel manquent.
 - **Étiquette du monde** : `StudsOffsetWorldSpace` suit l'orientation de la pièce, malgré son nom. Le sol la coupe si elle
   descend, et une `SurfaceGui` la couvre dès que son centre est moins profond (déduit des captures).
 - **Papier blanc** : avec une ambiance bleutée, il vire au gris. L'ambiance est donc chaude (`World`, `setLight`).

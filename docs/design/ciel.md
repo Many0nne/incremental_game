@@ -42,6 +42,7 @@ Une grande salle à ciel ouvert, en **sept gradins** : chacun est 12 studs plus 
 - **Redescendre** : on saute de marche en marche, ou l'on prend le toboggan géant de la terrasse (`Sky.TOP`, `Lift.slide`) : il bondit par-dessus le mur de l'est, longe le château et arrive à côté de la cuve.
 - **La Chambre** : le lit renvoie à 16 studs, assez pour l'étagère, à 14 (`client/CastleToys`). Trois cachettes à trombones de 2 000 pièces : l'étagère, le pied du lit, le coin d'en face (`SkyFolk.CLIPS`) ; elles ne se garnissent qu'à l'étage 4 peint.
 - **La longue-vue** se quitte en marchant, par la touche qui l'a ouverte, ou par le bouton « Leave » des boutiques (`client/LeaveButton`). Son invite ne suffit pas : elle est derrière la caméra, et Roblox n'y répond plus.
+- **Elle emmène la caméra en ville, donc le château grossit et monte, son joueur dedans** (`Castle.swell`). Ses marches, solides pour arrêter la caméra, le soulevaient de 2 à 6 studs : la longue-vue se refermait après 0,5 s, quatre fois sur six. Montrées plus grandes, elles n'arrêtent plus rien.
 - **Le réveil** (`client/WakeView`), quand l'étage 6 est plein : la caméra sort devant la façade, les yeux clignent puis s'ouvrent, le bonnet saute, les maisons aussi, des gerbes partent. Rien au milieu de l'écran. Le toboggan géant n'apparaît qu'ensuite (`WakeView.isDue`). Les gerbes partent de dehors : de l'intérieur, les murs les cachaient.
 - **À chaque voyage, du neuf** (`Castle.stage`, `Castle.treads`) : l'étage 2 demande neuf pots de 18 000, le 3 dix-sept. Un étage reste solide **seulement** quand il est plein, mais en chemin les marches de son escalier, encore à plat, se colorent une à une ; à un tiers, ses fenêtres s'allument et le bas de ses murs prend sa couleur ; aux deux tiers, ses murs entiers, et ce qui le meuble apparaît au trait. Une petite joie à chaque palier. À l'étage 3, un voyage sur trois environ ne montre que la couleur qui monte.
 - **On peint la marche de presque toute la salle** (portée 16) : à 9, tenir le pinceau au milieu de la salle ne faisait rien, sans que rien ne le dise.
@@ -56,6 +57,7 @@ Une grande salle à ciel ouvert, en **sept gradins** : chacun est 12 studs plus 
 - **Peindre, c'est verser** : l'étage boit au débit de la cuve, coup de pinceau par coup de pinceau (`City.paint`). Lâcher le bouton, tomber KO ou quitter le jeu ne perd rien de ce qui est versé. **Un étage plein ferme le robinet** : il faut relâcher le bouton et le reprendre pour verser dans le suivant (#158). Payer la suite est un choix, pas une suite de l'élan.
 - **Ne pas passer par `air.holds`** (le sol de la route) : il ne connaît qu'une hauteur, et il est commun à tous les joueurs du serveur.
 - **À plusieurs**, chacun a son château. Un ami monté plus haut marche, chez moi, sur un étage encore au crayon : c'est voulu, cela donne envie.
+- **Joué à deux dans Studio** (25 décembre 2026) : chacun voit ses étages ; celui qui n'a rien peint est arrêté au pied de l'escalier, et, posé de force à l'étage 2, ramené au vestibule ; Big Grumble n'existe que chez celui qu'il visite, dont la route tient 6,6 s sous l'orage, contre 1,7 à 6,7 s pour l'autre ; chacun marche sur la route de l'autre.
 - `Layout.hasFloor` est vrai partout dans le château : le pinceau n'y pose jamais de route.
 
 ### La caméra
@@ -67,6 +69,7 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 - **En redescendant**, elle est à 16,5 studs au-dessus du sol et 24,5 derrière : elle passe 4,5 studs au-dessus de la marche suivante, et n'atteint jamais celle d'après, 26 studs plus loin (calculé). **Ne pas réduire la profondeur ni augmenter la hauteur d'un gradin.**
 - **La façade est grande ouverte** (54 studs sur 84, haute de 22) : de la cour, on voit la marche en cours, sa couleur et celles d'au-dessus. Pleine, elle ne donnait aucune envie d'entrer. Elle s'efface pour qui entre, comme un toit de boutique (`Roofs`, `RoofView`). Les murs de côté restent, à 84 studs l'un de l'autre : ce sont eux qui font l'intérieur.
 - **Les meubles sont contre les murs de côté.** Au milieu, rien au-dessus de 4 studs.
+- **Une pièce de biais s'efface d'après une boîte de biais** (`slant`) : celle de l'étal, droite, couvrait la place de l'acheteur, et la Cloud Shop disparaissait dès qu'on s'en approchait.
 
 **Ce que la version grise a appris** : passer au-dessus de la marche ne suffit pas. En redescendant, à moins de 15 studs d'une marche, la ligne de la caméra aux pieds du joueur la coupe, et la caméra de Roblox bondirait sur lui.
 
@@ -294,6 +297,7 @@ Tout est dans `shared/SkyFolk`, qui n'entre dans les listes du jeu qu'avec la ci
 - **Un carré en haut à droite** (`Buffs`, attribut `GrumbleNews`) dit ce qu'il fait et où, de toute la cité.
 - **Il ne craint que qui peint, et cela se lit sur lui** : tant que son joueur ne peint pas (attribut `Hand`, la règle même du serveur), sa barre est grise, et « Paint to hurt him! » est écrit dedans. Dès qu'il peint, elle redevient rouge, et des gouttes de sa couleur volent vers l'orage.
 - **Son étiquette** tient au ras de sa tête, descend devant lui plutôt que de passer sous les jauges (`Framing.lower`), et rapetisse quand on s'éloigne : à taille fixe, sur Galaxy A06, elle le cachait. Passé derrière lui, on le voit au travers.
+- **La barre de vie commence au bord de la pastille du niveau** (`FROM`, `client/MonsterTag`) : ses 9 derniers pour cent passaient dessous, et il se battait encore plusieurs secondes, barre vide. Vaut pour tous les monstres.
 - **Battu**, il gonfle et éclate en arc-en-ciel, puis un petit nuage neuf redescend sur la route. **Parti**, il dit « HMPF! I'll be back! » et y remonte.
 
 Durée du combat, mesurée (`lune run tools/ciel.luau grumble`, joueur qui esquive un coup sur deux, 16 combats par ligne, 8 et 6 pour la plus forte) : milieu, puis du plus court au plus long.
