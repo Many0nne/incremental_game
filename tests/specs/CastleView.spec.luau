@@ -255,6 +255,30 @@ return function(T, Loader)
 			end
 		)
 
+		T.it("la longue-vue montre le château de loin, donc grossi : aucune marche ne soulève son joueur", function()
+			local kit = setup("bean=3:0,castle=6:0")
+			kit.at(5)
+			-- Cette fonction compte les marches qui arrêtent quelque chose.
+			local function solids(): number
+				local count = 0
+				for _, part in kit.workspace.Castle:GetDescendants() do
+					count += if part:IsA("BasePart") and part.CanCollide then 1 else 0
+				end
+				return count
+			end
+			kit.run(0.1)
+			local before = solids()
+			T.expect(before > 0, "au château, elles arrêtent la caméra")
+			local CFrame = require("@lune/roblox").CFrame
+			local near = kit.workspace.CurrentCamera.CFrame
+			kit.workspace.CurrentCamera.CFrame = CFrame.new(0, 150, -300)
+			kit.run(STEP)
+			T.expectEqual(solids(), 0)
+			kit.workspace.CurrentCamera.CFrame = near
+			kit.run(STEP)
+			T.expectEqual(solids(), before)
+		end)
+
 		T.it("KO en pleine fête : réveillé en ville, le château est fini et entier", function()
 			local kit = setup("bean=3:0,castle=0:59000")
 			kit.run(0.2)
