@@ -634,7 +634,7 @@ local function newSign(storey: number)
 	line.Parent = card
 	card.Parent = gui
 	local labels = {}
-	for index, place in { { 0.07, 0.5 }, { 0.6, 0.32 } } do
+	for index, place in { { 0.04, 0.52 }, { 0.56, 0.4 } } do
 		local label = Instance.new("TextLabel")
 		label.Position, label.Size = UDim2.fromScale(0.04, place[1]), UDim2.fromScale(0.92, place[2])
 		label.BackgroundTransparency = 1

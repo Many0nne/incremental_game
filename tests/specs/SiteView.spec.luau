@@ -225,7 +225,8 @@ return function(T, _Loader)
 					gone += 1
 				else
 					T.expect(edge(place) > top - 6, `à {y} : son haut est à {edge(place)} pixels`)
-					T.expect(at.Y - place.Y <= 3.6)
+					local per = high / (2 * -eye:PointToObjectSpace(at).Z * math.tan(math.rad(fov) / 2))
+					T.expect(at.Y - place.Y <= 3.6 + math.max(size.Y - 4.4 * per - 14, 0) / 2 / (per * eye.UpVector.Y))
 					if place == at then
 						kept += 1
 					else
@@ -234,6 +235,69 @@ return function(T, _Loader)
 				end
 			end
 			T.expect(kept > 10 and moved > 3 and gone > 10, `{kept} en place, {moved} descendues, {gone} effacées`)
+		end)
+
+		-- L'ancienne pancarte mesurait 4,4 studs et 14 pixels de haut, et descendait de 3,6 studs au plus : la nouvelle se voit partout où elle se voyait
+		T.it("aux six étages, sur PC et sur A06, elle se voit partout où l'ancienne se voyait", function()
+			local loader, workspace = Client.world({ Client.newPlayer(1, "Moi", {}) })
+			loader:require("src/shared/Sky").install()
+			local Sky = loader:require("src/shared/Sky")
+			local Castle = loader:require("src/shared/Castle")
+			local City = loader:require("src/shared/City")
+			local Balance = loader:require("src/shared/Balance")
+			local InkSign = loader:require("src/client/InkSign")
+			local camera = workspace.CurrentCamera
+			local fov = camera.FieldOfView
+			local sign = InkSign.new(workspace, "Hangar", "-")
+			local offsets = {
+				V(0, 9, 14),
+				V(0, 13.5, 24.5),
+				V(0, 16, 30),
+				V(0, 20, 36),
+				V(0, 26, 30),
+				V(0, 8, 30),
+				V(18, 16, 24),
+				V(-18, 16, 24),
+			}
+			local shared, wrong = 0, {}
+			for storey = 1, #Castle.NAMES do
+				local own = Castle.BY_ID[`step{storey}`].box
+				local ground = Sky.gradin(storey - 1)
+				local ink = Balance.city.buildings.castle.floors[storey].ink
+				for _, screen in
+					{ roblox.Vector2.new(705, 338), roblox.Vector2.new(1530, 548), roblox.Vector2.new(1920, 1080) }
+				do
+					camera.ViewportSize = screen
+					for _, z in { ground.z, ground.z - 9 } do
+						local body = V(0, ground.y + 3, z)
+						for _, offset in offsets do
+							-- Pas CFrame.lookAt : sous Lune, il renvoie une caméra retournée
+							local way = (V(0, 1.5, 0) - offset).Unit
+							local eye = roblox.CFrame.new(body + offset)
+								* roblox.CFrame.Angles(0, math.atan2(-way.X, -way.Z), 0)
+								* roblox.CFrame.Angles(math.asin(way.Y), 0, 0)
+							local at = V(Castle.signAt(storey, eye.Position, body), own.maxY + 3.4, own.maxZ)
+							camera.CFrame = eye
+							InkSign.set(sign, STEP, at, ink, Castle.NAMES[storey], 0, City.gift("castle", storey))
+							local size = roblox.Vector2.new(sign.tag.gui.Size.X.Offset, sign.tag.gui.Size.Y.Offset)
+							for _, top in { 40, 60, 80 } do
+								local place = eye:PointToObjectSpace(at)
+								local per = screen.Y / (2 * -place.Z * math.tan(math.rad(fov) / 2))
+								local edge = screen.Y / 2 - place.Y * per - (4.4 * per + 14) / 2
+								local down = (top - edge) / (per * math.max(eye.UpVector.Y, 0.2))
+								if place.Z <= -1 and down <= 3.59 then
+									shared += 1
+									if not InkSign.under(at, eye, fov, screen, top, size) then
+										table.insert(wrong, `étage {storey}, {screen}, caméra {offset}, barre {top}`)
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+			T.expect(shared > 500, `seulement {shared} vues où l'ancienne se voyait`)
+			T.expectEqual(#wrong, 0, table.concat(wrong, " | ", 1, math.min(#wrong, 5)))
 		end)
 
 		T.it("près d'un côté, elle rentre dans l'écran ; hors de vue, elle n'est pas retenue au bord", function()

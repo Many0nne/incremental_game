@@ -15,8 +15,9 @@ local player = Players.LocalPlayer
 
 -- Au-delà de tant de studs, elle disparaît
 local FAR = 130
--- Elle descend d'autant de studs au plus pour rester sous la barre du haut de l'écran ; au-delà, elle s'efface
-local DROP = 3.6
+-- Elle descend d'autant de studs au plus pour rester sous la barre du haut de l'écran ; au-delà, elle s'efface. Une carte plus haute que `TALL` studs et
+-- `MORE` pixels descend d'autant plus : haute ou basse, elle se voit des mêmes endroits
+local DROP, TALL, MORE = 3.6, 4.4, 14
 -- Marge gardée avec les côtés de l'écran, en pixels
 local EDGE = 6
 -- Part du chemin faite par seconde vers sa nouvelle place
@@ -56,11 +57,13 @@ function InkSign.under(at: Vector3, eye: CFrame, fov: number, screen: Vector2, t
 	end
 	local edge = screen.Y / 2 - place.Y * perStud - size.Y / 2
 	-- Un stud de moins au monde fait un peu moins d'un stud à l'écran : la caméra plonge
-	local down = (top - edge) / (perStud * math.max(eye.UpVector.Y, 0.2))
+	local drawn = perStud * math.max(eye.UpVector.Y, 0.2)
+	local down = (top - edge) / drawn
 	if down <= 0 then
 		return at
 	end
-	return if down <= DROP then at - Vector3.new(0, down, 0) else nil
+	local spare = math.max(size.Y - TALL * perStud - MORE, 0) / 2 / drawn
+	return if down <= DROP + spare then at - Vector3.new(0, down, 0) else nil
 end
 
 -- Cette méthode permet de montrer la pancarte en `at` avec l'encre qui manque, ou de la cacher (`left` nil) ; `name`, `does` : quand elle passe à un autre
