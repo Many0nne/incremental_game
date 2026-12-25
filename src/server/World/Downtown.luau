@@ -164,7 +164,8 @@ local FURNITURE = {
 	{ image = "ville/arbre", x = -80, z = 24, width = 9.6, solid = 1 },
 	{ image = "ville/arbre", x = -79, z = 61, width = 10.4, solid = 1 },
 	{ image = "ville/arbre", x = -60, z = -63, width = 8.8, solid = 1 },
-	{ image = "ville/arbre", x = 80, z = 58, width = 10.4, solid = 1 },
+	-- Pas plus à l'ouest : il cacherait qui est au pied du haricot (Sky.SITES)
+	{ image = "ville/arbre", x = 128, z = 40, width = 10.4, solid = 1 },
 	{ image = "ville/arbre", x = 60, z = -64, width = 8, solid = 1 },
 	{ image = "ville/arbre", x = 170, z = 44, width = 9.6, solid = 1 },
 	{ image = "ville/arbre", x = 140, z = 48, width = 8.8, solid = 1 },
@@ -181,7 +182,7 @@ local FURNITURE = {
 	{ image = "ville/banc", x = 72.5, z = 118, turn = 180, width = 7, solid = 1.6 },
 	{ image = "ville/banc", x = -76.5, z = -6, turn = 90, width = 7, solid = 1.6 },
 	{ image = "ville/banc", x = -76.5, z = 42, turn = 90, width = 7, solid = 1.6 },
-	{ image = "ville/banc", x = 77, z = 32, turn = -90, width = 7, solid = 1.6 },
+	{ image = "ville/banc", x = 77, z = 18, turn = -90, width = 7, solid = 1.6 },
 	{ image = "ville/banc", x = 77, z = -30, turn = -90, width = 7, solid = 1.6 },
 	{ image = "ville/banc", x = 150, z = 34, width = 7, solid = 1.6 },
 	{ image = "ville/reverbere", x = -96, z = 48, width = 5, solid = 0.6 },

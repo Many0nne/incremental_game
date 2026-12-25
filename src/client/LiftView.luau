@@ -11,6 +11,7 @@ local Castle = require(Shared:WaitForChild("Castle"))
 local City = require(Shared:WaitForChild("City"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Lift = require(Shared:WaitForChild("Lift"))
+local Loft = require(Shared:WaitForChild("Loft"))
 local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -302,16 +303,16 @@ function LiftView.step(dt: number, from: Vector3?)
 	end
 	local state = City.read(player:GetAttribute("City") :: string?)
 	local canClimb = City.canClimb(state, ZoneView.open())
-	-- Le toboggan géant n'est là qu'une fois le château fini, et après la fête et son réveil ; de la ville, il ne serait pas à sa place
+	-- Le toboggan géant n'est là qu'une fois le château fini, et après la fête et son réveil
 	local isWaking = WakeView.isDue or WakeView.isOn()
 	local hasTop = canClimb and City.isDone(state, "castle") and not isWaking
-	local eye = workspace.CurrentCamera.CFrame.Position
+	-- De la ville, on ne voit rien de la cité
+	local isAloft = Loft.isAloft(workspace.CurrentCamera.CFrame.Position)
 	local canFly = canClimb and state.castle.floors > 0
 	pads.up.model.Parent = if canClimb then folder else nil
-	stepPlane(dt, from, canFly)
-	-- De la ville, sa rigole ne ferait que quelques pixels
-	pads.down.model.Parent = if Castle.swell(eye.X, eye.Z) < 1.6 then folder else nil
-	pads.top.model.Parent = if hasTop and Castle.swell(eye.X, eye.Z) == 1 then folder else nil
+	stepPlane(dt, from, canFly and isAloft)
+	pads.down.model.Parent = if isAloft then folder else nil
+	pads.top.model.Parent = if hasTop and isAloft then folder else nil
 	for way, pad in pads do
 		local isOn = from ~= nil
 			and Layout.inside({ x = pad.spot.x, z = pad.spot.z, radius = pad.spot.radius + 1 }, from.X, from.Z)

@@ -40,22 +40,24 @@ local CHUTE = 9
 -- Sous une île, un rideau de grosses touffes tous les tant de studs, son haut à tant de studs sous le sol
 local BELLY, BELLY_LOW = 74, 4
 -- La mer de nuages : un carreau répété sur une seule grande pièce, à tant de studs sous les îles, qui dépasse de l'emprise ; et les grosses touffes qui la
--- bordent, à demi enfoncées. Au sud, plus basses : de la ville, elles cacheraient le château
+-- bordent, à demi enfoncées
 local SEA_LOW, SEA_MORE, TILE = 26, 62, 64
-local RIM_WIDE, RIM_BACK, RIM_HIGH, RIM_SOUTH = 73, 57, 26, 13
+local RIM_WIDE, RIM_BACK, RIM_HIGH = 73, 57, 26
+-- Au sud, elle s'arrête sous l'île d'arrivée : du bord, on voit la vraie ville en dessous. Une nappe plus basse que tout comble le vide jusqu'au monde
+local SEA_SOUTH = Sky.ISLANDS[1].z + Sky.ISLANDS[1].halfZ - 2
+local GULF = { y = -15, south = -337, minX = -520, maxX = 620 }
 -- Le dessus de la mer prend plus de lumière que les touffes, dressées : sans cela, ses crêtes se perdent dans le blanc
 local SEA_TINT = Color3.fromRGB(226, 229, 236)
 
 -- Cette méthode permet de tendre un rideau : la touffe `image`, large d'environ `wide` studs, répétée un nombre entier de fois sur `long` studs. `at` : le milieu
--- de son bord haut, tourné vers +Z ; `inner` : on le voit aussi de derrière, en tant de tronçons (0 : non) ; `isFar` : la ville ne le voit pas, le client l'éteint tant qu'il y est
--- (client/SiteView).
-local function hang(kit, image: string, at: CFrame, long: number, wide: number, inner: number, isFar: boolean)
+-- de son bord haut, tourné vers +Z ; `inner` : on le voit aussi de derrière, en tant de tronçons (0 : non).
+local function hang(kit, image: string, at: CFrame, long: number, wide: number, inner: number)
 	local own = long / math.max(math.round(long / wide), 1)
 	local tall = CardModel.measure(image, own)
 	-- Cette fonction pose une des deux faces, ou le tronçon `index` des `count` qui la font.
 	local function add(face: Enum.NormalId, deep: number, index: number, count: number)
 		local span = long / count
-		local part = Paper.part(if isFar then "FarPuff" else "Puff", Vector3.new(span, tall, deep))
+		local part = Paper.part("Puff", Vector3.new(span, tall, deep))
 		part.CFrame = at
 			* CFrame.new(
 				(index - (count + 1) / 2) * span,
@@ -76,7 +78,7 @@ end
 
 -- Cette méthode permet de cacher un bord d'une île, vu du dehors : `turn` tourne sa façade. `gap` : là où les rideaux du haut s'ouvrent, { début, fin } le long
 -- du bord, vers la droite de qui le regarde.
-local function addEdge(kit, island, turn: number, long: number, across: number, isFar: boolean, gap: { number }?)
+local function addEdge(kit, island, turn: number, long: number, across: number, gap: { number }?)
 	local face = CFrame.new(island.x, island.y, island.z) * CFrame.Angles(0, turn, 0)
 	for _, curtain in CURTAINS do
 		-- De la route, on voit les côtés d'un îlot par la tranche : ce qui y pendrait ferait des plumes
@@ -100,8 +102,7 @@ local function addEdge(kit, island, turn: number, long: number, across: number, 
 					* CFrame.Angles(0, slant, 0),
 				wide,
 				curtain.wide,
-				if not curtain.isInner then 0 elseif turn % math.pi == 0 then 1 else Sky.SPLIT[island.id] or 1,
-				isFar
+				if not curtain.isInner then 0 elseif turn % math.pi == 0 then 1 else Sky.SPLIT[island.id] or 1
 			)
 		end
 	end
@@ -109,26 +110,25 @@ end
 
 -- Cette méthode permet de cacher le bord et le dessous d'une île : ses quatre bords, puis de grosses touffes qui pendent dessous.
 local function addPuffs(kit, island)
-	local isFar = island.id ~= "skyTown"
 	local slide = Sky.SLIDE.x - island.x
-	addEdge(kit, island, 0, island.halfX, island.halfZ, isFar, if isFar then nil else { slide - CHUTE, slide + CHUTE })
-	addEdge(kit, island, math.pi, island.halfX, island.halfZ, isFar)
-	addEdge(kit, island, math.pi / 2, island.halfZ, island.halfX, isFar)
-	addEdge(kit, island, -math.pi / 2, island.halfZ, island.halfX, isFar)
+	local gap = if island.id == "skyTown" then { slide - CHUTE, slide + CHUTE } else nil
+	addEdge(kit, island, 0, island.halfX, island.halfZ, gap)
+	addEdge(kit, island, math.pi, island.halfX, island.halfZ)
+	addEdge(kit, island, math.pi / 2, island.halfZ, island.halfX)
+	addEdge(kit, island, -math.pi / 2, island.halfZ, island.halfX)
 	-- Une seule face, vers le sud : on ne les voit que de la route, ou en tombant d'elle. Un rocher n'a pas de ventre : ses rideaux se touchent presque, et son sol porte le carreau de la mer dessous
 	local count = if island.halfX < SMALL then 0 else math.round(island.halfZ * 2 / BELLY)
 	for row = 1, count do
 		local z = island.z - island.halfZ + (row - 0.5) * island.halfZ * 2 / count
 		local at = CFrame.new(island.x, island.y - BELLY_LOW, z)
-		hang(kit, "cite/nuage_panse", at, island.halfX * 1.9, 46 - row % 2 * 8, 0, true)
+		hang(kit, "cite/nuage_panse", at, island.halfX * 1.9, 46 - row % 2 * 8, 0)
 	end
 end
 
 -- Cette méthode permet d'étaler la mer de nuages : elle ferme la vue sous les îles, sans jamais toucher ce qui y tombe.
 local function addSea(kit)
 	local area, y = Sky.AREA, Sky.Y - SEA_LOW
-	local minX, maxX, minZ, maxZ =
-		area.minX - SEA_MORE, area.maxX + SEA_MORE, area.minZ - SEA_MORE, area.maxZ + SEA_MORE
+	local minX, maxX, minZ, maxZ = area.minX - SEA_MORE, area.maxX + SEA_MORE, area.minZ - SEA_MORE, SEA_SOUTH
 	local sea = kit:add({
 		shape = "box",
 		size = Vector3.new(maxX - minX, 1, maxZ - minZ),
@@ -138,23 +138,28 @@ local function addSea(kit)
 	})
 	Paper.tile(sea, Enum.NormalId.Top, "cite/nuage_mer", TILE).Color3 = SEA_TINT
 	Paper.tile(sea, Enum.NormalId.Bottom, "cite/nuage_mer", TILE)
-	-- Des rideaux tournés vers l'intérieur ; personne ne les voit de derrière, sauf au sud : la ville
+	local gulf = kit:add({
+		shape = "box",
+		size = Vector3.new(GULF.maxX - GULF.minX, 1, GULF.south - maxZ),
+		at = CFrame.new((GULF.minX + GULF.maxX) / 2, GULF.y - 0.5, (GULF.south + maxZ) / 2),
+		color = TOP,
+		name = "Gulf",
+	})
+	Paper.tile(gulf, Enum.NormalId.Top, "cite/nuage_mer", TILE).Color3 = SEA_TINT
+	-- Des rideaux tournés vers l'intérieur : personne ne les voit de derrière
 	for _, rim in
 		{
 			{ x = (minX + maxX) / 2, z = minZ, turn = 0, long = maxX - minX, high = RIM_HIGH },
 			{ x = minX, z = (minZ + maxZ) / 2, turn = math.pi / 2, long = maxZ - minZ, high = RIM_HIGH },
 			{ x = maxX, z = (minZ + maxZ) / 2, turn = -math.pi / 2, long = maxZ - minZ, high = RIM_HIGH },
-			{ x = (minX + maxX) / 2, z = maxZ, turn = 0, long = maxX - minX, high = RIM_SOUTH },
 		}
 	do
 		local at = CFrame.new(rim.x, y + rim.high, rim.z) * CFrame.Angles(0, rim.turn, 0)
-		local isSouth = rim.high == RIM_SOUTH
-		hang(kit, "cite/nuage_panse", at, rim.long, RIM_WIDE, if isSouth then 1 else 0, false)
-		if rim.turn ~= 0 then
-			continue
+		hang(kit, "cite/nuage_panse", at, rim.long, RIM_WIDE, 0)
+		-- Un second rideau au nord, là où l'on regarde le plus
+		if rim.turn == 0 then
+			hang(kit, "cite/nuage_panse", at * CFrame.new(0, -5, 14), rim.long, RIM_BACK, 0)
 		end
-		-- Un second rideau au nord et au sud, là où l'on regarde le plus
-		hang(kit, "cite/nuage_panse", at * CFrame.new(0, -5, 14), rim.long, RIM_BACK, if isSouth then 1 else 0, false)
 	end
 end
 

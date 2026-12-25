@@ -11,7 +11,7 @@ local Balance = require(Shared:WaitForChild("Balance"))
 local City = require(Shared:WaitForChild("City"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
-local Lift = require(Shared:WaitForChild("Lift"))
+local Loft = require(Shared:WaitForChild("Loft"))
 local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -33,8 +33,9 @@ local player = Players.LocalPlayer
 
 local WHITE, INK, GOLD = Color3.fromRGB(250, 250, 252), ModelKit.INK, ModelKit.GOLD
 local GREEN, SOIL = Color3.fromRGB(75, 200, 75), Color3.fromRGB(150, 98, 60)
--- Hauteur de la plante : le petit plant, puis après chaque poussée ; elle grandit en tant de secondes
-local TALL = { 5, 22, 60, Lift.TOP }
+-- Hauteur de la plante : le petit plant, puis après chaque poussée ; elle grandit en tant de secondes. Avant la dernière, il s'en faut d'un bon tiers pour
+-- qu'elle atteigne le nuage (shared/Loft) : on voit qu'il manque de la tige
+local TALL = { 5, 12, 20, Loft.TOP }
 local GROW = 1.1
 -- La tige : longueur d'un morceau, rayon en bas et en haut, et son ondulation
 local PIECE, THICK, THIN, SWAY = 6, 1.7, 0.9, 1.2
@@ -66,8 +67,10 @@ local SINK, DEEP = 0.6, 12
 local SPIN, SWING, SWAY_ANGLE, SEEN = 0.16, 0.36, 0.3, 420
 -- Vitesse à laquelle un bâtiment se tourne vers la caméra
 local TURN_SPEED = 7
--- Au-dessus de cette hauteur, la caméra est dans les nuages ; les collines de l'horizon plus au nord que `HILLS` les perceraient
-local ALOFT, HILLS = 66, -338
+-- Les collines de l'horizon plus au nord que `HILLS` perceraient les nuages de la cité ; tout ce qui est plus au nord que `CITY` est à elle
+local HILLS, CITY = -338, -400
+-- Là-haut, le bout de la tige commence à tant de studs sous le sol de l'île
+local TIP_LOW = 9
 -- Une image qui va servir est déjà là, presque invisible : sans cela, les ailes finies arrivaient floues
 local READY = 0.985
 -- Les petites maisons : leur largeur ; en prenant leurs couleurs, elles sautent, l'une après l'autre, d'autant de studs ; au-delà de `SEEN`, elles ne se
@@ -82,10 +85,23 @@ local NEAR, SIDE = 46, 11
 
 local folder = Instance.new("Folder")
 folder.Name = "Sites"
+-- Ce qu'on ne voit que de la ville, et ce qu'on ne voit que de la cité (Loft.isAloft)
+local town, city = Instance.new("Folder"), Instance.new("Folder")
+town.Name, city.Name = "Town", "City"
+local isAloft: boolean? = nil
 local clock, nextDrop = 0, 0
 -- [bâtiment] = { site, floor (hauteur du sol), shown : part montrée, floors, sign, paintedAt, cheerUntil }
 local sites: { [string]: any } = {}
-local bean = { pieces = {}, plant = nil :: any, tall = 0, goal = 0, from = 0, age = math.huge, fence = nil :: Model? }
+local bean = {
+	pieces = {},
+	tip = nil :: Model?,
+	plant = nil :: any,
+	tall = 0,
+	goal = 0,
+	from = 0,
+	age = math.huge,
+	fence = nil :: Model?,
+}
 local beam: Part? = nil
 -- Les petites maisons : { spot, part, prints, at, turn, isPainted, hopAt } ; angle trop petit pour en tourner une
 local houses: { any } = {}
@@ -105,9 +121,18 @@ local function paintPrint(print: Decal, image: string, isPainted: boolean)
 	print.Texture = Art.id(image .. (if isPainted then "_rempli" else "_trait"))
 end
 
--- Cette méthode permet de bâtir un morceau de tige et sa feuille, à la hauteur `index`, au trait.
-local function newStalk(index: number, x: number, floor: number, z: number)
-	local part = (index - 1) * PIECE / Lift.TOP
+-- Cette méthode permet de donner sa couleur à un morceau de tige et à sa feuille.
+local function paintStalk(piece, isGreen: boolean)
+	piece.isGreen = isGreen
+	piece.kit.pieces[1].part.Color = if isGreen then GREEN else WHITE
+	for _, print in piece.prints do
+		paintPrint(print, LEAF.image, isGreen)
+	end
+end
+
+-- Cette méthode permet de bâtir un morceau de tige et sa feuille, à la hauteur `index` d'une tige haute de `tall`, au trait.
+local function newStalk(index: number, x: number, floor: number, z: number, tall: number)
+	local part = math.min((index - 1) * PIECE / tall, 1)
 	local radius = THICK + (THIN - THICK) * part
 	local at = Vector3.new(
 		x + math.sin(index * 0.7) * SWAY,
@@ -126,8 +151,8 @@ local function newStalk(index: number, x: number, floor: number, z: number)
 	-- Une fois à droite, une fois à gauche, et jamais toutes dans le même plan : d'où qu'on regarde, on en voit
 	local side = if index % 2 == 0 then -1 else 1
 	local name = LEAF.image .. "_trait"
-	local tall = CardModel.measure(name, LEAF.width)
-	local leaf = Paper.part("Leaf", Vector3.new(LEAF.width, tall, 0.05))
+	local leafTall = CardModel.measure(name, LEAF.width)
+	local leaf = Paper.part("Leaf", Vector3.new(LEAF.width, leafTall, 0.05))
 	leaf.CFrame = CFrame.new(at + Vector3.new(0, 1.2, 0))
 		* CFrame.Angles(0, (index % 3 - 1) * 0.6, 0)
 		* CFrame.new(side * LEAF.out, 0, 0)
@@ -145,6 +170,29 @@ local function newStalk(index: number, x: number, floor: number, z: number)
 	return { kit = kit, prints = prints, low = (index - 1) * PIECE, isGreen = false, isSeen = false }
 end
 
+-- Cette méthode permet de dresser, là-haut, le bout de la tige : il monte de tout en bas, le long du bord de l'île, et dépasse des nuages.
+local function buildTip(): Model
+	local tip, floor = Sky.TIP, Sky.Y - TIP_LOW
+	local model = Instance.new("Model")
+	model.Name = "Tip"
+	local kit = ModelKit.new("Stem")
+	kit:add({
+		shape = "tube",
+		size = Vector3.new(floor, THICK * 2, THICK * 2),
+		at = CFrame.new(tip.x, floor / 2, tip.z - SWAY) * ModelKit.UPRIGHT,
+		color = GREEN,
+		outline = 0.25,
+		name = "Stem",
+	})
+	kit.model.Parent = model
+	for index = 1, math.ceil((TIP_LOW + tip.tall) / PIECE) do
+		local piece = newStalk(index, tip.x, floor, tip.z, TIP_LOW + tip.tall)
+		paintStalk(piece, true)
+		piece.kit.model.Parent = model
+	end
+	return model
+end
+
 -- Cette méthode permet de planter le haricot : son carré de terre, la jeune plante, et tous les morceaux de sa tige, qu'elle n'a pas encore.
 local function buildBean()
 	local site = Sky.SITES.bean
@@ -158,12 +206,13 @@ local function buildBean()
 		outline = 0.25,
 		name = "Soil",
 	})
-	kit.model.Parent = folder
-	bean.plant = PaintCard.new(folder, PLANT, PLANT_WIDTH)
+	kit.model.Parent = town
+	bean.plant = PaintCard.new(town, PLANT, PLANT_WIDTH)
 	bean.plantAt = CFrame.new(site.x, floor + 0.2 + bean.plant.height / 2, site.z + 1)
-	for index = 1, math.ceil(Lift.TOP / PIECE) do
-		bean.pieces[index] = newStalk(index, site.x, floor, site.z)
+	for index = 1, math.ceil(Loft.TOP / PIECE) do
+		bean.pieces[index] = newStalk(index, site.x, floor, site.z, Loft.TOP)
 	end
+	bean.tip = buildTip()
 end
 
 -- Cette méthode permet de dresser les barricades autour de la plante, et le nombre de gribouillis à trouver ; elles arrêtent le joueur, chez lui seulement.
@@ -212,13 +261,13 @@ local function buildFence(): Model
 	label.Text = tostring(Sky.NEED)
 	label.Parent = gui
 	gui.Parent = board
-	kit.model.Parent = folder
+	kit.model.Parent = town
 	return kit.model
 end
 
 -- Cette méthode permet de dresser un bâtiment, au trait, et ce qui bougera dessus.
 local function buildSite(style, site, floor: number)
-	local card = PaintCard.new(folder, style.image, style.width, DEEP)
+	local card = PaintCard.new(city, style.image, style.width, DEEP)
 	local built: any = {
 		card = card,
 		at = Vector3.new(site.x, floor - SINK + card.height / 2, site.z),
@@ -237,7 +286,7 @@ local function buildSite(style, site, floor: number)
 			prints[index].Transparency = if index == 1 then 0 else READY
 		end
 		built.rider = { part = part, prints = prints, isPainted = false, age = 0 }
-		part.Parent = folder
+		part.Parent = city
 	end
 	if style.lamp then
 		-- Une cale : fine à la lampe, large au bout
@@ -266,7 +315,7 @@ local function buildHouses()
 			end
 			prints[order] = print
 		end
-		part.Parent = folder
+		part.Parent = city
 		houses[index] = {
 			spot = spot,
 			part = part,
@@ -289,13 +338,17 @@ local function cheerHouses()
 	end
 end
 
--- Cette méthode permet de trouver, dans le monde, ce qui ne se montre que d'en bas ou que d'en haut : les pièces dont le nom commence par `name`, plus au
--- nord que `HILLS`, et leurs images.
-local function findNorth(name: string): { Instance }
+-- Cette méthode permet de trouver, dans le monde, ce qui ne se montre que d'en bas ou que d'en haut : les pièces plus au nord que `edge`, et leurs images ;
+-- `isHorizon` : les collines du lointain, ou tout le reste.
+local function findNorth(edge: number, isHorizon: boolean): { Instance }
 	local world, list = workspace:FindFirstChild("World"), {}
 	for _, model in if world then world:GetChildren() else {} do
 		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") and string.find(part.Name, name) == 1 and part.Position.Z < HILLS then
+			if
+				part:IsA("BasePart")
+				and part.Position.Z < edge
+				and (string.find(part.Name, "Horizon") == 1) == isHorizon
+			then
 				table.insert(list, part)
 				for _, print in part:GetChildren() do
 					table.insert(list, print)
@@ -304,11 +357,6 @@ local function findNorth(name: string): { Instance }
 		end
 	end
 	return list
-end
-
--- Cette méthode permet de savoir si la caméra est en ville. Tombé d'une île, on est plus bas que les nuages, mais toujours dans la cité.
-local function isInTown(eye: Vector3): boolean
-	return eye.Y < ALOFT and eye.Z > HILLS
 end
 
 -- Cette méthode permet de bâtir les quatre bâtiments lorsque le client démarre, s'il y a un ciel.
@@ -336,25 +384,26 @@ function SiteView.start()
 	buildHouses()
 	WakeView.onWake = cheerHouses
 	folder.Parent = workspace
-	-- Les collines de l'horizon qui monteraient dans la cité font le lointain de la ville ; les nuages du fond, eux, ne se voient pas de la ville
+	-- Les collines de l'horizon qui monteraient dans la cité font le lointain de la ville ; la cité entière, elle, ne se voit jamais de la ville, qui a son
+	-- nuage et son petit château (client/LoftView)
 	worlds[1] = RoofView.watch("skyHills", function()
-		return findNorth("Horizon")
+		return findNorth(HILLS, true)
+	end, Loft.isAloft)
+	worlds[2] = RoofView.watch("skyWorld", function()
+		return findNorth(CITY, false)
 	end, function(eye: Vector3)
-		return eye.Y > ALOFT
+		return not Loft.isAloft(eye)
 	end)
-	-- Les petites maisons non plus : à cette distance, elles ne feraient que quelques pixels
-	RoofView.watch("skyHouses", function()
-		local list = {}
-		for _, house in houses do
-			table.insert(list, house.part)
-			table.insert(list, house.prints[1])
-			table.insert(list, house.prints[2])
-		end
-		return list
-	end, isInTown)
-	worlds[2] = RoofView.watch("skyPuffs", function()
-		return findNorth("FarPuff")
-	end, isInTown)
+end
+
+-- Cette méthode permet de ne montrer que le côté où est la caméra : la plante en ville, les bâtiments et le bout de la tige là-haut.
+local function stepAloft()
+	local wanted = Loft.isAloft(workspace.CurrentCamera.CFrame.Position)
+	if wanted ~= isAloft then
+		isAloft = wanted
+		town.Parent = if wanted then nil else folder
+		city.Parent = if wanted then folder else nil
+	end
 end
 
 -- Cette méthode permet de connaître la part peinte d'un bâtiment entier, tous étages compris, de 0 à 1.
@@ -367,7 +416,7 @@ end
 -- Cette méthode permet de situer le haut de la couleur sur la plante, au-dessus du sol, pour une part peinte.
 local function greenOf(part: number): number
 	if part >= 1 then
-		return Lift.TOP
+		return Loft.TOP
 	end
 	local count = #Balance.city.buildings.bean.floors
 	local at = part * count
@@ -395,14 +444,10 @@ local function drawBean(tall: number, green: number)
 		local isGreen = piece.low + PIECE * 0.6 <= green or index == 1 and green > 1
 		if piece.isSeen ~= isSeen then
 			piece.isSeen = isSeen
-			piece.kit.model.Parent = if isSeen then folder else nil
+			piece.kit.model.Parent = if isSeen then town else nil
 		end
 		if piece.isGreen ~= isGreen then
-			piece.isGreen = isGreen
-			piece.kit.pieces[1].part.Color = if isGreen then GREEN else WHITE
-			for _, print in piece.prints do
-				paintPrint(print, LEAF.image, isGreen)
-			end
+			paintStalk(piece, isGreen)
 		end
 	end
 end
@@ -423,7 +468,7 @@ local function aimBeam(lamp: Vector3, isOn: boolean)
 		* CFrame.Angles(0, math.pi, 0)
 		* CFrame.Angles(math.atan2(BEAM_WIDE, far.Magnitude) / 2, 0, 0)
 		* CFrame.new(0, BEAM_WIDE / 2, far.Magnitude / 2)
-	part.Parent = folder
+	part.Parent = city
 end
 
 -- Cette méthode permet de tourner un bâtiment vers la caméra, d'y montrer sa couleur, et de faire bouger ce qui l'anime une fois fini.
@@ -462,7 +507,7 @@ local function drawSite(entry, dt: number)
 	end
 	if style.lamp then
 		local lamp = (built.frame * PaintCard.spot(card, style.lamp[1], style.lamp[2], 0.5)).Position
-		aimBeam(lamp, isDone and not StormView.isAway and not isInTown(camera.Position))
+		aimBeam(lamp, isDone and not StormView.isAway)
 	end
 end
 
@@ -637,6 +682,7 @@ function SiteView.step(dt: number, root: BasePart?, top: number)
 			each.isStale = true
 		end
 	end
+	stepAloft()
 	refresh()
 	stepHouses(dt)
 	for id, entry in sites do
@@ -649,7 +695,8 @@ function SiteView.step(dt: number, root: BasePart?, top: number)
 		local eased = 1 - (1 - t) ^ 3
 		bean.tall = bean.from + (bean.goal - bean.from) * eased
 	end
-	drawBean(bean.tall, greenOf(sites.bean.shown))
+	drawBean(bean.tall, greenOf(sites.bean.shown));
+	(bean.tip :: Model).Parent = if City.isDone(state, "bean") then city else nil
 	local isClosed = player:GetAttribute("Zones") ~= nil and not ZoneView.open()[Sky.ID]
 	if isClosed and not bean.fence then
 		bean.fence = buildFence()

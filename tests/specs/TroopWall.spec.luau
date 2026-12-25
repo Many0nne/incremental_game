@@ -134,11 +134,11 @@ return function(T, _Loader)
 
 	T.describe("La troupe en vol", function()
 		T.it("partie du haricot à peine fini, elle arrive avec son joueur, pas depuis la ville", function()
-			local kit = setup(V(0, 3, 74))
+			local kit = setup(V(82, 3, 42))
 			kit.wall(9)
 			kit.run(1)
 			local Lift = kit.loader:require("src/shared/Lift")
-			local from, to = V(0, 0, 74), Lift.landing("up")
+			local from, to = V(82, 0, 42), Lift.landing("up")
 			kit.view.wall = nil
 			-- La physique a une image de retard, et un départ lent : la troupe se cale sur elle
 			local age = 0

@@ -104,7 +104,7 @@ return function(T, Loader)
 				-- Verser ce qui manque, étage après étage : chacun ouvre le suivant avec son avance
 				local total = 0
 				for _, job in
-					{ { "bean", 0, 72, 0, -1 }, { "mill", -60, -574, -1, 0 }, { "castle", 0, nil, 0, -1 } } :: { any }
+					{ { "bean", 82, 40, 0, -1 }, { "mill", -60, -574, -1, 0 }, { "castle", 0, nil, 0, -1 } } :: { any }
 				do
 					local id = job[1]
 					for floor = state.city[id].floors + 1, #TrialStart.LEFT[id] do

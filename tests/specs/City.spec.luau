@@ -398,7 +398,7 @@ return function(T, Loader)
 				local open = kit.loader:require("src/shared/Zones").new()
 				kit.loader:require("src/shared/Zones").open(open, 18)
 				T.expect(not open.sky, "personne n'entre encore")
-				player.x, player.z = 0, 73
+				player.x, player.z = kit.Sky.LEAF.x, kit.Sky.LEAF.z
 				player.zones.sky = nil
 				T.expectEqual(#paint(kit, player, 1, 0, -1), 0, "barricades")
 				T.expectEqual(player.wallet.Ink, 18000)

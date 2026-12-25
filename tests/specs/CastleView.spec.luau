@@ -213,71 +213,29 @@ return function(T, Loader)
 		end)
 
 		T.it(
-			"vu de la ville, il est deux fois plus grand, étages peints compris ; revenu au ciel, chaque pièce est à sa place",
+			"de la ville et de la longue-vue, il n'y est plus ; revenu au ciel, chaque pièce est à sa place",
 			function()
 				local kit = setup("bean=3:0,castle=1:75000")
 				local CFrame = require("@lune/roblox").CFrame
 				local V = require("@lune/roblox").Vector3.new
 				kit.run(0.1)
-				local Castle = kit.loader:require("src/shared/Castle")
-				local before = {}
-				for _, part in kit.workspace.Castle:GetDescendants() do
-					-- Les toits des tours tournent avec la caméra
-					-- Les plaques, elles, ne se montrent qu'au ciel
-					if
-						part:IsA("BasePart")
-						and part.Parent.ClassName == "Model"
-						and part.Parent.Name ~= "CastlePlate"
-						and part.Name ~= "Roof"
-					then
-						before[part] = { part.Size, part.CFrame }
-					end
+				for _, eye in { V(0, 16, 116), V(0, 150, -300) } do
+					local near = kit.workspace.CurrentCamera.CFrame
+					-- Tout près de lui à l'écran d'un joueur KO, réveillé chez lui
+					kit.workspace.CurrentCamera.CFrame = CFrame.new(eye)
+					T.expect(not kit.run(1 / 60).isAloft, "dès la première image")
+					T.expectEqual(kit.workspace:FindFirstChild("Castle"), nil)
+					-- Un étage de plus en ville (sauvegarde) : il est là au retour
+					kit.player.set("City", "bean=3:0,castle=3:0")
+					kit.run(0.1)
+					kit.workspace.CurrentCamera.CFrame = near
+					T.expect(kit.run(1 / 60).isAloft)
+					local step = kit.workspace.Castle:FindFirstChild("step3"):FindFirstChild("Floor")
+					T.expectNear(step.Size.X, 84, 1e-3)
+					T.expectNear((step.CFrame.Position - V(0, 98, -887)).Magnitude, 0, 1e-2)
 				end
-				-- Tout près de lui à l'écran d'un joueur KO, réveillé chez lui
-				kit.workspace.CurrentCamera.CFrame = CFrame.new(0, 16, 116)
-				T.expectEqual(kit.run(1 / 60).swell, 2, "dès la première image")
-				local count = 0
-				for part, own in before do
-					count += 1
-					T.expectNear((part.Size - own[1] * 2).Magnitude, 0, 1e-3)
-					T.expectNear((part.CFrame.Position - Castle.place(own[2].Position, 2)).Magnitude, 0, 1e-2)
-				end
-				T.expect(count > 100)
-				-- Un étage de plus en ville (sauvegarde) : lui aussi à la bonne taille
-				kit.player.set("City", "bean=3:0,castle=3:0")
-				kit.run(0.1)
-				local step = kit.workspace.Castle:FindFirstChild("step3"):FindFirstChild("Floor")
-				T.expectNear(step.Size.X, 168, 1e-2)
-				kit.workspace.CurrentCamera.CFrame = CFrame.new(0, 96, -494)
-				T.expectEqual(kit.run(1 / 60).swell, 1)
-				T.expectNear(step.Size.X, 84, 1e-3)
-				T.expectNear((step.CFrame.Position - V(0, 98, -887)).Magnitude, 0, 1e-2)
 			end
 		)
-
-		T.it("la longue-vue montre le château de loin, donc grossi : aucune marche ne soulève son joueur", function()
-			local kit = setup("bean=3:0,castle=6:0")
-			kit.at(5)
-			-- Cette fonction compte les marches qui arrêtent quelque chose.
-			local function solids(): number
-				local count = 0
-				for _, part in kit.workspace.Castle:GetDescendants() do
-					count += if part:IsA("BasePart") and part.CanCollide then 1 else 0
-				end
-				return count
-			end
-			kit.run(0.1)
-			local before = solids()
-			T.expect(before > 0, "au château, elles arrêtent la caméra")
-			local CFrame = require("@lune/roblox").CFrame
-			local near = kit.workspace.CurrentCamera.CFrame
-			kit.workspace.CurrentCamera.CFrame = CFrame.new(0, 150, -300)
-			kit.run(STEP)
-			T.expectEqual(solids(), 0)
-			kit.workspace.CurrentCamera.CFrame = near
-			kit.run(STEP)
-			T.expectEqual(solids(), before)
-		end)
 
 		T.it("KO en pleine fête : réveillé en ville, le château est fini et entier", function()
 			local kit = setup("bean=3:0,castle=0:59000")
@@ -288,7 +246,10 @@ return function(T, Loader)
 			local state = kit.run(0.1)
 			T.expect(not state.isParty and not state.closed[1])
 			T.expectEqual(state.floors, 1)
-			T.expectNear(kit.workspace.Castle:FindFirstChild("stair1"):FindFirstChild("Step").Size.Z, 18, 1e-2)
+			-- Remonté : son escalier est déplié
+			kit.workspace.CurrentCamera.CFrame = require("@lune/roblox").CFrame.new(0, 96, -700)
+			kit.run(0.1)
+			T.expectNear(kit.workspace.Castle:FindFirstChild("stair1"):FindFirstChild("Step").Size.Z, 9, 1e-2)
 		end)
 
 		T.it("le trésor peint dit ce qu'il donne ; pots vides, un mot, pas une rafale", function()
