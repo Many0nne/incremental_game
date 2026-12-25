@@ -450,11 +450,13 @@ LIST.ouate = {
 				table.insert(list, item)
 			end
 		end
+		-- Compté depuis le dernier geste du joueur, pas depuis la brume : sinon la troupe courait encore à ces dessins 23 s après lui
+		local wet = turn.set.dries - (turn.sim.now - turn.player.lastPaintAt)
 		local hits = {}
 		for _, item in list do
 			-- La brume ne blesse aucun monstre
 			if not item.species then
-				table.insert(hits, { item = item, work = layers(turn, turn.set.work), wet = turn.set.dries })
+				table.insert(hits, { item = item, work = layers(turn, turn.set.work), wet = wet })
 			end
 		end
 		return hits

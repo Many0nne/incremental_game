@@ -846,6 +846,29 @@ return function(T, Loader)
 			end
 		)
 
+		T.it(
+			"Ouate, coup parti juste après le dernier geste : rien ne reste mouillé plus longtemps que ce geste",
+			function()
+				local sim, player, scribble, item = setup("ouate")
+				sim:paint(player, item.index, 1, "brush")
+				local last = sim.now
+				-- La main du joueur compte encore un moment (page.handSeconds) : la brume part tout à la fin
+				run(sim, Balance.page.handSeconds - 0.5)
+				sim:paint(player, item.index, 1e6, "scribble", scribble)
+				scribble.busyUntil = math.huge
+				run(sim, settings.lands + 0.05)
+				local wet = 0
+				for _, other in player.page.items do
+					wet += if Page.isFresh(other, sim.now) then 1 else 0
+					T.expect(
+						other.freshUntil <= last + settings.ouate.dries + settings.lands + 0.1,
+						"mouillé trop longtemps"
+					)
+				end
+				T.expect(wet >= settings.ouate.near / 2, `{wet} dessins mouillés`)
+			end
+		)
+
 		T.it("Mégalo, géant, piétine plusieurs dessins sans quitter la page, puis redevient petit", function()
 			local sim, player, scribble, item = setup("megalo", true)
 			local event = finish(sim, player, scribble, item, true)
