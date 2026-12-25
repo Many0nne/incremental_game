@@ -22,16 +22,23 @@ local TOP, SIDE = Color3.fromRGB(230, 232, 238), Color3.fromRGB(190, 197, 214)
 -- sans tranche : penché au-dessus du bord, on la voyait entre deux touffes
 local THICK, SHEET, INSET = 1.5, 0.2, 6
 -- Les rideaux d'un bord, l'un derrière l'autre. `wide` : largeur d'une touffe, différente pour chacun, sans quoi le motif se verrait ; `lean` : de combien il
--- rentre vers l'île ; `over` : son haut au-dessus du sol ; `slant` : il se rapproche du bord d'un bout à l'autre, en studs ; `isInner` : on le voit aussi de l'île
+-- rentre vers l'île ; `over` : son haut au-dessus du sol ; `slant` : il se rapproche du bord d'un bout à l'autre, en studs ; `isInner` : on le voit aussi de
+-- l'île, il lui faut une face de plus ; `isBig` : seulement autour d'une grande île
 local CURTAINS = {
-	{ image = "cite/nuage_touffe_a", wide = 22, lean = 4, over = 3.2, slant = 2, isInner = true },
-	{ image = "cite/nuage_touffe_b", wide = 17, lean = 1, over = 1.4, slant = -2, isInner = true },
-	{ image = "cite/nuage_panse", wide = 28, lean = -1, over = -3, slant = 2, isInner = false },
+	{ image = "cite/nuage_touffe_a", wide = 22, lean = 4, over = 3.2, slant = 2, isInner = true, isBig = false },
+	{ image = "cite/nuage_touffe_b", wide = 17, lean = 1, over = 1.4, slant = -2, isInner = false, isBig = true },
+	{ image = "cite/nuage_panse", wide = 28, lean = -1, over = -3, slant = 2, isInner = false, isBig = false },
 }
+-- Une île plus étroite que tant de studs, de son milieu à son bord, est un rocher ou un îlot
+local SMALL = 25
+-- Roblox trie les images transparentes selon le milieu de leur pièce, mesuré dans l'axe du regard. La face qu'on voit de l'île est donc le devant d'un bloc qui
+-- part de tant de studs vers le large, et celle d'un bord est ou ouest, qu'on longe des yeux, est coupée en tronçons : ce qui est sur l'île passe devant elle.
+-- Sans cela, un rideau coupait le pied du moulin
+local BEHIND, SPLIT = 60, 60
 -- Aucun rideau du haut devant le toboggan : tant de studs de chaque côté
 local CHUTE = 9
 -- Sous une île, un rideau de grosses touffes tous les tant de studs, son haut à tant de studs sous le sol
-local BELLY, BELLY_LOW = 46, 4
+local BELLY, BELLY_LOW = 74, 4
 -- La mer de nuages : un carreau répété sur une seule grande pièce, à tant de studs sous les îles, qui dépasse de l'emprise ; et les grosses touffes qui la
 -- bordent, à demi enfoncées. Au sud, plus basses : de la ville, elles cacheraient le château
 local SEA_LOW, SEA_MORE, TILE = 26, 62, 64
@@ -40,21 +47,31 @@ local RIM_WIDE, RIM_BACK, RIM_HIGH, RIM_SOUTH = 73, 57, 26, 13
 local SEA_TINT = Color3.fromRGB(226, 229, 236)
 
 -- Cette méthode permet de tendre un rideau : la touffe `image`, large d'environ `wide` studs, répétée un nombre entier de fois sur `long` studs. `at` : le milieu
--- de son bord haut, tourné vers +Z. `isBoth` : on le voit aussi de derrière ; `isFar` : la ville ne le voit pas, le client l'éteint tant qu'il y est
+-- de son bord haut, tourné vers +Z ; `inner` : on le voit aussi de derrière, en tant de tronçons (0 : non) ; `isFar` : la ville ne le voit pas, le client l'éteint tant qu'il y est
 -- (client/SiteView).
-local function hang(kit, image: string, at: CFrame, long: number, wide: number, isBoth: boolean, isFar: boolean)
+local function hang(kit, image: string, at: CFrame, long: number, wide: number, inner: number, isFar: boolean)
 	local own = long / math.max(math.round(long / wide), 1)
 	local tall = CardModel.measure(image, own)
-	local part = Paper.part(if isFar then "FarPuff" else "Puff", Vector3.new(long, tall, 0.05))
-	part.CFrame = at * CFrame.new(0, -tall / 2, 0)
-	local faces: { Enum.NormalId } = if isBoth
-		then { Enum.NormalId.Back, Enum.NormalId.Front }
-		else { Enum.NormalId.Back }
-	for _, face in faces do
+	-- Cette fonction pose une des deux faces, ou le tronçon `index` des `count` qui la font.
+	local function add(face: Enum.NormalId, deep: number, index: number, count: number)
+		local span = long / count
+		local part = Paper.part(if isFar then "FarPuff" else "Puff", Vector3.new(span, tall, deep))
+		part.CFrame = at
+			* CFrame.new(
+				(index - (count + 1) / 2) * span,
+				-tall / 2,
+				if face == Enum.NormalId.Front then deep / 2 else -deep / 2
+			)
 		local print = Paper.tile(part, face, image, own)
 		print.StudsPerTileV = tall
+		-- De derrière, la gauche de la face est à droite : chaque tronçon reprend le dessin là où son voisin l'a laissé
+		print.OffsetStudsU = (count - index) * span % own
+		part.Parent = kit.model
 	end
-	part.Parent = kit.model
+	add(Enum.NormalId.Back, 0.05, 1, 1)
+	for index = 1, inner do
+		add(Enum.NormalId.Front, BEHIND, index, inner)
+	end
 end
 
 -- Cette méthode permet de cacher un bord d'une île, vu du dehors : `turn` tourne sa façade. `gap` : là où les rideaux du haut s'ouvrent, { début, fin } le long
@@ -62,6 +79,9 @@ end
 local function addEdge(kit, island, turn: number, long: number, across: number, isFar: boolean, gap: { number }?)
 	local face = CFrame.new(island.x, island.y, island.z) * CFrame.Angles(0, turn, 0)
 	for _, curtain in CURTAINS do
+		if curtain.isBig and island.halfX < SMALL then
+			continue
+		end
 		local spans = { { -long, long } }
 		if gap and curtain.over > 0 then
 			spans = { { -long, gap[1] }, { gap[2], long } }
@@ -78,7 +98,10 @@ local function addEdge(kit, island, turn: number, long: number, across: number, 
 					* CFrame.Angles(0, slant, 0),
 				wide,
 				curtain.wide,
-				curtain.isInner,
+				if not curtain.isInner
+					then 0
+					elseif turn % math.pi == 0 then 1
+					else math.max(math.round(wide / SPLIT), 1),
 				isFar
 			)
 		end
@@ -93,11 +116,12 @@ local function addPuffs(kit, island)
 	addEdge(kit, island, math.pi, island.halfX, island.halfZ, isFar)
 	addEdge(kit, island, math.pi / 2, island.halfZ, island.halfX, isFar)
 	addEdge(kit, island, -math.pi / 2, island.halfZ, island.halfX, isFar)
-	local count = math.max(math.round(island.halfZ * 2 / BELLY), 1)
+	-- Un rocher n'a pas de ventre : ses rideaux se touchent presque, et son sol porte le carreau de la mer dessous
+	local count = if island.halfX < SMALL then 0 else math.round(island.halfZ * 2 / BELLY)
 	for row = 1, count do
 		local z = island.z - island.halfZ + (row - 0.5) * island.halfZ * 2 / count
 		local at = CFrame.new(island.x, island.y - BELLY_LOW, z)
-		hang(kit, "cite/nuage_panse", at, island.halfX * 1.9, BELLY - row % 2 * 8, true, true)
+		hang(kit, "cite/nuage_panse", at, island.halfX * 1.9, 46 - row % 2 * 8, 1, true)
 	end
 end
 
@@ -126,8 +150,8 @@ local function addSea(kit)
 	do
 		local at = CFrame.new(rim.x, y + rim.high, rim.z) * CFrame.Angles(0, rim.turn, 0)
 		local isSouth = rim.high == RIM_SOUTH
-		hang(kit, "cite/nuage_panse", at, rim.long, RIM_WIDE, isSouth, false)
-		hang(kit, "cite/nuage_panse", at * CFrame.new(0, -5, 14), rim.long, RIM_BACK, isSouth, false)
+		hang(kit, "cite/nuage_panse", at, rim.long, RIM_WIDE, if isSouth then 1 else 0, false)
+		hang(kit, "cite/nuage_panse", at * CFrame.new(0, -5, 14), rim.long, RIM_BACK, if isSouth then 1 else 0, false)
 	end
 end
 

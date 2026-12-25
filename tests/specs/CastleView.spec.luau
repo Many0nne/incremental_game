@@ -293,7 +293,7 @@ return function(T, Loader)
 				end
 				-- Cette méthode permet de savoir si l'image d'un œil est celle des yeux ouverts.
 				local function eyes(): boolean
-					for _, part in kit.workspace.Castle:FindFirstChild("front"):GetChildren() do
+					for _, part in kit.workspace.Castle:FindFirstChild("front", true):GetChildren() do
 						local print = part.Name == "Print" and part:FindFirstChildOfClass("Decal")
 						-- Retournée, une image se lit de droite à gauche
 						local left = print and math.min(print.UVOffset.X, print.UVOffset.X + print.UVScale.X) * 1024

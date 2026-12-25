@@ -254,7 +254,7 @@ return function(T, _Loader)
 			for _, tint in Castle.TINTS do
 				local wall = tint:Lerp(roblox.Color3.new(1, 1, 1), 0.3)
 				T.expectNear(Castle.vivid(wall, 1).R, wall.R, 1e-6)
-				local seen, plain = Castle.vivid(wall, 2):Lerp(haze, 0.42), wall:Lerp(haze, 0.42)
+				local seen, plain = Castle.vivid(wall, 2):Lerp(haze, 0.55), wall:Lerp(haze, 0.55)
 				-- Cette méthode permet de mesurer l'écart entre deux couleurs.
 				local function gap(a: any): number
 					return math.abs(a.R - wall.R) + math.abs(a.G - wall.G) + math.abs(a.B - wall.B)

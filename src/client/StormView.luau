@@ -24,7 +24,7 @@ local WIDE, TALL, HIGH = StormView.SIZE.wide, StormView.SIZE.tall, StormView.SIZ
 local FADE_FAR, FADE_NEAR = 34, 20
 -- D'où tombe la pluie, et à quelle profondeur est son disque, juste sous la route
 local RAIN_TOP, LOW = 32, 1.6
-local DARK, RAIN = Color3.fromRGB(70, 74, 104), Color3.fromRGB(96, 150, 255)
+local DARK, RAIN = Color3.fromRGB(70, 74, 104), Color3.fromRGB(134, 178, 255)
 -- Traits de pluie, leur longueur, et leur chute en studs par seconde
 local DROPS, LONG, FALL = 22, 7, 60
 -- Aucun trait à moins de tant de studs de la caméra : de si près, il barrerait l'écran
@@ -70,8 +70,8 @@ function StormView.start(folder: Instance)
 			kit:add({
 				shape = "box",
 				size = Vector3.new(0.18, LONG, 0.18),
+				-- Opaque : tous les traits se dessinent en un seul appel, transparents il en faut un chacun
 				color = RAIN,
-				transparency = 0.25,
 				name = "Rain",
 			})
 		)

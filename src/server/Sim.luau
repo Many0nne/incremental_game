@@ -283,7 +283,9 @@ function Sim:stepOpening()
 		end
 		local page = player.opening
 		for _, field in if page then {} else self.fields do
-			if not player.pages[field.id] and not Zones.isComing(field.zone) then
+			-- Une zone en chantier n'a pas de pages, sauf pour qui y est déjà entré : le panneau d'essai mène à la cité du ciel
+			local isThere = not Zones.isComing(field.zone) or player.zones[field.zone] == true
+			if not player.pages[field.id] and isThere then
 				page = self:newPage(player, field)
 				player.opening = page
 				break

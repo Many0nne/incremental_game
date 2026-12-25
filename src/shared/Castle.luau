@@ -273,7 +273,7 @@ end
 
 -- La brume de la ville, et la part de sa couleur qu'elle met sur le château montré deux fois plus grand (réglé à l'œil depuis la place).
 -- Les images, qu'on ne peut que multiplier, viraient au brun : `warm` en fait bien moins
-local HAZE, VEIL = Color3.fromRGB(214, 234, 247), 0.42
+local HAZE, VEIL = Color3.fromRGB(214, 234, 247), 0.55
 
 -- Cette méthode permet de donner à une pièce la couleur qui, vue à travers la brume, redonne la sienne ; à sa vraie taille, elle ne change pas.
 function Castle.vivid(color: Color3, swell: number): Color3
@@ -288,7 +288,7 @@ end
 -- Cette méthode permet de donner à une image ce qui la multiplie pour la même raison : plus sombre et plus chaude, la brume l'éclaircit et la bleuit.
 function Castle.warm(swell: number): Color3
 	local part = VEIL * (swell - 1)
-	return Color3.new(1 - part * 0.19, 1 - part * 0.23, 1 - part * 0.26)
+	return Color3.new(1 - part * 0.24, 1 - part * 0.28, 1 - part * 0.31)
 end
 
 -- Cette méthode permet de savoir comment se montre un étage : "real" (peint) ou "paper" (blanc, au trait). Tous sont en volume : du bas, on voit le sommet.

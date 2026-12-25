@@ -306,6 +306,11 @@ local function findNorth(name: string): { Instance }
 	return list
 end
 
+-- Cette méthode permet de savoir si la caméra est en ville. Tombé d'une île, on est plus bas que les nuages, mais toujours dans la cité.
+local function isInTown(eye: Vector3): boolean
+	return eye.Y < ALOFT and eye.Z > HILLS
+end
+
 -- Cette méthode permet de bâtir les quatre bâtiments lorsque le client démarre, s'il y a un ciel.
 function SiteView.start()
 	if not Sky.isOn() then
@@ -337,12 +342,19 @@ function SiteView.start()
 	end, function(eye: Vector3)
 		return eye.Y > ALOFT
 	end)
+	-- Les petites maisons non plus : à cette distance, elles ne feraient que quelques pixels
+	RoofView.watch("skyHouses", function()
+		local list = {}
+		for _, house in houses do
+			table.insert(list, house.part)
+			table.insert(list, house.prints[1])
+			table.insert(list, house.prints[2])
+		end
+		return list
+	end, isInTown)
 	worlds[2] = RoofView.watch("skyPuffs", function()
 		return findNorth("FarPuff")
-	end, function(eye: Vector3)
-		-- Tombé d'une île, on est plus bas que les nuages, mais toujours dans la cité
-		return eye.Y < ALOFT and eye.Z > HILLS
-	end)
+	end, isInTown)
 end
 
 -- Cette méthode permet de connaître la part peinte d'un bâtiment entier, tous étages compris, de 0 à 1.
@@ -398,6 +410,8 @@ end
 -- Cette méthode permet de tendre le faisceau du phare, de sa lampe à l'orage.
 local function aimBeam(lamp: Vector3, isOn: boolean)
 	local far = StormView.at() - lamp
+	-- Il s'arrête au bord du nuage : jusqu'à son milieu, il délavait la moitié de son visage
+	far = if far.Magnitude > 1 then far.Unit * math.max(far.Magnitude - StormView.SIZE.wide / 2, 0) else far
 	local part = beam :: Part
 	if not isOn or far.Magnitude < 1 then
 		part.Parent = nil

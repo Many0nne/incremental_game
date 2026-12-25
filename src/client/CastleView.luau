@@ -59,6 +59,9 @@ local GLASS, GLOW, BAND = Color3.fromRGB(150, 208, 255), Color3.fromRGB(255, 205
 local SIGN_LIFT = 3.4
 -- Une image qui va servir est déjà là, presque invisible : sans cela, elle arrivait floue au moment de la fête
 local READY = 0.985
+-- Vu de la ville, ses traits grossissent encore de tant de studs, et sa silhouette est cernée d'un vrai contour, que la brume ne pâlit pas : blanc sur un ciel
+-- clair, on ne le remarquait pas. Le contour redessine tout ce qu'il cerne : seulement ces pièces-là
+local BOLD, OUTLINED = 2.4, { front = true, tower = true, cap = true, back = true }
 -- L'avion du hangar : papier à lignes bleues, dessous gris, roues rouges, comme celui de Loopy (personnages/loopy)
 local RULE, UNDER, WHEEL = Color3.fromRGB(120, 180, 236), Color3.fromRGB(200, 210, 228), Color3.fromRGB(255, 61, 92)
 -- Un meuble surgit en tant de secondes, un peu trop grand d'abord
@@ -66,6 +69,15 @@ local POP = 0.45
 
 local folder = Instance.new("Folder")
 folder.Name = "Castle"
+-- Ce qui fait sa silhouette, et son contour
+local bulk = Instance.new("Model")
+bulk.Name = "Bulk"
+bulk.Parent = folder
+local edge = Instance.new("Highlight")
+edge.FillTransparency, edge.OutlineTransparency, edge.OutlineColor = 1, 0.15, INK
+edge.DepthMode = Enum.HighlightDepthMode.Occluded
+edge.Enabled = false
+edge.Parent = bulk
 
 local clock = 0
 -- [nom d'une pièce] = { piece, model, roof : son effacement, bodies : ce qui prend sa couleur, tint, steps : marches d'un escalier, look : son allure }
@@ -494,7 +506,9 @@ local function scale(each, size: number, at: (Vector3) -> Vector3)
 	each.part.Size = each.size * size
 	each.part.CFrame = each.at.Rotation + at(each.at.Position)
 	if each.mesh then
-		each.mesh.Scale, each.mesh.Offset = each.scale * size, each.offset * size
+		local own, bold = each.size * size, Vector3.one * BOLD * math.max(swell - 1, 0)
+		local more = Vector3.new((own.X + bold.X) / own.X, (own.Y + bold.Y) / own.Y, (own.Z + bold.Z) / own.Z)
+		each.mesh.Scale, each.mesh.Offset = each.scale * size * more, each.offset * size * more
 	end
 	if each.tile then
 		local own = each.tileSize * size
@@ -609,7 +623,7 @@ local function dress(view, look: string, done: number?, colored: number?)
 	view.model = kit.model
 	measure(view)
 	stretch(view)
-	kit.model.Parent = folder
+	kit.model.Parent = if OUTLINED[piece.kind] then bulk else folder
 	view.roof.isStale = true
 end
 
@@ -649,7 +663,7 @@ local function newSign(storey: number)
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 40
 	gui.LightInfluence = 0
-	gui.MaxDistance = READ_FAR
+	gui.MaxDistance = READ_FAR + 40
 	local labels = {}
 	local hasGift = giftOf(storey) ~= ""
 	local rows: { { number } } = if hasGift then { { 0.06, 0.46 }, { 0.54, 0.4 } } else { { 0.16, 0.68 }, { 0.9, 0.1 } }
@@ -665,7 +679,7 @@ local function newSign(storey: number)
 		labels[index] = label
 	end
 	gui.Parent = part
-	return { model = kit.model, gui = gui, name = labels[1], number = labels[2] }
+	return { model = kit.model, gui = gui, name = labels[1], number = labels[2], at = at.Position }
 end
 
 -- Cette méthode permet de mettre à jour les plaques : celles des étages peints, et elles seules. De plus loin, le château est montré plus grand : elles ne
@@ -1043,6 +1057,7 @@ local function resize()
 		writeSigns()
 	end
 	popping = nil
+	edge.Enabled = swell >= 1.5
 	for _, view in views do
 		stretch(view)
 	end
@@ -1090,7 +1105,25 @@ function CastleView.start()
 		mesh.Parent = paint.bumps[index]
 	end
 	for storey = 1, Castle.COUNT do
-		signs[storey] = newSign(storey)
+		local sign = newSign(storey)
+		signs[storey] = sign
+		local at, plate = sign.at, Castle.PLATE
+		local box = {
+			minX = at.X - plate.wide / 2,
+			maxX = at.X + plate.wide / 2,
+			minY = at.Y - plate.up - plate.tall / 2,
+			maxY = at.Y + plate.tall / 2,
+			minZ = at.Z - 0.3,
+			maxZ = at.Z + 0.3,
+		}
+		-- Trop loin pour qu'on la lise, elle n'est qu'un rectangle noir ; entre la caméra et son joueur, elle le cacherait
+		RoofView.watch(`plate{storey}`, function()
+			return sign.model:GetDescendants()
+		end, function(eye: Vector3, body: Vector3, wasAway: boolean)
+			return (eye - at).Magnitude > READ_FAR + (if wasAway then 0 else 4)
+				or Castle.cuts(box, eye, body + Vector3.new(0, 2, 0), 0.5)
+				or Castle.cuts(box, eye, body - Vector3.new(0, 2.5, 0), 0.5)
+		end)
 	end
 	inkSign = InkSign.new(folder, Castle.NAMES[1])
 	settle(0)
