@@ -1052,9 +1052,9 @@ function CastleView.start()
 		views[piece.id] = view
 	end
 	-- Les articles de la Cloud Shop s'effacent avec leur étal ; la caméra de visite, elle, est devant
-	RoofView.watch("castle_shop", function()
+	local shelves = workspace:FindFirstChild("Shelves")
+	local shop = RoofView.watch("castle_shop", function()
 		local list = {}
-		local shelves = workspace:FindFirstChild("Shelves")
 		for _, model in if shelves then shelves:GetChildren() else {} do
 			if string.find(model.Name, CloudShop.ID .. "_", 1, true) == 1 then
 				for _, item in model:GetDescendants() do
@@ -1067,6 +1067,12 @@ function CastleView.start()
 		local isVisiting = workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable
 		return not isVisiting and Castle.isAway(Castle.BY_ID.goods3, eye, body, wasAway)
 	end)
+	if shelves then
+		-- Un article qui apparaît est plein, même si l'étal est déjà effacé
+		shelves.ChildAdded:Connect(function()
+			shop.isStale = true
+		end)
+	end
 	-- La page de la terrasse est pleine et visible : de l'étage d'en dessous, caméra au nord, Roblox butait dessus et la caméra bondissait. Elle s'efface donc avant
 	-- que la caméra n'y arrive
 	local roof = Sky.gradin(Castle.COUNT)
@@ -1200,6 +1206,7 @@ function CastleView.step(dt: number, root: BasePart?, top: number)
 	clock += dt
 	resize()
 	refresh()
+	WakeView.isDue = party ~= nil and party.storey == Castle.COUNT
 	turnRoofs()
 	if root then
 		-- Plus bas que lui, une marche arrête la caméra comme un vrai sol ; plus haut, elle s'efface (Castle.isAway)

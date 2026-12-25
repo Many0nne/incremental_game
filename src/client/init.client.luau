@@ -362,7 +362,7 @@ local function ask(action: string, a: any, b: any): boolean
 	return true
 end
 
--- Cette méthode permet de nommer l'écran ouvert : "Notebook" (le carnet), "Quests", "Crew" (l'équipe), "Shop" (une étagère), ou nil. Il n'y en a
+-- Cette méthode permet de nommer l'écran ouvert : "Notebook" (le carnet), "Quests", "Crew" (l'équipe), "Shop" (une étagère), "Spyglass" (la longue-vue), ou nil. Il n'y en a
 -- jamais deux.
 local function openPanel(): string?
 	return if NotebookView.isOpen
@@ -370,6 +370,7 @@ local function openPanel(): string?
 		elseif QuestPanel.isOpen then "Quests"
 		elseif CrewView.isOpen then "Crew"
 		elseif ShopView.isOpen or CoatView.isOpen then "Shop"
+		elseif CastleToys.isSpying() then "Spyglass"
 		else nil
 end
 
@@ -833,7 +834,6 @@ local function canPaint(): boolean
 		and not OpeningView.isBusy()
 		and not DialogueView.isOpen()
 		and not WakeView.isOn()
-		and not CastleToys.isSpying()
 end
 
 -- Cette méthode permet de savoir si la boutique du château est ouverte à ce joueur : son étage est peint. Les autres le sont toujours.
@@ -1139,6 +1139,7 @@ CollectionInput.start({
 		ShopView.leave()
 		CoatView.leave()
 	end,
+	leaveSpyglass = CastleToys.leave,
 })
 DispenserView.start()
 WaitingView.start()

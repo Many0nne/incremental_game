@@ -40,7 +40,8 @@ end
 
 -- Cette méthode permet de déclarer les commandes ; `run` : toggle (carnet), quests (panneau des quêtes), gift (boulette offerte), pocket (choisir dans la barre
 -- à la manette), item1 à item3 (se servir d'un objet), music (la couper), close
--- (le panneau ouvert, quel qu'il soit), strike (frapper la boulette) ; en boutique, comme devant le manteau de Smudge : previous, next, buy, leaveShop.
+-- (le panneau ouvert, quel qu'il soit), strike (frapper la boulette) ; en boutique, comme devant le manteau de Smudge : previous, next, buy, leaveShop ;
+-- dans la longue-vue, leaveSpyglass.
 function CollectionInput.start(run: { [string]: () -> () })
 	local folder = Instance.new("Folder")
 	folder.Name = "CollectionInputs"
@@ -77,6 +78,11 @@ function CollectionInput.start(run: { [string]: () -> () })
 		Buy = { keys = { Key.Return, Key.ButtonA }, run = run.buy },
 		Hold = held,
 	})
+	-- Dans la longue-vue du château, comme devant une étagère : la touche qui l'a ouverte la ferme. Son invite, derrière la caméra, ne répond plus
+	build(folder, "Spyglass", 3000, true, {
+		Leave = { keys = { Key.E, Key.ButtonX, Key.ButtonB }, run = run.leaveSpyglass },
+		Hold = held,
+	})
 	build(folder, "Opening", 4000, true, {
 		-- Les touches du pinceau frappent aussi : c'est le même geste
 		Strike = {
@@ -89,7 +95,7 @@ function CollectionInput.start(run: { [string]: () -> () })
 	folder.Parent = ReplicatedStorage
 end
 
--- Cette méthode permet de suivre l'écran affiché : "Notebook", "Quests", "Crew", "Shop" (le manteau de Smudge aussi), "Opening", "Dialogue", ou nil quand on joue. Toute invite se tait tant
+-- Cette méthode permet de suivre l'écran affiché : "Notebook", "Quests", "Crew", "Shop" (le manteau de Smudge aussi), "Spyglass", "Opening", "Dialogue", ou nil quand on joue. Toute invite se tait tant
 -- qu'il y en a un.
 function CollectionInput.show(screen: string?)
 	if shown == (screen or "Play") then

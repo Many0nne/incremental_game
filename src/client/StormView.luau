@@ -20,7 +20,7 @@ local StormView = {
 }
 
 local RADIUS = Balance.road.storm.radius
--- Son image : largeur, hauteur, et milieu au-dessus de la route. En approchant, ses yeux et sa bouche passent sous la barre du haut de l'écran (StormView.spec) ;
+-- Son image : largeur, hauteur, et milieu au-dessus de la route. En approchant, ses yeux et sa bouche passent sous la barre du haut de l'écran (CloudCity.spec) ;
 -- plus grand et plus haut, on n'en voyait que le menton
 local WIDE, TALL, HIGH = StormView.SIZE.wide, StormView.SIZE.tall, StormView.SIZE.high
 -- La caméra passe dessous et derrière lui : il s'efface entre ces deux distances, sans quoi il remplirait l'écran

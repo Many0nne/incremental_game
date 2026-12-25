@@ -34,7 +34,8 @@ local TrialStart = {
 	BESIDE = { x = 12, z = -17 },
 	-- Celui du ciel, juste à sa droite
 	SKY_BESIDE = { x = 21, z = -17 },
-	TOP_BESIDE = { x = 30, z = -17 },
+	-- Celui du haut du château : devant le premier, plus près de l'arrivée. À droite des deux autres, il tombait devant l'atelier du voisin
+	TOP_BESIDE = { x = 11, z = -6 },
 	-- Le haut du château : dans la cour, devant la porte
 	TOP_SPOT = { x = 0, z = -724 },
 	-- De quoi s'offrir le premier article de la Cloud Shop, puis le rouleau
@@ -116,6 +117,8 @@ function TrialStart.use(sim, saves, id: number, isSky: boolean?, isTop: boolean?
 			state.wallet.PotTier, state.wallet.BrushTier, state.wallet.BrushNotch = 9, 4, Balance.notches.count
 			state.wallet.Coins = TrialStart.TOP_COINS
 		end
+		-- Son équipe a été réglée avant qu'il n'ait le moulin (SaveFormat.restore) : elle prend sa vitesse maintenant
+		sim:syncTroop(state)
 		Wallet.addInk(state.wallet, math.huge)
 	else
 		Collection.give(state.collection)

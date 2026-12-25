@@ -56,6 +56,26 @@ return function(T, _Loader)
 			T.expectEqual(kit.troop.cheers, 1)
 		end)
 
+		T.it("la jeune plante se colore jusqu'en haut pendant sa première poussée", function()
+			for _, part in { 0.25, 0.5, 0.95 } do
+				local kit = setup(`bean=0:{20000 * part}`)
+				kit.run(2)
+				local Art = kit.loader:require("src/shared/Art")
+				local tall = { rempli = 0, trait = 0 }
+				for _, half in kit.workspace.Sites:GetChildren() do
+					for look in tall do
+						if half:FindFirstChild("cite/haricot_plant_" .. look) then
+							tall[look] = half.Size.Y
+						end
+					end
+				end
+				-- La couleur part du pied du dessin, au-dessus de la marge de l'image
+				local box = Art.box("cite/haricot_plant_trait")
+				local green = tall.rempli / (tall.rempli + tall.trait)
+				T.expectNear((green - (1 - box.y - box.height)) / box.height, part, 0.02)
+			end
+		end)
+
 		T.it("départ d'essai : dans les deux ordres d'arrivée, elle a sa hauteur, sans fête", function()
 			for _, isEarly in { true, false } do
 				local kit = setup("bean=0:0,mill=0:0")

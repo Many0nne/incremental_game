@@ -381,7 +381,7 @@ end
 local function drawBean(tall: number, green: number)
 	local isYoung = tall <= TALL[1]
 	if isYoung then
-		PaintCard.set(bean.plant, bean.plantAt, math.clamp(green / TALL[2], 0, 1))
+		PaintCard.set(bean.plant, bean.plantAt, math.clamp(green / TALL[1], 0, 1))
 		bean.hasPlant = true
 	elseif bean.hasPlant then
 		bean.hasPlant = false

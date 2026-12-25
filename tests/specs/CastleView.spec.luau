@@ -323,6 +323,40 @@ return function(T, Loader)
 			end
 		)
 
+		T.it("le toboggan géant n'apparaît qu'une fois, le château réveillé", function()
+			local kit = setup("bean=3:0,castle=5:1400000")
+			kit.at(5)
+			kit.loader.cache["src/client/ZoneView.luau"] = {
+				open = function()
+					return { sky = true }
+				end,
+			}
+			local Wake = kit.loader:require("src/client/WakeView")
+			local Lift = kit.loader:require("src/client/LiftView")
+			Lift.start(function() end)
+			local seen, wasSeen, hasWoken = 0, false, false
+			-- Cette méthode permet de vivre `seconds` secondes, dans l'ordre du jeu, en notant chaque apparition du toboggan.
+			local function run(seconds: number)
+				for _ = 1, math.round(seconds / STEP) do
+					kit.view.step(STEP, kit.player.root, 60)
+					Lift.step(STEP, kit.player.root.Position)
+					hasWoken = hasWoken or Wake.isOn()
+					local isSeen = kit.workspace.Lifts:FindFirstChild("Lift_top") ~= nil
+					if isSeen and not wasSeen then
+						seen += 1
+						T.expect(hasWoken and not Wake.isOn(), "avant la fin du réveil")
+					end
+					T.expect(isSeen or not wasSeen, "il est reparti")
+					wasSeen = isSeen
+				end
+			end
+			run(0.5)
+			T.expectEqual(seen, 0)
+			kit.player.set("City", "bean=3:0,castle=6:0")
+			run(12)
+			T.expectEqual(seen, 1)
+		end)
+
 		T.it("devant la marche, le coup part ; dans la cour ou dos au mur, non", function()
 			local kit = setup("bean=3:0,castle=1:0")
 			kit.run(0.1)

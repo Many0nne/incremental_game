@@ -302,8 +302,9 @@ function LiftView.step(dt: number, from: Vector3?)
 	end
 	local state = City.read(player:GetAttribute("City") :: string?)
 	local canClimb = City.canClimb(state, ZoneView.open())
-	-- Le toboggan géant n'est là qu'une fois le château fini, et après son réveil ; de la ville, il ne serait pas à sa place
-	local hasTop = canClimb and City.isDone(state, "castle") and not WakeView.isOn()
+	-- Le toboggan géant n'est là qu'une fois le château fini, et après la fête et son réveil ; de la ville, il ne serait pas à sa place
+	local isWaking = WakeView.isDue or WakeView.isOn()
+	local hasTop = canClimb and City.isDone(state, "castle") and not isWaking
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local canFly = canClimb and state.castle.floors > 0
 	pads.up.model.Parent = if canClimb then folder else nil

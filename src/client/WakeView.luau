@@ -15,6 +15,8 @@ local ShopCamera = require(script.Parent:WaitForChild("ShopCamera"))
 local WakeView = {
 	-- Prévenu quand le château ouvre les yeux : les petites maisons sautent de joie (client/SiteView)
 	onWake = nil :: (() -> ())?,
+	-- Le dernier étage se fête, le réveil suit (tenu par client/CastleView) : le toboggan géant attend
+	isDue = false,
 }
 
 local WHITE = Color3.fromRGB(250, 250, 252)

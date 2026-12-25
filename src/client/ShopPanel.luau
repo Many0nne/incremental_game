@@ -12,6 +12,7 @@ local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
+local LeaveButton = require(script.Parent:WaitForChild("LeaveButton"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local ShopPanel = {}
@@ -237,32 +238,6 @@ local function buildCard()
 	}, ui.price)
 end
 
--- Cette méthode permet de construire le bouton de sortie, en haut à gauche : au milieu, il couvrirait le haut des articles.
-local function buildExit(on)
-	ui.exit = Ui.new("TextButton", {
-		Name = "Leave",
-		Position = UDim2.fromOffset(26, 26),
-		BackgroundColor3 = RED,
-		AutoButtonColor = false,
-		Selectable = false,
-		Text = "",
-		ZIndex = 4,
-	}, frame)
-	Ui.felt(ui.exit, 16, 4)
-	ui.exitKey = Ui.text({
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 10, 0.5, 0),
-		Size = UDim2.fromOffset(34, 32),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = PAPER,
-		TextSize = 22,
-		ZIndex = 6,
-	}, ui.exit)
-	Ui.felt(ui.exitKey, 8, 2)
-	ui.exitText = Ui.text({ Size = UDim2.fromScale(1, 1), Text = "Leave", TextSize = 29, ZIndex = 5 }, ui.exit, true)
-	ui.exit.Activated:Connect(on.leave)
-end
-
 -- Cette méthode permet de suivre un balayage du doigt ou de la souris : vers la gauche, l'article suivant.
 local function listenSwipe(on)
 	local from: Vector3? = nil
@@ -297,7 +272,7 @@ local function relayout()
 	local size = gui.AbsoluteSize
 	local device = UserInputService.PreferredInput
 	local isTouch, isPad = device == Enum.PreferredInput.Touch, device == Enum.PreferredInput.Gamepad
-	scale.Scale = math.clamp(math.min(size.Y / 720, size.X / 1060), 0.62, 1.25)
+	scale.Scale = LeaveButton.scaleOf(size)
 	frame.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
 	local arrow = HudLayout.thumb(ARROW, scale.Scale)
 	for _, entry in { ui.left, ui.right } do
@@ -312,10 +287,7 @@ local function relayout()
 	ui.bar.Position = UDim2.new(0.5, aside, 1, if isTouch then -12 else -34)
 	ui.buyKey.Visible = not isTouch
 	ui.buyKey.Text = if isPad then "A" else "Enter"
-	ui.exitKey.Visible = not isTouch
-	ui.exitKey.Text = if isPad then "X" else "E"
-	ui.exit.Size = UDim2.fromOffset(if isTouch then 150 else 186, HudLayout.thumb(52, scale.Scale))
-	ui.exitText.Position = UDim2.fromOffset(if isTouch then 0 else 18, 0)
+	ui.fitExit(scale.Scale)
 end
 
 -- Cette méthode permet de construire l'écran, caché, lorsque le client démarre ; `on` : previous, next, buy, leave.
@@ -353,7 +325,8 @@ function ShopPanel.start(own: { [string]: () -> () })
 	scale = Ui.new("UIScale", {}, frame)
 	buildBar(on)
 	buildCard()
-	buildExit(on)
+	-- En haut à gauche : au milieu, il couvrirait le haut des articles
+	ui.fitExit = LeaveButton.new(frame, on.leave)
 	listenSwipe(on)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(relayout)

@@ -83,6 +83,7 @@ return function(T, _Loader)
 			-- Les crans de chaque pinceau d'avant gardent leur prix
 			for brush = 1, #before.brushes do
 				for notch = 0, before.notches.count - 1 do
+					-- Cette méthode permet d'imiter un joueur qui tient ce pinceau, à ce cran.
 					local function tierOf(kind: string): number
 						return if kind == "brush" then brush elseif kind == "notch" then notch else 1
 					end
@@ -288,14 +289,41 @@ return function(T, _Loader)
 	end)
 
 	T.describe("Le panneau « THE TOP »", function()
-		T.it("trois étages peints, la boutique abordable, et deux voyages par étage jusqu'en haut", function()
-			local loader = Deep.sky({
+		-- Cette méthode permet de charger le jeu avec la cité, comme dans Studio.
+		local function studio()
+			return Deep.sky({
 				RunService = {
 					IsStudio = function()
 						return true
 					end,
 				},
 			})
+		end
+
+		T.it(
+			"il est sur la parcelle de son joueur, hors du disque où l'on verse, sans toucher aucun autre panneau",
+			function()
+				local loader = studio()
+				local TrialStart, Layout = loader:require("src/server/TrialStart"), loader:require("src/shared/Layout")
+				-- Demi-largeur et épaisseur d'un panneau (buildSign)
+				local HALF, DEEP = 4, 1
+				local top, shops = TrialStart.TOP_BESIDE, Layout.WORKSHOPS
+				local gap = shops[2].x - shops[1].x
+				T.expect(math.abs(top.x) + HALF <= gap / 2, `à {top.x} studs, il est chez le voisin`)
+				local near = math.sqrt((math.abs(top.x) - HALF) ^ 2 + top.z ^ 2)
+				T.expect(near > shops[1].radius, `à {near} studs du milieu du disque`)
+				for _, other in { TrialStart.BESIDE, TrialStart.SKY_BESIDE } do
+					for shift = -1, 1 do
+						local isApart = math.abs(other.x + shift * gap - top.x) >= HALF * 2
+							or math.abs(other.z - top.z) >= DEEP
+						T.expect(isApart, `sur un panneau de l'atelier voisin ({shift})`)
+					end
+				end
+			end
+		)
+
+		T.it("trois étages peints, la boutique abordable, et deux voyages par étage jusqu'en haut", function()
+			local loader = studio()
 			local TrialStart = loader:require("src/server/TrialStart")
 			local Balance = loader:require("src/shared/Balance")
 			local floors = Balance.city.buildings.castle.floors

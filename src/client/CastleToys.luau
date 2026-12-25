@@ -1,5 +1,5 @@
 -- Ce qu'on fait dans les salles du château (docs/design/ciel.md, partie 2) : à l'étage 4, on rebondit sur le lit, jusqu'à l'étagère ; à l'étage 5, « E » à la
--- longue-vue montre toute la ville, et l'on revient en marchant ou par la même touche. Chez leur seul joueur, et seulement une fois l'étage peint. Ce qu'on
+-- longue-vue montre toute la ville, et l'on revient en marchant, par la même touche ou par le bouton « Leave ». Chez leur seul joueur, et seulement une fois l'étage peint. Ce qu'on
 -- voit : client/CastleView ; les places : shared/Castle.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,7 @@ local Sky = require(Shared:WaitForChild("Sky"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local LeaveButton = require(script.Parent:WaitForChild("LeaveButton"))
 local ShopCamera = require(script.Parent:WaitForChild("ShopCamera"))
 
 local CastleToys = {}
@@ -28,6 +29,8 @@ local TOWN_EYE, TOWN_LOOK = Vector3.new(0, 150, -300), Vector3.new(0, 0, 40)
 local GO, BACK = 0.8, 0.6
 -- Il revient dès qu'il a marché de tant de studs
 local WALKED = 3
+-- L'appui qui l'ouvre ne la referme pas : une sortie ne compte qu'après tant de secondes
+local DEAF = 0.25
 -- Le tube de la longue-vue, autour de l'image : épaisseur de son bord, en part de la hauteur de l'écran
 local ROUND = 0.92
 
@@ -36,6 +39,8 @@ local prompt: ProximityPrompt? = nil
 -- La visite à la longue-vue : { from : là où était son joueur, at : depuis quand }
 local spying: any = nil
 local lens: ScreenGui? = nil
+-- L'écran de son bouton de sortie
+local exit: ScreenGui? = nil
 
 -- Cette méthode permet de fabriquer le tube noir de la longue-vue : un rond clair au milieu, tout le reste sombre.
 local function newLens(): ScreenGui
@@ -61,29 +66,33 @@ local function newLens(): ScreenGui
 	return gui
 end
 
--- Cette méthode permet de savoir si le joueur regarde dans la longue-vue : il ne peint pas.
+-- Cette méthode permet de savoir si le joueur regarde dans la longue-vue : c'est un écran ouvert, il ne peint pas.
 function CastleToys.isSpying(): boolean
 	return spying ~= nil
 end
 
--- Cette méthode permet de quitter la longue-vue ; la caméra revient à son joueur.
+-- Cette méthode permet de fermer la longue-vue ; la caméra revient à son joueur.
+local function close()
+	spying = nil
+	(lens :: ScreenGui).Enabled, (exit :: ScreenGui).Enabled = false, false
+	ShopCamera.leave(BACK)
+	Audio.play("page", 1.4)
+end
+
+-- Cette méthode permet de répondre à la touche ou au bouton de sortie, sans compter l'appui qui vient d'ouvrir.
 function CastleToys.leave()
-	if spying then
-		spying = nil
-		(lens :: ScreenGui).Enabled = false
-		ShopCamera.leave(BACK)
-		Audio.play("page", 1.4)
+	if spying and clock - spying.at > DEAF then
+		close()
 	end
 end
 
--- Cette méthode permet de regarder dans la longue-vue, ou d'en sortir.
+-- Cette méthode permet de regarder dans la longue-vue.
 local function spy()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if spying then
-		CastleToys.leave()
-	elseif root and not ShopCamera.isOn() then
+	if root and not spying and not ShopCamera.isOn() then
 		spying = { from = root.Position, at = clock }
-		lens = lens or newLens()
+		lens, exit = lens or newLens(), exit or LeaveButton.screen("SpyglassExit", CastleToys.leave);
+		(exit :: ScreenGui).Enabled = true
 		ShopCamera.go(CFrame.lookAt(TOWN_EYE, TOWN_LOOK), root, GO)
 		Audio.play("page", 1.2)
 	end
@@ -145,13 +154,13 @@ function CastleToys.step(dt: number, root: BasePart?)
 	local floors = City.read(player:GetAttribute("City") :: string?).castle.floors
 	local storey = root and Sky.storeyAt(root.Position.X, root.Position.Z)
 	if prompt then
-		prompt.Enabled = floors >= SPY_STOREY and storey == SPY_STOREY and (spying ~= nil or not ShopCamera.isOn())
+		prompt.Enabled = floors >= SPY_STOREY and storey == SPY_STOREY and not ShopCamera.isOn()
 	end
 	if spying then
 		-- Le tube n'apparaît qu'une fois la caméra arrivée
 		(lens :: ScreenGui).Enabled = clock - spying.at > GO * 0.8
 		if not root or (root.Position - spying.from).Magnitude > WALKED or not ShopCamera.isOn() then
-			CastleToys.leave()
+			close()
 		end
 	elseif root and storey == BED_STOREY and floors >= BED_STOREY then
 		bounce(root)
