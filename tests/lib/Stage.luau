@@ -229,8 +229,12 @@ function Stage.new(attributes: { [string]: any }, width: number, height: number,
 	input.GetStringForKeyCode = function(_, key)
 		return string.match(key, "%w+$")
 	end
-	local loader =
-		Loader.new({ Players = players, UserInputService = input, GuiService = Stage.instance("GuiService") }, globals)
+	local loader = Loader.new({
+		Players = players,
+		UserInputService = input,
+		GuiService = Stage.instance("GuiService"),
+		RunService = { PreSimulation = newSignal() },
+	}, globals)
 	loader.globals.script = { Parent = loader.game:GetService("StarterPlayer").StarterPlayerScripts.Client }
 	for _, name in mutes do
 		loader.cache[`src/client/{name}.luau`] = Stage.silent()

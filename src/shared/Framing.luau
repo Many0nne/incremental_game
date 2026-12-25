@@ -156,6 +156,28 @@ function Framing.shrink(view, tip: Vector3, to: Vector3): number
 	return (1 - 0.72 * Framing.blocks(view, tip, to)) * math.min(near / CLOSE, 1) ^ 1.5
 end
 
+-- Cette méthode permet de descendre une étiquette du monde plantée en `at` pour qu'elle reste sous `top`, le bas des jauges, en pixels ; `half` : la moitié
+-- de sa hauteur en pixels, `most` : jamais plus bas que tant de studs. `fov`, `high` : champ vertical de la caméra en degrés, et hauteur de l'écran.
+function Framing.lower(
+	eye: CFrame,
+	fov: number,
+	high: number,
+	at: Vector3,
+	half: number,
+	top: number,
+	most: number
+): Vector3
+	local place = eye:PointToObjectSpace(at)
+	if place.Z > -1 then
+		return at
+	end
+	local perStud = high / (2 * -place.Z * math.tan(math.rad(fov) / 2))
+	local edge = high / 2 - place.Y * perStud - half
+	-- Un stud de moins au monde fait un peu moins d'un stud à l'écran : la caméra plonge
+	local down = (top - edge) / (perStud * math.max(eye.UpVector.Y, 0.2))
+	return at - Vector3.new(0, math.clamp(down, 0, most), 0)
+end
+
 -- Cette méthode permet de savoir à quelle distance de la caméra accrocher une étiquette pour que rien ne la couvre :
 -- devant sa silhouette (`foot` son pied, `middle` son centre) et devant le sol, à la hauteur `floor`. `through` et `low` :
 -- directions du centre et du bord bas de l'étiquette à l'écran.

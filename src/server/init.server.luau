@@ -24,6 +24,7 @@ local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
 local Glider = require(script:WaitForChild("Glider"))
 local Guide = require(script:WaitForChild("Guide"))
+local Page = require(script:WaitForChild("Page"))
 local Perks = require(script:WaitForChild("Perks"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Pocket = require(script:WaitForChild("Pocket"))
@@ -118,6 +119,12 @@ local function publish(player: Player, state)
 		Neon = City.bonus(state.city, "neon"),
 		-- Page où est posé son Big Grumble, "" sinon ; lu par tous : sa route ne craint alors plus l'orage (client/RoadView)
 		Grumble = state.grumble.landed or "",
+		-- Ce qu'il fait, pour la rangée des effets de qui est dans la cité (shared/Buffs) : "warn", la page où il est, ou ""
+		GrumbleNews = if not Sky.covers(state.x, state.z)
+			then ""
+			else state.grumble.landed or (if state.grumble.landsAt then "warn" else ""),
+		-- Il peint en ce moment : sinon, Big Grumble ne craint pas sa troupe (Monsters.hurt), et l'écran le dit
+		Hand = Page.isPainting(state, sim.now),
 		-- Zones dont il a vu la scène d'ouverture, séparées par des virgules ; le client le dit par la demande "seen", avec leur `id`
 		Seen = Zones.describe(state.seen),
 		-- Parts de pizza au comptoir du camion

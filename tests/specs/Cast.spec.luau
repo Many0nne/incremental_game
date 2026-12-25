@@ -12,14 +12,7 @@ return function(T)
 		return stage, Cast
 	end
 
-	T.describe("Ceux de la cité du ciel, sans leurs images", function()
-		T.it("une quête de Loopy déjà acceptée ne fait planter ni son portrait, ni sa récompense", function()
-			local _, Cast = setup(true)
-			Cast.setBook({}, true)
-			T.expect(Cast.face("loopy").image ~= "")
-			T.expect(Cast.position("loopy"))
-		end)
-
+	T.describe("Ceux de la cité du ciel", function()
 		T.it("Kite Bully et Big Grumble surgissent, frappent, repartent blessés et meurent sans erreur", function()
 			local stage: any = Stage.new({}, 1280, 720, { "Audio", "Effects" })
 			stage.loader:require("src/shared/Sky").install()

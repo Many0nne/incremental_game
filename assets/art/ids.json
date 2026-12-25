@@ -1558,5 +1558,13 @@
 	"leviathan/leviathan_zone_10": {
 		"id": "131936071399526",
 		"empreinte": "ed30e064cc67"
+	},
+	"cite/moulin_trait": {
+		"id": "111161182804437",
+		"empreinte": "21ca40651053"
+	},
+	"cite/moulin_rempli": {
+		"id": "140481369726795",
+		"empreinte": "6f0b0f4941d9"
 	}
 }

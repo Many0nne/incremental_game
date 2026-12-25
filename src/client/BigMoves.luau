@@ -1,5 +1,5 @@
 -- Le moment de chaque grand dessin quand il se lève : le dragon s'ébroue, le Roi Rat brandit sa ventouse, le Gorille lève le
--- poing et ses enceintes battent, le tyrannosaure pousse sur sa planche, glisse et rugit, le léviathan voit une vague et panique. Ses zones, déjà découpées dans son image, servent de membres. Calcul pur ; PuffView
+-- poing et ses enceintes battent, le tyrannosaure pousse sur sa planche, glisse et rugit, le léviathan voit une vague et panique, le dragon-cerf-volant s'envole, regarde en bas et regrette. Ses zones, déjà découpées dans son image, servent de membres. Calcul pur ; PuffView
 -- l'affiche. Un grand dessin sans entrée ici se lève et bondit comme les autres.
 --
 -- `pieces[zone]` : point autour duquel elle tourne, en pixels de l'image. Une pièce qui porte un nom est la copie d'une zone (`zone`), en ombre,
@@ -238,6 +238,44 @@ BigMoves.MOVES = {
 					float = { turn = 0.4 * neck, x = 0, y = sea, scale = 1 },
 					front = still,
 					back = still,
+				},
+			}
+		end,
+	},
+	dragonvolant = {
+		pieces = {
+			[8] = { x = 905, y = 190 },
+			[9] = { x = 502, y = 142 },
+			[10] = { x = 528, y = 498 },
+			-- La queue, l'aile et le nuage, restés à leur place : ils bouchent le jour qu'ils laissent en bougeant
+			tail = { zone = 8, x = 905, y = 190 },
+			wing = { zone = 9, x = 502, y = 142 },
+			cloud = { zone = 10, x = 528, y = 498 },
+		},
+		cues = {
+			{ at = 0.06, sound = "rise", pitch = 1.1 },
+			{ at = 0.44, sound = "swish", pitch = 0.8 },
+			{ at = 0.72, sound = "bass", pitch = 0.9, burst = 14, ring = 14 },
+		},
+		-- Un coup de vent l'emporte ; il regarde en bas, bat de l'aile à toute vitesse, puis retombe et tremble, cramponné à son nuage, qui rit
+		pose = function(t: number)
+			local up = raise(t, 0, 0.34) * (1 - math.clamp((t - 0.58) / 0.14, 0, 1))
+			local panic = pulse(t, 0.3, 0.76)
+			local fear = math.clamp((t - 0.72) / 0.08, 0, 1) * (1 - math.clamp((t - 1.1) / 0.2, 0, 1))
+			local shake = math.sin(t * math.pi * 2 * 11)
+			local still = { turn = 0, x = 0, y = 0, scale = 1 }
+			local laugh = math.abs(math.sin(t * math.pi * 2 * 3)) * math.min(t * 4, 1)
+			return {
+				-- Le nez en l'air, puis vers le vide
+				roll = 0.1 * pulse(t, 0, 0.36) - 0.12 * panic + 0.016 * shake * fear,
+				lift = 3 * math.clamp(up, 0, 1.2) + 0.25 * panic * math.abs(shake),
+				zones = {
+					[8] = { turn = 15 * math.sin(t * math.pi * 2 * 2.4) * math.min(t * 5, 1), x = 0, y = 0, scale = 1 },
+					[9] = { turn = 11 * up + 13 * panic * shake + 5 * fear * shake, x = 0, y = 0, scale = 1 },
+					[10] = { turn = 0, x = 0, y = -5 * laugh, scale = 1 + 0.05 * laugh },
+					tail = still,
+					wing = still,
+					cloud = still,
 				},
 			}
 		end,

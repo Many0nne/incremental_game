@@ -15,6 +15,9 @@ local function ease(t: number, from: number, to: number): number
 	return own * own * (3 - 2 * own)
 end
 
+-- Hauteur où vole un cerf-volant (`soar`), et jusqu'où il monte avant son piqué
+local SOAR, PEAK = 2, 7.5
+
 -- Façons de marcher : `stride` avance avec la distance, un pas tous les pi ; `pace` : 0 à l'arrêt, 1 à pleine vitesse ; `clock` en secondes
 MonsterPoses.GAITS = {
 	-- De grands bonds, écrasée à chaque retombée
@@ -51,6 +54,23 @@ MonsterPoses.GAITS = {
 			hop = 0.6 * air * pace,
 			roll = 0.09 * math.sin(stride) * pace,
 			squash = 0.13 * (1 - air) ^ 2 * pace + (1 - pace) * 0.03 * math.sin(clock * 2.4),
+		}
+	end,
+	-- Un cerf-volant sans maître : il tire des bords au vent, haut perché, et pique du nez en avançant
+	soar = function(_, pace: number, clock: number)
+		return {
+			hop = SOAR + 0.7 * math.sin(clock * 2.6),
+			slide = 0.7 * math.sin(clock * 1.3),
+			roll = 0.17 * math.sin(clock * 1.3 + 0.8) - 0.2 * pace,
+			squash = 0.04 * math.sin(clock * 5.2),
+		}
+	end,
+	-- Un nuage d'orage posé sur deux éclairs : il se gonfle et se dégonfle, et ne se presse pas
+	brood = function(stride: number, pace: number, clock: number)
+		return {
+			hop = 0.35 * math.abs(math.sin(stride)) * pace,
+			roll = 0.07 * math.sin(stride) * pace + 0.012 * math.sin(clock * 1.1),
+			squash = 0.035 * math.sin(clock * 1.7) + 0.08 * (1 - math.abs(math.sin(stride))) * pace,
 		}
 	end,
 	-- Un poisson hors de l'eau : il bascule d'une patte sur l'autre, et à l'arrêt il bâille, à court d'air
@@ -128,6 +148,152 @@ MonsterPoses.ACTS = {
 				roll = 0.24 * (1 - ease(t, 0, 0.06)) - 0.55 * smash + 0.3 * dizzy * math.sin(t * 17),
 				squash = 0.4 * swell(t, 0.08, 0.3),
 				slide = 0.8 * dizzy * math.sin(t * 17 + 1),
+			}
+		end,
+	},
+	-- Kite Bully : il file tout droit en l'air, gueule ouverte, et s'y tend. On voit d'où il va tomber
+	climb = {
+		look = function(t: number): string
+			return if t < 0.1 then "repos" else "attaque"
+		end,
+		move = function(t: number)
+			local up = ease(t, 0, 0.55)
+			return {
+				hop = SOAR + (PEAK - SOAR) * up,
+				roll = 0.5 * ease(t, 0.3, 0.9),
+				squash = 0.2 * swell(t, 0, 0.2) - 0.16 * swell(t, 0.1, 0.6),
+				slide = 0.16 * ease(t, 0.5, 1) * math.sin(t * 60),
+				scale = 1 + 0.16 * up,
+			}
+		end,
+	},
+	-- Il pique droit sur le joueur, puis le vent le reprend
+	dive = {
+		seconds = 0.8,
+		look = function(): string
+			return "attaque"
+		end,
+		move = function(t: number)
+			local down, back = ease(t, 0, 0.16), ease(t, 0.5, 1)
+			return {
+				lunge = swell(t, 0, 0.7),
+				hop = PEAK * (1 - down) + SOAR * back,
+				roll = 0.5 * (1 - down) - 0.6 * swell(t, 0.06, 0.8),
+				squash = 0.34 * swell(t, 0.14, 0.4),
+				scale = 1 + 0.16 * (1 - ease(t, 0.3, 1)),
+			}
+		end,
+	},
+	-- Il pique dans le papier, s'y plante, et se débat dans sa propre queue
+	tangle = {
+		seconds = 1.15,
+		look = function(t: number): string
+			return if t < 0.2 then "attaque" else "touche"
+		end,
+		move = function(t: number)
+			local down, back = ease(t, 0, 0.12), ease(t, 0.78, 1)
+			local stuck = ease(t, 0.12, 0.2) * (1 - ease(t, 0.7, 0.9))
+			return {
+				lunge = swell(t, 0, 0.4),
+				hop = PEAK * (1 - down) + SOAR * back,
+				roll = 0.5 * (1 - down) + 0.34 * stuck * math.sin(t * 34),
+				squash = 0.4 * swell(t, 0.1, 0.3) + 0.08 * stuck,
+				scale = 1 + 0.16 * (1 - ease(t, 0.1, 0.4)),
+			}
+		end,
+	},
+	-- Son fil casse : le vent l'emporte en vrille, de plus en plus petit
+	snap = {
+		seconds = 1.3,
+		isLast = true,
+		look = function(): string
+			return "touche"
+		end,
+		move = function(t: number)
+			local away = ease(t, 0.16, 1)
+			return {
+				hop = SOAR + 1.4 * swell(t, 0, 0.2) + 12 * away,
+				slide = -9 * away + 1.6 * math.sin(t * 22) * away,
+				roll = 0.5 * math.sin(t * 26) * (1 - away),
+				spin = away * away * math.pi * 5,
+				squash = 0.22 * swell(t, 0, 0.18),
+				scale = 1 - 0.92 * ease(t, 0.35, 1),
+			}
+		end,
+	},
+	-- Big Grumble : déjà posé quand le combat commence (client/GrumbleView), il se retourne vers le joueur d'un bond lourd
+	square = {
+		look = function(t: number): string
+			return if t < 0.4 then "repos" else "attaque"
+		end,
+		move = function(t: number)
+			return {
+				hop = 2.4 * swell(t, 0.1, 0.6),
+				squash = 0.16 * swell(t, 0, 0.2) - 0.12 * swell(t, 0.1, 0.55) + 0.26 * swell(t, 0.58, 0.95),
+			}
+		end,
+	},
+	-- Il se gonfle, un éclair dans chaque poing, tremble de colère, et se soulève : il va retomber
+	thunder = {
+		look = function(t: number): string
+			return if t < 0.12 then "repos" else "attaque"
+		end,
+		move = function(t: number)
+			local rear = ease(t, 0.1, 0.75)
+			return {
+				hop = 2.6 * ease(t, 0.6, 1),
+				squash = 0.2 * swell(t, 0, 0.3) - 0.12 * rear,
+				slide = 0.22 * rear * math.sin(t * 84),
+				scale = 1 + 0.2 * rear,
+			}
+		end,
+	},
+	-- Il s'aplatit de tout son poids
+	slam = {
+		seconds = 0.8,
+		look = function(): string
+			return "attaque"
+		end,
+		move = function(t: number)
+			return {
+				lunge = swell(t, 0, 0.6),
+				hop = 2.6 * (1 - ease(t, 0, 0.12)),
+				squash = 0.44 * swell(t, 0.08, 0.46) - 0.12 * swell(t, 0.46, 1),
+				scale = 1 + 0.2 * (1 - ease(t, 0.3, 1)),
+			}
+		end,
+	},
+	-- Il s'aplatit à côté, et en voit des étoiles
+	slip = {
+		seconds = 1.15,
+		look = function(t: number): string
+			return if t < 0.24 then "attaque" else "touche"
+		end,
+		move = function(t: number)
+			local dizzy = ease(t, 0.2, 0.34) * (1 - ease(t, 0.72, 1))
+			return {
+				lunge = swell(t, 0, 0.36),
+				hop = 2.6 * (1 - ease(t, 0, 0.1)),
+				squash = 0.44 * swell(t, 0.06, 0.32),
+				roll = 0.12 * dizzy * math.sin(t * 15),
+				scale = 1 + 0.2 * (1 - ease(t, 0.1, 0.4)),
+			}
+		end,
+	},
+	-- Vidé de sa pluie, il gonfle, gonfle, et éclate : `popAt` de MonsterStyles
+	rainburst = {
+		seconds = 1.1,
+		isLast = true,
+		look = function(): string
+			return "touche"
+		end,
+		move = function(t: number)
+			local full = ease(t, 0, 0.6)
+			return {
+				hop = 1.6 * full,
+				slide = 0.5 * full * math.sin(t * 90),
+				squash = 0.1 * math.sin(t * 50) * full,
+				scale = (1 + 0.34 * full) * (1 - ease(t, 0.62, 0.72)),
 			}
 		end,
 	},

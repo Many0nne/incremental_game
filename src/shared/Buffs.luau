@@ -5,7 +5,7 @@
 -- `name`, `words` : ce que dit la bulle, pour un enfant de 9 ans : ce que ça fait, en une phrase.
 -- Attributs du joueur lus, un des deux premiers au moins :
 --   `left`   secondes qui restent, 0 quand c'est fini ; `lasts` : sa durée entière, pour le voile qui descend ;
---   `on`     sans durée : vrai, ou un nombre au-dessus de 0, tant que ça agit ;
+--   `on`     sans durée : vrai, un nombre au-dessus de 0, ou un mot, tant que ça agit ;
 --   `stacks` combien de crans : « x2 », « x3 » dans le coin (rien pour un seul).
 -- `from` : attribut qui dit d'où il vient ; `looks` : pour chaque origine, les champs `icon`, `rect`, `name`, `words` qui changent.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -102,6 +102,20 @@ Buffs.LIST = {
 		on = "BuvardSheets",
 		stacks = "BuvardSheets",
 	},
+	-- Big Grumble annoncé ou posé (server/Grumble) : se voit de toute la cité
+	{
+		id = "grumble",
+		icon = "monstres/grumble_repos",
+		name = "Big Grumble",
+		words = "",
+		on = "GrumbleNews",
+		from = "GrumbleNews",
+		looks = {
+			warn = { words = "The storm is angry! It will land on the castle soon." },
+			court = { words = "He sulks in the castle yard. Paint there to beat him!" },
+			roof = { words = "He sulks on the castle roof. Paint there to beat him!" },
+		},
+	},
 	-- Après un KO (server/Health)
 	{
 		id = "rest",
@@ -120,7 +134,12 @@ function Buffs.read(get: (name: string) -> any)
 	for _, buff in Buffs.LIST do
 		local left = if buff.left then tonumber(get(buff.left)) or 0 else nil
 		local on = if buff.on then get(buff.on) else nil
-		if (left and left > 0) or on == true or (type(on) == "number" and on > 0) then
+		if
+			(left and left > 0)
+			or on == true
+			or (type(on) == "number" and on > 0)
+			or (type(on) == "string" and on ~= "")
+		then
 			local look = (buff.looks and buff.from and buff.looks[tostring(get(buff.from))] or {}) :: any
 			table.insert(list, {
 				id = buff.id,

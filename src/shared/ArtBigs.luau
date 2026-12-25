@@ -86,4 +86,21 @@ return {
 			{ image = "leviathan/leviathan_zone_10", ink = 2 },
 		},
 	},
+	{
+		id = "dragonvolant",
+		line = "dragonvolant/dragonvolant_trait",
+		fill = "dragonvolant/dragonvolant_rempli",
+		zones = {
+			{ image = "dragonvolant/dragonvolant_zone_01", ink = 1 },
+			{ image = "dragonvolant/dragonvolant_zone_02", ink = 2 },
+			{ image = "dragonvolant/dragonvolant_zone_03", ink = 3 },
+			{ image = "dragonvolant/dragonvolant_zone_04", ink = 1 },
+			{ image = "dragonvolant/dragonvolant_zone_05", ink = 2 },
+			{ image = "dragonvolant/dragonvolant_zone_06", ink = 3 },
+			{ image = "dragonvolant/dragonvolant_zone_07", ink = 1 },
+			{ image = "dragonvolant/dragonvolant_zone_08", ink = 2 },
+			{ image = "dragonvolant/dragonvolant_zone_09", ink = 3 },
+			{ image = "dragonvolant/dragonvolant_zone_10", ink = 2 },
+		},
+	},
 }

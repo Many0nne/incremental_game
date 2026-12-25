@@ -32,6 +32,14 @@ local FIGHTING = 5
 -- Zone de danger : pixels de sa toile, hauteur au-dessus du sol, temps pour s'ouvrir et se refermer
 local ZONE_PIXELS, ZONE_LIFT, ZONE_FADE = 512, 0.34, 0.12
 local DANGER = ModelKit.PAINTS[1]
+-- Ce qui jaillit d'un orage qui éclate
+local RAINBOW = {
+	ModelKit.PAINTS[1],
+	Color3.fromRGB(255, 138, 31),
+	ModelKit.GOLD,
+	Color3.fromRGB(76, 214, 84),
+	ModelKit.PAINTS[2],
+}
 -- Pendant une annonce, rien d'autre ne commence à moins de tant de studs du monstre : c'est le seul moment à lire
 local QUIET = 18
 -- Débris d'un coup reçu, au plus un petit tas toutes les tant de secondes
@@ -53,9 +61,11 @@ local signs: { [string]: any } = {}
 local playerAt = nil :: Vector3?
 
 -- Cette méthode permet de fabriquer l'autocollant d'un monstre : ses trois images l'une sur l'autre, une seule visible, prêtes d'avance.
-local function build(style)
-	local part = Paper.part("Sticker", Vector3.new(style.side, style.side, 0.05))
-	local canvas = Paper.canvas(part, Enum.NormalId.Front, 512 / 24, 512 / 24)
+function MonsterView.build(style)
+	local pixels = Art.size(`{style.art}_repos`)
+	local wide = style.side * pixels.X / pixels.Y
+	local part = Paper.part("Sticker", Vector3.new(wide, style.side, 0.05))
+	local canvas = Paper.canvas(part, Enum.NormalId.Front, pixels.X / 24, pixels.Y / 24)
 	local images = {}
 	for _, look in LOOKS do
 		images[look] = Paper.image(canvas, `{style.art}_{look}`, 1)
@@ -63,7 +73,7 @@ local function build(style)
 	end
 	local shadow = ModelKit.blob(4)
 	part.Parent, shadow.Parent = folder, folder
-	return { part = part, shadow = shadow, images = images, box = Art.box(`{style.art}_repos`) }
+	return { part = part, shadow = shadow, images = images, box = Art.box(`{style.art}_repos`), wide = wide }
 end
 
 -- Cette méthode permet de tracer au sol la zone de danger d'un monstre : là où son coup touchera, ni plus ni moins. Elle se remplit pendant
@@ -101,14 +111,11 @@ local function isArming(monster): boolean
 	return clock < monster.armedUntil
 end
 
--- Cette méthode permet de lancer un geste d'un monstre ; `seconds` : sa durée, sinon celle du geste.
+-- Cette méthode permet de lancer un geste d'un monstre, le sien s'il en a un (`acts` de MonsterStyles) ; `seconds` : sa durée, sinon celle du geste.
 local function act(monster, name: string, seconds: number?)
-	monster.act = {
-		move = MonsterPoses.ACTS[name],
-		name = name,
-		from = clock,
-		seconds = seconds or MonsterPoses.ACTS[name].seconds,
-	}
+	local own = monster.style.acts
+	local move = MonsterPoses.ACTS[own and own[name] or name]
+	monster.act = { move = move, name = name, from = clock, seconds = seconds or move.seconds }
 end
 
 -- Cette méthode permet de retirer de l'écran tout ce qui montre un monstre.
@@ -145,20 +152,21 @@ local function middle(monster): Vector3
 	return feet(monster) + Vector3.new(0, monster.tall * 0.5, 0)
 end
 
--- Cette méthode permet de faire surgir du papier un monstre annoncé par le serveur.
+-- Cette méthode permet de faire surgir du papier un monstre annoncé par le serveur ; `event.from` : là où l'écran le montrait déjà (GrumbleView), d'où il
+-- glisse à sa place.
 local function appear(event)
 	if monsters[event.id] then
 		destroy(monsters[event.id])
 	end
 	dropSign(lairKey(event.id))
 	local species, style = Species.BY_ID[event.species], MonsterStyles[event.species]
-	local sticker = build(style)
+	local sticker = MonsterView.build(style)
 	local monster = {
 		id = event.id,
 		species = species,
 		style = style,
 		sticker = sticker,
-		tag = MonsterTag.new(species.name, event.level, folder),
+		tag = MonsterTag.new(species.name, event.level, folder, species.isBoss),
 		zone = nil :: any,
 		x = event.x,
 		z = event.z,
@@ -190,6 +198,10 @@ local function appear(event)
 	}
 	monsters[event.id] = monster
 	act(monster, "appear", event.seconds)
+	if event.from then
+		monster.x, monster.z = event.from.X, event.from.Z
+		MonsterPoses.aim(monster, event.x, event.z, event.seconds)
+	end
 	Audio.play("rise", 0.75)
 end
 
@@ -227,6 +239,11 @@ local function dismiss(monster, name: string)
 	if monster.stars then
 		monster.stars:hide()
 		monster.stars = nil
+	end
+	if name == "left" and monster.style.isGuest then
+		-- Il ne rentre pas dans le papier : GrumbleView le reprend là où il est
+		destroy(monster)
+		return
 	end
 	act(monster, name)
 	table.insert(leaving, monster)
@@ -368,6 +385,16 @@ end
 -- Cette méthode permet de connaître l'espèce d'un monstre debout ; nil s'il ne l'est plus.
 function MonsterView.speciesOf(id: number): string?
 	return monsters[id] and monsters[id].species.id
+end
+
+-- Cette méthode permet de situer les pieds du mini-boss de la page ; nil s'il n'y est pas debout.
+function MonsterView.bossAt(): Vector3?
+	for _, monster in monsters do
+		if monster.species.isBoss then
+			return feet(monster)
+		end
+	end
+	return nil
 end
 
 -- Cette méthode permet de secouer un monstre lorsqu'un coup de gribouillis le touche ; `color` : la peinture qui gicle sur lui.
@@ -538,7 +565,7 @@ local function pose(monster, view, dt: number, facingCamera: CFrame, right: Vect
 	show(monster, look, side * style.faces < 0)
 
 	local scale, squash = move.scale or 1, (move.squash or 0) + flinch
-	local wide = style.side * scale * (1 + squash * 0.6) * math.max(math.abs(monster.turn), 0.12)
+	local wide = sticker.wide * scale * (1 + squash * 0.6) * math.max(math.abs(monster.turn), 0.12)
 	wide *= math.max(math.abs(move.flat or 1), 0.08)
 	local tall = style.side * scale * (1 - squash)
 	sticker.part.Size = Vector3.new(math.max(wide, 0.05), math.max(tall, 0.05), 0.05)
@@ -563,13 +590,20 @@ local function pose(monster, view, dt: number, facingCamera: CFrame, right: Vect
 		* CFrame.Angles(0, 0, -((move.roll or 0) + shake) * monster.turn)
 		* CFrame.new(0, tall * (0.5 - margin), 0)
 		* CFrame.Angles(0, 0, (move.spin or 0) * side)
-	local round = math.clamp(monster.tall * 0.75 * scale * (1 - hop / 24) * (1 - (move.sink or 0) * 0.5), 0.5, 14)
+	local round = math.clamp(
+		(if style.half then style.half * 1.8 else monster.tall * 0.75)
+			* scale
+			* (1 - hop / 24)
+			* (1 - (move.sink or 0) * 0.5),
+		0.5,
+		14
+	)
 	sticker.shadow.Size = Vector3.new(0.05, round, round)
 	sticker.shadow.CFrame = CFrame.new(foot.X, ground + 0.12, foot.Z) * ModelKit.UPRIGHT
 
 	-- On doit toujours voir où l'on marche
-	local isVeiled = Framing.hides(view, at, monster.tall * 0.4, monster.tall)
-	monster.veil += ((if isVeiled then VEIL else 0) - monster.veil) * math.min(dt * 12, 1)
+	local isVeiled = Framing.hides(view, at, style.half or monster.tall * 0.4, monster.tall)
+	monster.veil += ((if isVeiled then style.veil or VEIL else 0) - monster.veil) * math.min(dt * 12, 1)
 	sticker.images[look].ImageTransparency = monster.veil
 	if monster.mustache then
 		monster.mustache.ImageTransparency = monster.veil
@@ -594,6 +628,18 @@ local function crumble(monster)
 	for index, disc in monster.holes or {} do
 		disc.Visible = (clock - monster.act.from) / monster.act.seconds >= monster.style.holes[index].at
 	end
+	local popAt = monster.style.popAt
+	if popAt and (clock - monster.act.from) / monster.act.seconds >= popAt then
+		if not monster.hasPopped then
+			-- Il éclate : l'arc-en-ciel qu'il avait sur la tête retombe en gouttes, et son butin part (DropView)
+			monster.hasPopped = true
+			Effects.burst(middle(monster), RAINBOW, 34, 17)
+			Effects.ring(feet(monster), ModelKit.GOLD, 20)
+			Audio.play("bass", 0.9)
+			Audio.play("cheer")
+		end
+		return
+	end
 	if monster.act.name ~= "left" and clock - monster.chipAt > 0.09 then
 		monster.chipAt = clock
 		local at = monster.sticker.part.Position
@@ -601,8 +647,21 @@ local function crumble(monster)
 	end
 end
 
--- Cette méthode permet d'animer tous les monstres à chaque image ; `view` : la caméra et le joueur (voir Framing).
-function MonsterView.step(dt: number, view)
+-- Cette méthode permet de situer l'étiquette d'un monstre : au-dessus de sa tête ; celle d'un mini-boss descend devant lui plutôt que de passer sous les
+-- jauges, dont `top` est le bas.
+local function tagAt(monster, top: number): Vector3
+	local at = feet(monster) + Vector3.new(0, monster.tall * 1.12 + 1.6, 0)
+	if not monster.species.isBoss then
+		return at
+	end
+	local camera = workspace.CurrentCamera
+	local half = MonsterTag.height(monster.tag) / 2
+	return Framing.lower(camera.CFrame, camera.FieldOfView, camera.ViewportSize.Y, at, half, top, monster.tall * 0.7)
+end
+
+-- Cette méthode permet d'animer tous les monstres à chaque image ; `view` : la caméra et le joueur (voir Framing) ; `top` : bas des jauges, en pixels ;
+-- `isIdle` : le joueur ne peint plus, un mini-boss ne craint alors plus sa troupe (attribut `Hand`).
+function MonsterView.step(dt: number, view, top: number?, isIdle: boolean?)
 	clock += dt
 	playerAt = view.player
 	local facingCamera, right = Framing.standing(workspace.CurrentCamera.CFrame)
@@ -621,10 +680,11 @@ function MonsterView.step(dt: number, view)
 			monster.tag,
 			dt,
 			playerAt,
-			feet(monster) + Vector3.new(0, monster.tall * 1.12 + 1.6, 0),
+			tagAt(monster, top or 0),
 			monster.health / monster.most,
-			clock - monster.foughtAt < FIGHTING
+			monster.species.isBoss or clock - monster.foughtAt < FIGHTING
 		)
+		MonsterTag.numb(monster.tag, isIdle == true)
 	end
 	for at = #leaving, 1, -1 do
 		local monster = leaving[at]
