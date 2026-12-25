@@ -33,7 +33,8 @@ function Haul.step(sim, player)
 	if player.page.field.id == "court" or castle.floors + castle.spent > 0 then
 		player.courtSeen = 1
 	end
-	if Health.isDown(player) or player.paving.rideUntil or sim.now < player.flyingUntil then
+	local isCarried = player.paving.rideUntil ~= nil or sim.now < player.flyingUntil
+	if Health.isDown(player) or isCarried or not Sky.covers(player.x, player.z) then
 		player.isHauling = false
 	elseif island == FROM then
 		player.isHauling = player.wallet.Ink >= Wallet.capacity(player.wallet) * set.full
@@ -42,8 +43,6 @@ function Haul.step(sim, player)
 		if player.wallet.Ink >= Wallet.capacity(player.wallet) * set.left then
 			sim:emit({ type = "haul", playerId = player.id, ink = player.wallet.Ink })
 		end
-	elseif not Sky.covers(player.x, player.z) then
-		player.isHauling = false
 	end
 end
 
