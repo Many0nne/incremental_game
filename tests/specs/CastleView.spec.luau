@@ -1,5 +1,7 @@
 -- Le château à l'écran (client/CastleView), dans un monde simulé : la couleur suit l'encre versée, un étage plein se fête une seule fois et ouvre son
 -- escalier, une partie rendue se pose sans fête.
+local roblox = require("@lune/roblox")
+
 local Client = require("../lib/Client")
 
 return function(T, Loader)
@@ -22,16 +24,20 @@ return function(T, Loader)
 		}
 	end
 
-	-- Cette méthode permet d'installer le château chez un joueur ; `city` : son attribut au départ, nil si la sauvegarde n'est pas là.
-	local function setup(city: string?)
+	-- Cette méthode permet d'installer le château chez un joueur ; `city` : son attribut au départ, nil si la sauvegarde n'est pas là ; `hasRoofs` : ce qui
+	-- gêne la vue s'efface pour de vrai.
+	local function setup(city: string?, hasRoofs: boolean?)
 		local player = Client.newPlayer(1, "Moi", { City = city })
 		local loader, workspace, _, calls = Client.world({ player })
 		loader:require("src/shared/Sky").install()
-		loader.cache["src/client/RoofView.luau"] = {
-			watch = function()
-				return {}
-			end,
-		}
+		loader.cache["src/client/RoofView.luau"] = if hasRoofs
+			then nil
+			else {
+				CARD = "RoofCard",
+				watch = function()
+					return {}
+				end,
+			}
 		local troop = { wall = nil :: any, cheers = 0 }
 		troop.cheer = function()
 			troop.cheers += 1
@@ -107,6 +113,27 @@ return function(T, Loader)
 	end
 
 	T.describe("Le château à l'écran", function()
+		T.it("trop loin pour être lue, une plaque s'efface en entier, carte et trait compris", function()
+			local kit = setup("bean=3:0,castle=1:0", true)
+			kit.run(0.5)
+			local roofs, camera = kit.loader:require("src/client/RoofView"), kit.workspace.CurrentCamera
+			local card
+			for _, model in kit.workspace.Castle:GetChildren() do
+				if model.Name == "CastlePlate" then
+					card = model.CastleSign:FindFirstChildOfClass("SurfaceGui"):FindFirstChildOfClass("Frame")
+				end
+			end
+			local V = roblox.Vector3.new
+			for far, clear in { [40] = 0, [110] = 1 } do
+				camera.CFrame = roblox.CFrame.lookAt(V(20, 100, -822 + far), V(20, 97, -822))
+				for _ = 1, 60 do
+					roofs.step(STEP, V(20, 83, -822 + far - 20))
+				end
+				T.expectEqual(card.BackgroundTransparency, clear, `la carte, à {far} studs`)
+				T.expectEqual(card:FindFirstChildOfClass("UIStroke").Transparency, clear, `son trait, à {far} studs`)
+			end
+		end)
+
 		T.it("tout blanc : tous les escaliers sont fermés, et le premier étage dit son prix", function()
 			local kit = setup("bean=3:0,castle=0:0")
 			local state = kit.run(0.5)

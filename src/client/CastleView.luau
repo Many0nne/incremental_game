@@ -577,6 +577,7 @@ local function newSign(storey: number)
 	gui.LightInfluence = 0
 	gui.MaxDistance = READ_FAR + 40
 	local card = Instance.new("Frame")
+	card.Name = RoofView.CARD
 	card.Position, card.Size = UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -12)
 	card.BackgroundColor3 = ModelKit.PAPER
 	local corner = Instance.new("UICorner")

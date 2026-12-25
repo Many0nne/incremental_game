@@ -41,6 +41,20 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it("à trois studs devant un panneau, la touche ne peut pas choisir son voisin", function()
+			local _, TrialStart = enter(true)
+			local signs = { TrialStart.BESIDE, TrialStart.SKY_BESIDE, TrialStart.TOP_BESIDE }
+			for index, own in signs do
+				for other, sign in signs do
+					local far = math.sqrt((sign.x - own.x) ^ 2 + (sign.z - own.z - 3) ^ 2)
+					T.expect(
+						if other == index then far < TrialStart.REACH else far > TrialStart.REACH,
+						`{index}, {other} : {far}`
+					)
+				end
+			end
+		end)
+
 		T.it("dans Studio : 13 trouvés, chez lui, sur le quai, à deux pas de la vanne", function()
 			local server, TrialStart = enter(true)
 			local sim = server.sim

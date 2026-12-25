@@ -36,6 +36,8 @@ local TrialStart = {
 	SKY_BESIDE = { x = 21, z = -17 },
 	-- Celui du haut du château : devant le premier, plus près de l'arrivée. À droite des deux autres, il tombait devant l'atelier du voisin
 	TOP_BESIDE = { x = 11, z = -6 },
+	-- On ne s'en sert que de tout près : à 9 studs, devant l'un d'eux, la touche E pouvait choisir son voisin
+	REACH = 6,
 	-- Le haut du château : dans la cour, devant la porte
 	TOP_SPOT = { x = 0, z = -724 },
 	-- De quoi s'offrir le premier article de la Cloud Shop, puis le rouleau
@@ -182,7 +184,7 @@ local function buildSign(index: number, beside, words: string, does: string): (M
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ObjectText = "TEST"
 	prompt.ActionText = does
-	prompt.MaxActivationDistance = 9
+	prompt.MaxActivationDistance = TrialStart.REACH
 	prompt.RequiresLineOfSight = false
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX

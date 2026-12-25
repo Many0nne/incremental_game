@@ -7,7 +7,9 @@
 --   lune run tools/ciel.luau plan      redessine docs/design/ciel.svg, d'après shared/Sky
 -- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Réglages, dans n'importe quel ordre : `queue` lui donne la queue du Fossil Shop, `rouleau` le
 -- Cloud Roller, `pots=10` un autre palier de pots, `prime=11000` une autre prime du grand dessin des cerfs-volants, et, pour `revenu` seulement, `page=roof` la seule
--- page où il remplit ses pots (`court`, `roof`, ou une page de la ville, mesurée sans les autres réglages ; sinon les cerfs-volants).
+-- page où il remplit ses pots (`court`, `roof`, ou une page de la ville, mesurée sans les autres réglages ; sinon les cerfs-volants). Une page de la ville passe par
+-- `Gear.income` (il vend aussi à la cuve du bus, sans Big Grumble), celles du ciel par `Tour.play` : deux chiffres proches ne se
+-- comparent pas.
 local process = require("@lune/process")
 
 local Brawl = require("../tests/lib/Brawl")
