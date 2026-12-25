@@ -25,6 +25,8 @@ Cinquième retour du bêta-testeur : 18 000 d'encre remplis en 30 s, « autant d
 - **Limites** : les médianes bougent encore de 5 min environ d'un lot de parties à l'autre. Le « bon » joueur reste plus lent que le testeur : il met une part fixe de ses pièces dans les boulettes (un quart, puis tout quand il n'y a plus rien d'autre à vendre).
 - **Point faible, réduit par #147** : la 2e heure gardait une attente de 10 à 12 min juste avant la vanne, où il ne restait presque que des boulettes à acheter. Avec les deux articles du Fossil Shop et les trois dernières boulettes à 45 000, 60 000 et 80 000 : 8,2 min (6 à 11), porte à 14 à 103 min (91 à 119), sur les mêmes 18 parties (#146 comprise). Le tableau ci-dessus date d'avant ; détail : [fossil.md](fossil.md).
 
+**Après The Deep End**, la cité : porte à 17 à 140 min, château réveillé à 9 h 26. La partie entière est dans [ciel.md](ciel.md), partie 4.
+
 ### Remplir et verser
 
 Équipement fixe, 3 parties de 20 min, trajets non comptés (`tools/rythme.luau pots bon tout 3`) :
@@ -130,6 +132,8 @@ lune run tools/combos.luau equipes 3h ghosts                 # les équipes enti
 lune run tools/moves.luau force heure 30 <son id>            # sa force, à comparer à celle de sa rareté
 ```
 
+**Dans la cité**, ajout `cite` (monstres compris) et ajout `calme` (sans eux) : un Kite Bully met KO en une vingtaine de secondes un joueur immobile, et la fin de la pause n'est alors plus jugée. **Une partie où le joueur ne s'est pas arrêté deux fois est refusée** : « suite », « élan » et « immobile » y vaudraient zéro sans rien vérifier (#164). Une page où l'on ne rentre pas à pied demande donc son propre chemin (`tests/lib/Tour`, `home`).
+
 Elle échoue dès qu'une limite de `tests/lib/Combo.luau` est dépassée. **Ajouter un objet au banc** : une entrée dans `Combo.EXTRAS` (`given`, ou `step` pour le poser comme le ferait un joueur qui en
 abuse), puis son nom à la place de `decor`. `Combos.spec` rejoue à chaque contrôle les six cas les plus risqués.
 
@@ -227,6 +231,8 @@ lune run tools/rythme.luau pots bon tout 3                                   # r
 lune run tools/rythme.luau revenu bon colline:12 first 4                     # une page, à équipement égal, tout compris
 lune run tools/rythme.luau partie bon 1 3 165 parties.jsonl                  # parties entières ; `sans` : sans quêtes
 lune run tools/rythme.luau bilan parties.jsonl                               # portes, écarts entre achats, attentes
+lune run tools/rythme.luau partie bon 1 1 900 parties.jsonl cite             # du premier dessin au réveil du château (3 min) ; `sansneon`, `vend=0.2`
+lune run tools/rythme.luau recit parties.jsonl                               # la partie en un tableau : heure, ce qui arrive
 ```
 
 Un processus par graine, six au plus. Un réglage s'essaie en fin de commande, sans toucher au jeu : `pots.7.price=40000`, `fields.hill.gain=2`. `tools/balance/` reste le simulateur du premier document : ses prix ne sont plus ceux du jeu.

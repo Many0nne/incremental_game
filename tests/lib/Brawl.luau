@@ -24,11 +24,31 @@ Brawl.STRONG = {
 	"kado",
 }
 
+-- Les quatre gribouillis de la cité d'abord, puis les plus forts des autres
+Brawl.FRESH = {
+	"flash",
+	"bizou",
+	"vrill",
+	"ouate",
+	"volt",
+	"megalo",
+	"piko",
+	"splaf",
+	"plouf",
+	"boucan",
+	"tako",
+	"skwiz",
+	"meduz",
+	"kado",
+}
+
 -- Cette méthode permet de jouer un combat ; `job` : { profile (Gear.PROFILES), size (gribouillis), seed, field ("court" ou "roof"), isStrong (la meilleure
--- équipe, toutes ses étoiles, sous boombox), weak (pinceau et crans d'un joueur peu équipé), passive (il ne peint jamais) }. Renvoie { seconds : du premier
+-- équipe, toutes ses étoiles, sous boombox), isFresh (l'équipe des quatre de la cité, FRESH, au lieu de l'ordinaire ou de la meilleure), weak (pinceau et crans d'un joueur peu équipé), passive (il ne peint jamais) }. Renvoie { seconds : du premier
 -- instant où on peut le blesser à sa mort, nil s'il est reparti ; clips, balls : ce qui est tombé ; hits, kos ; left : sa vie restante }.
 function Brawl.play(job)
-	local loader = Deep.sky()
+	-- Flash n'existe que la cité ouverte
+	local loader = if job.isFresh then Deep.city() else Deep.sky()
+	local team = if job.isFresh then Brawl.FRESH elseif job.isStrong then Brawl.STRONG else Gear.TEAM
 	local profile, stage = Gear.PROFILES[job.profile], Gear.stage("baignoire")
 	local field = loader:require("src/shared/Fields").find(job.field or "court")
 	local set = loader:require("src/shared/Balance").grumble
@@ -51,7 +71,7 @@ function Brawl.play(job)
 			notch = if job.weak then 0 else stage.notch,
 			pot = stage.pot,
 			page = 1,
-			team = table.move(if job.isStrong then Brawl.STRONG else Gear.TEAM, 1, job.size, 1, {}),
+			team = table.move(team, 1, job.size, 1, {}),
 		},
 		fields = { field },
 		city = { bean = 3, castle = if field.id == "roof" then 6 else 0, mill = if job.isStrong then 2 else 0 },

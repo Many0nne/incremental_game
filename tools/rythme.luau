@@ -2,9 +2,12 @@
 --   lune run tools/rythme.luau pots <profil> <étape,étape… ou tout> <graines> [réglage=valeur …]
 --   lune run tools/rythme.luau revenu <profil> <étape:numéro de page> <page,page…> <graines> [réglage=valeur …]   pièces par minute à équipement égal,
 --      tout compris : trajets par les vrais passages, versement, monstres, grands dessins, éternuement
---   lune run tools/rythme.luau partie <profil> <première graine> <dernière> <minutes> <fichier.jsonl> [sans] [explore] [réglage=valeur …]
+--   lune run tools/rythme.luau partie <profil> <première graine> <dernière> <minutes> <fichier.jsonl> [sans] [explore] [cite] [sansneon] [vend=part] [réglage=valeur …]
 --   lune run tools/rythme.luau bilan <fichier.jsonl> [fichier.jsonl …]
--- `sans` : il ignore les quêtes ; `explore` : il fait aussi celles d'ExploreQuests et cherche les trombones. Un réglage s'essaie sans toucher au
+--   lune run tools/rythme.luau recit <fichier.jsonl> [fichier.jsonl …]   la partie en un tableau : heure au milieu, et ce qui arrive
+-- `sans` : il ignore les quêtes ; `explore` : il fait aussi celles d'ExploreQuests et cherche les trombones ; `cite` : la cité du ciel s'ouvre à son vrai
+-- chiffre, il y monte et peint tout, jusqu'au réveil du château ; `sansneon` : aucun néon ne sort jamais ; `vend=0.3` : part de ses voyages où il vend, là-haut
+-- (la moitié sinon). Un réglage s'essaie sans toucher au
 -- jeu : `moves.blot.count=2`, `pots.7.price=60000`, `fields.hill.gain=2` (Balance, ou Fields par nom de page) ; `@fichier` : un par ligne.
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -13,8 +16,11 @@ local serde = require("@lune/serde")
 local Bot = require("../tests/lib/Bot")
 local Deep = require("../tests/lib/Deep")
 local Gear = require("../tests/lib/Gear")
+local Tour = require("../tests/lib/Tour")
 
 local sets: { { path: string, value: number } } = {}
+-- Parties entières : cité ouverte, sans néon, part vendue là-haut
+local hasCity, hasNeons, sells = false, true, 0.5
 
 -- Cette méthode permet de lire un réglage à essayer, écrit `chemin=valeur`, ou tous ceux d'un fichier (`@fichier`).
 local function addSet(text: string)
@@ -32,8 +38,20 @@ end
 
 -- Cette méthode permet de préparer un jeu où les réglages à essayer remplacent ceux de Balance et de Fields, avant tout autre chargement.
 local function newGame()
-	local loader = Deep.new()
+	local loader = if hasCity then Deep.city() else Deep.new()
 	local Balance = loader:require("src/shared/Balance")
+	if not hasNeons then
+		-- Leur chance retourne aux crayons ; et aucune boulette offerte n'en donne : ils vivent dans une zone qui n'existe pas
+		local rarities = Balance.boulettes.rarities
+		rarities[1].odds += rarities[#rarities].odds
+		rarities[#rarities].odds = 0
+		for _, floor in Balance.city.buildings.bell.floors do
+			floor.neon = 0
+		end
+		for _, character in loader:require("src/shared/Characters").LIST do
+			character.zone = if character.rarity == "neon" then "aucune" else character.zone
+		end
+	end
 	for _, set in sets do
 		local parts = string.split(set.path, ".")
 		local at: any = Balance
@@ -120,7 +138,11 @@ local function play(profile, seed: number, minutes: number, noQuests: boolean, e
 	local coins = { quest = 0, turn = 0, all = 0 }
 	local found, news, had = {}, {}, 0
 	local moneyAt, questAt = {}, {}
+	-- Visites de Big Grumble : { act, at } ; néons trouvés, et si leur boulette était offerte (quête, monstre)
+	local visits, neons = {}, {}
 	local log = Bot.play(loader, minutes, {
+		hunts = true,
+		climbs = if hasCity then { make = Tour.new, order = Tour.ORDER, sells = sells, ["until"] = true } else nil,
 		seed = seed * 97,
 		hesitation = profile.hesitation,
 		lost = profile.lost,
@@ -140,6 +162,13 @@ local function play(profile, seed: number, minutes: number, noQuests: boolean, e
 					or event.type == "zone"
 					or event.type == "boulette" and event.ok
 					or (event.type == "buy" or event.type == "slot") and event.ok
+					or event.type == "city" and event.result == "finish"
+				if event.type == "boulette" and event.isNew and event.rarity == "neon" then
+					table.insert(neons, { id = event.id, at = sim.now / 60, isGift = event.isGift })
+				end
+				if event.type == "grumble" and (event.act == "beaten" or event.act == "gone") then
+					table.insert(visits, { act = event.act, at = sim.now / 60 })
+				end
 				if isNews then
 					table.insert(news, sim.now)
 				end
@@ -157,14 +186,20 @@ local function play(profile, seed: number, minutes: number, noQuests: boolean, e
 			end
 		end,
 	})
-	-- La plus longue attente de chaque heure, comptée dans l'heure où elle finit
-	local waits, last = {}, 0
+	-- Le château réveillé, la partie finit avant l'heure
+	minutes = math.min(minutes, log.minutes)
+	-- La plus longue attente de chaque heure, comptée dans l'heure où elle finit ; `longest` : toutes, de la plus longue à la plus courte, et quand elles finissent
+	local waits, longest, last = {}, {}, 0
 	table.insert(news, minutes * 60)
 	for _, at in news do
 		local hour = math.min(math.ceil(at / 3600), math.ceil(minutes / 60))
 		waits[hour] = math.max(waits[hour] or 0, (at - last) / 60)
+		table.insert(longest, { lasts = (at - last) / 60, at = at / 60 })
 		last = at
 	end
+	table.sort(longest, function(a, b)
+		return a.lasts > b.lasts
+	end)
 	for hour = 1, math.ceil(minutes / 60) do
 		waits[hour] = waits[hour] or 0
 	end
@@ -176,9 +211,28 @@ local function play(profile, seed: number, minutes: number, noQuests: boolean, e
 	for id, at in log.zones do
 		zones[id] = at / 60
 	end
+	local floors = {}
+	for _, floor in log.city do
+		table.insert(floors, { id = floor.id, floor = floor.floor, at = floor.at / 60 })
+	end
+	local quests = {}
+	for _, quest in log.stats.quests do
+		table.insert(quests, { id = quest.id, at = quest.at / 60 })
+	end
+	local tour = log.tour
 	return {
 		seed = seed,
 		minutes = minutes,
+		city = floors,
+		questList = quests,
+		visits = visits,
+		neons = #neons,
+		neonList = neons,
+		longest = longest,
+		trips = tour and tour.trips or 0,
+		sales = tour and tour.sales or 0,
+		falls = log.player.paving.falls,
+		purseLeft = log.player.wallet.Coins,
 		gear = gear,
 		zones = zones,
 		found = found,
@@ -228,8 +282,12 @@ local function report(paths: { string })
 		end
 		return list
 	end
-	print(`{count} parties de {games[1].minutes} min`)
-	for _, zone in { "docks", "fair", "hill", "deep" } do
+	local longest = 0
+	for _, game in games do
+		longest = math.max(longest, game.minutes)
+	end
+	print(`{count} parties, la plus longue de {math.round(longest)} min`)
+	for _, zone in { "docks", "fair", "hill", "deep", "sky" } do
 		-- Cette méthode permet de compter les boulettes ouvertes avant cette porte, achetées ou offertes.
 		local function opened(isGift: boolean): number
 			return middle(gather(function(game)
@@ -284,24 +342,71 @@ local function report(paths: { string })
 		end
 		print(`  {kind} : {table.concat(parts, " | ")}`)
 	end
-	for half = 1, games[1].minutes // 30 do
-		local money = middle(gather(function(game)
+	for half = 1, longest // 30 do
+		local list = gather(function(game)
 			return game.moneyAt[half]
-		end))
+		end)
+		local money = middle(list)
 		local quests = middle(gather(function(game)
 			return game.moneyAt[half] and game.questAt[half] / game.moneyAt[half] * 100
 		end))
 		if money then
-			print(string.format("  à %3d min : %8d pièces gagnées, dont quêtes %d %%", half * 30, money, quests))
+			-- Les autres parties sont finies
+			local still = if #list < count then `, {#list} partie(s) sur {count}` else ""
+			print(
+				string.format("  à %3d min : %8d pièces gagnées, dont quêtes %d %%", half * 30, money, quests)
+					.. still
+			)
 		end
 	end
-	for hour = 1, #games[1].waits do
+	local hours = 0
+	for _, game in games do
+		hours = math.max(hours, #game.waits)
+	end
+	for hour = 1, hours do
 		print(`  plus longue attente, heure {hour} : {show(
 			gather(function(game)
 				return game.waits[hour]
 			end),
 			count
 		)}`)
+	end
+	-- Les attentes avant la porte de la cité, et le temps qu'il faut ensuite au haricot
+	local before = gather(function(game)
+		local most = nil
+		for _, wait in if game.longest and game.zones.sky then game.longest else {} do
+			most = if wait.at <= game.zones.sky + 0.01 then math.max(most or 0, wait.lasts) else most
+		end
+		return most
+	end)
+	if #before > 0 then
+		print(`  plus longue attente avant la porte à 17 : {show(before, count)}`)
+		print(`  haricot fini après la porte : {show(
+			gather(function(game)
+				for _, floor in game.city do
+					if floor.id == "bean" and floor.floor == 3 then
+						return floor.at - game.zones.sky
+					end
+				end
+				return nil
+			end),
+			count
+		)}`)
+		for name, label in
+			{
+				neons = "néons trouvés",
+				trips = "voyages là-haut pour peindre",
+				sales = "voyages là-haut pour vendre",
+				purseLeft = "pièces en poche à la fin",
+			}
+		do
+			print(`  {label} : {show(
+				gather(function(game)
+					return game[name]
+				end),
+				count
+			)}`)
+		end
 	end
 	-- Cette méthode permet de lire la médiane d'un compte simple.
 	local function half(name: string): number
@@ -319,9 +424,69 @@ local function report(paths: { string })
 	)
 end
 
+-- Cette méthode permet de raconter des parties enregistrées : chaque chose qui arrive dans la moitié d'entre elles au moins, à son heure au milieu.
+local function tell(paths: { string })
+	local games = {}
+	for _, path in paths do
+		for line in string.gmatch(fs.readFile(path), "[^\n]+") do
+			table.insert(games, serde.decode("json", line))
+		end
+	end
+	local times: { [string]: { number } } = {}
+	-- Cette méthode permet de noter l'heure d'une chose dans une partie, la première fois seulement.
+	local function note(seen, what: string, at: number)
+		if not seen[what] then
+			seen[what] = true
+			times[what] = times[what] or {}
+			table.insert(times[what], at)
+		end
+	end
+	for _, game in games do
+		local seen = {}
+		for id, at in game.zones do
+			note(seen, `porte {id}`, at)
+		end
+		for _, item in game.gear do
+			note(seen, `achat {item.name}`, item.at)
+		end
+		for _, floor in game.city or {} do
+			note(seen, `étage {floor.id} {floor.floor}`, floor.at)
+		end
+		for _, quest in game.questList or {} do
+			note(seen, `quête {quest.id}`, quest.at)
+		end
+		for index, visit in game.visits or {} do
+			note(seen, `Big Grumble, visite {index}`, visit.at)
+		end
+		for count, at in game.found do
+			note(seen, `{count} gribouillis`, at)
+		end
+		for index, neon in game.neonList or {} do
+			note(seen, `néon {index}`, neon.at)
+		end
+	end
+	local rows = {}
+	for what, list in times do
+		table.sort(list)
+		local at = list[math.ceil(#games / 2)]
+		if at then
+			table.insert(rows, { what = what, at = at, first = list[1], last = list[#list], count = #list })
+		end
+	end
+	table.sort(rows, function(a, b)
+		return a.at < b.at
+	end)
+	print(`{#games} parties ; minute au milieu, au plus tôt, au plus tard, parties où cela arrive`)
+	for _, row in rows do
+		print(string.format("%6.1f\t%6.1f\t%6.1f\t%d\t%s", row.at, row.first, row.last, row.count, row.what))
+	end
+end
+
 local args = process.args
 if args[1] == "bilan" then
 	report(table.move(args, 2, #args, 1, {}) :: any)
+elseif args[1] == "recit" then
+	tell(table.move(args, 2, #args, 1, {}) :: any)
 elseif args[1] == "pots" then
 	for index = 5, #args do
 		addSet(args[index])
@@ -347,6 +512,12 @@ elseif args[1] == "partie" then
 			noQuests = true
 		elseif args[index] == "explore" then
 			explores = true
+		elseif args[index] == "cite" then
+			hasCity = true
+		elseif args[index] == "sansneon" then
+			hasNeons = false
+		elseif string.match(args[index], "^vend=[%d%.]+$") then
+			sells = tonumber(string.match(args[index], "[%d%.]+")) :: number
 		else
 			addSet(args[index])
 		end
@@ -357,5 +528,5 @@ elseif args[1] == "partie" then
 		fs.writeFile(args[6], table.concat(lines, "\n"))
 	end
 else
-	error("pots, partie ou bilan : voir l'en-tête")
+	error("pots, revenu, partie, bilan ou recit : voir l'en-tête")
 end
