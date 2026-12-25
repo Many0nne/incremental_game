@@ -82,6 +82,21 @@ return function(T, Loader)
 			T.expectEqual(album.price, 1500)
 		end)
 
+		T.it("tout ce qu'il lit est surveillé : un étage du beffroi change aussitôt la chance écrite", function()
+			local Album = Loader.new():require("src/shared/Album")
+			local asked = {}
+			Album.read(function(name: string)
+				asked[name] = true
+				return nil
+			end)
+			for name in asked do
+				T.expect(table.find(Album.FIELDS, name) ~= nil, `{name} n'est pas surveillé`)
+			end
+			for _, name in Album.FIELDS do
+				T.expect(asked[name], `{name} est surveillé pour rien`)
+			end
+		end)
+
 		T.it("équipe, exemplaires, qui attend, première case vide", function()
 			local album = read({
 				Slots = 6,

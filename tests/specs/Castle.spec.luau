@@ -19,6 +19,18 @@ return function(T, _Loader)
 			loader
 	end
 
+	-- Cette méthode permet de savoir si une pièce coupe la vue de `eye` à `at` : une pièce de biais, d'après sa boîte de biais. Le tour est refait ici,
+	-- sans celui de Castle : une erreur de sens se verrait.
+	local function blocks(Castle, piece, eye, at): boolean
+		local slant = piece.slant
+		if not slant then
+			return Castle.cuts(piece.box, eye, at, 0)
+		end
+		local place = roblox.CFrame.new(slant.x, 0, slant.z)
+		local back = place * (place * roblox.CFrame.Angles(0, math.rad(slant.turn), 0)):Inverse()
+		return Castle.cuts(slant.box, back * eye, back * at, 0)
+	end
+
 	-- Cette méthode permet de suivre le trajet d'un joueur, du vestibule au dernier étage par les escaliers : une liste de points { x, z }.
 	local function climb(Sky, to: number)
 		local path = { { 0, -790 }, { 0, Sky.gradin(0).z } }
@@ -57,7 +69,7 @@ return function(T, _Loader)
 										for _, piece in Castle.PIECES do
 											if not Castle.isAway(piece, eye, body, false) then
 												seen += 1
-												if Castle.cuts(piece.box, eye, body + V(0, 2, 0), 0) then
+												if blocks(Castle, piece, eye, body + V(0, 2, 0)) then
 													-- Seul son propre escalier, vu comme une boîte pleine, peut le contenir
 													hidden[piece.kind] = (hidden[piece.kind] or 0) + 1
 												end
@@ -88,6 +100,39 @@ return function(T, _Loader)
 						T.expect(not Castle.isAway(piece, body + V(0, -10, 24), body, false))
 					end
 				end
+			end
+		end)
+
+		T.it("devant la Cloud Shop, l'étal se voit ; passé derrière lui, il s'efface", function()
+			local Castle, _, Layout, loader = setup()
+			local shop = loader:require("src/shared/CloudShop").PLACE
+			local stall = Castle.BY_ID.goods3
+			local turn, south = math.rad(shop.turn), V(0, 13.5, 24.5)
+			-- Cette fonction situe le corps d'un joueur à `front` studs devant l'étal, et à `side` studs de son milieu.
+			local function standing(front: number, side: number)
+				local x = shop.x + math.sin(turn) * front + math.cos(turn) * side
+				local z = shop.z + math.cos(turn) * front - math.sin(turn) * side
+				return V(x, Layout.groundAt(x, z) + 3, z)
+			end
+			local counter = shop.counter
+			local buyer = V(counter.x, Layout.groundAt(counter.x, counter.z) + 3, counter.z)
+			T.expect(not Castle.isAway(stall, buyer + south, buyer, false), "au comptoir")
+			T.expect(not Castle.isAway(stall, buyer + south, buyer, true), "au comptoir, déjà effacé")
+			-- À 4 studs, puis au contact : le comptoir l'arrête, le milieu de son corps à 0,6 stud du bord (mesuré dans Studio)
+			local board = loader:require("src/shared/Shelves").BOARDS.cloud[1]
+			local touching = board.z + board.deep / 2 + 0.6
+			for _, front in { 8.5, 4, touching } do
+				for side = -8, 8, 2 do
+					local body = standing(front, side)
+					for _, wasAway in { false, true } do
+						local isAway = Castle.isAway(stall, body + south, body, wasAway)
+						T.expect(not isAway, `à {front} studs, de côté {side}, déjà effacé : {wasAway}`)
+					end
+				end
+			end
+			for side = -3, 3 do
+				local body = standing(-6, side)
+				T.expect(Castle.isAway(stall, body + south, body, false), `derrière, à {side}`)
 			end
 		end)
 

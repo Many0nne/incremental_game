@@ -17,8 +17,9 @@ local DESIGN, LEAST, MOST = 720, 0.72, 1.35
 -- Largeur et hauteur de l'étiquette, puis de sa barre de vie (images de 880 x 180)
 local WIDE, TALL = 230, 84
 local BAR_WIDE, BAR_TALL = 210, 43
--- Où commence et finit la peinture dans l'image de la barre, en parts de sa largeur (assets/art/src/hud.mjs)
-local FROM, SPAN = 0.05, 0.855
+-- Où commence et finit la peinture dans l'image de la barre, en parts de sa largeur (assets/art/src/hud.mjs). Elle commence au bord de la pastille du
+-- niveau, trait compris : plus à gauche, ses derniers points de vie étaient cachés dessous, et il paraissait invincible, barre vide
+local FROM, SPAN = 0.125, 0.78
 -- Elle se voit entière jusqu'à `NEAR` studs du joueur, plus du tout à `FAR` ; le temps de retour, juste au bord du repaire
 local NEAR, FAR = 26, 34
 local SIGN_NEAR, SIGN_FAR = 7, 10

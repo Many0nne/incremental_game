@@ -8,8 +8,10 @@ local CloudShop = require(Shared:WaitForChild("CloudShop"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
 export type Box = { minX: number, maxX: number, minY: number, maxY: number, minZ: number, maxZ: number }
--- `storey` : l'étage dont la couleur est la sienne ; `side` : -1 à gauche, 1 à droite, 0 au milieu
-export type Piece = { id: string, kind: string, storey: number, side: number, box: Box }
+-- `storey` : l'étage dont la couleur est la sienne ; `side` : -1 à gauche, 1 à droite, 0 au milieu ; `slant` : d'une pièce de biais, sa boîte au
+-- plus juste, avant de tourner de `turn` degrés autour de (`x`, `z`) ; `box` n'en est que la place
+export type Slant = { box: Box, turn: number, x: number, z: number }
+export type Piece = { id: string, kind: string, storey: number, side: number, box: Box, slant: Slant? }
 
 local COUNT = 6
 local HALF = Sky.gradin(0).halfX
@@ -156,7 +158,9 @@ for storey = 1, COUNT do
 	local far = -math.sign(stair.x)
 	local south = ground.z + ground.halfZ
 	if storey == CloudShop.STOREY then
-		-- L'étal de la Cloud Shop : de l'autre côté, au fond, tourné vers qui arrive (shared/CloudShop)
+		-- L'étal de la Cloud Shop : de l'autre côté, au fond, tourné vers qui arrive (shared/CloudShop). Il s'efface d'après une boîte qui
+		-- suit ses planches : droite, elle couvrait la place de l'acheteur, et la boutique disparaissait dès qu'on s'en approchait. Devant, elle
+		-- s'arrête à `CLEAR` du bord du comptoir : avec la marge du retour, elle va juste jusqu'à lui, et l'acheteur au contact le voit encore
 		local shop = CloudShop.PLACE
 		add(
 			"goods3",
@@ -165,6 +169,12 @@ for storey = 1, COUNT do
 			-far,
 			box(shop.x - 8, shop.x + 8, ground.y, ground.y + 9.5, shop.z - 8, shop.z + 8)
 		)
+		Castle.BY_ID.goods3.slant = {
+			box = box(shop.x - 11, shop.x + 11, ground.y, ground.y + 9.5, shop.z - 4.5, shop.z + 1.9),
+			turn = shop.turn,
+			x = shop.x,
+			z = shop.z,
+		}
 		continue
 	end
 	add(
@@ -227,11 +237,21 @@ function Castle.isUnder(piece: Piece, body: Vector3): boolean
 	return piece.kind == "step" and piece.box.maxY <= body.Y - 3 + SOLE
 end
 
+-- Cette méthode permet de situer un point par rapport à une pièce de biais, comme si elle était droite.
+local function straighten(slant: Slant, at: Vector3): Vector3
+	local angle = math.rad(slant.turn)
+	local dx, dz, cos, sin = at.X - slant.x, at.Z - slant.z, math.cos(angle), math.sin(angle)
+	return Vector3.new(slant.x + dx * cos - dz * sin, at.Y, slant.z + dx * sin + dz * cos)
+end
+
 -- Cette méthode permet de décider si une pièce s'efface pour ce joueur ; `eye` : la caméra, `body` : le milieu de son corps, `wasAway` : elle l'est déjà.
 function Castle.isAway(piece: Piece, eye: Vector3, body: Vector3, wasAway: boolean): boolean
 	local own = piece.box
 	if Castle.isUnder(piece, body) then
 		return false
+	end
+	if piece.slant then
+		own, eye, body = piece.slant.box, straighten(piece.slant, eye), straighten(piece.slant, body)
 	end
 	if piece.kind == "stair" then
 		-- Il est dessus : c'est son sol

@@ -8,7 +8,10 @@ local Characters = require(Shared:WaitForChild("Characters"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
 
-local Album = {}
+local Album = {
+	-- Les attributs que lit `read` : l'écran ne relit le carnet que si l'un d'eux a changé. Un oubli, et il montrerait une valeur périmée
+	FIELDS = { "Slots", "Team", "Carnet", "Pity", "Doubles", "BoulettesGifted", "Neon", "Zones" },
+}
 
 -- Cette méthode permet de lire le carnet lorsque les attributs du joueur arrivent ou changent ; `get` renvoie un attribut.
 -- `waiting` : possédés sans case, dans l'ordre du catalogue ; `empty` : première case vide, ou nil.

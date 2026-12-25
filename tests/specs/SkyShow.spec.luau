@@ -35,6 +35,28 @@ return function(T, Loader)
 		return nil
 	end
 
+	T.describe("La vie d'un monstre", function()
+		T.it("se voit jusqu'à la fin : la pastille de son niveau n'en cache rien", function()
+			local stage = setup()
+			local MonsterTag = stage.loader:require("src/client/MonsterTag")
+			for _, isBoss in { false, true } do
+				local tag = MonsterTag.new("Grumble", 15, stage.world, isBoss)
+				local bar = tag.clip.Parent
+				local edge = tag.badge.Position.X.Offset + tag.badge.Size.X.Offset
+				-- Cette fonction dit de combien de pixels la peinture dépasse de la pastille, à la part `part` de sa vie.
+				local function seen(part: number): number
+					for _ = 1, 120 do
+						MonsterTag.step(tag, 1 / 30, V(0, 3, 0), V(0, 8, -6), part, true)
+					end
+					return bar.Position.X.Offset + bar.Size.X.Offset * tag.clip.Size.X.Scale - edge
+				end
+				T.expect(seen(0.05) >= 8, "presque battu, sa barre paraît vide")
+				T.expect(seen(0.5) > seen(0.05))
+				T.expect(seen(0) <= 6, "battu, il ne lui reste rien")
+			end
+		end)
+	end)
+
 	T.describe("Big Grumble, vu de la cité", function()
 		-- Cette méthode permet de préparer sa visite : renvoie de quoi la jouer.
 		local function visit()

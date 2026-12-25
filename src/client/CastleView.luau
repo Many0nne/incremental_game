@@ -1209,10 +1209,11 @@ function CastleView.step(dt: number, root: BasePart?, top: number)
 	WakeView.isDue = party ~= nil and party.storey == Castle.COUNT
 	turnRoofs()
 	if root then
-		-- Plus bas que lui, une marche arrête la caméra comme un vrai sol ; plus haut, elle s'efface (Castle.isAway)
+		-- Plus bas que lui, une marche arrête la caméra comme un vrai sol ; plus haut, elle s'efface (Castle.isAway). Montrée plus grande, elle n'arrête rien :
+		-- elle monte aussi, et soulevait son joueur dès que la longue-vue emmenait la caméra au loin
 		for storey = 1, Castle.COUNT do
 			local view = views[`step{storey}`]
-			local isSolid = Castle.isUnder(view.piece, root.Position)
+			local isSolid = swell == 1 and Castle.isUnder(view.piece, root.Position)
 			if view.isSolid ~= isSolid or view.solidLook ~= view.look then
 				view.isSolid, view.solidLook = isSolid, view.look
 				for _, body in view.bodies do
