@@ -31,13 +31,13 @@ local TrialStart = {
 	-- Là où il le dépose : au milieu du quai, hors de la page, la vanne entière devant lui, et la scène de l'ouverture à portée (Sluice.OPENING)
 	SPOT = { x = 8, z = -163 },
 	-- Le panneau, par rapport au milieu de l'atelier : devant à droite, dans la vue de qui arrive, hors du chemin de la page
-	BESIDE = { x = 12, z = -17 },
+	BESIDE = { x = 10, z = -17 },
 	-- Celui du ciel, juste à sa droite
-	SKY_BESIDE = { x = 21, z = -17 },
+	SKY_BESIDE = { x = 21.5, z = -17 },
 	-- Celui du haut du château : devant le premier, plus près de l'arrivée. À droite des deux autres, il tombait devant l'atelier du voisin
 	TOP_BESIDE = { x = 11, z = -6 },
-	-- On ne s'en sert que de tout près : à 9 studs, devant l'un d'eux, la touche E pouvait choisir son voisin
-	REACH = 6,
+	-- Moins que la moitié de l'écart entre deux panneaux : où que l'on se tienne, la touche E n'en propose jamais qu'un, le plus proche
+	REACH = 5.5,
 	-- Le haut du château : dans la cour, devant la porte
 	TOP_SPOT = { x = 0, z = -724 },
 	-- De quoi s'offrir le premier article de la Cloud Shop, puis le rouleau

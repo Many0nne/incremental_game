@@ -79,6 +79,8 @@ local READY = 0.985
 local HOUSE_WIDE, HOUSE_HOP, HOUSE_GAP, HOUSE_HIGH = 9, 0.5, 0.12, 5
 -- Une maison ne peut cacher son joueur que s'il est à moins de tant de studs d'elle : la caméra recule de 60 au plus
 local SCREENS = 60
+-- Du milieu du corps à la tête, ou aux pieds
+local TALL_BODY = 3
 -- Le faisceau du phare : de combien il entre dans le nuage, sa largeur au bout, son épaisseur, sa couleur
 local BEAM_IN, BEAM_WIDE, BEAM_THICK, BEAM_COLOR = 6, 10, 0.4, Color3.fromRGB(255, 236, 150)
 -- Part du chemin que fait la couleur montrée vers la vraie, par seconde ; sans coup de pinceau, la troupe redescend au bout de tant de secondes
@@ -356,7 +358,9 @@ local function buildHouses()
 			end
 			local camera = workspace.CurrentCamera
 			local view = Framing.view(camera.CFrame, camera.FieldOfView, 1, body)
-			return Framing.hides(view, foot, HOUSE_WIDE / 2 + (if wasAway then 1 else 0), tall)
+			-- D'un étage du château, il la regarde de haut : elle ne lui cache rien
+			return Framing.isLevel(view, foot, tall, TALL_BODY)
+				and Framing.hides(view, foot, HOUSE_WIDE / 2 + (if wasAway then 1 else 0), tall)
 		end)
 	end
 end

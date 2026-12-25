@@ -96,6 +96,25 @@ function Framing.hides(view, foot: Vector3, halfWidth: number, height: number, w
 	return math.abs(gap) < halfWidth + PLAYER_HALF * math.min(depth / far, 1)
 end
 
+-- Cette méthode permet de savoir si la vue vers le joueur passe à la hauteur d'un objet debout en `foot`, haut de `height`, quand ils ne sont pas au même
+-- étage : `Framing.hides` les croit sur le même sol. `half` : la moitié de la taille du joueur.
+function Framing.isLevel(view, foot: Vector3, height: number, half: number): boolean
+	local seen = view.player
+	if not seen then
+		return false
+	end
+	local flat = Vector3.new(seen.X - view.at.X, 0, seen.Z - view.at.Z)
+	if flat.Magnitude < 1 then
+		-- Tout droit au-dessus de lui : rien n'est entre les deux
+		return false
+	end
+	-- Part du chemin de la caméra au joueur où se dresse l'objet
+	local part = math.clamp((foot - view.at):Dot(flat) / flat:Dot(flat), 0, 1)
+	local low = view.at.Y + (seen.Y - half - view.at.Y) * part
+	local high = view.at.Y + (seen.Y + half - view.at.Y) * part
+	return low < foot.Y + height and high > foot.Y
+end
+
 -- Cette méthode permet de pencher le crayon du côté de l'écran où se trouve sa mine : son corps s'éloigne de la ligne
 -- caméra-joueur au lieu de la croiser. Renvoie la direction de son corps et le côté choisi.
 function Framing.lean(view, tip: Vector3, side: number?): (Vector3, number)

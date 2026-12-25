@@ -41,16 +41,26 @@ return function(T, Loader)
 			end
 		end)
 
-		T.it("à trois studs devant un panneau, la touche ne peut pas choisir son voisin", function()
+		T.it("devant un panneau, même au bord ou de biais, la touche le propose, et lui seul", function()
 			local _, TrialStart = enter(true)
 			local signs = { TrialStart.BESIDE, TrialStart.SKY_BESIDE, TrialStart.TOP_BESIDE }
+			-- D'un bord à l'autre du panneau (8 studs de large), collé contre lui ou à trois studs
 			for index, own in signs do
-				for other, sign in signs do
-					local far = math.sqrt((sign.x - own.x) ^ 2 + (sign.z - own.z - 3) ^ 2)
-					T.expect(
-						if other == index then far < TrialStart.REACH else far > TrialStart.REACH,
-						`{index}, {other} : {far}`
-					)
+				for beside = -4, 4 do
+					for ahead = 1, 3 do
+						for other, sign in signs do
+							local far = math.sqrt((own.x + beside - sign.x) ^ 2 + (own.z + ahead - sign.z) ^ 2)
+							T.expect(
+								if other == index then far < TrialStart.REACH else far > TrialStart.REACH,
+								`devant {index}, à {beside} et {ahead} : {other} à {far}`
+							)
+						end
+					end
+				end
+				-- Partout ailleurs non plus, jamais deux à la fois
+				for other = index + 1, #signs do
+					local gap = math.sqrt((own.x - signs[other].x) ^ 2 + (own.z - signs[other].z) ^ 2)
+					T.expect(gap > TrialStart.REACH * 2, `{index} et {other} à {gap}`)
 				end
 			end
 		end)

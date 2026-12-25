@@ -150,15 +150,12 @@ return function(T, _Loader)
 	end)
 
 	T.describe("Les bâtiments à l'écran", function()
-		T.it("une petite maison s'efface quand elle cache son joueur, puis revient", function()
-			local kit = setup("bean=3:0,mill=0:21000")
+		-- Cette méthode permet de compter les maisons effacées après une seconde à regarder le joueur en `body`, caméra tournée de `turn` degrés autour de lui
+		-- (0 : elle est au sud).
+		local function watcher(kit)
 			local roofs, camera = kit.loader:require("src/client/RoofView"), kit.workspace.CurrentCamera
-			-- Au pied du moulin, caméra au sud : une maison est entre les deux
-			local body = V(-70, 83, -560)
-			kit.player.root.Position = body
-			-- Cette méthode permet de regarder son joueur pendant une seconde, caméra tournée de `turn` degrés autour de lui (0 : elle est au sud) ; renvoie
-			-- combien de maisons sont effacées.
-			local function look(turn: number): number
+			return function(body: any, turn: number): number
+				kit.player.root.Position = body
 				local way = roblox.CFrame.Angles(0, math.rad(turn), 0) * roblox.CFrame.Angles(math.rad(-10), 0, 0)
 				camera.CFrame = way + (body - way.LookVector * 32)
 				local count = 0
@@ -172,8 +169,32 @@ return function(T, _Loader)
 				end
 				return count
 			end
-			T.expectEqual(look(0), 1, "elle le cache encore")
-			T.expectEqual(look(90), 0, "rien n'est devant lui")
+		end
+
+		T.it("une petite maison s'efface quand elle cache son joueur, puis revient", function()
+			local look = watcher(setup("bean=3:0,mill=0:21000"))
+			-- Au pied du moulin, caméra au sud : une maison est entre les deux
+			local body = V(-70, 83, -560)
+			T.expectEqual(look(body, 0), 1, "elle le cache encore")
+			T.expectEqual(look(body, 90), 0, "rien n'est devant lui")
+		end)
+
+		T.it("d'un étage du château, il voit les maisons de haut : aucune ne s'efface", function()
+			local kit = setup("bean=3:0,castle=2:0")
+			local look, Sky = watcher(kit), kit.loader:require("src/shared/Sky")
+			local floor = Sky.gradin(1)
+			for _, house in Sky.HOUSES do
+				local x, z = math.sign(house.x) * 40, floor.z
+				local far = math.sqrt((house.x - x) ^ 2 + (house.z - z) ^ 2)
+				-- Celles qui se dressent entre lui et sa caméra
+				if house.by == "castle" and far < 28 then
+					local turn = math.deg(math.atan2(house.x - x, house.z - z))
+					T.expectEqual(look(V(x, floor.y + 3, z), turn), 0, `étage 1, maison en {house.x}, {house.z}`)
+					T.expect(look(V(x, Sky.Y + 3, z), turn) >= 1, `au sol, maison en {house.x}, {house.z}`)
+					kit.seen = (kit.seen or 0) + 1
+				end
+			end
+			T.expect(kit.seen and kit.seen >= 2, "aucune maison essayée")
 		end)
 
 		-- Cette méthode permet de trouver ce qui bouge sur le moulin : ses ailes sont plus larges que la cloche.
