@@ -78,7 +78,7 @@ local BEAM_IN, BEAM_WIDE, BEAM_THICK, BEAM_COLOR = 6, 10, 0.4, Color3.fromRGB(25
 -- Part du chemin que fait la couleur montrée vers la vraie, par seconde ; sans coup de pinceau, la troupe redescend au bout de tant de secondes
 local PACE, IDLE, CHEER = 7, 0.9, 1.6
 -- La pancarte se lit à moins de tant de studs du bâtiment, et se tient à tant de studs de son flanc : plus près, il la cacherait à moitié sur un téléphone
-local NEAR, SIDE = 46, 11
+local NEAR, SIDE = 46, 2.5
 
 local folder = Instance.new("Folder")
 folder.Name = "Sites"

@@ -92,6 +92,13 @@ function InkSign.under(
 	return if down <= DROP + spare then at - Vector3.new(0, down, 0) else nil
 end
 
+-- Cette méthode permet de décaler la pancarte d'un bâtiment de sa demi-largeur, vers la droite de la caméra : c'est son bord, et non son milieu, qui part de
+-- `at`, quelle que soit la distance.
+function InkSign.beyond(at: Vector3, eye: CFrame, fov: number, screen: Vector2, size: Vector2): Vector3
+	local depth = math.max(-eye:PointToObjectSpace(at).Z, 0)
+	return at + eye.RightVector * (size.X * depth * math.tan(math.rad(fov) / 2) / screen.Y)
+end
+
 -- Cette méthode permet de dire devant quoi passer : au château, devant la marche (`around` : sa boîte) et entre ses murs de côté ; ailleurs, devant le
 -- bâtiment (`around` : { x, z, halfX }), dont la découpe regarde la caméra.
 function InkSign.walls(around: any, eye: Vector3): { any }
@@ -192,6 +199,10 @@ function InkSign.set(
 		PriceTag.rename(tag, name or tag.name.Text, does or tag.does.Text)
 		PriceTag.write(tag, Format.number(left), screen.Y)
 		local size = Vector2.new(tag.gui.Size.X.Offset, tag.gui.Size.Y.Offset)
+		-- Un bâtiment (`body`) : elle se tient à côté, sans le couvrir
+		if around and around.body then
+			at = InkSign.beyond(at, camera.CFrame, camera.FieldOfView, screen, size)
+		end
 		sign.at = if sign.at then sign.at:Lerp(at, 1 - math.exp(-dt * PACE)) else at
 		shown = InkSign.under(sign.at, camera.CFrame, camera.FieldOfView, screen, top, size, beside)
 		if shown and around then

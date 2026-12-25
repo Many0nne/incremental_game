@@ -423,7 +423,9 @@ return function(T, _Loader)
 					local body = V(site.x, Sky.Y + 3, site.z + dz)
 					judge(id, site, "Bell Tower", City.gift(id, 1), function(eye)
 						local right = V(eye.RightVector.X, 0, eye.RightVector.Z).Unit
-						return V(site.x, Sky.Y + 9.5, site.z) + right * (site.body + 11)
+						local from = V(site.x, Sky.Y + 9.5, site.z) + right * (site.body + 2.5)
+						local size = roblox.Vector2.new(sign.tag.gui.Size.X.Offset, sign.tag.gui.Size.Y.Offset)
+						return InkSign.beyond(from, eye, fov, camera.ViewportSize, size)
 					end, body, 0)
 				end
 			end
