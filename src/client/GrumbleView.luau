@@ -149,6 +149,11 @@ function GrumbleView.place(): Vector3?
 	return if visit and visit.phase == "stay" then visit.at else nil
 end
 
+-- Cette méthode permet de connaître la taille à laquelle le montrer, seul en `at` : d'autant plus grand qu'on en est loin.
+local function swell(at: Vector3): number
+	return math.clamp((workspace.CurrentCamera.CFrame.Position - at).Magnitude / FAR, 1, MOST)
+end
+
 -- Cette méthode permet de le fâcher au-dessus de la route, puis de le faire tomber sur la page à l'instant dit.
 local function warn(here: boolean)
 	local left = math.max(visit.landsAt - clock, 0)
@@ -175,7 +180,7 @@ local function warn(here: boolean)
 		return
 	end
 	local t = 1 - left / DIVE
-	local own = size + (1 - size) * t
+	local own = size + (swell(visit.home) - size) * t
 	show(arc(above(size), visit.home, t * t, ARC * (1 - t * 0.5)), own, "attaque", { squash = -0.14 * t }, visit.home.Y)
 end
 
@@ -207,12 +212,11 @@ local function stay(dt: number, from: Vector3?)
 	end
 	local ground = Layout.groundAt(visit.at.X, visit.at.Z)
 	visit.at = Vector3.new(visit.at.X, ground, visit.at.Z)
-	local away = (workspace.CurrentCamera.CFrame.Position - visit.at).Magnitude
 	local pose = MonsterPoses.GAITS[style.gait](clock * 3, if gap.Magnitude > 0.1 then 0.6 else 0, clock)
 	-- Écrasé par sa chute, il reprend sa forme
 	local since = clock - visit.from
 	pose.squash += 0.4 * math.exp(-since * 6) * math.cos(since * 16)
-	show(visit.at, math.clamp(away / FAR, 1, MOST), "repos", pose, ground)
+	show(visit.at, swell(visit.at), "repos", pose, ground)
 end
 
 -- Cette méthode permet de le renvoyer bouder au-dessus de la route ; faux une fois arrivé.
@@ -237,7 +241,8 @@ local function leave(here: boolean): boolean
 	-- Il se tasse, vexé, avant de s'en aller
 	local up = math.clamp((t - 0.22) / 0.78, 0, 1)
 	local eased = up * up * (3 - 2 * up)
-	local size = 1 + (CLOUD - 1) * eased
+	local from = swell(visit.at)
+	local size = from + (CLOUD - from) * eased
 	local huff = math.sin(math.clamp(t / 0.22, 0, 1) * math.pi)
 	show(
 		arc(visit.at, above(CLOUD), eased, ARC),

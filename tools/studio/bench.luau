@@ -21,6 +21,7 @@
 --   items = { sign = 3, stencil = 3, mustache = 3 } : sa poche ; trace = { "blot", 38 } : calque collé, et son compte ; order = "riddle:nestBack" (ou
 --   "quay") : la commande que Smudge propose, sa première quête rendue ;
 --   city = { castle = { 1, 75000 } } : étages finis d'un bâtiment de la cité du ciel, et encre versée dans le suivant ;
+--   grumble = 21 : secondes à jouer dans la cité avant que Big Grumble ne se pose, annonce de 20 s comprise ;
 --   log = true : renvoie combien de coups chacun a faits ;
 --   quest = "sketPages" : quête en cours, les précédentes rendues, `count` ses cases cochées, `accepted = false` : pas encore acceptée ; posters = { "dragon" } : affiches du mur ;
 --   rolls = { 0.995, 0 } : tirages imposés aux prochaines boulettes (rareté, puis rang dans la rareté).
@@ -278,6 +279,9 @@ bench.OnInvoke = function(order: any): string
 	end
 	for id, building in order.city or {} do
 		player.city[id] = { floors = building[1], spent = building[2] or 0 }
+	end
+	if order.grumble then
+		player.grumble.wait = order.grumble
 	end
 	if order.log then
 		local lines = {}
