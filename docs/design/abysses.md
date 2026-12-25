@@ -316,8 +316,8 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 | Quêtes de Bob | récompenses dans `Balance.quests`, textes dans `QuestList` |
 | Trombones, commandes | `wreckBack`, `reefEnd`, `bathPlug`, `bigAnchor`, `whaleCheek` ; commandes `tongue`, `punch` |
 
-**Qui sort du kiosque** : Kado et Plouf dès le début, et `zone = "deep"` fait attendre Méduz et Splaf. Le carnet en compte dix-huit, mais aucune
-boulette, même offerte, ne donne ces deux-là à un joueur qui n'a pas ouvert la zone (`Characters.isOut`). La liste se fait au chargement : dans un test, changer `need` avant de charger quoi que ce soit d'autre, ou partir de `tests/lib/Deep`.
+**Qui sort du kiosque** : Kado et Plouf dès le début, et `zone = "deep"` fait attendre Méduz et Splaf, puis Vrill, Ouate et Bizou (#141). Le carnet en compte vingt et un, mais aucune
+boulette, même offerte, ne donne ces cinq-là à un joueur qui n'a pas ouvert la zone (`Characters.isOut`). La liste se fait au chargement : dans un test, changer `need` avant de charger quoi que ce soit d'autre, ou partir de `tests/lib/Deep`.
 
 **L'éternuement** (`server/Sneeze`), à lire par le lot 5 :
 
@@ -345,7 +345,7 @@ treize gribouillis), son encre déjà versée, reçoit une boulette qui donne to
 À retirer avant une sortie : ces deux modules, `TrialStart.spec`, et la ligne `TrialStart.start` d'`init.server`.
 
 **Fait par le lot 5a** : Punch Fish (8,8 studs, il se perfore en trois trous), Captain Bob (`dry`, puis `floats`, l'allure que donne `bobFly`), l'Airbrush et la Bathtub, la fiche « a long band », le moment du léviathan et sa cinquième affiche.
-Le mur garde sa largeur : à cinq, une affiche fait 8,6 studs au lieu de 11. Le carnet garde une rangée par rareté jusqu'à seize ; à dix-huit, les raretés se suivent sur trois rangées de six, 45 px sur Galaxy A06 (34 avec une rangée par rareté), et des noms de 11 px. Mesures prises dans Studio : cet appareil ne laisse que 280 px de haut au carnet, pas 338.
+Le mur garde sa largeur : à cinq, une affiche fait 8,6 studs au lieu de 11. Le carnet garde une rangée par rareté jusqu'à seize ; à dix-huit, les raretés se suivent sur trois rangées de six, 45 px sur Galaxy A06 (34 avec une rangée par rareté), et des noms de 11 px. Mesures prises dans Studio : cet appareil ne laisse que 280 px de haut au carnet, pas 338. À vingt et un (#141) : 38 px de large, 62 de haut avec le nom et les étoiles, qui se touchent aussi.
 
 **Fait par le lot 5b** :
 

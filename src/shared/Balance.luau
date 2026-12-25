@@ -247,14 +247,14 @@ local Balance = {
 		splaf = { count = 12, width = 14, work = 5 },
 		-- Un couloir droit de `long` studs sur `width`, dans le sens où il croise le plus de dessins, `most` au plus
 		-- `lands` : il est emporté d'un dessin à l'autre, ils se peignent quand il y passe (Bizou et Flash aussi)
-		vrill = { most = 5, long = 44, width = 3, work = 2.2, lands = 0.55 },
+		vrill = { most = 5, long = 44, width = 3, work = 1.95, lands = 0.55 },
 		-- Pendant `seconds`, la peinture du joueur met `dries` secondes à sécher (page.freshSeconds sinon) ; ses dessins commencés, et les `near` plus
 		-- proches, sont mouillés d'autant, avec un soupçon de couleur (`work`). Puis `rest` de souffle. Mouiller seulement ne valait rien (1 %) : la
 		-- troupe finit presque tout avant 6 s
 		ouate = { seconds = 10, dries = 14, near = 10, work = 0.35, rest = 10 },
-		bizou = { count = 5, work = 1.45, lands = 0.55 },
+		bizou = { count = 5, work = 1.6, lands = 0.55 },
 		-- Comme Vrill, mais un large couloir où il va d'un dessin à l'autre en zigzag
-		flash = { most = 9, long = 70, width = 26, work = 2.2, lands = 0.55 },
+		flash = { most = 8, long = 70, width = 26, work = 2.2, lands = 0.55 },
 	},
 
 	-- L'ÉTERNUEMENT de la baleine (docs/design/abysses.md), sur la page `field`. Seuls comptent les dessins que le joueur a touchés, tant qu'il peint

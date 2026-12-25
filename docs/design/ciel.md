@@ -175,7 +175,20 @@ Mesuré avec deux monstres par page et les dessins de la mer à la place des nou
 - **Monstre** : Kite Bully, cerf-volant à dents qui tire en piqué. Jamais sur la route : l'orage suffit.
 - **Mini-boss : Big Grumble**, l'orage. Toutes les 12 min passées dans la cité, il se pose sur la cour, puis sur la terrasse une fois celle-ci peinte. Annoncé 20 s avant par son ombre et un grondement ; battu en 40 s environ ; parti ou perdu, il n'enlève rien. Il laisse 3 trombones, et une boulette une fois sur quatre.
   Pendant ce temps, la route est sans danger. Pas de matériau nouveau : une troisième monnaie à expliquer pour rien. Durée et butin non mesurés.
-- **Gribouillis** : Vrill (feutre, file tout droit), Ouate (aquarelle, peinture fraîche plus longue) et Bizou (aquarelle, pique 5 dessins) dès la mer ; Flash (néon, zigzague) au ciel. Aucun n'agit sur la route. Forces à régler avec `tools/moves.luau`, puis `tools/combos.luau`.
+- **Gribouillis, faits** : Vrill, Ouate et Bizou sortent du kiosque dès la mer ; Flash au ciel. Aucun n'agit sur la route. Forces : [equilibrage.md](equilibrage.md), « Les coups dans le jeu ».
+
+| Gribouillis | Son coup | Ce qu'on voit |
+|---|---|---|
+| **Vrill**, feutre | perce un couloir droit de 44 studs : 5 dessins au plus | il file de côté, foret en avant ; un trait parfaitement droit reste derrière lui |
+| **Ouate**, aquarelle | pendant 10 s, la peinture du joueur sèche en 14 s au lieu de 6 ; ses dessins commencés et les 10 plus proches sont mouillés d'autant | elle bêle, un nuage se pose sur la page et pleut ; les dessins restent dorés ; un carré en haut à droite dit combien de temps |
+| **Bizou**, aquarelle | pique les 5 dessins les plus proches, monstres d'abord | il bondit de l'un à l'autre, une tache à chaque piqûre |
+| **Flash**, néon | un large couloir de 70 studs : 8 dessins au plus | il va de l'un à l'autre en éclair, un zigzag de peinture reste au sol |
+
+  - **Vrill et Flash partent de côté**, à 35° près (`lane`, `server/Moves`) : vers le fond de la page, on ne voyait que le dos du foret, et le zigzag se tassait.
+  - **Un trait de peinture s'enfonce à moitié dans la page** (`LIFT`, `Painters`) : posé dessus, il ressemblait à une barrière.
+  - **Rejeté** : une Ouate qui mouille sans peindre. Son coup valait 0,1 % : la troupe finit presque tout avant que la peinture ait séché. Elle pose maintenant un soupçon de couleur.
+  - **Flash n'existe pour le jeu que si la zone `sky` est ouverte** (`Characters`) : ni en chantier (Studio), ni absente (ailleurs). Le jour où `Sky.install` prend `Sky.NEED`, il apparaît partout, et le carnet passe à vingt-deux :
+    l'écran de l'équipe tombe alors à 35 px par autocollant sur Galaxy A06, sous les 40 voulus. À revoir ce jour-là.
 - **Cloud Shop** : pots 100 000 (600 000 pièces), pinceau Cloud Roller (1,5 M), pots 200 000 (3 M). En vendant la moitié du temps : environ 45, 110, puis 205 min d'écart (calculé). Effet du pinceau non mesuré.
 
 ### Cacher le dessous des îles
