@@ -41,7 +41,7 @@ local EARNED_EVERY = 1
 -- Du milieu du corps aux pieds, en studs : la taille d'un avatar ordinaire
 local FEET = 3
 -- Événements visibles de tous (les gribouillis des autres joueurs, leurs sauts) ; le reste ne concerne que leur joueur
-local PUBLIC = { scribble = true, boost = true, sling = true, sneeze = true, road = true, caught = true }
+local PUBLIC = { scribble = true, boost = true, sling = true, lift = true, sneeze = true, road = true, caught = true }
 
 -- Après une vraie mort (chute hors du monde, réinitialisation), il revient aussi vite qu'après un KO
 Players.RespawnTime = Balance.health.fall
@@ -365,7 +365,7 @@ local function flush()
 	for _, player in Players:GetPlayers() do
 		local list = {}
 		for _, event in events do
-			local isLaunched = event.type == "sling" and event.ok
+			local isLaunched = (event.type == "sling" or event.type == "lift") and event.ok
 				or event.type == "sneeze" and event.flies
 				or event.type == "caught"
 				or event.type == "glideUp"
@@ -384,7 +384,7 @@ local function flush()
 			elseif event.type == "home" and event.playerId == player.UserId and player.Character then
 				standAtHome(player.Character, sim.players[player.UserId].workshop)
 			elseif
-				(event.type == "glideHome" or event.type == "cityBack")
+				(event.type == "glideHome" or event.type == "cityBack" and event.isHard)
 				and event.playerId == player.UserId
 				and player.Character
 			then

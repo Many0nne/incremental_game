@@ -42,6 +42,7 @@ local BusView = require(script:WaitForChild("BusView"))
 local CameraGuard = require(script:WaitForChild("CameraGuard"))
 local CardView = require(script:WaitForChild("CardView"))
 local Cast = require(script:WaitForChild("Cast"))
+local CastleView = require(script:WaitForChild("CastleView"))
 local ClipView = require(script:WaitForChild("ClipView"))
 local CoatView = require(script:WaitForChild("CoatView"))
 local CollectionInput = require(script:WaitForChild("CollectionInput"))
@@ -56,6 +57,7 @@ local GlideView = require(script:WaitForChild("GlideView"))
 local Hud = require(script:WaitForChild("Hud"))
 local HurtView = require(script:WaitForChild("HurtView"))
 local KoView = require(script:WaitForChild("KoView"))
+local LiftView = require(script:WaitForChild("LiftView"))
 local MarkView = require(script:WaitForChild("MarkView"))
 local MotionView = require(script:WaitForChild("MotionView"))
 local MusicView = require(script:WaitForChild("MusicView"))
@@ -84,6 +86,7 @@ local SketCorner = require(script:WaitForChild("SketCorner"))
 local ShopView = require(script:WaitForChild("ShopView"))
 local SignView = require(script:WaitForChild("SignView"))
 local SiloView = require(script:WaitForChild("SiloView"))
+local SiteView = require(script:WaitForChild("SiteView"))
 local SlingView = require(script:WaitForChild("SlingView"))
 local SluiceView = require(script:WaitForChild("SluiceView"))
 local TalkView = require(script:WaitForChild("TalkView"))
@@ -510,6 +513,7 @@ local function onKo(event)
 	ShopView.close(true)
 	DialogueView.close()
 	SlingView.cancel()
+	LiftView.cancel()
 	GlideView.cancel()
 	RoadView.cancel()
 	BoostView.cancel()
@@ -557,6 +561,9 @@ local function launchOf(event)
 	end
 	return { from = WhaleView.mouth(), wait = 0.1, seconds = 0.9 }
 end
+
+-- Un étage de la cité vient d'être fini, bouton tenu : le serveur attend qu'on le relâche pour verser dans le suivant
+local hasFinished = false
 
 local HANDLERS = {
 	clips = onClips,
@@ -665,6 +672,35 @@ local HANDLERS = {
 	glideNo = GlideView.onRefused,
 	road = RoadView.onRoad,
 	roadNo = RoadView.onRefused,
+	city = function(event)
+		hasFinished = hasFinished or event.result == "finish"
+		CastleView.onCity(event)
+		SiteView.onCity(event)
+	end,
+	-- La feuille du haricot et le toboggan : accepté, ou pourquoi pas ; le vol des autres emporte leur troupe
+	lift = function(event)
+		if event.playerId == player.UserId then
+			askedUntil = 0
+		end
+		if event.ok then
+			LiftView.onLift(event)
+		elseif event.playerId == player.UserId then
+			refuse(event.reason)
+		end
+	end,
+	-- Sur un étage du château qui n'est pas à lui : le nuage l'en ramène ; s'il n'y est toujours pas, le serveur l'y pose (`isHard`)
+	cityBack = function(event)
+		if not event.isHard then
+			RoadView.onCaught({
+				playerId = event.playerId,
+				toX = event.x,
+				toY = event.y,
+				toZ = event.z,
+				seconds = event.seconds,
+				ink = 0,
+			})
+		end
+	end,
 	caught = function(event)
 		if event.playerId == player.UserId then
 			GlideView.cancel()
@@ -681,6 +717,8 @@ local HANDLERS = {
 	-- Départ d'essai (server/TrialStart) : une partie déjà avancée arrive d'un coup. Rien n'en est à fêter, ni à apprendre
 	trial = function()
 		progress.pops, progress.doubles, sceneryKnown = 99, 99, false
+		CastleView.forget()
+		SiteView.forget()
 		Objective.done(said)
 	end,
 	sneezeWarn = WhaleView.onWarn,
@@ -790,7 +828,7 @@ local function paint(root: BasePart?)
 	GearView.swing(player)
 	local position, look = root.Position, root.CFrame.LookVector
 	local canReach = Layout.sceneryAt(position.X, position.Z, Balance.sceneryReach, Balance.stroke.offset)
-	if Fields.onAny(position.X, position.Z, 5) or canReach then
+	if Fields.onAny(position.X, position.Z, 5) or canReach or CastleView.canPaint(position, look) then
 		Remotes.Stroke:FireServer(position.X, position.Z, look.X, look.Z)
 	end
 end
@@ -1107,6 +1145,11 @@ ZoneView.start()
 CameraGuard.start()
 RoofView.start()
 RoofView.watch("dam", QuayView.dam, Roofs.isDamAway)
+CastleView.start()
+SiteView.start()
+LiftView.start(function(way: string)
+	ask("lift", way)
+end)
 RoadView.start(function(list: { number })
 	Remotes.Road:FireServer(list)
 end)
@@ -1232,8 +1275,12 @@ RunService.RenderStepped:Connect(function(dt)
 	local state = describe(root)
 	local text, wanted = Objective.pick(state)
 	local objective, goal = Objective.settle(said, text, wanted, os.clock())
+	if hasFinished and not PaintInput.isActive() then
+		hasFinished = false
+		Remotes.Collection:FireServer("release")
+	end
 	paint(root)
-	RoadView.step(dt, root, PaintInput.isActive() and canPaint())
+	RoadView.step(dt, root, PaintInput.isActive() and canPaint() and not LiftView.isFlying(), LiftView.isFlying())
 	local isPouring = root ~= nil and state.vatIn ~= nil and state.ink > 0
 	if root and isPouring then
 		pourDrops(root, state.vatIn)
@@ -1242,7 +1289,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local zone = root and Layout.zoneAt(root.Position.X, root.Position.Z)
 	Audio.music(dt, zone, MusicView.isOn(), GearView.isPainting and state.onPage)
 	-- Avant l'affichage : ils règlent le champ de vision et la place de la caméra, dont dépend le cadrage
-	local isCarried = SlingView.isFlying() or KoView.isDown() or RoadView.isRiding()
+	local isCarried = SlingView.isFlying() or LiftView.isFlying() or KoView.isDown() or RoadView.isRiding()
 	GlideView.step(
 		dt,
 		root,
@@ -1254,6 +1301,9 @@ RunService.RenderStepped:Connect(function(dt)
 	ZoneView.step(dt, root)
 	TalkView.hush(ShopView.isOpen)
 	ShopView.step(dt, album, state.coins, OpeningView.isBusy())
+	CastleView.step(dt, root, Hud.top())
+	SiteView.step(dt, root, Hud.top())
+	LiftView.step(root and root.Position)
 	RoofView.step(dt, root and root.Position)
 	local camera = workspace.CurrentCamera
 	local screen = camera.ViewportSize

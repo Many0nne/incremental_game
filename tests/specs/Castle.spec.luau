@@ -1,0 +1,336 @@
+-- Le château du ciel en volume (shared/Castle) : rien ne se dresse entre la caméra et le joueur, rien ne clignote en montant ni en descendant, et l'on ne
+-- passe ni les murs, ni un étage pas encore peint.
+local roblox = require("@lune/roblox")
+
+local Deep = require("../lib/Deep")
+
+return function(T, _Loader)
+	local V = roblox.Vector3.new
+	local STEP = 1 / 60
+
+	-- Cette méthode permet de charger le château d'un jeu où le ciel est installé.
+	local function setup()
+		local loader = Deep.sky()
+		return loader:require("src/shared/Castle"),
+			loader:require("src/shared/Sky"),
+			loader:require("src/shared/Layout"),
+			loader
+	end
+
+	-- Cette méthode permet de suivre le trajet d'un joueur, du vestibule au dernier étage par les escaliers : une liste de points { x, z }.
+	local function climb(Sky, to: number)
+		local path = { { 0, -790 }, { 0, Sky.gradin(0).z } }
+		for storey = 1, to do
+			local stair = Sky.CASTLE[storey]
+			local side = math.sign(stair.x)
+			for _, point in { { side * 7, stair.z }, { side * 40.5, stair.z }, { side * 40.5, stair.z - 8 } } do
+				table.insert(path, point)
+			end
+		end
+		return path
+	end
+
+	T.describe("La caméra dans le château", function()
+		T.it(
+			"partout, à tout angle et à tout zoom : ce qui cache le joueur s'efface, sauf le sol qui le porte",
+			function()
+				local Castle, Sky, Layout = setup()
+				local seen, hidden = 0, {}
+				for storey = 0, 6 do
+					local ground = Sky.gradin(storey)
+					for x = -39, 39, 13 do
+						for z = ground.z - ground.halfZ + 2, ground.z + ground.halfZ - 2, 5.5 do
+							local body = V(x, Layout.groundAt(x, z) + 3, z)
+							for _, zoom in { 10, 27, 60 } do
+								for _, tilt in { 0.2, 0.52, 1 } do
+									for turn = 0, 11 do
+										local angle = turn * math.pi / 6
+										local flat = math.cos(tilt) * zoom
+										local eye = body
+											+ V(
+												math.sin(angle) * flat,
+												1.5 + math.sin(tilt) * zoom,
+												math.cos(angle) * flat
+											)
+										for _, piece in Castle.PIECES do
+											if not Castle.isAway(piece, eye, body, false) then
+												seen += 1
+												if Castle.cuts(piece.box, eye, body + V(0, 2, 0), 0) then
+													-- Seul son propre escalier, vu comme une boîte pleine, peut le contenir
+													hidden[piece.kind] = (hidden[piece.kind] or 0) + 1
+												end
+											end
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+				T.expect(seen > 1000)
+				for kind, count in hidden do
+					T.expect(kind == "stair", `{kind} cache le joueur {count} fois`)
+				end
+			end
+		)
+
+		T.it("la marche où il se tient, et celles d'en dessous, ne s'effacent jamais sous lui", function()
+			local Castle, Sky = setup()
+			for storey = 1, 6 do
+				local ground = Sky.gradin(storey)
+				local body = V(0, ground.y + 3, ground.z)
+				for below = 1, 6 do
+					local piece = Castle.BY_ID[`step{below}`]
+					T.expectEqual(Castle.isUnder(piece, body), below <= storey)
+					if below <= storey then
+						T.expect(not Castle.isAway(piece, body + V(0, -10, 24), body, false))
+					end
+				end
+			end
+		end)
+
+		T.it("entré, la façade s'efface ; du dehors, tout le château se voit", function()
+			local Castle = setup()
+			local front = Castle.BY_ID.front
+			local inside = V(0, 83, Castle.SOUTH - 6)
+			T.expect(Castle.isAway(front, inside + V(0, 13.5, 24.5), inside, false))
+			local outside = V(0, 83, Castle.SOUTH + 14)
+			for _, piece in Castle.PIECES do
+				T.expect(not Castle.isAway(piece, outside + V(0, 13.5, 24.5), outside, true), piece.id)
+			end
+		end)
+
+		T.it(
+			"en montant puis en descendant, caméra derrière lui : chaque pièce change au plus deux fois par gradin",
+			function()
+				local Castle, Sky, Layout = setup()
+				local path = climb(Sky, 6)
+				for _, isDown in { false, true } do
+					local points = {}
+					for index = 1, #path do
+						points[index] = path[if isDown then #path + 1 - index else index]
+					end
+					local away, turns, last = {}, {}, {}
+					local x, z = points[1][1], points[1][2]
+					local yaw = 0
+					for index = 2, #points do
+						local goal = points[index]
+						while (goal[1] - x) ^ 2 + (goal[2] - z) ^ 2 > 0.5 do
+							local dx, dz = goal[1] - x, goal[2] - z
+							local far = math.sqrt(dx * dx + dz * dz)
+							local step = math.min(24 * STEP, far)
+							x, z = x + dx / far * step, z + dz / far * step
+							-- En montant, elle reste au sud ; en descendant, au nord
+							yaw = if isDown then math.pi else 0
+							local body = V(x, Layout.groundAt(x, z) + 3, z)
+							local eye = body + V(math.sin(yaw) * 24.5, 13.5, math.cos(yaw) * 24.5)
+							for _, piece in Castle.PIECES do
+								local now = Castle.isAway(piece, eye, body, away[piece.id] == true)
+								if last[piece.id] ~= nil and last[piece.id] ~= now then
+									turns[piece.id] = (turns[piece.id] or 0) + 1
+								end
+								away[piece.id], last[piece.id] = now, now
+							end
+						end
+					end
+					for id, count in turns do
+						T.expect(count <= 4, `{id} change {count} fois`)
+					end
+				end
+			end
+		)
+	end)
+
+	T.describe("Ce qui arrête", function()
+		T.it("aucun recoin où se coincer : un escalier va jusqu'au mur, et laisse passer devant lui", function()
+			local Castle, Sky = setup()
+			for storey = 1, 6 do
+				local stair, room = Castle.BY_ID[`stair{storey}`].box, Sky.gradin(storey - 1)
+				T.expectNear(math.max(math.abs(stair.minX), math.abs(stair.maxX)), room.halfX, 1e-6)
+				T.expectNear(stair.minZ, room.z - room.halfZ, 1e-6, "contre la marche")
+				T.expect(room.z + room.halfZ - stair.maxZ > 12, "la salle reste large")
+			end
+		end)
+
+		T.it("des murs tout autour, une seule ouverture : la porte", function()
+			local Castle, Sky = setup()
+			-- Cette méthode permet de savoir si un mur occupe un point.
+			local function isWall(x: number, y: number, z: number): boolean
+				for _, own in Castle.solids() do
+					if
+						x > own.minX
+						and x < own.maxX
+						and y > own.minY
+						and y < own.maxY
+						and z > own.minZ
+						and z < own.maxZ
+					then
+						return true
+					end
+				end
+				return false
+			end
+			for storey = 0, 6 do
+				local ground = Sky.gradin(storey)
+				for z = ground.z - ground.halfZ + 0.1, ground.z + ground.halfZ - 0.1, 1 do
+					for _, x in { -43, 43 } do
+						-- Même d'un saut depuis le haut de l'escalier
+						T.expect(isWall(x, ground.y + 1, z) and isWall(x, ground.y + 24, z), `trou en {x}, {z}`)
+					end
+				end
+			end
+			for x = -41, 41 do
+				local isDoor = math.abs(x) <= Castle.DOOR
+				T.expectEqual(isWall(x, Sky.Y + 3, Castle.SOUTH + 1), not isDoor, `façade en {x}`)
+				T.expect(isWall(x, Sky.Y + 152, Castle.NORTH - 1) or isWall(x, Sky.gradin(6).y + 5, Castle.NORTH - 1))
+			end
+		end)
+
+		T.it("rien ne dépasse 4 studs au milieu d'une salle, et chaque escalier est libre", function()
+			local Castle, Sky = setup()
+			for storey = 1, 6 do
+				local goods = Castle.BY_ID[`goods{storey}`].box
+				T.expect(math.min(math.abs(goods.minX), math.abs(goods.maxX)) >= 20, "au milieu")
+				for _, stair in { Sky.CASTLE[storey], Sky.CASTLE[storey + 1] } do
+					if not stair.isStep then
+						local isApart = goods.maxX < stair.x - stair.halfX
+							or goods.minX > stair.x + stair.halfX
+							or goods.minZ > stair.z + stair.halfZ + 4
+							or goods.maxZ < stair.z - stair.halfZ
+						T.expect(isApart, `étage {storey} : devant l'escalier`)
+					end
+				end
+			end
+		end)
+	end)
+
+	T.describe("Vu de loin", function()
+		T.it("deux fois plus grand en ville, sa vraie taille partout dans la cité, à tout zoom", function()
+			local Castle, Sky, Layout = setup()
+			for _, shop in Layout.WORKSHOPS do
+				T.expectNear(Castle.swell(shop.x, shop.spawn + 24.5), 2, 0.02)
+			end
+			for _, island in Sky.ISLANDS do
+				for _, side in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+					for turn = 0, 7 do
+						-- Au bord de l'île, caméra au plus loin
+						local x = island.x + side[1] * island.halfX + math.cos(turn * math.pi / 4) * 60
+						local z = island.z + side[2] * island.halfZ + math.sin(turn * math.pi / 4) * 60
+						T.expectEqual(Castle.swell(x, z), 1, `{island.id}, caméra en {x}, {z}`)
+					end
+				end
+			end
+		end)
+
+		T.it("pendant la feuille et le toboggan, il ne saute ni ne rapetisse jamais quand on s'approche", function()
+			local Castle, Sky, Layout, loader = setup()
+			local Lift = loader:require("src/shared/Lift")
+			for _, way in { "up", "down" } do
+				local spot = Lift.spot(way)
+				local from, to = V(spot.x, Layout.floorAt(spot.x, spot.z), spot.z), Lift.landing(way, 1)
+				local last = nil
+				for step = 0, 180 do
+					local at = Lift.at(way, from, to, step / 180)
+					local eye = at + V(0, 13.5, 24.5)
+					local size = Castle.swell(eye.X, eye.Z)
+					local far = (eye - Castle.PIVOT).Magnitude
+					local seen = size / far
+					if last then
+						local change = seen / last - 1
+						T.expect(math.abs(change) < 0.045, `{way} : {change * 100} % en une image`)
+						if way == "up" then
+							T.expect(change > -0.012, `{way} : il rapetisse de {-change * 100} % en une image`)
+						end
+					end
+					last = seen
+				end
+			end
+		end)
+	end)
+
+	T.describe("Ce qu'on montre d'un étage", function()
+		T.it("peint, blanc, puis au trait ; le suivant est toujours en volume", function()
+			local Castle = setup()
+			local expected = {
+				[0] = { "paper", "paper", "paper", "line", "line", "line" },
+				[2] = { "real", "real", "paper", "line", "line", "line" },
+				[3] = { "real", "real", "real", "paper", "line", "line" },
+				[6] = { "real", "real", "real", "real", "real", "real" },
+			}
+			for floors, looks in expected do
+				for storey, look in looks do
+					T.expectEqual(Castle.look(storey, floors), look, `{floors} peints, étage {storey}`)
+				end
+			end
+		end)
+
+		T.it(
+			"à chaque voyage de 18 000, du neuf : une marche de plus en couleur, et deux paliers en chemin",
+			function()
+				local Castle, _, _, loader = setup()
+				for storey = 1, 3 do
+					local ink = loader:require("src/shared/Balance").city.buildings.castle.floors[storey].ink
+					local last, stages = 0, {}
+					for poured = 18000, ink - 1, 18000 do
+						local treads = Castle.treads(poured / ink, 12)
+						-- Au plus cher des trois, un voyage peut ne montrer que la couleur qui monte
+						T.expect(treads > last or storey == 3, `étage {storey}, {poured} versés : {treads}`)
+						last = treads
+						stages[Castle.stage(poured / ink)] = true
+					end
+					T.expect(last <= 11, "la dernière attend que l'étage soit plein")
+					T.expect(stages[0] and stages[1] and (stages[2] or storey == 1), `étage {storey}`)
+				end
+				T.expectEqual(Castle.stage(0.3333), 0)
+				T.expectEqual(Castle.stage(0.34), 1)
+				T.expectEqual(Castle.stage(0.67), 2)
+			end
+		)
+
+		T.it("de la cour, on voit la marche en cours sous le linteau, et celle d'au-dessus", function()
+			local Castle, Sky = setup()
+			local own = Castle.BY_ID.front.box
+			-- La caméra d'un joueur au milieu de la cour
+			local eye = V(0, 97, -729)
+			for storey = 1, 2 do
+				local step = Sky.gradin(storey)
+				local at = V(0, step.y - 6, step.z + step.halfZ)
+				local part = (eye.Z - own.maxZ) / (eye.Z - at.Z)
+				local high = eye.Y + (at.Y - eye.Y) * part
+				T.expect(high < own.minY + Castle.LINTEL, `marche {storey} : cachée, à {high}`)
+			end
+		end)
+
+		T.it(
+			"la pancarte est à l'opposé de l'escalier vue d'en face, et plus loin que le joueur vue de côté",
+			function()
+				local Castle = setup()
+				for storey = 1, 6 do
+					local body = V(0, 83, -815)
+					T.expectEqual(Castle.signAt(storey, body + V(0, 11, 24), body), Castle.signX(storey))
+					for _, side in { -1, 1 } do
+						for x = -35, 35, 7 do
+							local at = V(x, 83, -815)
+							local sign = Castle.signAt(storey, at + V(side * 24, 11, 4), at)
+							T.expect(math.abs(sign) <= 33)
+							local isBeyond = (sign - x) * side < 0
+							T.expect(isBeyond or math.abs(x) > 30, `joueur en {x}, pancarte en {sign}`)
+						end
+					end
+				end
+			end
+		)
+
+		T.it("la troupe s'étale sur toute la marche", function()
+			local Castle = setup()
+			for _, count in { 1, 6, 13, 21 } do
+				local last = -40
+				for index = 1, count do
+					local x = Castle.perch(index, count)
+					T.expect(x > last and x < 40, `rang {index} en {x}`)
+					last = x
+				end
+			end
+		end)
+	end)
+end

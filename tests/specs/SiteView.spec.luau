@@ -1,0 +1,155 @@
+-- Le haricot, le moulin et la lumière de la cité à l'écran (client/SiteView, InkSign, SkyView), dans un monde simulé.
+local roblox = require("@lune/roblox")
+
+local Client = require("../lib/Client")
+
+return function(T, _Loader)
+	local V = roblox.Vector3.new
+	local STEP = 1 / 60
+
+	-- Cette méthode permet d'installer les bâtiments chez un joueur ; `city` : son attribut au départ.
+	local function setup(city: string?)
+		local player = Client.newPlayer(1, "Moi", { City = city, Zones = "downtown,sky" })
+		local loader, workspace, lighting = Client.world({ player })
+		loader:require("src/shared/Sky").install()
+		local troop = { wall = nil :: any, cheers = 0 }
+		troop.cheer = function()
+			troop.cheers += 1
+		end
+		loader.cache["src/client/TroopView.luau"] = troop
+		loader.cache["src/client/ZoneView.luau"] = {
+			open = function()
+				return { sky = true, downtown = true }
+			end,
+		}
+		-- La pancarte a son propre test : ici, seulement ce qu'elle dit
+		loader.cache["src/client/InkSign.luau"] = {
+			new = function()
+				return {}
+			end,
+			set = function(sign, _, _, left: number?)
+				sign.left = left
+			end,
+		}
+		local view = loader:require("src/client/SiteView")
+		view.start()
+		local kit =
+			{ player = player, view = view, troop = troop, loader = loader, workspace = workspace, lighting = lighting }
+		-- Cette méthode permet de vivre `seconds` secondes.
+		function kit.run(seconds: number)
+			for _ = 1, math.round(seconds / STEP) do
+				view.step(STEP, player.root, 60)
+			end
+			return view.state()
+		end
+		return kit
+	end
+
+	T.describe("Le haricot à l'écran", function()
+		T.it("une poussée finie se fête, et la plante grandit jusqu'à la suivante", function()
+			local kit = setup("bean=0:19000")
+			T.expectEqual(kit.run(0.2).bean, 5)
+			kit.player.set("City", "bean=1:0")
+			local state = kit.run(0.4)
+			T.expect(state.bean > 5 and state.bean < 22, "elle pousse, elle n'y est pas encore")
+			T.expectNear(kit.run(1.5).bean, 22, 1e-6)
+			T.expectEqual(kit.troop.cheers, 1)
+		end)
+
+		T.it("départ d'essai : dans les deux ordres d'arrivée, elle a sa hauteur, sans fête", function()
+			for _, isEarly in { true, false } do
+				local kit = setup("bean=0:0,mill=0:0")
+				kit.run(1)
+				if isEarly then
+					kit.view.forget()
+					-- L'ancienne cité est encore là quelques images
+					kit.run(0.2)
+					kit.player.set("City", "bean=2:34000,mill=0:21000")
+				else
+					kit.player.set("City", "bean=2:34000,mill=0:21000")
+					kit.run(0.1)
+					kit.view.forget()
+				end
+				local state = kit.run(0.1)
+				T.expectEqual(state.bean, 60, `annonce d'abord : {isEarly}`)
+				T.expectNear(state.beanShown, (2 + 34000 / 40000) / 3, 1e-6)
+				T.expectNear(state.millShown, 0.35, 1e-6)
+				T.expectEqual(kit.troop.cheers, 0)
+				-- Ce que le joueur finit ensuite se fête bien
+				kit.run(2.5)
+				kit.player.set("City", "bean=3:0,mill=0:21000")
+				kit.run(1.5)
+				T.expectEqual(kit.troop.cheers, 1)
+			end
+		end)
+
+		T.it("la troupe grimpe autour de lui, jamais plus haut que l'écran", function()
+			local kit = setup("bean=2:34000")
+			kit.player.root.Position = V(0, 3, 74)
+			kit.run(0.1)
+			kit.view.onCity({ id = "bean", floor = 3, ink = 500, result = "paint" })
+			kit.run(0.1)
+			for index = 1, 13 do
+				local spot = kit.troop.wall.spot(index, 13)
+				T.expect(spot.Y > 0 and spot.Y < 17, `rang {index} à {spot.Y}`)
+				T.expect(math.sqrt(spot.X ^ 2 + (spot.Z - 66) ^ 2) < 4)
+			end
+			kit.run(1.2)
+			T.expectEqual(kit.troop.wall, nil)
+		end)
+	end)
+
+	T.describe("La pancarte", function()
+		T.it("elle reste sous la barre du haut, descend un peu s'il le faut, puis s'efface", function()
+			local loader = Client.world({ Client.newPlayer(1, "Moi", {}) })
+			local InkSign = loader:require("src/client/InkSign")
+			local fov, high, top = 70, 685, 110
+			local eye = roblox.CFrame.new(0, 96, 24) * roblox.CFrame.Angles(math.rad(-24), 0, 0)
+			-- Cette méthode permet de situer le haut de la pancarte à l'écran, en pixels.
+			local function edge(at: any): number
+				local place = eye:PointToObjectSpace(at)
+				local per = high / (2 * -place.Z * math.tan(math.rad(fov) / 2))
+				return high / 2 - place.Y * per - (4.4 * per + 14) / 2
+			end
+			local kept, moved, gone = 0, 0, 0
+			for y = 84, 130, 0.5 do
+				local at = V(0, y, -16)
+				local place = InkSign.under(at, eye, fov, high, top)
+				if not place then
+					gone += 1
+				else
+					T.expect(edge(place) > top - 6, `à {y} : son haut est à {edge(place)} pixels`)
+					T.expect(at.Y - place.Y <= 3.6)
+					if place == at then
+						kept += 1
+					else
+						moved += 1
+					end
+				end
+			end
+			T.expect(kept > 10 and moved > 3 and gone > 10, `{kept} en place, {moved} descendues, {gone} effacées`)
+		end)
+	end)
+
+	T.describe("La lumière de la cité", function()
+		T.it("de la ville au ciel, elle fond : aucun saut, même si l'heure est la même", function()
+			local kit = setup("bean=3:0")
+			local SkyView = kit.loader:require("src/client/SkyView")
+			local open = { downtown = true, sky = true }
+			SkyView.start()
+			for _ = 1, 600 do
+				SkyView.step(STEP, V(0, 3, 90), open)
+			end
+			local last, first = kit.lighting.Brightness, kit.lighting.Brightness
+			for _ = 1, 600 do
+				SkyView.step(STEP, V(0, 83, -518), open)
+				local now = kit.lighting.Brightness
+				T.expect(math.abs(now - last) < 0.05, `un saut de {now - last}`)
+				last = now
+			end
+			T.expectNear(first, 0.85, 0.01)
+			T.expectNear(last, 1.5, 0.01)
+			T.expectNear(kit.lighting.ExposureCompensation, 0.25, 0.01)
+		end)
+	end)
+end

@@ -344,13 +344,14 @@ local function stepClouds(dt: number)
 	end
 end
 
--- Cette méthode permet de garder la caméra à la hauteur de la route quand notre joueur passe dessous, et de la relever tant qu'il est dessus.
-local function steady(root: BasePart?, humanoid: Humanoid?, dt: number)
+-- Cette méthode permet de garder la caméra à la hauteur de la route quand notre joueur passe dessous, et de la relever tant qu'il est dessus ; `isAway` :
+-- le haricot ou le toboggan le porte, elle finit seulement de redescendre.
+local function steady(root: BasePart?, humanoid: Humanoid?, dt: number, isAway: boolean?)
 	if not root or not humanoid then
 		isLifted, raise = false, 0
 		return
 	end
-	local isInSky = Sky.covers(root.Position.X, root.Position.Z)
+	local isInSky = not isAway and Sky.covers(root.Position.X, root.Position.Z)
 	if isInSky and not ride and not Layout.hasFloor(root.Position.X, root.Position.Z) then
 		roadAt = clock
 	end
@@ -395,8 +396,9 @@ local function stepStorm(dt: number)
 	StormView.step(dt, x, z)
 end
 
--- Cette méthode permet de faire vivre la route à chaque image ; `isPainting` : bouton tenu, joueur debout, aucun écran ouvert.
-function RoadView.step(dt: number, root: BasePart?, isPainting: boolean)
+-- Cette méthode permet de faire vivre la route à chaque image ; `isPainting` : bouton tenu, joueur debout, aucun écran ouvert ; `isAway` : le haricot ou
+-- le toboggan le porte, sa caméra n'est pas à retenir.
+function RoadView.step(dt: number, root: BasePart?, isPainting: boolean, isAway: boolean?)
 	-- Le nuage sert aussi en bas, au planeur
 	stepClouds(dt)
 	if not Sky.isOn() then
@@ -416,7 +418,7 @@ function RoadView.step(dt: number, root: BasePart?, isPainting: boolean)
 		pave(root, humanoid)
 	end
 	age(dt)
-	steady(root, humanoid, dt)
+	steady(root, humanoid, dt, isAway)
 end
 
 -- Cette méthode permet de résumer la route, pour les essais : pastilles debout, qui tombent, en réserve, sans réponse, et si le nuage nous porte.

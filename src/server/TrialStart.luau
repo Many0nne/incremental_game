@@ -2,7 +2,8 @@
 -- boulette offerte qui donne le quatorzième, et le dépose sur le quai, face à la vanne de The Deep End. Studio n'enregistre rien : sans lui, le testeur
 -- repartirait de zéro à chaque partie. Rien ne change tant qu'il ne s'en sert pas.
 --
--- À côté, un second panneau « TEST » mène au ciel (shared/Sky, issue #141), avec le même équipement et des pots pleins ; il ressert autant qu'on veut.
+-- À côté, un second panneau « TEST » montre la cité du ciel (shared/Sky, issue #141) : le même équipement, des pots pleins, jusqu'à dix-sept gribouillis, et
+-- de l'encre déjà versée un peu partout, pour tout voir en un quart d'heure aux vrais prix. On part au pied du haricot. Il ressert autant qu'on veut.
 --
 -- À retirer avant une sortie : ce fichier, TrialSave, leur test, et la ligne `TrialStart.start` d'init.server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +11,8 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Balance = require(Shared:WaitForChild("Balance"))
+local Characters = require(Shared:WaitForChild("Characters"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Sky = require(Shared:WaitForChild("Sky"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -28,6 +31,14 @@ local TrialStart = {
 	BESIDE = { x = 12, z = -17 },
 	-- Celui du ciel, juste à sa droite
 	SKY_BESIDE = { x = 21, z = -17 },
+	-- Pour la cité, il est posé devant le haricot, le château derrière lui dans le ciel
+	SKY_SPOT = { x = 0, z = 82 },
+	-- Encre qu'il reste à verser dans chaque étage ; tout le reste est donné. Un pot plein : 18 000
+	LEFT = {
+		bean = { 0, 0, 6000 },
+		mill = { 9000 },
+		castle = { 12000, 36000, 36000 },
+	},
 }
 
 local INK, YELLOW, STEEL = Color3.fromRGB(26, 20, 32), Color3.fromRGB(255, 214, 10), Color3.fromRGB(142, 151, 173)
@@ -37,8 +48,38 @@ function TrialStart.isOn(): boolean
 	return RunService:IsStudio() and not Zones.isComing("deep")
 end
 
+-- Cette méthode permet de donner l'avance de l'essai : l'étage en cours de chaque bâtiment, et ceux qui suivent quand viendra leur tour (cityAhead).
+local function pourAhead(state)
+	state.cityAhead = {}
+	for id, list in TrialStart.LEFT do
+		local ahead, floors = {}, 0
+		for floor, left in list do
+			ahead[floor] = Balance.city.buildings[id].floors[floor].ink - left
+			floors += if left == 0 and floors == floor - 1 then 1 else 0
+		end
+		state.city[id] = { floors = floors, spent = ahead[floors + 1] or 0 }
+		state.cityAhead[id] = ahead
+	end
+	City.sync(state)
+end
+
+-- Cette méthode permet de compléter sa collection jusqu'au chiffre de la cité, sans aucun néon : autant qu'il en existe aujourd'hui.
+local function fillCrew(state)
+	local copies = state.collection.copies
+	local missing = Sky.NEED - Collection.found(state.collection)
+	for _, character in Characters.LIST do
+		if missing > 0 and not copies[character.id] and character.rarity ~= "neon" then
+			copies[character.id] = 1
+			missing -= 1
+		end
+	end
+	-- Ce que ces gribouillis ouvrent l'est déjà : ni annonce, ni scène d'ouverture
+	Zones.open(state.zones, Collection.found(state.collection))
+	state.seen.deep = true
+end
+
 -- Cette méthode permet de remplacer la partie d'un joueur par celle de TrialSave, comme s'il venait de se reconnecter avec cette sauvegarde ; il garde
--- son atelier et sa musique. `isSky` : il part pour le ciel, pots pleins. Renvoie son nouvel état, ou nil si le départ d'essai n'existe pas ici.
+-- son atelier et sa musique. `isSky` : il part au pied du haricot, pots pleins. Renvoie son nouvel état, ou nil si le départ d'essai n'existe pas ici.
 function TrialStart.use(sim, saves, id: number, isSky: boolean?): any
 	local old, session = sim.players[id], saves.sessions[id]
 	if not TrialStart.isOn() or not old or not session then
@@ -50,10 +91,11 @@ function TrialStart.use(sim, saves, id: number, isSky: boolean?): any
 	local state = sim:addPlayer(id)
 	SaveFormat.restore(sim, state, progress)
 	state.isMusicOff = old.isMusicOff
-	local spot = if isSky then Sky.START else TrialStart.SPOT
+	local spot = if isSky then TrialStart.SKY_SPOT else TrialStart.SPOT
 	if isSky then
 		state.zones[Sky.ID] = true
-		City.complete(state, "bean")
+		pourAhead(state)
+		fillCrew(state)
 		Wallet.addInk(state.wallet, math.huge)
 	else
 		Collection.give(state.collection)
@@ -165,15 +207,14 @@ function TrialStart.start(sim, saves, remotes)
 		local model, prompt = buildSign(index, TrialStart.BESIDE, "SKIP TO 2 HOURS", "Skip to 2 hours")
 		signs[player] = { model }
 		if Sky.isOn() then
-			local skyModel, skyPrompt = buildSign(index, TrialStart.SKY_BESIDE, "THE SKY", "Fly to the sky")
+			local skyModel, skyPrompt = buildSign(index, TrialStart.SKY_BESIDE, "THE SKY", "Try the sky city")
 			table.insert(signs[player], skyModel)
 			skyPrompt.Triggered:Connect(function(by: Player)
 				if by ~= player or not saves.sessions[player.UserId] then
 					return
 				end
-				player:RequestStreamAroundAsync(Vector3.new(Sky.START.x, Sky.Y, Sky.START.z), 5)
 				if player.Parent and TrialStart.use(sim, saves, player.UserId, true) then
-					drop(player, remotes, Sky.START)
+					drop(player, remotes, TrialStart.SKY_SPOT)
 				end
 			end)
 		end
