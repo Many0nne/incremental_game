@@ -69,6 +69,16 @@ function Client.world(players)
 		(roblox :: any).implementProperty("Atmosphere", "StartDistance", function()
 			return 0
 		end, function() end)
+		-- Le cadrage d'une image, retenu pour que les tests le relisent
+		for _, class in { "Decal", "Texture" } do
+			for name, default in { UVScale = roblox.Vector2.one, UVOffset = roblox.Vector2.zero } :: any do
+				(roblox :: any).implementProperty(class, name, function(print)
+					return print:GetAttribute(name) or default
+				end, function(print, value)
+					print:SetAttribute(name, value)
+				end)
+			end
+		end
 	end
 	local workspace = roblox.Instance.new("Workspace") :: any
 	local camera = roblox.Instance.new("Camera")

@@ -1,6 +1,8 @@
 -- Le château du ciel en volume (shared/Castle) : rien ne se dresse entre la caméra et le joueur, rien ne clignote en montant ni en descendant, et l'on ne
 -- passe ni les murs, ni un étage pas encore peint.
+local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 
 local Deep = require("../lib/Deep")
 
@@ -222,6 +224,30 @@ return function(T, _Loader)
 			end
 		end)
 
+		T.it(
+			"de la place, aucun étage n'est caché par les nuages de l'île d'arrivée, ni par la barre du haut",
+			function()
+				local Castle, Sky, Layout = setup()
+				local shop = Layout.WORKSHOPS[1]
+				local eye = V(0, 16, shop.spawn + 24.5)
+				-- Le haut des touffes, au bord sud de l'île
+				local clouds = (Sky.Y + 3.2 - eye.Y) / (eye.Z - (-560 + 64))
+				for storey = 1, 6 do
+					local ground = Sky.gradin(storey)
+					local at = Castle.place(V(0, ground.y, ground.z + ground.halfZ), Castle.swell(eye.X, eye.Z))
+					local slope = (at.Y - eye.Y) / (eye.Z - at.Z)
+					T.expect(slope > clouds, `étage {storey} : derrière les nuages`)
+					T.expect(slope < math.tan(math.rad(12.3)), `étage {storey} : sous la barre du haut`)
+				end
+				T.expectNear(
+					(Castle.place(V(5, 90, -900), 1) - V(5, 90, -900)).Magnitude,
+					0,
+					1e-6,
+					"au ciel, à sa place"
+				)
+			end
+		)
+
 		T.it("pendant la feuille et le toboggan, il ne saute ni ne rapetisse jamais quand on s'approche", function()
 			local Castle, Sky, Layout, loader = setup()
 			local Lift = loader:require("src/shared/Lift")
@@ -249,12 +275,12 @@ return function(T, _Loader)
 	end)
 
 	T.describe("Ce qu'on montre d'un étage", function()
-		T.it("peint, blanc, puis au trait ; le suivant est toujours en volume", function()
+		T.it("peint, ou blanc et au trait : tous les étages sont en volume dès le début", function()
 			local Castle = setup()
 			local expected = {
-				[0] = { "paper", "paper", "paper", "line", "line", "line" },
-				[2] = { "real", "real", "paper", "line", "line", "line" },
-				[3] = { "real", "real", "real", "paper", "line", "line" },
+				[0] = { "paper", "paper", "paper", "paper", "paper", "paper" },
+				[2] = { "real", "real", "paper", "paper", "paper", "paper" },
+				[5] = { "real", "real", "real", "real", "real", "paper" },
 				[6] = { "real", "real", "real", "real", "real", "real" },
 			}
 			for floors, looks in expected do
@@ -320,6 +346,41 @@ return function(T, _Loader)
 				end
 			end
 		)
+
+		T.it("chaque morceau d'image est celui du manifeste, à ses proportions", function()
+			local Castle = setup()
+			local images = serde.decode("json", fs.readFile("assets/art/manifest.json")).images
+			local rooms = { "hangar", "tresor", "nuages", "chambre", "observatoire", "terrasse" }
+			for storey, wall in Castle.WALLS do
+				for _, version in { "_trait", "_rempli" } do
+					local marks = images[wall.image .. version].reperes
+					T.expectEqual(table.concat(wall.rect, " "), table.concat(marks[rooms[storey]], " "), rooms[storey])
+				end
+				-- Trois dessins de 28 studs sur 12 par marche de 84
+				T.expectNear(84 / Castle.TIMES / 12, wall.rect[3] / wall.rect[4], 0.01)
+			end
+			local names = {
+				asleep = "oeil_ferme",
+				awake = "oeil_ouvert",
+				cheek = "joue",
+				asleepTeeth = "dents_endormi",
+				awakeTeeth = "dents_eveille",
+			}
+			for own, name in names do
+				local piece = Castle.FACE[own]
+				local marks = images["chateau/visage"].reperes
+				T.expectEqual(table.concat(piece.rect, " "), table.concat(marks[name], " "), name)
+				T.expectNear(piece.size[1] / piece.size[2], piece.rect[3] / piece.rect[4], 0.2, name)
+				-- Entre la tour et la porte, et sur la façade
+				if piece.x > 0 then
+					T.expect(piece.x - piece.size[1] / 2 > Castle.DOOR and piece.x + piece.size[1] / 2 < 39.4, name)
+				end
+				T.expect(piece.y <= Castle.FRONT, name)
+			end
+			for _, goods in Castle.GOODS do
+				T.expect(images[goods.image .. "_trait"] and images[goods.image .. "_rempli"], goods.image)
+			end
+		end)
 
 		T.it("la troupe s'étale sur toute la marche", function()
 			local Castle = setup()

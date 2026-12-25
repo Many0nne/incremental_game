@@ -25,8 +25,6 @@ local STOP = 40
 
 local Castle = {
 	COUNT = COUNT,
-	-- Étages toujours en volume, même blancs ; au-dessus, un simple trait, jusqu'à ce que vienne leur tour
-	VOLUME = 3,
 	SOUTH = SOUTH,
 	NORTH = NORTH,
 	-- Nom de chaque salle, écrit sur sa marche
@@ -43,6 +41,36 @@ local Castle = {
 	DOOR = DOOR,
 	LINTEL = LINTEL,
 	TOWER = TOWER,
+	-- Le dessin de chaque marche : son image (« _trait », « _rempli »), et sa moitié, en pixels. Il se répète `TIMES` fois sur la largeur
+	WALLS = {
+		{ image = "chateau/marches_hangar_tresor", rect = { 0, 4, 1024, 439 } },
+		{ image = "chateau/marches_hangar_tresor", rect = { 0, 452, 1024, 439 } },
+		{ image = "chateau/marches_nuages_chambre", rect = { 0, 4, 1024, 439 } },
+		{ image = "chateau/marches_nuages_chambre", rect = { 0, 452, 1024, 439 } },
+		{ image = "chateau/marches_observatoire_terrasse", rect = { 0, 4, 1024, 439 } },
+		{ image = "chateau/marches_observatoire_terrasse", rect = { 0, 452, 1024, 439 } },
+	},
+	TIMES = 3,
+	-- Les morceaux de son visage dans `chateau/visage` ; `size` en studs, `x` : écart au milieu de la façade, `y` : leur haut au-dessus du sol. Dessinés pour
+	-- la gauche, retournés à droite. Il dort ; tout peint, il ouvre les yeux
+	FACE = {
+		asleep = { rect = { 0, 0, 400, 397 }, size = { 10.6, 10.5 }, x = 33.3, y = 25 },
+		awake = { rect = { 400, 0, 400, 397 }, size = { 10.6, 10.5 }, x = 33.3, y = 25 },
+		cheek = { rect = { 800, 0, 224, 210 }, size = { 6, 5.6 }, x = 33.3, y = 13.4 },
+		asleepTeeth = { rect = { 0, 404, 1024, 76 }, size = { 54, 4 }, x = 0, y = LINTEL },
+		awakeTeeth = { rect = { 0, 488, 1024, 76 }, size = { 54, 4 }, x = 0, y = LINTEL },
+	},
+	-- Le toit de chaque tour : taille, et son pied sous le haut de sa pièce ; le fût dépasse à peine dedans
+	ROOF = { width = 18, tall = 20.8, under = 8, sunk = 1.5 },
+	-- Le bonnet de nuit, sur sa tour : taille, écart au milieu, pied au-dessus du sol de l'île ; et la fenêtre ronde : hauteur, rayon
+	HAT = { width = 46, tall = 35.5, x = 2.5, y = 104, window = 98, radius = 4 },
+	-- Ce qui meuble chaque salle : son image, et sa largeur. L'avion du hangar est encore en volume ; la terrasse a sa page
+	GOODS = {
+		[2] = { image = "chateau/meuble_or", width = 14 },
+		[3] = { image = "chateau/meuble_etal", width = 14 },
+		[4] = { image = "chateau/meuble_lit", width = 14 },
+		[5] = { image = "chateau/meuble_longuevue", width = 9 },
+	},
 }
 
 -- Cette méthode permet de décrire une boîte par ses bords.
@@ -63,6 +91,8 @@ end
 
 add("front", "front", 1, 0, box(-HALF - THICK, HALF + THICK, Sky.Y, Sky.Y + FRONT, SOUTH, SOUTH + THICK))
 add("back", "back", COUNT, 0, box(-HALF - THICK, HALF + THICK, Sky.Y, Sky.gradin(COUNT).y + TALL, NORTH - THICK, NORTH))
+-- La tour du bonnet, derrière le mur du fond : on n'y va pas, elle n'arrête rien
+add("cap", "cap", COUNT, 0, box(-17, 17, Sky.Y, Sky.Y + 110, NORTH - 10, NORTH - 2))
 for _, side in { -1, 1 } do
 	local x = side * (HALF + THICK + TOWER * 0.4)
 	for _, corner in
@@ -212,12 +242,17 @@ function Castle.swell(x: number, z: number): number
 	return math.clamp(far / FAR, 1, MOST)
 end
 
--- Cette méthode permet de savoir comment se montre un étage : "real" (peint), "paper" (blanc, en volume) ou "line" (au trait seulement).
+-- Grossi, il monte aussi d'autant de studs au plus : de la ville, les nuages de l'île d'arrivée cachaient sa façade et ses deux premiers étages
+local RISE = 34
+
+-- Cette méthode permet de situer un point du château quand il est montré `swell` fois plus grand.
+function Castle.place(at: Vector3, swell: number): Vector3
+	return Castle.PIVOT + (at - Castle.PIVOT) * swell + Vector3.new(0, RISE * (swell - 1), 0)
+end
+
+-- Cette méthode permet de savoir comment se montre un étage : "real" (peint) ou "paper" (blanc, au trait). Tous sont en volume : du bas, on voit le sommet.
 function Castle.look(storey: number, floors: number): string
-	if storey <= floors then
-		return "real"
-	end
-	return if storey <= math.max(Castle.VOLUME, floors + 1) then "paper" else "line"
+	return if storey <= floors then "real" else "paper"
 end
 
 -- Paliers d'un étage : dès le premier, le bas de ses murs se colore et ses fenêtres s'allument ; au second, ses murs entiers, et ce qui le meuble au trait

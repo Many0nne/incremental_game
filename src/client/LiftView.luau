@@ -9,7 +9,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local City = require(Shared:WaitForChild("City"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Lift = require(Shared:WaitForChild("Lift"))
+local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Paper = require(Shared:WaitForChild("Paper"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
@@ -27,8 +29,10 @@ local WAYS = {
 	up = { words = "The Sky", does = "Ride the leaf!", tint = GREEN },
 	down = { words = "Home", does = "Slide home!", tint = BLUE },
 }
--- Le nuage du toboggan : ses boudins, du disque au vide
-local CHUTE = 7
+-- La feuille du bas, à plat : largeur, profondeur
+local LEAF_WIDE, LEAF_DEEP = 10, 5.6
+-- La rigole du toboggan, du disque au vide : morceaux, longueur et largeur de chacun ; elle ne plonge qu'une fois passé le bord de l'île
+local CHUTE, CHUTE_LONG, CHUTE_WIDE, CHUTE_EDGE, CHUTE_DIP = 6, 5.5, 11, 0.24, 2.4
 
 local folder = Instance.new("Folder")
 folder.Name = "Lifts"
@@ -36,6 +40,12 @@ local pads: { [string]: any } = {}
 local flight: any = nil
 -- Secondes depuis le départ de notre joueur, au pas de la physique ; elles courent encore après lui, le temps que toute sa troupe arrive
 local aloft = 0
+
+-- Cette méthode permet de situer un point de la rigole, à la part `part` de sa longueur.
+local function chuteAt(spot, part: number): Vector3
+	local dip = math.sin(math.clamp((part - CHUTE_EDGE) / (1 - CHUTE_EDGE), 0, 1) * math.pi)
+	return Vector3.new(spot.x, Sky.Y + 0.4 - CHUTE_DIP * dip, spot.z + 4 + part * CHUTE * CHUTE_LONG)
+end
 
 -- Cette méthode permet de poser le disque d'un vol, son invite, et ce qui l'annonce : une grande feuille, ou un toboggan de nuage.
 local function newPad(way: string, ask: (string) -> ())
@@ -54,34 +64,19 @@ local function newPad(way: string, ask: (string) -> ())
 	end
 	if way == "up" then
 		-- La feuille du bas, sur laquelle on saute
-		kit:add({
-			shape = "ball",
-			size = Vector3.new(6, 0.7, 7),
-			at = CFrame.new(at + Vector3.new(0, 0.9, 0)),
-			color = LIGHT,
-			outline = 0.2,
-			name = "Leaf",
-		})
+		local leaf = Paper.part("Leaf", Vector3.new(LEAF_WIDE, 0.05, LEAF_DEEP))
+		leaf.CFrame = CFrame.new(at + Vector3.new(0, 0.6, 0))
+		CardModel.print(leaf, Enum.NormalId.Top, "cite/haricot_feuille_rempli")
+		leaf.Parent = kit.model
 	else
 		for index = 1, CHUTE do
-			local part = index / CHUTE
-			local z = spot.z + 5 + part * 25
-			for _, side in { -1, 1 } do
-				kit:add({
-					shape = "ball",
-					size = Vector3.new(4, 4, 7),
-					at = CFrame.new(spot.x + side * 4, Sky.Y + 1.4 - 3 * math.sin(part * math.pi) * 0.5, z),
-					color = CLOUD,
-					name = "Rim",
-				})
-			end
-			kit:add({
-				shape = "ball",
-				size = Vector3.new(7, 1.6, 7),
-				at = CFrame.new(spot.x, Sky.Y - 0.2 - 3 * math.sin(part * math.pi) * 0.5, z),
-				color = BLUE,
-				name = "Bed",
-			})
+			local from, to = chuteAt(spot, (index - 1) / CHUTE), chuteAt(spot, index / CHUTE)
+			local bed = Paper.part("Chute", Vector3.new(CHUTE_WIDE, 0.05, (to - from).Magnitude + 0.05))
+			-- Le haut de l'image vers le disque, le bas vers l'arrivée
+			bed.CFrame = CFrame.lookAt(from:Lerp(to, 0.5), from)
+			local print = CardModel.print(bed, Enum.NormalId.Top, "cite/toboggan")
+			Paper.crop(print, "cite/toboggan", { 0, if index % 2 == 1 then 0 else 256, 512, 256 })
+			bed.Parent = kit.model
 		end
 	end
 	local seat = Instance.new("Part")

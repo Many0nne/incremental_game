@@ -1,60 +1,57 @@
--- Le nuage d'orage du ciel, en formes simples : un gros nuage sombre, lent, et la pluie qui tombe sur la route qu'il abîme. Il se voit de loin, et son
--- disque dit jusqu'où il pleut. Rien n'y clignote. Où il est : shared/Sky ; ce qu'il fait : Road.weather.
+-- Le nuage d'orage du ciel : Big Grumble, face à la caméra, et la pluie qui tombe sur la route qu'il abîme. Il guette ; quand un joueur passe dessous, il
+-- tonne. Il se voit de loin, et son disque dit jusqu'où il pleut. Rien n'y clignote. Où il est : shared/Sky ; ce qu'il fait : Road.weather.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Paper = require(Shared:WaitForChild("Paper"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
 local StormView = {}
 
 local RADIUS = Balance.road.storm.radius
--- Au-dessus de la caméra du joueur, même relevée ; le disque de pluie, juste sous la route
-local HIGH, LOW = 48, 1.6
-local DARK, DARKER = Color3.fromRGB(92, 98, 128), Color3.fromRGB(70, 74, 104)
-local RAIN = Color3.fromRGB(96, 150, 255)
+-- Son image : largeur, hauteur, et milieu au-dessus de la route ; toujours plus haut que la caméra, même relevée
+local WIDE, TALL, HIGH = 40, 26, 49
+-- D'où tombe la pluie, et à quelle profondeur est son disque, juste sous la route
+local RAIN_TOP, LOW = 41, 1.6
+local DARK, RAIN = Color3.fromRGB(70, 74, 104), Color3.fromRGB(96, 150, 255)
 -- Traits de pluie, leur longueur, et leur chute en studs par seconde
 local DROPS, LONG, FALL = 22, 7, 60
 -- Aucun trait à moins de tant de studs de la caméra : de si près, il barrerait l'écran
 local CLOSE = 22
--- Boules du nuage, en part du rayon : place, puis taille
-local PUFFS = {
-	{ Vector3.new(0, 0, 0), Vector3.new(1.3, 0.5, 1.1) },
-	{ Vector3.new(-0.62, -0.05, 0.12), Vector3.new(0.9, 0.42, 0.85) },
-	{ Vector3.new(0.62, -0.04, -0.1), Vector3.new(0.95, 0.44, 0.9) },
-	{ Vector3.new(0.1, 0.02, 0.55), Vector3.new(0.9, 0.38, 0.75) },
-	{ Vector3.new(-0.1, 0.02, -0.55), Vector3.new(0.95, 0.4, 0.75) },
-}
+-- Il gronde encore tant de secondes après le dernier passant : au bord de la pluie, son visage n'hésite pas
+local GRUDGE = 1.2
 
-local clock = 0
-local parts, offsets, frames = {}, {}, {}
+local clock, angryUntil = 0, 0
+local place = Vector3.new(0, -500, 0)
+local parts, frames = {}, {}
 local drops = {}
+-- Ses deux visages : { guette, tonne }
+local faces: { Decal } = {}
 
 -- Cette méthode permet de bâtir le nuage lorsque le client démarre.
 function StormView.start(folder: Instance)
 	local kit = ModelKit.new("Storm")
-	for index, puff in PUFFS do
+	local card = Paper.part("Grumble", Vector3.new(WIDE, TALL, 0.05))
+	for index, image in { "cite/orage_guet", "cite/orage_tonne" } do
+		faces[index] = CardModel.print(card, Enum.NormalId.Back, image)
+		faces[index].Transparency = if index == 1 then 0 else 1
+	end
+	card.Parent = kit.model
+	table.insert(parts, card)
+	table.insert(
+		parts,
 		kit:add({
-			shape = "ball",
-			size = puff[2] * RADIUS,
-			at = CFrame.new(puff[1] * RADIUS + Vector3.new(0, HIGH, 0)),
-			color = if index % 2 == 0 then DARKER else DARK,
-			name = "Puff",
+			shape = "tube",
+			size = Vector3.new(0.1, RADIUS * 2, RADIUS * 2),
+			color = DARK,
+			transparency = 0.6,
+			name = "Wet",
 		})
-	end
-	kit:add({
-		shape = "tube",
-		size = Vector3.new(0.1, RADIUS * 2, RADIUS * 2),
-		at = CFrame.new(0, -LOW, 0) * ModelKit.UPRIGHT,
-		color = DARKER,
-		transparency = 0.6,
-		name = "Wet",
-	})
-	for _, piece in kit.pieces do
-		table.insert(parts, piece.part)
-		table.insert(offsets, piece.offset)
-	end
+	)
 	for index = 1, DROPS do
 		-- Répartis en tournesol : partout sous le nuage, sans grumeau
 		local angle, away = index * 2.4, math.sqrt((index - 0.5) / DROPS) * RADIUS * 0.94
@@ -73,19 +70,44 @@ function StormView.start(folder: Instance)
 	kit.model.Parent = folder
 end
 
--- Cette méthode permet de poser le nuage en (x, z) et de faire tomber sa pluie, à chaque image.
+-- Cette méthode permet de savoir si un joueur est sous le nuage.
+local function hasPrey(x: number, z: number): boolean
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root and (root.Position.X - x) ^ 2 + (root.Position.Z - z) ^ 2 < RADIUS * RADIUS then
+			return true
+		end
+	end
+	return false
+end
+
+-- Cette méthode permet de situer le ventre du nuage : le phare l'éclaire.
+function StormView.at(): Vector3
+	return place
+end
+
+-- Cette méthode permet de poser le nuage en (x, z), de lui donner son visage et de faire tomber sa pluie, à chaque image.
 function StormView.step(dt: number, x: number, z: number)
 	clock += dt
-	local at = Vector3.new(x, Sky.Y, z)
-	for index, offset in offsets do
-		frames[index] = CFrame.new(at) * offset
+	if hasPrey(x, z) then
+		angryUntil = clock + GRUDGE
 	end
-	local tall, eye = HIGH - LONG, workspace.CurrentCamera.CFrame.Position
+	local isAngry = clock < angryUntil
+	for index, face in faces do
+		local veil = if (index == 2) == isAngry then 0 else 1
+		if face.Transparency ~= veil then
+			face.Transparency = veil
+		end
+	end
+	local at, eye = Vector3.new(x, Sky.Y, z), workspace.CurrentCamera.CFrame.Position
+	place = at + Vector3.new(0, HIGH, 0)
+	frames[1] = CFrame.new(place) * CFrame.Angles(0, math.atan2(eye.X - x, eye.Z - z), 0)
+	frames[2] = CFrame.new(at - Vector3.new(0, LOW, 0)) * ModelKit.UPRIGHT
 	for index, drop in drops do
-		local down = (drop.start * tall + clock * FALL) % tall
-		local place = at + Vector3.new(drop.x, HIGH - LONG / 2 - down, drop.z)
-		local isClose = (place.X - eye.X) ^ 2 + (place.Z - eye.Z) ^ 2 < CLOSE * CLOSE
-		frames[#offsets + index] = CFrame.new(if isClose then place - Vector3.new(0, 150, 0) else place)
+		local down = (drop.start * RAIN_TOP + clock * FALL) % RAIN_TOP
+		local spot = at + Vector3.new(drop.x, RAIN_TOP - LONG / 2 - down, drop.z)
+		local isClose = (spot.X - eye.X) ^ 2 + (spot.Z - eye.Z) ^ 2 < CLOSE * CLOSE
+		frames[index + 2] = CFrame.new(if isClose then spot - Vector3.new(0, 150, 0) else spot)
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end

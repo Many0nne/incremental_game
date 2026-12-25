@@ -135,6 +135,17 @@ function Paper.tile(part: BasePart, face: Enum.NormalId, name: string, tile: num
 	return texture
 end
 
+-- Cette méthode permet de ne montrer, sur toute la face d'une pièce, qu'un morceau d'une image : `rect` { gauche, haut, largeur, hauteur } en pixels.
+-- `isFlipped` : retourné de gauche à droite ; `times` : répété autant de fois en largeur (morceau aussi large que l'image).
+function Paper.crop(print: Decal, name: string, rect: { number }, isFlipped: boolean?, times: number?)
+	local size = Art.size(name)
+	local wide = rect[3] / size.X * (times or 1)
+	-- (`any` : plus récent que nos définitions de types)
+	local own = print :: any
+	own.UVScale = Vector2.new(if isFlipped then -wide else wide, rect[4] / size.Y)
+	own.UVOffset = Vector2.new(rect[1] / size.X + (if isFlipped then wide else 0), rect[2] / size.Y)
+end
+
 -- Cette méthode permet de découper une image dans du carton : une face en couleur vers +Z, une au dos, et une tranche sombre entre
 -- les deux. `scale` : 1 à 64 pixels par stud. Renvoie ses pièces et leur place par rapport au pied du dessin.
 function Paper.cutout(name: string, scale: number): { { part: BasePart, offset: CFrame } }

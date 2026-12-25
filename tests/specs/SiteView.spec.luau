@@ -99,6 +99,54 @@ return function(T, _Loader)
 		end)
 	end)
 
+	T.describe("Les bâtiments à l'écran", function()
+		-- Cette méthode permet de trouver ce qui bouge sur le moulin : ses ailes sont plus larges que la cloche.
+		local function sails(kit)
+			for _, part in kit.workspace.Sites:GetChildren() do
+				if part.Name == "Rider" and part.Size.X > 20 then
+					return part
+				end
+			end
+			return nil
+		end
+
+		T.it("les ailes ne tournent, et ne prennent leur couleur, qu'une fois le moulin fini", function()
+			local kit = setup("bean=3:0,mill=1:30000")
+			kit.workspace.CurrentCamera.CFrame = roblox.CFrame.new(-74, 97, -540)
+			kit.run(1)
+			local part = sails(kit)
+			local before = part.CFrame.RightVector
+			kit.run(1)
+			T.expectNear((part.CFrame.RightVector - before).Magnitude, 0, 1e-3, "elles tournent déjà")
+			local line = part:FindFirstChildOfClass("Decal").Texture
+			kit.player.set("City", "bean=3:0,mill=2:0")
+			kit.run(1)
+			T.expect((part.CFrame.RightVector - before).Magnitude > 0.3, "elles ne tournent pas")
+			T.expect(line == "" or part:FindFirstChildOfClass("Decal").Texture ~= line, "toujours au trait")
+			T.expectEqual(kit.troop.cheers, 1)
+		end)
+
+		T.it("le faisceau ne s'allume qu'une fois le phare fini", function()
+			local kit = setup("bean=3:0,light=1:0")
+			kit.workspace.CurrentCamera.CFrame = roblox.CFrame.new(150, 97, -650)
+			kit.run(0.2)
+			T.expectEqual(kit.workspace.Sites:FindFirstChild("Beam"), nil)
+			kit.player.set("City", "bean=3:0,light=2:0")
+			kit.run(0.2)
+			T.expect(kit.workspace.Sites:FindFirstChild("Beam") ~= nil)
+		end)
+
+		T.it("la jeune plante laisse la place à la tige dès la première poussée", function()
+			local kit = setup("bean=0:19000")
+			kit.run(0.2)
+			local folder = kit.workspace.Sites
+			T.expect(folder:FindFirstChild("Stalk") == nil, "la tige est déjà là")
+			kit.player.set("City", "bean=1:0")
+			kit.run(2)
+			T.expect(folder:FindFirstChild("Stalk") ~= nil, "pas de tige")
+		end)
+	end)
+
 	T.describe("La pancarte", function()
 		T.it("elle reste sous la barre du haut, descend un peu s'il le faut, puis s'efface", function()
 			local loader = Client.world({ Client.newPlayer(1, "Moi", {}) })

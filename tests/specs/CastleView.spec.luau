@@ -203,10 +203,11 @@ return function(T, Loader)
 				local CFrame = require("@lune/roblox").CFrame
 				local V = require("@lune/roblox").Vector3.new
 				kit.run(0.1)
-				local pivot = kit.loader:require("src/shared/Castle").PIVOT
+				local Castle = kit.loader:require("src/shared/Castle")
 				local before = {}
 				for _, part in kit.workspace.Castle:GetDescendants() do
-					if part:IsA("BasePart") and part.Parent.ClassName == "Model" then
+					-- Les toits des tours tournent avec la caméra
+					if part:IsA("BasePart") and part.Parent.ClassName == "Model" and part.Name ~= "Roof" then
 						before[part] = { part.Size, part.CFrame }
 					end
 				end
@@ -217,7 +218,7 @@ return function(T, Loader)
 				for part, own in before do
 					count += 1
 					T.expectNear((part.Size - own[1] * 2).Magnitude, 0, 1e-3)
-					T.expectNear((part.CFrame.Position - (pivot + (own[2].Position - pivot) * 2)).Magnitude, 0, 1e-2)
+					T.expectNear((part.CFrame.Position - Castle.place(own[2].Position, 2)).Magnitude, 0, 1e-2)
 				end
 				T.expect(count > 100)
 				-- Un étage de plus en ville (sauvegarde) : lui aussi à la bonne taille

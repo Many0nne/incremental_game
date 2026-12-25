@@ -1,57 +1,101 @@
--- Les îles du ciel, en formes simples (issue #141) : un sol mince, et des nuages qui en cachent le bord et le dessous (ciel.md, « Cacher le dessous des
--- îles »). Du château, le serveur ne bâtit que ce qui porte
+-- Les îles du ciel (issue #141) : un sol mince, et des nuages qui en cachent le bord et le dessous (ciel.md, « Cacher le dessous des îles »). Ce sont des
+-- images à deux faces, fixes : rien à calculer à chaque image (client/CardView n'y touche pas). Du château, le serveur ne bâtit que ce qui porte
 -- et ce qui arrête, invisible : chacun a le sien, à moitié blanc ou tout en couleur (client/CastleView).
 -- Bâti dans Studio seulement (shared/Sky). Aucun mur : on tombe, un nuage ramène (server/Paving).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Art = require(Shared:WaitForChild("Art"))
 local Castle = require(Shared:WaitForChild("Castle"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Paper = require(Shared:WaitForChild("Paper"))
 local Sky = require(Shared:WaitForChild("Sky"))
 local Here = ServerScriptService:WaitForChild("Server"):WaitForChild("World")
 local Build = require(Here:WaitForChild("Build"))
 
 local Islands = {}
 
-local TOP, SIDE = Color3.fromRGB(226, 230, 240), Color3.fromRGB(190, 197, 214)
-local CLOUD, SHADE = Color3.fromRGB(255, 255, 255), Color3.fromRGB(222, 233, 248)
+local TOP, SIDE = Color3.fromRGB(230, 232, 238), Color3.fromRGB(190, 197, 214)
 -- Épaisseur du sol, et de combien il est rentré sous les nuages ; ce qui porte va jusqu'au vrai bord de l'île, invisible
 local THICK, INSET = 1.5, 6
--- Une touffe tous les tant de studs, sur deux rangs en quinconce ; de combien celui du haut dépasse le sol
-local GAP, OVER = 14, 2
--- Les touffes du haut sont tirées de tant de studs vers l'île : elles couvrent la tranche de son sol
-local LEAN = 3
--- Sous une île, une grosse touffe par carré de ce côté
-local BELLY = 46
--- La mer de nuages : à quelle profondeur sous les îles, et combien de touffes en long et en large
-local DEEP, SEA_X, SEA_Z = 26, 4, 6
+-- Une touffe tous les tant de studs, sur deux rangs en quinconce. `lean` : de combien elle rentre vers l'île ; `over` : son haut au-dessus du sol ;
+-- `scale` : part de sa vraie taille
+local GAP = 14
+local RANKS = {
+	{
+		images = { "cite/nuage_touffe_a", "cite/nuage_touffe_b" },
+		width = 22,
+		lean = 3,
+		over = 3.2,
+		scale = 1,
+		shift = -0.25,
+	},
+	{ images = { "cite/nuage_panse" }, width = 44, lean = 0, over = -3, scale = 0.62, shift = 0.25 },
+}
+-- Au nord et au sud d'une île, les touffes tournent d'un côté puis de l'autre ; à l'est et à l'ouest, moins : on en verrait la tranche
+local TWIST, TWIST_SIDE = 0.4, 0.25
+-- Aucune touffe du haut devant le toboggan : tant de studs de chaque côté
+local CHUTE = 9
+-- Sous une île, une grosse touffe pend par carré de ce côté, son haut à tant de studs sous le sol
+local BELLY, BELLY_LOW = 46, 4
+-- La mer de nuages : un carreau répété sur une seule grande pièce, à tant de studs sous les îles, qui dépasse de l'emprise ; et les grosses touffes qui la
+-- bordent, à demi enfoncées. Au sud, plus basses : de la ville, elles cacheraient le château
+local SEA_LOW, SEA_MORE, TILE = 26, 62, 64
+local RIM_GAP, RIM_SCALE, RIM_HIGH, RIM_SOUTH = 56, 1.65, 26, 4
 
--- Cette méthode permet de poser une touffe de nuage, ovale et sans trait.
-local function addTuft(kit, x: number, y: number, z: number, size: Vector3, color: Color3)
-	kit:add({ shape = "ball", size = size, at = CFrame.new(x, y, z), color = color, name = "Puff" })
+-- Cette méthode permet de poser une touffe, droite et fixe, visible des deux côtés ; `at` : son milieu.
+local function addTuft(kit, image: string, at: CFrame, width: number, isFlipped: boolean)
+	local part = CardModel.build({ image = image, at = at, width = width, fixed = true, both = true, hangs = true })
+	part.Name = "Puff"
+	if isFlipped then
+		for _, print in part:GetChildren() do
+			local size = Art.size(image)
+			Paper.crop(print :: Decal, image, { 0, 0, size.X, size.Y }, true)
+		end
+	end
+	part.Parent = kit.model
 end
 
--- Cette méthode permet de faire le tour d'une île, `lean` studs en dedans de son bord : `each(x, z, along, index)` à chaque pas, `along` vrai le long
--- d'un bord est ou ouest.
-local function goRound(island, shift: number, lean: number, each: (number, number, boolean, number) -> ())
+-- Cette méthode permet de cacher le bord d'une île d'un rang de touffes.
+local function addRank(kit, island, rank)
 	local index = 0
 	for _, isAlongZ in { false, true } do
-		local half, across = island.halfX, island.halfZ
+		local long, across = island.halfX, island.halfZ
 		if isAlongZ then
-			half, across = across, half
+			long, across = across, long
 		end
-		local count = math.max(math.round(half * 2 / GAP), 2)
+		local count = math.max(math.round(long * 2 / GAP), 2)
 		for _, side in { -1, 1 } do
-			for step = 0, count - 1 do
-				local along = -half + (step + 0.5 + shift) * half * 2 / count
+			for step = 1, count do
 				index += 1
-				if isAlongZ then
-					each(island.x + side * (across - lean), island.z + along, true, index)
-				else
-					each(island.x + along, island.z + side * (across - lean), false, index)
+				local along = -long + (step - 0.5 + rank.shift) * long * 2 / count
+				local away = side * (across - rank.lean)
+				local x = island.x + (if isAlongZ then away else along)
+				local z = island.z + (if isAlongZ then along else away)
+				local isChute = not isAlongZ
+					and side > 0
+					and rank.over > 0
+					and island.id == "skyTown"
+					and math.abs(x - Sky.SLIDE.x) < CHUTE + rank.width / 2
+				if isChute then
+					continue
 				end
+				-- Aucune n'a tout à fait la même taille
+				local scale = rank.scale * (1 + 0.16 * math.sin(index * 2.4))
+				local image = rank.images[index % #rank.images + 1]
+				local tall = CardModel.measure(image, rank.width * scale)
+				local swing = if index % 2 == 0 then 1 else -1
+				local turn = if isAlongZ then math.pi / 2 + swing * TWIST_SIDE else swing * TWIST
+				addTuft(
+					kit,
+					image,
+					CFrame.new(x, island.y + rank.over - tall / 2, z) * CFrame.Angles(0, turn, 0),
+					rank.width * scale,
+					index % 3 == 0
+				)
 			end
 		end
 	end
@@ -59,40 +103,26 @@ end
 
 -- Cette méthode permet de cacher le bord et le dessous d'une île : deux rangs de touffes en quinconce, puis de plus grosses qui pendent dessous.
 local function addPuffs(kit, island)
-	for rank, shift in { 0, 0.5 } do
-		local isHigh = rank == 1
-		goRound(
-			island,
-			shift - 0.25,
-			if isHigh then LEAN else 0,
-			function(x: number, z: number, isAlongZ: boolean, index: number)
-				-- Aucune n'a tout à fait la même taille
-				local swell = 1 + 0.18 * math.sin(index * 2.4)
-				local long, deep, tall =
-					GAP * 1.45 * swell, (if isHigh then 19 else 13) * swell, if isHigh then 9 else 13
-				addTuft(
-					kit,
-					x,
-					if isHigh then island.y + OVER - tall / 2 else island.y - 5 - tall / 2,
-					z,
-					Vector3.new(if isAlongZ then deep else long, tall, if isAlongZ then long else deep),
-					if isHigh then CLOUD else SHADE
-				)
-			end
-		)
+	for _, rank in RANKS do
+		addRank(kit, island, rank)
 	end
+	local image = "cite/nuage_panse"
 	local countX = math.max(math.round(island.halfX * 2 / BELLY), 1)
 	local countZ = math.max(math.round(island.halfZ * 2 / BELLY), 1)
 	local wide, deep = island.halfX * 2 / countX, island.halfZ * 2 / countZ
 	for column = 1, countX do
 		for row = 1, countZ do
+			local width = math.min(wide * 1.1, 50)
 			addTuft(
 				kit,
-				island.x - island.halfX + (column - 0.5) * wide,
-				island.y - 11,
-				island.z - island.halfZ + (row - 0.5) * deep,
-				Vector3.new(wide * 1.25, 20, deep * 1.25),
-				SHADE
+				image,
+				CFrame.new(
+					island.x - island.halfX + (column - 0.5) * wide,
+					island.y - BELLY_LOW - CardModel.measure(image, width) / 2,
+					island.z - island.halfZ + (row - 0.5) * deep
+				) * CFrame.Angles(0, if (column + row) % 2 == 0 then TWIST else -TWIST, 0),
+				width,
+				(column + row) % 3 == 0
 			)
 		end
 	end
@@ -100,20 +130,42 @@ end
 
 -- Cette méthode permet d'étaler la mer de nuages : elle ferme la vue sous les îles, sans jamais toucher ce qui y tombe.
 local function addSea(kit)
-	local area = Sky.AREA
-	local wide, deep = (area.maxX - area.minX) / SEA_X, (area.maxZ - area.minZ) / SEA_Z
-	for column = 1, SEA_X do
-		for row = 1, SEA_Z do
+	local area, y = Sky.AREA, Sky.Y - SEA_LOW
+	local minX, maxX, minZ, maxZ =
+		area.minX - SEA_MORE, area.maxX + SEA_MORE, area.minZ - SEA_MORE, area.maxZ + SEA_MORE
+	local sea = kit:add({
+		shape = "box",
+		size = Vector3.new(maxX - minX, 1, maxZ - minZ),
+		at = CFrame.new((minX + maxX) / 2, y - 0.5, (minZ + maxZ) / 2),
+		color = TOP,
+		name = "Sea",
+	})
+	Paper.tile(sea, Enum.NormalId.Top, "cite/nuage_mer", TILE)
+	Paper.tile(sea, Enum.NormalId.Bottom, "cite/nuage_mer", TILE)
+	local image, width = "cite/nuage_panse", 44 * RIM_SCALE
+	local tall = CardModel.measure(image, width)
+	local index = 0
+	-- Cette fonction borde la mer entre deux coins.
+	local function rim(fromX: number, fromZ: number, toX: number, toZ: number, turn: number, high: number)
+		local count = math.round((math.abs(toX - fromX) + math.abs(toZ - fromZ)) / RIM_GAP)
+		for step = 0, count do
+			index += 1
+			local part = step / count
+			local top = y + high * (0.85 + 0.15 * math.sin(index * 2))
 			addTuft(
 				kit,
-				area.minX + (column - 0.5) * wide,
-				Sky.Y - DEEP - 5 * (1 + math.sin(column * 2.1 + row * 1.7)),
-				area.minZ + (row - 0.5) * deep,
-				Vector3.new(wide * 1.5, 16, deep * 1.5),
-				if (column + row) % 2 == 0 then CLOUD else SHADE
+				image,
+				CFrame.new(fromX + (toX - fromX) * part, top - tall / 2, fromZ + (toZ - fromZ) * part)
+					* CFrame.Angles(0, turn, 0),
+				width,
+				index % 2 == 0
 			)
 		end
 	end
+	rim(minX, minZ, maxX, minZ, 0, RIM_HIGH)
+	rim(minX, maxZ, maxX, maxZ, 0, RIM_SOUTH)
+	rim(minX, minZ, minX, maxZ, 1.05, RIM_HIGH)
+	rim(maxX, minZ, maxX, maxZ, -1.05, RIM_HIGH)
 end
 
 -- Cette méthode permet de poser la cuve de l'île de départ, sur un disque doré comme ce qui s'utilise.
@@ -202,7 +254,7 @@ function Islands.build(stage)
 		)
 		-- Un îlot est trop petit pour rentrer autant
 		local inset = math.min(INSET, island.halfX / 3)
-		kit:add({
+		local floor = kit:add({
 			shape = "box",
 			size = Vector3.new((island.halfX - inset) * 2, THICK, (island.halfZ - inset) * 2),
 			at = CFrame.new(island.x, island.y - THICK / 2, island.z),
@@ -211,6 +263,7 @@ function Islands.build(stage)
 			-- Vue d'en dessous, la caméra s'y arrête
 			collide = true,
 		})
+		Paper.tile(floor, Enum.NormalId.Bottom, "cite/nuage_mer", TILE)
 		addPuffs(kit, island)
 	end
 	addSea(kit)
