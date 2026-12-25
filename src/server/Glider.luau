@@ -22,6 +22,9 @@ local settings = Balance.glide
 
 -- Retard toléré, en secondes : une place vieille d'autant est encore crue
 local LATE = 1
+-- Sur un appareil lent, la physique prend du retard sur notre montre : il descend, et avance, d'autant moins vite (88 % mesurés à 20 images par seconde). On
+-- compte cette part du temps ; la distance parcourue, elle, ne ment pas
+local SLOW = 0.6
 -- Studs pardonnés : en distance parcourue, en hauteur, et à l'ouverture, où l'on ne voit pas encore son saut
 local FAR, HIGH, LOW = 24, 2, 6
 -- Pendant ce temps après l'ouverture, on cherche encore d'où il est vraiment parti ; un saut n'ajoute pas plus de tant de studs
@@ -223,7 +226,7 @@ function Glider.step(sim, player)
 		end
 		glide.x, glide.y, glide.z = x, y, z
 		-- Il descend avec le temps, et avec la distance : la même pente, vue des deux façons
-		local flown = math.max(age - LATE, (glide.run - FAR) / settings.speed - LATE, 0)
+		local flown = math.max(age * SLOW - LATE, (glide.run - FAR) / settings.speed - LATE, 0)
 		local isTooHigh = y > glide.top + HIGH - settings.sink * flown
 		local isAirborne = y > Layout.groundAt(x, z) + FLOOR
 		if isAirborne and isTooHigh or glide.run > settings.speed * age + FAR then

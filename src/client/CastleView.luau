@@ -474,12 +474,11 @@ local function turnRoofs()
 end
 
 -- Cette méthode permet d'habiller le devant d'une marche de son dessin, répété sur toute sa largeur : au trait sur du blanc, ou en couleur. Une seule pièce, un
--- seul appel de dessin.
-local function buildRiser(kit, piece: Castle.Piece, isReal: boolean)
+-- seul appel de dessin. `isSoon` : l'étage est bien avancé, son image en couleur se tient prête.
+local function buildRiser(kit, piece: Castle.Piece, isReal: boolean, isSoon: boolean)
 	local own, wall = piece.box, Castle.WALLS[piece.storey]
 	local _, size = shape(own)
 	local rise = own.maxY - Sky.gradin(piece.storey - 1).y
-	local name = wall.image .. (if isReal then "_rempli" else "_trait")
 	local riser = kit:add({
 		shape = "box",
 		size = Vector3.new(size.X, rise, 0.5),
@@ -487,10 +486,20 @@ local function buildRiser(kit, piece: Castle.Piece, isReal: boolean)
 		color = if isReal then Castle.TINTS[piece.storey] else WHITE,
 		name = "Riser",
 	})
-	local print = Paper.tile(riser, Enum.NormalId.Back, name, size.X / Castle.TIMES)
-	-- Deux salles par image : la hauteur entière, et ce qu'il faut sauter pour arriver à la nôtre
-	print.StudsPerTileV = rise * Art.size(name).Y / wall.rect[4]
-	print.OffsetStudsV = rise * wall.rect[2] / wall.rect[4]
+	-- Cette fonction colle le dessin, au trait ou en couleur.
+	local function cover(look: string): Texture
+		local name = wall.image .. look
+		local print = Paper.tile(riser, Enum.NormalId.Back, name, size.X / Castle.TIMES)
+		-- Deux salles par image : la hauteur entière, et ce qu'il faut sauter pour arriver à la nôtre
+		print.StudsPerTileV = rise * Art.size(name).Y / wall.rect[4]
+		print.OffsetStudsV = rise * wall.rect[2] / wall.rect[4]
+		return print
+	end
+	cover(if isReal then "_rempli" else "_trait")
+	if isSoon then
+		-- La peinture qui monte est un autre genre d'image : sans celle-ci, le mur restait uni 0,4 s à la fin de la fête
+		cover("_rempli").Transparency = READY
+	end
 end
 
 -- Cette méthode permet de rebâtir une pièce du château quand son allure change (Castle.look) ; déjà bonne, elle n'y touche pas. `done`, `colored` : paliers
@@ -536,7 +545,7 @@ local function dress(view, look: string, done: number?, colored: number?)
 	elseif piece.kind == "step" then
 		local middle, size = shape(own)
 		table.insert(view.bodies, block(kit, "Floor", size, CFrame.new(middle), color))
-		buildRiser(kit, piece, isReal)
+		buildRiser(kit, piece, isReal, not isReal and passed >= 1)
 	else
 		buildWall(kit, piece, color, view.bodies, if isReal then 2 else passed)
 	end
@@ -577,6 +586,7 @@ local function newSign(storey: number)
 	gui.LightInfluence = 0
 	gui.MaxDistance = READ_FAR + 40
 	local card = Instance.new("Frame")
+	card.Name = RoofView.CARD
 	card.Position, card.Size = UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -12)
 	card.BackgroundColor3 = ModelKit.PAPER
 	local corner = Instance.new("UICorner")

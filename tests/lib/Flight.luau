@@ -32,6 +32,7 @@ function Flight.stand(loader, sim, player, x: number, z: number)
 end
 
 -- Cette méthode permet de jouer un vol ; `plan` : `from` et `to` ({ x, z }), `latency` (aller, secondes), `jitter`, `stall` ({ début, durée } sans nouvelles),
+-- `pace` (part du temps réel que fait sa physique : moins de 1 sur un appareil lent),
 -- `foldAt` (distance du but où il se replie), `seconds`, et `cheat(state, dt)`, qui déplace le joueur à sa guise. Renvoie les événements du serveur, la
 -- place finale du client, et la durée du vol.
 function Flight.fly(loader, sim, player, plan)
@@ -62,6 +63,8 @@ function Flight.fly(loader, sim, player, plan)
 	local wires, events = {}, {}
 	local clock, nextServer, lastPlaceAt, lastOrderAt = 0, 0, 0, 0
 	local flown = 0
+	-- Un pas de sa physique : elle prend du retard sur la montre du serveur
+	local step = CLIENT * (plan.pace or 1)
 	local function send(kind: string, ...)
 		local at = clock + latency + random() * jitter
 		if kind == "place" then
@@ -78,28 +81,27 @@ function Flight.fly(loader, sim, player, plan)
 	end
 	while clock < (plan.seconds or 20) do
 		clock += CLIENT
-		state.age += CLIENT
+		state.age += step
 		if plan.cheat and state.mode ~= "jump" then
 			plan.cheat(state, CLIENT, send)
 		elseif state.mode == "fly" then
 			flown += CLIENT
-			state.dirX, state.dirZ =
-				Glide.steer(state.dirX, state.dirZ, plan.to.x - state.x, plan.to.z - state.z, CLIENT)
+			state.dirX, state.dirZ = Glide.steer(state.dirX, state.dirZ, plan.to.x - state.x, plan.to.z - state.z, step)
 			local speed = Glide.speedAt(state.age, Balance.walk)
-			state.x += state.dirX * speed * CLIENT
-			state.z += state.dirZ * speed * CLIENT
-			state.y -= Balance.glide.sink * CLIENT
+			state.x += state.dirX * speed * step
+			state.z += state.dirZ * speed * step
+			state.y -= Balance.glide.sink * step
 			local left = math.sqrt((plan.to.x - state.x) ^ 2 + (plan.to.z - state.z) ^ 2)
 			if left < (plan.foldAt or 8) then
 				state.mode, state.fall = "drop", 0
 				send("order", false)
 			end
 		elseif state.mode ~= "stand" then
-			state.fall -= GRAVITY * CLIENT
-			state.y += state.fall * CLIENT
+			state.fall -= GRAVITY * step
+			state.y += state.fall * step
 			if state.mode == "jump" then
-				state.x += dirX * Balance.walk * CLIENT
-				state.z += dirZ * Balance.walk * CLIENT
+				state.x += dirX * Balance.walk * step
+				state.z += dirZ * Balance.walk * step
 				-- Second appui en haut du saut
 				if state.fall <= 5 then
 					state.mode, state.age = "fly", 0

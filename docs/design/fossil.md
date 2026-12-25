@@ -46,7 +46,7 @@ Bon joueur, les mêmes 18 parties avant et après, avec les vraies règles (`too
 | **Les deux articles, et les dernières boulettes moins chères** | **8,2 (5,7 à 11,0)** | **103,4 (91 à 119)** |
 | But | moins de 10 : 17 parties sur 18 | avant 110 : 11 sur 18 |
 
-Mine renforcée (#146) compte dans la seconde ligne ; sans elle : 9,0 et 103,5. Le planeur s'achète à 72 min, la queue à 79. Le joueur simulé rentre une dizaine de fois par partie en planant ; sur 175 vols, le serveur ne l'a jamais ramené à tort.
+Mine renforcée (#146) compte dans la seconde ligne ; sans elle : 9,0 et 103,5. Le planeur s'achète à 72 min, la queue à 79. Le joueur simulé rentre une dizaine de fois par partie en planant ; sur 175 vols, le serveur ne l'a jamais ramené à tort. **Sur un appareil lent, il le faisait** : la physique y prend du retard (88 % du temps réel à 20 images par seconde, mesuré), le joueur arrivait trop haut pour la montre du serveur, et le nuage le renvoyait à la colline juste avant son atelier. Le serveur ne compte plus que 60 % du temps (`SLOW`, `server/Glider`) ; la distance parcourue, elle, est jugée comme avant.
 
 - **Prix des boulettes à changer avec** : quand on a trouvé 11, 12, puis 13 gribouillis, **45 000, 60 000, 80 000** au lieu de 60 000, 80 000, 100 000 (`Balance.boulettes.prices`). Sans cela, l'argent des articles manque aux boulettes et la porte recule : 122 min avec trois articles à 82 000 en tout.
 - **Limites** : le but est tenu au milieu, pas dans toutes les parties. Le joueur simulé ne plane que pour aller verser.

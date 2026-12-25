@@ -7,7 +7,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Roofs = require(Shared:WaitForChild("Roofs"))
 
-local RoofView = {}
+local RoofView = {
+	-- Nom de la carte qui porte un texte : elle s'efface avec lui
+	CARD = "RoofCard",
+}
 
 -- Temps pour s'effacer, plus court que celui de passer la porte ; puis pour attendre, et pour revenir
 local GO, REST, COME = 0.2, 0.3, 0.4
@@ -66,6 +69,11 @@ local function paint(items: { Instance }, clear: number, rush: number)
 			(item :: any).LocalTransparencyModifier = if isLine then math.min(eased * rush, 1) else eased
 		elseif item:IsA("TextLabel") then
 			item.TextTransparency = eased
+		elseif item:IsA("Frame") and item.Name == RoofView.CARD then
+			-- La carte derrière un texte, et son trait : restée pleine, elle faisait un panneau blanc et vide
+			item.BackgroundTransparency = eased
+		elseif item:IsA("UIStroke") then
+			item.Transparency = math.min(eased * rush, 1)
 		end
 	end
 end

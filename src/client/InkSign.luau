@@ -55,8 +55,8 @@ function InkSign.new(parent: Instance, name: string, does: string)
 end
 
 -- Cette méthode permet de trouver où la planter pour qu'elle reste dans l'écran et sous `top`, le bas de la barre du haut, en pixels : en `at`, ramenée d'un
--- côté ou un peu plus bas, ou nulle part (nil) s'il faudrait trop descendre. `eye`, `fov` : la caméra et son champ vertical en degrés ; `screen`, `size` :
--- l'écran et la pancarte, en pixels ; `left` : le bord droit des boutons de gauche.
+-- côté, au-dessus du bord du bas ou un peu plus bas, ou nulle part (nil) s'il faudrait trop descendre. `eye`, `fov` : la caméra et son champ vertical
+-- en degrés ; `screen`, `size` : l'écran et la pancarte, en pixels ; `left` : le bord droit des boutons de gauche.
 function InkSign.under(
 	at: Vector3,
 	eye: CFrame,
@@ -80,6 +80,10 @@ function InkSign.under(
 	local shown = math.max(x, math.min(low, low + 2 * x))
 	shown = math.min(shown, math.max(high, high + 2 * (shown - screen.X)))
 	at += eye.RightVector * ((shown - x) / perStud)
+	-- En bas, de la même façon
+	local y = screen.Y / 2 - eye:PointToObjectSpace(at).Y * perStud
+	local floor = screen.Y - size.Y / 2 - EDGE
+	at += eye.UpVector * ((y - math.min(y, math.max(floor, floor + 2 * (y - screen.Y)))) / perStud)
 	place = eye:PointToObjectSpace(at)
 	local edge = screen.Y / 2 - place.Y * perStud - size.Y / 2
 	-- Un stud de moins au monde fait un peu moins d'un stud à l'écran : la caméra plonge

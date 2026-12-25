@@ -58,6 +58,20 @@ return function(T, Loader)
 			end
 		)
 
+		-- Mesuré en jeu à 20 images par seconde : 88 % ; il arrivait trop haut pour la montre du serveur, et le nuage le prenait au dernier moment
+		T.it("sur un appareil lent, où sa physique prend du retard, il arrive quand même", function()
+			for index in Layout.WORKSHOPS do
+				for _, pace in { 0.95, 0.88, 0.8, 0.7 } do
+					local plan =
+						{ from = NEST, to = door(index), pace = pace, latency = 0.1, jitter = 0.05, seconds = 20 }
+					local events, state = fly(plan)
+					T.expectEqual(Flight.count(events, "caught"), 0, `atelier {index}, à {pace} : ramené`)
+					local gap = math.sqrt((state.x - plan.to.x) ^ 2 + (state.z - plan.to.z) ^ 2)
+					T.expect(gap < 12, `atelier {index}, à {pace} : à {gap} studs du seuil`)
+				end
+			end
+		end)
+
 		T.it("replier et rouvrir en route ne le fait pas ramener", function()
 			local sim, player = Flight.setup(loader)
 			Flight.stand(loader, sim, player, NEST.x, NEST.z)

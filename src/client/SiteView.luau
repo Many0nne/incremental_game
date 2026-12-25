@@ -68,7 +68,7 @@ local SINK, DEEP = 0.6, 12
 local SPIN, SWING, SWAY_ANGLE, SEEN = 0.16, 0.36, 0.3, 420
 -- Vitesse à laquelle un bâtiment se tourne vers la caméra
 local TURN_SPEED = 7
--- Les collines de l'horizon plus au nord que `HILLS` perceraient les nuages de la cité ; tout ce qui est plus au nord que `CITY` est à elle
+-- Les collines et les plaines du lointain plus au nord que `HILLS` se verraient de la cité ; elle commence plus au nord que `CITY`
 local HILLS, CITY = -338, -400
 -- Là-haut, le bout de la tige commence à tant de studs sous le sol de l'île
 local TIP_LOW = 9
@@ -77,6 +77,10 @@ local READY = 0.985
 -- Les petites maisons : leur largeur ; en prenant leurs couleurs, elles sautent, l'une après l'autre, d'autant de studs ; au-delà de `SEEN`, elles ne se
 -- tournent plus vers la caméra
 local HOUSE_WIDE, HOUSE_HOP, HOUSE_GAP, HOUSE_HIGH = 9, 0.5, 0.12, 5
+-- Une maison ne peut cacher son joueur que s'il est à moins de tant de studs d'elle : la caméra recule de 60 au plus
+local SCREENS = 60
+-- Du milieu du corps à la tête, ou aux pieds
+local TALL_BODY = 3
 -- Le faisceau du phare : de combien il entre dans le nuage, sa largeur au bout, son épaisseur, sa couleur
 local BEAM_IN, BEAM_WIDE, BEAM_THICK, BEAM_COLOR = 6, 10, 0.4, Color3.fromRGB(255, 236, 150)
 -- Part du chemin que fait la couleur montrée vers la vraie, par seconde ; sans coup de pinceau, la troupe redescend au bout de tant de secondes
@@ -344,6 +348,20 @@ local function buildHouses()
 			-- Instant de son saut ; passé, elle ne bouge plus
 			hopAt = -math.huge,
 		}
+		-- Devant le moulin, l'une d'elles se dressait entre la caméra et son joueur, qui peignait sans se voir
+		local foot = Vector3.new(spot.x, Layout.floorAt(spot.x, spot.z), spot.z)
+		RoofView.watch(`house{index}`, function()
+			return prints
+		end, function(eye: Vector3, body: Vector3, wasAway: boolean)
+			if (foot - body).Magnitude > SCREENS or (eye - body).Magnitude < (eye - foot).Magnitude then
+				return false
+			end
+			local camera = workspace.CurrentCamera
+			local view = Framing.view(camera.CFrame, camera.FieldOfView, 1, body)
+			-- D'un étage du château, il la regarde de haut : elle ne lui cache rien
+			return Framing.isLevel(view, foot, tall, TALL_BODY)
+				and Framing.hides(view, foot, HOUSE_WIDE / 2 + (if wasAway then 1 else 0), tall)
+		end)
 	end
 end
 
@@ -356,9 +374,18 @@ local function cheerHouses()
 	end
 end
 
--- Cette méthode permet de trouver, dans le monde, ce qui ne se montre que d'en bas ou que d'en haut : les pièces plus au nord que `edge`, et leurs images ;
--- `isHorizon` : les collines du lointain, ou tout le reste, sauf la page de la terrasse, dont CastleView s'occupe.
-local function findNorth(edge: number, isHorizon: boolean): { Instance }
+-- Cette méthode permet de savoir à quel lieu appartient une pièce du nord : "city", ce qui est bâti pour la cité ou en hauteur ; "far", les collines et les
+-- plaines du lointain, qui n'existent que pour la ville ; nil, ce qu'on voit des deux : la mer de The Deep End va plus au nord que la cité ne commence.
+local function placeOf(model: Instance, part: BasePart): string?
+	if string.find(model.Name, Sky.ID, 1, true) == 1 or part.Position.Y > Sky.Y / 2 then
+		return "city"
+	end
+	return if string.find(part.Name, "Horizon") == 1 or part.Name == "Plain" then "far" else nil
+end
+
+-- Cette méthode permet de trouver, dans le monde, ce qui ne se montre que d'en bas ou que d'en haut (`place` : voir placeOf) : les pièces plus au nord que
+-- `edge`, et leurs images, sauf la page de la terrasse, dont CastleView s'occupe.
+local function findNorth(edge: number, place: string): { Instance }
 	local world, list = workspace:FindFirstChild("World"), {}
 	for _, model in if world then world:GetChildren() else {} do
 		for _, part in model:GetChildren() do
@@ -366,7 +393,7 @@ local function findNorth(edge: number, isHorizon: boolean): { Instance }
 				part:IsA("BasePart")
 				and part.Position.Z < edge
 				and not Castle.isTerracePage(part)
-				and (string.find(part.Name, "Horizon") == 1) == isHorizon
+				and placeOf(model, part) == place
 			then
 				table.insert(list, part)
 				for _, print in part:GetChildren() do
@@ -410,12 +437,12 @@ function SiteView.start()
 		return false
 	end
 	worlds[1] = RoofView.watch("skyHills", function()
-		return findNorth(HILLS, true)
+		return findNorth(HILLS, "far")
 	end, never, Loft.isAloft)
 	worlds[2] = RoofView.watch(
 		"skyWorld",
 		function()
-			return findNorth(CITY, false)
+			return findNorth(CITY, "city")
 		end,
 		never,
 		function(eye: Vector3)

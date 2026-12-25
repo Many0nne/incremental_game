@@ -53,6 +53,8 @@ return function(T, _Loader)
 				terrace = { "Page", V(0, roof.y, roof.z) },
 				kites = { "Page", V(10, 80, -568) },
 				horizon = { "Horizon1", V(0, 0, -500) },
+				plain = { "Plain", V(480, 0, -512) },
+				sea = { "Sea", V(-318, 1, -443) },
 			} :: { [string]: any }
 		do
 			local part = roblox.Instance.new("Part")
@@ -98,12 +100,16 @@ return function(T, _Loader)
 				T.expectEqual(parts.island.LocalTransparencyModifier, 1)
 				T.expectEqual(parts.kites.LocalTransparencyModifier, 1)
 				T.expectEqual(parts.horizon.LocalTransparencyModifier, 0)
+				T.expectEqual(parts.plain.LocalTransparencyModifier, 0, "plus de plaine derrière la colline")
+				-- Personne n'y touche jamais
+				T.expectEqual(parts.sea:GetAttribute("LocalTransparencyModifier"), nil, "The Deep End a perdu sa mer")
 				T.expectEqual(workspace:FindFirstChild("Castle"), nil)
 				kit.run(1, CITY, V(12, 83, -518))
 				T.expect(workspace:FindFirstChild("Castle") ~= nil)
 				T.expectEqual(parts.island.LocalTransparencyModifier, 0, "l'île arrive en retard")
 				T.expectEqual(parts.kites.LocalTransparencyModifier, 0)
 				T.expectEqual(parts.horizon.LocalTransparencyModifier, 1)
+				T.expectEqual(parts.plain.LocalTransparencyModifier, 1, "la plaine se voit du château")
 				kit.run(1, TOWN, V(15, 3, 92))
 				T.expectEqual(parts.horizon.LocalTransparencyModifier, 0, "l'horizon arrive en retard")
 				T.expectEqual(parts.island.LocalTransparencyModifier, 1)

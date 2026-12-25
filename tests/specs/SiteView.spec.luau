@@ -105,6 +105,33 @@ return function(T, _Loader)
 			end
 		end)
 
+		-- La sauvegarde elle-même : City.spec. Son attribut arrive quelques images après l'écran
+		T.it("revenu dans sa partie, il retrouve la tige entière et ses deux étages, sans fête", function()
+			local kit = setup(nil)
+			kit.loader.cache["src/client/CastleToys.luau"] = {
+				isSpying = function(): boolean
+					return false
+				end,
+			}
+			local loft = kit.loader:require("src/client/LoftView")
+			loft.start()
+			kit.run(0.5)
+			loft.step()
+			kit.player.set("City", "bean=3:0,mill=1:0,castle=2:5000")
+			local state = kit.run(0.1)
+			loft.step()
+			T.expectEqual(state.beanFloors, 3)
+			T.expectNear(state.beanShown, 1, 1e-6)
+			T.expectEqual(state.bean, kit.loader:require("src/shared/Loft").TOP, "la tige n'entre pas dans le nuage")
+			local painted = 0
+			for _, part in kit.workspace.Loft:GetDescendants() do
+				local isColored = part.Name == "Tier" and part.Color.R + part.Color.G + part.Color.B < 2.6
+				painted += if isColored then 1 else 0
+			end
+			T.expectEqual(painted, 2, "étages en couleur du petit château")
+			T.expectEqual(kit.troop.cheers, 0)
+		end)
+
 		T.it("la troupe grimpe autour de lui, jamais plus haut que l'écran", function()
 			local kit = setup("bean=2:34000")
 			local bean = kit.loader:require("src/shared/Sky").SITES.bean
@@ -123,6 +150,53 @@ return function(T, _Loader)
 	end)
 
 	T.describe("Les bâtiments à l'écran", function()
+		-- Cette méthode permet de compter les maisons effacées après une seconde à regarder le joueur en `body`, caméra tournée de `turn` degrés autour de lui
+		-- (0 : elle est au sud).
+		local function watcher(kit)
+			local roofs, camera = kit.loader:require("src/client/RoofView"), kit.workspace.CurrentCamera
+			return function(body: any, turn: number): number
+				kit.player.root.Position = body
+				local way = roblox.CFrame.Angles(0, math.rad(turn), 0) * roblox.CFrame.Angles(math.rad(-10), 0, 0)
+				camera.CFrame = way + (body - way.LookVector * 32)
+				local count = 0
+				for _ = 1, 60 do
+					kit.view.step(STEP, kit.player.root, 60)
+					roofs.step(STEP, body)
+				end
+				for _, part in kit.workspace.Sites:GetDescendants() do
+					local print = part.Name == "House" and part:FindFirstChildOfClass("Decal")
+					count += if print and print.LocalTransparencyModifier == 1 then 1 else 0
+				end
+				return count
+			end
+		end
+
+		T.it("une petite maison s'efface quand elle cache son joueur, puis revient", function()
+			local look = watcher(setup("bean=3:0,mill=0:21000"))
+			-- Au pied du moulin, caméra au sud : une maison est entre les deux
+			local body = V(-70, 83, -560)
+			T.expectEqual(look(body, 0), 1, "elle le cache encore")
+			T.expectEqual(look(body, 90), 0, "rien n'est devant lui")
+		end)
+
+		T.it("d'un étage du château, il voit les maisons de haut : aucune ne s'efface", function()
+			local kit = setup("bean=3:0,castle=2:0")
+			local look, Sky = watcher(kit), kit.loader:require("src/shared/Sky")
+			local floor = Sky.gradin(1)
+			for _, house in Sky.HOUSES do
+				local x, z = math.sign(house.x) * 40, floor.z
+				local far = math.sqrt((house.x - x) ^ 2 + (house.z - z) ^ 2)
+				-- Celles qui se dressent entre lui et sa caméra
+				if house.by == "castle" and far < 28 then
+					local turn = math.deg(math.atan2(house.x - x, house.z - z))
+					T.expectEqual(look(V(x, floor.y + 3, z), turn), 0, `étage 1, maison en {house.x}, {house.z}`)
+					T.expect(look(V(x, Sky.Y + 3, z), turn) >= 1, `au sol, maison en {house.x}, {house.z}`)
+					kit.seen = (kit.seen or 0) + 1
+				end
+			end
+			T.expect(kit.seen and kit.seen >= 2, "aucune maison essayée")
+		end)
+
 		-- Cette méthode permet de trouver ce qui bouge sur le moulin : ses ailes sont plus larges que la cloche.
 		local function sails(kit)
 			for _, part in kit.workspace.Sites:GetDescendants() do
@@ -338,6 +412,29 @@ return function(T, _Loader)
 						seen - size.X / 2 >= 150 and seen + size.X / 2 <= screen.X,
 						`à {x} : son milieu à {seen}`
 					)
+				end
+				last = seen
+			end
+		end)
+
+		T.it("vue de haut, elle glisse sans saut et reste au-dessus du bord du bas", function()
+			local loader = Client.world({ Client.newPlayer(1, "Moi", {}) })
+			local InkSign = loader:require("src/client/InkSign")
+			local eye, screen = roblox.CFrame.new(0, 0, 0), roblox.Vector2.new(705, 338)
+			local size = roblox.Vector2.new(281, 66)
+			local per = screen.Y / (2 * 30 * math.tan(math.rad(35)))
+			local last: number? = nil
+			for y = 60, 600 do
+				local place = InkSign.under(V(0, (screen.Y / 2 - y) / per, -30), eye, 70, screen, 0, size) :: any
+				local seen = screen.Y / 2 - place.Y * per
+				if last then
+					T.expect(math.abs(seen - last) <= 2.01, `à {y} : un saut de {seen - last}`)
+				end
+				if y < screen.Y then
+					T.expect(seen + size.Y / 2 <= screen.Y, `à {y} : son milieu à {seen}`)
+				end
+				if y < screen.Y - size.Y then
+					T.expectNear(seen, y, 1e-3)
 				end
 				last = seen
 			end

@@ -1,5 +1,7 @@
 -- Le château à l'écran (client/CastleView), dans un monde simulé : la couleur suit l'encre versée, un étage plein se fête une seule fois et ouvre son
 -- escalier, une partie rendue se pose sans fête.
+local roblox = require("@lune/roblox")
+
 local Client = require("../lib/Client")
 
 return function(T, Loader)
@@ -22,16 +24,20 @@ return function(T, Loader)
 		}
 	end
 
-	-- Cette méthode permet d'installer le château chez un joueur ; `city` : son attribut au départ, nil si la sauvegarde n'est pas là.
-	local function setup(city: string?)
+	-- Cette méthode permet d'installer le château chez un joueur ; `city` : son attribut au départ, nil si la sauvegarde n'est pas là ; `hasRoofs` : ce qui
+	-- gêne la vue s'efface pour de vrai.
+	local function setup(city: string?, hasRoofs: boolean?)
 		local player = Client.newPlayer(1, "Moi", { City = city })
 		local loader, workspace, _, calls = Client.world({ player })
 		loader:require("src/shared/Sky").install()
-		loader.cache["src/client/RoofView.luau"] = {
-			watch = function()
-				return {}
-			end,
-		}
+		loader.cache["src/client/RoofView.luau"] = if hasRoofs
+			then nil
+			else {
+				CARD = "RoofCard",
+				watch = function()
+					return {}
+				end,
+			}
 		local troop = { wall = nil :: any, cheers = 0 }
 		troop.cheer = function()
 			troop.cheers += 1
@@ -107,6 +113,27 @@ return function(T, Loader)
 	end
 
 	T.describe("Le château à l'écran", function()
+		T.it("trop loin pour être lue, une plaque s'efface en entier, carte et trait compris", function()
+			local kit = setup("bean=3:0,castle=1:0", true)
+			kit.run(0.5)
+			local roofs, camera = kit.loader:require("src/client/RoofView"), kit.workspace.CurrentCamera
+			local card
+			for _, model in kit.workspace.Castle:GetChildren() do
+				if model.Name == "CastlePlate" then
+					card = model.CastleSign:FindFirstChildOfClass("SurfaceGui"):FindFirstChildOfClass("Frame")
+				end
+			end
+			local V = roblox.Vector3.new
+			for far, clear in { [40] = 0, [110] = 1 } do
+				camera.CFrame = roblox.CFrame.lookAt(V(20, 100, -822 + far), V(20, 97, -822))
+				for _ = 1, 60 do
+					roofs.step(STEP, V(20, 83, -822 + far - 20))
+				end
+				T.expectEqual(card.BackgroundTransparency, clear, `la carte, à {far} studs`)
+				T.expectEqual(card:FindFirstChildOfClass("UIStroke").Transparency, clear, `son trait, à {far} studs`)
+			end
+		end)
+
 		T.it("tout blanc : tous les escaliers sont fermés, et le premier étage dit son prix", function()
 			local kit = setup("bean=3:0,castle=0:0")
 			local state = kit.run(0.5)
@@ -158,6 +185,35 @@ return function(T, Loader)
 				T.expectEqual(kit.troop.cheers, 1, "une seule fois")
 			end
 		)
+
+		T.it("l'image en couleur du mur est prête avant la fin de son étage, presque invisible", function()
+			-- Cette méthode permet de lire les images collées sur le mur du premier étage : transparence de celle au trait, puis en couleur.
+			local function read(city: string): (number?, number?)
+				local kit = setup(city)
+				kit.run(0.5)
+				local line, color = nil, nil
+				for _, model in kit.workspace.Castle:GetChildren() do
+					local riser = model.Name == "step1" and model:FindFirstChild("Riser")
+					for _, print in if riser then riser:GetChildren() else {} do
+						if string.find(print.Name, "_trait") then
+							line = print.Transparency
+						elseif string.find(print.Name, "_rempli") then
+							color = print.Transparency
+						end
+					end
+				end
+				return line, color
+			end
+			local line, color = read("bean=3:0,castle=0:0")
+			T.expectEqual(line, 0)
+			T.expectEqual(color, nil, "rien à préparer tant que l'étage est blanc")
+			line, color = read("bean=3:0,castle=0:30000")
+			T.expectEqual(line, 0)
+			T.expect(color ~= nil and color > 0.95 and color < 1, "l'image en couleur ne se tient pas prête")
+			line, color = read("bean=3:0,castle=1:0")
+			T.expectEqual(line, nil)
+			T.expectEqual(color, 0)
+		end)
 
 		T.it("une avance d'encre sur l'étage suivant : il apparaît déjà habillé, sans autre fête", function()
 			local kit = setup("bean=3:0,castle=0:59000")
