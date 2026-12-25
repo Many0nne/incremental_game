@@ -282,7 +282,11 @@ local function report(paths: { string })
 		end
 		return list
 	end
-	print(`{count} parties de {games[1].minutes} min`)
+	local longest = 0
+	for _, game in games do
+		longest = math.max(longest, game.minutes)
+	end
+	print(`{count} parties, la plus longue de {math.round(longest)} min`)
 	for _, zone in { "docks", "fair", "hill", "deep", "sky" } do
 		-- Cette méthode permet de compter les boulettes ouvertes avant cette porte, achetées ou offertes.
 		local function opened(isGift: boolean): number
@@ -338,15 +342,21 @@ local function report(paths: { string })
 		end
 		print(`  {kind} : {table.concat(parts, " | ")}`)
 	end
-	for half = 1, games[1].minutes // 30 do
-		local money = middle(gather(function(game)
+	for half = 1, longest // 30 do
+		local list = gather(function(game)
 			return game.moneyAt[half]
-		end))
+		end)
+		local money = middle(list)
 		local quests = middle(gather(function(game)
 			return game.moneyAt[half] and game.questAt[half] / game.moneyAt[half] * 100
 		end))
 		if money then
-			print(string.format("  à %3d min : %8d pièces gagnées, dont quêtes %d %%", half * 30, money, quests))
+			-- Les autres parties sont finies
+			local still = if #list < count then `, {#list} partie(s) sur {count}` else ""
+			print(
+				string.format("  à %3d min : %8d pièces gagnées, dont quêtes %d %%", half * 30, money, quests)
+					.. still
+			)
 		end
 	end
 	local hours = 0

@@ -663,6 +663,24 @@ function Bot.play(loader, minutes: number, options)
 		return nil, nil
 	end
 
+	-- Cette méthode permet de trouver un personnage de la ville à qui rendre une quête finie, lorsqu'il redescend de la cité ; nil : aucun. Ceux qui n'ont
+	-- qu'une quête à proposer ne comptent pas, et ne cachent pas les suivants.
+	local function creditor(): string?
+		for _, entry in player.quests.active do
+			local npc = entry.quest.npc
+			local spot = Story.place(npc, Quests.book(player.quests))
+			if
+				entry.isReady
+				and npc ~= "loopy"
+				and not isIgnored(entry.quest)
+				and Zones.allows(player.zones, spot.x, spot.z)
+			then
+				return npc
+			end
+		end
+		return nil
+	end
+
 	-- Cette méthode permet de savoir si le joueur a dans ses pots de quoi finir le prochain décor qu'il veut ; renvoie son nom.
 	local function affordable(): string?
 		local id = options.decor and options.decor[nextDecor]
@@ -886,8 +904,10 @@ function Bot.play(loader, minutes: number, options)
 				or isIgnored(quest)
 				or Quests.isWaiting(player.quests, quest)
 				or (entry and not entry.isReady)
+				or (sky and not entry)
 			then
-				mode = if sky then "climb" else "paint"
+				-- Descendu de la cité, il repasse par les boutiques : on vient de le payer, et quelqu'un d'autre l'attend peut-être
+				mode = if sky then "shop" else "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
 			elseif not Story.canTalk(quest.npc, book, player.x, player.z, -4) then
 				-- Jusque devant lui, comme un joueur : l'invite apparaît un peu avant
@@ -975,9 +995,8 @@ function Bot.play(loader, minutes: number, options)
 				tripShop = nil
 			elseif sky then
 				-- Il remonte, après avoir rendu ce qui est fait ; il n'accepte plus rien en ville
-				local leaving, npc = errand(true)
-				local _, entry = Quests.current(player.quests, npc or "")
-				mode, host = if leaving == "visit" and entry and entry.isReady then "visit" else "climb", npc
+				host = creditor()
+				mode = if host then "visit" else "climb"
 			else
 				-- Il retourne peindre, en passant voir ceux qui l'attendent
 				local leaving, npc = errand(true)
@@ -1074,7 +1093,8 @@ function Bot.play(loader, minutes: number, options)
 	end
 
 	local ink = player.stats.ink
-	log.player, log.tour, log.minutes = player, tour, sim.now / 60 + dt
+	-- `sky` : la partie peut finir pendant qu'il est en ville
+	log.player, log.tour, log.minutes = player, tour or sky, sim.now / 60 + dt
 	log.found = album()
 	log.stats = player.stats
 	log.total = ink.brush + ink.scribble + ink.rain + ink.move

@@ -246,7 +246,14 @@ function Tour:pick()
 	return { id = id, floor = self.City.next(self.player.city, id) }
 end
 
--- Cette méthode permet d'aller, pots vides, jusqu'à un point du château : par l'avion depuis l'île d'arrivée. Renvoie vrai à l'arrivée.
+-- Cette méthode permet de savoir si, pots vides, il peut aller jusqu'à un point : sur la même île, ou au château par l'avion, qui ne part que de l'arrivée.
+-- D'ailleurs, il marcherait dans le vide ; la course attend qu'il y repasse.
+function Tour:canReach(x: number, z: number): boolean
+	local goal = self:islandAt(x, z)
+	return goal == self.here or self.here == TOWN and goal == CASTLE and self.player.city.castle.floors > 0
+end
+
+-- Cette méthode permet d'aller, pots vides, jusqu'à un point que `canReach` accepte. Renvoie vrai à l'arrivée.
 function Tour:reach(x: number, z: number): boolean
 	if self.here ~= self:islandAt(x, z) then
 		self:fly("plane")
@@ -262,10 +269,10 @@ function Tour:run(): boolean
 		return false
 	end
 	local quest, entry = self.Quests.current(player.quests, "loopy")
-	if quest and (not entry or entry.isReady) then
-		local book = self.Quests.book(player.quests)
-		book.city = player.city
-		local spot = self.Story.place("loopy", book)
+	local book = self.Quests.book(player.quests)
+	book.city = player.city
+	local spot = self.Story.place("loopy", book)
+	if quest and (not entry or entry.isReady) and self:canReach(spot.x, spot.z) then
 		if self.here == self:islandAt(spot.x, spot.z) and self.Story.canTalk("loopy", book, player.x, player.z, -4) then
 			if sim:talk(player.id, if entry then "finish" else "accept", quest.id) then
 				self.waitUntil = sim.now + self.reads * #(if entry then quest.thanks else quest.offer)
@@ -276,8 +283,8 @@ function Tour:run(): boolean
 		return true
 	end
 	local kind, item = self.errands.nextCloud()
-	if kind then
-		local counter = self.Layout.SHOPS[item.shop].counter
+	local counter = kind and self.Layout.SHOPS[item.shop].counter
+	if counter and self:canReach(counter.x, counter.z) then
 		if self:reach(counter.x, counter.z) then
 			self.errands.buy(kind, item)
 			self.waitUntil = sim.now + self.hesitation

@@ -25,7 +25,7 @@ Cinquième retour du bêta-testeur : 18 000 d'encre remplis en 30 s, « autant d
 - **Limites** : les médianes bougent encore de 5 min environ d'un lot de parties à l'autre. Le « bon » joueur reste plus lent que le testeur : il met une part fixe de ses pièces dans les boulettes (un quart, puis tout quand il n'y a plus rien d'autre à vendre).
 - **Point faible, réduit par #147** : la 2e heure gardait une attente de 10 à 12 min juste avant la vanne, où il ne restait presque que des boulettes à acheter. Avec les deux articles du Fossil Shop et les trois dernières boulettes à 45 000, 60 000 et 80 000 : 8,2 min (6 à 11), porte à 14 à 103 min (91 à 119), sur les mêmes 18 parties (#146 comprise). Le tableau ci-dessus date d'avant ; détail : [fossil.md](fossil.md).
 
-**Après The Deep End**, la cité : porte à 17 à 140 min, château réveillé à 9 h 24. La partie entière est dans [ciel.md](ciel.md), partie 4.
+**Après The Deep End**, la cité : porte à 17 à 140 min, château réveillé à 9 h 26. La partie entière est dans [ciel.md](ciel.md), partie 4.
 
 ### Remplir et verser
 

@@ -794,6 +794,91 @@ return function(T, Loader)
 			T.expect(isBack, "jamais redescendu acheter")
 		end)
 
+		T.it("redescendu en ville, il rend toute quête finie, et n'en accepte aucune", function()
+			local own = Deep.city()
+			own:require("src/shared/Zones").BY_ID.sky.need = 1
+			for _, building in own:require("src/shared/Balance").city.buildings do
+				for _, floor in building.floors do
+					floor.ink = 150
+				end
+			end
+			local Quests = own:require("src/server/Quests")
+			local isSet = false
+			local log = Bot.play(own, 25, {
+				hesitation = 1,
+				lost = 0.3,
+				collect = true,
+				climbs = { make = Tour.new, order = { "mill", "castle", "light" }, sells = 0.5 },
+				onStep = function(_, player)
+					if isSet or player.city.mill.floors < 1 then
+						return
+					end
+					-- Là-haut : Sket n'a qu'une quête à proposer, Pigeon en a une à se faire rendre, puis une autre à proposer
+					isSet = true
+					local state = player.quests
+					table.clear(state.active)
+					state.done.sketRamp, state.done.pigeonThree, state.done.pigeonGum = nil, nil, nil
+					state.active.pigeonThree = { quest = Quests.find(state, "pigeonThree"), count = 3, isReady = true }
+					player.pagesTurned = math.max(player.pagesTurned, 1)
+				end,
+			})
+			local state = log.player.quests
+			T.expect(isSet and state.done.pigeonThree, "la quête finie n'est pas rendue")
+			for _, id in { "sketRamp", "pigeonGum" } do
+				T.expect(not state.active[id] and not state.done[id], `{id} : acceptée en ville`)
+			end
+		end)
+
+		T.it(
+			"une course part de l'arrivée ou de la même île : jamais du phare ni de la cour, dans le vide",
+			function()
+				local own = Deep.city()
+				local place = own:require("src/shared/Sky")
+				local sim = own:require("src/server/Sim").new(function()
+					return 0.5
+				end)
+				local player = sim:addPlayer(1)
+				player.welcome, player.zones.sky = nil, true
+				own:require("src/server/City").complete(player, "bean")
+				local steps = 0
+				local tour = Tour.new({
+					loader = own,
+					sim = sim,
+					player = player,
+					step = function()
+						steps += 1
+						return false, 0, 1
+					end,
+					order = { "castle" },
+					reads = 4,
+					errands = {
+						wantsTown = function()
+							return false
+						end,
+						nextCloud = function()
+							return if player.city.castle.floors >= 3 then "pot" else nil, { shop = "cloud" }
+						end,
+					},
+				})
+				-- Cette méthode permet de le poser quelque part, pots vides, et de savoir s'il part en course.
+				local function goes(x: number, z: number, castle: number): boolean
+					player.x, player.z, steps = x, z, 0
+					player.city.castle.floors = castle
+					tour:arrive()
+					local isBusy = tour:run()
+					T.expectEqual(steps > 0, isBusy, `({x}, {z}) : il marche sans être occupé, ou l'inverse`)
+					return isBusy
+				end
+				local light, bell = place.SITES.light, place.SITES.bell
+				T.expect(not goes(light.x, light.z + 10, 3), "du phare")
+				T.expect(not goes(bell.x, bell.z + 10, 3), "du beffroi")
+				-- Aucun étage : Loopy est encore à l'arrivée, de l'autre côté du vide
+				T.expect(not goes(0, -760, 0), "de la cour vers l'arrivée")
+				T.expect(goes(0, -760, 3), "de la cour, Loopy est dans son hangar")
+				T.expect(goes(place.START.x + 40, place.START.z, 3), "de l'arrivée, par l'avion")
+			end
+		)
+
 		-- Tout au maximum, queue du Fossil Shop comprise (+ 12 %), contre rien
 		local ALL = { mill = 2, light = 2, bell = 2, castle = 6 }
 		-- Douze parties : d'une à l'autre, le revenu varie de 5 % ; sur quatre, le hasard passait le plafond à lui seul

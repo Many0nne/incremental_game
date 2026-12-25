@@ -5,7 +5,7 @@
 --   lune run tools/ciel.luau limites <page> <graine> [cite|calme]     tests/lib/Combo, moulin et phare finis, trois équipes fortes, dont une avec Vrill, Ouate, Bizou et Flash
 --   lune run tools/ciel.luau grumble <moyen|bon> <gribouillis> <combats> [forte|faible|passif|neufs|neufsforts]     durée du combat contre Big Grumble (tests/lib/Brawl)
 --   lune run tools/ciel.luau plan      redessine docs/design/ciel.svg, d'après shared/Sky
--- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Ajouter `queue` à la fin lui donne la queue du Fossil Shop ; avant elle, `rouleau` le
+-- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Réglages, dans n'importe quel ordre : `queue` lui donne la queue du Fossil Shop, `rouleau` le
 -- Cloud Roller, `pots=10` un autre palier de pots, et `prime=11000` une autre prime du grand dessin des cerfs-volants.
 local process = require("@lune/process")
 
@@ -14,22 +14,25 @@ local Combo = require("../tests/lib/Combo")
 local Deep = require("../tests/lib/Deep")
 local Tour = require("../tests/lib/Tour")
 
-local args = table.clone(process.args)
+-- Les réglages se retirent de la commande, où qu'ils soient ; ce qui reste garde son ordre
+local args: { string } = {}
 local tail = 0
-if args[#args] == "queue" then
-	tail = 1
-	table.remove(args)
-end
 local pots, brush, prize = nil :: number?, nil :: number?, nil :: number?
-if string.match(args[#args] or "", "^prime=%d+$") then
-	prize = tonumber(string.match(table.remove(args) :: string, "%d+"))
-end
-if args[#args] == "rouleau" then
-	brush = 5
-	table.remove(args)
-end
-if string.match(args[#args] or "", "^pots=%d+$") then
-	pots = tonumber(string.match(table.remove(args) :: string, "%d+"))
+for index, text in process.args do
+	local name, value = string.match(text, "^(%a+)=(%d+)$")
+	if text == "queue" then
+		tail = 1
+	elseif text == "rouleau" then
+		brush = 5
+	elseif name == "pots" then
+		pots = tonumber(value)
+	elseif name == "prime" then
+		prize = tonumber(value)
+	else
+		-- Seule la liste des étages, juste après `revenu`, a un signe égal
+		assert(index == 2 or not string.find(text, "=", 1, true), `réglage illisible : {text}`)
+		table.insert(args, text)
+	end
 end
 
 -- Cette méthode permet de lire des étages finis : « mill=1,light=2 », `rien` ou `tout`.

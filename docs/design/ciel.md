@@ -168,17 +168,17 @@ Du premier dessin au réveil du château, bon joueur (`tools/rythme.luau partie 
 | Heure | Ce qui arrive |
 |---:|---|
 | 2 h 20 (2 h 08 à 2 h 23) | 17e gribouillis, les barricades tombent |
-| 2 h 27 | haricot fini : 9 min après la porte (6 à 15 sur 18 parties) |
-| 2 h 32 ; 2 h 54 | moulin 1 ; 2 |
-| 2 h 48 ; 3 h 03 | château 1, Hangar ; 2, Trésor |
-| 4 h 16 | château 3, la Cloud Shop ouvre ; premiers pots de nuage à 4 h 52 |
-| 3 h 37 ; 5 h 28 | beffroi 1 ; 2 |
-| 6 h 01 ; 7 h 12 | château 4 ; 5 |
-| **9 h 24** (9 h 14 à 10 h 36) | château 6, il se réveille |
+| 2 h 28 | haricot fini : 9 min après la porte (6 à 13 sur 18 parties) |
+| 2 h 33 ; 2 h 54 | moulin 1 ; 2 |
+| 2 h 44 ; 3 h 03 | château 1, Hangar ; 2, Trésor |
+| 3 h 29 ; 5 h 43 | beffroi 1 ; 2 |
+| 4 h 06 | château 3, la Cloud Shop ouvre ; premiers pots de nuage à 5 h 12 |
+| 6 h 13 ; 7 h 24 | château 4 ; 5 |
+| **9 h 26** (8 h 56 à 10 h 08) | château 6, il se réveille |
 
-- **Sans aucun néon** : la porte à 17 s'ouvre dans 12 parties sur 12, à 140 min au milieu (104 à 160).
-- **Plus longue attente sans rien obtenir** : 9 min au milieu avant cette porte (5 à 14) ; puis 11 min dans la 4e heure, 17 dans les 5e et 6e, 20 à 23 ensuite, 51 au pire, pendant le dernier étage. Entre deux étages, chaque voyage montre tout de même du neuf (partie 2).
-- **La Cloud Shop arrive tard** : le Cloud Roller s'achète avant le réveil dans 2 parties sur 6, les pots de 200 000 jamais. Il reste de quoi acheter une fois tout peint.
+- **Sans aucun néon** : la porte à 17 s'ouvre dans 12 parties sur 12, à 140 min au milieu (104 à 161).
+- **Plus longue attente sans rien obtenir** : 8 min au milieu avant cette porte (5 à 14) ; puis 12 min dans la 4e heure, 15 à 22 ensuite, 50 au pire, pendant le dernier étage. Entre deux étages, chaque voyage montre tout de même du neuf (partie 2).
+- **La Cloud Shop arrive tard** : ni le Cloud Roller ni les pots de 200 000 ne s'achètent avant le réveil, dans aucune des six. Il reste de quoi acheter une fois tout peint.
 
 **Vendre ou peindre, à trois moments** (prix et étages du jeu, queue de dinosaure comprise ; ce que rapporte un étage : tableau ci-dessus) :
 
@@ -192,18 +192,18 @@ Du premier dessin au réveil du château, bon joueur (`tools/rythme.luau partie 
 
 | Il vend, là-haut | Gagné en 6 h de jeu | Le château se réveille |
 |---|---:|---:|
-| un voyage sur cinq | 3,9 millions | à 6 h, sans rien de la Cloud Shop |
-| un sur deux | 5,2 | à 9 h 24 |
-| trois sur quatre | 5,4 | toujours pas à 15 h : quatre étages |
+| un voyage sur cinq | 3,8 millions | vers 6 h, sans rien de la Cloud Shop |
+| un sur deux | 5,1 | à 9 h 26 |
+| trois sur quatre | 5,7 | pas encore à 15 h : cinq étages, toute la Cloud Shop achetée |
 
-Peindre la moitié du temps ne coûte presque rien, les premiers étages le rendent ; presque tout peindre coûte un quart des pièces et fait gagner plus de trois heures. **Vendre presque toujours est le moins bon des trois** : 4 % de pièces en plus, et un château qui dort.
+Face à qui partage, presque tout peindre coûte un quart des pièces et réveille le château plus de trois heures plus tôt ; presque tout vendre rapporte 12 % de plus et ouvre toute la Cloud Shop, mais le château dort encore à 15 h. **Aucun des trois n'écrase les autres.**
 
 ### Ce qui peut rater
 
 1. **« C'est le décor à colorier, en plus grand. »** Le décor (`Balance.scenery`) coûte 50 à 3 500 encre, une fois, sans y penser. Ici, douze étages, un chargement que l'on peut perdre, un choix à chaque pot plein, et un sol qui apparaît. **Si, à l'essai, il ne se demande jamais s'il vend ou s'il peint, il faut revoir la boucle.**
 2. **« Et quand tout est peint ? »** Le château se réveille, et il reste la terrasse, l'orage et la collection, après 9 h 30 de jeu environ (mesuré). Prolongement simple si des joueurs y arrivent avant la zone suivante : une couche d'or sur les mêmes étages, sans bonus de plus.
 
-3. **Le beffroi ne sert presque à rien** (#167). Une boulette offerte, par une quête ou un monstre, donne toujours un nouveau : une fois les dix-huit autres trouvés, c'est un néon à coup sûr. 23 des 24 néons de ces six parties en viennent, et le quatrième est là vers 4 h 45, avant le second étage du beffroi (5 h 28) : ses 550 000 d'encre n'achètent qu'une chance de doublon. C'est une règle, pas un chiffre : à trancher.
+3. **Le beffroi ne sert presque à rien** (#167). Une boulette offerte, par une quête ou un monstre, donne toujours un nouveau : une fois les dix-huit autres trouvés, c'est un néon à coup sûr. Les 24 néons de ces six parties en viennent, et le quatrième est là vers 4 h 38, avant le second étage du beffroi (5 h 43) : ses 550 000 d'encre n'achètent qu'une chance de doublon. C'est une règle, pas un chiffre, et elle existait avant la cité : **gardée telle quelle**, on demandera au bêta-testeur après son essai.
 
 **Écartées après comparaison** : un marché du ciel qui achète l'encre plus cher (la route mange 14 % : payée x1,2, personne ne monte ; à x1,5, personne ne redescend ; rien ne se voit changer) ; une chasse à l'orage qui dore les dessins (une boombox qui se déplace, sans but long).
 
@@ -218,7 +218,7 @@ Peindre la moitié du temps ne coûte presque rien, les premiers étages le rend
 
 Les deux vols passent par la demande `lift` (`server/City.lift`), et leur courbe est dans `shared/Lift` : elle ne passe jamais sous la hauteur des îles, sans quoi le nuage de secours croirait à une chute.
 
-**Le chiffre : 17.** Il existe 22 gribouillis, dont 4 néons ; l'un d'eux, Flash, attend la cité. Vrill, Ouate et Bizou sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré avec eux et les articles du Fossil Shop, bon joueur, douze parties sans un seul néon : le 17e arrive entre 104 et 160 min, 140 au milieu, dans les douze. Avant qu'ils existent : mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
+**Le chiffre : 17.** Il existe 22 gribouillis, dont 4 néons ; l'un d'eux, Flash, attend la cité. Vrill, Ouate et Bizou sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré avec eux et les articles du Fossil Shop, bon joueur, douze parties sans un seul néon : le 17e arrive entre 104 et 161 min, 140 au milieu, dans les douze. Avant qu'ils existent : mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
 À 16, la porte s'ouvrirait 25 min après The Deep End : trop tôt. À 18, plus aucune place d'avance.
 
 Le 17 est écrit dans `Sky.NEED`, et ces gribouillis existent, mais la zone garde `Zones.NEVER` tant qu'elle n'est pas finie : seul le panneau d'essai y mène. Les barricades suivent la porte.
@@ -246,7 +246,7 @@ Grossi ne suffisait pas : les nuages de l'île d'arrivée cachaient sa façade e
 
 | Page | Taille | Dessins | `work` ; `gain` ; `prize` | Revenu |
 |---|---|---|---|---:|
-| `kites`, les cerfs-volants | 120 × 76 | 14 petits, 7 moyens, grand dessin | 4,6 ; 1,40 ; 11 600 | 21 400, soit + 24 % sur la prairie (17 000) |
+| `kites`, les cerfs-volants | 120 × 76 | 14 petits, 7 moyens, grand dessin | 4,6 ; 1,40 ; 11 600 | 21 400, soit + 26 % sur la prairie (17 000) |
 | `court`, la cour, en (0 ; -760) | 84 × 60 | 10 petits, 5 moyens | 5 ; 1,70 ; - | 22 800, si elle avait une cuve |
 | `roof`, la terrasse | 60 × 34 | 7 petits, 3 moyens | 5 ; 1,70 ; - | comme la cour, à 2 % près |
 
