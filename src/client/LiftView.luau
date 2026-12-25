@@ -40,7 +40,7 @@ local WAYS = {
 -- La feuille du bas, à plat : largeur, profondeur
 local LEAF_WIDE, LEAF_DEEP = 10, 5.6
 -- Le toboggan géant : autant de morceaux, où le dessin se répète tous les `GIANT_TILE` studs ; les `GIANT_OVER` premiers passent au-dessus des salles
-local GIANT, GIANT_TILE, GIANT_OVER = 16, 11, 4
+local GIANT, GIANT_TILE, GIANT_OVER = 16, 11, 6
 -- La rigole du toboggan, du disque au vide : morceaux, longueur et largeur de chacun ; elle ne plonge qu'une fois passé le bord de l'île
 local CHUTE, CHUTE_LONG, CHUTE_WIDE, CHUTE_EDGE, CHUTE_DIP = 6, 5.5, 11, 0.24, 2.4
 
@@ -158,17 +158,12 @@ function LiftView.start(ask: (string) -> ())
 				}
 				return flight == nil
 					and (
-						Castle.cuts(box, eye, body + Vector3.new(0, 2, 0), 1)
-						or Castle.cuts(box, eye, body - Vector3.new(0, 2.5, 0), 1)
+						Castle.cuts(box, eye, body + Vector3.new(0, 2, 0), 3)
+						or Castle.cuts(box, eye, body - Vector3.new(0, 2.5, 0), 3)
 					)
 			end)
 		end
 	end
-end
-
--- Cette méthode permet de savoir si l'avion de Loopy porte notre joueur : celui du hangar est alors parti, il n'y en a qu'un (CastleView).
-function LiftView.isOnPlane(): boolean
-	return flight ~= nil and flight.way == "plane"
 end
 
 -- Cette méthode permet de savoir si notre joueur est en vol.

@@ -65,7 +65,7 @@ local Castle = {
 	ROOF = { width = 18, tall = 20.8, under = 8, sunk = 1.5 },
 	-- Le bonnet de nuit, sur sa tour : taille, écart au milieu, pied au-dessus du sol de l'île ; et la fenêtre ronde : hauteur, rayon
 	HAT = { width = 46, tall = 35.5, x = 2.5, y = 104, window = 98, radius = 4 },
-	-- Ce qui meuble chaque salle : son image, et sa largeur. L'avion du hangar est encore en volume ; la terrasse a sa page
+	-- Ce qui meuble chaque salle : son image, et sa largeur. Au hangar, c'est Loopy et l'avion qu'elle porte ; la terrasse a sa page
 	GOODS = {
 		[2] = { image = "chateau/meuble_or", width = 14 },
 		[3] = { image = "chateau/meuble_etal", width = 14 },

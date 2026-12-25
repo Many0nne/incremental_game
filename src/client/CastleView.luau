@@ -23,7 +23,6 @@ local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local GearView = require(script.Parent:WaitForChild("GearView"))
 local InkSign = require(script.Parent:WaitForChild("InkSign"))
-local LiftView = require(script.Parent:WaitForChild("LiftView"))
 local RoofView = require(script.Parent:WaitForChild("RoofView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
 local WakeView = require(script.Parent:WaitForChild("WakeView"))
@@ -63,10 +62,10 @@ local READY = 0.985
 -- Vu de la ville, ses traits grossissent encore de tant de studs, et sa silhouette est cernée d'un vrai contour, que la brume ne pâlit pas : blanc sur un ciel
 -- clair, on ne le remarquait pas. Le contour redessine tout ce qu'il cerne : seulement ces pièces-là
 local BOLD, OUTLINED = 2.4, { front = true, tower = true, cap = true, back = true }
+-- Une plaque s'efface quand la vue passe à tant de studs d'elle
+local PLATE_NEAR = 2.5
 -- La page de la terrasse s'efface pour qui est à moins de tant de studs de sa marche, plus bas, caméra au nord
 local PAGE_NEAR = 40
--- L'avion du hangar : papier à lignes bleues, dessous gris, roues rouges, comme celui de Loopy (personnages/loopy)
-local RULE, UNDER, WHEEL = Color3.fromRGB(120, 180, 236), Color3.fromRGB(200, 210, 228), Color3.fromRGB(255, 61, 92)
 -- Un meuble surgit en tant de secondes, un peu trop grand d'abord
 local POP = 0.45
 
@@ -378,40 +377,6 @@ local function buildStair(kit, piece: Castle.Piece, isReal: boolean, color: Colo
 	return steps
 end
 
--- Cette méthode permet de poser l'avion en papier du hangar, nez vers la salle ; `isDrawn` : encore au trait.
-local function buildPlane(kit, at: CFrame, side: number, isDrawn: boolean)
-	-- Cette fonction choisit la couleur d'une pièce : blanche tant qu'elle n'est qu'au trait.
-	local function tint(color: Color3): Color3
-		return if isDrawn then WHITE else color
-	end
-	local plane = at * CFrame.new(0, 3.4, 0) * CFrame.Angles(0, side * math.rad(60), 0)
-	for _, way in { -1, 1 } do
-		local wing = plane * CFrame.Angles(0, 0, way * math.rad(14)) * CFrame.new(way * 2.6, 0, 0)
-		block(kit, "Wing", Vector3.new(5, 0.4, 7), wing, WHITE, nil, 0.24)
-		-- Les lignes de la feuille de cahier où il est plié
-		for line = -2, 2 do
-			kit:add({
-				shape = "box",
-				size = Vector3.new(4.9, 0.06, 0.16),
-				at = wing * CFrame.new(0, 0.21, line * 1.25),
-				color = tint(RULE),
-				name = "Rule",
-			})
-		end
-		block(
-			kit,
-			"Wheel",
-			Vector3.new(0.6, 1.5, 1.5),
-			at * CFrame.new(0, 0.95, 0) * CFrame.Angles(0, side * math.rad(60), 0) * CFrame.new(way * 1.2, 0, 1.6),
-			tint(WHEEL),
-			"tube",
-			0.2
-		)
-	end
-	block(kit, "Keel", Vector3.new(0.6, 2.4, 9), plane * CFrame.new(0, -0.8, -0.6), tint(UNDER), nil, 0.24)
-	block(kit, "Nose", Vector3.new(0.9, 0.9, 1.4), plane * CFrame.new(0, -0.1, -5.2), tint(WHEEL), "ball", 0.2)
-end
-
 -- Cette méthode permet de donner du volume au lit : son matelas, derrière l'image, et l'étagère au-dessus, où l'on n'arrive qu'en rebondissant.
 local function buildBed(kit, isDrawn: boolean)
 	local at, bed, tint = CFrame.new(Castle.bed()), Castle.BED, Castle.TINTS[4]
@@ -440,9 +405,7 @@ local function buildGoods(kit, piece: Castle.Piece, isDrawn: boolean)
 	local own = piece.box
 	local middle = shape(own)
 	local goods = Castle.GOODS[piece.storey]
-	if piece.storey == 1 then
-		buildPlane(kit, CFrame.new(middle.X, own.minY, middle.Z), piece.side, isDrawn)
-	elseif piece.storey == 4 then
+	if piece.storey == 4 then
 		buildBed(kit, isDrawn)
 	end
 	if goods then
@@ -1084,9 +1047,6 @@ function CastleView.start()
 			return if view.model then view.model:GetDescendants() else {}
 		end, function(eye: Vector3, body: Vector3, wasAway: boolean)
 			-- Pendant son réveil, on le regarde du dehors : rien ne s'efface
-			if piece.id == "goods1" and LiftView.isOnPlane() then
-				return true
-			end
 			return not WakeView.isOn() and Castle.isAway(piece, eye, body, wasAway)
 		end)
 		views[piece.id] = view
@@ -1168,8 +1128,9 @@ function CastleView.start()
 			return sign.model:GetDescendants()
 		end, function(eye: Vector3, body: Vector3, wasAway: boolean)
 			return (eye - at).Magnitude > READ_FAR + (if wasAway then 0 else 4)
-				or Castle.cuts(box, eye, body + Vector3.new(0, 2, 0), 0.5)
-				or Castle.cuts(box, eye, body - Vector3.new(0, 2.5, 0), 0.5)
+				-- Large : elle doit être effacée avant de passer devant lui, pas après
+				or Castle.cuts(box, eye, body + Vector3.new(0, 2, 0), PLATE_NEAR)
+				or Castle.cuts(box, eye, body - Vector3.new(0, 2.5, 0), PLATE_NEAR)
 		end)
 	end
 	inkSign = InkSign.new(folder, Castle.NAMES[1])

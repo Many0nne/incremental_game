@@ -73,8 +73,8 @@ local READY = 0.985
 -- Les petites maisons : leur largeur ; en prenant leurs couleurs, elles sautent, l'une après l'autre, d'autant de studs ; au-delà de `SEEN`, elles ne se
 -- tournent plus vers la caméra
 local HOUSE_WIDE, HOUSE_HOP, HOUSE_GAP, HOUSE_HIGH = 9, 0.5, 0.12, 5
--- Le faisceau du phare : sa largeur au bout, son épaisseur, sa couleur
-local BEAM_WIDE, BEAM_THICK, BEAM_COLOR = 14, 0.4, Color3.fromRGB(255, 236, 150)
+-- Le faisceau du phare : de combien il entre dans le nuage, sa largeur au bout, son épaisseur, sa couleur
+local BEAM_IN, BEAM_WIDE, BEAM_THICK, BEAM_COLOR = 6, 10, 0.4, Color3.fromRGB(255, 236, 150)
 -- Part du chemin que fait la couleur montrée vers la vraie, par seconde ; sans coup de pinceau, la troupe redescend au bout de tant de secondes
 local PACE, IDLE, CHEER = 7, 0.9, 1.6
 -- La pancarte se lit à moins de tant de studs du bâtiment, et se tient à tant de studs de son flanc : plus près, il la cacherait à moitié sur un téléphone
@@ -411,7 +411,7 @@ end
 local function aimBeam(lamp: Vector3, isOn: boolean)
 	local far = StormView.at() - lamp
 	-- Il s'arrête au bord du nuage : jusqu'à son milieu, il délavait la moitié de son visage
-	far = if far.Magnitude > 1 then far.Unit * math.max(far.Magnitude - StormView.SIZE.wide / 2, 0) else far
+	far = if far.Magnitude > 1 then far.Unit * math.max(far.Magnitude - StormView.SIZE.wide / 2 + BEAM_IN, 0) else far
 	local part = beam :: Part
 	if not isOn or far.Magnitude < 1 then
 		part.Parent = nil

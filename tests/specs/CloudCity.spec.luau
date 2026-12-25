@@ -272,6 +272,21 @@ return function(T, _Loader)
 		end)
 	end)
 
+	T.describe("De l'orage à Big Grumble", function()
+		T.it("l'un prend la place de l'autre à la même largeur", function()
+			local loader = Client.world({ Client.newPlayer(1, "Moi", {}) })
+			loader:require("src/shared/Sky").install()
+			local Art = loader:require("src/shared/Art")
+			local storm = loader:require("src/client/StormView").SIZE
+			local style = loader:require("src/client/MonsterStyles").grumble
+			-- Largeur dessinée : l'image de chacun, moins ses marges ; celle du monstre fait `side` studs de haut
+			local pixels = Art.size("monstres/grumble_repos")
+			local size = loader:require("src/client/GrumbleView").CLOUD
+			local boss = style.side * pixels.X / pixels.Y * size * Art.box("monstres/grumble_repos").width
+			T.expectNear(boss, storm.wide * Art.box("cite/orage_guet").width, 0.6)
+		end)
+	end)
+
 	T.describe("Le panneau « THE TOP »", function()
 		T.it("trois étages peints, la boutique abordable, et deux voyages par étage jusqu'en haut", function()
 			local loader = Deep.sky({
