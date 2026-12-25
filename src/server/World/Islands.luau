@@ -51,10 +51,20 @@ local RIM_GAP, RIM_SCALE, RIM_HIGH, RIM_SOUTH = 56, 1.65, 26, 13
 -- Le dessus de la mer prend plus de lumière que les touffes, dressées : sans cela, ses crêtes se perdent dans le blanc
 local SEA_TINT = Color3.fromRGB(226, 229, 236)
 
--- Cette méthode permet de poser une touffe, droite et fixe, visible des deux côtés ; `at` : son milieu.
-local function addTuft(kit, image: string, at: CFrame, width: number, isFlipped: boolean)
-	local part = CardModel.build({ image = image, at = at, width = width, fixed = true, both = true, hangs = true })
-	part.Name = "Puff"
+-- Cette méthode permet de poser une touffe, droite et fixe, visible des deux côtés, ou du sien seulement (`isOneSided`) ; `at` : son milieu. `isFar` : elle ne
+-- se voit pas de la ville, le client l'éteint tant qu'il y est (client/SiteView). Chaque face est un appel de dessin.
+local function addTuft(
+	kit,
+	image: string,
+	at: CFrame,
+	width: number,
+	isFlipped: boolean,
+	isFar: boolean,
+	isOneSided: boolean?
+)
+	local part =
+		CardModel.build({ image = image, at = at, width = width, fixed = true, both = not isOneSided, hangs = true })
+	part.Name = if isFar then "FarPuff" else "Puff"
 	if isFlipped then
 		for _, print in part:GetChildren() do
 			local size = Art.size(image)
@@ -102,7 +112,8 @@ local function addRank(kit, island, rank)
 					image,
 					CFrame.new(x, island.y + rank.over - tall / 2, z) * CFrame.Angles(0, turn, 0),
 					rank.width * scale,
-					index % 3 == 0
+					index % 3 == 0,
+					island.id ~= "skyTown"
 				)
 			end
 		end
@@ -130,7 +141,8 @@ local function addPuffs(kit, island)
 					island.z - island.halfZ + (row - 0.5) * deep
 				) * CFrame.Angles(0, if (column + row) % 2 == 0 then TWIST else -TWIST, 0),
 				width,
-				(column + row) % 3 == 0
+				(column + row) % 3 == 0,
+				true
 			)
 		end
 	end
@@ -166,7 +178,10 @@ local function addSea(kit)
 				CFrame.new(fromX + (toX - fromX) * part, top - tall / 2, fromZ + (toZ - fromZ) * part)
 					* CFrame.Angles(0, turn, 0),
 				width,
-				index % 2 == 0
+				index % 2 == 0,
+				false,
+				-- Personne ne la voit de derrière, sauf au sud : la ville
+				high ~= RIM_SOUTH
 			)
 		end
 	end

@@ -81,6 +81,9 @@ local clock, nextDrop = 0, 0
 local sites: { [string]: any } = {}
 local bean = { pieces = {}, plant = nil :: any, tall = 0, goal = 0, from = 0, age = math.huge, fence = nil :: Model? }
 local beam: Part? = nil
+-- Ce qui s'efface en ville ou au ciel ; le monde arrive morceau par morceau : pendant les premières secondes, on repasse dessus
+local worlds: { any } = {}
+local LOADING, nextLook = 30, 0
 local state: City.State = City.new()
 local known: string? = nil
 local isKnown = false
@@ -232,13 +235,17 @@ local function buildSite(style, site, floor: number)
 	return built
 end
 
--- Cette méthode permet de trouver les collines de l'horizon qui montent dans la cité : derrière le quai et la mer, elles font le lointain de la ville.
-local function findHills(): { Instance }
+-- Cette méthode permet de trouver, dans le monde, ce qui ne se montre que d'en bas ou que d'en haut : les pièces dont le nom commence par `name`, plus au
+-- nord que `HILLS`, et leurs images.
+local function findNorth(name: string): { Instance }
 	local world, list = workspace:FindFirstChild("World"), {}
 	for _, model in if world then world:GetChildren() else {} do
 		for _, part in model:GetChildren() do
-			if part:IsA("BasePart") and string.find(part.Name, "^Horizon") and part.Position.Z < HILLS then
+			if part:IsA("BasePart") and string.find(part.Name, name) == 1 and part.Position.Z < HILLS then
 				table.insert(list, part)
+				for _, print in part:GetChildren() do
+					table.insert(list, print)
+				end
 			end
 		end
 	end
@@ -268,8 +275,17 @@ function SiteView.start()
 		}
 	end
 	folder.Parent = workspace
-	RoofView.watch("skyHills", findHills, function(eye: Vector3)
+	-- Les collines de l'horizon qui monteraient dans la cité font le lointain de la ville ; les nuages du fond, eux, ne se voient pas de la ville
+	worlds[1] = RoofView.watch("skyHills", function()
+		return findNorth("Horizon")
+	end, function(eye: Vector3)
 		return eye.Y > ALOFT
+	end)
+	worlds[2] = RoofView.watch("skyPuffs", function()
+		return findNorth("FarPuff")
+	end, function(eye: Vector3)
+		-- Tombé d'une île, on est plus bas que les nuages, mais toujours dans la cité
+		return eye.Y < ALOFT and eye.Z > HILLS
 	end)
 end
 
@@ -504,6 +520,12 @@ function SiteView.step(dt: number, root: BasePart?, top: number)
 		return
 	end
 	clock += dt
+	if clock < LOADING and clock >= nextLook then
+		nextLook = clock + 2
+		for _, each in worlds do
+			each.isStale = true
+		end
+	end
 	refresh()
 	for id, entry in sites do
 		stepSite(id, entry, dt, root, top)
