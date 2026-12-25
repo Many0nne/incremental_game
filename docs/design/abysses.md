@@ -309,8 +309,8 @@ le jeu ne bâtit, n'affiche, ne prépare ni n'annonce rien d'elle. Les tests du 
 | Lieu | `Layout` : `TERRACES` `deepRamp` et `deep`, `LANDMARKS` `whale` (`wide`, `tall`), `CHARACTERS.bob`, `SNEEZE` (là où l'on retombe), `WALL_LOW`, murs `Deep` ; `Zones.walls()` : les murs du moment |
 | Pages et dessins | `reef`, `tongue` ; `oyster`, `jelly`, `puffer`, `diver`, `sub` ; grand dessin `leviathan`, sa cinquième affiche au mur une fois la zone ouverte (`Layout.WALL.late`) |
 | Monstre | `punch` (`Species`, `MonsterStyles`) |
-| Gribouillis | `kado`, `plouf` dans `Characters.LIST` ; `meduz`, `splaf`, qui iraient dans `Characters.COMING` si la zone était en chantier ; tics `rummage`, `flop`, `buzz`, `surf` |
-| Coups | `Balance.moves` : `kado` { drops, work, lasts }, `plouf` { radius, work, stun, rest }, `meduz` { seconds, wide, layers, rest }, `splaf` { count, width, work } |
+| Gribouillis | `kado`, `plouf` dans `Characters.LIST` ; `meduz`, `splaf`, puis `vrill`, `ouate`, `bizou` (#141, [ciel.md](ciel.md)), qui iraient dans `Characters.COMING` si la zone était en chantier ; tics `rummage`, `flop`, `buzz`, `surf`, `dizzy`, `wring`, `kiss` |
+| Coups | `Balance.moves` : `kado` { drops, work, lasts }, `plouf` { radius, work, stun, rest }, `meduz` { seconds, wide, layers, rest }, `splaf` { count, width, work }, `vrill` { most, long, width, work, lands }, `ouate` { seconds, dries, near, work, rest }, `bizou` { count, work, lands } |
 | Éternuement | `Balance.sneeze` : `field`, `drawings`, `faces`, `first` (dessins du premier d'une partie), `warn`, `flight`, `calm`, `coins`, `ink`, `tokens` |
 | Articles | `Balance.brushes[4]` (Airbrush), `Balance.pots[9]` (Bathtub), `Balance.notches.shops[4]` ; places dans `Shelves` |
 | Quêtes de Bob | récompenses dans `Balance.quests`, textes dans `QuestList` |
@@ -331,6 +331,8 @@ boulette, même offerte, ne donne ces cinq-là à un joueur qui n'a pas ouvert l
 | `drop`, `take` | événements de `Drops` | ses jetons, comme ceux d'un monstre ; `drop` porte `by` = `sneeze`, et `seconds` compte le vol en plus. Il part en même temps que `sneeze` : à montrer quand le joueur retombe |
 | `player.sneeze` | état du serveur | `count`, `warnUntil`, `calmUntil`, `hasSneezed` ; en vol, `player.flyingUntil`, celui des lance-pierres |
 | `WideLeft` | attribut du joueur | secondes de pinceau géant (Méduz) ; son événement `move` a aussi `seconds` |
+| `DampLeft` | attribut du joueur | secondes où sa peinture sèche lentement (Ouate) ; son événement `move` a aussi `seconds` |
+| `move`, `from` et `to` | événement | les bouts { x, z } du couloir de Vrill et de Flash : le client suit la même ligne que le serveur |
 | `drop`, `by` = `kado` | événement | les taches de Kado, juste avant son `move` |
 | `monster`, `act` = `stun` | événement | étourdi par Plouf pendant `seconds` ; le coup qu'il annonçait est annulé |
 | `seen.deep` | sauvegarde | la scène d'ouverture a été vue ; attribut `Seen`, zones séparées par des virgules. L'écran l'annonce par `Remotes.Collection:FireServer("seen", "deep")` : sans réponse, sans délai entre deux demandes, refusée si la zone est fermée |

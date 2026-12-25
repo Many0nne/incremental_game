@@ -757,7 +757,8 @@ return function(T, Loader)
 		T.it("Vrill perce un couloir droit, du dessin fini au dernier touché, et n'en sort pas", function()
 			local hits, _, event, item = strike("vrill")
 			T.expect(#event.targets > 1 and #event.targets <= settings.vrill.most, `{#event.targets} dessins`)
-			local wayX, wayZ = event.toX - item.x, event.toZ - item.z
+			T.expectEqual(event.from.x, item.x, "le couloir part du dessin fini")
+			local wayX, wayZ = event.to.x - item.x, event.to.z - item.z
 			local long = math.sqrt(wayX ^ 2 + wayZ ^ 2)
 			T.expect(long <= settings.vrill.long + 4 + 1e-6, `{long} studs`)
 			T.expect(math.abs(wayX) > math.abs(wayZ), "de côté, jamais vers le fond de la page")
@@ -868,6 +869,54 @@ return function(T, Loader)
 				T.expect(wet >= settings.ouate.near / 2, `{wet} dessins mouillés`)
 			end
 		)
+
+		T.it("Ouate n'est créditée que des doubles qu'elle a permis", function()
+			local fresh = Balance.page.freshSeconds
+			local sim, player, scribble, item = setup("ouate")
+			finish(sim, player, scribble, item, true)
+			scribble.busyUntil = math.huge
+			-- Sa brume finie, et tout ce qu'elle avait mouillé sec : elle n'est plus pour rien dans la suite
+			run(sim, settings.ouate.seconds + settings.ouate.dries + 1)
+			local plain = nil
+			for _, other in player.page.items do
+				if Page.isAlive(other) and other.class == "medium" and other.crew.ouate == nil then
+					plain = plain or other
+				end
+			end
+			-- Un autre le garde frais en le peignant, bien après l'heure où il aurait séché
+			sim:paint(player, plain.index, 1, "brush")
+			for _ = 1, (fresh + 3) * 10 do
+				Page.keepFresh(plain, 0.5, sim.now)
+				run(sim, 0.1)
+			end
+			T.expect(Page.isFresh(plain, sim.now), "encore frais, sans elle")
+			local before = player.collection.earned.ouate or 0
+			sim:paint(player, plain.index, 1e6, "scribble", { id = "blot" })
+			T.expectEqual(player.collection.earned.ouate or 0, before, "ce double n'est pas à elle")
+			T.expect((player.collection.earned.blot or 0) > 0, "il est à qui finit")
+		end)
+
+		T.it("Ouate ne finit jamais un dessin, même touché par le joueur et presque fini", function()
+			local sim, player, scribble, item = setup("ouate")
+			-- Les voisins : à une couche, puis à deux couches de la fin
+			local almost = {}
+			for _, other in player.page.items do
+				if other ~= item and Page.isAlive(other) and not other.zone and #almost < 6 then
+					sim:paint(player, other.index, other.work - 1 - #almost % 2, "brush")
+					table.insert(almost, other)
+				end
+			end
+			finish(sim, player, scribble, item, true)
+			scribble.busyUntil = math.huge
+			local pops = player.stats.pops
+			run(sim, settings.lands + 0.05)
+			T.expectEqual(#almost, 6)
+			for _, other in almost do
+				T.expect(Page.isAlive(other) and other.painted < other.work, `dessin {other.index} fini par la brume`)
+				T.expect(Page.isFresh(other, sim.now), "mais mouillé")
+			end
+			T.expectEqual(player.stats.pops, pops)
+		end)
 
 		T.it("Mégalo, géant, piétine plusieurs dessins sans quitter la page, puis redevient petit", function()
 			local sim, player, scribble, item = setup("megalo", true)

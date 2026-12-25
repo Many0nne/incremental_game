@@ -74,7 +74,15 @@ return function(T, _Loader)
 		-- Cette méthode permet de lancer un coup, puis de compter ce qui en reste, `seconds` plus tard ; `most` : le plus de pièces vues à la fois.
 		function stage.play(id: string)
 			shows[id].play({
-				event = { id = id, x = 0, z = 3, index = 1, targets = { 1, 2, 3 }, toX = 28, toZ = 3 },
+				event = {
+					id = id,
+					x = 0,
+					z = 3,
+					index = 1,
+					targets = { 1, 2, 3 },
+					from = { x = -4, z = 5 },
+					to = { x = 28, z = 5 },
+				},
 				id = id,
 				owner = 1,
 				at = V(0, 4, 3),
@@ -154,13 +162,17 @@ return function(T, _Loader)
 				local at = V(-8, 0, 3)
 				for id, family in { vrill = "Painters", flash = "Painters", bizou = "Fighters" } do
 					local stage = open(family)
-					local ride = stage.shows[id].ride({ x = -8, z = 3, toX = 28, toZ = 3 }, at)
+					local lane = { x = -8, z = 3, from = { x = -4, z = 5 }, to = { x = 28, z = 5 } }
+					local ride = stage.shows[id].ride(lane, at)
 					T.expectEqual((ride.at(0.05)).Magnitude, 0, `{id} prend d'abord son élan`)
 					local near, bent = {}, 0
 					for step = 0, 120 do
 						local away, size = ride.at(step / 200)
 						T.expect(away.Y >= -1e-4 and size > 0 and size <= 1, `{id}, à {step / 200} s`)
-						bent = math.max(bent, math.abs(away.Z))
+						-- Une fois dans le couloir, que donne le serveur : z = 5
+						if at.X + away.X >= -4 then
+							bent = math.max(bent, math.abs(at.Z + away.Z - 5))
+						end
 						for index, heart in HITS do
 							local gap = V(at.X + away.X - heart.X, 0, at.Z + away.Z - heart.Z).Magnitude
 							near[index] = math.min(near[index] or math.huge, gap)
@@ -179,6 +191,25 @@ return function(T, _Loader)
 				end
 			end
 		)
+
+		T.it("Flash ne revient jamais sur ses pas, même quand un monstre est annoncé avant les dessins", function()
+			local stage = open("Painters")
+			-- Un monstre au milieu du couloir, en tête de liste, et les dessins dans le désordre
+			HITS[-1] = V(14, 1, 6)
+			stage.loader.cache["src/client/Moves/Target.luau"].list = function()
+				return { -1, 3, 1, 2 }
+			end
+			local at, last = V(-28, 0, 3), -math.huge
+			local event = { x = -28, z = 3, from = { x = -28, z = 3 }, to = { x = 28, z = 3 } }
+			local ride = stage.shows.flash.ride(event, at)
+			for step = 0, 120 do
+				local away = ride.at(step / 200)
+				T.expect(away.X >= last - 1e-3, `il recule de {last - away.X} studs à {step / 200} s`)
+				last = math.max(last, away.X)
+			end
+			T.expect(math.abs(at.X + last - HITS[3].X) < 2.5, `arrêté à {at.X + last}`)
+			HITS[-1] = nil
+		end)
 
 		T.it("rien à toucher : ils jouent quand même leur coup, sans erreur", function()
 			for id, family in { vrill = "Painters", flash = "Painters", bizou = "Fighters", ouate = "Supporters" } do

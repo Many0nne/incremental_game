@@ -66,7 +66,8 @@ local function nearest(turn, count: number, accepts: ((any, number) -> boolean)?
 end
 
 -- Cette méthode permet de trouver le couloir droit qui part du dessin fini et croise le plus de cibles, `set.most` au plus, sur `set.long` studs de long et
--- `set.width` de large. Renvoie ces cibles, de la plus proche à la plus lointaine, et le bout du couloir (`x`, `z`), juste après la dernière.
+-- `set.width` de large. Renvoie ces cibles, de la plus proche à la plus lointaine ; le tour garde les deux bouts du couloir (`from`, `to`), le second juste
+-- après la dernière : le client suit la même ligne.
 -- Il part de côté, à `SIDEWAYS` près : vers le fond de la page, on ne verrait que le dos de celui qui file, et son trait se tasserait
 local HEADINGS, SIDEWAYS = 9, math.rad(35)
 local function lane(turn)
@@ -109,7 +110,8 @@ local function lane(turn)
 		list[at] = spot.item
 	end
 	local long = if #best > 0 then best[#best].along + 4 else 0
-	return list, from.x + bestX * long, from.z + bestZ * long
+	turn.from, turn.to = { x = from.x, z = from.z }, { x = from.x + bestX * long, z = from.z + bestZ * long }
+	return list
 end
 
 -- Cette méthode permet de connaître la vie qu'un coup enlève à un monstre ; `work` en S, absent : un coup qui finirait un dessin.
@@ -425,9 +427,7 @@ LIST.splaf = {
 -- Vrill perce tout droit, foret en avant : le couloir où il croise le plus de dessins
 LIST.vrill = {
 	start = function(turn)
-		local list, x, z = lane(turn)
-		turn.toX, turn.toZ = x, z
-		return hitAll(turn, list, turn.set.work)
+		return hitAll(turn, lane(turn), turn.set.work)
 	end,
 }
 
@@ -456,7 +456,10 @@ LIST.ouate = {
 		for _, item in list do
 			-- La brume ne blesse aucun monstre
 			if not item.species then
-				table.insert(hits, { item = item, work = layers(turn, turn.set.work), wet = wet })
+				table.insert(
+					hits,
+					{ item = item, work = layers(turn, turn.set.work), wet = wet, isKept = true, spares = true }
+				)
 			end
 		end
 		return hits
@@ -473,7 +476,7 @@ LIST.bizou = {
 -- Flash part en éclair : d'un bord à l'autre d'un large couloir, de dessin en dessin
 LIST.flash = {
 	start = function(turn)
-		return hitAll(turn, (lane(turn)), turn.set.work)
+		return hitAll(turn, lane(turn), turn.set.work)
 	end,
 }
 
@@ -512,7 +515,7 @@ end
 
 -- Cette méthode permet de lancer un coup : le gribouillis s'arrête le temps de son geste, et ses effets touchent les dessins un peu
 -- après, quand on les voit arriver. Événement "move" : `x`, `z` d'où il part, `index` du dessin fini, `targets` les dessins
--- touchés, `monsters` les monstres touchés, `seconds` la durée d'un coup qui se prolonge, `toX`, `toZ` là où finit une ligne droite. Face à un
+-- touchés, `monsters` les monstres touchés, `seconds` la durée d'un coup qui se prolonge, `from`, `to` les bouts { x, z } de son couloir. Face à un
 -- monstre, `index` est absent.
 -- `isBlunt` : le joueur ne peint pas, rien ne se peint non plus.
 function Moves.start(sim, player, scribble, item, isBlunt: boolean?)
@@ -559,8 +562,8 @@ function Moves.start(sim, player, scribble, item, isBlunt: boolean?)
 		targets = targets,
 		monsters = if #struck > 0 then struck else nil,
 		seconds = turn.seconds,
-		toX = turn.toX,
-		toZ = turn.toZ,
+		from = turn.from,
+		to = turn.to,
 	})
 end
 
@@ -590,10 +593,10 @@ function Moves.land(sim, player)
 					Monsters.hurt(sim, player, hit.item, hit.hurt, "move")
 				elseif player.page.items[hit.item.index] == hit.item and Page.isAlive(hit.item) then
 					if hit.wet then
-						player.page:wet(hit.item.index, hit.wet, sim.now, strike.scribble.id)
+						player.page:wet(hit.item.index, hit.wet, sim.now, strike.scribble.id, hit.isKept)
 					end
-					-- Jugé à l'arrivée du coup : le dessin a pu avancer depuis son départ
-					local work = if hit.leaves and hit.item.by.brush == 0
+					-- Jugé à l'arrivée du coup : le dessin a pu avancer depuis son départ. `spares` : aucun dessin n'est jamais fini, touché ou non
+					local work = if hit.spares or hit.leaves and hit.item.by.brush == 0
 						then math.min(hit.work, hit.item.work - hit.item.painted - 1)
 						else hit.work
 					if work > 0 then
