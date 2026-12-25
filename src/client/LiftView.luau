@@ -34,6 +34,8 @@ local folder = Instance.new("Folder")
 folder.Name = "Lifts"
 local pads: { [string]: any } = {}
 local flight: any = nil
+-- Secondes depuis le départ de notre joueur, au pas de la physique ; elles courent encore après lui, le temps que toute sa troupe arrive
+local aloft = 0
 
 -- Cette méthode permet de poser le disque d'un vol, son invite, et ce qui l'annonce : une grande feuille, ou un toboggan de nuage.
 local function newPad(way: string, ask: (string) -> ())
@@ -141,9 +143,16 @@ end
 -- Cette méthode permet de faire partir un joueur que le serveur a accepté ; sa troupe le suit, chez tout le monde.
 function LiftView.onLift(event)
 	local from, to = Vector3.new(event.x, event.y, event.z), Vector3.new(event.toX, event.toY, event.toZ)
+	local isOurs = event.playerId == player.UserId
+	aloft = if isOurs then 0 else aloft
 	-- Par la même courbe que lui, et aussi longtemps : l'un après l'autre, derrière lui
 	TroopView.ride(event.playerId, from, to, false, {
 		seconds = event.seconds,
+		age = if isOurs
+			then function(): number
+				return aloft
+			end
+			else nil,
 		at = function(a: Vector3, b: Vector3, t: number): Vector3
 			return Lift.at(event.way, a, b, t)
 		end,
@@ -170,6 +179,7 @@ end
 
 -- Le corps suit la courbe image par image, juste avant la physique, comme au lance-pierres
 RunService.PreSimulation:Connect(function(dt)
+	aloft += dt
 	if not flight then
 		return
 	end

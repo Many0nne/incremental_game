@@ -140,15 +140,21 @@ return function(T, _Loader)
 			local Lift = kit.loader:require("src/shared/Lift")
 			local from, to = V(0, 0, 74), Lift.landing("up")
 			kit.view.wall = nil
+			-- La physique a une image de retard, et un départ lent : la troupe se cale sur elle
+			local age = 0
 			kit.view.ride(1, from, to, false, {
 				seconds = Lift.SECONDS,
+				age = function()
+					return age
+				end,
 				at = function(a, b, t: number)
 					return Lift.at("up", a, b, t)
 				end,
 			})
 			-- Chacun suit la courbe de son joueur, avec son retard : jamais devant lui
-			for index = 1, math.round(Lift.SECONDS / STEP) do
-				local at = Lift.at("up", from, to, index * STEP / Lift.SECONDS)
+			for index = 1, math.round(Lift.SECONDS / STEP) + 8 do
+				age = math.max(index - 8, 0) * STEP
+				local at = Lift.at("up", from, to, age / Lift.SECONDS)
 				kit.go(at + V(0, 3, 0))
 				kit.run(STEP, function(scribble)
 					T.expect(scribble.clamber == nil, "encore accroché à son mur")
@@ -158,7 +164,7 @@ return function(T, _Loader)
 					end
 				end)
 			end
-			kit.run(0.6)
+			age += 1
 			kit.run(0.5, function(scribble)
 				local away = math.sqrt((scribble.x - to.X) ^ 2 + (scribble.z - to.Z) ^ 2)
 				T.expect(away < 12, `à {away} studs de son joueur`)

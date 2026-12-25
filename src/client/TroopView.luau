@@ -253,7 +253,8 @@ end
 
 -- Cette méthode permet d'emporter une troupe dans le vol de son joueur au lance-pierres, de `from` à `to` (au sol) : ceux qui le suivaient partent
 -- l'un après l'autre par la même courbe. `isBlown` : la baleine les souffle tous à la fois, chacun de là où il est. `course` : une autre courbe que celle
--- du lance-pierres, { at (de, vers, 0 à 1), seconds }.
+-- du lance-pierres, { at (de, vers, 0 à 1), seconds, age? } ; `age()` : secondes de vol de son joueur. Il avance avec la physique, nous avec les images :
+-- à bas régime, chacun son horloge mettait la troupe 45 studs devant lui.
 function TroopView.ride(playerId: number, from: Vector3, to: Vector3, isBlown: boolean?, course: any)
 	for _, scribble in TroopView.troops[playerId] or {} do
 		scribble.act, scribble.sky, scribble.clamber = nil, nil, nil
@@ -273,6 +274,7 @@ function TroopView.ride(playerId: number, from: Vector3, to: Vector3, isBlown: b
 			scribble.ride = {
 				from = from,
 				to = to,
+				late = 0.09 * scribble.index,
 				at = clock + (if course then 0 else Sling.PULL) + 0.09 * scribble.index,
 				course = course,
 			}
@@ -368,7 +370,11 @@ end
 -- Cette méthode permet de savoir où en est le vol d'un gribouillis au lance-pierres : 0 à 1 ; négatif, il attend son tour. nil : il ne vole pas.
 local function rideOf(scribble): number?
 	local ride = scribble.ride
-	return if ride then (clock - ride.at) / (if ride.course then ride.course.seconds else Sling.FLIGHT) else nil
+	local course = ride and ride.course
+	if course then
+		return (if course.age then course.age() - ride.late else clock - ride.at) / course.seconds
+	end
+	return if ride then (clock - ride.at) / Sling.FLIGHT else nil
 end
 
 -- Cette méthode permet de connaître la place affichée d'un gribouillis, à ses pieds, lorsqu'un effet part de lui ; nil s'il n'est pas là.
