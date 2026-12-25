@@ -23,12 +23,13 @@ local function head(goal: CFrame?, seconds: number)
 	state.from, state.goal, state.age, state.seconds = workspace.CurrentCamera.CFrame, goal, 0, seconds
 end
 
--- Cette méthode permet de quitter le joueur pour se placer en `goal`, ou d'y glisser si elle l'a déjà quitté ; `root` : le corps du joueur.
-function ShopCamera.go(goal: CFrame, root: BasePart)
+-- Cette méthode permet de quitter le joueur pour se placer en `goal`, ou d'y glisser si elle l'a déjà quitté ; `root` : le corps du joueur ; `seconds` : durée
+-- du trajet, s'il est plus long que d'habitude (la longue-vue, le réveil du château).
+function ShopCamera.go(goal: CFrame, root: BasePart, seconds: number?)
 	local camera = workspace.CurrentCamera
 	if not state then
 		state = { offset = camera.CFrame - root.Position, hasArrived = false }
-		head(goal, ENTER)
+		head(goal, seconds or ENTER)
 	else
 		-- Rappelée alors qu'elle rentrait : elle repart, sans oublier où elle doit revenir
 		state.hasArrived = state.hasArrived and not state.isLeaving
@@ -45,11 +46,11 @@ function ShopCamera.fit(goal: CFrame)
 	end
 end
 
--- Cette méthode permet de la ramener vers le joueur, qui a pu marcher entre-temps.
-function ShopCamera.leave()
+-- Cette méthode permet de la ramener vers le joueur, qui a pu marcher entre-temps ; `seconds` : comme pour `go`.
+function ShopCamera.leave(seconds: number?)
 	if state and not state.isLeaving then
 		state.isLeaving = true
-		head(nil, LEAVE)
+		head(nil, seconds or LEAVE)
 	end
 end
 

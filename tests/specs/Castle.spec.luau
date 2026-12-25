@@ -1,6 +1,8 @@
 -- Le château du ciel en volume (shared/Castle) : rien ne se dresse entre la caméra et le joueur, rien ne clignote en montant ni en descendant, et l'on ne
 -- passe ni les murs, ni un étage pas encore peint.
+local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 
 local Deep = require("../lib/Deep")
 
@@ -222,6 +224,46 @@ return function(T, _Loader)
 			end
 		end)
 
+		T.it(
+			"de la place, aucun étage n'est caché par les nuages de l'île d'arrivée, ni par la barre du haut",
+			function()
+				local Castle, Sky, Layout = setup()
+				local shop = Layout.WORKSHOPS[1]
+				local eye = V(0, 16, shop.spawn + 24.5)
+				-- Le haut des touffes, au bord sud de l'île
+				local clouds = (Sky.Y + 3.2 - eye.Y) / (eye.Z - (-560 + 64))
+				for storey = 1, 6 do
+					local ground = Sky.gradin(storey)
+					local at = Castle.place(V(0, ground.y, ground.z + ground.halfZ), Castle.swell(eye.X, eye.Z))
+					local slope = (at.Y - eye.Y) / (eye.Z - at.Z)
+					T.expect(slope > clouds, `étage {storey} : derrière les nuages`)
+					T.expect(slope < math.tan(math.rad(12.3)), `étage {storey} : sous la barre du haut`)
+				end
+				T.expectNear(
+					(Castle.place(V(5, 90, -900), 1) - V(5, 90, -900)).Magnitude,
+					0,
+					1e-6,
+					"au ciel, à sa place"
+				)
+			end
+		)
+
+		T.it("au ciel, ses couleurs sont les siennes ; de la ville, la brume les lui rend", function()
+			local Castle = setup()
+			local haze = roblox.Color3.fromRGB(214, 234, 247)
+			for _, tint in Castle.TINTS do
+				local wall = tint:Lerp(roblox.Color3.new(1, 1, 1), 0.3)
+				T.expectNear(Castle.vivid(wall, 1).R, wall.R, 1e-6)
+				local seen, plain = Castle.vivid(wall, 2):Lerp(haze, 0.55), wall:Lerp(haze, 0.55)
+				-- Cette méthode permet de mesurer l'écart entre deux couleurs.
+				local function gap(a: any): number
+					return math.abs(a.R - wall.R) + math.abs(a.G - wall.G) + math.abs(a.B - wall.B)
+				end
+				T.expect(gap(seen) < gap(plain) * 0.75, `{gap(seen)} au lieu de {gap(plain)}`)
+			end
+			T.expectNear(Castle.warm(1).B, 1, 1e-6)
+		end)
+
 		T.it("pendant la feuille et le toboggan, il ne saute ni ne rapetisse jamais quand on s'approche", function()
 			local Castle, Sky, Layout, loader = setup()
 			local Lift = loader:require("src/shared/Lift")
@@ -249,12 +291,12 @@ return function(T, _Loader)
 	end)
 
 	T.describe("Ce qu'on montre d'un étage", function()
-		T.it("peint, blanc, puis au trait ; le suivant est toujours en volume", function()
+		T.it("peint, ou blanc et au trait : tous les étages sont en volume dès le début", function()
 			local Castle = setup()
 			local expected = {
-				[0] = { "paper", "paper", "paper", "line", "line", "line" },
-				[2] = { "real", "real", "paper", "line", "line", "line" },
-				[3] = { "real", "real", "real", "paper", "line", "line" },
+				[0] = { "paper", "paper", "paper", "paper", "paper", "paper" },
+				[2] = { "real", "real", "paper", "paper", "paper", "paper" },
+				[5] = { "real", "real", "real", "real", "real", "paper" },
 				[6] = { "real", "real", "real", "real", "real", "real" },
 			}
 			for floors, looks in expected do
@@ -320,6 +362,93 @@ return function(T, _Loader)
 				end
 			end
 		)
+
+		T.it("chaque morceau d'image est celui du manifeste, à ses proportions", function()
+			local Castle = setup()
+			local images = serde.decode("json", fs.readFile("assets/art/manifest.json")).images
+			local rooms = { "hangar", "tresor", "nuages", "chambre", "observatoire", "terrasse" }
+			for storey, wall in Castle.WALLS do
+				for _, version in { "_trait", "_rempli" } do
+					local marks = images[wall.image .. version].reperes
+					T.expectEqual(table.concat(wall.rect, " "), table.concat(marks[rooms[storey]], " "), rooms[storey])
+				end
+				-- Trois dessins de 28 studs sur 12 par marche de 84
+				T.expectNear(84 / Castle.TIMES / 12, wall.rect[3] / wall.rect[4], 0.01)
+			end
+			local names = {
+				asleep = "oeil_ferme",
+				awake = "oeil_ouvert",
+				cheek = "joue",
+				asleepTeeth = "dents_endormi",
+				awakeTeeth = "dents_eveille",
+			}
+			for own, name in names do
+				local piece = Castle.FACE[own]
+				local marks = images["chateau/visage"].reperes
+				T.expectEqual(table.concat(piece.rect, " "), table.concat(marks[name], " "), name)
+				T.expectNear(piece.size[1] / piece.size[2], piece.rect[3] / piece.rect[4], 0.2, name)
+				-- Entre la tour et la porte, et sur la façade
+				if piece.x > 0 then
+					T.expect(piece.x - piece.size[1] / 2 > Castle.DOOR and piece.x + piece.size[1] / 2 < 39.4, name)
+				end
+				T.expect(piece.y <= Castle.FRONT, name)
+			end
+			for _, goods in Castle.GOODS do
+				T.expect(images[goods.image .. "_trait"] and images[goods.image .. "_rempli"], goods.image)
+			end
+		end)
+
+		T.it("la plaque d'un étage peint reste basse, à l'écart de l'escalier et des meubles", function()
+			local Castle = setup()
+			local plate = Castle.PLATE
+			T.expect(plate.up + plate.tall / 2 <= 4, "elle dépasse 4 studs")
+			for storey = 1, 6 do
+				local x, goods, stair =
+					Castle.signX(storey), Castle.BY_ID[`goods{storey}`].box, Castle.BY_ID[`stair{storey}`].box
+				T.expect(x + plate.wide / 2 <= goods.minX + 0.5 or x - plate.wide / 2 >= goods.maxX - 0.5)
+				T.expect(x + plate.wide / 2 < stair.minX or x - plate.wide / 2 > stair.maxX, `étage {storey}`)
+			end
+		end)
+
+		T.it("au réveil, la caméra voit tout le château, du sol au bonnet, sous la barre du haut", function()
+			local Castle, Sky = setup()
+			-- Elle regarde droit vers le nord, un peu relevée. (CFrame.lookAt de Lune est à l'envers de celui de Roblox)
+			local eye, look = Castle.WAKE.eye, (Castle.WAKE.look - Castle.WAKE.eye).Unit
+			T.expectEqual(look.X, 0)
+			local slope = math.tan(math.rad(35))
+			-- Cette méthode permet de situer un point à l'écran, de -1 (bas, gauche) à 1.
+			local function seen(at: any): (number, number)
+				local way = at - eye
+				local deep, high = way.Y * look.Y + way.Z * look.Z, -way.Y * look.Z + way.Z * look.Y
+				T.expect(deep > 0, "derrière la caméra")
+				return way.X / deep / slope, high / deep / slope
+			end
+			local hat = Castle.HAT
+			for _, at in
+				{
+					V(hat.x, Sky.Y + hat.y + hat.tall, Castle.NORTH - 2),
+					V(-52, Sky.Y, Castle.SOUTH),
+					V(52, 133, Castle.SOUTH),
+					V(0, Sky.Y, Castle.SOUTH + 30),
+				}
+			do
+				local x, y = seen(at)
+				-- Sur l'écran le plus étroit, la largeur fait deux fois la hauteur ; la barre en couvre le haut
+				T.expect(math.abs(x) < 1.95 and y > -0.98 and y < 0.76, `{at} : {x}, {y}`)
+			end
+			T.expectEqual(Castle.swell(Castle.WAKE.eye.X, Castle.WAKE.eye.Z), 1)
+		end)
+
+		T.it("un saut ne suffit pas pour l'étagère du lit ; un rebond, si", function()
+			local Castle, _, _, loader = setup()
+			local Clips = loader:require("src/shared/Clips")
+			local bed, spot = Castle.BED, Clips.BY_ID.bedShelf
+			local floor = Castle.bed().Y
+			-- Un saut de Roblox monte de 7,2 studs ; le trombone se prend à moins de `step` studs
+			T.expect(floor + 7.2 < spot.y - Clips.step, "on l'attrape sans rebondir")
+			T.expect(floor + bed.lift ^ 2 / (2 * 196.2) > spot.y - Clips.step + 2, "on ne l'attrape jamais")
+			T.expect(math.abs(spot.x - Castle.bed().X) < bed.halfX + Clips.take, "trop loin du lit")
+		end)
 
 		T.it("la troupe s'étale sur toute la marche", function()
 			local Castle = setup()

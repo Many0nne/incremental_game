@@ -37,6 +37,20 @@ return function(T, Loader)
 			troop.cheers += 1
 		end
 		loader.cache["src/client/TroopView.luau"] = troop
+		-- La caméra du réveil : elle est partie, tant qu'on ne la reprend pas
+		local lens = { isOn = false, goes = 0 }
+		loader.cache["src/client/ShopCamera.luau"] = {
+			isOn = function()
+				return lens.isOn
+			end,
+			go = function()
+				lens.isOn = true
+				lens.goes += 1
+			end,
+			leave = function()
+				lens.isOn = false
+			end,
+		}
 		local labels = {}
 		loader.cache["src/client/Effects.luau"].label = function(_, words: string)
 			table.insert(labels, words)
@@ -56,6 +70,7 @@ return function(T, Loader)
 			labels = labels,
 			loader = loader,
 			workspace = workspace,
+			lens = lens,
 		}
 		-- Cette méthode permet de poser le joueur au milieu du gradin d'un étage.
 		function kit.at(storey: number)
@@ -72,8 +87,9 @@ return function(T, Loader)
 		-- Cette méthode permet de lire ce qui est écrit sur les marches, de bas en haut, puis la pancarte ; seulement ce qui se voit.
 		function kit.words(): { string }
 			local list = {}
-			for _, part in workspace.Castle:GetChildren() do
-				local gui = part.Name == "CastleSign" and part:FindFirstChildOfClass("SurfaceGui")
+			for _, model in workspace.Castle:GetChildren() do
+				local part = model.Name == "CastlePlate" and model:FindFirstChild("CastleSign")
+				local gui = part and part:FindFirstChildOfClass("SurfaceGui")
 				if gui and gui.Enabled then
 					for _, label in gui:GetChildren() do
 						if label.Text ~= "" then
@@ -203,10 +219,17 @@ return function(T, Loader)
 				local CFrame = require("@lune/roblox").CFrame
 				local V = require("@lune/roblox").Vector3.new
 				kit.run(0.1)
-				local pivot = kit.loader:require("src/shared/Castle").PIVOT
+				local Castle = kit.loader:require("src/shared/Castle")
 				local before = {}
 				for _, part in kit.workspace.Castle:GetDescendants() do
-					if part:IsA("BasePart") and part.Parent.ClassName == "Model" then
+					-- Les toits des tours tournent avec la caméra
+					-- Les plaques, elles, ne se montrent qu'au ciel
+					if
+						part:IsA("BasePart")
+						and part.Parent.ClassName == "Model"
+						and part.Parent.Name ~= "CastlePlate"
+						and part.Name ~= "Roof"
+					then
 						before[part] = { part.Size, part.CFrame }
 					end
 				end
@@ -217,7 +240,7 @@ return function(T, Loader)
 				for part, own in before do
 					count += 1
 					T.expectNear((part.Size - own[1] * 2).Magnitude, 0, 1e-3)
-					T.expectNear((part.CFrame.Position - (pivot + (own[2].Position - pivot) * 2)).Magnitude, 0, 1e-2)
+					T.expectNear((part.CFrame.Position - Castle.place(own[2].Position, 2)).Magnitude, 0, 1e-2)
 				end
 				T.expect(count > 100)
 				-- Un étage de plus en ville (sauvegarde) : lui aussi à la bonne taille
@@ -254,6 +277,84 @@ return function(T, Loader)
 				kit.run(0.4)
 			end
 			T.expectEqual(#kit.labels, 1)
+		end)
+
+		T.it(
+			"tout peint : la caméra va voir le château, il cligne puis garde les yeux ouverts, et elle revient",
+			function()
+				local kit = setup("bean=3:0,castle=5:1400000")
+				kit.at(5)
+				kit.run(0.2)
+				local Castle = kit.loader:require("src/shared/Castle")
+				local Wake = kit.loader:require("src/client/WakeView")
+				local cheered = 0
+				Wake.onWake = function()
+					cheered += 1
+				end
+				-- Cette méthode permet de savoir si l'image d'un œil est celle des yeux ouverts.
+				local function eyes(): boolean
+					for _, part in kit.workspace.Castle:FindFirstChild("front", true):GetChildren() do
+						local print = part.Name == "Print" and part:FindFirstChildOfClass("Decal")
+						-- Retournée, une image se lit de droite à gauche
+						local left = print and math.min(print.UVOffset.X, print.UVOffset.X + print.UVScale.X) * 1024
+						if left and math.abs(left - Castle.FACE.awake.rect[1]) < 1 then
+							return true
+						end
+					end
+					return false
+				end
+				T.expect(not eyes(), "il dort")
+				kit.player.set("City", "bean=3:0,castle=6:0")
+				kit.run(1)
+				T.expect(kit.lens.goes == 0 and not eyes(), "l'étage se fête d'abord")
+				kit.run(1.4)
+				T.expectEqual(kit.lens.goes, 1)
+				T.expect(Wake.isOn() and not eyes(), "les yeux encore fermés quand la caméra part")
+				kit.run(4)
+				T.expect(eyes(), "les yeux ouverts")
+				T.expectEqual(cheered, 1)
+				kit.run(4)
+				T.expect(not Wake.isOn() and not kit.lens.isOn and eyes())
+				-- Une partie rendue déjà finie : il est éveillé, sans réveil
+				local late = setup("bean=3:0,castle=6:0")
+				late.run(3)
+				T.expectEqual(late.lens.goes, 0)
+				T.expectEqual(late.view.state().floors, 6)
+			end
+		)
+
+		T.it("le toboggan géant n'apparaît qu'une fois, le château réveillé", function()
+			local kit = setup("bean=3:0,castle=5:1400000")
+			kit.at(5)
+			kit.loader.cache["src/client/ZoneView.luau"] = {
+				open = function()
+					return { sky = true }
+				end,
+			}
+			local Wake = kit.loader:require("src/client/WakeView")
+			local Lift = kit.loader:require("src/client/LiftView")
+			Lift.start(function() end)
+			local seen, wasSeen, hasWoken = 0, false, false
+			-- Cette méthode permet de vivre `seconds` secondes, dans l'ordre du jeu, en notant chaque apparition du toboggan.
+			local function run(seconds: number)
+				for _ = 1, math.round(seconds / STEP) do
+					kit.view.step(STEP, kit.player.root, 60)
+					Lift.step(STEP, kit.player.root.Position)
+					hasWoken = hasWoken or Wake.isOn()
+					local isSeen = kit.workspace.Lifts:FindFirstChild("Lift_top") ~= nil
+					if isSeen and not wasSeen then
+						seen += 1
+						T.expect(hasWoken and not Wake.isOn(), "avant la fin du réveil")
+					end
+					T.expect(isSeen or not wasSeen, "il est reparti")
+					wasSeen = isSeen
+				end
+			end
+			run(0.5)
+			T.expectEqual(seen, 0)
+			kit.player.set("City", "bean=3:0,castle=6:0")
+			run(12)
+			T.expectEqual(seen, 1)
 		end)
 
 		T.it("devant la marche, le coup part ; dans la cour ou dos au mur, non", function()

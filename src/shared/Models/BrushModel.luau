@@ -89,7 +89,7 @@ function BrushModel.build(tier: number, anchored: boolean?)
 			outline = LINE,
 			name = "Paint",
 		})
-	elseif tier >= 4 then
+	elseif tier == 4 then
 		-- L'aérographe : un long canon, un godet d'encre penché sur le côté (on le voit de dos comme sur l'étagère), et son nuage au bout
 		local cup = CFrame.new(0, 0, -1.75) * CFrame.Angles(0, 0, math.rad(-40))
 		-- { nom, forme, taille, place, couleur }
@@ -140,7 +140,7 @@ function BrushModel.build(tier: number, anchored: boolean?)
 			shape = "tube",
 			size = Vector3.new(2.6, 0.62, 0.62),
 			at = CFrame.new(0, 0, 0.1) * forward,
-			color = Color3.fromRGB(120, 82, 236),
+			color = if tier == 5 then Color3.fromRGB(64, 160, 255) else Color3.fromRGB(120, 82, 236),
 			outline = LINE,
 			name = "Handle",
 		})
@@ -186,6 +186,20 @@ function BrushModel.build(tier: number, anchored: boolean?)
 			outline = LINE,
 			name = "Paint",
 		})
+		if tier == 5 then
+			-- Le Cloud Roller : son manchon est un nuage, qui déborde de tous les côtés
+			for index = 1, 5 do
+				local side = (index - 3) / 2
+				kit:add({
+					shape = "ball",
+					size = Vector3.new(1.7, 2.3 - math.abs(side) * 0.3, 2.3 - math.abs(side) * 0.3),
+					at = CFrame.new(side * 1.75, if index % 2 == 0 then 0.18 else -0.08, -4),
+					color = Color3.fromRGB(250, 252, 255),
+					outline = LINE,
+					name = "Puff",
+				})
+			end
+		end
 	end
 	return kit
 end

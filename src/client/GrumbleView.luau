@@ -24,8 +24,9 @@ local GrumbleView = {}
 local player = Players.LocalPlayer
 local style = MonsterStyles[SkyFolk.GRUMBLE]
 
--- Nuage au-dessus de la route : tant de fois sa taille au sol ; fâché, il gonfle encore d'autant
-local CLOUD, ANGER = 2.4, 0.5
+-- Nuage au-dessus de la route : tant de fois sa taille au sol, juste la largeur de l'orage dont il prend la place (StormView.SIZE, vérifié par CloudCity.spec) ;
+-- fâché, il gonfle encore d'autant
+local CLOUD, ANGER = 1.87, 0.5
 -- Secondes de sa chute de la route à la page, et de son départ ; hauteur de la cloche de l'une et de l'autre
 local DIVE, LEAVE, ARC = 1.4, 2.6, 26
 -- Son ombre sur la page : largeur au début et à la fin de l'annonce, et ce qu'elle laisse voir des dessins
@@ -36,6 +37,7 @@ local GROWL, SOON = 5, 8
 local FAR, MOST, PACE = 75, 2.6, 9
 -- Battu, le nouveau nuage arrive au bout de tant de secondes, de tant de studs plus haut
 local FRESH_WAIT, FRESH_SECONDS, FRESH_HIGH = 1.6, 2.2, 55
+GrumbleView.CLOUD = CLOUD
 local BLUES = { style.tint, Color3.new(1, 1, 1), ModelKit.PAINTS[2] }
 
 local clock = 0

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local CloudShop = require(Shared:WaitForChild("CloudShop"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local SkyFolk = require(Shared:WaitForChild("SkyFolk"))
@@ -45,6 +46,8 @@ local Sky = {
 	SLIDE = { x = 36, z = -506, radius = 4 },
 	-- À côté de Loopy : son avion en papier, qui emmène au plus haut étage peint (shared/Lift)
 	PLANE = { x = -38, z = -508, radius = 4 },
+	-- Au bord de la terrasse : le toboggan géant, qui file jusqu'à côté de la cuve (shared/Lift) ; `x`, `z` de son arrivée
+	TOP = { x = 33, z = -958, radius = 4, toX = 78, toZ = -512 },
 	-- Le chemin de l'orage : une boucle au bord de la ligne droite vers le château ; milieu et demi-axes
 	STORM = { x = 24, z = -669, halfX = 22, halfZ = 6 },
 }
@@ -102,6 +105,39 @@ Sky.SITES = {
 	light = { x = 156, z = -696, halfX = 8, halfZ = 8, body = 5 },
 	bell = { x = -156, z = -706, halfX = 8, halfZ = 8, body = 5.5 },
 }
+
+-- Les vingt-six petites maisons blanches (client/SiteView) : ni prix, ni statistique ; chacune prend ses couleurs quand l'étage `floor` du bâtiment `by` est
+-- plein. `kind` : son dessin ; une sur deux est retournée. Près d'un bord est ou ouest, elles sont à la jointure de deux tronçons de nuage (SPLIT) : vues du sud
+-- comme du nord, elles passent devant lui, sinon il les coupait en deux. Au plus 12 studs de haut : plus grandes, elles cacheraient la page derrière elles
+Sky.SPLIT = { skyTown = 6, skyCastle = 7 } :: { [string]: number }
+Sky.HOUSES = {
+	{ kind = "a", by = "mill", floor = 1, x = -87, z = -602.7 },
+	{ kind = "c", by = "mill", floor = 1, x = -64, z = -604 },
+	{ kind = "b", by = "mill", floor = 1, x = -87, z = -560 },
+	{ kind = "a", by = "mill", floor = 1, x = -72, z = -538.7 },
+	{ kind = "c", by = "mill", floor = 1, x = -86, z = -517.3 },
+	{ kind = "b", by = "mill", floor = 2, x = 76, z = -602.7 },
+	{ kind = "a", by = "mill", floor = 2, x = 89, z = -602.7 },
+	{ kind = "c", by = "mill", floor = 2, x = 81, z = -581.3 },
+	{ kind = "b", by = "mill", floor = 2, x = 88, z = -560 },
+	{ kind = "a", by = "mill", floor = 2, x = 81, z = -538.7 },
+	{ kind = "b", by = "light", floor = 1, x = 141, z = -707 },
+	{ kind = "c", by = "light", floor = 2, x = 166, z = -677 },
+	{ kind = "a", by = "bell", floor = 1, x = -141, z = -717 },
+	{ kind = "b", by = "bell", floor = 2, x = -166, z = -687 },
+} :: { any }
+-- De chaque côté de la cour et du château, deux par étage, en remontant vers le nord
+for storey = 1, CASTLE.count do
+	for _, side in { -1, 1 } do
+		table.insert(Sky.HOUSES, {
+			kind = ({ "a", "b", "c" })[(storey + (side + 1) // 2) % 3 + 1],
+			by = "castle",
+			floor = storey,
+			x = side * (if storey % 2 == 0 then 63 else 59),
+			z = CASTLE.south + 82 - storey * 298 / Sky.SPLIT.skyCastle,
+		})
+	end
+end
 
 -- Une page est à 16 studs au moins du bord de son île, plus loin que ne porte le pinceau : peindre un dessin ne pose jamais de route
 Sky.PAGES = {
@@ -163,7 +199,8 @@ function Sky.install()
 		return
 	end
 	isInstalled = true
-	local zone = { id = Sky.ID, name = "The Sky", need = Zones.NEVER }
+	-- Le panneau d'essai y mène : sa boutique est garnie, même si son chiffre n'est pas encore le vrai
+	local zone = { id = Sky.ID, name = "The Sky", need = Zones.NEVER, isStocked = true }
 	table.insert(Zones.LIST, zone)
 	Zones.BY_ID[Sky.ID] = zone;
 	(Layout.ZONES :: any)[Sky.ID] = Sky.AREA
@@ -178,6 +215,7 @@ function Sky.install()
 	end
 	Layout.setAir({ area = Sky.AREA, vat = Sky.VAT, y = Y })
 	SkyFolk.install()
+	CloudShop.install()
 end
 
 -- Cette méthode permet de savoir si la cité est dans cette partie.

@@ -173,8 +173,23 @@ SkyFolk.QUESTS = {
 	},
 } :: { any }
 
+-- Trois trombones se cachent dans la chambre du château, à l'étage 4 : un sur l'étagère du lit, qu'on n'atteint qu'en rebondissant, un derrière lui, un dans le
+-- coin d'en face. Même prix que ceux du fond de la mer
+SkyFolk.CLIP_COINS, SkyFolk.CLIP_STOREY = 2000, 4
+SkyFolk.CLIPS = {
+	{ id = "bedShelf", x = -39, z = -906.75, up = 14.2, riddle = "On a shelf only a sleepyhead can reach. Bounce!" },
+	{ id = "bedFoot", x = -23, z = -903, riddle = "At the foot of the biggest bed in the sky." },
+	{ id = "bedroomCorner", x = 38, z = -904, riddle = "Where sheep get counted, in the emptiest corner." },
+} :: { any }
+
 -- Cette méthode permet de faire entrer tout ce monde dans les listes du jeu, avec la cité (Sky.install, qui ne l'appelle qu'une fois).
 function SkyFolk.install()
+	-- Ici seulement : Clips lit la carte, cité comprise
+	local Clips = require(Shared:WaitForChild("Clips"));
+	(Clips.coins :: any).sky = SkyFolk.CLIP_COINS
+	for _, clip in SkyFolk.CLIPS do
+		Clips.add(clip.id, clip.x, clip.z, clip.riddle, clip.up, SkyFolk.CLIP_STOREY)
+	end
 	for _, species in SkyFolk.SPECIES do
 		table.insert(Species.LIST, species)
 		Species.BY_ID[species.id] = species

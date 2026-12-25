@@ -271,7 +271,7 @@ function Tour:step(): boolean
 end
 
 -- Cette méthode permet de jouer une tournée entière, équipement « baignoire » d'un bon joueur ; `job` : { order (Tour.ORDER sinon), sells, minutes, seed, pot
--- (palier des pots), city ({ [bâtiment] = étages déjà finis }), tail (1 : il a la queue du Fossil Shop), until (il s'arrête une
+-- (palier des pots), brush (pinceau de la Cloud Shop, sans cran), city ({ [bâtiment] = étages déjà finis }), tail (1 : il a la queue du Fossil Shop), until (il s'arrête une
 -- fois sa liste finie) }. Renvoie le relevé de Bot, celui de la tournée dans `tour`, et
 -- les pièces par minute.
 function Tour.play(job)
@@ -283,8 +283,8 @@ function Tour.play(job)
 		hesitation = profile.hesitation,
 		lost = profile.lost,
 		gear = {
-			brush = stage.brush,
-			notch = stage.notch,
+			brush = job.brush or stage.brush,
+			notch = if job.brush then 0 else stage.notch,
 			pot = job.pot or stage.pot,
 			page = stage.page,
 			tail = job.tail,

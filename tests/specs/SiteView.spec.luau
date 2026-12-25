@@ -56,6 +56,26 @@ return function(T, _Loader)
 			T.expectEqual(kit.troop.cheers, 1)
 		end)
 
+		T.it("la jeune plante se colore jusqu'en haut pendant sa première poussée", function()
+			for _, part in { 0.25, 0.5, 0.95 } do
+				local kit = setup(`bean=0:{20000 * part}`)
+				kit.run(2)
+				local Art = kit.loader:require("src/shared/Art")
+				local tall = { rempli = 0, trait = 0 }
+				for _, half in kit.workspace.Sites:GetChildren() do
+					for look in tall do
+						if half:FindFirstChild("cite/haricot_plant_" .. look) then
+							tall[look] = half.Size.Y
+						end
+					end
+				end
+				-- La couleur part du pied du dessin, au-dessus de la marge de l'image
+				local box = Art.box("cite/haricot_plant_trait")
+				local green = tall.rempli / (tall.rempli + tall.trait)
+				T.expectNear((green - (1 - box.y - box.height)) / box.height, part, 0.02)
+			end
+		end)
+
 		T.it("départ d'essai : dans les deux ordres d'arrivée, elle a sa hauteur, sans fête", function()
 			for _, isEarly in { true, false } do
 				local kit = setup("bean=0:0,mill=0:0")
@@ -96,6 +116,56 @@ return function(T, _Loader)
 			end
 			kit.run(1.2)
 			T.expectEqual(kit.troop.wall, nil)
+		end)
+	end)
+
+	T.describe("Les bâtiments à l'écran", function()
+		-- Cette méthode permet de trouver ce qui bouge sur le moulin : ses ailes sont plus larges que la cloche.
+		local function sails(kit)
+			for _, part in kit.workspace.Sites:GetChildren() do
+				if part.Name == "Rider" and part.Size.X > 20 then
+					return part
+				end
+			end
+			return nil
+		end
+
+		T.it("les ailes ne tournent, et ne prennent leur couleur, qu'une fois le moulin fini", function()
+			local kit = setup("bean=3:0,mill=1:30000")
+			kit.workspace.CurrentCamera.CFrame = roblox.CFrame.new(-74, 97, -540)
+			kit.run(1)
+			local part = sails(kit)
+			local before = part.CFrame.RightVector
+			kit.run(1)
+			T.expectNear((part.CFrame.RightVector - before).Magnitude, 0, 1e-3, "elles tournent déjà")
+			local line, fill =
+				part:FindFirstChild("cite/moulin_ailes_trait"), part:FindFirstChild("cite/moulin_ailes_rempli")
+			T.expect(line.Transparency == 0 and fill.Transparency > 0.9, "déjà en couleur")
+			kit.player.set("City", "bean=3:0,mill=2:0")
+			kit.run(1)
+			T.expect((part.CFrame.RightVector - before).Magnitude > 0.3, "elles ne tournent pas")
+			T.expect(line.Transparency == 1 and fill.Transparency == 0, "toujours au trait")
+			T.expectEqual(kit.troop.cheers, 1)
+		end)
+
+		T.it("le faisceau ne s'allume qu'une fois le phare fini", function()
+			local kit = setup("bean=3:0,light=1:0")
+			kit.workspace.CurrentCamera.CFrame = roblox.CFrame.new(150, 97, -650)
+			kit.run(0.2)
+			T.expectEqual(kit.workspace.Sites:FindFirstChild("Beam"), nil)
+			kit.player.set("City", "bean=3:0,light=2:0")
+			kit.run(0.2)
+			T.expect(kit.workspace.Sites:FindFirstChild("Beam") ~= nil)
+		end)
+
+		T.it("la jeune plante laisse la place à la tige dès la première poussée", function()
+			local kit = setup("bean=0:19000")
+			kit.run(0.2)
+			local folder = kit.workspace.Sites
+			T.expect(folder:FindFirstChild("Stalk") == nil, "la tige est déjà là")
+			kit.player.set("City", "bean=1:0")
+			kit.run(2)
+			T.expect(folder:FindFirstChild("Stalk") ~= nil, "pas de tige")
 		end)
 	end)
 

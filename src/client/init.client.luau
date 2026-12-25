@@ -16,6 +16,7 @@ local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
 local City = require(Shared:WaitForChild("City"))
+local CloudShop = require(Shared:WaitForChild("CloudShop"))
 local Clips = require(Shared:WaitForChild("Clips"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
@@ -44,6 +45,7 @@ local BusView = require(script:WaitForChild("BusView"))
 local CameraGuard = require(script:WaitForChild("CameraGuard"))
 local CardView = require(script:WaitForChild("CardView"))
 local Cast = require(script:WaitForChild("Cast"))
+local CastleToys = require(script:WaitForChild("CastleToys"))
 local CastleView = require(script:WaitForChild("CastleView"))
 local ClipView = require(script:WaitForChild("ClipView"))
 local CoatView = require(script:WaitForChild("CoatView"))
@@ -100,6 +102,7 @@ local WallView = require(script:WaitForChild("WallView"))
 local Wave = require(script:WaitForChild("Wave"))
 local WhaleView = require(script:WaitForChild("WhaleView"))
 local WorkshopView = require(script:WaitForChild("WorkshopView"))
+local WakeView = require(script:WaitForChild("WakeView"))
 local ZoneView = require(script:WaitForChild("ZoneView"))
 
 local player = Players.LocalPlayer
@@ -359,7 +362,7 @@ local function ask(action: string, a: any, b: any): boolean
 	return true
 end
 
--- Cette méthode permet de nommer l'écran ouvert : "Notebook" (le carnet), "Quests", "Crew" (l'équipe), "Shop" (une étagère), ou nil. Il n'y en a
+-- Cette méthode permet de nommer l'écran ouvert : "Notebook" (le carnet), "Quests", "Crew" (l'équipe), "Shop" (une étagère), "Spyglass" (la longue-vue), ou nil. Il n'y en a
 -- jamais deux.
 local function openPanel(): string?
 	return if NotebookView.isOpen
@@ -367,6 +370,7 @@ local function openPanel(): string?
 		elseif QuestPanel.isOpen then "Quests"
 		elseif CrewView.isOpen then "Crew"
 		elseif ShopView.isOpen or CoatView.isOpen then "Shop"
+		elseif CastleToys.isSpying() then "Spyglass"
 		else nil
 end
 
@@ -829,6 +833,16 @@ local function canPaint(): boolean
 		and not openPanel()
 		and not OpeningView.isBusy()
 		and not DialogueView.isOpen()
+		and not WakeView.isOn()
+end
+
+-- Cette méthode permet de savoir si la boutique du château est ouverte à ce joueur : son étage est peint. Les autres le sont toujours.
+local function hasShop(shop: string): boolean
+	if shop ~= CloudShop.ID then
+		return true
+	end
+	return ZoneView.open()[Sky.ID] == true
+		and City.read(player:GetAttribute("City") :: string?).castle.floors >= CloudShop.STOREY
 end
 
 -- Cette méthode permet de donner un coup de pinceau lorsque le bouton est maintenu et que la cadence le permet.
@@ -921,7 +935,7 @@ local function describe(root: BasePart?)
 	if root then
 		x, z = root.Position.X, root.Position.Z
 	end
-	local _, item = Upgrades.cheapest(tierOf)
+	local _, item = Upgrades.cheapest(tierOf, hasShop)
 	local pages = player:GetAttribute("PagesTurned") or 0
 	local workshop = player:GetAttribute("Workshop")
 	local vatIn = Layout.vatAt(x, z, SceneryView.level("bus") >= 1, workshop)
@@ -1125,6 +1139,7 @@ CollectionInput.start({
 		ShopView.leave()
 		CoatView.leave()
 	end,
+	leaveSpyglass = CastleToys.leave,
 })
 DispenserView.start()
 WaitingView.start()
@@ -1170,6 +1185,7 @@ CameraGuard.start()
 RoofView.start()
 RoofView.watch("dam", QuayView.dam, Roofs.isDamAway)
 CastleView.start()
+CastleToys.start()
 SiteView.start()
 LiftView.start(function(way: string)
 	ask("lift", way)
@@ -1333,6 +1349,10 @@ RunService.RenderStepped:Connect(function(dt)
 	TalkView.hush(ShopView.isOpen)
 	ShopView.step(dt, album, state.coins, OpeningView.isBusy())
 	CastleView.step(dt, root, Hud.top())
+	CastleToys.step(dt, root)
+	if Sky.isOn() then
+		ShopView.setShown(CloudShop.ID, hasShop(CloudShop.ID))
+	end
 	SiteView.step(dt, root, Hud.top())
 	LiftView.step(dt, root and root.Position)
 	RoofView.step(dt, root and root.Position)

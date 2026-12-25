@@ -162,7 +162,8 @@ return function(T, Loader)
 		T.it("de la rue, on voit l'article vedette en entier par la porte des deux boutiques hautes", function()
 			-- Percée de la façade (assets/art : prizebooth_devanture, fossilshop_devanture) : 27,6 studs pour 1 024 px, dans le mur à z = 10
 			local DOOR = { left = -3.05, right = 3, top = 10, z = 10 }
-			for shop, kind in Shelves.STARS do
+			for _, shop in { "prize", "fossil" } do
+				local kind = Shelves.STARS[shop]
 				local star = nil
 				for _, article in Upgrades.shelf(shop, reader({})) do
 					star = if article.kind == kind then article else star

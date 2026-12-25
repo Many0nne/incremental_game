@@ -82,7 +82,9 @@ local function vacant(player, away: number, zone: string?): { string }
 	local list, offer = {}, player.clips.offer
 	for _, spot in Data.SPOTS do
 		local isFar = (spot.x - player.x) ^ 2 + (spot.z - player.z) ^ 2 >= away * away
-		local isRight = player.zones[spot.zone] == true and (zone == nil or spot.zone == zone)
+		local isRight = player.zones[spot.zone] == true
+			and (zone == nil or spot.zone == zone)
+			and (spot.storey or 0) <= player.city.castle.floors
 		local isPromised = offer ~= nil and offer.spot == spot.id
 		if isFar and isRight and not isPromised and player.clips.spots[spot.id] == nil then
 			table.insert(list, spot.id)

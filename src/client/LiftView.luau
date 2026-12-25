@@ -1,5 +1,5 @@
--- Les trois vols de la cité du ciel à l'écran : la feuille au pied du haricot, qui emporte dans les nuages, le toboggan de nuage, à côté de la cuve de
--- là-haut, qui ramène devant son atelier, et l'avion en papier de Loopy (PaperPlane), qui dépose au plus haut étage peint du château. On monte sur le disque, « E ». Le serveur accepte (server/City), le client de son joueur le fait voler, par la
+-- Les vols de la cité du ciel à l'écran : la feuille au pied du haricot, qui emporte dans les nuages, le toboggan de nuage, à côté de la cuve de
+-- là-haut, qui ramène devant son atelier, l'avion en papier de Loopy (PaperPlane), qui dépose au plus haut étage peint du château, et le toboggan géant, de la terrasse à la cuve. On monte sur le disque, « E ». Le serveur accepte (server/City), le client de son joueur le fait voler, par la
 -- courbe de shared/Lift ; sa troupe vole derrière lui.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,16 +7,21 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
+local Castle = require(Shared:WaitForChild("Castle"))
 local City = require(Shared:WaitForChild("City"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Lift = require(Shared:WaitForChild("Lift"))
+local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Paper = require(Shared:WaitForChild("Paper"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local PaperPlane = require(script.Parent:WaitForChild("PaperPlane"))
+local RoofView = require(script.Parent:WaitForChild("RoofView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
+local WakeView = require(script.Parent:WaitForChild("WakeView"))
 local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
 
 local LiftView = {}
@@ -29,18 +34,31 @@ local ORANGE = Color3.fromRGB(255, 138, 31)
 local WAYS = {
 	up = { words = "The Sky", does = "Ride the leaf!", tint = GREEN },
 	down = { words = "Home", does = "Slide home!", tint = BLUE },
+	top = { words = "Giant Slide", does = "Slide down!", tint = BLUE },
 	plane = { words = "Loopy's plane", does = "Fly to the castle!", tint = ORANGE },
 }
--- Le nuage du toboggan : ses boudins, du disque au vide
-local CHUTE = 7
+-- La feuille du bas, à plat : largeur, profondeur
+local LEAF_WIDE, LEAF_DEEP = 10, 5.6
+-- Le toboggan géant : autant de morceaux, où le dessin se répète tous les `GIANT_TILE` studs ; les `GIANT_OVER` premiers passent au-dessus des salles
+local GIANT, GIANT_TILE, GIANT_OVER = 16, 11, 6
+-- La rigole du toboggan, du disque au vide : morceaux, longueur et largeur de chacun ; elle ne plonge qu'une fois passé le bord de l'île
+local CHUTE, CHUTE_LONG, CHUTE_WIDE, CHUTE_EDGE, CHUTE_DIP = 6, 5.5, 11, 0.24, 2.4
 
 local folder = Instance.new("Folder")
 folder.Name = "Lifts"
 local pads: { [string]: any } = {}
+-- Les morceaux du toboggan géant : { bed, middle, half }
+local chutes: { any } = {}
 local plane: any = nil
 local flight: any = nil
 -- Secondes depuis le départ de notre joueur, au pas de la physique ; elles courent encore après lui, le temps que toute sa troupe arrive
 local aloft = 0
+
+-- Cette méthode permet de situer un point de la rigole, à la part `part` de sa longueur.
+local function chuteAt(spot, part: number): Vector3
+	local dip = math.sin(math.clamp((part - CHUTE_EDGE) / (1 - CHUTE_EDGE), 0, 1) * math.pi)
+	return Vector3.new(spot.x, Sky.Y + 0.4 - CHUTE_DIP * dip, spot.z + 4 + part * CHUTE * CHUTE_LONG)
+end
 
 -- Cette méthode permet de poser le disque d'un vol, son invite, et ce qui l'annonce : une grande feuille, un avion en papier, ou un toboggan de nuage.
 local function newPad(way: string, ask: (string) -> ())
@@ -59,36 +77,35 @@ local function newPad(way: string, ask: (string) -> ())
 	end
 	if way == "up" then
 		-- La feuille du bas, sur laquelle on saute
-		kit:add({
-			shape = "ball",
-			size = Vector3.new(6, 0.7, 7),
-			at = CFrame.new(at + Vector3.new(0, 0.9, 0)),
-			color = LIGHT,
-			outline = 0.2,
-			name = "Leaf",
-		})
+		local leaf = Paper.part("Leaf", Vector3.new(LEAF_WIDE, 0.05, LEAF_DEEP))
+		leaf.CFrame = CFrame.new(at + Vector3.new(0, 0.6, 0))
+		CardModel.print(leaf, Enum.NormalId.Top, "cite/haricot_feuille_rempli")
+		leaf.Parent = kit.model
+	elseif way == "top" then
+		for index = 1, GIANT do
+			local from, to = Lift.slide((index - 1) / GIANT), Lift.slide(index / GIANT)
+			local long = (to - from).Magnitude
+			local bed = Paper.part("Chute", Vector3.new(CHUTE_WIDE, 0.05, long + 0.3))
+			bed.CFrame = CFrame.lookAt(from:Lerp(to, 0.5), from)
+			-- Vu aussi d'en dessous : de la cour, il passe au-dessus des maisons
+			for _, face in { Enum.NormalId.Top, Enum.NormalId.Bottom } do
+				local print = Paper.tile(bed, face, "cite/toboggan", CHUTE_WIDE)
+				print.StudsPerTileV = long / math.max(math.round(long / GIANT_TILE), 1)
+			end
+			bed.Parent = kit.model
+			chutes[index] = { bed = bed, middle = from:Lerp(to, 0.5), half = long / 2 }
+		end
 	elseif way == "plane" then
 		plane = PaperPlane.new(at, kit.model)
 	else
 		for index = 1, CHUTE do
-			local part = index / CHUTE
-			local z = spot.z + 5 + part * 25
-			for _, side in { -1, 1 } do
-				kit:add({
-					shape = "ball",
-					size = Vector3.new(4, 4, 7),
-					at = CFrame.new(spot.x + side * 4, Sky.Y + 1.4 - 3 * math.sin(part * math.pi) * 0.5, z),
-					color = CLOUD,
-					name = "Rim",
-				})
-			end
-			kit:add({
-				shape = "ball",
-				size = Vector3.new(7, 1.6, 7),
-				at = CFrame.new(spot.x, Sky.Y - 0.2 - 3 * math.sin(part * math.pi) * 0.5, z),
-				color = BLUE,
-				name = "Bed",
-			})
+			local from, to = chuteAt(spot, (index - 1) / CHUTE), chuteAt(spot, index / CHUTE)
+			local bed = Paper.part("Chute", Vector3.new(CHUTE_WIDE, 0.05, (to - from).Magnitude + 0.05))
+			-- Le haut de l'image vers le disque, le bas vers l'arrivée
+			bed.CFrame = CFrame.lookAt(from:Lerp(to, 0.5), from)
+			local print = CardModel.print(bed, Enum.NormalId.Top, "cite/toboggan")
+			Paper.crop(print, "cite/toboggan", { 0, if index % 2 == 1 then 0 else 256, 512, 256 })
+			bed.Parent = kit.model
 		end
 	end
 	local seat = Instance.new("Part")
@@ -124,6 +141,29 @@ function LiftView.start(ask: (string) -> ())
 	end
 	pads.down.model.Parent = folder
 	folder.Parent = workspace
+	-- Les premiers morceaux sont au-dessus des salles : ils s'effacent s'ils passent devant leur joueur
+	for index, chute in chutes do
+		if index <= GIANT_OVER then
+			RoofView.watch(`chute{index}`, function()
+				return chute.bed:GetDescendants()
+			end, function(eye: Vector3, body: Vector3, wasAway: boolean)
+				local at, half = chute.middle, chute.half + (if wasAway then 2 else 1)
+				local box = {
+					minX = at.X - CHUTE_WIDE,
+					maxX = at.X + CHUTE_WIDE,
+					minY = at.Y - half * 0.6,
+					maxY = at.Y + half * 0.6,
+					minZ = at.Z - half,
+					maxZ = at.Z + half,
+				}
+				return flight == nil
+					and (
+						Castle.cuts(box, eye, body + Vector3.new(0, 2, 0), 3)
+						or Castle.cuts(box, eye, body - Vector3.new(0, 2.5, 0), 3)
+					)
+			end)
+		end
+	end
 end
 
 -- Cette méthode permet de savoir si notre joueur est en vol.
@@ -184,7 +224,7 @@ function LiftView.onLift(event)
 		return
 	end
 	humanoid.PlatformStand = true
-	Audio.play("rise", if event.way == "down" then 1.2 else 0.8)
+	Audio.play("rise", if event.way == "down" or event.way == "top" then 1.2 else 0.8)
 	flight = {
 		root = root,
 		humanoid = humanoid,
@@ -211,8 +251,9 @@ RunService.PreSimulation:Connect(function(dt)
 	flight.age += dt
 	local t = math.min(flight.age / flight.seconds, 1)
 	local at = Lift.at(flight.way, flight.from, flight.to, t)
-	-- Debout, face à sa route : au sud en rentrant, au nord sinon
-	root.CFrame = CFrame.new(at) * CFrame.Angles(0, if flight.way == "down" then math.pi else 0, 0)
+	-- Debout, face à sa route : au sud sur un toboggan, au nord sinon
+	local isSliding = flight.way == "down" or flight.way == "top"
+	root.CFrame = CFrame.new(at) * CFrame.Angles(0, if isSliding then math.pi else 0, 0)
 	root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 	flight.nextDrop -= dt
 	if flight.nextDrop <= 0 then
@@ -259,16 +300,24 @@ function LiftView.step(dt: number, from: Vector3?)
 	if not Sky.isOn() then
 		return
 	end
-	local city = City.read(player:GetAttribute("City") :: string?)
-	local canClimb = City.canClimb(city, ZoneView.open())
-	local canFly = canClimb and city.castle.floors > 0
+	local state = City.read(player:GetAttribute("City") :: string?)
+	local canClimb = City.canClimb(state, ZoneView.open())
+	-- Le toboggan géant n'est là qu'une fois le château fini, et après la fête et son réveil ; de la ville, il ne serait pas à sa place
+	local isWaking = WakeView.isDue or WakeView.isOn()
+	local hasTop = canClimb and City.isDone(state, "castle") and not isWaking
+	local eye = workspace.CurrentCamera.CFrame.Position
+	local canFly = canClimb and state.castle.floors > 0
 	pads.up.model.Parent = if canClimb then folder else nil
 	stepPlane(dt, from, canFly)
+	-- De la ville, sa rigole ne ferait que quelques pixels
+	pads.down.model.Parent = if Castle.swell(eye.X, eye.Z) < 1.6 then folder else nil
+	pads.top.model.Parent = if hasTop and Castle.swell(eye.X, eye.Z) == 1 then folder else nil
 	for way, pad in pads do
 		local isOn = from ~= nil
 			and Layout.inside({ x = pad.spot.x, z = pad.spot.z, radius = pad.spot.radius + 1 }, from.X, from.Z)
 			and math.abs(from.Y - WAIST - pad.at.Y) < 5
-		pad.prompt.Enabled = (if way == "plane" then canFly else canClimb) and isOn and flight == nil
+		local isReady = if way == "plane" then canFly elseif way == "top" then hasTop else canClimb
+		pad.prompt.Enabled = isReady and isOn and flight == nil
 	end
 end
 

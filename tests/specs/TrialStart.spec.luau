@@ -138,6 +138,24 @@ return function(T, Loader)
 			end
 		)
 
+		T.it("le haut du château à l'essai : la troupe a déjà la vitesse que donne le moulin", function()
+			local server, TrialStart = enter(true)
+			server.loader:require("src/shared/Sky").install()
+			local state = TrialStart.use(server.sim, server.saves, 7, true, true)
+			local Collection = server.loader:require("src/server/Collection")
+			local windmill = server.loader:require("src/shared/City").bonus(state.city, "crew")
+			T.expectNear(windmill, 0.25, 1e-6)
+			T.expect(#state.scribbles > 3)
+			for _, scribble in state.scribbles do
+				T.expectNear(
+					scribble.power,
+					Collection.power(state.collection, scribble.id) + windmill,
+					1e-6,
+					scribble.id
+				)
+			end
+		end)
+
 		T.it("sa boulette donne toujours le 14e, et la vanne s'ouvre", function()
 			for seed = 1, 60 do
 				local server, TrialStart = enter(true)

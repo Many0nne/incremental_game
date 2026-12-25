@@ -1559,6 +1559,194 @@
 		"id": "131936071399526",
 		"empreinte": "ed30e064cc67"
 	},
+	"chateau/marches_hangar_tresor_trait": {
+		"id": "97035619811207",
+		"empreinte": "3b9103e00231"
+	},
+	"chateau/marches_hangar_tresor_rempli": {
+		"id": "101767761185798",
+		"empreinte": "4e197a8aa7f3"
+	},
+	"chateau/marches_nuages_chambre_trait": {
+		"id": "70394785569605",
+		"empreinte": "826a6ebbdf55"
+	},
+	"chateau/marches_nuages_chambre_rempli": {
+		"id": "89956799768504",
+		"empreinte": "23ec4b6461c2"
+	},
+	"chateau/marches_observatoire_terrasse_trait": {
+		"id": "118104006637633",
+		"empreinte": "67df450bd415"
+	},
+	"chateau/marches_observatoire_terrasse_rempli": {
+		"id": "132349575570570",
+		"empreinte": "7aa680c09df0"
+	},
+	"chateau/visage": {
+		"id": "139149528122288",
+		"empreinte": "47acb28273ad"
+	},
+	"chateau/bonnet_trait": {
+		"id": "133094239951493",
+		"empreinte": "49bb6bafa85c"
+	},
+	"chateau/bonnet_rempli": {
+		"id": "76800359097337",
+		"empreinte": "bac25fd2fb3b"
+	},
+	"chateau/toit_trait": {
+		"id": "78844166006511",
+		"empreinte": "53beae28f5e0"
+	},
+	"chateau/toit_rempli": {
+		"id": "125183177222106",
+		"empreinte": "37e6aa699425"
+	},
+	"cite/moulin_trait": {
+		"id": "111161182804437",
+		"empreinte": "21ca40651053"
+	},
+	"cite/moulin_ailes_trait": {
+		"id": "107586835476330",
+		"empreinte": "e9b2dcbc66d3"
+	},
+	"cite/moulin_rempli": {
+		"id": "140481369726795",
+		"empreinte": "6f0b0f4941d9"
+	},
+	"cite/moulin_ailes_rempli": {
+		"id": "73282566809875",
+		"empreinte": "f4fe3092ecb2"
+	},
+	"cite/nuage_touffe_a": {
+		"id": "129646027639146",
+		"empreinte": "df253179eb98"
+	},
+	"cite/nuage_touffe_b": {
+		"id": "78831621660832",
+		"empreinte": "1c1b04f4b03d"
+	},
+	"cite/nuage_panse": {
+		"id": "83003082971216",
+		"empreinte": "ee78c923cc47"
+	},
+	"cite/nuage_mer": {
+		"id": "80387306746146",
+		"empreinte": "31d4930ff32b"
+	},
+	"cite/phare_trait": {
+		"id": "120572044848826",
+		"empreinte": "6923fb9b1eed"
+	},
+	"cite/phare_rempli": {
+		"id": "90511268920430",
+		"empreinte": "5617ddf2e0d8"
+	},
+	"cite/beffroi_trait": {
+		"id": "121393139661251",
+		"empreinte": "4b9425614d95"
+	},
+	"cite/beffroi_rempli": {
+		"id": "75447769242071",
+		"empreinte": "4cd3fefba352"
+	},
+	"cite/beffroi_cloche_trait": {
+		"id": "98724888003030",
+		"empreinte": "b22f9f93bc91"
+	},
+	"cite/beffroi_cloche_rempli": {
+		"id": "72745556545522",
+		"empreinte": "9ede8d4f0778"
+	},
+	"cite/maison_a_trait": {
+		"id": "100888711294396",
+		"empreinte": "ba703a8b33ac"
+	},
+	"cite/maison_a_rempli": {
+		"id": "78462185512489",
+		"empreinte": "2ce748b078ef"
+	},
+	"cite/maison_b_trait": {
+		"id": "133739787972243",
+		"empreinte": "a58d8a77ff2b"
+	},
+	"cite/maison_b_rempli": {
+		"id": "126910193041514",
+		"empreinte": "9b8748505a86"
+	},
+	"cite/maison_c_trait": {
+		"id": "86270750759843",
+		"empreinte": "048110e16326"
+	},
+	"cite/maison_c_rempli": {
+		"id": "85645942229759",
+		"empreinte": "49fbccfc606e"
+	},
+	"chateau/meuble_or_trait": {
+		"id": "92640668438992",
+		"empreinte": "6ec39a2d6a08"
+	},
+	"chateau/meuble_or_rempli": {
+		"id": "123418457733184",
+		"empreinte": "c3499360cf31"
+	},
+	"chateau/meuble_etal_trait": {
+		"id": "133077991993676",
+		"empreinte": "bd1dc9c1be01"
+	},
+	"chateau/meuble_etal_rempli": {
+		"id": "111940238569825",
+		"empreinte": "e281c0c1fe62"
+	},
+	"chateau/meuble_lit_trait": {
+		"id": "107408231719354",
+		"empreinte": "9935b65ac2f2"
+	},
+	"chateau/meuble_lit_rempli": {
+		"id": "107750143928730",
+		"empreinte": "9cfdc6a1532a"
+	},
+	"chateau/meuble_longuevue_trait": {
+		"id": "134703634013164",
+		"empreinte": "87a1d1892b63"
+	},
+	"chateau/meuble_longuevue_rempli": {
+		"id": "82208572640143",
+		"empreinte": "08db1d40243c"
+	},
+	"cite/haricot_plant_trait": {
+		"id": "117797428879538",
+		"empreinte": "cf34704e90b8"
+	},
+	"cite/haricot_plant_rempli": {
+		"id": "114480920935757",
+		"empreinte": "e5b7a7bd8679"
+	},
+	"cite/haricot_feuille_trait": {
+		"id": "80948248240076",
+		"empreinte": "41eacd64a9b6"
+	},
+	"cite/haricot_feuille_rempli": {
+		"id": "100711636252721",
+		"empreinte": "2a11f2a17bd2"
+	},
+	"cite/haricot_barricade": {
+		"id": "132773826554735",
+		"empreinte": "62ac79b24114"
+	},
+	"cite/toboggan": {
+		"id": "115174286557070",
+		"empreinte": "1c75794f1f59"
+	},
+	"cite/orage_guet": {
+		"id": "102367277297172",
+		"empreinte": "37172487176b"
+	},
+	"cite/orage_tonne": {
+		"id": "103650883949186",
+		"empreinte": "064b62250eb8"
+	},
 	"gribouillis/vrill_repos": {
 		"id": "80076648166958",
 		"empreinte": "df85b5e35247"

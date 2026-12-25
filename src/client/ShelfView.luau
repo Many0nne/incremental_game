@@ -30,6 +30,7 @@ local WOODS = {
 	fossil = Color3.fromRGB(142, 151, 173),
 	wreck = Color3.fromRGB(150, 98, 62),
 	kiosk = Color3.fromRGB(176, 134, 255),
+	cloud = Color3.fromRGB(255, 160, 208),
 }
 -- Encre des bocaux exposés : une couleur par palier, on ne les confond pas
 local INKS = ModelKit.PAINTS
@@ -45,6 +46,9 @@ local shelves: { [string]: { [string]: any } } = {}
 local taking: { any } = {}
 local folder = Instance.new("Folder")
 folder.Name = "Shelves"
+-- Ce que montre une boutique qui n'est pas toujours là (Cloud Shop) : rangé hors du monde tant que son étage n'est pas peint
+local away = Instance.new("Folder")
+local isAway: { [string]: boolean } = {}
 
 -- Cette méthode permet de nommer la place d'un article : toutes les cases vides partagent la même, tous les crans d'une boutique aussi.
 local function keyOf(kind: string, tier: number): string
@@ -239,6 +243,20 @@ local function furnish(shop: string)
 		})
 	end
 	kit.model.Parent = folder
+end
+
+-- Cette méthode permet de montrer ou de ranger tout ce que montre une boutique : à l'étage 3 du château, elle n'est là qu'une fois l'étage peint.
+function ShelfView.setShown(shop: string, isShown: boolean)
+	if isAway[shop] == not isShown then
+		return
+	end
+	isAway[shop] = not isShown
+	local from, to = if isShown then away else folder, if isShown then folder else away
+	for _, model in from:GetChildren() do
+		if string.find(model.Name, shop .. "_", 1, true) == 1 then
+			model.Parent = to
+		end
+	end
 end
 
 -- Cette méthode permet de garnir toutes les boutiques lorsque le client démarre ; `tierOf` : voir Upgrades.reader.

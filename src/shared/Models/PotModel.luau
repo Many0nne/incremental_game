@@ -27,7 +27,24 @@ local TUB = { wide = 5.1, deep = 2.5, tall = 3.1, gap = 0.35, wall = 0.3, corner
 local ENAMEL, SHELL, STEEL = Color3.fromRGB(250, 252, 255), Color3.fromRGB(64, 200, 210), Color3.fromRGB(206, 214, 230)
 local DUCK, BEAK, KNOB = Color3.fromRGB(255, 214, 51), Color3.fromRGB(255, 138, 31), Color3.fromRGB(255, 92, 92)
 
--- Cette méthode permet de savoir si un palier est la baignoire : le premier après les bocaux.
+-- Après elle, les deux nuages de la Cloud Shop : la même cuve, dans un nuage qui la déborde ; celui d'orage est sombre, un éclair devant
+local CLOUDS = {
+	{ puff = Color3.fromRGB(250, 252, 255), shell = Color3.fromRGB(150, 214, 255) },
+	{ puff = Color3.fromRGB(122, 126, 168), shell = Color3.fromRGB(86, 90, 132), bolt = Color3.fromRGB(255, 214, 51) },
+}
+
+-- Les boules d'un nuage : place, en parts de la demi-cuve, puis grosseur en studs
+local PUFFS: { { number } } = {
+	{ -0.92, -0.35, 0.5, 1.9 },
+	{ -0.5, -0.7, 0.9, 2.1 },
+	{ 0, -0.45, 1, 2.3 },
+	{ 0.5, -0.75, 0.9, 2 },
+	{ 0.92, -0.35, 0.5, 1.9 },
+	{ -0.75, 0.35, 0.85, 1.5 },
+	{ 0.7, 0.3, 0.85, 1.6 },
+}
+
+-- Cette méthode permet de savoir si un palier est une cuve ouverte : la baignoire, et ce qui vient après elle.
 local function isTub(tier: number): boolean
 	return tier > #TIERS
 end
@@ -45,7 +62,9 @@ end
 
 -- Cette méthode permet de construire la baignoire : quatre parois et leurs coins ronds, un gros bord, des pattes de lion, un robinet, et un canard
 -- qui flotte sur l'encre.
-local function buildTub(kit)
+local function buildTub(kit, cloud)
+	local shell = if cloud then cloud.shell else SHELL
+	local enamel = if cloud then cloud.puff else ENAMEL
 	local middle = CFrame.new(0, 0, TUB.gap + TUB.deep / 2)
 	local halfX, halfZ, low, high = TUB.wide / 2, TUB.deep / 2, -TUB.tall / 2 + 0.6, TUB.tall / 2 - 0.45
 	local tall, at = high - low, (high + low) / 2
@@ -60,7 +79,7 @@ local function buildTub(kit)
 			outline = if isPlain then nil else LINE,
 		})
 	end
-	add("Floor", "box", Vector3.new(TUB.wide - 0.4, 0.3, TUB.deep - 0.4), CFrame.new(0, low + 0.15, 0), SHELL)
+	add("Floor", "box", Vector3.new(TUB.wide - 0.4, 0.3, TUB.deep - 0.4), CFrame.new(0, low + 0.15, 0), shell)
 	local inset = TUB.corner / 2
 	for _, side in { -1, 1 } do
 		add(
@@ -68,23 +87,23 @@ local function buildTub(kit)
 			"box",
 			Vector3.new(TUB.wide - TUB.corner, tall, TUB.wall),
 			CFrame.new(0, at, side * (halfZ - TUB.wall / 2)),
-			SHELL
+			shell
 		)
 		add(
 			"Wall",
 			"box",
 			Vector3.new(TUB.wall, tall, TUB.deep - TUB.corner),
 			CFrame.new(side * (halfX - TUB.wall / 2), at, 0),
-			SHELL
+			shell
 		)
 		-- Le bord, un boudin tout autour
-		add("Rim", "tube", Vector3.new(TUB.wide - 0.1, 0.5, 0.5), CFrame.new(0, high, side * (halfZ - 0.05)), ENAMEL)
+		add("Rim", "tube", Vector3.new(TUB.wide - 0.1, 0.5, 0.5), CFrame.new(0, high, side * (halfZ - 0.05)), enamel)
 		add(
 			"Rim",
 			"tube",
 			Vector3.new(TUB.deep - 0.1, 0.5, 0.5),
 			CFrame.new(side * (halfX - 0.05), high, 0) * ModelKit.FORWARD,
-			ENAMEL
+			enamel
 		)
 		for _, end_ in { -1, 1 } do
 			add(
@@ -92,21 +111,46 @@ local function buildTub(kit)
 				"tube",
 				Vector3.new(tall, TUB.corner, TUB.corner),
 				CFrame.new(side * (halfX - inset), at, end_ * (halfZ - inset)) * ModelKit.UPRIGHT,
-				SHELL
+				shell
 			)
 			add(
 				"Rim",
 				"ball",
 				Vector3.new(0.62, 0.56, 0.62),
 				CFrame.new(side * (halfX - 0.05), high, end_ * (halfZ - 0.05)),
-				ENAMEL
+				enamel
 			)
+			if not cloud then
+				add(
+					"Claw",
+					"ball",
+					Vector3.new(0.9, 0.8, 0.9),
+					CFrame.new(side * (halfX - 0.8), -TUB.tall / 2 + 0.29, end_ * (halfZ - 0.5)),
+					ModelKit.GOLD
+				)
+			end
+		end
+	end
+	-- Les boules du nuage, tout autour sauf contre le dos ; sous le bord : l'encre se voit d'en haut
+	local puffs: { { number } } = if cloud then PUFFS else {}
+	for index, puff in puffs do
+		add(
+			"Puff",
+			"ball",
+			Vector3.new(puff[4], puff[4] * 0.86, puff[4] * 0.8),
+			CFrame.new(puff[1] * halfX, at + puff[2] * tall / 2, puff[3] * halfZ),
+			if index % 2 == 0 then cloud.puff else cloud.puff:Lerp(cloud.shell, 0.18)
+		)
+	end
+	if cloud and cloud.bolt then
+		for index, bolt in { { 0.3, -0.1, 0.5 }, { -0.1, -0.9, -0.6 } } do
 			add(
-				"Claw",
-				"ball",
-				Vector3.new(0.9, 0.8, 0.9),
-				CFrame.new(side * (halfX - 0.8), -TUB.tall / 2 + 0.29, end_ * (halfZ - 0.5)),
-				ModelKit.GOLD
+				"Bolt",
+				"box",
+				Vector3.new(0.42, 1.2, 0.3),
+				CFrame.new(bolt[1], at + bolt[2], halfZ + 1.02)
+					* CFrame.Angles(0, 0, bolt[3] * (if index == 1 then 1 else -1)),
+				cloud.bolt
 			)
 		end
 	end
@@ -150,7 +194,7 @@ end
 function PotModel.build(tier: number, anchored: boolean?)
 	if isTub(tier) then
 		local tub = ModelKit.new("Pots", anchored)
-		return tub, buildTub(tub)
+		return tub, buildTub(tub, (CLOUDS :: any)[tier - #TIERS - 1])
 	end
 	local spec = TIERS[math.min(tier, #TIERS)]
 	local kit = ModelKit.new("Pots", anchored)

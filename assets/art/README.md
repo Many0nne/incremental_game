@@ -668,7 +668,7 @@ répètent sans raccord (0 px sur les bords, `controle_monde.mjs`).
 | `haricot_plant`, `haricot_feuille` (idem) | 256 × 304 ; 256 × 144 | 5 × 5,9 ; 7 × 3,9 | la plante avant sa première poussée ; la feuille s'attache à la tige par son bout gauche |
 | `haricot_barricade` | 512 × 218 | 12 × 5,1 | une par côté du carré ; la pancarte du chiffre reste une pièce du jeu |
 | `toboggan` | 512 × 512 | 11 × 11 | la rigole vue de dessus, se répète en longueur ; les chevrons descendent |
-| `orage_guet`, `orage_tonne` | 768 × 500 | 40 × 26 | Big Grumble au-dessus de la route (`src/ciel_vivants.mjs`, mêmes formes que ses poses) ; la pluie est au jeu |
+| `orage_guet`, `orage_tonne` | 768 × 500 | 31 × 20,2 | Big Grumble au-dessus de la route (`src/ciel_vivants.mjs`, mêmes formes que ses poses) ; la pluie est au jeu |
 | `nuage_touffe_a`, `_b`, `nuage_panse` | 640 × 352 ; 768 × 370 | 22 × 12,1 ; 44 × 21,2 | bord des îles, puis ce qui pend dessous |
 | `nuage_mer` | 768 × 768, opaque | 64 × 64 | se répète dans les deux sens, de dessus comme de dessous |
 

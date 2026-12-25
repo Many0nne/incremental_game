@@ -1,22 +1,30 @@
--- Les bâtiments de la cité du ciel qu'on peint du dehors, en formes simples (docs/design/ciel.md, parties 3 et 5) : le haricot, au milieu de la ville, puis
--- le moulin, le phare et le beffroi. La couleur monte de bas en haut avec l'encre versée ; la troupe y grimpe ; un étage plein se fête. Le haricot
--- pousse à chaque poussée finie, jusque dans les nuages ; les ailes du moulin tournent dès son premier étage. Tant que la cité est fermée, des barricades
--- gardent la plante, avec le nombre de gribouillis à trouver.
+-- Les bâtiments de la cité du ciel qu'on peint du dehors (docs/design/ciel.md, parties 3 et 5) : le haricot, au milieu de la ville, puis le moulin, le
+-- phare et le beffroi, des images dressées face à la caméra. La couleur monte de bas en haut avec l'encre versée ; la troupe y grimpe ; un étage plein se
+-- fête. Le haricot pousse à chaque poussée finie, jusque dans les nuages. Fini, un bâtiment s'anime : les ailes tournent, le phare éclaire l'orage, la
+-- cloche balance. Tant que la cité est fermée, des barricades gardent la plante, avec le nombre de gribouillis à trouver.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local City = require(Shared:WaitForChild("City"))
+local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local Lift = require(Shared:WaitForChild("Lift"))
+local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Paper = require(Shared:WaitForChild("Paper"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local GearView = require(script.Parent:WaitForChild("GearView"))
 local InkSign = require(script.Parent:WaitForChild("InkSign"))
+local PaintCard = require(script.Parent:WaitForChild("PaintCard"))
+local RoofView = require(script.Parent:WaitForChild("RoofView"))
+local StormView = require(script.Parent:WaitForChild("StormView"))
+local WakeView = require(script.Parent:WaitForChild("WakeView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
 local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
 
@@ -24,21 +32,49 @@ local SiteView = {}
 local player = Players.LocalPlayer
 
 local WHITE, INK, GOLD = Color3.fromRGB(250, 250, 252), ModelKit.INK, ModelKit.GOLD
-local GREEN, LEAF = Color3.fromRGB(75, 200, 75), Color3.fromRGB(150, 232, 120)
-local SOIL, WOOD = Color3.fromRGB(150, 98, 60), Color3.fromRGB(205, 140, 78)
+local GREEN, SOIL = Color3.fromRGB(75, 200, 75), Color3.fromRGB(150, 98, 60)
 -- Hauteur de la plante : le petit plant, puis après chaque poussée ; elle grandit en tant de secondes
 local TALL = { 5, 22, 60, Lift.TOP }
 local GROW = 1.1
 -- La tige : longueur d'un morceau, rayon en bas et en haut, et son ondulation
 local PIECE, THICK, THIN, SWAY = 6, 1.7, 0.9, 1.2
--- Les tours : anneaux empilés, rayon en bas et en haut, couleur
-local TOWERS = {
-	mill = { rings = 8, tall = 27, low = 7, high = 4.6, tint = Color3.fromRGB(255, 94, 94) },
-	light = { rings = 8, tall = 34, low = 5, high = 3.2, tint = Color3.fromRGB(255, 184, 0) },
-	bell = { rings = 8, tall = 32, low = 5.5, high = 5, tint = Color3.fromRGB(143, 91, 255) },
+-- Une feuille : son image, sa largeur, et son milieu à tant de studs de la tige ; la jeune plante, avant sa première poussée ; une barricade
+local LEAF = { image = "cite/haricot_feuille", width = 7, out = 3.8 }
+local PLANT, PLANT_WIDTH = "cite/haricot_plant", 5
+local FENCE, FENCE_WIDTH = "cite/haricot_barricade", 12
+-- Les bâtiments : image, largeur, couleur de leurs éclats ; `rider` : ce qui bouge dessus une fois fini, accroché au pixel `at` ; `lamp` : d'où part le
+-- faisceau du phare
+local STYLES = {
+	mill = {
+		image = "cite/moulin",
+		width = 16,
+		tint = Color3.fromRGB(255, 94, 94),
+		rider = { image = "cite/moulin_ailes", width = 22, at = { 256, 192 }, ahead = 1.2 },
+	},
+	light = { image = "cite/phare", width = 16.4, tint = Color3.fromRGB(255, 184, 0), lamp = { 216, 251 } },
+	bell = {
+		image = "cite/beffroi",
+		width = 16.4,
+		tint = Color3.fromRGB(143, 91, 255),
+		-- Pendue par le haut : tant de studs de son accroche à son milieu
+		rider = { image = "cite/beffroi_cloche", width = 7.9, at = { 216, 202 }, ahead = 0.8, hang = 3.6 },
+	},
 }
--- Tours par seconde des ailes, par étage fini ; elles s'arrêtent de calculer au-delà de tant de studs
-local SPIN, SEEN = 0.09, 420
+-- La marge sous un bâtiment passe sous terre ; ses pièces reculent d'autant derrière l'image, pour que ce qui bouge reste devant
+local SINK, DEEP = 0.6, 12
+-- Tours d'ailes par seconde ; balancement de la cloche : battements par seconde, et angle ; tout s'arrête de bouger au-delà de tant de studs
+local SPIN, SWING, SWAY_ANGLE, SEEN = 0.16, 0.36, 0.3, 420
+-- Vitesse à laquelle un bâtiment se tourne vers la caméra
+local TURN_SPEED = 7
+-- Au-dessus de cette hauteur, la caméra est dans les nuages ; les collines de l'horizon plus au nord que `HILLS` les perceraient
+local ALOFT, HILLS = 66, -338
+-- Une image qui va servir est déjà là, presque invisible : sans cela, les ailes finies arrivaient floues
+local READY = 0.985
+-- Les petites maisons : leur largeur ; en prenant leurs couleurs, elles sautent, l'une après l'autre, d'autant de studs ; au-delà de `SEEN`, elles ne se
+-- tournent plus vers la caméra
+local HOUSE_WIDE, HOUSE_HOP, HOUSE_GAP, HOUSE_HIGH = 9, 0.5, 0.12, 5
+-- Le faisceau du phare : de combien il entre dans le nuage, sa largeur au bout, son épaisseur, sa couleur
+local BEAM_IN, BEAM_WIDE, BEAM_THICK, BEAM_COLOR = 6, 10, 0.4, Color3.fromRGB(255, 236, 150)
 -- Part du chemin que fait la couleur montrée vers la vraie, par seconde ; sans coup de pinceau, la troupe redescend au bout de tant de secondes
 local PACE, IDLE, CHEER = 7, 0.9, 1.6
 -- La pancarte se lit à moins de tant de studs du bâtiment, et se tient à tant de studs de son flanc : plus près, il la cacherait à moitié sur un téléphone
@@ -49,9 +85,14 @@ folder.Name = "Sites"
 local clock, nextDrop = 0, 0
 -- [bâtiment] = { site, floor (hauteur du sol), shown : part montrée, floors, sign, paintedAt, cheerUntil }
 local sites: { [string]: any } = {}
-local bean = { pieces = {}, tall = 0, goal = 0, from = 0, age = math.huge, fence = nil :: Model? }
-local sails: { any } = {}
-local spin = 0
+local bean = { pieces = {}, plant = nil :: any, tall = 0, goal = 0, from = 0, age = math.huge, fence = nil :: Model? }
+local beam: Part? = nil
+-- Les petites maisons : { spot, part, prints, at, turn, isPainted, hopAt } ; angle trop petit pour en tourner une
+local houses: { any } = {}
+local STILL = math.rad(0.5)
+-- Ce qui s'efface en ville ou au ciel ; le monde arrive morceau par morceau : pendant les premières secondes, on repasse dessus
+local worlds: { any } = {}
+local LOADING, nextLook = 30, 0
 local state: City.State = City.new()
 local known: string? = nil
 local isKnown = false
@@ -59,7 +100,12 @@ local isKnown = false
 local quietUntil = 0
 local QUIET = 2
 
--- Cette méthode permet de bâtir un morceau de tige et sa feuille, à la hauteur `index` ; cachés d'abord.
+-- Cette méthode permet de donner à une image qui n'a que deux états sa version au trait ou en couleur.
+local function paintPrint(print: Decal, image: string, isPainted: boolean)
+	print.Texture = Art.id(image .. (if isPainted then "_rempli" else "_trait"))
+end
+
+-- Cette méthode permet de bâtir un morceau de tige et sa feuille, à la hauteur `index`, au trait.
 local function newStalk(index: number, x: number, floor: number, z: number)
 	local part = (index - 1) * PIECE / Lift.TOP
 	local radius = THICK + (THIN - THICK) * part
@@ -77,21 +123,29 @@ local function newStalk(index: number, x: number, floor: number, z: number)
 		outline = 0.25,
 		name = "Stem",
 	})
-	local side = if index % 2 == 0 then 1 else -1
-	local turn = CFrame.Angles(0, index * 1.9, side * 0.35)
-	kit:add({
-		shape = "ball",
-		size = Vector3.new(6.5, 0.8, 4),
-		at = CFrame.new(at) * turn * CFrame.new(side * 4, 0.6, 0),
-		color = WHITE,
-		outline = 0.2,
-		name = "Leaf",
-	})
-	kit.model.Parent = folder
-	return { kit = kit, low = (index - 1) * PIECE, isGreen = false, isSeen = true }
+	-- Une fois à droite, une fois à gauche, et jamais toutes dans le même plan : d'où qu'on regarde, on en voit
+	local side = if index % 2 == 0 then -1 else 1
+	local name = LEAF.image .. "_trait"
+	local tall = CardModel.measure(name, LEAF.width)
+	local leaf = Paper.part("Leaf", Vector3.new(LEAF.width, tall, 0.05))
+	leaf.CFrame = CFrame.new(at + Vector3.new(0, 1.2, 0))
+		* CFrame.Angles(0, (index % 3 - 1) * 0.6, 0)
+		* CFrame.new(side * LEAF.out, 0, 0)
+	local prints = {}
+	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+		local print = CardModel.print(leaf, face, name)
+		-- Elle tient à la tige par le bout gauche de son image ; à gauche de la tige, ou vue de dos, l'image se retourne
+		if (side < 0) == (face == Enum.NormalId.Back) then
+			local size = Art.size(name)
+			Paper.crop(print, name, { 0, 0, size.X, size.Y }, true)
+		end
+		table.insert(prints, print)
+	end
+	leaf.Parent = kit.model
+	return { kit = kit, prints = prints, low = (index - 1) * PIECE, isGreen = false, isSeen = false }
 end
 
--- Cette méthode permet de planter le haricot : son carré de terre, et tous les morceaux de sa tige.
+-- Cette méthode permet de planter le haricot : son carré de terre, la jeune plante, et tous les morceaux de sa tige, qu'elle n'a pas encore.
 local function buildBean()
 	local site = Sky.SITES.bean
 	local floor = Layout.floorAt(site.x, site.z)
@@ -105,6 +159,8 @@ local function buildBean()
 		name = "Soil",
 	})
 	kit.model.Parent = folder
+	bean.plant = PaintCard.new(folder, PLANT, PLANT_WIDTH)
+	bean.plantAt = CFrame.new(site.x, floor + 0.2 + bean.plant.height / 2, site.z + 1)
 	for index = 1, math.ceil(Lift.TOP / PIECE) do
 		bean.pieces[index] = newStalk(index, site.x, floor, site.z)
 	end
@@ -118,24 +174,12 @@ local function buildFence(): Model
 	local reach = site.halfX + 1.2
 	for turn = 0, 3 do
 		local at = CFrame.new(site.x, floor, site.z) * CFrame.Angles(0, turn * math.pi / 2, 0) * CFrame.new(0, 0, reach)
-		for _, plank in { { 1.6, 0.05 }, { 3.4, -0.06 } } do
-			kit:add({
-				shape = "box",
-				size = Vector3.new(reach * 2 + 1, 0.9, 0.4),
-				at = at * CFrame.new(0, plank[1], 0) * CFrame.Angles(0, 0, plank[2]),
-				color = WOOD,
-				outline = 0.18,
-				name = "Plank",
-			})
-		end
-		kit:add({
-			shape = "box",
-			size = Vector3.new(0.8, 4.8, 0.8),
-			at = at * CFrame.new(-reach, 2.4, 0),
-			color = WOOD,
-			outline = 0.18,
-			name = "Post",
-		})
+		local tall, lift = CardModel.measure(FENCE, FENCE_WIDTH)
+		local plank = Paper.part("Fence", Vector3.new(FENCE_WIDTH, tall, 0.05))
+		plank.CFrame = at * CFrame.new(0, lift, 0)
+		CardModel.print(plank, Enum.NormalId.Back, FENCE)
+		CardModel.print(plank, Enum.NormalId.Front, FENCE)
+		plank.Parent = kit.model
 		kit:add({
 			shape = "box",
 			size = Vector3.new(reach * 2, 9, 0.8),
@@ -148,8 +192,8 @@ local function buildFence(): Model
 	end
 	local board = kit:add({
 		shape = "box",
-		size = Vector3.new(5, 3.6, 0.4),
-		at = CFrame.new(site.x, floor + 4.2, site.z + reach + 0.5),
+		size = Vector3.new(3.8, 2.8, 0.3),
+		at = CFrame.new(site.x, floor + 3.1, site.z + reach + 0.4),
 		color = GOLD,
 		outline = 0.25,
 		name = "Board",
@@ -172,61 +216,99 @@ local function buildFence(): Model
 	return kit.model
 end
 
--- Cette méthode permet de bâtir une tour d'anneaux blancs, chacun avec sa couleur par-dessus, encore cachée ; et ses ailes, si c'est le moulin.
-local function buildTower(id: string, style, site, floor: number)
-	local kit = ModelKit.new("Site_" .. id)
-	local paints = {}
-	local tall = style.tall / style.rings
-	for index = 1, style.rings do
-		local wide = (style.low + (style.high - style.low) * (index - 1) / (style.rings - 1)) * 2
-		local at = CFrame.new(site.x, floor + (index - 0.5) * tall, site.z) * ModelKit.UPRIGHT
-		kit:add({
-			shape = "tube",
-			size = Vector3.new(tall, wide, wide),
-			at = at,
-			color = WHITE,
-			outline = 0.25,
-			name = "Ring",
-		})
-		local coat = kit:add({
-			shape = "tube",
-			size = Vector3.new(tall, wide + 0.3, wide + 0.3),
-			at = at,
-			color = if index % 2 == 0 then style.tint else style.tint:Lerp(WHITE, 0.25),
-			transparency = 1,
-			name = "Coat",
-		})
-		paints[index] = { part = coat, wide = wide + 0.3, shown = -1 }
+-- Cette méthode permet de dresser un bâtiment, au trait, et ce qui bougera dessus.
+local function buildSite(style, site, floor: number)
+	local card = PaintCard.new(folder, style.image, style.width, DEEP)
+	local built: any = {
+		card = card,
+		at = Vector3.new(site.x, floor - SINK + card.height / 2, site.z),
+		-- Hauteur du dessin : la troupe et l'encre suivent la couleur
+		tall = card.height * card.tall,
+		turn = nil,
+	}
+	local rider = style.rider
+	if rider then
+		local name = rider.image .. "_trait"
+		local part = Paper.part("Rider", Vector3.new(rider.width, CardModel.measure(name, rider.width), 0.05))
+		-- Ses deux images, au trait puis en couleur, toujours là toutes les deux
+		local prints = {}
+		for index, version in { "_trait", "_rempli" } do
+			prints[index] = CardModel.print(part, Enum.NormalId.Back, rider.image .. version, nil, index)
+			prints[index].Transparency = if index == 1 then 0 else READY
+		end
+		built.rider = { part = part, prints = prints, isPainted = false, age = 0 }
+		part.Parent = folder
 	end
-	local top = floor + style.tall
-	kit:add({
-		shape = "ball",
-		size = Vector3.new(style.high * 2 + 2, style.high * 1.8, style.high * 2 + 2),
-		at = CFrame.new(site.x, top, site.z),
-		color = WHITE,
-		outline = 0.3,
-		name = "Dome",
-	})
-	if id == "mill" then
-		-- Face à l'est, d'où l'on arrive
-		local hub = CFrame.new(site.x + style.high + 1.6, top - 4, site.z)
-		for blade = 0, 3 do
-			local from = #kit.pieces
-			kit:add({
-				shape = "box",
-				size = Vector3.new(0.5, 13, 3),
-				at = CFrame.new(),
-				color = WHITE,
-				outline = 0.2,
-				name = "Sail",
-			})
-			for at = from + 1, #kit.pieces do
-				table.insert(sails, { part = kit.pieces[at].part, hub = hub, turn = blade * math.pi / 2 })
+	if style.lamp then
+		-- Une cale : fine à la lampe, large au bout
+		local part = Paper.part("Beam", Vector3.one)
+		part.Shape, part.Color, part.Material = Enum.PartType.Wedge, BEAM_COLOR, Enum.Material.Neon
+		part.Transparency = 0.72
+		beam = part
+	end
+	return built
+end
+
+-- Cette méthode permet de bâtir les petites maisons, au trait.
+local function buildHouses()
+	for index, spot in Sky.HOUSES do
+		local image = "cite/maison_" .. spot.kind
+		local line = image .. "_trait"
+		local tall, lift = CardModel.measure(line, HOUSE_WIDE)
+		local part = Paper.part("House", Vector3.new(HOUSE_WIDE, tall, 0.05))
+		local prints = {}
+		for order, version in { "_trait", "_rempli" } do
+			local name = image .. version
+			local print = CardModel.print(part, Enum.NormalId.Back, name, nil, order)
+			if index % 2 == 0 then
+				local size = Art.size(name)
+				Paper.crop(print, name, { 0, 0, size.X, size.Y }, true)
+			end
+			prints[order] = print
+		end
+		part.Parent = folder
+		houses[index] = {
+			spot = spot,
+			part = part,
+			prints = prints,
+			at = Vector3.new(spot.x, Layout.floorAt(spot.x, spot.z) + lift, spot.z),
+			turn = nil,
+			isPainted = nil,
+			-- Instant de son saut ; passé, elle ne bouge plus
+			hopAt = -math.huge,
+		}
+	end
+end
+
+-- Cette méthode permet de faire sauter de joie toutes les maisons peintes, du sud au nord : le château se réveille.
+local function cheerHouses()
+	for _, house in houses do
+		if house.isPainted then
+			house.hopAt = clock + (Sky.START.z - house.spot.z) / 160
+		end
+	end
+end
+
+-- Cette méthode permet de trouver, dans le monde, ce qui ne se montre que d'en bas ou que d'en haut : les pièces dont le nom commence par `name`, plus au
+-- nord que `HILLS`, et leurs images.
+local function findNorth(name: string): { Instance }
+	local world, list = workspace:FindFirstChild("World"), {}
+	for _, model in if world then world:GetChildren() else {} do
+		for _, part in model:GetChildren() do
+			if part:IsA("BasePart") and string.find(part.Name, name) == 1 and part.Position.Z < HILLS then
+				table.insert(list, part)
+				for _, print in part:GetChildren() do
+					table.insert(list, print)
+				end
 			end
 		end
 	end
-	kit.model.Parent = folder
-	return paints
+	return list
+end
+
+-- Cette méthode permet de savoir si la caméra est en ville. Tombé d'une île, on est plus bas que les nuages, mais toujours dans la cité.
+local function isInTown(eye: Vector3): boolean
+	return eye.Y < ALOFT and eye.Z > HILLS
 end
 
 -- Cette méthode permet de bâtir les quatre bâtiments lorsque le client démarre, s'il y a un ciel.
@@ -237,12 +319,13 @@ function SiteView.start()
 	buildBean()
 	for id, site in Sky.SITES do
 		local floor = Layout.floorAt(site.x, site.z)
-		local style = (TOWERS :: any)[id]
+		local style = (STYLES :: any)[id]
 		sites[id] = {
+			id = id,
 			site = site,
 			floor = floor,
 			style = style,
-			paints = if style then buildTower(id, style, site, floor) else nil,
+			built = if style then buildSite(style, site, floor) else nil,
 			shown = 0,
 			floors = 0,
 			sign = InkSign.new(folder, Balance.city.buildings[id].name),
@@ -250,7 +333,28 @@ function SiteView.start()
 			cheerUntil = 0,
 		}
 	end
+	buildHouses()
+	WakeView.onWake = cheerHouses
 	folder.Parent = workspace
+	-- Les collines de l'horizon qui monteraient dans la cité font le lointain de la ville ; les nuages du fond, eux, ne se voient pas de la ville
+	worlds[1] = RoofView.watch("skyHills", function()
+		return findNorth("Horizon")
+	end, function(eye: Vector3)
+		return eye.Y > ALOFT
+	end)
+	-- Les petites maisons non plus : à cette distance, elles ne feraient que quelques pixels
+	RoofView.watch("skyHouses", function()
+		local list = {}
+		for _, house in houses do
+			table.insert(list, house.part)
+			table.insert(list, house.prints[1])
+			table.insert(list, house.prints[2])
+		end
+		return list
+	end, isInTown)
+	worlds[2] = RoofView.watch("skyPuffs", function()
+		return findNorth("FarPuff")
+	end, isInTown)
 end
 
 -- Cette méthode permet de connaître la part peinte d'un bâtiment entier, tous étages compris, de 0 à 1.
@@ -272,10 +376,22 @@ local function greenOf(part: number): number
 	return low + (TALL[floor + 1] - low) * (at - floor)
 end
 
--- Cette méthode permet de montrer la plante à sa hauteur, verte jusqu'à `green` ; seuls les morceaux qui changent sont touchés.
+-- Cette méthode permet de montrer la plante à sa hauteur, verte jusqu'à `green` ; seuls les morceaux qui changent sont touchés. Avant sa première poussée,
+-- c'est une jeune plante qui dort.
 local function drawBean(tall: number, green: number)
+	local isYoung = tall <= TALL[1]
+	if isYoung then
+		PaintCard.set(bean.plant, bean.plantAt, math.clamp(green / TALL[1], 0, 1))
+		bean.hasPlant = true
+	elseif bean.hasPlant then
+		bean.hasPlant = false
+		for _, half in bean.plant.halves do
+			half.part.Parent = nil
+		end
+		bean.plant.shown = -1
+	end
 	for index, piece in bean.pieces do
-		local isSeen = piece.low < tall - 0.5
+		local isSeen = not isYoung and piece.low < tall - 0.5
 		local isGreen = piece.low + PIECE * 0.6 <= green or index == 1 and green > 1
 		if piece.isSeen ~= isSeen then
 			piece.isSeen = isSeen
@@ -283,29 +399,106 @@ local function drawBean(tall: number, green: number)
 		end
 		if piece.isGreen ~= isGreen then
 			piece.isGreen = isGreen
-			for _, each in piece.kit.pieces do
-				if not each.hull then
-					each.part.Color = if not isGreen then WHITE elseif each.part.Name == "Leaf" then LEAF else GREEN
-				end
+			piece.kit.pieces[1].part.Color = if isGreen then GREEN else WHITE
+			for _, print in piece.prints do
+				paintPrint(print, LEAF.image, isGreen)
 			end
 		end
 	end
 end
 
--- Cette méthode permet de montrer la couleur d'une tour : anneau par anneau, celui du haut à moitié.
-local function drawTower(entry)
-	local style = entry.style
-	local tall = style.tall / style.rings
-	for index, coat in entry.paints do
-		local part = math.clamp(entry.shown * style.rings - (index - 1), 0, 1)
-		if math.abs(part - coat.shown) > 0.004 then
-			coat.shown = part
-			coat.part.Transparency = if part > 0.01 then 0 else 1
-			local high = math.max(tall * part, 0.05)
-			coat.part.Size = Vector3.new(high, coat.wide, coat.wide)
-			coat.part.CFrame = CFrame.new(entry.site.x, entry.floor + (index - 1) * tall + high / 2, entry.site.z)
-				* ModelKit.UPRIGHT
+-- Cette méthode permet de tendre le faisceau du phare, de sa lampe à l'orage.
+local function aimBeam(lamp: Vector3, isOn: boolean)
+	local far = StormView.at() - lamp
+	-- Il s'arrête au bord du nuage : jusqu'à son milieu, il délavait la moitié de son visage
+	far = if far.Magnitude > 1 then far.Unit * math.max(far.Magnitude - StormView.SIZE.wide / 2 + BEAM_IN, 0) else far
+	local part = beam :: Part
+	if not isOn or far.Magnitude < 1 then
+		part.Parent = nil
+		return
+	end
+	-- La cale est un triangle rectangle : penchée de la moitié de son angle, elle vise juste par son milieu
+	part.Size = Vector3.new(BEAM_THICK, BEAM_WIDE, far.Magnitude)
+	part.CFrame = CFrame.lookAt(lamp, lamp + far)
+		* CFrame.Angles(0, math.pi, 0)
+		* CFrame.Angles(math.atan2(BEAM_WIDE, far.Magnitude) / 2, 0, 0)
+		* CFrame.new(0, BEAM_WIDE / 2, far.Magnitude / 2)
+	part.Parent = folder
+end
+
+-- Cette méthode permet de tourner un bâtiment vers la caméra, d'y montrer sa couleur, et de faire bouger ce qui l'anime une fois fini.
+local function drawSite(entry, dt: number)
+	local built, style = entry.built, entry.style
+	local card = built.card
+	local camera = workspace.CurrentCamera.CFrame
+	local isNear = (camera.Position - built.at).Magnitude < SEEN
+	if not isNear and built.frame and card.shown == entry.shown then
+		if style.lamp then
+			aimBeam(built.at, false)
 		end
+		return
+	end
+	built.turn = Framing.swivel(camera, built.at, 0, built.turn, math.min(dt * TURN_SPEED, 1))
+	built.frame = CFrame.new(built.at) * CFrame.Angles(0, built.turn, 0)
+	PaintCard.set(card, built.frame, entry.shown)
+	local isDone = entry.floors >= #Balance.city.buildings[entry.id].floors
+	local rider = built.rider
+	if rider then
+		if rider.isPainted ~= isDone then
+			rider.isPainted = isDone
+			rider.prints[1].Transparency = if isDone then 1 else 0
+			rider.prints[2].Transparency = if isDone then 0 else READY
+		end
+		-- Arrêtées, les ailes font une croix de travers, la cloche pend droit
+		rider.age += if isDone then dt else 0
+		local hang = style.rider.hang
+		local roll = if hang
+			then SWAY_ANGLE * math.sin(rider.age * SWING * math.pi * 2)
+			else -rider.age * SPIN * math.pi * 2
+		rider.part.CFrame = built.frame
+			* PaintCard.spot(card, style.rider.at[1], style.rider.at[2], style.rider.ahead)
+			* CFrame.Angles(0, 0, roll)
+			* CFrame.new(0, -(hang or 0), 0)
+	end
+	if style.lamp then
+		local lamp = (built.frame * PaintCard.spot(card, style.lamp[1], style.lamp[2], 0.5)).Position
+		aimBeam(lamp, isDone and not StormView.isAway and not isInTown(camera.Position))
+	end
+end
+
+-- Cette méthode permet de donner ses couleurs à une maison quand l'étage voisin est plein, et de la tourner vers la caméra.
+local function stepHouses(dt: number)
+	local camera = workspace.CurrentCamera.CFrame
+	local fresh = 0
+	for _, house in houses do
+		local spot = house.spot
+		local isPainted = state[spot.by].floors >= spot.floor
+		if house.isPainted ~= isPainted then
+			-- La première fois, et après un départ d'essai, sans fête
+			if house.isPainted == false and isPainted and isKnown and clock >= quietUntil then
+				house.hopAt = clock + 0.5 + fresh * HOUSE_GAP
+				fresh += 1
+				Effects.burst(house.at + Vector3.new(0, 4, 1), { GOLD, WHITE, GREEN }, 6, 7, 1.2)
+			end
+			house.isPainted = isPainted
+			house.prints[1].Transparency = if isPainted then 1 else 0
+			house.prints[2].Transparency = if isPainted then 0 else 1
+			house.frame = nil
+		end
+		local age = clock - house.hopAt
+		local isHopping = age >= 0 and age < HOUSE_HOP
+		if house.frame and not isHopping and (camera.Position - house.at).Magnitude > SEEN then
+			continue
+		end
+		local turn = Framing.swivel(camera, house.at, 0, house.turn, math.min(dt * TURN_SPEED, 1))
+		if house.frame and not isHopping and not house.isAloft and math.abs(turn - house.shown) < STILL then
+			house.turn = turn
+			continue
+		end
+		local t = if isHopping then age / HOUSE_HOP else 0
+		house.turn, house.shown, house.isAloft = turn, turn, isHopping
+		house.frame = CFrame.new(house.at + Vector3.new(0, HOUSE_HIGH * 4 * t * (1 - t), 0)) * CFrame.Angles(0, turn, 0)
+		house.part.CFrame = house.frame
 	end
 end
 
@@ -361,7 +554,7 @@ local function newWall(entry, root: BasePart)
 	-- Cette méthode permet de situer le n-ième de `count` gribouillis, au bord de la couleur, sur l'arc tourné vers son joueur.
 	function wall.spot(index: number, count: number): Vector3
 		local around = angle + (index - (count + 1) / 2) / math.max(count, 1) * math.pi * 1.3
-		local high = if entry.style then entry.shown * entry.style.tall else greenOf(entry.shown)
+		local high = if entry.built then entry.shown * entry.built.tall else greenOf(entry.shown)
 		local radius = site.body + 1.2
 		-- Deux rangs : à treize sur une tige, on ne verrait qu'eux
 		local lift = math.clamp(high - 2.4, 0, 13) + (index % 2) * 2.2
@@ -387,8 +580,8 @@ local function stepSite(id: string, entry, dt: number, root: BasePart?, top: num
 		entry.shown += (part - entry.shown) * (1 - math.exp(-dt * PACE))
 		entry.shown = if math.abs(part - entry.shown) < 0.0005 then part else entry.shown
 	end
-	if entry.paints then
-		drawTower(entry)
+	if entry.built then
+		drawSite(entry, dt)
 	end
 	local isBusy = root ~= nil and clock - entry.paintedAt < IDLE
 	local floor, ink = City.next(state, id)
@@ -410,7 +603,7 @@ local function stepSite(id: string, entry, dt: number, root: BasePart?, top: num
 		if isBusy and clock >= nextDrop then
 			nextDrop = clock + 0.09
 			local tint = if entry.style then entry.style.tint else GREEN
-			local high = if entry.style then entry.shown * entry.style.tall else greenOf(entry.shown)
+			local high = if entry.built then entry.shown * entry.built.tall else greenOf(entry.shown)
 			local goal = Vector3.new(site.x, entry.floor + math.clamp(high, 1, 16), site.z)
 				+ (if far > 0.1 then away.Unit * site.body else Vector3.zero)
 			Effects.drop(GearView.potTop(player), function()
@@ -438,7 +631,14 @@ function SiteView.step(dt: number, root: BasePart?, top: number)
 		return
 	end
 	clock += dt
+	if clock < LOADING and clock >= nextLook then
+		nextLook = clock + 2
+		for _, each in worlds do
+			each.isStale = true
+		end
+	end
 	refresh()
+	stepHouses(dt)
 	for id, entry in sites do
 		stepSite(id, entry, dt, root, top)
 	end
@@ -456,16 +656,6 @@ function SiteView.step(dt: number, root: BasePart?, top: number)
 	elseif not isClosed and bean.fence then
 		bean.fence:Destroy()
 		bean.fence = nil
-	end
-	local mill = sites.mill
-	if #sails > 0 and (mill.floors > 0 or spin == 0) then
-		spin += dt * SPIN * mill.floors * math.pi * 2 + (if spin == 0 then 0.4 else 0)
-		local eye = workspace.CurrentCamera.CFrame.Position
-		if spin < 1 or (eye - sails[1].hub.Position).Magnitude < SEEN then
-			for _, sail in sails do
-				sail.part.CFrame = sail.hub * CFrame.Angles(spin + sail.turn, 0, 0) * CFrame.new(0, 7.5, 0)
-			end
-		end
 	end
 end
 

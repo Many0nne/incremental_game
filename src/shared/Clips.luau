@@ -3,7 +3,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Characters = require(Shared:WaitForChild("Characters"))
 local Layout = require(Shared:WaitForChild("Layout"))
 
 export type Spot = {
@@ -16,6 +15,10 @@ export type Spot = {
 	-- Déduits de Layout : sa zone, et la hauteur du sol
 	zone: string,
 	y: number,
+	-- De combien de studs elle est au-dessus du sol : une étagère, qu'on atteint en rebondissant
+	up: number?,
+	-- L'étage du château qu'il faut avoir peint
+	storey: number?,
 }
 
 local Clips = {
@@ -90,16 +93,35 @@ local PLACES: { { any } } = {
 	{ "whaleCheek", 143, -238, "Next to a whale. Bring a tissue." },
 }
 
-for index, place in PLACES do
-	local id, x, z = place[1], place[2], place[3]
-	local spot: Spot =
-		{ id = id, x = x, z = z, riddle = place[4], zone = Layout.zoneAt(x, z) :: string, y = Layout.floorAt(x, z) }
-	Clips.SPOTS[index], Clips.BY_ID[id] = spot, spot
+-- Cette méthode permet d'ajouter une cachette ; la cité du ciel ajoute les siennes en s'ouvrant (shared/SkyFolk).
+function Clips.add(id: string, x: number, z: number, riddle: string, up: number?, storey: number?)
+	local spot: Spot = {
+		id = id,
+		x = x,
+		z = z,
+		riddle = riddle,
+		zone = Layout.zoneAt(x, z) :: string,
+		y = Layout.floorAt(x, z) + (up or 0),
+		up = up,
+		storey = storey,
+	}
+	table.insert(Clips.SPOTS, spot)
+	Clips.BY_ID[id] = spot
+end
+
+for _, place in PLACES do
+	Clips.add(place[1], place[2], place[3], place[4])
+end
+
+-- Cette méthode permet de lire la fiche d'un gribouillis, nil s'il n'existe pas. Chargée ici seulement : la cité ajoute ses cachettes (Sky.install) avant
+-- que la liste des gribouillis ne se fasse.
+local function character(id: string): any
+	return require(Shared:WaitForChild("Characters")).BY_ID[id]
 end
 
 -- Cette méthode permet de connaître le nombre de dessins qu'un gribouillis doit finir pour se recopier sur le papier calque.
 function Clips.workOf(id: string): number
-	return Clips.sheet.work[Characters.BY_ID[id].rarity]
+	return Clips.sheet.work[character(id).rarity]
 end
 
 -- Cette méthode permet de lire chez le client ce que publie le serveur ; `get` renvoie un attribut du joueur. `count` : ses trombones ; `found` : trouvés
@@ -115,7 +137,7 @@ function Clips.read(get: (name: string) -> any)
 		found = get("ClipsFound") or 0,
 		spots = spots,
 		sheets = get("Sheets") or 0,
-		trace = if id and Characters.BY_ID[id]
+		trace = if id and character(id)
 			then { id = id, count = tonumber(count) or 0, target = tonumber(target) or 1 }
 			else nil,
 	}

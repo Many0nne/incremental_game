@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CloudShop = require(Shared:WaitForChild("CloudShop"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
 export type Box = { minX: number, maxX: number, minY: number, maxY: number, minZ: number, maxZ: number }
@@ -25,8 +26,6 @@ local STOP = 40
 
 local Castle = {
 	COUNT = COUNT,
-	-- Étages toujours en volume, même blancs ; au-dessus, un simple trait, jusqu'à ce que vienne leur tour
-	VOLUME = 3,
 	SOUTH = SOUTH,
 	NORTH = NORTH,
 	-- Nom de chaque salle, écrit sur sa marche
@@ -43,6 +42,44 @@ local Castle = {
 	DOOR = DOOR,
 	LINTEL = LINTEL,
 	TOWER = TOWER,
+	-- Le dessin de chaque marche : son image (« _trait », « _rempli »), et sa moitié, en pixels. Il se répète `TIMES` fois sur la largeur
+	WALLS = {
+		{ image = "chateau/marches_hangar_tresor", rect = { 0, 4, 1024, 439 } },
+		{ image = "chateau/marches_hangar_tresor", rect = { 0, 452, 1024, 439 } },
+		{ image = "chateau/marches_nuages_chambre", rect = { 0, 4, 1024, 439 } },
+		{ image = "chateau/marches_nuages_chambre", rect = { 0, 452, 1024, 439 } },
+		{ image = "chateau/marches_observatoire_terrasse", rect = { 0, 4, 1024, 439 } },
+		{ image = "chateau/marches_observatoire_terrasse", rect = { 0, 452, 1024, 439 } },
+	},
+	TIMES = 3,
+	-- Les morceaux de son visage dans `chateau/visage` ; `size` en studs, `x` : écart au milieu de la façade, `y` : leur haut au-dessus du sol. Dessinés pour
+	-- la gauche, retournés à droite. Il dort ; tout peint, il ouvre les yeux
+	FACE = {
+		asleep = { rect = { 0, 0, 400, 397 }, size = { 10.6, 10.5 }, x = 33.3, y = 25 },
+		awake = { rect = { 400, 0, 400, 397 }, size = { 10.6, 10.5 }, x = 33.3, y = 25 },
+		cheek = { rect = { 800, 0, 224, 210 }, size = { 6, 5.6 }, x = 33.3, y = 13.4 },
+		asleepTeeth = { rect = { 0, 404, 1024, 76 }, size = { 54, 4 }, x = 0, y = LINTEL },
+		awakeTeeth = { rect = { 0, 488, 1024, 76 }, size = { 54, 4 }, x = 0, y = LINTEL },
+	},
+	-- Le toit de chaque tour : taille, et son pied sous le haut de sa pièce ; le fût dépasse à peine dedans
+	ROOF = { width = 18, tall = 20.8, under = 8, sunk = 1.5 },
+	-- Le bonnet de nuit, sur sa tour : taille, écart au milieu, pied au-dessus du sol de l'île ; et la fenêtre ronde : hauteur, rayon
+	HAT = { width = 46, tall = 35.5, x = 2.5, y = 104, window = 98, radius = 4 },
+	-- Ce qui meuble chaque salle : son image, et sa largeur. Au hangar, c'est Loopy et l'avion qu'elle porte ; la terrasse a sa page
+	GOODS = {
+		[2] = { image = "chateau/meuble_or", width = 14 },
+		[3] = { image = "chateau/meuble_etal", width = 14 },
+		[4] = { image = "chateau/meuble_lit", width = 14 },
+		[5] = { image = "chateau/meuble_longuevue", width = 9 },
+	},
+	-- La plaque d'un étage peint, au bord de sa marche : taille, et son milieu au-dessus du bord. Pas sur le mur : trois dessins sur six n'ont aucun vide assez
+	-- large, et le texte y passait sur les yeux d'un coffre. Basse : le joueur se voit par-dessus
+	PLATE = { wide = 10.5, tall = 3.2, up = 2.1 },
+	-- Le lit : on y rebondit, assez haut pour l'étagère au-dessus. `halfX`, `halfZ` : là où l'on rebondit ; `lift` : vitesse vers le haut, en studs par seconde ;
+	-- `shelf` : l'étagère, à tant de studs du sol, trop haute pour un saut
+	BED = { halfX = 6.2, halfZ = 2.6, lift = 78, shelf = 14 },
+	-- Le réveil : la caméra devant le château, au-dessus de la cour, d'où l'on voit tout, visage et bonnet compris
+	WAKE = { eye = Vector3.new(0, 118, -700), look = Vector3.new(0, 122, -800) },
 }
 
 -- Cette méthode permet de décrire une boîte par ses bords.
@@ -63,6 +100,8 @@ end
 
 add("front", "front", 1, 0, box(-HALF - THICK, HALF + THICK, Sky.Y, Sky.Y + FRONT, SOUTH, SOUTH + THICK))
 add("back", "back", COUNT, 0, box(-HALF - THICK, HALF + THICK, Sky.Y, Sky.gradin(COUNT).y + TALL, NORTH - THICK, NORTH))
+-- La tour du bonnet, derrière le mur du fond : on n'y va pas, elle n'arrête rien
+add("cap", "cap", COUNT, 0, box(-17, 17, Sky.Y, Sky.Y + 110, NORTH - 10, NORTH - 2))
 for _, side in { -1, 1 } do
 	local x = side * (HALF + THICK + TOWER * 0.4)
 	for _, corner in
@@ -116,6 +155,18 @@ for storey = 1, COUNT do
 	-- Ce qui meuble la salle : contre un mur de côté, à l'opposé de l'arrivée, jamais au milieu
 	local far = -math.sign(stair.x)
 	local south = ground.z + ground.halfZ
+	if storey == CloudShop.STOREY then
+		-- L'étal de la Cloud Shop : de l'autre côté, au fond, tourné vers qui arrive (shared/CloudShop)
+		local shop = CloudShop.PLACE
+		add(
+			"goods3",
+			"goods",
+			storey,
+			-far,
+			box(shop.x - 8, shop.x + 8, ground.y, ground.y + 9.5, shop.z - 8, shop.z + 8)
+		)
+		continue
+	end
 	add(
 		`goods{storey}`,
 		"goods",
@@ -164,6 +215,8 @@ end
 local HEAD, FEET, CLEAR = 2, 2.5, 1
 -- Un mur s'efface aussi s'il passe à moins de tant de studs de la vue : collé contre lui, le joueur dépasse à peine
 local BESIDE = 1.6
+-- Caméra au nord, une marche plus haute que lui part tant de studs avant de couper la vue : son fondu est fini quand elle y arrive
+local AHEAD = 6
 -- La façade part dès qu'il est à tant de studs de la porte, pour ne pas le cacher le temps du fondu
 local EARLY = 5
 -- Un sol à moins de tant de studs au-dessus de ses pieds est encore le sien : il le porte
@@ -195,7 +248,8 @@ function Castle.isAway(piece: Piece, eye: Vector3, body: Vector3, wasAway: boole
 			return true
 		end
 	end
-	local grow = (if wasAway then CLEAR else 0) + (if piece.kind == "wall" then BESIDE else 0)
+	local grow = (if wasAway then CLEAR else 0)
+		+ (if piece.kind == "wall" then BESIDE elseif piece.kind == "step" and eye.Z < body.Z then AHEAD else 0)
 	return Castle.cuts(own, eye, body + Vector3.new(0, HEAD, 0), grow)
 		or Castle.cuts(own, eye, body - Vector3.new(0, FEET, 0), grow)
 end
@@ -212,12 +266,37 @@ function Castle.swell(x: number, z: number): number
 	return math.clamp(far / FAR, 1, MOST)
 end
 
--- Cette méthode permet de savoir comment se montre un étage : "real" (peint), "paper" (blanc, en volume) ou "line" (au trait seulement).
-function Castle.look(storey: number, floors: number): string
-	if storey <= floors then
-		return "real"
+-- Grossi, il monte aussi d'autant de studs au plus : de la ville, les nuages de l'île d'arrivée cachaient sa façade et ses deux premiers étages
+local RISE = 34
+
+-- Cette méthode permet de situer un point du château quand il est montré `swell` fois plus grand.
+function Castle.place(at: Vector3, swell: number): Vector3
+	return Castle.PIVOT + (at - Castle.PIVOT) * swell + Vector3.new(0, RISE * (swell - 1), 0)
+end
+
+-- La brume de la ville, et la part de sa couleur qu'elle met sur le château montré deux fois plus grand (réglé à l'œil depuis la place).
+-- Les images, qu'on ne peut que multiplier, viraient au brun : `warm` en fait bien moins
+local HAZE, VEIL = Color3.fromRGB(214, 234, 247), 0.55
+
+-- Cette méthode permet de donner à une pièce la couleur qui, vue à travers la brume, redonne la sienne ; à sa vraie taille, elle ne change pas.
+function Castle.vivid(color: Color3, swell: number): Color3
+	local clear = 1 - VEIL * (swell - 1)
+	-- Cette fonction retire la brume d'une des trois teintes.
+	local function lift(own: number, haze: number): number
+		return math.clamp(haze + (own - haze) / clear, 0, 1)
 	end
-	return if storey <= math.max(Castle.VOLUME, floors + 1) then "paper" else "line"
+	return Color3.new(lift(color.R, HAZE.R), lift(color.G, HAZE.G), lift(color.B, HAZE.B))
+end
+
+-- Cette méthode permet de donner à une image ce qui la multiplie pour la même raison : plus sombre et plus chaude, la brume l'éclaircit et la bleuit.
+function Castle.warm(swell: number): Color3
+	local part = VEIL * (swell - 1)
+	return Color3.new(1 - part * 0.24, 1 - part * 0.28, 1 - part * 0.31)
+end
+
+-- Cette méthode permet de savoir comment se montre un étage : "real" (peint) ou "paper" (blanc, au trait). Tous sont en volume : du bas, on voit le sommet.
+function Castle.look(storey: number, floors: number): string
+	return if storey <= floors then "real" else "paper"
 end
 
 -- Paliers d'un étage : dès le premier, le bas de ses murs se colore et ses fenêtres s'allument ; au second, ses murs entiers, et ce qui le meuble au trait
@@ -236,6 +315,12 @@ end
 -- que l'étage soit plein.
 function Castle.treads(part: number, count: number): number
 	return math.clamp(math.floor(part * count + 1e-6), 0, count - 1)
+end
+
+-- Cette méthode permet de situer le lit : le milieu de son pied.
+function Castle.bed(): Vector3
+	local own = Castle.BY_ID.goods4.box
+	return Vector3.new((own.minX + own.maxX) / 2, own.minY, (own.minZ + own.maxZ) / 2)
 end
 
 -- Ce qui est écrit sur la marche en cours : écart avec le joueur vu de côté, et bord à ne pas dépasser
