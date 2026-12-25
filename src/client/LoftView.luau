@@ -84,11 +84,8 @@ local function buildFace(kit, frame: CFrame)
 		local name, side = own[1] :: string, own[2] :: number
 		local piece = Castle.FACE["asleep" .. name]
 		local part = Paper.part("Face", Vector3.new(piece.size[1] * scale, piece.size[2] * scale, 0.05))
-		-- La façade est plus basse que la vraie : le visage descend d'autant
-		local y = math.min(piece.y * scale, first.size.Y - 0.2) - piece.size[2] * scale / 2
-		if name == "Teeth" then
-			y = DOOR[2]
-		end
+		-- La façade est plus basse que la vraie : ses yeux sont juste au-dessus des touffes, ses dents au haut de la porte
+		local y = Loft.SILL + (if name == "Teeth" then DOOR[2] else 2.75)
 		part.CFrame = frame * CFrame.new(side * piece.x * scale, y, front + (if side == 0 then 0.1 else 0))
 		local print = CardModel.print(part, Enum.NormalId.Back, "chateau/visage")
 		part.Parent = kit.model
@@ -123,7 +120,7 @@ local function buildCastle(kit)
 	kit:add({
 		shape = "box",
 		size = Vector3.new(DOOR[1], DOOR[2], 0.3),
-		at = frame * CFrame.new(0, DOOR[2] / 2, first.size.Z / 2),
+		at = frame * CFrame.new(0, Loft.SILL + DOOR[2] / 2, first.size.Z / 2),
 		color = INK:Lerp(WHITE, 0.25),
 		name = "Door",
 	})

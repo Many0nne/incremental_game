@@ -190,6 +190,28 @@ local function buildTip(): Model
 		paintStalk(piece, true)
 		piece.kit.model.Parent = model
 	end
+	-- Son bout est rond, et porte une dernière feuille
+	local last = math.ceil((TIP_LOW + tip.tall) / PIECE)
+	local crown = newStalk(last + 1, tip.x, floor, tip.z, TIP_LOW + tip.tall)
+	paintStalk(crown, true)
+	for _, own in crown.kit.model:GetChildren() do
+		if own.Name ~= "Leaf" then
+			own:Destroy()
+		end
+	end
+	crown.kit:add({
+		shape = "ball",
+		size = Vector3.new(THIN * 2, THIN * 2, THIN * 2),
+		at = CFrame.new(
+			tip.x + math.sin(last * 0.7) * SWAY,
+			floor + last * PIECE + 0.3,
+			tip.z + math.cos(last * 0.9) * SWAY - SWAY
+		),
+		color = GREEN,
+		outline = 0.25,
+		name = "Bud",
+	})
+	crown.kit.model.Parent = model
 	return model
 end
 

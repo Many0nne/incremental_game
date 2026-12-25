@@ -127,6 +127,49 @@ return function(T, _Loader)
 		end)
 	end)
 
+	T.describe("Ce que le nuage ne cache pas", function()
+		-- Cette méthode permet de savoir si une boule du nuage, son trait compris, coupe la vue de `eye` à `at`.
+		local function isHidden(puffs, eye, at): boolean
+			for _, puff in puffs do
+				local half = puff.size / 2 + V(0.45, 0.45, 0.45)
+				local from, way = (eye - puff.at) / half, (at - eye) / half
+				local part = math.clamp(-from:Dot(way) / way:Dot(way), 0, 1)
+				if (from + way * part).Magnitude < 1 then
+					return true
+				end
+			end
+			return false
+		end
+
+		T.it("des quatre ateliers : la porte et le visage du château, les yeux et la bouche du volcan", function()
+			local Loft, _, Layout = setup()
+			local puffs, first = Loft.puffs(), Loft.tier(1)
+			local volcano
+			for _, mark in Layout.LANDMARKS do
+				volcano = if mark.id == "volcano" then mark else volcano
+			end
+			for index, shop in Layout.WORKSHOPS do
+				local eye = V(shop.x, 11.5, shop.spawn) - LOOK * 32
+				for _, x in { -11.2, -9.8, -4.7, 0, 4.7, 9.8, 11.2 } do
+					for _, y in { Loft.SILL + 0.1, Loft.SILL + 2.7, Loft.SILL + 4 } do
+						local at = (Loft.frame() * roblox.CFrame.new(x, y, first.size.Z / 2 + 0.1)).Position
+						-- Entre la porte et les yeux, un bas de mur peut se noyer
+						local isWall = math.abs(x) > 4.7 and y < Loft.SILL + 1
+						T.expect(isWall or not isHidden(puffs, eye, at), `atelier {index} : façade en {x}, {y}`)
+					end
+				end
+				for _, x in { -12, 0, 12 } do
+					for _, y in { 50, 60, 70 } do
+						T.expect(
+							not isHidden(puffs, eye, V(volcano.x + x, y, volcano.z)),
+							`atelier {index} : volcan en {x}, {y}`
+						)
+					end
+				end
+			end
+		end)
+	end)
+
 	T.describe("Le nuage", function()
 		T.it("la tige finie y entre, celle d'avant la dernière poussée s'arrête bien plus bas", function()
 			local Loft, Sky = setup()

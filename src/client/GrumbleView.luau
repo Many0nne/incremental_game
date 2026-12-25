@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Loft = require(Shared:WaitForChild("Loft"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Sky = require(Shared:WaitForChild("Sky"))
 local SkyFolk = require(Shared:WaitForChild("SkyFolk"))
@@ -55,6 +56,7 @@ end
 local function show(foot: Vector3, size: number, look: string, pose: any, ground: number?)
 	if not sticker then
 		sticker = MonsterView.build(style)
+		sticker.home = sticker.part.Parent
 	end
 	for name, image in sticker.images do
 		image.Visible = name == look
@@ -71,6 +73,9 @@ local function show(foot: Vector3, size: number, look: string, pose: any, ground
 	local round = if ground then style.half * 1.8 * size else 0.05
 	sticker.shadow.Size = Vector3.new(0.05, round, round)
 	sticker.shadow.CFrame = CFrame.new(foot.X, (ground or foot.Y) + 0.12, foot.Z) * ModelKit.UPRIGHT
+	-- De la ville, on ne voit rien de la cité (shared/Loft)
+	local home = if Loft.isAloft(workspace.CurrentCamera.CFrame.Position) then sticker.home else nil
+	sticker.part.Parent, sticker.shadow.Parent = home, home
 end
 
 -- Cette méthode permet de le retirer de l'écran.
@@ -97,7 +102,7 @@ local function cast(part: number?)
 	disc.Size = Vector3.new(0.05, wide, wide)
 	disc.Transparency = VEIL_FROM + (VEIL_TO - VEIL_FROM) * part
 	disc.CFrame = CFrame.new(visit.home + Vector3.new(0, 0.3, 0)) * ModelKit.UPRIGHT
-	disc.Parent = workspace
+	disc.Parent = if Loft.isAloft(workspace.CurrentCamera.CFrame.Position) then workspace else nil
 end
 
 -- Cette méthode permet de le suivre d'un point à un autre par une cloche ; `t` de 0 à 1.

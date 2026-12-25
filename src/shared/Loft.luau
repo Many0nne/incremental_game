@@ -14,48 +14,49 @@ local Loft = {
 	TOP = 30,
 	-- Le château : le milieu de son pied, le tour de sa façade en degrés (vers les ateliers), et sa taille. À droite de la tige vue des ateliers, il laisse voir
 	-- le volcan et ne passe ni sous la barre d'encre ni sous les pièces, sur ordinateur comme sur petit téléphone (Loft.spec)
-	CASTLE = { x = 145, y = 31, z = 20, turn = -45, wide = 26, deep = 19, tall = 22 },
+	CASTLE = { x = 145, y = 31, z = 20, turn = -50, wide = 26, deep = 19, tall = 23 },
 	COUNT = 6,
 	-- Les tours : { étage dont elles ont la couleur, de côté et en profondeur en parts de la façade, hauteur du fût } ; leur rayon, et la largeur de leur toit
 	TOWERS = { { 1, -1, 1, 9.4 }, { 1, 1, 1, 9.4 }, { 4, -0.72, -0.8, 14.6 }, { 4, 0.72, -0.8, 14.6 } },
 	RADIUS = 2,
 	ROOF = 5.6,
+	-- Hauteur du seuil de la porte : le bas du mur se noie dans les touffes, jamais la porte ni le visage
+	SILL = 1.6,
 	-- La caméra est dans le nuage à moins de tant de studs d'une de ses boules : tout s'efface
 	NEAR = 5,
 }
 
 -- Hauteur du premier étage, avec la porte et le visage, puis des autres ; et ce que perd chacun en largeur : d'en dessous, on les voit ainsi tous les six
-local FIRST, NEXT, LESS = 5, 2.5, 0.11
+local FIRST, NEXT, LESS = 6, 2.1, 0.11
 -- Le bonnet : sa hauteur, sur le dernier étage
 Loft.HAT = Loft.CASTLE.tall - FIRST - NEXT * (Loft.COUNT - 1)
 
 -- Les boules du nuage : { vers la tige, de côté, au-dessus du pied du château, largeurs, hauteur }. De tailles et de hauteurs inégales : alignées, on verrait des ronds.
 -- Le bout de la tige est plus bas que la façade : des ateliers, il est devant elle
 local BALLS = {
-	{ 0, 0, -4.6, 34, 29, 11 },
-	{ 12, 8, -2.8, 18, 17, 9 },
-	{ 13, -8, -3.4, 19, 16, 10 },
-	{ -12, 10, -3.2, 18, 16, 10 },
-	{ -15, -3, -3, 16, 19, 9 },
-	{ -6, -13, -2.6, 20, 14, 9 },
-	{ 3, 14, -3.6, 19, 13, 8 },
-	{ -2, -3, -7.2, 22, 20, 8 },
-	{ -19, 5, -2.6, 9, 9, 6 },
-	{ 9, -14, -2.2, 10, 9, 6 },
-	{ 19, 11, -2.4, 10, 9, 7 },
-	{ 24, 2, -4.4, 22, 19, 11 },
-	{ 31, -7, -3.6, 17, 15, 10 },
-	{ 36, 6, -3, 19, 16, 11 },
-	{ 44, -3, -4.4, 20, 18, 11 },
-	{ 32, 1, -7.4, 17, 15, 7 },
-	{ 29, 9, -2, 10, 9, 7 },
-	{ 53, 6, -2.8, 17, 16, 11 },
-	{ 56, -6, -3.8, 18, 15, 10 },
-	{ 65, 1, -2.2, 19, 17, 12 },
-	{ 72, -4, -4.4, 13, 13, 8 },
-	{ 70, 7, -3.4, 11, 10, 8 },
-	{ 59, 1, -7.2, 16, 14, 7 },
-	{ 74, 3, -1.6, 8, 8, 6 },
+	{ 0, 0, -4.8, 34, 28, 10 },
+	{ 14, -6, -4, 18, 15, 8.4 },
+	{ 6, -14, -3.6, 17, 13, 8 },
+	{ 15, 6, -3.8, 17, 15, 8.6 },
+	{ 19, 9, -2.4, 9, 8, 6 },
+	{ 4, -19, -2.2, 9, 8, 6.4 },
+	{ -12, 10, -2.6, 18, 16, 10 },
+	{ -15, -4, -2.6, 16, 18, 10 },
+	{ 3, 15, -3, 18, 13, 9 },
+	{ -6, -13, -3, 18, 14, 9 },
+	{ -2, -2, -7.4, 22, 20, 7 },
+	{ 24, 3, -4.7, 20, 18, 9 },
+	{ 32, -3, -5.2, 16, 14, 8.4 },
+	{ 35, 8, -4, 16, 14, 9 },
+	{ 42, 3, -5.6, 18, 17, 8.6 },
+	{ 31, 2, -7.4, 16, 14, 6 },
+	{ 40, 11, -3.4, 12, 11, 8 },
+	{ 50, 3, -5, 15, 13, 9 },
+	{ 50, 10, -3, 14, 13, 10 },
+	{ 57.5, 1, -2.4, 17, 17, 11.6 },
+	{ 54, 7, 1, 12, 11, 7 },
+	{ 64, -1.5, -2.8, 9, 9, 7.6 },
+	{ 53, 3, -7, 14, 12, 6 },
 }
 
 -- Cette méthode permet de situer un point du petit château ou de son nuage, donné depuis le milieu de son pied, façade vers +Z.
