@@ -329,4 +329,12 @@ function Castle.perch(index: number, count: number): number
 	return (HALF - 3) * (2 * (index - 0.5) / math.max(count, 1) - 1)
 end
 
+-- Cette méthode permet de reconnaître, dans le monde, les morceaux de la page de la terrasse : c'est client/CastleView qui les efface, et lui seul.
+function Castle.isTerracePage(part: BasePart): boolean
+	local roof = Sky.gradin(Castle.COUNT)
+	return string.find(part.Name, "^Page") ~= nil
+		and part.Position.Y > roof.y - 1
+		and math.abs(part.Position.Z - roof.z) < roof.halfZ
+end
+
 return table.freeze(Castle)

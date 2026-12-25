@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Loft = require(Shared:WaitForChild("Loft"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Road = require(Shared:WaitForChild("Road"))
 local Sky = require(Shared:WaitForChild("Sky"))
@@ -46,6 +47,10 @@ local PUFFS = {
 
 local folder = Instance.new("Folder")
 folder.Name = "Road"
+-- Les pastilles, à part : de la ville, on ne les voit pas ; les nuages qui rattrapent, eux, servent aussi en bas
+local discs = Instance.new("Folder")
+discs.Name = "Discs"
+discs.Parent = folder
 
 local clock, seq, spare, nextDry = 0, 0, BURST, 0
 -- Ce qu'on voit de chaque pastille ; celles qui tombent ; les pièces qui attendent de resservir
@@ -101,7 +106,7 @@ local function show(key: string, x: number, z: number, color: Color3, wide: numb
 	view.disc.Color, view.disc.CanCollide = color, true
 	view.disc.Size = Vector3.new(THICK, wide * 0.6, wide * 0.6)
 	view.disc.CFrame = CFrame.new(x, view.y, z) * ModelKit.UPRIGHT
-	view.disc.Parent = folder
+	view.disc.Parent = discs
 	views[key] = view
 end
 
@@ -302,7 +307,7 @@ local function age(dt: number)
 					crack.Size = Vector3.new(0.35, 0.06, view.wide * (if index == 1 then 0.86 else 0.5))
 					crack.CFrame = CFrame.new(view.x, Sky.Y + 0.02, view.z)
 						* CFrame.Angles(0, view.turn + (index - 1) * 1.1, 0)
-					crack.Parent = folder
+					crack.Parent = discs
 				end
 			end
 		end
@@ -330,13 +335,14 @@ local function age(dt: number)
 end
 
 -- Cette méthode permet de faire avancer les nuages sous ceux qu'ils portent, puis de les dissiper.
-local function stepClouds(dt: number)
+local function stepClouds(dt: number, eye: Vector3)
 	for id, cloud in clouds do
 		cloud.left -= dt
 		if cloud.left <= 0 or not cloud.root.Parent then
 			cloud.model:Destroy()
 			clouds[id] = nil
 		else
+			cloud.model.Parent = if Loft.isGone(eye, cloud.root.Position) then nil else folder
 			for _, piece in cloud.pieces do
 				piece.part.CFrame = CFrame.new(cloud.root.Position) * piece.offset
 			end
@@ -407,11 +413,17 @@ end
 -- le toboggan le porte, sa caméra n'est pas à retenir.
 function RoadView.step(dt: number, root: BasePart?, isPainting: boolean, isAway: boolean?)
 	-- Le nuage sert aussi en bas, au planeur
-	stepClouds(dt)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	stepClouds(dt, eye)
 	if not Sky.isOn() then
 		return
 	end
 	clock += dt
+	-- Notre joueur dessus, elles sont toujours là, même quand sa caméra est à la longue-vue : elles le portent
+	local isNeeded = Loft.isAloft(eye) or root ~= nil and Sky.covers(root.Position.X, root.Position.Z)
+	if (discs.Parent ~= nil) ~= isNeeded then
+		discs.Parent = if isNeeded then folder else nil
+	end
 	stepStorm(dt)
 	spare = math.min(spare + set.rush / set.gap * dt, BURST)
 	for own, since in pending do

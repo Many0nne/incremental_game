@@ -29,6 +29,9 @@ local sheet: Frame
 local labels: { ImageLabel } = {}
 -- Part de l'écran couverte ; sens du voyage : 1 on monte, -1 on descend ; on est déjà de l'autre côté
 local cover, way, isPast = 0, 1, false
+-- Bientôt utile : ses images sont déjà là, presque invisibles. Au premier voyage, elles arrivaient après le blanc, tout nu
+local isReady = false
+local READY = 0.985
 
 -- Cette méthode permet de construire le nuage, la première fois qu'il sert ; sous tout le reste de l'interface.
 local function build(): ScreenGui
@@ -64,8 +67,13 @@ end
 local function paint()
 	local screen = gui or build()
 	gui = screen
-	screen.Enabled = cover > 0
+	screen.Enabled = cover > 0 or isReady
 	if cover <= 0 then
+		sheet.BackgroundTransparency = 1
+		for index, puff in PUFFS do
+			labels[index].Position = UDim2.fromScale(puff[2] :: number, puff[3] :: number)
+			labels[index].ImageTransparency = READY
+		end
 		return
 	end
 	-- Le blanc arrive après les premières touffes
@@ -85,6 +93,14 @@ function VeilView.show(part: number, isUp: boolean, isAfter: boolean)
 	end
 	cover, way, isPast = part, if isUp then 1 else -1, isAfter
 	paint()
+end
+
+-- Cette méthode permet de tenir ses images prêtes lorsque notre joueur est sur le disque d'un vol qui passe par lui.
+function VeilView.ready(isSoon: boolean)
+	if isReady ~= isSoon then
+		isReady = isSoon
+		paint()
+	end
 end
 
 -- Cette méthode permet de dissiper le nuage à chaque image où plus personne ne le traverse.

@@ -227,6 +227,8 @@ Les deux vols passent par la demande `lift` (`server/City.lift`), et leur courbe
 
 - **Le saut n'a lieu qu'écran tout blanc** (`Lift.CUT`, `Lift.veil`), et le blanc est un nuage que l'on traverse (`client/VeilView`) : des touffes dessinées défilent, de haut en bas quand on monte, dans l'autre sens quand on descend. La barre d'encre reste dessus.
 - **Les autres joueurs** voient le voyageur entrer dans un nuage et sortir de l'autre. Chez eux, son corps glisse d'un lieu à l'autre : il est éteint tant qu'on le voit entre les deux (`Lift.isCrossing`). On juge sur la place où on le voit, jamais sur l'heure : il a du retard.
+- **De la ville, on ne voit pas non plus qui est dans la cité** : son île est éteinte, il flotterait dans le ciel. Corps (`client/CrowdView`), troupe et route s'éteignent avec elle.
+- **L'île est là avant que le nuage ne s'ouvre** (`RoofView`, `isOut`) : effacée en fondu comme un toit, elle revenait 0,7 s après la coupe, et l'on voyait trois images d'un château sans mer de nuages.
 - **Un seul château à la fois**, selon la caméra seule (`Loft.isAloft`). La limite est la portée d'une caméra autour d'un joueur au bord nord de la ville. Juger sur la hauteur et la profondeur séparément montrait la cité à qui regardait de haut depuis le bord de la colline.
 
 **Le chiffre : 17.** Il existe 22 gribouillis, dont 4 néons ; l'un d'eux, Flash, attend la cité. Vrill, Ouate et Bizou sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré avec eux et les articles du Fossil Shop, bon joueur, douze parties sans un seul néon : le 17e arrive entre 104 et 161 min, 140 au milieu, dans les douze. Avant qu'ils existent : mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
@@ -402,7 +404,7 @@ Plus léger partout, sauf sur la route, où l'écart est dans le bruit. Mémoire
 | Château | 8, 25, **28** | 18 000, 43 000 | 22,5 ms |
 | Arrivée | 57, -, **177** | 149 000, 72 000 | 22,6 ms |
 
-La ville reste 8 appels au-dessus de l'objectif : le trait autour du château en coûte 18. La base n'a été mesurée que sur un poste un peu plus chargé (vide 22 à 31 ms) : elle ajoutait alors 7 à 12 ms au ciel vide, la branche 5 à 11 dans les mêmes conditions, donc **pas plus lente**. **Jamais mesuré sur un vrai téléphone.**
+La ville était alors 8 appels au-dessus de l'objectif, dont 18 pour un trait autour du château. **Depuis, elle a son petit château et son nuage, et la vraie cité y est éteinte** : ce trait n'existe plus, et le compte est au § 6, « Le nuage de la ville ». La base n'a été mesurée que sur un poste un peu plus chargé (vide 22 à 31 ms) : elle ajoutait alors 7 à 12 ms au ciel vide, la branche 5 à 11 dans les mêmes conditions, donc **pas plus lente**. **Jamais mesuré sur un vrai téléphone.**
 
 ## 7. Images et lots
 

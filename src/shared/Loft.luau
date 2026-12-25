@@ -116,6 +116,11 @@ function Loft.isAloft(eye: Vector3): boolean
 	return north > 0 and north * north + above * above > ZOOM * ZOOM
 end
 
+-- Cette méthode permet de savoir si ce qui est en `at` est dans la cité alors que la caméra est en ville : on ne doit pas le voir.
+function Loft.isGone(eye: Vector3, at: Vector3): boolean
+	return Sky.covers(at.X, at.Z) and not Loft.isAloft(eye)
+end
+
 -- Cette méthode permet de savoir si une caméra touche le nuage, ou s'il passe entre elle et son joueur `body` ; `wasAway` : il est déjà effacé, et attend
 -- qu'elle s'éloigne un peu plus.
 function Loft.isInside(puffs: { Puff }, eye: Vector3, body: Vector3, wasAway: boolean): boolean

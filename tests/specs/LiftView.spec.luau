@@ -27,13 +27,16 @@ return function(T, _Loader)
 		end
 		local loader, workspace, _, _, before = Client.world({ ours, other })
 		loader:require("src/shared/Sky").install()
-		local veil = { part = 0 }
+		local veil = { part = 0, isReady = false }
 		loader.cache["src/client/VeilView.luau"] = {
 			show = function(part: number)
 				veil.part = part
 			end,
 			clear = function()
 				veil.part = 0
+			end,
+			ready = function(isSoon: boolean)
+				veil.isReady = isSoon
 			end,
 		}
 		loader.cache["src/client/PaperPlane.luau"] = {
@@ -67,6 +70,7 @@ return function(T, _Loader)
 			gui = gui,
 			veil = veil,
 			view = loader:require("src/client/LiftView"),
+			crowd = loader:require("src/client/CrowdView"),
 			Lift = loader:require("src/shared/Lift"),
 			Loft = loader:require("src/shared/Loft"),
 			Layout = loader:require("src/shared/Layout"),
@@ -102,6 +106,7 @@ return function(T, _Loader)
 			camera.Focus = roblox.CFrame.new(root.Position)
 			camera.CFrame = camera.CFrame.Rotation + (root.Position - camera.CFrame.LookVector * 30)
 			kit.view.step(STEP, root.Position)
+			kit.crowd.step(STEP)
 		end
 		return kit
 	end
@@ -148,6 +153,13 @@ return function(T, _Loader)
 			kit.run()
 			local pad = kit.workspace.Lifts.Lift_up
 			T.expect(pad:FindFirstChild("Leaf") ~= nil)
+			-- Sur le disque, les images du nuage sont déjà là ; ailleurs, elles ne coûtent rien
+			T.expect(not kit.veil.isReady)
+			local spot = kit.Lift.spot("up")
+			kit.ours.root.CFrame = nil
+			kit.ours.root.Position = V(spot.x, 3, spot.z)
+			kit.run()
+			T.expect(kit.veil.isReady)
 			kit.fly(kit.ours, "up")
 			for _ = 1, 40 do
 				kit.run()
@@ -171,14 +183,37 @@ return function(T, _Loader)
 	end)
 
 	T.describe("Le vol d'un autre", function()
+		T.it("KO en montant, il n'a plus de feuille sous lui, et celle du bas est revenue", function()
+			local kit = setup()
+			kit.workspace.CurrentCamera.CFrame = roblox.CFrame.new(82, 20, 70)
+			kit.other.set("Health", 100)
+			local from, to = kit.fly(kit.other, "up")
+			for index = 1, 40 do
+				kit.other.root.Position = kit.Lift.at("up", from, to, index * STEP / kit.Lift.SECONDS)
+				kit.run()
+			end
+			local pad = kit.workspace.Lifts.Lift_up
+			T.expect(kit.workspace.Lifts:FindFirstChild("Leaf") ~= nil)
+			T.expectEqual(pad:FindFirstChild("Leaf"), nil)
+			-- Ce que le serveur publie à tous, la même image que son KO
+			kit.other.set("Health", 0)
+			kit.run()
+			T.expectEqual(kit.workspace.Lifts:FindFirstChild("Leaf"), nil, "elle le suit encore")
+			T.expect(pad:FindFirstChild("Leaf") ~= nil, "celle du bas manque")
+		end)
+
 		T.it("il disparaît dans le nuage et surgit de l'autre, même vu avec du retard", function()
 			local kit = setup()
+			-- De là-haut, on voit tout : la ville en dessous, et l'île
+			kit.ours.root.Position = V(12, 83, -518)
+			kit.workspace.CurrentCamera.CFrame = roblox.CFrame.new(12, 90, -488)
 			for _, way in { "up", "down" } do
-				for _, late in { 0, 0.15, 0.4 } do
+				-- `slow` : sur son appareil, les secondes durent plus longtemps
+				for late, slow in { [0] = 1, [0.15] = 1, [0.4] = 1, [0.3] = 2.2 } do
 					local from, to = kit.fly(kit.other, way)
 					local seen, hidden = 0, 0
-					for index = 1, math.ceil((kit.Lift.SECONDS + late) / STEP) do
-						local t = math.clamp((index * STEP - late) / kit.Lift.SECONDS, 0, 1)
+					for index = 1, math.ceil((kit.Lift.SECONDS * slow + late) / STEP) do
+						local t = math.clamp((index * STEP - late) / kit.Lift.SECONDS / slow, 0, 1)
 						local at = kit.Lift.at(way, from, to, t)
 						local before = kit.Lift.at(way, from, to, math.max(t - 0.05, 0))
 						-- Chez nous, son corps glisse d'une place à l'autre

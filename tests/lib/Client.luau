@@ -71,7 +71,14 @@ function Client.world(players)
 		end, function() end);
 		(roblox :: any).implementProperty("UICorner", "TopLeftRadius", function()
 			return roblox.UDim.new(0, 0)
-		end, function() end);
+		end, function() end)
+		for _, class in { "Part", "Decal", "Texture" } do
+			(roblox :: any).implementProperty(class, "LocalTransparencyModifier", function(item)
+				return item:GetAttribute("LocalTransparencyModifier") or 0
+			end, function(item, value)
+				item:SetAttribute("LocalTransparencyModifier", value)
+			end)
+		end
 		-- Déplacer plusieurs pièces d'un coup
 		(roblox :: any).implementMethod("Workspace", "BulkMoveTo", function(_, parts, frames)
 			for index, part in parts do

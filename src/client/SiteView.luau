@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
+local Castle = require(Shared:WaitForChild("Castle"))
 local City = require(Shared:WaitForChild("City"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
@@ -356,7 +357,7 @@ local function cheerHouses()
 end
 
 -- Cette méthode permet de trouver, dans le monde, ce qui ne se montre que d'en bas ou que d'en haut : les pièces plus au nord que `edge`, et leurs images ;
--- `isHorizon` : les collines du lointain, ou tout le reste.
+-- `isHorizon` : les collines du lointain, ou tout le reste, sauf la page de la terrasse, dont CastleView s'occupe.
 local function findNorth(edge: number, isHorizon: boolean): { Instance }
 	local world, list = workspace:FindFirstChild("World"), {}
 	for _, model in if world then world:GetChildren() else {} do
@@ -364,6 +365,7 @@ local function findNorth(edge: number, isHorizon: boolean): { Instance }
 			if
 				part:IsA("BasePart")
 				and part.Position.Z < edge
+				and not Castle.isTerracePage(part)
 				and (string.find(part.Name, "Horizon") == 1) == isHorizon
 			then
 				table.insert(list, part)
@@ -403,14 +405,23 @@ function SiteView.start()
 	folder.Parent = workspace
 	-- Les collines de l'horizon qui monteraient dans la cité font le lointain de la ville ; la cité entière, elle, ne se voit jamais de la ville, qui a son
 	-- nuage et son petit château (client/LoftView)
+	-- D'un coup : sous le nuage que l'on traverse, l'île doit être là avant qu'il ne s'ouvre
+	local function never(): boolean
+		return false
+	end
 	worlds[1] = RoofView.watch("skyHills", function()
 		return findNorth(HILLS, true)
-	end, Loft.isAloft)
-	worlds[2] = RoofView.watch("skyWorld", function()
-		return findNorth(CITY, false)
-	end, function(eye: Vector3)
-		return not Loft.isAloft(eye)
-	end)
+	end, never, Loft.isAloft)
+	worlds[2] = RoofView.watch(
+		"skyWorld",
+		function()
+			return findNorth(CITY, false)
+		end,
+		never,
+		function(eye: Vector3)
+			return not Loft.isAloft(eye)
+		end
+	)
 end
 
 -- Cette méthode permet de ne montrer que le côté où est la caméra : la plante en ville, les bâtiments et le bout de la tige là-haut.

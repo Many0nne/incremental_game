@@ -1036,12 +1036,7 @@ function CastleView.start()
 		local world = workspace:FindFirstChild("World")
 		for _, model in if world then world:GetChildren() else {} do
 			for _, part in model:GetChildren() do
-				if
-					part:IsA("BasePart")
-					and string.find(part.Name, "^Page")
-					and part.Position.Y > roof.y - 1
-					and math.abs(part.Position.Z - roof.z) < roof.halfZ
-				then
+				if part:IsA("BasePart") and Castle.isTerracePage(part) then
 					table.insert(list, part)
 					for _, print in part:GetChildren() do
 						table.insert(list, print)
@@ -1052,6 +1047,8 @@ function CastleView.start()
 		return list
 	end, function(eye: Vector3, body: Vector3): boolean
 		return body.Y < roof.y and body.Z < roof.z + roof.halfZ + PAGE_NEAR and body.Z > Castle.NORTH and eye.Z < body.Z
+	end, function(eye: Vector3): boolean
+		return not Loft.isAloft(eye)
 	end)
 	-- Cette fonction fabrique une pièce de peinture, rangée tant que rien ne monte.
 	local function newPaint(): Part

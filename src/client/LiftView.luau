@@ -47,8 +47,9 @@ local LEAF_WIDE, LEAF_DEEP = 10, 5.6
 -- parc, comme au début de la partie, en revenant
 local TO_TOWN, TURNING = Vector3.new(0, -0.32, 1).Unit, 0.9
 local TO_CASTLE, TO_PARK = Vector3.new(0, -0.14, -1).Unit, Vector3.new(0.25, -0.2, -1).Unit
--- Les autres voient un voyageur en retard : on le suit encore tant de secondes après son vol
-local LATE = 1
+-- On suit un voyageur jusqu'à ce qu'on le voie à moins de tant de studs de son arrivée : en retard sur lui, ou sur un appareil lent, son vol dure plus que
+-- prévu. Au bout de tant de secondes, on l'oublie quand même
+local LANDED, PATIENCE = 4, 12
 -- La feuille tourne sous lui, de tant de radians par seconde
 local SPIN = 5
 -- Le toboggan géant : autant de morceaux, où le dessin se répète tous les `GIANT_TILE` studs ; les `GIANT_OVER` premiers passent au-dessus des salles
@@ -63,7 +64,7 @@ local pads: { [string]: any } = {}
 local chutes: { any } = {}
 local plane: any = nil
 local flight: any = nil
--- Ceux qui passent de la ville à la cité, ou l'inverse : [joueur] = { way, character, root, left, leaf : la feuille sous lui, hidden : ce qu'on a éteint sur lui }
+-- Ceux qui passent de la ville à la cité, ou l'inverse : [joueur] = { way, owner, root, to : son arrivée, age, leaf : la feuille sous lui }
 local riders: { [number]: any } = {}
 -- Secondes depuis le départ de notre joueur, au pas de la physique ; elles courent encore après lui, le temps que toute sa troupe arrive
 local aloft = 0
@@ -217,44 +218,16 @@ local function finish()
 	end
 end
 
--- Cette méthode permet de cacher un voyageur aux autres joueurs, avec tout ce qu'il porte, ou de le leur rendre ; à chaque image : ce qui lui arrive entre-temps
--- s'éteint aussi.
-local function setHidden(rider, isHidden: boolean)
-	if not isHidden and not next(rider.hidden) then
-		return
-	end
-	for _, item in if isHidden then rider.character:GetDescendants() else {} do
-		if item:IsA("BasePart") or item:IsA("Decal") then
-			(item :: any).LocalTransparencyModifier = 1
-			rider.hidden[item] = true
-		elseif item:IsA("LayerCollector") and item.Enabled then
-			item.Enabled = false
-			rider.hidden[item] = true
-		end
-	end
-	if not isHidden then
-		for item in rider.hidden do
-			if item:IsA("LayerCollector") then
-				item.Enabled = true
-			else
-				(item :: any).LocalTransparencyModifier = 0
-			end
-		end
-		table.clear(rider.hidden)
-	end
-end
-
 -- Cette méthode permet d'oublier un voyageur arrivé, ou parti.
 local function drop(id: number)
 	local rider = riders[id]
 	riders[id] = nil
-	setHidden(rider, false)
 	if rider.leaf then
 		rider.leaf:Destroy()
 	end
 end
 
--- Cette méthode permet de suivre un joueur qui passe de la ville à la cité, ou l'inverse : sa feuille est sous lui, et personne d'autre ne le voit traverser.
+-- Cette méthode permet de suivre un joueur qui passe de la ville à la cité, ou l'inverse : sa feuille est sous lui, et l'on saura quand le cacher.
 local function follow(event)
 	local owner = Players:GetPlayerByUserId(event.playerId)
 	local character = owner and owner.Character
@@ -271,31 +244,40 @@ local function follow(event)
 	end
 	riders[event.playerId] = {
 		way = event.way,
-		character = character,
+		owner = owner,
 		root = root,
-		-- Le nôtre n'est pas en retard sur lui-même
-		left = event.seconds + (if event.playerId == player.UserId then 0 else LATE),
+		to = Vector3.new(event.toX, event.toY + WAIST, event.toZ),
+		age = 0,
 		leaf = leaf,
-		hidden = {},
 	}
+end
+
+-- Cette méthode permet de savoir si un autre joueur est entre la ville et la cité, là où on le voit : personne ne doit l'y voir (client/CrowdView).
+function LiftView.isCrossing(id: number): boolean
+	local rider = riders[id]
+	return rider ~= nil and id ~= player.UserId and Lift.isCrossing(rider.way, rider.root.Position)
 end
 
 -- Cette méthode permet de tenir à jour les voyageurs à chaque image.
 local function stepRiders(dt: number)
-	local isLeafAway = false
+	local isLeafAway, eye = false, workspace.CurrentCamera.CFrame.Position
 	for id, rider in riders do
-		rider.left -= dt
-		if rider.left <= 0 or not rider.root.Parent then
+		rider.age += dt
+		-- KO, il ne vole plus : personne d'autre ne nous le dit que sa vie, que tous lisent
+		local isDown = rider.owner:GetAttribute("Health") == 0
+		local hasLanded = if id == player.UserId
+			then not flight
+			else (rider.root.Position - rider.to).Magnitude < LANDED
+		if hasLanded or isDown or rider.age > PATIENCE or not rider.root.Parent then
 			drop(id)
 			continue
 		end
 		local at = rider.root.Position
-		local isAway = id ~= player.UserId and Lift.isCrossing(rider.way, at)
-		setHidden(rider, isAway)
+		local isAway = LiftView.isCrossing(id) or id ~= player.UserId and Loft.isGone(eye, at)
 		if rider.leaf then
 			isLeafAway = true
 			rider.leaf.Parent = if isAway then nil else folder
-			rider.leaf.CFrame = CFrame.new(at - Vector3.new(0, WAIST - 0.1, 0)) * CFrame.Angles(0, rider.left * SPIN, 0)
+			rider.leaf.CFrame = CFrame.new(at - Vector3.new(0, WAIST - 0.1, 0)) * CFrame.Angles(0, rider.age * SPIN, 0)
 		end
 	end
 	-- Celle du bas est partie avec lui ; une autre la remplace
@@ -460,13 +442,16 @@ function LiftView.step(dt: number, from: Vector3?)
 	stepPlane(dt, from, canFly and isAloft)
 	pads.down.model.Parent = if isAloft then folder else nil
 	pads.top.model.Parent = if hasTop and isAloft then folder else nil
+	local isSoon = flight ~= nil and Lift.isCut(flight.way)
 	for way, pad in pads do
 		local isOn = from ~= nil
 			and Layout.inside({ x = pad.spot.x, z = pad.spot.z, radius = pad.spot.radius + 1 }, from.X, from.Z)
 			and math.abs(from.Y - WAIST - pad.at.Y) < 5
 		local isReady = if way == "plane" then canFly elseif way == "top" then hasTop else canClimb
 		pad.prompt.Enabled = isReady and isOn and flight == nil
+		isSoon = isSoon or isReady and isOn and Lift.isCut(way)
 	end
+	VeilView.ready(isSoon)
 end
 
 return LiftView
