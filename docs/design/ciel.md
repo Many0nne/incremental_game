@@ -1,6 +1,6 @@
 # La cité du ciel : un château que l'on peint pour y monter
 
-24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui.** Les règles sont écrites et testées (lot 1 : `shared/City`, `shared/Sky`, `server/City`, `Balance.city`), dans Studio seulement. **Version grise (lot 2) en cours** : le château se peint et se gravit (`shared/Castle`, `client/CastleView`) ; restent le haricot, le moulin, les nuages et le départ d'essai.
+24 décembre 2026, issues #141, #142 et #150. **Le bêta-testeur a dit oui.** Les règles sont écrites et testées (lot 1 : `shared/City`, `shared/Sky`, `server/City`, `Balance.city`), dans Studio seulement. **Version grise (lot 2) construite** : haricot, toboggan, route, moulin, nuages, et le château qui se peint et se gravit, en formes simples (`shared/Castle`, `shared/Lift`, `client/CastleView`, `SiteView`, `LiftView`). Le bêta-testeur essaiera la cité entière, pas la version grise.
 « Mesuré » : simulé avec les vraies règles, bon joueur (`hesitation = 1`, `lost = 0.3`), avec `tools/ciel.luau` pour la partie 4, par des scripts jetables hors du dépôt pour le reste. « Calculé » : tiré de ces mesures. Le reste est un choix, ou marqué « non mesuré ».
 
 > **« Dans les nuages, il y a un château tout blanc : chaque étage que je peins devient vrai, et je monte dessus voir ce qu'il y a plus haut. »**
@@ -38,8 +38,11 @@ Une grande salle à ciel ouvert, en **sept gradins** : chacun est 12 studs plus 
 | **6. Terrasse** | 152 | 1 500 000 | une page à soi, le mini-boss, et un toboggan géant jusqu'à la cuve ; le château ouvre les yeux |
 
 - **On peint l'étage suivant depuis celui où l'on est**, au pied de la marche. Le mur de 84 × 12 studs se colore de bas en haut.
-- **L'escalier** : au fond de chaque gradin, contre la marche, long de 30 studs et large de 6 (pente 0,4), une fois à gauche, une fois à droite ; son pied est vers le milieu, son haut contre le mur de côté. On traverse donc chaque salle pour monter. De la cour au sommet : 20 s environ (calculé), d'où l'avion de Loopy.
+- **L'escalier** : au fond de chaque gradin, contre la marche, long de 33 studs et large de 9 (pente 0,36), une fois à gauche, une fois à droite ; son pied est vers le milieu, son haut touche le mur de côté. Large de 6 et à 3 studs du mur, on le prenait mal et on se coinçait au bout. On traverse donc chaque salle pour monter. De la cour au sommet : 20 s environ (calculé), d'où l'avion de Loopy.
 - **Redescendre** : on saute de marche en marche, ou l'on prend le toboggan du sommet.
+- **À chaque voyage, du neuf** (`Castle.stage`, `Castle.treads`) : l'étage 2 demande neuf pots de 18 000, le 3 dix-sept. Un étage reste solide **seulement** quand il est plein, mais en chemin les marches de son escalier, encore à plat, se colorent une à une ; à un tiers, ses fenêtres s'allument et le bas de ses murs prend sa couleur ; aux deux tiers, ses murs entiers, et ce qui le meuble apparaît au trait. Une petite joie à chaque palier. À l'étage 3, un voyage sur trois environ ne montre que la couleur qui monte.
+- **On peint la marche de presque toute la salle** (portée 16) : à 9, tenir le pinceau au milieu de la salle ne faisait rien, sans que rien ne le dise.
+- **L'encre qui manque est sur une pancarte**, au bord de la marche, toujours face à la caméra (`client/InkSign`). Écrite à plat sur le mur, elle était illisible de biais sur un téléphone. Seulement du gradin d'où l'on peint : vue de plus bas, elle monterait sur la jauge d'encre.
 
 ### Pourquoi des gradins, et ce que le code demande
 
@@ -59,7 +62,7 @@ Trois retours ont déjà porté sur des murs et des toits qui cachent le joueur 
 - **Pas de toit.** Le bonnet de nuit coiffe une tour derrière la terrasse, jamais une salle.
 - **En montant**, la caméra est au sud, au-dessus de gradins plus bas : rien entre elle et le joueur.
 - **En redescendant**, elle est à 16,5 studs au-dessus du sol et 24,5 derrière : elle passe 4,5 studs au-dessus de la marche suivante, et n'atteint jamais celle d'après, 26 studs plus loin (calculé). **Ne pas réduire la profondeur ni augmenter la hauteur d'un gradin.**
-- **La façade s'efface** pour qui entre, comme un toit de boutique (`Roofs`, `RoofView`). Les murs de côté restent, à 84 studs l'un de l'autre : ce sont eux qui font l'intérieur.
+- **La façade est grande ouverte** (54 studs sur 84, haute de 22) : de la cour, on voit la marche en cours, sa couleur et celles d'au-dessus. Pleine, elle ne donnait aucune envie d'entrer. Elle s'efface pour qui entre, comme un toit de boutique (`Roofs`, `RoofView`). Les murs de côté restent, à 84 studs l'un de l'autre : ce sont eux qui font l'intérieur.
 - **Les meubles sont contre les murs de côté.** Au milieu, rien au-dessus de 4 studs.
 
 **Ce que la version grise a appris** : passer au-dessus de la marche ne suffit pas. En redescendant, à moins de 15 studs d'une marche, la ligne de la caméra aux pieds du joueur la coupe, et la caméra de Roblox bondirait sur lui.
@@ -149,6 +152,8 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » :
 3. **Monter** : on saute sur la feuille du bas ; elle file le long de la tige et lance dans les nuages, en 3 s, comme un lance-pierres (`shared/Sling`). Pas d'échelle : au dixième voyage, elle lasserait.
 4. **Redescendre** : un toboggan de nuage, à côté de la cuve de là-haut, ramène devant son atelier en 3 s. Le planeur du Fossil Shop reste plié dans la cité.
 
+Les deux vols passent par la demande `lift` (`server/City.lift`), et leur courbe est dans `shared/Lift` : elle ne passe jamais sous la hauteur des îles, sans quoi le nuage de secours croirait à une chute.
+
 **Le chiffre : 17.** Il existe 18 gribouillis, dont 3 néons. Trois des quatre nouveaux sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
 À 16, la porte s'ouvrirait 25 min après The Deep End : trop tôt. À 18, plus aucune place d'avance.
 
@@ -167,7 +172,7 @@ Le 17 est écrit dans `Sky.NEED`, mais la zone garde `Zones.NEVER` tant que ces 
 | Rocher du phare | (150 ; -690) ; 44 × 44 | 61 studs de vide, 10 % des pots |
 | Rocher du beffroi | (-150 ; -700) ; 44 × 44 | 67 studs de vide, 11 % des pots |
 
-Vers le château : 14 % des pots tout droit, au bord de l'orage ; 11 % par deux îlots, à l'écart. **Vu des ateliers**, il va de 4° (la porte) à 9° (le bonnet) au-dessus de l'horizon, juste sous le bord de l'écran (calculé). Il y est petit, un dixième de la largeur : à contrôler dans Studio dès la version grise.
+Vers le château : 14 % des pots tout droit, au bord de l'orage ; 11 % par deux îlots, à l'écart. **Vu des ateliers**, il va de 4° (la porte) à 9° (le bonnet) au-dessus de l'horizon, juste sous le bord de l'écran (calculé). Vu dans Studio : **trop petit, on ne le remarque pas**, et la vanne du quai le cache en partie. **Le monter ne sert à rien** : 60 ou 110 studs plus haut, son propre plancher de nuages le cache tout entier. Grossi deux fois, il dépasse de la vanne avec ses couleurs. Proposé : le montrer deux fois plus grand à qui est en ville, à sa vraie taille à qui est monté ; pas encore fait.
 
 | Page | Taille | Dessins | `work` ; `gain` ; `prize` | Revenu |
 |---|---|---|---|---:|
@@ -194,7 +199,17 @@ Il a vu des plateformes grises sous « 2-3 ovales ». Quatre règles :
 3. **De grosses touffes pendent** sous chaque île, pour la vue d'en bas et de la route.
 4. **Une mer de nuages** 20 studs plus bas ferme la vue : ni le vide, ni les collines d'horizon.
 
-Soit environ **350 pièces** de nuage (290 touffes, 32 dessous, 24 pour la mer) et 4 images partagées. Avec le château et les maisons : 440. Fixes, elles ne demandent pas de calcul à chaque image, contrairement aux cartes de `CardView`. Fluidité non mesurée : à comparer aux 59 images par seconde d'aujourd'hui dès la version grise.
+Soit environ **350 pièces** de nuage (290 touffes, 32 dessous, 24 pour la mer) et 4 images partagées. Avec le château et les maisons : 440. Fixes, elles ne demandent pas de calcul à chaque image, contrairement aux cartes de `CardView`. 
+
+**Mesuré avec la version grise**, au vrai nombre de nuages, mais en boules : poste chargé (67 à 96 %, huit simulations en même temps), même cadrage, base bdf3e09 mesurée entre les deux séries de la version grise. Durée d'une image, puis celle du ciel vide au même moment :
+
+| Vue | Avant | Version grise |
+|---|---:|---:|
+| Route | 42 ms (vide 40) | 48 et 48 ms (39 et 40) |
+| Cour | 52 ms (41) | 59 et 65 ms (40 et 39) |
+| Château | 48 ms (39) | 51 et 54 ms (39 et 42) |
+
+Soit 3 à 13 ms de plus par image. Une boule de nuage pèse des centaines de triangles (route : 70 000 au lieu de 26 000), une image à plat deux : à remesurer au lot 4, sur un poste au repos. Les images par seconde absolues ne sont pas connues.
 
 ## 7. Images et lots
 
@@ -215,6 +230,8 @@ Soit environ **350 pièces** de nuage (290 touffes, 32 dessous, 24 pour la mer) 
 **Version réduite**, un peu plus de la moitié des images : l'arrivée, la cour et le château jusqu'à l'étage 3, le moulin et les petites maisons, un seul rang de dessins neufs, deux gribouillis (porte à 16) ; ni phare, ni beffroi, ni mini-boss. La phrase du début reste vraie.
 
 **Repli** si l'intérieur ne tient pas à l'essai (caméra, téléphone) : le château redevient une image à étages, comme le moulin. Prix et bonus ne changent pas ; boutique et Loopy retournent sur l'île d'arrivée.
+
+**L'essai** : dans Studio, le panneau TEST « The Sky » (`TrialStart`) pose le joueur au pied du haricot, pots pleins, avec de l'encre déjà versée partout ; il reste 99 000 encre jusqu'à l'étage 3, aux vrais prix. Un étage déjà avancé quand vient son tour : `player.cityAhead`, qui n'existe que là. Joué aux vraies touches, sans aide : étage 3 en 13 min 57.
 
 ## 8. La route : règles gardées et pièges
 
