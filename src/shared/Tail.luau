@@ -9,6 +9,8 @@ local Layout = require(Shared:WaitForChild("Layout"))
 local STEP, KEPT, LEAP = 1, 90, 12
 -- Distance du premier derrière son joueur, puis entre deux ; plus serrés s'ils sont nombreux, pour que la file reste sur la route qui tient encore
 local FIRST, APART, LONGEST = 4, 2.6, 26
+-- Autour de lui, on est à tant de studs au moins ; plus près, c'est que la place manque (Layout.followSpot) : sur un escalier, on le suit à la file
+local ROOM = 4
 -- Finesse avec laquelle il se rapproche tant que rien ne le porte
 local CLOSER = 1
 
@@ -57,7 +59,8 @@ function Tail.spot(tail, index: number, count: number, x: number, z: number): (n
 	local px, pz = Tail.at(tail, x, z, back)
 	if Layout.hasFloor(x, z) and Layout.hasFloor(px, pz) then
 		local besideX, besideZ = Layout.followSpot(index, x, z)
-		if Layout.hasFloor(besideX, besideZ) then
+		local isTight = (besideX - x) ^ 2 + (besideZ - z) ^ 2 < ROOM * ROOM
+		if Layout.hasFloor(besideX, besideZ) and not isTight then
 			return besideX, besideZ
 		end
 	end

@@ -162,7 +162,9 @@ end
 function Paving.step(sim, player, dt: number)
 	local paving = player.paving
 	paving.spare = math.min(paving.spare + set.rush * 1.3 / set.gap * dt, BURST)
-	if not Sky.covers(player.x, player.z) or Health.isDown(player) then
+	-- Porté par le haricot ou le toboggan, il traverse le vide : ce n'est pas une chute
+	local isLifted = not paving.rideUntil and sim.now < player.flyingUntil
+	if not Sky.covers(player.x, player.z) or Health.isDown(player) or isLifted then
 		paving.looseAt, paving.rideUntil = nil, nil
 		return
 	end

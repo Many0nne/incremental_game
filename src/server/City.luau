@@ -1,15 +1,19 @@
 -- La cité du ciel, côté serveur : l'encre versée dans un étage, ce que donnent les étages finis, et le refus de tout ce qui se fait sur un étage que ce
 -- joueur n'a pas peint. Règles pures, sans service Roblox ; calculs communs avec l'écran : shared/City. Chacun a sa cité : un ami plus avancé monte sans
--- rien demander à personne.
+-- rien demander à personne. C'est ici aussi que se décident les deux vols, la feuille du haricot et le toboggan (shared/Lift).
 --
 -- Événements, pour son joueur seul : "city", un coup de pinceau sur un bâtiment : `id`, `floor` l'étage peint, `ink` versée, `result` "paint", "finish"
--- (il est à lui) ou "dry" (pots vides) ; "cityBack", il est sur un étage qu'il n'a pas : le serveur le repose en `x`, `y`, `z`, et il ne perd rien.
+-- (il est à lui) ou "dry" (pots vides) ; "cityBack", il est sur un étage qu'il n'a pas : un nuage le repose en `x`, `y`, `z` en `seconds`,
+-- et il ne perd rien ; `isHard` : il n'y est toujours pas, le serveur l'y pose lui-même.
+-- "lift", vu de tous : il s'envole, `way` "up" ou "down", de `x`, `y`, `z` à `toX`, `toY`, `toZ` en `seconds` ; ou `ok` faux, avec `reason`.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Data = require(Shared:WaitForChild("City"))
+local Layout = require(Shared:WaitForChild("Layout"))
+local Lift = require(Shared:WaitForChild("Lift"))
 local Sky = require(Shared:WaitForChild("Sky"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -18,7 +22,11 @@ local Health = require(Server:WaitForChild("Health"))
 local Wallet = require(Server:WaitForChild("Wallet"))
 
 -- Secondes laissées à qui déborde sur un étage qui n'est pas à lui, puis avant de l'en ramener encore : ses nouvelles arrivent en retard
-local GRACE, RETRY = 0.4, 1.5
+local GRACE, RETRY = 0.4, 1.8
+-- Durée du vol en nuage qui l'en ramène
+local RIDE = 0.9
+-- Un étage plein ferme le robinet jusqu'à ce que le bouton soit relâché (demande "release"), ou que plus un coup ne vienne pendant tant de secondes
+local LET_GO = 1
 -- Jamais reposé plus loin du milieu d'un gradin : ses murs sont à 42 studs
 local ASIDE = 30
 
@@ -29,6 +37,12 @@ function City.setup(player)
 	player.city = Data.new()
 	-- Instant où on le ramène d'un étage qui n'est pas à lui ; nil : il est en règle
 	player.backAt = nil
+	-- Départ d'essai seulement (TrialStart) : [bâtiment] = { [étage] = encre déjà versée quand vient son tour }
+	player.cityAhead = nil
+	-- Dernier coup reçu depuis qu'il a fini un étage sans relâcher le bouton ; nil : il peut verser
+	player.heldAt = nil
+	-- On a déjà envoyé le nuage, et il est toujours là-haut
+	player.isBackLate = false
 	City.sync(player)
 end
 
@@ -48,6 +62,11 @@ function City.complete(player, id: string)
 	City.sync(player)
 end
 
+-- Cette méthode permet de noter que le joueur a relâché son bouton : le prochain appui versera dans l'étage suivant.
+function City.release(player)
+	player.heldAt = nil
+end
+
 -- Cette méthode permet de verser un coup de pinceau dans l'étage en cours, au débit de la cuve ; ce que l'étage ne boit pas reste dans les pots. Renvoie
 -- faux si la pointe (tipX, tipZ) ne touche aucun bâtiment à peindre.
 function City.paint(sim, player, tipX: number, tipZ: number): boolean
@@ -58,6 +77,12 @@ function City.paint(sim, player, tipX: number, tipZ: number): boolean
 	if not id then
 		return false
 	end
+	-- Il tient encore le bouton qui a fini l'étage d'avant : c'est à lui de choisir de payer le suivant
+	if player.heldAt and sim.now - player.heldAt < LET_GO then
+		player.heldAt = sim.now
+		return true
+	end
+	player.heldAt = nil
 	local building, wallet = player.city[id], player.wallet
 	local floor, ink = Data.next(player.city, id)
 	local crew = if Health.isCrewUp(player, sim.now) then #player.scribbles else 1
@@ -69,14 +94,51 @@ function City.paint(sim, player, tipX: number, tipZ: number): boolean
 		building.spent += sip
 		result = "paint"
 		if building.spent >= ink then
-			building.floors, building.spent = floor, 0
+			local ahead = player.cityAhead and player.cityAhead[id]
+			building.floors, building.spent = floor, ahead and ahead[floor + 1] or 0
 			result = "finish"
+			player.heldAt = sim.now
 			City.sync(player)
 			sim:syncTroop(player)
 		end
 	end
 	sim:emit({ type = "city", playerId = player.id, id = id, floor = floor, ink = sip, result = result })
 	return true
+end
+
+-- Cette méthode permet de lancer un joueur par la feuille du haricot (`way` = "up") ou par le toboggan ("down"), depuis leur disque. Refus : "far", "closed"
+-- (la porte ou le haricot), "unknown".
+function City.lift(sim, id: number, way: any): (boolean, string?)
+	local player, spot = sim.players[id], Lift.spot(way)
+	if not Sky.isOn() or not player or not spot or sim.now < player.flyingUntil or Health.isDown(player) then
+		return false, "unknown"
+	end
+	local isUp = math.abs(sim.feet(player) - Layout.floorAt(spot.x, spot.z)) < Lift.LAG
+	if
+		not isUp or not Layout.inside({ x = spot.x, z = spot.z, radius = spot.radius + Lift.LAG }, player.x, player.z)
+	then
+		return false, "far"
+	elseif not Data.canClimb(player.city, player.zones) or player.paving.rideUntil then
+		return false, "closed"
+	end
+	local to = Lift.landing(way, player.workshop)
+	player.flyingUntil = sim.now + Lift.SECONDS + Balance.boost.graceSeconds
+	player.boostUntil = player.flyingUntil
+	player.boostSpeed = math.sqrt((to.X - player.x) ^ 2 + (to.Z - player.z) ^ 2) / Lift.SECONDS
+	sim:emit({
+		type = "lift",
+		playerId = id,
+		ok = true,
+		way = way,
+		x = player.x,
+		y = sim.feet(player),
+		z = player.z,
+		toX = to.X,
+		toY = to.Y,
+		toZ = to.Z,
+		seconds = Lift.SECONDS,
+	})
+	return true, nil
 end
 
 -- Cette méthode permet de savoir ce que paie un dessin s'il est doré (phare) ; nil : il ne l'est pas. `ink` : ce qu'il paierait sinon, peinture fraîche
@@ -94,7 +156,7 @@ function City.step(sim, player)
 	local storey = Sky.storeyAt(player.x, player.z)
 	local floors = player.city.castle.floors
 	if not storey or storey <= floors or sim.now < player.flyingUntil or Health.isDown(player) then
-		player.backAt = nil
+		player.backAt, player.isBackLate = nil, false
 		return
 	end
 	player.backAt = player.backAt or sim.now + GRACE
@@ -105,7 +167,16 @@ function City.step(sim, player)
 	local step = Sky.gradin(floors)
 	local x, z = math.clamp(player.x, step.x - ASIDE, step.x + ASIDE), step.z
 	player.x, player.y, player.z, player.lastX, player.lastZ = x, step.y, z, x, z
-	sim:emit({ type = "cityBack", playerId = player.id, x = x, y = step.y, z = z })
+	sim:emit({
+		type = "cityBack",
+		playerId = player.id,
+		x = x,
+		y = step.y,
+		z = z,
+		seconds = RIDE,
+		isHard = player.isBackLate,
+	})
+	player.isBackLate = true
 end
 
 return table.freeze(City)
