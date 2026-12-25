@@ -115,7 +115,7 @@ Trois modèles partagés, au trait et en couleur : 6 images, 26 pièces (une ima
 **Plafond décidé : revenu total x1,5, articles de [fossil.md](fossil.md) compris.** Tout au maximum (troupe + 25 %, doré 14 %, encre vendue + 32 % dont 12 du Fossil Shop) : 21 400 à 31 100 pièces par minute, soit **x1,45** (mesuré, 48 parties de chaque côté, erreur 0,01). Rejoué avec les vrais Kite Bullies : x1,46, contre x1,45 avant eux (24 parties, erreur 0,02) ; Big Grumble ne donne ni pièces ni encre. Les quêtes de Loopy, 400 000 pièces une seule fois, n'y sont pas comptées. Avec les + 30 % et 16 % prévus d'abord, x1,51 : les seconds étages du moulin et du phare ont baissé.
 
 - Les parts d'encre vendue **s'additionnent**. Un dessin doré emplit les pots, il ne donne pas de pièces à côté. Il paie cinq fois ce qu'il aurait payé, peinture fraîche comprise ; avec le x7 de Radin ou le panneau de Smudge (x4), le plus grand compte, jamais le produit (`City.gild`).
-- **Limites de `tests/lib/Combo`** (`tools/combos.luau equipes 3h <page> cite`, 16 équipes sur 10 pages) : 2 parties sur 160 dépassent, sur le quai (27 % du temps à x3, 25 permis) et au parc (ruée 3,1 pour 3). Rejouées sur 8 graines, ces équipes sont à 21 % en moyenne et sous 1,7 sept fois sur huit ; sans la cité, aucun dépassement. **La marge est mince** : ne rien ajouter ailleurs à la vitesse de la troupe. À + 30 %, la moyenne du quai monte à 23 %. **Avec les Kite Bullies**, 48 équipes sur les trois pages du ciel : aucun dépassement à la cour ni sur la terrasse, deux aux cerfs-volants (joueur immobile, 0,37 pour 0,35 permis ; 0,32 au pire sans eux). Rejouées sur 4 graines, ces deux équipes sont à 0,22 et 0,09 en moyenne. Moins de vie au monstre n'y change rien.
+- **Limites de `tests/lib/Combo`** (`tools/combos.luau equipes 3h <page> cite`, 16 équipes sur 10 pages) : 2 parties sur 160 dépassent, sur le quai (27 % du temps à x3, 25 permis) et au parc (ruée 3,1 pour 3). Rejouées sur 8 graines, ces équipes sont à 21 % en moyenne et sous 1,7 sept fois sur huit ; sans la cité, aucun dépassement. **La marge est mince** : ne rien ajouter ailleurs à la vitesse de la troupe. À + 30 %, la moyenne du quai monte à 23 %. **Sur les trois pages du ciel, remesuré après #164** : les mesures d'avant n'y valaient rien, le joueur du banc remplissait ses pots une fois, puis tombait sans fin dans le vide en allant les vider. Il passe maintenant par la route, l'avion et le toboggan, et fait ses trois pauses. 96 équipes entières et 36 parties d'équipes fortes, dont Vrill, Ouate, Bizou et Flash ensemble : **aucun dépassement**. Au plus haut : dernier coup 13,4 s après le joueur (15 permises), élan 2,1 (3), boombox 26 % (38), x3 9 % (25), immobile 9 % (35).
 - **Écartée : la contenance des pots.** + 40 % ne rapportent que 3 % (mesuré).
 - **La Cloud Shop tient sous ce plafond parce qu'on l'a baissée** (mesuré, même joueur, contre la cité blanche à 21 446 pièces par minute, erreur 0,01) :
 
@@ -127,6 +127,7 @@ Trois modèles partagés, au trait et en couleur : 6 images, 26 pièces (une ima
 | pots de 100 000, versés en 26 s comme les autres | x1,53 |
 | pots de 100 000, versés en 45 s | x1,47 |
 | **les trois : rouleau à 6,5, pots versés en 45 et 90 s** | **x1,47** |
+| les trois, avec la prime des cerfs-volants à 11 600, parties de 30 min (20 de chaque côté, erreur 0,02) | **x1,48** |
 
   Le rouleau vaut donc l'Airbrush et ses quatre crans, sans cran à acheter, avec une bande bien plus large (34 × 22) ; les pots épargnent des trajets, pas du temps à la cuve. **Aucun des deux ne rend plus riche** : c'est du confort, à dire si l'on trouve leurs prix trop hauts. Pots de 200 000 seuls : non mesurés.
 
@@ -160,10 +161,49 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » :
 
 **La cour est riche, mais n'a pas de cuve.** Y vendre son encre rapporte 11 700 par minute, contre 13 800 aux cerfs-volants : on vient à la cour pour peindre le château, on reste aux cerfs-volants pour vendre. Choisir sa page, c'est choisir ce qu'on fait de son encre.
 
+### La partie entière
+
+Du premier dessin au réveil du château, bon joueur (`tools/rythme.luau partie … cite`, puis `recit`). Six parties, il vend une fois sur deux là-haut ; heure au milieu, puis au plus tôt et au plus tard.
+
+| Heure | Ce qui arrive |
+|---:|---|
+| 2 h 20 (2 h 08 à 2 h 23) | 17e gribouillis, les barricades tombent |
+| 2 h 27 | haricot fini : 9 min après la porte (6 à 15 sur 18 parties) |
+| 2 h 32 ; 2 h 54 | moulin 1 ; 2 |
+| 2 h 48 ; 3 h 03 | château 1, Hangar ; 2, Trésor |
+| 4 h 16 | château 3, la Cloud Shop ouvre ; premiers pots de nuage à 4 h 52 |
+| 3 h 37 ; 5 h 28 | beffroi 1 ; 2 |
+| 6 h 01 ; 7 h 12 | château 4 ; 5 |
+| **9 h 24** (9 h 14 à 10 h 36) | château 6, il se réveille |
+
+- **Sans aucun néon** : la porte à 17 s'ouvre dans 12 parties sur 12, à 140 min au milieu (104 à 160).
+- **Plus longue attente sans rien obtenir** : 9 min au milieu avant cette porte (5 à 14) ; puis 11 min dans la 4e heure, 17 dans les 5e et 6e, 20 à 23 ensuite, 51 au pire, pendant le dernier étage. Entre deux étages, chaque voyage montre tout de même du neuf (partie 2).
+- **La Cloud Shop arrive tard** : le Cloud Roller s'achète avant le réveil dans 2 parties sur 6, les pots de 200 000 jamais. Il reste de quoi acheter une fois tout peint.
+
+**Vendre ou peindre, à trois moments** (prix et étages du jeu, queue de dinosaure comprise ; ce que rapporte un étage : tableau ci-dessus) :
+
+| Moment | Un pot plein vendu | Le même, peint |
+|---|---|---|
+| 2 h 30, pots de 30 000 | 33 600 pièces : 42 % d'une boulette | le moulin 1 entier : environ 1 000 pièces de plus par minute, remboursé en 34 min |
+| 4 h, pots de 50 000 | 61 000 : 10 % des pots de nuage | 42 % du phare 2, soit environ 290 par minute (3 h 30) ; ou 17 % de l'étage de la boutique |
+| 7 h, pots de 100 000 | 122 000 : 8 % du Cloud Roller | 11 % du château 5, soit environ 190 par minute (10 h 30) : on peint pour monter |
+
+**Et sur toute la partie** (deux parties par ligne, six pour la moitié) :
+
+| Il vend, là-haut | Gagné en 6 h de jeu | Le château se réveille |
+|---|---:|---:|
+| un voyage sur cinq | 3,9 millions | à 6 h, sans rien de la Cloud Shop |
+| un sur deux | 5,2 | à 9 h 24 |
+| trois sur quatre | 5,4 | toujours pas à 15 h : quatre étages |
+
+Peindre la moitié du temps ne coûte presque rien, les premiers étages le rendent ; presque tout peindre coûte un quart des pièces et fait gagner plus de trois heures. **Vendre presque toujours est le moins bon des trois** : 4 % de pièces en plus, et un château qui dort.
+
 ### Ce qui peut rater
 
 1. **« C'est le décor à colorier, en plus grand. »** Le décor (`Balance.scenery`) coûte 50 à 3 500 encre, une fois, sans y penser. Ici, douze étages, un chargement que l'on peut perdre, un choix à chaque pot plein, et un sol qui apparaît. **Si, à l'essai, il ne se demande jamais s'il vend ou s'il peint, il faut revoir la boucle.**
-2. **« Et quand tout est peint ? »** Le château se réveille, et il reste la terrasse, l'orage et la collection, après 9 h de jeu environ. Prolongement simple si des joueurs y arrivent avant la zone suivante : une couche d'or sur les mêmes étages, sans bonus de plus.
+2. **« Et quand tout est peint ? »** Le château se réveille, et il reste la terrasse, l'orage et la collection, après 9 h 30 de jeu environ (mesuré). Prolongement simple si des joueurs y arrivent avant la zone suivante : une couche d'or sur les mêmes étages, sans bonus de plus.
+
+3. **Le beffroi ne sert presque à rien** (#167). Une boulette offerte, par une quête ou un monstre, donne toujours un nouveau : une fois les dix-huit autres trouvés, c'est un néon à coup sûr. 23 des 24 néons de ces six parties en viennent, et le quatrième est là vers 4 h 45, avant le second étage du beffroi (5 h 28) : ses 550 000 d'encre n'achètent qu'une chance de doublon. C'est une règle, pas un chiffre : à trancher.
 
 **Écartées après comparaison** : un marché du ciel qui achète l'encre plus cher (la route mange 14 % : payée x1,2, personne ne monte ; à x1,5, personne ne redescend ; rien ne se voit changer) ; une chasse à l'orage qui dore les dessins (une boombox qui se déplace, sans but long).
 
@@ -178,10 +218,14 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » :
 
 Les deux vols passent par la demande `lift` (`server/City.lift`), et leur courbe est dans `shared/Lift` : elle ne passe jamais sous la hauteur des îles, sans quoi le nuage de secours croirait à une chute.
 
-**Le chiffre : 17.** Il existe 22 gribouillis, dont 4 néons ; l'un d'eux, Flash, attend la cité. Vrill, Ouate et Bizou sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré avec eux et les articles du Fossil Shop, bon joueur, six parties sans un seul néon : le 17e arrive entre 113 et 168 min, 129 au milieu, dans les six. Avant qu'ils existent : mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
+**Le chiffre : 17.** Il existe 22 gribouillis, dont 4 néons ; l'un d'eux, Flash, attend la cité. Vrill, Ouate et Bizou sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré avec eux et les articles du Fossil Shop, bon joueur, douze parties sans un seul néon : le 17e arrive entre 104 et 160 min, 140 au milieu, dans les douze. Avant qu'ils existent : mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
 À 16, la porte s'ouvrirait 25 min après The Deep End : trop tôt. À 18, plus aucune place d'avance.
 
-Le 17 est écrit dans `Sky.NEED`, et ces gribouillis existent, mais la zone garde `Zones.NEVER` tant qu'elle n'est pas finie : seul le panneau d'essai y mène. Les barricades suivent la porte. Sans le haricot fini, le serveur refuse tout dans la cité, même la porte ouverte.
+Le 17 est écrit dans `Sky.NEED`, et ces gribouillis existent, mais la zone garde `Zones.NEVER` tant qu'elle n'est pas finie : seul le panneau d'essai y mène. Les barricades suivent la porte.
+
+**Le jour où on l'ouvre pour de bon** : `need = Sky.NEED` dans `Sky.install` ; l'appeler hors de Studio aussi (`init.server`, `init.client`) ; deux tests qui affirment que la zone est fermée (`Collection.spec`, Flash ; `Sky.spec`, « fermé à tous ») ; l'écran d'équipe à vingt-deux sur petit téléphone (#161). Essayé sur une copie, tous les autres tests rapides passent.
+
+Sans le haricot fini, le serveur refuse tout dans la cité, même la porte ouverte.
 
 **Sans néon ni chance**, on entre donc, et le moulin est sur l'île d'arrivée : on le finit sans jamais prendre la route.
 
@@ -202,11 +246,11 @@ Grossi ne suffisait pas : les nuages de l'île d'arrivée cachaient sa façade e
 
 | Page | Taille | Dessins | `work` ; `gain` ; `prize` | Revenu |
 |---|---|---|---|---:|
-| `kites`, les cerfs-volants | 120 × 76 | 14 petits, 7 moyens, grand dessin | 4,6 ; 1,40 ; 9 000 | 21 100, soit + 24 % sur la prairie (17 000) |
+| `kites`, les cerfs-volants | 120 × 76 | 14 petits, 7 moyens, grand dessin | 4,6 ; 1,40 ; 11 600 | 21 400, soit + 24 % sur la prairie (17 000) |
 | `court`, la cour, en (0 ; -760) | 84 × 60 | 10 petits, 5 moyens | 5 ; 1,70 ; - | 22 800, si elle avait une cuve |
 | `roof`, la terrasse | 60 × 34 | 7 petits, 3 moyens | 5 ; 1,70 ; - | comme la cour, à 2 % près |
 
-Mesuré avec deux monstres et les dessins de la mer ; les siens, de mêmes tailles, remplacent chacun un des leurs (`kinds` de `Sky.PAGES`), et le requin et la bombe de la ville restent. Ni boombox ni grand dessin sur `court` et `roof` (`equilibrage.md`, « Une petite page peut être en fête sans fin »). À vendre aux cerfs-volants sans avoir rien peint, on gagne plus qu'au récif : le test `Pay` le vérifie.
+Mesuré avec deux monstres et les dessins de la mer ; les siens, de mêmes tailles, remplacent chacun un des leurs (`kinds` de `Sky.PAGES`), et le requin et la bombe de la ville restent. Le dragon-cerf-volant, plus long à peindre que le léviathan, coûtait 5 % aux cerfs-volants : **la prime est passée de 9 000 à 11 600**, soit de 20 375 à 21 416 pièces par minute (40 parties, les mêmes, erreur 145). Ni boombox ni grand dessin sur `court` et `roof` (`equilibrage.md`, « Une petite page peut être en fête sans fin »). À vendre aux cerfs-volants sans avoir rien peint, on gagne plus qu'au récif : le test `Pay` le vérifie.
 
 - **Dessins** : cerf-volant, avion en papier, montgolfière, oiseau à casquette, soucoupe. **Grand dessin** : un dragon-cerf-volant qui a le vertige.
 - **Loopy, Kite Bully et Big Grumble** : règles (`shared/SkyFolk`) et écran en place, détaillés plus bas.
@@ -261,6 +305,8 @@ Durée du combat, mesurée (`lune run tools/ciel.luau grumble`, joueur qui esqui
 | 13 gribouillis | 41 s (38 à 43) | 40 s (37 à 55) |
 | 14, la plus forte, toutes ses étoiles, sous boombox | 24 s | 24 s |
 | Il ne peint pas | jamais battu | - |
+
+**Avec Vrill, Ouate, Bizou et Flash** (`neufs`, `neufsforts` ; 12 combats par ligne) : 59 s à quatre, 45 à sept, 40 à treize ; 24 s pour la plus forte équipe qui les compte. Aucune sous 20 s.
 
 Une troupe de 7 fait aussi bien qu'une de 13 : quatre combattants au plus (`Balance.monsters.crowd`). Avec un seul gribouillis et un pinceau sans cran, 3 min 50 : on n'arrive pas là-haut ainsi équipé.
 

@@ -45,14 +45,19 @@ local WORTH_ROAD = 0.25
 local CLIMB = 3
 
 -- Cette méthode permet de préparer la tournée d'un joueur ; `kit` : { loader, sim, player, step (la marche de Bot), order, sells, hesitation }. `sells` : la
--- part de ses voyages où il vend.
+-- part de ses voyages où il vend ; `home` : la seule page où il peint, il y revient toujours (tests/lib/Combo) ; `errands` : partie entière, il fait les quêtes
+-- de Loopy, achète à la Cloud Shop et redescend faire ses achats (Bot, `climbs`) ; `reads` : secondes pour lire une réplique.
 function Tour.new(kit)
 	local loader = kit.loader
 	return setmetatable({
 		Balance = loader:require("src/shared/Balance"),
 		City = loader:require("src/shared/City"),
+		Fields = loader:require("src/shared/Fields"),
 		Layout = loader:require("src/shared/Layout"),
+		Lift = loader:require("src/shared/Lift"),
 		Sky = loader:require("src/shared/Sky"),
+		Quests = loader:require("src/server/Quests"),
+		Story = loader:require("src/shared/Story"),
 		Upgrades = loader:require("src/shared/Upgrades"),
 		Wallet = loader:require("src/server/Wallet"),
 		sim = kit.sim,
@@ -61,8 +66,11 @@ function Tour.new(kit)
 		order = kit.order,
 		sells = kit.sells or 0,
 		hesitation = kit.hesitation or 0,
+		home = kit.home,
+		errands = kit.errands,
+		reads = kit.reads,
 		-- Page où il va remplir ses pots, et ce qu'il fait de ceux qu'il porte : "sell", ou { id, floor }
-		field = "kites",
+		field = kit.home or "kites",
 		job = nil,
 		rank = 1,
 		-- Voyages à vendre qu'il se doit encore
@@ -90,6 +98,11 @@ function Tour:islandAt(x: number, z: number): string?
 		end
 	end
 	return nil
+end
+
+-- Cette méthode permet de savoir si un point est sur la même île que son joueur.
+function Tour:isNear(x: number, z: number): boolean
+	return self:islandAt(x, z) == self:islandAt(self.player.x, self.player.z)
 end
 
 -- Cette méthode permet de lister les points d'une île à une autre ; sans route directe, on repasse par celle d'arrivée.
@@ -136,16 +149,17 @@ function Tour:pave(goalX: number, goalZ: number)
 	end
 end
 
--- Cette méthode permet d'avancer vers un point de la cité ; `floor` : l'étage du château qu'il va peindre, par les escaliers. Mêmes réponses que la marche
--- de Bot : arrivé, et la direction.
+-- Cette méthode permet d'avancer vers un point de la cité, par la route et les escaliers ; `floor` : l'étage du château qu'il va peindre, d'en dessous.
+-- Mêmes réponses que la marche de Bot : arrivé, et la direction.
 function Tour:walk(x: number, z: number, floor: number?): (boolean, number, number)
 	local player = self.player
 	local goal = self:islandAt(x, z) or TOWN
-	local key = `{goal}:{floor or 0}`
+	local last = if floor then floor - 1 else self.Sky.storeyAt(x, z) or 0
+	local key = `{goal}:{last}`
 	self.here = self:islandAt(player.x, player.z) or self.here
 	if not self.route or self.route.key ~= key then
 		local points = self:roads(self.here, goal)
-		for storey = (self.Sky.storeyAt(player.x, player.z) or 0) + 1, (floor or 1) - 1 do
+		for storey = (self.Sky.storeyAt(player.x, player.z) or 0) + 1, last do
 			local stair = self.Sky.CASTLE[storey]
 			local side = math.sign(stair.x)
 			table.insert(points, { side * 8, stair.z })
@@ -168,20 +182,52 @@ end
 
 -- Cette méthode permet de repartir de l'île d'arrivée : ramené par le nuage, ou remonté après un KO.
 function Tour:land()
+	local wallet = self.player.wallet
 	self.route, self.here = nil, TOWN
 	if self.isJumping then
 		self.isJumping = false
-	elseif self.player.wallet.Ink < self.Wallet.capacity(self.player.wallet) * 0.6 then
+	elseif self.home then
+		-- L'avion ne porte pas l'encre : il vend d'abord ce qui lui reste
+		self.job = if wallet.Ink > self.Wallet.capacity(wallet) * self.Balance.plane.most then "sell" else "leave"
+	elseif not self.job or wallet.Ink < self.Wallet.capacity(wallet) * 0.6 then
 		-- Tombé en chemin : il n'a plus de quoi y retourner
 		self.job, self.field = nil, "kites"
 		self.isBack = true
 	end
 end
 
+-- Cette méthode permet de prendre un vol de shared/Lift : il marche jusqu'à son disque, puis demande au serveur. Bot le pose à l'arrivée (`arrive`).
+function Tour:fly(way: string)
+	local spot = self.Lift.spot(way)
+	if self:walk(spot.x, spot.z) then
+		self.sim:request(self.player.id, "lift", way)
+	end
+end
+
+-- Cette méthode permet de repartir de là où un vol l'a posé.
+function Tour:arrive()
+	self.route, self.here = nil, self:islandAt(self.player.x, self.player.z) or TOWN
+end
+
+-- Cette méthode permet de revenir à sa seule page (`home`), pots vides ; le château, par l'avion : sans encre, pas de route. Renvoie vrai quand il est sur
+-- son île.
+function Tour:goHome(): boolean
+	local page = self.Fields.find(self.home)
+	if self:islandAt(page.x, page.z) == self.here then
+		return true
+	end
+	self:fly("plane")
+	return false
+end
+
 -- Cette méthode permet de replacer dans la cité un joueur réveillé chez lui ; renvoie la fin de sa montée.
 function Tour:revive(): number
 	self.player.x, self.player.z = self.Sky.START.x, self.Sky.START.z
 	self.isJumping = false
+	if self.home then
+		-- Le chemin depuis son atelier compte, mais il ne change pas de page
+		self.job = nil
+	end
 	self:land()
 	return self.sim.now + CLIMB
 end
@@ -200,9 +246,58 @@ function Tour:pick()
 	return { id = id, floor = self.City.next(self.player.city, id) }
 end
 
+-- Cette méthode permet d'aller, pots vides, jusqu'à un point du château : par l'avion depuis l'île d'arrivée. Renvoie vrai à l'arrivée.
+function Tour:reach(x: number, z: number): boolean
+	if self.here ~= self:islandAt(x, z) then
+		self:fly("plane")
+		return false
+	end
+	return (self:walk(x, z))
+end
+
+-- Cette méthode permet de faire ce qui l'attend entre deux remplissages, pots vides : Loopy, la Cloud Shop, puis la ville. Renvoie vrai s'il est occupé.
+function Tour:run(): boolean
+	local sim, player, wallet = self.sim, self.player, self.player.wallet
+	if not self.errands or wallet.Ink > self.Wallet.capacity(wallet) * self.Balance.plane.most then
+		return false
+	end
+	local quest, entry = self.Quests.current(player.quests, "loopy")
+	if quest and (not entry or entry.isReady) then
+		local book = self.Quests.book(player.quests)
+		book.city = player.city
+		local spot = self.Story.place("loopy", book)
+		if self.here == self:islandAt(spot.x, spot.z) and self.Story.canTalk("loopy", book, player.x, player.z, -4) then
+			if sim:talk(player.id, if entry then "finish" else "accept", quest.id) then
+				self.waitUntil = sim.now + self.reads * #(if entry then quest.thanks else quest.offer)
+			end
+		else
+			self:reach(spot.x, spot.z)
+		end
+		return true
+	end
+	local kind, item = self.errands.nextCloud()
+	if kind then
+		local counter = self.Layout.SHOPS[item.shop].counter
+		if self:reach(counter.x, counter.z) then
+			self.errands.buy(kind, item)
+			self.waitUntil = sim.now + self.hesitation
+		end
+		return true
+	elseif self.here == TOWN and self.errands.wantsTown() then
+		self:fly("down")
+		return true
+	end
+	return false
+end
+
 -- Cette méthode permet de repartir remplir ses pots, une fois vidés : à la cour s'il y peint encore, sinon aux cerfs-volants. Renvoie vrai quand il y est
 -- libre de peindre.
 function Tour:leave(): boolean
+	if self.home then
+		return self:goHome()
+	elseif not self.isJumping and self:run() then
+		return false
+	end
 	local player = self.player
 	local id = self.order[self.rank]
 	-- Un étage commencé se finit d'abord ; ensuite, il se doit peut-être de vendre
@@ -244,7 +339,12 @@ function Tour:step(): boolean
 	local job = self.job
 	if job == "sell" then
 		local vat = self.Sky.VAT
-		self:walk(vat.x, vat.z)
+		if (self.Sky.storeyAt(player.x, player.z) or 0) == #self.Balance.city.buildings.castle.floors then
+			-- De la terrasse, le toboggan géant mène à la cuve
+			self:fly("top")
+		else
+			self:walk(vat.x, vat.z)
+		end
 		if wallet.Ink == 0 then
 			self.job, self.waitUntil = "leave", sim.now + self.hesitation
 		end
@@ -271,7 +371,7 @@ function Tour:step(): boolean
 end
 
 -- Cette méthode permet de jouer une tournée entière, équipement « baignoire » d'un bon joueur ; `job` : { order (Tour.ORDER sinon), sells, minutes, seed, pot
--- (palier des pots), brush (pinceau de la Cloud Shop, sans cran), city ({ [bâtiment] = étages déjà finis }), tail (1 : il a la queue du Fossil Shop), until (il s'arrête une
+-- (palier des pots), brush (pinceau de la Cloud Shop, sans cran), city ({ [bâtiment] = étages déjà finis }), tail (1 : il a la queue du Fossil Shop), prize (prime du grand dessin des cerfs-volants, à l'essai), until (il s'arrête une
 -- fois sa liste finie) }. Renvoie le relevé de Bot, celui de la tournée dans `tour`, et
 -- les pièces par minute.
 function Tour.play(job)
@@ -293,6 +393,11 @@ function Tour.play(job)
 		stand = "kites",
 		city = job.city or {},
 		tour = { make = Tour.new, order = job.order or Tour.ORDER, sells = job.sells, ["until"] = job["until"] },
+		tune = if job.prize
+			then function(own)
+				own:require("src/shared/Fields").find("kites").prize = job.prize
+			end
+			else nil,
 		-- Il se bat contre Big Grumble quand il est sur sa page
 		hunts = true,
 		onStep = meter.onStep,

@@ -157,7 +157,7 @@ Sky.PAGES = {
 		kinds = PARTY,
 		work = 4.6,
 		gain = 1.4,
-		prize = 9000,
+		prize = 11600,
 	},
 	-- La plus riche du monde, mais sans cuve : on y remplit ses pots pour le château
 	{

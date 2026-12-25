@@ -1,5 +1,6 @@
 -- La cité du ciel (docs/design/ciel.md) : l'encre versée étage par étage, le droit de monter, ce que donnent les étages, le haricot, la sauvegarde ; et la
 -- tournée du joueur simulé.
+local Bot = require("../lib/Bot")
 local Deep = require("../lib/Deep")
 local Tour = require("../lib/Tour")
 
@@ -762,6 +763,35 @@ return function(T, Loader)
 			T.expectEqual(#log.tour.floors, 3)
 			T.expect(log.tour.sales >= 1 and log.player.wallet.Coins > 0)
 			T.expect(log.player.paving.lost < 5000, `{log.player.paving.lost} encre renversée`)
+		end)
+
+		T.it("partie entière : le haricot, le moulin, Loopy, puis des achats en ville entre deux tournées", function()
+			local own = Deep.city()
+			-- La même histoire en petit : la porte à un gribouillis, des étages à la portée d'un débutant
+			own:require("src/shared/Zones").BY_ID.sky.need = 1
+			for _, building in own:require("src/shared/Balance").city.buildings do
+				for _, floor in building.floors do
+					floor.ink = 150
+				end
+			end
+			local log = Bot.play(own, 25, {
+				hesitation = 1,
+				lost = 0.3,
+				collect = true,
+				climbs = { make = Tour.new, order = { "mill", "castle", "light" }, sells = 0.5 },
+			})
+			local at = {}
+			for _, floor in log.city do
+				at[`{floor.id}{floor.floor}`] = floor.at
+			end
+			T.expect(at.bean3 and at.mill1 and at.castle1 and at.light1, "un étage manque")
+			T.expect(at.bean3 < at.mill1, "monté avant la fin du haricot")
+			T.expect(log.player.quests.done.loopyMill, "Loopy n'a pas été payée de sa quête")
+			local isBack = false
+			for _, item in log.purchases do
+				isBack = isBack or item.at > at.mill1
+			end
+			T.expect(isBack, "jamais redescendu acheter")
 		end)
 
 		-- Tout au maximum, queue du Fossil Shop comprise (+ 12 %), contre rien

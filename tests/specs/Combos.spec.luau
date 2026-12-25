@@ -41,6 +41,9 @@ return function(T, Loader)
 				extra = "cite",
 			},
 			{ stage = "3h", field = "kites", extra = "cite" },
+			-- Ses quatre gribouillis, à la cour et sur la terrasse, où l'on ne va que par la route, l'avion et le toboggan
+			{ stage = "3h", field = "court", isSky = true, extra = "cite" },
+			{ stage = "3h", field = "roof", isSky = true, extra = "calme" },
 			-- The Deep End : le pire cas trouvé, les deux qui renforcent le joueur, et l'équipe de ses gribouillis
 			{ stage = "3h", field = "tongue", movers = { "boucan", "meduz" }, extra = "decor" },
 			{ stage = "3h", field = "tongue", movers = { "meduz", "splaf" }, extra = "decor" },
@@ -50,6 +53,7 @@ return function(T, Loader)
 			local size = Combo.STAGES[job.stage].size
 			local best = if job.isDeep
 				then { "splaf", "volt", "meduz", "plouf", "tako", "kado" }
+				elseif job.isSky then { "flash", "volt", "ouate", "bizou", "vrill" }
 				else { "volt", "megalo", "tako", "buvard", "piko" }
 			job.team = job.team or Combo.crew(job.movers or best, size)
 			local row = Combo.play(job)
@@ -66,6 +70,17 @@ return function(T, Loader)
 					`{row.name} : rien ne s'est passé, le test ne prouve rien`
 				)
 			end
+		end)
+
+		T.it("une partie sans pauses est refusée : trois limites y vaudraient zéro sans rien vérifier", function()
+			local ok, problem = pcall(Combo.play, {
+				stage = "3h",
+				field = "court",
+				extra = "cite",
+				team = Combo.crew({ "volt" }, 11),
+				minutes = 1,
+			})
+			T.expect(not ok and string.find(tostring(problem), "pause", 1, true) ~= nil, tostring(problem))
 		end)
 
 		T.it("le juge voit chaque dépassement, et seulement eux", function()

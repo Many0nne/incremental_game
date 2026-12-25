@@ -1,12 +1,12 @@
 -- La cité du ciel sans Studio (docs/design/ciel.md) : ce que rapportent ses étages, et la partie qu'il faut pour tout peindre, avec les vraies règles et le
 -- joueur simulé (tests/lib/Tour), équipement « baignoire » d'un bon joueur. Depuis la racine, une commande par processus :
---   lune run tools/ciel.luau revenu <étages> <graines> [minutes]     pièces par minute à ne faire que vendre, aux cerfs-volants, trajets compris
+--   lune run tools/ciel.luau revenu <étages> <graines> [minutes] [première graine]     pièces par minute à ne faire que vendre, aux cerfs-volants, trajets compris
 --   lune run tools/ciel.luau tournee <part vendue> <graine> <étages> [pots]     peint toute la liste du § 4, ou les premiers étages (« 3 »), et chronomètre
---   lune run tools/ciel.luau limites <page> <graine>     tests/lib/Combo, moulin et phare finis, deux équipes fortes
---   lune run tools/ciel.luau grumble <moyen|bon> <gribouillis> <combats> [forte|faible|passif]     durée du combat contre Big Grumble (tests/lib/Brawl)
+--   lune run tools/ciel.luau limites <page> <graine> [cite|calme]     tests/lib/Combo, moulin et phare finis, trois équipes fortes, dont une avec Vrill, Ouate, Bizou et Flash
+--   lune run tools/ciel.luau grumble <moyen|bon> <gribouillis> <combats> [forte|faible|passif|neufs|neufsforts]     durée du combat contre Big Grumble (tests/lib/Brawl)
 --   lune run tools/ciel.luau plan      redessine docs/design/ciel.svg, d'après shared/Sky
 -- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Ajouter `queue` à la fin lui donne la queue du Fossil Shop ; avant elle, `rouleau` le
--- Cloud Roller, et `pots=10` un autre palier de pots.
+-- Cloud Roller, `pots=10` un autre palier de pots, et `prime=11000` une autre prime du grand dessin des cerfs-volants.
 local process = require("@lune/process")
 
 local Brawl = require("../tests/lib/Brawl")
@@ -20,7 +20,10 @@ if args[#args] == "queue" then
 	tail = 1
 	table.remove(args)
 end
-local pots, brush = nil :: number?, nil :: number?
+local pots, brush, prize = nil :: number?, nil :: number?, nil :: number?
+if string.match(args[#args] or "", "^prime=%d+$") then
+	prize = tonumber(string.match(table.remove(args) :: string, "%d+"))
+end
 if args[#args] == "rouleau" then
 	brush = 5
 	table.remove(args)
@@ -45,10 +48,10 @@ local function readCity(text: string): { [string]: number }
 end
 
 -- Cette méthode permet de mesurer le revenu d'une cité, à ne faire que vendre : milieu des graines et erreur type.
-local function measure(text: string, seeds: number, minutes: number)
-	local list, sum = {}, 0
-	for seed = 1, seeds do
-		local _, pay = Tour.play({
+local function measure(text: string, seeds: number, minutes: number, first: number)
+	local list, sum, turns = {}, 0, 0
+	for seed = first, first + seeds - 1 do
+		local log, pay = Tour.play({
 			order = {},
 			sells = 1,
 			minutes = minutes,
@@ -57,7 +60,9 @@ local function measure(text: string, seeds: number, minutes: number)
 			tail = tail,
 			pot = pots,
 			brush = brush,
+			prize = prize,
 		})
+		turns += #log.stats.pageTurns / minutes / seeds
 		table.insert(list, pay)
 		sum += pay :: number / seeds
 	end
@@ -68,13 +73,17 @@ local function measure(text: string, seeds: number, minutes: number)
 	local wrong = math.sqrt(square / math.max(seeds - 1, 1) / seeds)
 	print(
 		string.format(
-			"%-34s queue %d, pots %d, pinceau %d : %6d pièces/min (± %d)",
+			"%-34s queue %d, pots %d, pinceau %d, prime %s, graines %d à %d : %6d pièces/min (± %d), %.3f page/min",
 			text,
 			tail,
 			pots or 9,
 			brush or 4,
+			tostring(prize or "du jeu"),
+			first,
+			first + seeds - 1,
 			sum,
-			wrong
+			wrong,
+			turns
 		)
 	)
 end
@@ -121,14 +130,15 @@ local function tour(sells: number, seed: number, count: number, pot: number?)
 	)
 end
 
--- Cette méthode permet de juger deux équipes fortes sur une page, au plafond de la troupe et du doré.
-local function judge(field: string, seed: number)
+-- Cette méthode permet de juger trois équipes fortes sur une page, au plafond de la troupe et du doré.
+local function judge(field: string, seed: number, extra: string?)
 	local teams = {
 		{ "volt", "megalo", "piko", "tako", "plouf", "boucan", "skwiz", "krok", "zippy", "grumpf", "plume" },
 		{ "splaf", "volt", "meduz", "buvard", "piko", "kado", "radin", "boucan", "zippy", "blot", "mine" },
+		{ "flash", "volt", "ouate", "bizou", "tako", "vrill", "boucan", "krok", "zippy", "grumpf", "plume" },
 	}
 	for index, team in teams do
-		local row = Combo.play({ stage = "3h", field = field, extra = "cite", team = team, seed = seed })
+		local row = Combo.play({ stage = "3h", field = field, extra = extra or "cite", team = team, seed = seed })
 		local wrong = Combo.judge(row)
 		print(
 			string.format(
@@ -156,7 +166,8 @@ local function fight(profile: string, size: number, count: number, kind: string?
 			profile = profile,
 			size = size,
 			seed = seed,
-			isStrong = kind == "forte",
+			isStrong = kind == "forte" or kind == "neufsforts",
+			isFresh = kind == "neufs" or kind == "neufsforts",
 			weak = kind == "faible",
 			passive = kind == "passif",
 		})
@@ -255,11 +266,11 @@ local function drawPlan()
 end
 
 if args[1] == "revenu" then
-	measure(args[2], tonumber(args[3]) :: number, tonumber(args[4]) or 15)
+	measure(args[2], tonumber(args[3]) :: number, tonumber(args[4]) or 15, tonumber(args[5]) or 1)
 elseif args[1] == "tournee" then
 	tour(tonumber(args[2]) :: number, tonumber(args[3]) :: number, tonumber(args[4]) or #Tour.ORDER, tonumber(args[5]))
 elseif args[1] == "limites" then
-	judge(args[2], tonumber(args[3]) or 1)
+	judge(args[2], tonumber(args[3]) or 1, args[4])
 elseif args[1] == "grumble" then
 	fight(args[2], tonumber(args[3]) :: number, tonumber(args[4]) or 6, args[5])
 elseif args[1] == "plan" then

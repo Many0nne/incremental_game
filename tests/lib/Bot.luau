@@ -62,9 +62,11 @@ local REACT = 0.4
 -- la rampe des quais : il ne saute pas ; sinon, il ignore tout cela), `bias(dessin)` (studs de détour en plus ou en moins pour ce dessin : tools/pocket),
 -- `seeks` (genre de dessin qu'il cherche avant tout ; il le finit lui-même, sauf `shares` : il en commence plusieurs, la troupe finit), `rests` ({ every, lasts } : sur
 -- la page, il lâche tout pendant `lasts` secondes toutes les `every` ; `onStep` reçoit alors l'activité "rest"), `city` ({ [bâtiment] = étages déjà
--- finis }, dans la cité du ciel), `tour` (il vit dans la cité et y fait sa tournée : tests/lib/Tour ; activité "tour"), `hunts` (un mini-boss est là : il lâche ses dessins et le frappe au
+-- finis }, dans la cité du ciel), `tour` (il vit dans la cité et y fait sa tournée : tests/lib/Tour ; activité "tour"), `climbs` (partie entière : la porte de
+-- la cité ouverte, il peint le haricot, monte, fait la même tournée avec les quêtes de Loopy et la Cloud Shop, et redescend faire ses achats en ville ; activités
+-- "bean" et "climb"), `hunts` (un mini-boss est là : il lâche ses dessins et le frappe au
 -- pinceau, de plus loin que ses coups ; un coup de pinceau sur `lost` rate). Mesures ajoutées : `log.walked` ([minute] = part du temps à marcher d'un lieu à l'autre), `log.fields`
--- ([page] = secondes à y peindre), `log.zones` ([zone] = instant de son ouverture).
+-- ([page] = secondes à y peindre), `log.zones` ([zone] = instant de son ouverture), `log.city` (étages finis, haricot compris : { id, floor, at }).
 function Bot.play(loader, minutes: number, options)
 	options = options or {}
 	local Balance = loader:require("src/shared/Balance")
@@ -83,6 +85,8 @@ function Bot.play(loader, minutes: number, options)
 	local Quests = loader:require("src/server/Quests")
 	local Wallet = loader:require("src/server/Wallet")
 	local Sim = loader:require("src/server/Sim")
+	local City = loader:require("src/shared/City")
+	local Sky = loader:require("src/shared/Sky")
 
 	local SPEAKERS = Layout.SCENERY[Layout.SCENERY_INDEX.speakers]
 
@@ -191,8 +195,21 @@ function Bot.play(loader, minutes: number, options)
 	local function tierOf(name: string): number
 		return wallet[Upgrades.FIELDS[name]]
 	end
-	local log =
-		{ purchases = {}, returns = 0, waits = 0, boulettes = {}, colored = {}, walked = {}, fields = {}, zones = {} }
+	local log = {
+		purchases = {},
+		returns = 0,
+		waits = 0,
+		boulettes = {},
+		colored = {},
+		walked = {},
+		fields = {},
+		zones = {},
+		city = {},
+	}
+	-- Sa tournée dans la cité du ciel, et la même tant qu'il est en ville, une fois monté (`climbs`)
+	local tour: any, sky: any = nil, nil
+	-- Boutique de la cité : il n'y va que par sa tournée
+	local CLOUD = "cloud"
 	-- Décor qu'il va colorier, et rang du prochain qu'il veut
 	local coloring: string?, nextDecor, boughtBefore = nil, 1, 0
 	-- Pièces mises de côté pour les boulettes, et boulettes de `gifts` déjà reçues
@@ -223,7 +240,7 @@ function Bot.play(loader, minutes: number, options)
 			return nil, nil
 		end
 		local kind, item = Upgrades.cheapest(tierOf, function(shop)
-			return Zones.canShop(player.zones, shop) and (tripShop == nil or tripShop == shop)
+			return shop ~= CLOUD and Zones.canShop(player.zones, shop) and (tripShop == nil or tripShop == shop)
 		end)
 		local canKiosk = tripShop == nil or tripShop == Upgrades.KIOSK
 		if options.collect and canKiosk and wallet.Slots >= #Upgrades.LISTS.scribble and album() > wallet.Slots then
@@ -235,8 +252,21 @@ function Bot.play(loader, minutes: number, options)
 		return kind, item
 	end
 
+	-- Cette méthode permet de trouver le prochain article de la Cloud Shop, le moins cher ; nil tant que l'étage qui la porte n'est pas peint.
+	local function nextCloud(): (string?, any)
+		if not sky or player.city.castle.floors < 3 then
+			return nil, nil
+		end
+		return Upgrades.cheapest(tierOf, function(shop)
+			return shop == CLOUD
+		end)
+	end
+
 	-- Cette méthode permet de savoir s'il reste autre chose que des boulettes à acheter, dans toutes les boutiques ouvertes.
 	local function hasOther(): boolean
+		if nextCloud() then
+			return true
+		end
 		local kept = tripShop
 		tripShop = nil
 		local _, item = nextPurchase()
@@ -346,21 +376,49 @@ function Bot.play(loader, minutes: number, options)
 		return points
 	end
 
-	-- Sa tournée dans la cité du ciel, où il commence
-	local tour: any = nil
-	if options.tour then
-		loader:require("src/server/City").complete(player, "bean")
-		local start = loader:require("src/shared/Sky").START
-		player.x, player.z = start.x, start.z
-		tour = options.tour.make({
+	-- Cette méthode permet de préparer sa tournée ; `set` : { make = Tour.new, order, sells, home, until }.
+	local function newTour(set): any
+		return set.make({
 			loader = loader,
 			sim = sim,
 			player = player,
 			step = step,
-			order = options.tour.order,
-			sells = options.tour.sells,
+			order = set.order,
+			sells = set.sells,
+			home = set.home,
 			hesitation = options.hesitation,
+			reads = READ_SECONDS,
+			-- Seulement dans une partie entière : ce qui l'appelle en ville, et son prochain achat là-haut
+			errands = if options.climbs
+				then {
+					wantsTown = function(): boolean
+						local _, item = nextPurchase()
+						return item ~= nil and wallet.Coins - purse >= item.price or canTreat()
+					end,
+					nextCloud = function(): (string?, any)
+						local kind, item = nextCloud()
+						if kind and wallet.Coins - purse >= item.price then
+							return kind, item
+						end
+						return nil, nil
+					end,
+					buy = function(kind: string, item)
+						if sim:buy(1, kind) then
+							table.insert(
+								log.purchases,
+								{ name = item.name, kind = kind, shop = item.shop, at = sim.now }
+							)
+						end
+					end,
+				}
+				else nil,
 		})
+	end
+	if options.tour then
+		-- Il y commence
+		loader:require("src/server/City").complete(player, "bean")
+		player.x, player.z = Sky.START.x, Sky.START.z
+		tour = newTour(options.tour)
 	end
 
 	-- Cette méthode permet d'avancer le joueur simulé vers un point, par les passages du monde ; renvoie vrai à l'arrivée, et sa direction.
@@ -404,7 +462,7 @@ function Bot.play(loader, minutes: number, options)
 		round += 1
 		local top = "downtown"
 		for _, zone in Zones.LIST do
-			top = if player.zones[zone.id] then zone.id else top
+			top = if player.zones[zone.id] and ROUNDS[zone.id] then zone.id else top
 		end
 		-- Avant son troisième achat, il ne connaît que le parc
 		bound = if #log.purchases < 3 then "first" else ROUNDS[top][(round - 1) % #ROUNDS[top] + 1]
@@ -449,6 +507,10 @@ function Bot.play(loader, minutes: number, options)
 			local isWanted = not isInk or wallet.Ink < Wallet.capacity(wallet)
 			local distance = math.sqrt((drop.x - player.x) ^ 2 + (drop.z - player.z) ^ 2)
 			distance = if isPuddle then math.min(distance, DETOUR - 1) else distance
+			-- Dans la cité, pas d'une île à l'autre : pots vides, il n'a plus de quoi peindre la route
+			if tour and not tour:isNear(drop.x, drop.z) then
+				continue
+			end
 			if isWanted and drop.untilAt - sim.now <= lasts - NOTICE and distance < bestDistance then
 				best, bestDistance = drop, distance
 			end
@@ -577,7 +639,7 @@ function Bot.play(loader, minutes: number, options)
 	-- Cette méthode permet de savoir si une quête mérite de quitter la page, auprès de quelqu'un du même coin (ou de n'importe où, `isAnywhere`) :
 	-- "color" (son décor, l'encre est là), "visit" (elle est à accepter ou à rendre), et le personnage ; ou nil.
 	local function errand(isAnywhere: boolean): (string?, string?)
-		if not hasQuests or player.pagesTurned < QUESTS_FROM_PAGE or player.page.turnAt then
+		if tour or not hasQuests or player.pagesTurned < QUESTS_FROM_PAGE or player.page.turnAt then
 			return nil, nil
 		end
 		local book, here = Quests.book(player.quests), placeOf(player.x, player.z)
@@ -669,7 +731,9 @@ function Bot.play(loader, minutes: number, options)
 		if wasDown and not player.downUntil then
 			-- Réveillé chez lui : il refait son chemin
 			route, target, waitUntil = nil, nil, sim.now + (options.hesitation or 0)
-			flyUntil = if tour then tour:revive() else flyUntil
+			if tour then
+				flyUntil, mode = tour:revive(), "tour"
+			end
 			soaring = nil
 		end
 		wasDown = player.downUntil ~= nil
@@ -751,8 +815,14 @@ function Bot.play(loader, minutes: number, options)
 			end
 			local _, wanted = nextPurchase()
 			local sold = Balance.workshop.coinsPerInk * (1 + Wallet.sellBonus(wallet)) * Balance.testCoinMultiplier
-			local worth = wallet.Coins - purse + wallet.Ink * sold
-			local enough = (wanted and worth >= wanted.price or canTreat()) and sim.now - paintingSince > 90
+			-- Le haricot l'attend : son encre est pour lui, pas pour la cuve
+			local isGrowing = options.climbs ~= nil
+				and player.zones[Sky.ID] == true
+				and not City.isDone(player.city, "bean")
+			local worth = wallet.Coins - purse + (if isGrowing then 0 else wallet.Ink * sold)
+			local enough = not tour
+				and (wanted and worth >= wanted.price or canTreat())
+				and sim.now - paintingSince > 90
 			if mode == "paint" and (wallet.Ink >= Wallet.capacity(wallet) or enough) then
 				coloring = affordable()
 				-- De quoi colorier ce qu'une quête demande, où que ce soit : il y va avant de verser
@@ -761,7 +831,7 @@ function Bot.play(loader, minutes: number, options)
 					host = npc
 					coloring = Quests.current(player.quests, npc :: string).goal.scenery
 				end
-				mode = if tour then "tour" elseif coloring then "color" else "return"
+				mode = if tour then "tour" elseif coloring then "color" elseif isGrowing then "bean" else "return"
 				-- De quoi acheter : à l'atelier ; sinon, à la cuve la plus proche
 				local mustShop = wanted and worth >= wanted.price or canTreat()
 				local hasBus = player.scenery[Layout.SCENERY_INDEX.bus].fill >= 1 and not options.noBus
@@ -793,6 +863,21 @@ function Bot.play(loader, minutes: number, options)
 				mode = "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
 			end
+		elseif mode == "bean" then
+			local bean = Sky.SITES.bean
+			if City.isDone(player.city, "bean") then
+				mode = "climb"
+			elseif wallet.Ink == 0 then
+				-- Les ateliers sont à deux pas : il y dépense ce qu'il a, sans rien verser
+				mode, tripShop = "shop", nil
+			elseif walk(bean.x, bean.z + bean.halfZ + Balance.stroke.offset) and sim.now >= nextStroke then
+				nextStroke = sim.now + Upgrades.strokeInterval(wallet.BrushNotch)
+				sim:stroke(1, player.x, player.z, 0, -1)
+			end
+		elseif mode == "climb" then
+			if walk(Sky.LEAF.x, Sky.LEAF.z) then
+				sim:request(1, "lift", "up")
+			end
 		elseif mode == "visit" then
 			local quest, entry = Quests.current(player.quests, host :: string)
 			local book = Quests.book(player.quests)
@@ -802,7 +887,7 @@ function Bot.play(loader, minutes: number, options)
 				or Quests.isWaiting(player.quests, quest)
 				or (entry and not entry.isReady)
 			then
-				mode = "paint"
+				mode = if sky then "climb" else "paint"
 				waitUntil = sim.now + (options.hesitation or 0)
 			elseif not Story.canTalk(quest.npc, book, player.x, player.z, -4) then
 				-- Jusque devant lui, comme un joueur : l'invite apparaît un peu avant
@@ -885,6 +970,14 @@ function Bot.play(loader, minutes: number, options)
 				if player.slices > 0 then
 					paintingSince = sim.now
 				end
+			elseif sky and tripShop then
+				-- Descendu exprès : il fait le tour des boutiques
+				tripShop = nil
+			elseif sky then
+				-- Il remonte, après avoir rendu ce qui est fait ; il n'accepte plus rien en ville
+				local leaving, npc = errand(true)
+				local _, entry = Quests.current(player.quests, npc or "")
+				mode, host = if leaving == "visit" and entry and entry.isReady then "visit" else "climb", npc
 			else
 				-- Il retourne peindre, en passant voir ceux qui l'attendent
 				local leaving, npc = errand(true)
@@ -952,14 +1045,30 @@ function Bot.play(loader, minutes: number, options)
 				target = nil
 				if tour then
 					tour:land()
+					mode = "tour"
 				end
+			elseif event.type == "lift" and event.ok then
+				player.x, player.z, flyUntil = event.toX, event.toZ, sim.now + event.seconds
+				route, target = nil, nil
+				if event.way == "down" then
+					tour, mode, tripShop = nil, "shop", nil
+					fillTeam()
+				else
+					sky = sky or tour or newTour(options.climbs)
+					tour, mode = sky, "tour"
+					tour:arrive()
+				end
+			elseif event.type == "city" and event.result == "finish" then
+				table.insert(log.city, { id = event.id, floor = event.floor, at = sim.now })
+				-- Il relâche le bouton, et choisit de payer la suite
+				sim:request(1, "release")
 			end
 		end
 		player.page:drainChanges()
 		if options.onStep then
 			options.onStep(sim, player, if isResting then "rest" else mode, dt)
 		end
-		if tour and options.tour["until"] and tour.rank > #tour.order then
+		if tour and (options.tour or options.climbs)["until"] and tour.rank > #tour.order then
 			break
 		end
 	end
