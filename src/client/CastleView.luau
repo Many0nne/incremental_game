@@ -442,7 +442,9 @@ local function stepSign(dt: number, root: BasePart?)
 	local storey, ink = City.next(state, "castle")
 	local left: number? = nil
 	local at = Vector3.zero
-	if root and storey and ink and not party and Sky.storeyAt(root.Position.X, root.Position.Z) then
+	-- Du gradin d'où on la peint, et de lui seul : vue de plus bas, la pancarte monterait sur l'encre et les pièces de l'écran
+	local here = root and Sky.storeyAt(root.Position.X, root.Position.Z)
+	if root and storey and ink and not party and here == storey - 1 then
 		local own = Castle.BY_ID[`step{storey}`].box
 		left = ink - state.castle.spent
 		local x = Castle.signAt(storey, workspace.CurrentCamera.CFrame.Position, root.Position)

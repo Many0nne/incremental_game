@@ -29,6 +29,11 @@ return function(T, _Loader)
 		-- Dans le vestibule, au pied de la première marche
 		player.root.Position = require("@lune/roblox").Vector3.new(0, 83, -810)
 		local kit = { player = player, view = view, troop = troop, calls = calls, labels = labels, loader = loader }
+		-- Cette méthode permet de poser le joueur au milieu du gradin d'un étage.
+		function kit.at(storey: number)
+			local ground = loader:require("src/shared/Sky").gradin(storey)
+			player.root.Position = require("@lune/roblox").Vector3.new(0, ground.y + 3, ground.z)
+		end
 		-- Cette méthode permet de vivre `seconds` secondes.
 		function kit.run(seconds: number)
 			for _ = 1, math.round(seconds / STEP) do
@@ -107,6 +112,8 @@ return function(T, _Loader)
 				T.expect(not state.isParty)
 				T.expectEqual(kit.troop.wall, nil)
 				T.expectEqual(kit.troop.cheers, 1)
+				kit.at(1)
+				kit.run(0.1)
 				T.expectEqual(table.concat(kit.words(), "|"), "HANGAR|TREASURE ROOM|150,000 INK")
 				kit.run(2)
 				T.expectEqual(kit.troop.cheers, 1, "une seule fois")
@@ -119,11 +126,14 @@ return function(T, _Loader)
 			kit.view.onCity({ id = "castle", floor = 1, ink = 1000, result = "finish" })
 			kit.player.set("City", "bean=3:0,castle=1:114000")
 			local state = kit.run(3)
+			T.expectEqual(table.concat(kit.words(), "|"), "HANGAR", "du vestibule, pas encore de pancarte")
+			kit.at(1)
+			kit.run(0.1)
 			T.expectEqual(state.floors, 1)
 			T.expectEqual(state.stage, 2)
 			T.expectNear(state.shown, 0.76, 0.01)
 			T.expectEqual(kit.troop.cheers, 1)
-			T.expectEqual(kit.words()[3], "36,000 INK")
+			T.expectEqual(table.concat(kit.words(), "|"), "HANGAR|TREASURE ROOM|36,000 INK")
 		end)
 
 		T.it("une sauvegarde qui arrive, ou un départ d'essai, se pose sans fête", function()
@@ -145,6 +155,7 @@ return function(T, _Loader)
 
 		T.it("le trésor peint dit ce qu'il donne ; pots vides, un mot, pas une rafale", function()
 			local kit = setup("bean=3:0,castle=2:0")
+			kit.at(2)
 			kit.run(0.2)
 			T.expectEqual(table.concat(kit.words(), "|"), "HANGAR|TREASURE ROOM|+10% INK PRICE|CLOUD ROOM|300,000 INK")
 			for _ = 1, 5 do
