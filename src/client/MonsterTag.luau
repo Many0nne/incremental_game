@@ -9,7 +9,8 @@ local Paper = require(Shared:WaitForChild("Paper"))
 local NearTag = require(script.Parent:WaitForChild("NearTag"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
-local MonsterTag = {}
+-- `AHEAD` : une étiquette se montre d'autant de studs plus près de la caméra que ce qu'elle nomme
+local MonsterTag = { AHEAD = 6 }
 
 -- Dessinée pour un écran de 720 px de haut, puis mise à l'échelle : lisible sur un téléphone, jamais géante sur un grand écran
 local DESIGN, LEAST, MOST = 720, 0.72, 1.35
@@ -23,6 +24,8 @@ local NEAR, FAR = 26, 34
 local SIGN_NEAR, SIGN_FAR = 7, 10
 -- Celle d'un mini-boss : tant de fois plus grosse, elle se voit de toute sa page. Dessous, ce qu'il craint, tant que son joueur ne peint pas
 local BOSS_GROW, BOSS_NEAR, BOSS_FAR, HINT_TALL = 1.35, 80, 95, 34
+-- Passé tant de studs du joueur, elle rapetisse avec lui, jusque-là : sinon, de loin, elle serait plus grosse que lui et le cacherait
+local BOSS_FULL, BOSS_LEAST = 24, 0.8
 local HINT = "Paint to hurt him!"
 -- Sa vie, quand rien ne peut l'entamer
 local NUMB = Color3.fromRGB(150, 148, 168)
@@ -39,7 +42,7 @@ local function billboard(name: string, wide: number, tall: number)
 		ResetOnSpawn = false,
 		-- Plus près de la caméra que ce qu'elle nomme : un gribouillis qui saute devant ne la cache pas. Pas `AlwaysOnTop` : elle ne se voyait plus
 		-- dans Studio
-		StudsOffset = Vector3.new(0, 0, 6),
+		StudsOffset = Vector3.new(0, 0, MonsterTag.AHEAD),
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	}, nil)
 	local frame = Ui.new("Frame", {
@@ -77,6 +80,8 @@ function MonsterTag.new(name: string, level: number, parent: Instance, isBoss: b
 	local board: any = billboard("MonsterTag", WIDE, if isBoss then TALL + HINT_TALL else TALL)
 	if isBoss then
 		board.grow = BOSS_GROW
+		-- Accrochée par le bas : de loin, sur un petit écran, elle lui couvrirait le visage
+		board.gui.SizeOffset = Vector2.new(0, 0.5)
 		board.hint = Ui.text({
 			Name = "Hint",
 			Position = UDim2.fromOffset(0, TALL),
@@ -150,6 +155,11 @@ end
 function MonsterTag.step(tag, dt: number, from: Vector3?, at: Vector3, part: number, isFighting: boolean)
 	tag.level += (part - tag.level) * (1 - math.exp(-dt * CATCH_UP))
 	tag.anchor.CFrame = CFrame.new(at)
+	if tag.hint and from then
+		-- Par petits pas : la retailler à chaque image coûterait cher
+		local away = ((at - from) * Vector3.new(1, 0, 1)).Magnitude
+		tag.grow = math.round(math.clamp(BOSS_GROW * BOSS_FULL / math.max(away, 1), BOSS_LEAST, BOSS_GROW) * 20) / 20
+	end
 	if NearTag.step(tag.near, dt, from, at, if isFighting then nil else false) then
 		fit(tag)
 		tag.clip.Size = UDim2.fromScale(if tag.level > 0.995 then 1 else FROM + SPAN * tag.level, 1)

@@ -181,6 +181,8 @@ local function appear(event)
 		facing = 1,
 		turn = 1,
 		veil = 0,
+		-- Hauteur à laquelle il vole : son étiquette monte avec lui
+		lift = 0,
 		look = nil :: string?,
 		isFlipped = nil :: boolean?,
 		flinchAt = -10,
@@ -580,6 +582,7 @@ local function pose(monster, view, dt: number, facingCamera: CFrame, right: Vect
 		end
 	end
 	local hop = move.hop or 0
+	monster.lift = if style.isFlying then hop else 0
 	local foot = at
 		+ right * ((move.slide or 0) * monster.turn)
 		+ Vector3.new(0, hop - (move.sink or 0) * monster.tall * scale * 1.04, 0)
@@ -633,8 +636,8 @@ local function crumble(monster)
 		if not monster.hasPopped then
 			-- Il éclate : l'arc-en-ciel qu'il avait sur la tête retombe en gouttes, et son butin part (DropView)
 			monster.hasPopped = true
-			Effects.burst(middle(monster), RAINBOW, 34, 17)
-			Effects.ring(feet(monster), ModelKit.GOLD, 20)
+			Effects.burst(middle(monster), RAINBOW, 40, 19, 1.9)
+			Effects.ring(feet(monster), ModelKit.GOLD, 20, 0.6)
 			Audio.play("bass", 0.9)
 			Audio.play("cheer")
 		end
@@ -650,13 +653,23 @@ end
 -- Cette méthode permet de situer l'étiquette d'un monstre : au-dessus de sa tête ; celle d'un mini-boss descend devant lui plutôt que de passer sous les
 -- jauges, dont `top` est le bas.
 local function tagAt(monster, top: number): Vector3
-	local at = feet(monster) + Vector3.new(0, monster.tall * 1.12 + 1.6, 0)
+	local at = feet(monster) + Vector3.new(0, monster.tall * 1.12 + 1.6 + monster.lift, 0)
 	if not monster.species.isBoss then
 		return at
 	end
 	local camera = workspace.CurrentCamera
-	local half = MonsterTag.height(monster.tag) / 2
-	return Framing.lower(camera.CFrame, camera.FieldOfView, camera.ViewportSize.Y, at, half, top, monster.tall * 0.7)
+	-- La sienne tient par le bas, au ras de sa tête : tout le reste est au-dessus
+	at = feet(monster) + Vector3.new(0, monster.tall * 1.02, 0)
+	return Framing.lower(
+		camera.CFrame,
+		camera.FieldOfView,
+		camera.ViewportSize.Y,
+		at,
+		MonsterTag.height(monster.tag),
+		top,
+		monster.tall * 0.7,
+		MonsterTag.AHEAD
+	)
 end
 
 -- Cette méthode permet d'animer tous les monstres à chaque image ; `view` : la caméra et le joueur (voir Framing) ; `top` : bas des jauges, en pixels ;

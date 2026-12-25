@@ -225,7 +225,7 @@ Tout est dans `shared/SkyFolk`, qui n'entre dans les listes du jeu qu'avec la ci
 - **Posé et seul**, il boude sur sa page, montré plus grand quand on est loin (`FAR`, `MOST`) : à sa vraie taille, il ferait 45 pixels de large environ depuis l'arrivée (calculé, écran haut de 720). Dès que le combat commence, `MonsterView` le reprend là où il est ; quitter la page le lui rend.
 - **Un carré en haut à droite** (`Buffs`, attribut `GrumbleNews`) dit ce qu'il fait et où, de toute la cité.
 - **Il ne craint que qui peint, et cela se lit sur lui** : tant que son joueur ne peint pas (attribut `Hand`, la règle même du serveur), sa barre est grise et porte « Paint to hurt him! ». Dès qu'il peint, elle redevient rouge, et des gouttes de sa couleur volent vers l'orage.
-- **Sa barre descend devant lui** plutôt que de passer sous les jauges (`Framing.lower`) : il est haut, et l'on se bat à ses pieds.
+- **Son étiquette** tient au ras de sa tête, descend devant lui plutôt que de passer sous les jauges (`Framing.lower`), et rapetisse quand on s'éloigne : à taille fixe, sur Galaxy A06, elle le cachait. Passé derrière lui, on le voit au travers.
 - **Battu**, il gonfle et éclate en arc-en-ciel, puis un petit nuage neuf redescend sur la route. **Parti**, il dit « HMPF! I'll be back! » et y remonte.
 
 Durée du combat, mesurée (`lune run tools/ciel.luau grumble`, joueur qui esquive un coup sur deux, 16 combats par ligne, 8 et 6 pour la plus forte) : milieu, puis du plus court au plus long.

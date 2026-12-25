@@ -41,6 +41,8 @@ export type Style = {
 	-- Trous qu'il se fait en mourant : milieu et largeur, en pixels de l'image `_touche` (512), et moment, en part de sa mort
 	holes: { { x: number, y: number, wide: number, at: number } }?,
 	acts: { [string]: string }?,
+	-- Il monte haut : son étiquette le suit, sinon elle lui cacherait la gueule
+	isFlying: boolean?,
 	half: number?,
 	veil: number?,
 	popAt: number?,
@@ -128,6 +130,7 @@ local STYLES: { [string]: Style } = {
 		side = 10,
 		faces = -1,
 		gait = "soar",
+		isFlying = true,
 		perStud = 0.4,
 		lunge = 3.4,
 		death = "snap",
@@ -142,7 +145,7 @@ local STYLES: { [string]: Style } = {
 		art = "monstres/grumble",
 		side = 14,
 		half = 7,
-		veil = 0.6,
+		veil = 0.45,
 		faces = 1,
 		gait = "brood",
 		perStud = 0.3,

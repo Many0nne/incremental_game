@@ -370,6 +370,8 @@ return function(T, Loader)
 			T.expect(Framing.lower(eye, 70, 720, V(0, 6, 0), 30, 90, 8) == V(0, 6, 0), "déjà visible")
 			local down = at.Y - Framing.lower(eye, 70, 720, at, 30, 90, 8).Y
 			T.expect(down > 0 and down <= 8, `{down}`)
+			-- Montrée plus près de la caméra, elle est plus haut à l'écran : elle descend davantage
+			T.expect(at.Y - Framing.lower(eye, 70, 720, at, 30, 90, 8, 6).Y > down)
 			T.expectNear(at.Y - Framing.lower(eye, 70, 720, V(0, 60, 0), 30, 90, 8).Y, at.Y - 52, 0.01)
 		end)
 	end)

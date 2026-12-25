@@ -21,7 +21,7 @@ local UNDER = CFrame.new(0, -4.7, 0.6)
 -- Il tremble tant de secondes quand il refuse ; la flèche vers la cuve reste tant de secondes
 local SHIVER, GUIDE = 0.7, 7
 -- L'écriteau : hauteur au-dessus du disque, taille en unités, et distances où il se voit
-local BOARD_HIGH, BOARD_WIDE, BOARD_TALL, NEAR, FAR = 7, 250, 74, 13, 18
+local BOARD_HIGH, BOARD_WIDE, BOARD_TALL, NEAR, FAR = 10.5, 250, 74, 13, 18
 local DESIGN, LEAST, MOST = 720, 0.72, 1.35
 
 local clock = 0
@@ -30,7 +30,13 @@ local clock = 0
 local function newBoard(at: Vector3, parent: Instance)
 	local anchor = Paper.part("PlaneSign", Vector3.new(0.2, 0.2, 0.2))
 	anchor.CFrame = CFrame.new(at + Vector3.new(0, BOARD_HIGH, 0))
-	local gui = Ui.new("BillboardGui", { Name = "PlaneSign", LightInfluence = 0, Adornee = anchor }, anchor)
+	local gui = Ui.new("BillboardGui", {
+		Name = "PlaneSign",
+		LightInfluence = 0,
+		Adornee = anchor,
+		-- Plus près de la caméra que son joueur, debout sur le disque : son pinceau ne le cache pas
+		StudsOffset = Vector3.new(0, 0, 6),
+	}, anchor)
 	local frame = Ui.new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
