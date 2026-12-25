@@ -14,7 +14,7 @@ return function(T, Loader)
 				return {}
 			end,
 			set = function(_, _, _, left: number?, name: string?)
-				shown = if left then { name, `{Format.number(left)} INK` } else nil
+				shown = if left then { name, Format.number(left) } else nil
 			end,
 			words = function()
 				return shown or {}
@@ -91,8 +91,8 @@ return function(T, Loader)
 				local part = model.Name == "CastlePlate" and model:FindFirstChild("CastleSign")
 				local gui = part and part:FindFirstChildOfClass("SurfaceGui")
 				if gui and gui.Enabled then
-					for _, label in gui:GetChildren() do
-						if label.Text ~= "" then
+					for _, label in gui:FindFirstChildOfClass("Frame"):GetChildren() do
+						if label:IsA("TextLabel") and label.Text ~= "" then
 							table.insert(list, label.Text)
 						end
 					end
@@ -114,7 +114,7 @@ return function(T, Loader)
 			for storey = 1, 6 do
 				T.expect(state.closed[storey], `escalier {storey}`)
 			end
-			T.expectEqual(table.concat(kit.words(), "|"), "HANGAR|60,000 INK")
+			T.expectEqual(table.concat(kit.words(), "|"), "Hangar|60,000")
 		end)
 
 		T.it("la couleur monte avec l'encre versée, et la troupe grimpe tant qu'on peint", function()
@@ -126,7 +126,7 @@ return function(T, Loader)
 			local low = kit.troop.wall.spot(1, 5).Y
 			local state = kit.run(0.8)
 			T.expectNear(state.shown, 0.5, 0.01)
-			T.expectEqual(kit.words()[2], "30,000 INK")
+			T.expectEqual(kit.words()[2], "30,000")
 			T.expectEqual(state.stage, 1)
 			T.expectEqual(kit.troop.cheers, 1, "une petite joie au palier")
 			T.expect(kit.calls.drops > 3, "aucune goutte")
@@ -153,7 +153,7 @@ return function(T, Loader)
 				T.expectEqual(kit.troop.cheers, 1)
 				kit.at(1)
 				kit.run(0.1)
-				T.expectEqual(table.concat(kit.words(), "|"), "HANGAR|TREASURE ROOM|150,000 INK")
+				T.expectEqual(table.concat(kit.words(), "|"), "Hangar|Loopy's plane flies you up|Treasure Room|150,000")
 				kit.run(2)
 				T.expectEqual(kit.troop.cheers, 1, "une seule fois")
 			end
@@ -165,14 +165,18 @@ return function(T, Loader)
 			kit.view.onCity({ id = "castle", floor = 1, ink = 1000, result = "finish" })
 			kit.player.set("City", "bean=3:0,castle=1:114000")
 			local state = kit.run(3)
-			T.expectEqual(table.concat(kit.words(), "|"), "HANGAR", "du vestibule, pas encore de pancarte")
+			T.expectEqual(
+				table.concat(kit.words(), "|"),
+				"Hangar|Loopy's plane flies you up",
+				"du vestibule, pas encore de pancarte"
+			)
 			kit.at(1)
 			kit.run(0.1)
 			T.expectEqual(state.floors, 1)
 			T.expectEqual(state.stage, 2)
 			T.expectNear(state.shown, 0.76, 0.01)
 			T.expectEqual(kit.troop.cheers, 1)
-			T.expectEqual(table.concat(kit.words(), "|"), "HANGAR|TREASURE ROOM|36,000 INK")
+			T.expectEqual(table.concat(kit.words(), "|"), "Hangar|Loopy's plane flies you up|Treasure Room|36,000")
 		end)
 
 		T.it("une sauvegarde qui arrive, ou un départ d'essai, se pose sans fête", function()
@@ -295,7 +299,10 @@ return function(T, Loader)
 			local kit = setup("bean=3:0,castle=2:0")
 			kit.at(2)
 			kit.run(0.2)
-			T.expectEqual(table.concat(kit.words(), "|"), "HANGAR|TREASURE ROOM|+10% INK PRICE|CLOUD ROOM|300,000 INK")
+			T.expectEqual(
+				table.concat(kit.words(), "|"),
+				"Hangar|Loopy's plane flies you up|Treasure Room|+10% coins for your ink|Cloud Room|300,000"
+			)
 			for _ = 1, 5 do
 				kit.view.onCity({ id = "castle", floor = 3, ink = 0, result = "dry" })
 				kit.run(0.4)

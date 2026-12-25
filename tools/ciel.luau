@@ -6,7 +6,8 @@
 --   lune run tools/ciel.luau grumble <moyen|bon> <gribouillis> <combats> [forte|faible|passif|neufs|neufsforts]     durée du combat contre Big Grumble (tests/lib/Brawl)
 --   lune run tools/ciel.luau plan      redessine docs/design/ciel.svg, d'après shared/Sky
 -- `étages` de revenu : `rien`, `tout`, ou « mill=1,light=2,castle=2 ». Réglages, dans n'importe quel ordre : `queue` lui donne la queue du Fossil Shop, `rouleau` le
--- Cloud Roller, `pots=10` un autre palier de pots, et `prime=11000` une autre prime du grand dessin des cerfs-volants.
+-- Cloud Roller, `pots=10` un autre palier de pots, `prime=11000` une autre prime du grand dessin des cerfs-volants, et `page=roof` la seule page où il remplit
+-- ses pots (`court`, `roof` ; sinon les cerfs-volants).
 local process = require("@lune/process")
 
 local Brawl = require("../tests/lib/Brawl")
@@ -18,9 +19,12 @@ local Tour = require("../tests/lib/Tour")
 local args: { string } = {}
 local tail = 0
 local pots, brush, prize = nil :: number?, nil :: number?, nil :: number?
+local home: string? = nil
 for index, text in process.args do
 	local name, value = string.match(text, "^(%a+)=(%d+)$")
-	if text == "queue" then
+	if string.match(text, "^page=%a+$") then
+		home = string.sub(text, 6)
+	elseif text == "queue" then
 		tail = 1
 	elseif text == "rouleau" then
 		brush = 5
@@ -64,6 +68,7 @@ local function measure(text: string, seeds: number, minutes: number, first: numb
 			pot = pots,
 			brush = brush,
 			prize = prize,
+			home = home,
 		})
 		turns += #log.stats.pageTurns / minutes / seeds
 		table.insert(list, pay)
@@ -76,7 +81,8 @@ local function measure(text: string, seeds: number, minutes: number, first: numb
 	local wrong = math.sqrt(square / math.max(seeds - 1, 1) / seeds)
 	print(
 		string.format(
-			"%-34s queue %d, pots %d, pinceau %d, prime %s, graines %d à %d : %6d pièces/min (± %d), %.3f page/min",
+			"%-6s %-27s queue %d, pots %d, pinceau %d, prime %s, graines %d à %d : %6d pièces/min (± %d), %.3f page/min",
+			home or "kites",
 			text,
 			tail,
 			pots or 9,

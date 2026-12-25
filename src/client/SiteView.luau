@@ -328,7 +328,7 @@ function SiteView.start()
 			built = if style then buildSite(style, site, floor) else nil,
 			shown = 0,
 			floors = 0,
-			sign = InkSign.new(folder, Balance.city.buildings[id].name),
+			sign = InkSign.new(folder, Balance.city.buildings[id].name, City.gift(id, 1)),
 			paintedAt = -math.huge,
 			cheerUntil = 0,
 		}
@@ -622,7 +622,7 @@ local function stepSite(id: string, entry, dt: number, root: BasePart?, top: num
 		end
 		entry.wall = nil
 	end
-	InkSign.set(entry.sign, dt, at, left, nil, top)
+	InkSign.set(entry.sign, dt, at, left, nil, top, floor and City.gift(id, floor))
 end
 
 -- Cette méthode permet de faire vivre les bâtiments à chaque image ; `root` : le corps du joueur ; `top` : bas de la barre du haut, en pixels.

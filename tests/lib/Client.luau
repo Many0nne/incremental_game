@@ -68,8 +68,10 @@ function Client.world(players)
 		-- Plus récent que Lune
 		(roblox :: any).implementProperty("Atmosphere", "StartDistance", function()
 			return 0
-		end, function() end)
-		-- Le cadrage d'une image, retenu pour que les tests le relisent
+		end, function() end);
+		(roblox :: any).implementProperty("UICorner", "TopLeftRadius", function()
+			return roblox.UDim.new(0, 0)
+		end, function() end) -- Le cadrage d'une image, retenu pour que les tests le relisent
 		for _, class in { "Decal", "Texture" } do
 			for name, default in { UVScale = roblox.Vector2.one, UVOffset = roblox.Vector2.zero } :: any do
 				(roblox :: any).implementProperty(class, name, function(print)
@@ -83,6 +85,7 @@ function Client.world(players)
 	local workspace = roblox.Instance.new("Workspace") :: any
 	local camera = roblox.Instance.new("Camera")
 	camera.CFrame = roblox.CFrame.new(0, 16, 112)
+	camera.ViewportSize = roblox.Vector2.new(1280, 720)
 	workspace.CurrentCamera = camera
 	local terrain = roblox.Instance.new("Folder")
 	terrain.Name = "Terrain"

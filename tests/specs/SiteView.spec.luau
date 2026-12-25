@@ -170,21 +170,57 @@ return function(T, _Loader)
 	end)
 
 	T.describe("La pancarte", function()
+		T.it("chaque étage dit à quoi il sert en 28 signes au plus, avec les chiffres de Balance", function()
+			local loader = Client.world({ Client.newPlayer(1, "Moi", {}) })
+			local City = loader:require("src/shared/City")
+			local Balance = loader:require("src/shared/Balance")
+			for id, building in Balance.city.buildings do
+				for floor in building.floors do
+					local line = City.gift(id, floor)
+					T.expect(#line > 0 and #line <= 28, `{id} {floor} : « {line} »`)
+				end
+			end
+			T.expectEqual(City.gift("mill", 1), "Your crew paints 15% faster")
+			T.expectEqual(City.gift("bell", 2), "+0.5% neon in paper balls")
+			T.expectEqual(City.gift("castle", 2), "+10% coins for your ink")
+		end)
+
+		T.it("c'est l'étiquette de la ville : elle suit le lieu, et dore quand les pots suffisent", function()
+			local player = Client.newPlayer(1, "Moi", { Ink = 500 })
+			local loader, workspace = Client.world({ player })
+			local InkSign = loader:require("src/client/InkSign")
+			local ModelKit = loader:require("src/shared/ModelKit")
+			workspace.CurrentCamera.CFrame = roblox.CFrame.new(0, 0, 30)
+			local sign = InkSign.new(workspace, "Hangar", "Loopy's plane flies you up")
+			InkSign.set(sign, STEP, V(0, 0, 0), 60000, nil, 0)
+			T.expect(sign.tag.gui.Enabled, "cachée")
+			T.expectEqual(sign.tag.text.Text, "60,000")
+			T.expect(sign.tag.card.BackgroundColor3 == ModelKit.PAPER, "dorée sans assez d'encre")
+			InkSign.set(sign, STEP, V(0, 0, 0), 400, "Treasure Room", 0, "+10% coins for your ink")
+			T.expectEqual(sign.tag.name.Text, "Treasure Room")
+			T.expectEqual(sign.tag.does.Text, "+10% coins for your ink")
+			T.expectEqual(sign.tag.text.Text, "400")
+			T.expect(sign.tag.card.BackgroundColor3 == ModelKit.GOLD, "pas dorée")
+			InkSign.set(sign, STEP, V(0, 0, 0), nil, nil, 0)
+			T.expect(not sign.tag.gui.Enabled, "toujours là")
+		end)
+
 		T.it("elle reste sous la barre du haut, descend un peu s'il le faut, puis s'efface", function()
 			local loader = Client.world({ Client.newPlayer(1, "Moi", {}) })
 			local InkSign = loader:require("src/client/InkSign")
 			local fov, high, top = 70, 685, 110
+			local screen, size = roblox.Vector2.new(1280, high), roblox.Vector2.new(320, 116)
 			local eye = roblox.CFrame.new(0, 96, 24) * roblox.CFrame.Angles(math.rad(-24), 0, 0)
 			-- Cette méthode permet de situer le haut de la pancarte à l'écran, en pixels.
 			local function edge(at: any): number
 				local place = eye:PointToObjectSpace(at)
 				local per = high / (2 * -place.Z * math.tan(math.rad(fov) / 2))
-				return high / 2 - place.Y * per - (4.4 * per + 14) / 2
+				return high / 2 - place.Y * per - size.Y / 2
 			end
 			local kept, moved, gone = 0, 0, 0
 			for y = 84, 130, 0.5 do
 				local at = V(0, y, -16)
-				local place = InkSign.under(at, eye, fov, high, top)
+				local place = InkSign.under(at, eye, fov, screen, top, size)
 				if not place then
 					gone += 1
 				else
@@ -198,6 +234,21 @@ return function(T, _Loader)
 				end
 			end
 			T.expect(kept > 10 and moved > 3 and gone > 10, `{kept} en place, {moved} descendues, {gone} effacées`)
+		end)
+
+		T.it("près d'un côté, elle rentre dans l'écran ; hors de vue, elle n'est pas retenue au bord", function()
+			local loader = Client.world({ Client.newPlayer(1, "Moi", {}) })
+			local InkSign = loader:require("src/client/InkSign")
+			local eye, screen = roblox.CFrame.new(0, 0, 0), roblox.Vector2.new(800, 360)
+			local size = roblox.Vector2.new(300, 80)
+			local per = screen.Y / (2 * 30 * math.tan(math.rad(35)))
+			for _, x in { -390, -300, 0, 300, 390 } do
+				local place = InkSign.under(V(x / per, 0, -30), eye, 70, screen, 40, size) :: any
+				local seen = screen.X / 2 + place.X * per
+				T.expect(seen >= 150 and seen <= 650, `à {x} : son milieu à {seen}`)
+			end
+			local away = V(600 / per, 0, -30)
+			T.expectEqual(InkSign.under(away, eye, 70, screen, 40, size), away)
 		end)
 	end)
 

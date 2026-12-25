@@ -55,6 +55,34 @@ function City.bonus(state: State, stat: string): number
 	return sum
 end
 
+-- Cette méthode permet de dire, sur sa pancarte et sa plaque, à quoi sert un étage : une ligne de 28 signes au plus, avec les chiffres de Balance.city.
+function City.gift(id: string, floor: number): string
+	local entry: any = BUILDINGS[id].floors[floor]
+	-- Cette méthode permet d'écrire une part en pourcentage, sans zéros inutiles.
+	local function percent(part: number): string
+		return string.format("%g%%", part * 100)
+	end
+	if id == "bean" then
+		return "Grows up to the sky city"
+	elseif entry.crew then
+		return `Your crew paints {percent(entry.crew)} faster`
+	elseif entry.gold then
+		return `+{percent(entry.gold)} drawings that pay x{Balance.city.goldTimes}`
+	elseif entry.neon then
+		return `+{percent(entry.neon)} neon in paper balls`
+	end
+	-- Le château : la vente d'encre, puis ce que chaque salle apporte
+	local coins = entry.sell and `+{percent(entry.sell)} coins`
+	return ({
+		"Loopy's plane flies you up",
+		`{coins} for your ink`,
+		"Opens the Cloud Shop",
+		"Bouncy bed, hidden clips",
+		`{coins} and a telescope`,
+		"Fill up, slide down, sell!",
+	})[floor]
+end
+
 -- Cette méthode permet de savoir si le haricot mène un joueur dans la cité : sa porte est ouverte, et la plante a fini de pousser.
 function City.canClimb(state: State, zones: { [string]: boolean }): boolean
 	return zones[Sky.ID] == true and City.isDone(state, "bean")
