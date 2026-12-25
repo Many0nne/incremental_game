@@ -7,7 +7,8 @@ local Balance = require(Shared:WaitForChild("Balance"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Sky = require(Shared:WaitForChild("Sky"))
 
-local StormView = {}
+-- Big Grumble en visite (client/GrumbleView) : `isAway`, le nuage a quitté la route, mais il y pleut encore ; `isDry`, il n'y pleut plus
+local StormView = { isAway = false, isDry = false }
 
 local RADIUS = Balance.road.storm.radius
 -- Au-dessus de la caméra du joueur, même relevée ; le disque de pluie, juste sous la route
@@ -28,6 +29,9 @@ local PUFFS = {
 }
 
 local clock = 0
+local place = Vector3.new(0, -300, 0)
+-- Là où l'on range ce qui ne se voit pas : pas plus bas, Roblox détruit ce qui passe sous -500 studs, et le disque ne reviendrait jamais
+local SUNK = Vector3.new(0, -300, 0)
 local parts, offsets, frames = {}, {}, {}
 local drops = {}
 
@@ -73,19 +77,27 @@ function StormView.start(folder: Instance)
 	kit.model.Parent = folder
 end
 
+-- Cette méthode permet de situer le ventre du nuage.
+function StormView.at(): Vector3
+	return place
+end
+
 -- Cette méthode permet de poser le nuage en (x, z) et de faire tomber sa pluie, à chaque image.
 function StormView.step(dt: number, x: number, z: number)
 	clock += dt
 	local at = Vector3.new(x, Sky.Y, z)
+	place = at + Vector3.new(0, HIGH, 0)
 	for index, offset in offsets do
-		frames[index] = CFrame.new(at) * offset
+		-- Le dernier est le disque de pluie
+		local isHidden = if index == #offsets then StormView.isDry else StormView.isAway
+		frames[index] = CFrame.new(if isHidden then SUNK else at) * offset
 	end
 	local tall, eye = HIGH - LONG, workspace.CurrentCamera.CFrame.Position
 	for index, drop in drops do
 		local down = (drop.start * tall + clock * FALL) % tall
-		local place = at + Vector3.new(drop.x, HIGH - LONG / 2 - down, drop.z)
-		local isClose = (place.X - eye.X) ^ 2 + (place.Z - eye.Z) ^ 2 < CLOSE * CLOSE
-		frames[#offsets + index] = CFrame.new(if isClose then place - Vector3.new(0, 150, 0) else place)
+		local spot = at + Vector3.new(drop.x, HIGH - LONG / 2 - down, drop.z)
+		local isClose = (spot.X - eye.X) ^ 2 + (spot.Z - eye.Z) ^ 2 < CLOSE * CLOSE
+		frames[#offsets + index] = CFrame.new(if isClose or StormView.isDry then spot + SUNK else spot)
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end

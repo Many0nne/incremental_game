@@ -183,10 +183,10 @@ Vers le château : 14 % des pots tout droit, au bord de l'orage ; 11 % par deux 
 | `court`, la cour, en (0 ; -760) | 84 × 60 | 10 petits, 5 moyens | 5 ; 1,70 ; - | 22 800, si elle avait une cuve |
 | `roof`, la terrasse | 60 × 34 | 7 petits, 3 moyens | 5 ; 1,70 ; - | comme la cour, à 2 % près |
 
-Mesuré avec deux monstres de la mer par page, et ses dessins à la place des nouveaux. Ni boombox ni grand dessin sur `court` et `roof` (`equilibrage.md`, « Une petite page peut être en fête sans fin »). À vendre aux cerfs-volants sans avoir rien peint, on gagne plus qu'au récif : le test `Pay` le vérifie.
+Mesuré avec deux monstres et les dessins de la mer ; les siens, de mêmes tailles, remplacent chacun un des leurs (`kinds` de `Sky.PAGES`), et le requin et la bombe de la ville restent. Ni boombox ni grand dessin sur `court` et `roof` (`equilibrage.md`, « Une petite page peut être en fête sans fin »). À vendre aux cerfs-volants sans avoir rien peint, on gagne plus qu'au récif : le test `Pay` le vérifie.
 
 - **Dessins** : cerf-volant, avion en papier, montgolfière, oiseau à casquette, soucoupe. **Grand dessin** : un dragon-cerf-volant qui a le vertige.
-- **Loopy, Kite Bully et Big Grumble** : règles en place (`shared/SkyFolk`), détaillées plus bas ; leurs images ne sont pas posées.
+- **Loopy, Kite Bully et Big Grumble** : règles (`shared/SkyFolk`) et écran en place, détaillés plus bas.
 - **Gribouillis, faits** : Vrill, Ouate et Bizou sortent du kiosque dès la mer ; Flash au ciel. Aucun n'agit sur la route. Forces : [equilibrage.md](equilibrage.md), « Les coups dans le jeu ».
 
 | Gribouillis | Son coup | Ce qu'on voit |
@@ -205,19 +205,28 @@ Mesuré avec deux monstres de la mer par page, et ses dessins à la place des no
 
 ### Ceux qui y vivent
 
-Tout est dans `shared/SkyFolk`, qui n'entre dans les listes du jeu qu'avec la cité. Le client les montre avec l'image d'un autre monstre (`MonsterStyles`) ; Loopy et l'avion ne s'y voient pas encore.
+Tout est dans `shared/SkyFolk`, qui n'entre dans les listes du jeu qu'avec la cité. À l'écran : `MonsterStyles` et `MonsterPoses` pour les deux monstres, `GrumbleView` pour les visites du second, `Cast` pour Loopy, `LiftView` et `PaperPlane` pour son avion.
 
-**Kite Bully** : niveau 12 et 13, 170 de vie, 33 par coup, 3 400 pièces + 1 700 encre, retour en 4 min. Deux aux cerfs-volants, deux à la cour, un sur la terrasse. Il ne quitte jamais sa page, donc jamais sur la route : l'orage suffit.
+**Kite Bully** : niveau 12 et 13, 170 de vie, 33 par coup, 3 400 pièces + 1 700 encre, retour en 4 min. Deux aux cerfs-volants, deux à la cour, un sur la terrasse. Il ne quitte jamais sa page, donc jamais sur la route : l'orage suffit. Il annonce son piqué en filant tout droit en l'air : à mi-annonce, 0,4 s avant le coup, il est déjà en haut ; son disque rouge au sol dit où il tombe.
 
 **Big Grumble**, l'orage en personne (`server/Grumble`) :
 
 - **Il vient toutes les 12 min jouées dans la cité.** Ni en ville, ni immobile depuis 20 s, ni à terre, le temps ne passe pas ; il s'enregistre. Annoncé 20 s avant, il se pose sur la cour, puis sur la terrasse une fois le château fini, et y reste 3 min, ou tant qu'on se bat.
 - **Posé, la route de son joueur ne craint plus l'orage.** La route est commune : seules les pastilles que ce joueur a peintes sont épargnées, chez lui comme chez les autres (attribut `Grumble`).
-- Les Kite Bullies lui laissent la page. Quitter la page, ou tomber KO, ne le guérit pas. Parti, il n'enlève rien.
+- Les Kite Bullies lui laissent la page, et n'y reviennent que 10 s après sa défaite (`Balance.grumble.calm`) : le temps de ramasser. Quitter la page, ou tomber KO, ne le guérit pas. Parti, il n'enlève rien.
 - **3 trombones à coup sûr, une boulette une fois sur quatre**, au sol 45 s. Ni pièces ni encre, ni matériau nouveau : une troisième monnaie à expliquer pour rien.
 - **À plusieurs, chacun a le sien**, comme ses dessins, ses monstres et son château : lui seul le voit, le bat et est payé. Un boss commun sur la cour, privé sur la terrasse, aurait demandé deux règles, et il aurait fallu compter la part de chacun pour qu'un ami immobile ne soit pas payé.
 - **On ne gagne rien sans rien faire** : la troupe ne le blesse que si son joueur a peint depuis moins de 9 s (`Page.isPainting`). Peindre la page à côté de lui suffit. Son joueur arrêté, elle le laisse et ne dépense aucun coup (`Troop.rally`).
 - **Il ne perd jamais toute sa vie en moins de 25 s** (`Balance.grumble.least`), une seconde d'avance comprise : sans ce plafond, l'équipe la plus forte le battait en 13 s.
+
+**Ce qu'on en voit** (`client/GrumbleView`) :
+
+- **Annoncé**, l'orage de la route se fâche : il gonfle, gronde, et son ombre grandit sur la page où il va tomber. Il ne la quitte que dans la dernière seconde et demie, et **la pluie et son disque restent sur la route jusqu'à ce qu'il se pose** : c'est là que la route cesse de le craindre.
+- **Posé et seul**, il boude sur sa page, montré plus grand quand on est loin (`FAR`, `MOST`) : à sa vraie taille, il ferait 45 pixels de large environ depuis l'arrivée (calculé, écran haut de 720). Dès que le combat commence, `MonsterView` le reprend là où il est ; quitter la page le lui rend.
+- **Un carré en haut à droite** (`Buffs`, attribut `GrumbleNews`) dit ce qu'il fait et où, de toute la cité.
+- **Il ne craint que qui peint, et cela se lit sur lui** : tant que son joueur ne peint pas (attribut `Hand`, la règle même du serveur), sa barre est grise, et « Paint to hurt him! » est écrit dedans. Dès qu'il peint, elle redevient rouge, et des gouttes de sa couleur volent vers l'orage.
+- **Son étiquette** tient au ras de sa tête, descend devant lui plutôt que de passer sous les jauges (`Framing.lower`), et rapetisse quand on s'éloigne : à taille fixe, sur Galaxy A06, elle le cachait. Passé derrière lui, on le voit au travers.
+- **Battu**, il gonfle et éclate en arc-en-ciel, puis un petit nuage neuf redescend sur la route. **Parti**, il dit « HMPF! I'll be back! » et y remonte.
 
 Durée du combat, mesurée (`lune run tools/ciel.luau grumble`, joueur qui esquive un coup sur deux, 16 combats par ligne, 8 et 6 pour la plus forte) : milieu, puis du plus court au plus long.
 
@@ -242,7 +251,7 @@ Une troupe de 7 fait aussi bien qu'une de 13 : quatre combattants au plus (`Bala
 
 Il ajoute environ un tiers de trombones à qui les cherche partout, et la cité n'a pas encore de cachette : une raison de monter, pas la meilleure façon d'en gagner.
 
-**Loopy**, aviatrice dans un avion en papier, qui a le vertige. À l'arrivée, puis dans son hangar dès l'étage 1 du château (`upstairs`, lu par `Story.place` dans `book.city`). Un étage déjà peint et une cour déjà vue comptent (`courtSeen`, enregistré) : rien n'est à refaire. L'encre versée d'avance par le panneau TEST, elle, ne compte pas.
+**Loopy**, aviatrice dans un avion en papier, qui a le vertige. À l'arrivée, puis dans son hangar dès l'étage 1 du château (`upstairs`, lu par `Story.place` dans `book.city`). Un étage déjà peint et une cour déjà vue comptent (`courtSeen`, enregistré) : rien n'est à refaire. L'encre versée d'avance par le panneau TEST, elle, ne compte pas. Son vertige se voit : elle grelotte, avance d'un tour de roue pour regarder en bas, et recule d'un bond. Son hangar peint, elle le rejoint en avion, en hurlant.
 
 | Quête | But | Récompense |
 |---|---|---|
@@ -252,7 +261,7 @@ Il ajoute environ un tiers de trombones à qui les cherche partout, et la cité 
 | `loopyKites` | 4 Kite Bullies | 120 000, 4 |
 | `loopyGrumble` | Big Grumble | une boulette aquarelle, 5 trombones |
 
-**Son avion** : troisième vol de `shared/Lift` (« plane »), du disque `Sky.PLANE` au bord du plus haut étage peint, en 3 s. **Il ne porte pas l'encre** : pots remplis à plus de 10 %, il refuse (« Too heavy! »). Sinon, on irait des cerfs-volants au château pots pleins sans jamais peindre la route ni croiser l'orage. À rouvrir d'un chiffre : `Balance.plane.most = 1`.
+**Son avion** : troisième vol de `shared/Lift` (« plane »), du disque `Sky.PLANE` au bord du plus haut étage peint, en 3 s. **Il ne porte pas l'encre** : pots remplis à plus de 10 %, il refuse (« Too heavy! »). Sinon, on irait des cerfs-volants au château pots pleins sans jamais peindre la route ni croiser l'orage. À rouvrir d'un chiffre : `Balance.plane.most = 1`. Il n'est sur son disque qu'une fois un étage du château peint. Pots trop pleins, il s'affaisse avant même qu'on demande, et un écriteau dit « Too heavy! Empty your jars first » ; refusé, il tremble, et des points au sol mènent à la cuve. Rien au milieu de l'écran.
 
 ### Cacher le dessous des îles
 

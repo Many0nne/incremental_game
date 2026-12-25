@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Sky = require(Shared:WaitForChild("Sky"))
 local Story = require(Shared:WaitForChild("Story"))
 local Zones = require(Shared:WaitForChild("Zones"))
 
@@ -21,7 +22,8 @@ local TalkView = require(script.Parent:WaitForChild("TalkView"))
 -- `beat`, `sway` : rythme et ampleur de son balancement au repos.
 -- Facultatifs : `ride`, `ridePose` : l'allure où il ne tient plus en place, et son trajet ; `refuses` : il fait « non » de tout le corps
 -- à qui s'approche, tant qu'on ne lui a rien rendu ; `greets` : l'allure où il salue
--- qui passe ; `tic` : ce qu'il fait de temps en temps devant le joueur (CharacterTics)
+-- qui passe ; `tic` : ce qu'il fait de temps en temps devant le joueur (CharacterTics) ; `shiver` : il grelotte, ampleur ; `flies` : ce qu'il crie quand il
+-- change d'île en avion
 local SPECS = {
 	{
 		npc = "sket",
@@ -145,6 +147,24 @@ local SPECS = {
 		beat = 1.5,
 		sway = 0.05,
 	},
+	{
+		-- Dans la cité du ciel (shared/SkyFolk) : à l'arrivée, puis dans son hangar
+		npc = "loopy",
+		width = 7.6,
+		height = 9.5,
+		pedestal = 0,
+		images = { start = "personnages/loopy" },
+		first = "start",
+		heads = { start = 0.88 },
+		faces = { start = { 96, 72, 320, 320 } },
+		shadow = 5,
+		beat = 2.2,
+		sway = 0.02,
+		-- Elle a le vertige : elle grelotte, et de temps en temps elle regarde en bas
+		shiver = 0.011,
+		tic = "vertigo",
+		flies = "AAAAAAH!",
+	},
 }
 
 local Cast = {}
@@ -155,13 +175,15 @@ local isFirstLook = false
 -- Signe et invite de chacun (TalkView)
 local signs = {}
 
--- Cette méthode permet d'installer tous les personnages lorsque le client démarre, sauf ceux d'une zone en chantier ; `onTalk` reçoit le nom de
+-- Cette méthode permet d'installer tous les personnages lorsque le client démarre, sauf ceux d'une zone en chantier ; Loopy est là dès que la cité est
+-- dans la partie, même si sa porte n'a pas encore de chiffre ; `onTalk` reçoit le nom de
 -- celui à qui le joueur parle.
 function Cast.start(onTalk: (npc: string) -> ())
 	TalkView.start()
 	for _, spec in SPECS do
-		local home = Layout.CHARACTERS[spec.npc]
-		if Zones.isComing(Layout.zoneAt(home.x, home.z)) then
+		local home = (Layout.CHARACTERS :: any)[spec.npc]
+		local zone = home and Layout.zoneAt(home.x, home.z)
+		if not home or (Zones.isComing(zone) and zone ~= Sky.ID) then
 			continue
 		end
 		views[spec.npc] = CharacterView.new(spec)
@@ -181,14 +203,9 @@ function Cast.setBook(book, silent: boolean)
 	end
 end
 
--- Cette méthode permet de trouver un personnage à l'écran ; Loopy n'y est pas encore (shared/SkyFolk) : Sket la remplace, plutôt que de planter.
-local function viewOf(npc: string)
-	return views[npc] or views.sket
-end
-
 -- Cette méthode permet de connaître la poitrine d'un personnage lorsque des pièces en jaillissent.
 function Cast.position(npc: string): Vector3
-	return viewOf(npc).part.Position
+	return views[npc].part.Position
 end
 
 -- Cette méthode permet de faire jouer un geste à un personnage (CharacterView.act).
@@ -207,7 +224,7 @@ end
 
 -- Cette méthode permet de connaître la tête d'un personnage, pour son portrait et la carte qui annonce sa quête : image et cadre.
 function Cast.face(npc: string)
-	local view = viewOf(npc)
+	local view = views[npc]
 	local pose = view.shownPose or view.pose
 	return { image = view.spec.images[pose], rect = view.spec.faces[pose] }
 end
@@ -246,7 +263,9 @@ function Cast.step(dt: number, from: Vector3?, speaker: string?, isFree: boolean
 		character:step(dt, quest, state == "ready", from)
 		if character.shownPose then
 			local top, foot = character:ends()
-			local canTalk = isFree and from ~= nil and Story.canTalk(npc, known, from.X, from.Z)
+			-- En plein vol, elle hurle : on attend qu'elle se pose
+			local isHere = isFree and not character.flight
+			local canTalk = isHere and from ~= nil and Story.canTalk(npc, known, from.X, from.Z)
 			-- Rien au-dessus de celui qui parle : sa boîte le dit déjà
 			local sign = if npc == speaker then nil else Dialogue.sign(npc, known)
 			local isFirst = Story.isFirstMeeting(npc, known)

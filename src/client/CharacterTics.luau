@@ -1,7 +1,7 @@
 -- Les tics des personnages de quête (champ `tic` de Cast), joués seulement devant le joueur, jamais pour l'appeler de loin : Zaza se trompe
--- de carte, Rocky perd son dentier. Calcul pur ; CharacterView les affiche.
+-- de carte, Rocky perd son dentier, Loopy regarde en bas. Calcul pur ; CharacterView les affiche.
 --
--- `move(t)`, `t` de 0 à 1 : `lean` (radians, vers la droite de l'écran), `squash` (tassé), `hop` (studs), `pose` : l'image qu'il prend pendant ce temps (Cast,
+-- `move(t)`, `t` de 0 à 1 : `lean` (radians, vers la droite de l'écran), `squash` (tassé), `hop` (studs), `slide` (studs, vers la droite de l'écran, absent : aucun), `pose` : l'image qu'il prend pendant ce temps (Cast,
 -- `images`), et `prop` : l'objet qui l'accompagne, ou nil. `prop` : `x`, `y` (son centre, en pixels de l'image du personnage), `turn` (degrés),
 -- `wide`, `tall` (1 = sa taille), `face` (rang de son image dans `images`).
 local CharacterTics = {}
@@ -95,6 +95,25 @@ local function lostTeeth(t: number)
 	}
 end
 
+-- Loopy : elle avance d'un tour de roue pour voir en bas, se fige, tremble de partout, et recule d'un bond
+local PEEK, FREEZE, PANIC, CALM = 0.24, 0.4, 0.72, 0.84
+
+-- Cette méthode permet de jouer Loopy qui a le vertige.
+local function vertigo(t: number)
+	local peek = ease(t, 0, PEEK) * (1 - ease(t, PANIC, CALM))
+	local fear = ease(t, FREEZE, 0.46) * (1 - ease(t, PANIC, CALM))
+	local shake = math.sin(t * 260)
+	return {
+		-- Le nez de son avion est à gauche
+		slide = -1.9 * peek + 0.12 * fear * shake,
+		lean = -0.13 * peek + 0.05 * fear * shake,
+		squash = 0.13 * fear - 0.12 * swell(t, PANIC, CALM) + 0.1 * swell(t, CALM, 0.96),
+		hop = 1.5 * swell(t, PANIC, CALM),
+		pose = nil,
+		prop = nil,
+	}
+end
+
 -- `lasts` : durée, `every` : secondes entre deux débuts ; `images` : celles de l'objet, `width`, `height` : sa taille en pixels de l'image du
 -- personnage ; `isCard` : posé sur une carte blanche
 CharacterTics.LIST = {
@@ -115,6 +134,8 @@ CharacterTics.LIST = {
 		width = 272,
 		height = 128,
 	},
+	-- Sans objet : tout est dans son corps
+	vertigo = { move = vertigo, lasts = 3.8, every = 10, images = {} :: { string }, width = 1, height = 1 },
 }
 
 -- Le joueur vient d'arriver devant lui : il le laisse regarder un instant avant de commencer

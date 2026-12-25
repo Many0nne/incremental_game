@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Sky = require(Shared:WaitForChild("Sky"))
 
 local DOTS, SPACING = 26, 3.6
 
@@ -43,13 +44,16 @@ for _, side in { -1, 1 } do
 	table.insert(arrow, { part = bar, offset = CFrame.Angles(0, side * 0.75, 0) * CFrame.new(0, 0, 1.2) })
 end
 
--- Cette méthode permet de trouver le point visé lorsqu'une consigne a une destination : "skull", "pour" (son atelier) ou une boutique.
+-- Cette méthode permet de trouver le point visé lorsqu'une consigne a une destination : "skull", "pour" (son atelier), "skyVat" (la cuve du ciel, quand
+-- l'avion de Loopy vient de refuser des pots pleins) ou une boutique.
 local function goalOf(name: string)
 	local workshop = Players.LocalPlayer:GetAttribute("Workshop")
 	if name == "pour" then
 		return Layout.workshop(workshop)
 	elseif name == "skull" then
 		return Layout.welcomeAt(workshop)
+	elseif name == "skyVat" then
+		return Sky.VAT
 	end
 	local shop = Layout.SHOPS[name]
 	return shop and shop.counter

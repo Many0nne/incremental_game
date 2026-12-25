@@ -383,6 +383,8 @@ local Balance = {
 		least = 25,
 		-- Ce qu'il laisse reste au sol tant de secondes : le temps de finir son dessin
 		lootSeconds = 45,
+		-- Battu, les autres monstres de la page attendent tant de secondes : le temps de ramasser
+		calm = 10,
 	},
 	-- L'avion de Loopy (server/City.lift) : en papier, il ne porte pas l'encre. Pots remplis à plus de cette part, il refuse ; sinon, la route ne servirait plus
 	plane = { most = 0.1 },

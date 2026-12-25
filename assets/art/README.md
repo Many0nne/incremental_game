@@ -454,7 +454,7 @@ baguettes, et le vertige. Une patte sur un œil, l'autre cramponnée à un nuage
 | 05 | toile 2 | bleu | 10,0 × 8,9 | | 10 | nuage | bleu | 9,5 × 5,1 |
 
 `controle.mjs dragonvolant` : 0 trou, 0 chevauchement, 0 écart de couleur, 12 paires voisines, aucune de même couleur ; `controle_recouvre.mjs dragonvolant` :
-0 px. Sa page n'existe pas encore : il est dans `EN_ATTENTE` (`tools/art/import.mjs`).
+0 px. Le jeu ne le propose que sur la page des cerfs-volants (`bigs` et `star` de `Sky.PAGES`).
 
 Règles du Roi Rat, du Gorille DJ, du tyrannosaure, du léviathan et du dragon-cerf-volant :
 

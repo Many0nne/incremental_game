@@ -1,4 +1,4 @@
--- Catalogue des dessins à peindre, ville, docks, fête, colline et fond de la mer (Fields dit lesquels vont sur chaque page) : taille, effet, couleur de l'encre, images, et zones des grands dessins.
+-- Catalogue des dessins à peindre, ville, docks, fête, colline, fond de la mer et cité du ciel (Fields dit lesquels vont sur chaque page) : taille, effet, couleur de l'encre, images, et zones des grands dessins.
 -- Les noms d'images sont ceux de assets/art/ (voir Art.luau).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,12 +15,19 @@ local BIG_NAMES = {
 	gorille = "DJ Gorilla",
 	tyranno = "the skating T. rex",
 	leviathan = "the sea monster",
+	dragonvolant = "the dizzy dragon",
 }
 -- Les mêmes en un mot ou deux, pour le grand mot qui salue leur page finie : plus long, il se coupe mal
-local BIG_TITLES =
-	{ dragon = "DRAGON", roirat = "RAT KING", gorille = "DJ GORILLA", tyranno = "T. REX", leviathan = "LEVIATHAN" }
+local BIG_TITLES = {
+	dragon = "DRAGON",
+	roirat = "RAT KING",
+	gorille = "DJ GORILLA",
+	tyranno = "T. REX",
+	leviathan = "LEVIATHAN",
+	dragonvolant = "SKY DRAGON",
+}
 -- Zone de leur visage : un griffonnage ne s'y pose que si le joueur n'a rien d'autre à portée ; sans entrée ici, partout
-local BIG_FACES = { dragon = 1, roirat = 2, gorille = 1, tyranno = 1, leviathan = 1 }
+local BIG_FACES = { dragon = 1, roirat = 2, gorille = 1, tyranno = 1, leviathan = 1, dragonvolant = 1 }
 
 local Drawings = {
 	-- Côté du carré de papier qu'occupe un dessin, en studs
@@ -69,6 +76,12 @@ local Drawings = {
 		puffer = { class = "small", ink = 3, line = "page/diodon_trait", fill = "page/diodon_rempli" },
 		diver = { class = "medium", ink = 3, line = "page/scaphandre_trait", fill = "page/scaphandre_rempli" },
 		sub = { class = "medium", ink = 1, line = "page/sousmarin_trait", fill = "page/sousmarin_rempli" },
+		-- La cité du ciel (shared/Sky). `delta` : le cerf-volant à peindre, à ne pas confondre avec le monstre `kite`
+		saucer = { class = "small", ink = 1, line = "page/soucoupe_trait", fill = "page/soucoupe_rempli" },
+		paperplane = { class = "small", ink = 2, line = "page/avionpapier_trait", fill = "page/avionpapier_rempli" },
+		bird = { class = "small", ink = 2, line = "page/oiseau_trait", fill = "page/oiseau_rempli" },
+		delta = { class = "medium", ink = 3, line = "page/cerfvolant_trait", fill = "page/cerfvolant_rempli" },
+		balloon = { class = "medium", ink = 1, line = "page/montgolfiere_trait", fill = "page/montgolfiere_rempli" },
 	},
 
 	-- Grands dessins : leurs noms dans la sauvegarde (affiches du mur), dans l'ordre du mur, et le premier qu'on rencontre

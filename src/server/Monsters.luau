@@ -228,6 +228,12 @@ local function die(sim, player, monster)
 	local stats = player.stats.monsters
 	stats.beaten += 1
 	stats.fought += sim.now - monster.bornAt
+	-- Un mini-boss battu laisse un moment de paix : son butin se ramasse sans se faire mordre
+	for _, other in if species.isBoss then player.page.monsters else {} do
+		if other ~= monster then
+			other.readyAt = math.max(other.readyAt, sim.now + Balance.grumble.calm)
+		end
+	end
 	announce(sim, player, monster, "dead", { seconds = species.back })
 	Drops.loot(sim, player, monster)
 	sim:emit({

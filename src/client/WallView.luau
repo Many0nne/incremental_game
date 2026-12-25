@@ -15,14 +15,14 @@ local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
 -- Ce que les affiches se partagent, entre l'arbre du parc et Pigeon : plus large, le mur passerait derrière l'un ou l'autre. À quatre, elles font 11 studs
--- de large ; à cinq, 8,6. `RATIO` : leur hauteur pour cette largeur ; `TALL` : celle du panneau
+-- de large ; à cinq, 8,6 ; à six, avec la cité du ciel, 7,1. `RATIO` : leur hauteur pour cette largeur ; `TALL` : celle du panneau
 local SPAN, GAP, RATIO, TALL = 47.2, 0.8, 5.84 / 11, 7.84
 -- Hauteur de leur milieu
 local MIDDLE = 6.52
 local BOARD = Color3.fromRGB(255, 226, 170)
 local TAPE = Color3.fromRGB(255, 214, 51)
 local FLY_SECONDS, SLAP_SECONDS = 1.1, 0.35
-local TILTS = { -2.5, 1.5, -1, 2, -1.5 }
+local TILTS = { -2.5, 1.5, -1, 2, -1.5, 1 }
 
 -- `origin` : d'où s'arrache une affiche, le grand dessin de la dernière page tournée
 local WallView = { origin = Vector3.zero }

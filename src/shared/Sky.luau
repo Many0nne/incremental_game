@@ -16,9 +16,9 @@ local Zones = require(Shared:WaitForChild("Zones"))
 
 -- Hauteur des îles et de la route
 local Y = 80
--- Dessins des pages, en attendant les siens : ceux du fond de la mer. Sans boombox sur une petite page, où la fête n'en finirait pas
-local KINDS = { "oyster", "jelly", "puffer", "diver", "sub", "shark", "spray" }
-local PARTY = { "oyster", "jelly", "puffer", "diver", "sub", "shark", "boombox", "spray" }
+-- Dessins des pages : les siens, et deux ou trois de la ville. Sans boombox sur une petite page, où la fête n'en finirait pas
+local KINDS = { "saucer", "paperplane", "bird", "delta", "balloon", "shark", "spray" }
+local PARTY = { "saucer", "paperplane", "bird", "delta", "balloon", "shark", "boombox", "spray" }
 
 -- Le château : `count` étages au-dessus du vestibule, chacun plus haut de `rise` et plus au nord de `deep` ; `south` : là où commence le vestibule ;
 -- `last` : profondeur de la terrasse. L'escalier est au fond de chaque gradin, une fois à gauche, une fois à droite, et monte vers le mur de côté
@@ -116,8 +116,8 @@ Sky.PAGES = {
 		small = 14,
 		medium = 7,
 		big = { x = 0, z = -20 },
-		bigs = { "leviathan", "dragon", "roirat", "gorille" },
-		star = "leviathan",
+		bigs = { "dragonvolant", "dragon", "roirat", "gorille" },
+		star = "dragonvolant",
 		kinds = PARTY,
 		work = 4.6,
 		gain = 1.4,
