@@ -450,7 +450,7 @@ LIST.ouate = {
 				table.insert(list, item)
 			end
 		end
-		-- Compté depuis le dernier geste du joueur, pas depuis la brume : sinon la troupe courait encore à ces dessins 23 s après lui
+		-- Compté depuis le dernier geste du joueur, pas depuis la brume : sinon des dessins resteraient mouillés jusqu'à 23 s après lui
 		local wet = turn.set.dries - (turn.sim.now - turn.player.lastPaintAt)
 		local hits = {}
 		for _, item in list do

@@ -154,10 +154,10 @@ Dans l'ordre d'un joueur raisonnable, avec la queue du Fossil Shop. « Dure » :
 
 Les deux vols passent par la demande `lift` (`server/City.lift`), et leur courbe est dans `shared/Lift` : elle ne passe jamais sous la hauteur des îles, sans quoi le nuage de secours croirait à une chute.
 
-**Le chiffre : 17.** Il existe 18 gribouillis, dont 3 néons. Trois des quatre nouveaux sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
+**Le chiffre : 17.** Il existe 22 gribouillis, dont 4 néons et Flash, qui attend la cité. Vrill, Ouate et Bizou sortent du kiosque dès The Deep End ouverte : **18 sans aucun néon pour 17 demandés**. Mesuré avec eux et les articles du Fossil Shop, bon joueur, six parties sans un seul néon : le 17e arrive entre 113 et 168 min, 129 au milieu, dans les six. Avant qu'ils existent : mesuré sur 6 parties, chance de néon mise à zéro, avec les prix de boulettes de `fossil.md` mais sans ses articles : le 17e arrive entre 124 et 155 min, 139 au milieu, dans les 6.
 À 16, la porte s'ouvrirait 25 min après The Deep End : trop tôt. À 18, plus aucune place d'avance.
 
-Le 17 est écrit dans `Sky.NEED`, mais la zone garde `Zones.NEVER` tant que ces gribouillis n'existent pas : seul le panneau d'essai y mène. Les barricades suivent la porte. Sans le haricot fini, le serveur refuse tout dans la cité, même la porte ouverte.
+Le 17 est écrit dans `Sky.NEED`, et ces gribouillis existent, mais la zone garde `Zones.NEVER` tant qu'elle n'est pas finie : seul le panneau d'essai y mène. Les barricades suivent la porte. Sans le haricot fini, le serveur refuse tout dans la cité, même la porte ouverte.
 
 **Sans néon ni chance**, on entre donc, et le moulin est sur l'île d'arrivée : on le finit sans jamais prendre la route.
 

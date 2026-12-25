@@ -205,9 +205,16 @@ C'est maintenant la moyenne sur le dernier tiers de la partie (`Gear.meter`), po
 | Volt | néon | 4,8 | 4,2 | 10 dessins (17) |
 | Mégalo | néon | 7,9 | 11,4 | 7 s, rayon 7, 1,4 S |
 | Splaf | néon | 7,4 | 6,6 | bande de 14 studs, 12 dessins, 5 S (8) |
+| Vrill | feutre | 2,7 | 2,6 | #141 : couloir de 44 studs, 5 dessins, 1,95 S |
+| Ouate | aquarelle | 3,6 | 4,2 | #141 : 10 dessins et ceux du joueur mouillés 14 s, 0,35 S ; sa peinture sèche en 14 s pendant 10 s |
+| Bizou | aquarelle | 3,2 | 4,7 | #141 : 5 dessins, 1,6 S |
+| Flash | néon | 7,3 | 7,0 | #141 : couloir de 70 studs, 8 dessins, 2,2 S ; mesuré cité ouverte |
 
 - **Moyennes** : crayon 1,4 %, feutre 2,5, aquarelle 3,7, néon 6,7 à 40 min ; 2,0, 3,5, 4,7, 7,4 à 3 h. L'ordre des raretés reste visible.
 - **Mine (#146)** : mesurée à 100 parties, de 1,5 % (40 min) et 1,2 % (3 h) à 1,8 % et 1,5 %. Les quatre autres crayons, mesurés le même jour, font en moyenne 2,05 % et 2,4 % : Mine reste en dessous, volontairement (le joueur se plaint des coups trop forts). Un jumeau que le joueur n'a pas touché reste à finir, même avancé par la troupe.
+- **Vrill, Ouate, Bizou et Flash (#141)** : mesurés à 100 parties, erreur type 0,2 à 0,4 point ; les moyennes ci-dessus sont celles des autres. **Vrill reste sous la sienne à 3 h, Bizou à 40 min**, plutôt que trop forts à l'autre moment.
+- **Un effet qui dure se compte depuis le dernier geste du joueur, pas depuis le coup (#141)** : la brume de Ouate pouvait partir 9 s après lui et laisser des dessins mouillés jusqu'à 23 s après lui ; 14 au plus aujourd'hui.
+- **Un dépassement sur une seule graine se rejoue avant d'accuser (#141)** : même équipe sur huit graines, puis la même sans le nouveau, remplacé par un ancien de sa rareté. Au quai, 20 % du temps à x3 avec comme sans : le hasard de cette page, déjà connu. Aux cerfs-volants, l'élan, qui se joue à un ou deux dessins, monte à 0,9 en moyenne contre 0,6 sans eux (24 graines) ; une partie sur 24 passe la limite de 3.
 - **Un crayon ne finit jamais un dessin neuf** : ce serait jouer à la place du joueur. Sous 1 S, un petit dessin reste à finir et la troupe y court.
 - **Compter en S, pas en couches.** S = travail d'un petit dessin de la page. Un nombre fixe de couches ne pèse plus rien après dix pages.
 - **Choisir la couleur de sa page ne rapporte rien** : les coins cornés sont écartés. **Redessiner plus vite non plus.**
