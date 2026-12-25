@@ -30,7 +30,7 @@ function TalkView.start()
 	gui = Ui.new("ScreenGui", {
 		Name = "Talk",
 		ResetOnSpawn = false,
-		DisplayOrder = -1,
+		DisplayOrder = -2,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		-- Mêmes pixels que WorldToViewportPoint : bandeau de Roblox compris, encoche du téléphone exclue
 		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,

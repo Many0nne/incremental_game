@@ -17,16 +17,26 @@ local LINE_RUSH = 2.5
 -- [modèle ou nom] = { items, isHiding, isAway, clear : de 0 (plein) à 1 (effacé), rest : depuis quand il pourrait revenir, isStale : à repeindre }
 local roofs: { [Instance]: any } = {}
 
--- Cette méthode permet de suivre ce qui doit s'effacer : `items` donne ses pièces du moment, `isHiding` (caméra, joueur, déjà effacé) dit quand.
-function RoofView.watch(key: any, items: () -> { Instance }, isHiding: (Vector3, Vector3, boolean) -> boolean)
+-- Cette méthode permet de suivre ce qui doit s'effacer : `items` donne ses pièces du moment, `isHiding` (caméra, joueur, déjà effacé) dit quand. `isOut`
+-- (caméra) : on est dans l'autre lieu, d'où on ne le voit jamais ; il part et revient alors d'un coup, sans attente ni fondu (la ville et la cité).
+function RoofView.watch(
+	key: any,
+	items: () -> { Instance },
+	isHiding: (Vector3, Vector3, boolean) -> boolean,
+	isOut: ((Vector3) -> boolean)?
+)
 	local roof = {
 		items = items,
 		isHiding = isHiding,
+		isOut = isOut,
+		wasOut = false,
 		isAway = false,
 		clear = 0,
 		rest = math.huge,
 		isStale = true,
 		isNew = true,
+		-- À changer pour un modèle dont la coque noire, plus grosse, se verrait quand même
+		rush = LINE_RUSH,
 	}
 	roofs[key] = roof
 	return roof
@@ -45,14 +55,15 @@ local function add(model: Instance)
 	end)
 end
 
--- Cette méthode permet de rendre transparent, pour ce joueur, tout ce qui fait un toit : pièces, images et texte.
-local function paint(items: { Instance }, clear: number)
+-- Cette méthode permet de rendre transparent, pour ce joueur, tout ce qui fait un toit : pièces, images et texte ; `rush` : de combien ses traits
+-- partent plus vite.
+local function paint(items: { Instance }, clear: number, rush: number)
 	-- Départ et arrivée en douceur
 	local eased = clear * clear * (3 - 2 * clear)
 	for _, item in items do
 		if item:IsA("BasePart") or item:IsA("Decal") then
 			local isLine = item.Name == "Edge" or string.find(item.Name, "Line$") ~= nil
-			(item :: any).LocalTransparencyModifier = if isLine then math.min(eased * LINE_RUSH, 1) else eased
+			(item :: any).LocalTransparencyModifier = if isLine then math.min(eased * rush, 1) else eased
 		elseif item:IsA("TextLabel") then
 			item.TextTransparency = eased
 		end
@@ -74,7 +85,13 @@ end
 function RoofView.step(dt: number, body: Vector3?)
 	local eye = workspace.CurrentCamera.CFrame.Position
 	for _, roof in roofs do
-		if body then
+		local isOut = roof.isOut ~= nil and roof.isOut(eye)
+		local isCut = isOut ~= roof.wasOut
+		roof.wasOut = isOut
+		if isCut then
+			roof.isAway, roof.rest = isOut, math.huge
+		end
+		if body and not isOut then
 			local mustGo = roof.isHiding(eye, body, roof.isAway)
 			roof.rest = if mustGo then 0 else roof.rest + dt
 			roof.isAway = mustGo or roof.rest < REST
@@ -84,10 +101,13 @@ function RoofView.step(dt: number, body: Vector3?)
 			-- Il arrive alors qu'on est déjà dedans : pas de fondu
 			roof.clear, roof.isNew, roof.isStale = goal, false, true
 		end
+		if isCut then
+			roof.clear, roof.isStale = goal, true
+		end
 		if roof.clear ~= goal or roof.isStale then
 			roof.clear = if goal == 1 then math.min(roof.clear + dt / GO, 1) else math.max(roof.clear - dt / COME, 0)
 			roof.isStale = false
-			paint(roof.items(), roof.clear)
+			paint(roof.items(), roof.clear, roof.rush)
 		end
 	end
 end

@@ -33,6 +33,8 @@ return function(T, _Loader)
 		}
 		local view = loader:require("src/client/SiteView")
 		view.start()
+		-- Devant son atelier : la caméra décide de ce qu'on voit, la ville ou la cité
+		workspace.CurrentCamera.CFrame = roblox.CFrame.new(7, 18, 122)
 		local kit =
 			{ player = player, view = view, troop = troop, loader = loader, workspace = workspace, lighting = lighting }
 		-- Cette méthode permet de vivre `seconds` secondes.
@@ -51,8 +53,8 @@ return function(T, _Loader)
 			T.expectEqual(kit.run(0.2).bean, 5)
 			kit.player.set("City", "bean=1:0")
 			local state = kit.run(0.4)
-			T.expect(state.bean > 5 and state.bean < 22, "elle pousse, elle n'y est pas encore")
-			T.expectNear(kit.run(1.5).bean, 22, 1e-6)
+			T.expect(state.bean > 5 and state.bean < 11, "elle pousse, elle n'y est pas encore")
+			T.expectNear(kit.run(1.5).bean, 11, 1e-6)
 			T.expectEqual(kit.troop.cheers, 1)
 		end)
 
@@ -62,7 +64,7 @@ return function(T, _Loader)
 				kit.run(2)
 				local Art = kit.loader:require("src/shared/Art")
 				local tall = { rempli = 0, trait = 0 }
-				for _, half in kit.workspace.Sites:GetChildren() do
+				for _, half in kit.workspace.Sites:GetDescendants() do
 					for look in tall do
 						if half:FindFirstChild("cite/haricot_plant_" .. look) then
 							tall[look] = half.Size.Y
@@ -91,7 +93,7 @@ return function(T, _Loader)
 					kit.view.forget()
 				end
 				local state = kit.run(0.1)
-				T.expectEqual(state.bean, 60, `annonce d'abord : {isEarly}`)
+				T.expectEqual(state.bean, 17, `annonce d'abord : {isEarly}`)
 				T.expectNear(state.beanShown, (2 + 34000 / 40000) / 3, 1e-6)
 				T.expectNear(state.millShown, 0.35, 1e-6)
 				T.expectEqual(kit.troop.cheers, 0)
@@ -105,14 +107,15 @@ return function(T, _Loader)
 
 		T.it("la troupe grimpe autour de lui, jamais plus haut que l'écran", function()
 			local kit = setup("bean=2:34000")
-			kit.player.root.Position = V(0, 3, 74)
+			local bean = kit.loader:require("src/shared/Sky").SITES.bean
+			kit.player.root.Position = V(bean.x, 3, bean.z + 8)
 			kit.run(0.1)
 			kit.view.onCity({ id = "bean", floor = 3, ink = 500, result = "paint" })
 			kit.run(0.1)
 			for index = 1, 13 do
 				local spot = kit.troop.wall.spot(index, 13)
 				T.expect(spot.Y > 0 and spot.Y < 17, `rang {index} à {spot.Y}`)
-				T.expect(math.sqrt(spot.X ^ 2 + (spot.Z - 66) ^ 2) < 4)
+				T.expect(math.sqrt((spot.X - bean.x) ^ 2 + (spot.Z - bean.z) ^ 2) < 4)
 			end
 			kit.run(1.2)
 			T.expectEqual(kit.troop.wall, nil)
@@ -122,7 +125,7 @@ return function(T, _Loader)
 	T.describe("Les bâtiments à l'écran", function()
 		-- Cette méthode permet de trouver ce qui bouge sur le moulin : ses ailes sont plus larges que la cloche.
 		local function sails(kit)
-			for _, part in kit.workspace.Sites:GetChildren() do
+			for _, part in kit.workspace.Sites:GetDescendants() do
 				if part.Name == "Rider" and part.Size.X > 20 then
 					return part
 				end
@@ -152,20 +155,37 @@ return function(T, _Loader)
 			local kit = setup("bean=3:0,light=1:0")
 			kit.workspace.CurrentCamera.CFrame = roblox.CFrame.new(150, 97, -650)
 			kit.run(0.2)
-			T.expectEqual(kit.workspace.Sites:FindFirstChild("Beam"), nil)
+			T.expectEqual(kit.workspace.Sites:FindFirstChild("Beam", true), nil)
 			kit.player.set("City", "bean=3:0,light=2:0")
 			kit.run(0.2)
-			T.expect(kit.workspace.Sites:FindFirstChild("Beam") ~= nil)
+			T.expect(kit.workspace.Sites:FindFirstChild("Beam", true) ~= nil)
 		end)
+
+		T.it(
+			"de la ville, la plante seule ; de la cité, ses bâtiments, et le bout de la tige une fois finie",
+			function()
+				local kit = setup("bean=2:34000")
+				local sites = kit.workspace.Sites
+				kit.run(0.1)
+				T.expect(sites:FindFirstChild("Stalk", true) ~= nil and not sites:FindFirstChild("House", true))
+				kit.workspace.CurrentCamera.CFrame = roblox.CFrame.new(12, 97, -490)
+				kit.run(0.1)
+				T.expect(not sites:FindFirstChild("Stalk", true) and sites:FindFirstChild("House", true) ~= nil)
+				T.expectEqual(sites:FindFirstChild("Tip", true), nil)
+				kit.player.set("City", "bean=3:0")
+				kit.run(0.1)
+				T.expect(sites:FindFirstChild("Tip", true) ~= nil, "par où est-on monté ?")
+			end
+		)
 
 		T.it("la jeune plante laisse la place à la tige dès la première poussée", function()
 			local kit = setup("bean=0:19000")
 			kit.run(0.2)
 			local folder = kit.workspace.Sites
-			T.expect(folder:FindFirstChild("Stalk") == nil, "la tige est déjà là")
+			T.expect(folder:FindFirstChild("Stalk", true) == nil, "la tige est déjà là")
 			kit.player.set("City", "bean=1:0")
 			kit.run(2)
-			T.expect(folder:FindFirstChild("Stalk") ~= nil, "pas de tige")
+			T.expect(folder:FindFirstChild("Stalk", true) ~= nil, "pas de tige")
 		end)
 	end)
 

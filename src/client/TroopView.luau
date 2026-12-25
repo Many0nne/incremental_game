@@ -10,6 +10,7 @@ local Characters = require(Shared:WaitForChild("Characters"))
 local CrewPour = require(Shared:WaitForChild("CrewPour"))
 local Framing = require(Shared:WaitForChild("Framing"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Loft = require(Shared:WaitForChild("Loft"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Sky = require(Shared:WaitForChild("Sky"))
@@ -37,6 +38,9 @@ local TroopView = {
 	wall = nil :: any,
 	flatAt = nil :: ((number, number) -> number?)?,
 }
+
+-- Là où l'on range qui ne doit pas se voir : sous le parc, plutôt qu'éteint
+local BURIED = CFrame.new(0, -200, 40)
 
 local folder = Instance.new("Folder")
 folder.Name = "Scribbles"
@@ -837,6 +841,12 @@ function TroopView.step(dt: number)
 			if Layout.inside(veil, frame.X, frame.Z) then
 				frames[index] = frame - Vector3.new(0, 60, 0)
 			end
+		end
+	end
+	-- De la ville, la cité est éteinte : qui y est encore, la nôtre comprise, flotterait dans le ciel
+	for index, frame in frames do
+		if Loft.isGone(camera.Position, frame.Position) then
+			frames[index] = BURIED
 		end
 	end
 	if #parts > 0 then

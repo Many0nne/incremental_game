@@ -54,7 +54,13 @@ return function(T, _Loader)
 		}
 		local view = loader:require("src/client/TroopView")
 		loader.globals.script = home
-		local kit = { view = view, root = root, loader = loader, Sky = loader:require("src/shared/Sky") }
+		local kit = {
+			workspace = loader.globals.workspace,
+			view = view,
+			root = root,
+			loader = loader,
+			Sky = loader:require("src/shared/Sky"),
+		}
 		-- Cette méthode permet de vivre `seconds` secondes ; `each` : à chaque image, chaque gribouillis.
 		function kit.run(seconds: number, each: ((any) -> ())?)
 			for _ = 1, math.round(seconds / STEP) do
@@ -132,13 +138,37 @@ return function(T, _Loader)
 		end)
 	end)
 
+	T.describe("La troupe vue de la ville", function()
+		T.it("restée dans la cité éteinte, elle n'est pas dans le ciel ; de la cité, elle y est", function()
+			local kit = setup(V(12, 83, -518))
+			local shown = {}
+			kit.workspace.BulkMoveTo = function(_, _, frames)
+				shown = table.clone(frames)
+			end
+			for eye, isSeen in { [V(300, 70, -380)] = false, [V(12, 96, -486)] = true, [V(7, 18, 122)] = false } do
+				kit.workspace.CurrentCamera.CFrame = roblox.CFrame.new(eye)
+				kit.run(0.2)
+				T.expect(#shown > 0)
+				for _, frame in shown do
+					T.expectEqual(frame.Position.Y > 70, isSeen, `caméra en {eye}`)
+				end
+			end
+			-- En ville, rien ne change
+			kit.go(V(15, 3, 92))
+			kit.run(4)
+			for _, frame in shown do
+				T.expect(frame.Position.Y > -1, `sous terre, en ville : {frame.Position}`)
+			end
+		end)
+	end)
+
 	T.describe("La troupe en vol", function()
 		T.it("partie du haricot à peine fini, elle arrive avec son joueur, pas depuis la ville", function()
-			local kit = setup(V(0, 3, 74))
+			local kit = setup(V(82, 3, 42))
 			kit.wall(9)
 			kit.run(1)
 			local Lift = kit.loader:require("src/shared/Lift")
-			local from, to = V(0, 0, 74), Lift.landing("up")
+			local from, to = V(82, 0, 42), Lift.landing("up")
 			kit.view.wall = nil
 			-- La physique a une image de retard, et un départ lent : la troupe se cale sur elle
 			local age = 0

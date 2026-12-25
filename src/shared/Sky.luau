@@ -42,7 +42,9 @@ local Sky = {
 	-- La cuve, sur l'île d'arrivée : on y vend son encre sans redescendre
 	VAT = { x = 64, z = -514, radius = 7 },
 	-- En ville, au pied du haricot : la feuille qui monte. Sur l'île d'arrivée, à côté de la cuve : le toboggan qui redescend (shared/Lift)
-	LEAF = { x = 0, z = 73, radius = 3.5 },
+	LEAF = { x = 82, z = 41, radius = 3.5 },
+	-- Là-haut, le bout de la tige dépasse des nuages, juste devant l'arrivée : on voit par où l'on est monté (client/SiteView)
+	TIP = { x = -6, z = -491, tall = 15 },
 	SLIDE = { x = 36, z = -506, radius = 4 },
 	-- À côté de Loopy : son avion en papier, qui emmène au plus haut étage peint (shared/Lift)
 	PLANE = { x = -38, z = -508, radius = 4 },
@@ -98,9 +100,9 @@ for storey = 0, CASTLE.count do
 end
 
 -- Ce que l'on peint, bâtiment par bâtiment ; le château : `site`. `halfX`, `halfZ` : sa place au sol ; `reach` : portée du pinceau, si ce n'est pas celle
--- d'un décor. Celle du haricot est courte : il est sur le chemin des ateliers à la page. `body` : rayon de ce qui arrête le joueur, au milieu
+-- d'un décor. Celle du haricot est courte : il est entre deux pages, la ville et le skatepark. `body` : rayon de ce qui arrête le joueur, au milieu
 Sky.SITES = {
-	bean = { x = 0, z = 66, halfX = 4, halfZ = 4, reach = 3, body = 1.6 },
+	bean = { x = 82, z = 34, halfX = 4, halfZ = 4, reach = 3, body = 1.6 },
 	mill = { x = -74, z = -574, halfX = 9, halfZ = 9, body = 7 },
 	light = { x = 156, z = -696, halfX = 8, halfZ = 8, body = 5 },
 	bell = { x = -156, z = -706, halfX = 8, halfZ = 8, body = 5.5 },

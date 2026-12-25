@@ -14,6 +14,7 @@ local Balance = require(Shared:WaitForChild("Balance"))
 local Castle = require(Shared:WaitForChild("Castle"))
 local City = require(Shared:WaitForChild("City"))
 local CloudShop = require(Shared:WaitForChild("CloudShop"))
+local Loft = require(Shared:WaitForChild("Loft"))
 local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -31,7 +32,6 @@ local CastleView = {}
 local player = Players.LocalPlayer
 
 local WHITE, INK, GOLD = Color3.fromRGB(250, 250, 252), ModelKit.INK, ModelKit.GOLD
-local PLAIN = Color3.new(1, 1, 1)
 local WARNING = Color3.fromRGB(255, 120, 90)
 -- On ne lit le nom d'une salle que du gradin d'où on la voit bien : de la cour, il passerait derrière les dents
 local READ_FAR = 75
@@ -59,9 +59,6 @@ local GLASS, GLOW, BAND = Color3.fromRGB(150, 208, 255), Color3.fromRGB(255, 205
 local SIGN_LIFT = 3.4
 -- Une image qui va servir est déjà là, presque invisible : sans cela, elle arrivait floue au moment de la fête
 local READY = 0.985
--- Vu de la ville, ses traits grossissent encore de tant de studs, et sa silhouette est cernée d'un vrai contour, que la brume ne pâlit pas : blanc sur un ciel
--- clair, on ne le remarquait pas. Le contour redessine tout ce qu'il cerne : seulement ces pièces-là
-local BOLD, OUTLINED = 2.4, { front = true, tower = true, cap = true, back = true }
 -- Une plaque s'efface quand la vue passe à tant de studs d'elle
 local PLATE_NEAR = 2.5
 -- La page de la terrasse s'efface pour qui est à moins de tant de studs de sa marche, plus bas, caméra au nord
@@ -71,15 +68,6 @@ local POP = 0.45
 
 local folder = Instance.new("Folder")
 folder.Name = "Castle"
--- Ce qui fait sa silhouette, et son contour
-local bulk = Instance.new("Model")
-bulk.Name = "Bulk"
-bulk.Parent = folder
-local edge = Instance.new("Highlight")
-edge.FillTransparency, edge.OutlineTransparency, edge.OutlineColor = 1, 0.15, INK
-edge.DepthMode = Enum.HighlightDepthMode.Occluded
-edge.Enabled = false
-edge.Parent = bulk
 
 local clock = 0
 -- [nom d'une pièce] = { piece, model, roof : son effacement, bodies : ce qui prend sa couleur, tint, steps : marches d'un escalier, look : son allure }
@@ -100,9 +88,8 @@ local known: string? = nil
 -- Après un départ d'essai, tout se pose sans fête jusqu'à cet instant : l'annonce arrive avant la nouvelle cité, ou après, selon les fois
 local quietUntil = 0
 local QUIET = 2
--- Combien de fois plus grand il est montré (Castle.swell), et l'écart à partir duquel on le retaille
-local swell = 1
-local NOTCH = 0.01
+-- La caméra est dans la cité (Loft.isAloft) : de la ville, il n'est pas là, elle a le sien en petit (client/LoftView)
+local isAloft = true
 -- Étages montrés comme peints ; nil : rien de connu, tout se pose sans fête
 local floors: number? = nil
 local lastPaintAt, nextDry, nextDrop = -math.huge, 0, 0
@@ -255,8 +242,8 @@ local function buildTower(
 		part = card,
 		print = print,
 		at = Vector3.new(middle.X, foot + roof.tall / 2, middle.Z),
-		swell = 0,
-		turn = 0,
+		-- Pas encore posé
+		turn = math.huge,
 	}
 end
 
@@ -425,10 +412,10 @@ local function buildGoods(kit, piece: Castle.Piece, isDrawn: boolean)
 	end
 end
 
--- Cette méthode permet de placer une boîte de la couleur qui monte, à la taille où le château est montré.
+-- Cette méthode permet de placer une boîte de la couleur qui monte.
 local function put(part: Part, size: Vector3, at: Vector3)
-	part.Size = size * swell
-	part.CFrame = CFrame.new(Castle.place(at, swell))
+	part.Size = size
+	part.CFrame = CFrame.new(at)
 end
 
 -- Cette méthode permet de noter la vraie taille et la vraie place de tout ce qui fait une pièce, quand elle vient d'être bâtie.
@@ -443,8 +430,6 @@ local function measure(view)
 			local tile = part:FindFirstChildOfClass("Texture")
 			table.insert(list, {
 				part = part,
-				color = part.Color,
-				print = part:FindFirstChildWhichIsA("Decal"),
 				size = part.Size,
 				at = part.CFrame,
 				mesh = own,
@@ -456,15 +441,7 @@ local function measure(view)
 			})
 		end
 	end
-	for _, each in list do
-		each.dye = if each.print then each.print.Color3 else nil
-	end
-	view.base, view.swell = list, 1
-end
-
--- Cette méthode permet de donner à une image du château ce qui la teinte à la taille du moment ; `dye` : sa teinte à elle, blanche si elle n'en a pas.
-local function dyeAt(dye: Color3): Color3
-	return if dye == PLAIN then Castle.warm(swell) else Castle.vivid(dye, swell)
+	view.base = list
 end
 
 -- Cette méthode permet de donner à une pièce la taille `size` fois la sienne, `at` disant où va chacun de ses points.
@@ -472,30 +449,11 @@ local function scale(each, size: number, at: (Vector3) -> Vector3)
 	each.part.Size = each.size * size
 	each.part.CFrame = each.at.Rotation + at(each.at.Position)
 	if each.mesh then
-		local own, bold = each.size * size, Vector3.one * BOLD * math.max(swell - 1, 0)
-		local more = Vector3.new((own.X + bold.X) / own.X, (own.Y + bold.Y) / own.Y, (own.Z + bold.Z) / own.Z)
-		each.mesh.Scale, each.mesh.Offset = each.scale * size * more, each.offset * size * more
+		each.mesh.Scale, each.mesh.Offset = each.scale * size, each.offset * size
 	end
 	if each.tile then
 		local own = each.tileSize * size
 		each.tile.StudsPerTileU, each.tile.StudsPerTileV, each.tile.OffsetStudsV = own.X, own.Y, own.Z
-	end
-end
-
--- Cette méthode permet de montrer une pièce à la taille du moment, et ses couleurs à travers la brume ; déjà à cette taille, elle n'y touche pas.
-local function stretch(view)
-	if view.swell == swell then
-		return
-	end
-	view.swell = swell
-	for _, each in view.base do
-		each.part.Color = Castle.vivid(each.color, swell)
-		if each.print then
-			each.print.Color3 = dyeAt(each.dye)
-		end
-		scale(each, swell, function(at: Vector3): Vector3
-			return Castle.place(at, swell)
-		end)
 	end
 end
 
@@ -505,15 +463,11 @@ local function turnRoofs()
 	for _, view in views do
 		local roof = view.top
 		if roof then
-			local at = Castle.place(roof.at, swell)
+			local at = roof.at
 			local turn = math.atan2(eye.X - at.X, eye.Z - at.Z)
-			if roof.swell ~= swell or math.abs(turn - roof.turn) > TURN then
-				roof.swell, roof.turn = swell, turn
-				roof.print.Color3 = Castle.warm(swell)
-				roof.part.Size = Vector3.new(Castle.ROOF.width * swell, Castle.ROOF.tall * swell, 0.05)
-				roof.part.CFrame = CFrame.new(at)
-					* CFrame.Angles(0, turn, 0)
-					* CFrame.new(0, 0, (Castle.TOWER + EAVES) * swell)
+			if math.abs(turn - roof.turn) > TURN then
+				roof.turn = turn
+				roof.part.CFrame = CFrame.new(at) * CFrame.Angles(0, turn, 0) * CFrame.new(0, 0, Castle.TOWER + EAVES)
 			end
 		end
 	end
@@ -588,8 +542,7 @@ local function dress(view, look: string, done: number?, colored: number?)
 	end
 	view.model = kit.model
 	measure(view)
-	stretch(view)
-	kit.model.Parent = if OUTLINED[piece.kind] then bulk else folder
+	kit.model.Parent = folder
 	view.roof.isStale = true
 end
 
@@ -649,11 +602,10 @@ local function newSign(storey: number)
 	return { model = kit.model, gui = gui, name = labels[1], does = labels[2], at = at.Position }
 end
 
--- Cette méthode permet de mettre à jour les plaques : celles des étages peints, et elles seules. De plus loin, le château est montré plus grand : elles ne
--- seraient plus à leur place.
+-- Cette méthode permet de mettre à jour les plaques : celles des étages peints, et elles seules.
 local function writeSigns()
 	for storey, sign in signs do
-		local isShown = storey <= (floors or 0) and swell == 1
+		local isShown = storey <= (floors or 0)
 		sign.gui.Enabled = isShown
 		sign.model.Parent = if isShown then folder else nil
 		sign.name.Text = Castle.NAMES[storey]
@@ -729,10 +681,9 @@ local function drawPaint()
 	local high = math.clamp(tall * part, 0.05, tall)
 	local name = wall.image .. "_rempli"
 	local rect, hidden = wall.rect, 1 - high / tall
-	local color, panel = Castle.vivid(Castle.TINTS[storey], swell), (own.maxX - own.minX) / Castle.TIMES
+	local color, panel = Castle.TINTS[storey], (own.maxX - own.minX) / Castle.TIMES
 	for index, sheet in paint.sheets do
 		sheet.print.Texture = Art.id(name)
-		sheet.print.Color3 = Castle.warm(swell)
 		Paper.crop(sheet.print, name, { rect[1], rect[2] + rect[4] * hidden, rect[3], rect[4] * (1 - hidden) })
 		sheet.part.Color = color
 		put(sheet.part, Vector3.new(panel, high, 0.5), Vector3.new(own.minX + (index - 0.5) * panel, low + high / 2, z))
@@ -968,7 +919,7 @@ local function stepParty(dt: number)
 		writeSigns()
 		Audio.play("rise")
 		local goods = views[`goods{storey}`]
-		if #goods.base > 0 and swell == 1 then
+		if #goods.base > 0 then
 			popping = { view = goods, age = 0 }
 			local spot = goods.piece.box
 			Effects.burst(
@@ -1018,14 +969,13 @@ local function flatAt(x: number, z: number): number?
 	return nil
 end
 
--- Cette méthode permet de tailler le château selon la distance de la caméra ; une fête en cours se finit d'un coup si son joueur n'est plus là (KO).
-local function resize()
-	local eye = workspace.CurrentCamera.CFrame.Position
-	local wanted = Castle.swell(eye.X, eye.Z)
-	if wanted == swell or math.abs(wanted - swell) < NOTCH * swell and wanted > 1 and wanted < 2 then
+-- Cette méthode permet de ne montrer le château qu'à une caméra qui est dans la cité ; une fête en cours se finit d'un coup si son joueur n'est plus là (KO).
+local function stepAloft()
+	local wanted = Loft.isAloft(workspace.CurrentCamera.CFrame.Position)
+	if wanted == isAloft then
 		return
 	end
-	swell = wanted
+	isAloft = wanted
 	if party then
 		party.sheet:Destroy()
 		settle(party.storey)
@@ -1033,12 +983,7 @@ local function resize()
 		writeSigns()
 	end
 	popping = nil
-	edge.Enabled = swell >= 1.5
-	for _, view in views do
-		stretch(view)
-	end
-	drawPaint()
-	writeSigns()
+	folder.Parent = if isAloft then workspace else nil
 end
 
 -- Cette méthode permet d'oublier la partie d'avant (départ d'essai) : ce qui arrive ensuite se pose sans fête.
@@ -1091,12 +1036,7 @@ function CastleView.start()
 		local world = workspace:FindFirstChild("World")
 		for _, model in if world then world:GetChildren() else {} do
 			for _, part in model:GetChildren() do
-				if
-					part:IsA("BasePart")
-					and string.find(part.Name, "^Page")
-					and part.Position.Y > roof.y - 1
-					and math.abs(part.Position.Z - roof.z) < roof.halfZ
-				then
+				if part:IsA("BasePart") and Castle.isTerracePage(part) then
 					table.insert(list, part)
 					for _, print in part:GetChildren() do
 						table.insert(list, print)
@@ -1107,6 +1047,8 @@ function CastleView.start()
 		return list
 	end, function(eye: Vector3, body: Vector3): boolean
 		return body.Y < roof.y and body.Z < roof.z + roof.halfZ + PAGE_NEAR and body.Z > Castle.NORTH and eye.Z < body.Z
+	end, function(eye: Vector3): boolean
+		return not Loft.isAloft(eye)
 	end)
 	-- Cette fonction fabrique une pièce de peinture, rangée tant que rien ne monte.
 	local function newPaint(): Part
@@ -1214,16 +1156,15 @@ function CastleView.step(dt: number, root: BasePart?, top: number)
 		return
 	end
 	clock += dt
-	resize()
+	stepAloft()
 	refresh()
 	WakeView.isDue = party ~= nil and party.storey == Castle.COUNT
 	turnRoofs()
 	if root then
-		-- Plus bas que lui, une marche arrête la caméra comme un vrai sol ; plus haut, elle s'efface (Castle.isAway). Montrée plus grande, elle n'arrête rien :
-		-- elle monte aussi, et soulevait son joueur dès que la longue-vue emmenait la caméra au loin
+		-- Plus bas que lui, une marche arrête la caméra comme un vrai sol ; plus haut, elle s'efface (Castle.isAway)
 		for storey = 1, Castle.COUNT do
 			local view = views[`step{storey}`]
-			local isSolid = swell == 1 and Castle.isUnder(view.piece, root.Position)
+			local isSolid = Castle.isUnder(view.piece, root.Position)
 			if view.isSolid ~= isSolid or view.solidLook ~= view.look then
 				view.isSolid, view.solidLook = isSolid, view.look
 				for _, body in view.bodies do
@@ -1276,7 +1217,7 @@ function CastleView.state(): any
 		closed = closed,
 		stage = stage,
 		treads = treads,
-		swell = swell,
+		isAloft = isAloft,
 	}
 end
 

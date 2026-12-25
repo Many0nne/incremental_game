@@ -71,7 +71,21 @@ function Client.world(players)
 		end, function() end);
 		(roblox :: any).implementProperty("UICorner", "TopLeftRadius", function()
 			return roblox.UDim.new(0, 0)
-		end, function() end) -- Le cadrage d'une image, retenu pour que les tests le relisent
+		end, function() end)
+		for _, class in { "Part", "Decal", "Texture" } do
+			(roblox :: any).implementProperty(class, "LocalTransparencyModifier", function(item)
+				return item:GetAttribute("LocalTransparencyModifier") or 0
+			end, function(item, value)
+				item:SetAttribute("LocalTransparencyModifier", value)
+			end)
+		end
+		-- Déplacer plusieurs pièces d'un coup
+		(roblox :: any).implementMethod("Workspace", "BulkMoveTo", function(_, parts, frames)
+			for index, part in parts do
+				part.CFrame = frames[index]
+			end
+		end)
+		-- Le cadrage d'une image, retenu pour que les tests le relisent
 		for _, class in { "Decal", "Texture" } do
 			for name, default in { UVScale = roblox.Vector2.one, UVOffset = roblox.Vector2.zero } :: any do
 				(roblox :: any).implementProperty(class, name, function(print)
@@ -123,6 +137,14 @@ function Client.world(players)
 			LocalPlayer = players[1],
 			GetPlayers = function()
 				return players
+			end,
+			GetPlayerByUserId = function(_, id: number)
+				for _, player in players do
+					if player.UserId == id then
+						return player
+					end
+				end
+				return nil
 			end,
 		},
 		Lighting = lighting,

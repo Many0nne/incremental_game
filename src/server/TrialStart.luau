@@ -40,8 +40,8 @@ local TrialStart = {
 	TOP_SPOT = { x = 0, z = -724 },
 	-- De quoi s'offrir le premier article de la Cloud Shop, puis le rouleau
 	TOP_COINS = 2200000,
-	-- Pour la cité, il est posé devant le haricot, le château derrière lui dans le ciel
-	SKY_SPOT = { x = 0, z = 82 },
+	-- Pour la cité, il est posé devant le haricot, la tige et le nuage au-dessus de lui
+	SKY_SPOT = { x = 82, z = 50 },
 	-- Encre qu'il reste à verser dans chaque étage ; tout le reste est donné. Un pot plein : 18 000
 	LEFT = {
 		bean = { 0, 0, 6000 },

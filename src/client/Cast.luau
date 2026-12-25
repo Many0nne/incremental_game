@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClipArt = require(Shared:WaitForChild("ClipArt"))
 local Dialogue = require(Shared:WaitForChild("Dialogue"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Loft = require(Shared:WaitForChild("Loft"))
 local Sky = require(Shared:WaitForChild("Sky"))
 local Story = require(Shared:WaitForChild("Story"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -261,6 +262,11 @@ function Cast.step(dt: number, from: Vector3?, speaker: string?, isFree: boolean
 			character:wear(quest.pose, isFirstLook)
 		end
 		character:step(dt, quest, state == "ready", from)
+		if npc == "loopy" then
+			-- De la ville, on ne voit rien de la cité (shared/Loft)
+			local home = if Loft.isAloft(workspace.CurrentCamera.CFrame.Position) then workspace else nil
+			character.part.Parent, character.shadow.Parent = home, home
+		end
 		if character.shownPose then
 			local top, foot = character:ends()
 			-- En plein vol, elle hurle : on attend qu'elle se pose

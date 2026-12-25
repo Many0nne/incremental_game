@@ -274,46 +274,6 @@ function Castle.isAway(piece: Piece, eye: Vector3, body: Vector3, wasAway: boole
 		or Castle.cuts(own, eye, body - Vector3.new(0, FEET, 0), grow)
 end
 
--- Vu de plus loin que `FAR` studs, il ne rapetisse plus à l'écran, jusqu'à être montré `MOST` fois plus grand : de la ville, on le remarque. Partout dans
--- la cité on est plus près : il a sa vraie taille. Rien ne bascule jamais, donc rien ne se voit, ni en vol, ni après une chute ou un KO.
-local FAR, MOST = 456, 2
--- Il grandit autour du pied de sa façade : elle reste au bord de la cour
-Castle.PIVOT = Vector3.new(0, Sky.Y, SOUTH)
-
--- Cette méthode permet de savoir combien de fois plus grand montrer le château à une caméra en (x, z).
-function Castle.swell(x: number, z: number): number
-	local far = math.sqrt((x - Castle.PIVOT.X) ^ 2 + (z - Castle.PIVOT.Z) ^ 2)
-	return math.clamp(far / FAR, 1, MOST)
-end
-
--- Grossi, il monte aussi d'autant de studs au plus : de la ville, les nuages de l'île d'arrivée cachaient sa façade et ses deux premiers étages
-local RISE = 34
-
--- Cette méthode permet de situer un point du château quand il est montré `swell` fois plus grand.
-function Castle.place(at: Vector3, swell: number): Vector3
-	return Castle.PIVOT + (at - Castle.PIVOT) * swell + Vector3.new(0, RISE * (swell - 1), 0)
-end
-
--- La brume de la ville, et la part de sa couleur qu'elle met sur le château montré deux fois plus grand (réglé à l'œil depuis la place).
--- Les images, qu'on ne peut que multiplier, viraient au brun : `warm` en fait bien moins
-local HAZE, VEIL = Color3.fromRGB(214, 234, 247), 0.55
-
--- Cette méthode permet de donner à une pièce la couleur qui, vue à travers la brume, redonne la sienne ; à sa vraie taille, elle ne change pas.
-function Castle.vivid(color: Color3, swell: number): Color3
-	local clear = 1 - VEIL * (swell - 1)
-	-- Cette fonction retire la brume d'une des trois teintes.
-	local function lift(own: number, haze: number): number
-		return math.clamp(haze + (own - haze) / clear, 0, 1)
-	end
-	return Color3.new(lift(color.R, HAZE.R), lift(color.G, HAZE.G), lift(color.B, HAZE.B))
-end
-
--- Cette méthode permet de donner à une image ce qui la multiplie pour la même raison : plus sombre et plus chaude, la brume l'éclaircit et la bleuit.
-function Castle.warm(swell: number): Color3
-	local part = VEIL * (swell - 1)
-	return Color3.new(1 - part * 0.24, 1 - part * 0.28, 1 - part * 0.31)
-end
-
 -- Cette méthode permet de savoir comment se montre un étage : "real" (peint) ou "paper" (blanc, au trait). Tous sont en volume : du bas, on voit le sommet.
 function Castle.look(storey: number, floors: number): string
 	return if storey <= floors then "real" else "paper"
@@ -367,6 +327,14 @@ end
 -- Cette méthode permet de placer le n-ième des `count` gribouillis qui grimpent à une marche du château : répartis tout du long.
 function Castle.perch(index: number, count: number): number
 	return (HALF - 3) * (2 * (index - 0.5) / math.max(count, 1) - 1)
+end
+
+-- Cette méthode permet de reconnaître, dans le monde, les morceaux de la page de la terrasse : c'est client/CastleView qui les efface, et lui seul.
+function Castle.isTerracePage(part: BasePart): boolean
+	local roof = Sky.gradin(Castle.COUNT)
+	return string.find(part.Name, "^Page") ~= nil
+		and part.Position.Y > roof.y - 1
+		and math.abs(part.Position.Z - roof.z) < roof.halfZ
 end
 
 return table.freeze(Castle)

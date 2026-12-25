@@ -251,90 +251,6 @@ return function(T, _Loader)
 		end)
 	end)
 
-	T.describe("Vu de loin", function()
-		T.it("deux fois plus grand en ville, sa vraie taille partout dans la cité, à tout zoom", function()
-			local Castle, Sky, Layout = setup()
-			for _, shop in Layout.WORKSHOPS do
-				T.expectNear(Castle.swell(shop.x, shop.spawn + 24.5), 2, 0.02)
-			end
-			for _, island in Sky.ISLANDS do
-				for _, side in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
-					for turn = 0, 7 do
-						-- Au bord de l'île, caméra au plus loin
-						local x = island.x + side[1] * island.halfX + math.cos(turn * math.pi / 4) * 60
-						local z = island.z + side[2] * island.halfZ + math.sin(turn * math.pi / 4) * 60
-						T.expectEqual(Castle.swell(x, z), 1, `{island.id}, caméra en {x}, {z}`)
-					end
-				end
-			end
-		end)
-
-		T.it(
-			"de la place, aucun étage n'est caché par les nuages de l'île d'arrivée, ni par la barre du haut",
-			function()
-				local Castle, Sky, Layout = setup()
-				local shop = Layout.WORKSHOPS[1]
-				local eye = V(0, 16, shop.spawn + 24.5)
-				-- Le haut des touffes, au bord sud de l'île
-				local clouds = (Sky.Y + 3.2 - eye.Y) / (eye.Z - (-560 + 64))
-				for storey = 1, 6 do
-					local ground = Sky.gradin(storey)
-					local at = Castle.place(V(0, ground.y, ground.z + ground.halfZ), Castle.swell(eye.X, eye.Z))
-					local slope = (at.Y - eye.Y) / (eye.Z - at.Z)
-					T.expect(slope > clouds, `étage {storey} : derrière les nuages`)
-					T.expect(slope < math.tan(math.rad(12.3)), `étage {storey} : sous la barre du haut`)
-				end
-				T.expectNear(
-					(Castle.place(V(5, 90, -900), 1) - V(5, 90, -900)).Magnitude,
-					0,
-					1e-6,
-					"au ciel, à sa place"
-				)
-			end
-		)
-
-		T.it("au ciel, ses couleurs sont les siennes ; de la ville, la brume les lui rend", function()
-			local Castle = setup()
-			local haze = roblox.Color3.fromRGB(214, 234, 247)
-			for _, tint in Castle.TINTS do
-				local wall = tint:Lerp(roblox.Color3.new(1, 1, 1), 0.3)
-				T.expectNear(Castle.vivid(wall, 1).R, wall.R, 1e-6)
-				local seen, plain = Castle.vivid(wall, 2):Lerp(haze, 0.55), wall:Lerp(haze, 0.55)
-				-- Cette méthode permet de mesurer l'écart entre deux couleurs.
-				local function gap(a: any): number
-					return math.abs(a.R - wall.R) + math.abs(a.G - wall.G) + math.abs(a.B - wall.B)
-				end
-				T.expect(gap(seen) < gap(plain) * 0.75, `{gap(seen)} au lieu de {gap(plain)}`)
-			end
-			T.expectNear(Castle.warm(1).B, 1, 1e-6)
-		end)
-
-		T.it("pendant la feuille et le toboggan, il ne saute ni ne rapetisse jamais quand on s'approche", function()
-			local Castle, Sky, Layout, loader = setup()
-			local Lift = loader:require("src/shared/Lift")
-			for _, way in { "up", "down" } do
-				local spot = Lift.spot(way)
-				local from, to = V(spot.x, Layout.floorAt(spot.x, spot.z), spot.z), Lift.landing(way, 1)
-				local last = nil
-				for step = 0, 180 do
-					local at = Lift.at(way, from, to, step / 180)
-					local eye = at + V(0, 13.5, 24.5)
-					local size = Castle.swell(eye.X, eye.Z)
-					local far = (eye - Castle.PIVOT).Magnitude
-					local seen = size / far
-					if last then
-						local change = seen / last - 1
-						T.expect(math.abs(change) < 0.045, `{way} : {change * 100} % en une image`)
-						if way == "up" then
-							T.expect(change > -0.012, `{way} : il rapetisse de {-change * 100} % en une image`)
-						end
-					end
-					last = seen
-				end
-			end
-		end)
-	end)
-
 	T.describe("Ce qu'on montre d'un étage", function()
 		T.it("peint, ou blanc et au trait : tous les étages sont en volume dès le début", function()
 			local Castle = setup()
@@ -481,7 +397,6 @@ return function(T, _Loader)
 				-- Sur l'écran le plus étroit, la largeur fait deux fois la hauteur ; la barre en couvre le haut
 				T.expect(math.abs(x) < 1.95 and y > -0.98 and y < 0.76, `{at} : {x}, {y}`)
 			end
-			T.expectEqual(Castle.swell(Castle.WAKE.eye.X, Castle.WAKE.eye.Z), 1)
 		end)
 
 		T.it("un saut ne suffit pas pour l'étagère du lit ; un rebond, si", function()

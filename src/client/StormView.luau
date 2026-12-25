@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Loft = require(Shared:WaitForChild("Loft"))
 local CardModel = require(Shared:WaitForChild("Models"):WaitForChild("CardModel"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
@@ -36,9 +37,6 @@ local CLOSE = 22
 local WARY = 64
 -- Il gronde encore tant de secondes après le dernier passant : au bord de la pluie, son visage n'hésite pas
 local GRUDGE = 1.2
-
--- De la ville, il ne ferait qu'une tache sur la façade du château : sous cette hauteur, et au sud de ce bord, la caméra est en ville
-local ALOFT, TOWN = 66, -338
 
 local clock, angryUntil = 0, 0
 local home: Instance? = nil
@@ -127,7 +125,8 @@ function StormView.step(dt: number, x: number, z: number)
 		end
 	end
 	place = at + Vector3.new(0, HIGH, 0)
-	local isSeen = eye.Y > ALOFT or eye.Z < TOWN;
+	-- De la ville, on ne voit rien de la cité
+	local isSeen = Loft.isAloft(eye);
 	(cloud :: Model).Parent = if isSeen then home else nil
 	if not isSeen then
 		return
