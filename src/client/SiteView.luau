@@ -22,6 +22,7 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 local GearView = require(script.Parent:WaitForChild("GearView"))
 local InkSign = require(script.Parent:WaitForChild("InkSign"))
 local PaintCard = require(script.Parent:WaitForChild("PaintCard"))
+local RoofView = require(script.Parent:WaitForChild("RoofView"))
 local StormView = require(script.Parent:WaitForChild("StormView"))
 local TroopView = require(script.Parent:WaitForChild("TroopView"))
 local ZoneView = require(script.Parent:WaitForChild("ZoneView"))
@@ -64,6 +65,8 @@ local SINK, DEEP = 0.6, 12
 local SPIN, SWING, SWAY_ANGLE, SEEN = 0.16, 0.36, 0.3, 420
 -- Vitesse à laquelle un bâtiment se tourne vers la caméra
 local TURN_SPEED = 7
+-- Au-dessus de cette hauteur, la caméra est dans les nuages ; les collines de l'horizon plus au nord que `HILLS` les perceraient
+local ALOFT, HILLS = 66, -338
 -- Le faisceau du phare : sa largeur au bout, son épaisseur, sa couleur
 local BEAM_WIDE, BEAM_THICK, BEAM_COLOR = 14, 0.4, Color3.fromRGB(255, 236, 150)
 -- Part du chemin que fait la couleur montrée vers la vraie, par seconde ; sans coup de pinceau, la troupe redescend au bout de tant de secondes
@@ -77,7 +80,7 @@ local clock, nextDrop = 0, 0
 -- [bâtiment] = { site, floor (hauteur du sol), shown : part montrée, floors, sign, paintedAt, cheerUntil }
 local sites: { [string]: any } = {}
 local bean = { pieces = {}, plant = nil :: any, tall = 0, goal = 0, from = 0, age = math.huge, fence = nil :: Model? }
-local beam: { Part } = {}
+local beam: Part? = nil
 local state: City.State = City.new()
 local known: string? = nil
 local isKnown = false
@@ -220,15 +223,26 @@ local function buildSite(style, site, floor: number)
 		part.Parent = folder
 	end
 	if style.lamp then
-		-- Deux cales dos à dos : un faisceau fin à la lampe, large au bout
-		for index = 1, 2 do
-			local part = Paper.part("Beam", Vector3.one)
-			part.Shape, part.Color, part.Material = Enum.PartType.Wedge, BEAM_COLOR, Enum.Material.Neon
-			part.Transparency = 0.72
-			beam[index] = part
-		end
+		-- Une cale : fine à la lampe, large au bout
+		local part = Paper.part("Beam", Vector3.one)
+		part.Shape, part.Color, part.Material = Enum.PartType.Wedge, BEAM_COLOR, Enum.Material.Neon
+		part.Transparency = 0.72
+		beam = part
 	end
 	return built
+end
+
+-- Cette méthode permet de trouver les collines de l'horizon qui montent dans la cité : derrière le quai et la mer, elles font le lointain de la ville.
+local function findHills(): { Instance }
+	local world, list = workspace:FindFirstChild("World"), {}
+	for _, model in if world then world:GetChildren() else {} do
+		for _, part in model:GetChildren() do
+			if part:IsA("BasePart") and string.find(part.Name, "^Horizon") and part.Position.Z < HILLS then
+				table.insert(list, part)
+			end
+		end
+	end
+	return list
 end
 
 -- Cette méthode permet de bâtir les quatre bâtiments lorsque le client démarre, s'il y a un ciel.
@@ -254,6 +268,9 @@ function SiteView.start()
 		}
 	end
 	folder.Parent = workspace
+	RoofView.watch("skyHills", findHills, function(eye: Vector3)
+		return eye.Y > ALOFT
+	end)
 end
 
 -- Cette méthode permet de connaître la part peinte d'un bâtiment entier, tous étages compris, de 0 à 1.
@@ -309,18 +326,18 @@ end
 -- Cette méthode permet de tendre le faisceau du phare, de sa lampe à l'orage.
 local function aimBeam(lamp: Vector3, isOn: boolean)
 	local far = StormView.at() - lamp
+	local part = beam :: Part
 	if not isOn or far.Magnitude < 1 then
-		beam[1].Parent, beam[2].Parent = nil, nil
+		part.Parent = nil
 		return
 	end
-	local along = CFrame.lookAt(lamp, lamp + far) * CFrame.Angles(0, math.pi, 0)
-	for index, part in beam do
-		part.Size = Vector3.new(BEAM_THICK, BEAM_WIDE / 2, far.Magnitude)
-		part.CFrame = along
-			* CFrame.Angles(0, 0, if index == 1 then 0 else math.pi)
-			* CFrame.new(0, BEAM_WIDE / 4, far.Magnitude / 2)
-		part.Parent = folder
-	end
+	-- La cale est un triangle rectangle : penchée de la moitié de son angle, elle vise juste par son milieu
+	part.Size = Vector3.new(BEAM_THICK, BEAM_WIDE, far.Magnitude)
+	part.CFrame = CFrame.lookAt(lamp, lamp + far)
+		* CFrame.Angles(0, math.pi, 0)
+		* CFrame.Angles(math.atan2(BEAM_WIDE, far.Magnitude) / 2, 0, 0)
+		* CFrame.new(0, BEAM_WIDE / 2, far.Magnitude / 2)
+	part.Parent = folder
 end
 
 -- Cette méthode permet de tourner un bâtiment vers la caméra, d'y montrer sa couleur, et de faire bouger ce qui l'anime une fois fini.

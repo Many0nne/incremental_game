@@ -19,8 +19,9 @@ local Build = require(Here:WaitForChild("Build"))
 local Islands = {}
 
 local TOP, SIDE = Color3.fromRGB(230, 232, 238), Color3.fromRGB(190, 197, 214)
--- Épaisseur du sol, et de combien il est rentré sous les nuages ; ce qui porte va jusqu'au vrai bord de l'île, invisible
-local THICK, INSET = 1.5, 6
+-- Épaisseur du sol, celle de ce qu'on en voit, et de combien il est rentré sous les nuages ; ce qui porte va jusqu'au vrai bord de l'île, invisible. Presque
+-- sans tranche : penché au-dessus du bord, on la voyait entre deux touffes
+local THICK, SHEET, INSET = 1.5, 0.2, 6
 -- Une touffe tous les tant de studs, sur deux rangs en quinconce. `lean` : de combien elle rentre vers l'île ; `over` : son haut au-dessus du sol ;
 -- `scale` : part de sa vraie taille
 local GAP = 14
@@ -35,8 +36,10 @@ local RANKS = {
 	},
 	{ images = { "cite/nuage_panse" }, width = 44, lean = 0, over = -3, scale = 0.62, shift = 0.25 },
 }
--- Au nord et au sud d'une île, les touffes tournent d'un côté puis de l'autre ; à l'est et à l'ouest, moins : on en verrait la tranche
-local TWIST, TWIST_SIDE = 0.4, 0.25
+-- Les touffes tournent un peu, d'un côté puis de l'autre. À 23°, une sur deux se voyait par la tranche dès qu'on longeait l'île : une plume, pas un nuage
+local TWIST, TWIST_SIDE = 0.18, 0.18
+-- Aucune touffe de côté à moins de tant de studs d'un coin : celles du bord nord ou sud le couvrent, et vue par la tranche, elle y ressemblait à une plume
+local CORNER = 10
 -- Aucune touffe du haut devant le toboggan : tant de studs de chaque côté
 local CHUTE = 9
 -- Sous une île, une grosse touffe pend par carré de ce côté, son haut à tant de studs sous le sol
@@ -44,7 +47,9 @@ local BELLY, BELLY_LOW = 46, 4
 -- La mer de nuages : un carreau répété sur une seule grande pièce, à tant de studs sous les îles, qui dépasse de l'emprise ; et les grosses touffes qui la
 -- bordent, à demi enfoncées. Au sud, plus basses : de la ville, elles cacheraient le château
 local SEA_LOW, SEA_MORE, TILE = 26, 62, 64
-local RIM_GAP, RIM_SCALE, RIM_HIGH, RIM_SOUTH = 56, 1.65, 26, 4
+local RIM_GAP, RIM_SCALE, RIM_HIGH, RIM_SOUTH = 56, 1.65, 26, 13
+-- Le dessus de la mer prend plus de lumière que les touffes, dressées : sans cela, ses crêtes se perdent dans le blanc
+local SEA_TINT = Color3.fromRGB(226, 229, 236)
 
 -- Cette méthode permet de poser une touffe, droite et fixe, visible des deux côtés ; `at` : son milieu.
 local function addTuft(kit, image: string, at: CFrame, width: number, isFlipped: boolean)
@@ -67,7 +72,10 @@ local function addRank(kit, island, rank)
 		if isAlongZ then
 			long, across = across, long
 		end
-		local count = math.max(math.round(long * 2 / GAP), 2)
+		if isAlongZ then
+			long -= CORNER
+		end
+		local count = if long > 0 then math.max(math.round(long * 2 / GAP), 2) else 0
 		for _, side in { -1, 1 } do
 			for step = 1, count do
 				index += 1
@@ -140,7 +148,7 @@ local function addSea(kit)
 		color = TOP,
 		name = "Sea",
 	})
-	Paper.tile(sea, Enum.NormalId.Top, "cite/nuage_mer", TILE)
+	Paper.tile(sea, Enum.NormalId.Top, "cite/nuage_mer", TILE).Color3 = SEA_TINT
 	Paper.tile(sea, Enum.NormalId.Bottom, "cite/nuage_mer", TILE)
 	local image, width = "cite/nuage_panse", 44 * RIM_SCALE
 	local tall = CardModel.measure(image, width)
@@ -256,8 +264,8 @@ function Islands.build(stage)
 		local inset = math.min(INSET, island.halfX / 3)
 		local floor = kit:add({
 			shape = "box",
-			size = Vector3.new((island.halfX - inset) * 2, THICK, (island.halfZ - inset) * 2),
-			at = CFrame.new(island.x, island.y - THICK / 2, island.z),
+			size = Vector3.new((island.halfX - inset) * 2, SHEET, (island.halfZ - inset) * 2),
+			at = CFrame.new(island.x, island.y - SHEET / 2, island.z),
 			color = TOP,
 			name = "Island",
 			-- Vue d'en dessous, la caméra s'y arrête

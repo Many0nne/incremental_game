@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Castle = require(Shared:WaitForChild("Castle"))
 local City = require(Shared:WaitForChild("City"))
@@ -28,11 +29,14 @@ local CastleView = {}
 local player = Players.LocalPlayer
 
 local WHITE, INK, GOLD = Color3.fromRGB(250, 250, 252), ModelKit.INK, ModelKit.GOLD
+local PLAIN = Color3.new(1, 1, 1)
 local WARNING = Color3.fromRGB(255, 120, 90)
+-- On ne lit le nom d'une salle que du gradin d'où on la voit bien : de la cour, il passerait derrière les dents
+local READ_FAR = 75
 -- Trait des volumes, et grosseur des bords d'un escalier au trait
 local LINE, BEAM = 0.35, 0.4
 -- Le bord de la couleur qui monte : tant de bosses, plus ou moins hautes
-local BUMPS, BUMP = 14, 1.5
+local BUMPS, BUMP = 24, 0.7
 -- Devant une façade ou une marche, une image est à tant de studs ; un toit de tour, à tant devant son fût
 local AHEAD, EAVES = 0.1, 0.4
 -- Un toit de tour se tourne vers la caméra par pas de tant de radians
@@ -60,8 +64,8 @@ local clock = 0
 local views: { [string]: any } = {}
 -- Le mur au pied de chaque escalier fermé, par étage
 local blockers: { [number]: Part } = {}
--- La couleur qui monte : son panneau et l'image qu'il porte, les bosses de son bord, l'étage en cours, la part montrée
-local paint = { storey = 0, sheet = nil :: any, print = nil :: any, bumps = {}, shown = 0, goal = 0 }
+-- La couleur qui monte : ses panneaux ({ part, print }), les bosses de son bord, l'étage en cours, la part montrée
+local paint = { storey = 0, sheets = {}, bumps = {}, shown = 0, goal = 0 }
 -- Ce qui est écrit sur chaque marche peinte : { gui, name, number } ; et la pancarte de l'étage en cours
 local signs: { [number]: any } = {}
 local inkSign: any = nil
@@ -201,7 +205,13 @@ local function buildTower(kit, piece: Castle.Piece, color: Color3, bodies: { Par
 		Paper.crop(print, name, { 0, 0, 512, 592 }, true)
 	end
 	card.Parent = kit.model
-	return { part = card, at = Vector3.new(middle.X, foot + roof.tall / 2, middle.Z), swell = 0, turn = 0 }
+	return {
+		part = card,
+		print = print,
+		at = Vector3.new(middle.X, foot + roof.tall / 2, middle.Z),
+		swell = 0,
+		turn = 0,
+	}
 end
 
 -- Cette méthode permet de bâtir la tour du fond, sa fenêtre ronde et le bonnet de nuit qui la coiffe.
@@ -359,6 +369,8 @@ local function measure(view)
 			local own = if mesh and mesh.MeshType == Enum.MeshType.FileMesh then mesh else nil
 			table.insert(list, {
 				part = part,
+				color = part.Color,
+				print = part:FindFirstChildWhichIsA("Decal"),
 				size = part.Size,
 				at = part.CFrame,
 				mesh = own,
@@ -367,16 +379,28 @@ local function measure(view)
 			})
 		end
 	end
+	for _, each in list do
+		each.dye = if each.print then each.print.Color3 else nil
+	end
 	view.base, view.swell = list, 1
 end
 
--- Cette méthode permet de montrer une pièce à la taille du moment ; déjà à cette taille, elle n'y touche pas.
+-- Cette méthode permet de donner à une image du château ce qui la teinte à la taille du moment ; `dye` : sa teinte à elle, blanche si elle n'en a pas.
+local function dyeAt(dye: Color3): Color3
+	return if dye == PLAIN then Castle.warm(swell) else Castle.vivid(dye, swell)
+end
+
+-- Cette méthode permet de montrer une pièce à la taille du moment, et ses couleurs à travers la brume ; déjà à cette taille, elle n'y touche pas.
 local function stretch(view)
 	if view.swell == swell then
 		return
 	end
 	view.swell = swell
 	for _, each in view.base do
+		each.part.Color = Castle.vivid(each.color, swell)
+		if each.print then
+			each.print.Color3 = dyeAt(each.dye)
+		end
 		each.part.Size = each.size * swell
 		each.part.CFrame = each.at.Rotation + Castle.place(each.at.Position, swell)
 		if each.mesh then
@@ -395,6 +419,7 @@ local function turnRoofs()
 			local turn = math.atan2(eye.X - at.X, eye.Z - at.Z)
 			if roof.swell ~= swell or math.abs(turn - roof.turn) > TURN then
 				roof.swell, roof.turn = swell, turn
+				roof.print.Color3 = Castle.warm(swell)
 				roof.part.Size = Vector3.new(Castle.ROOF.width * swell, Castle.ROOF.tall * swell, 0.05)
 				roof.part.CFrame = CFrame.new(at)
 					* CFrame.Angles(0, turn, 0)
@@ -407,17 +432,20 @@ end
 -- Cette méthode permet d'habiller le devant d'une marche de son dessin : au trait sur du blanc, ou en couleur.
 local function buildRiser(kit, piece: Castle.Piece, isReal: boolean)
 	local own, wall = piece.box, Castle.WALLS[piece.storey]
-	local middle, size = shape(own)
+	local _, size = shape(own)
 	local rise = own.maxY - Sky.gradin(piece.storey - 1).y
-	local riser = kit:add({
-		shape = "box",
-		size = Vector3.new(size.X, rise, 0.5),
-		at = CFrame.new(middle.X, own.maxY - rise / 2, own.maxZ + 0.2),
-		color = if isReal then Castle.TINTS[piece.storey] else WHITE,
-		name = "Riser",
-	})
 	local name = wall.image .. (if isReal then "_rempli" else "_trait")
-	Paper.crop(CardModel.print(riser, Enum.NormalId.Back, name), name, wall.rect, false, Castle.TIMES)
+	local wide = size.X / Castle.TIMES
+	for index = 1, Castle.TIMES do
+		local riser = kit:add({
+			shape = "box",
+			size = Vector3.new(wide, rise, 0.5),
+			at = CFrame.new(own.minX + (index - 0.5) * wide, own.maxY - rise / 2, own.maxZ + 0.2),
+			color = if isReal then Castle.TINTS[piece.storey] else WHITE,
+			name = "Riser",
+		})
+		Paper.crop(CardModel.print(riser, Enum.NormalId.Back, name), name, wall.rect)
+	end
 end
 
 -- Cette méthode permet de rebâtir une pièce du château quand son allure change (Castle.look) ; déjà bonne, elle n'y touche pas. `done`, `colored` : paliers
@@ -490,8 +518,7 @@ local function newSign(storey: number)
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = 30
 	gui.LightInfluence = 0
-	-- De plus loin, le château est montré plus grand : ce qui est écrit ne serait plus sur sa marche
-	gui.MaxDistance = 400
+	gui.MaxDistance = READ_FAR
 	local labels = {}
 	for index, place in { { 0.06, 0.3 }, { 0.36, 0.56 } } do
 		local label = Instance.new("TextLabel")
@@ -572,7 +599,9 @@ local function drawPaint()
 	local storey, part = paint.storey, paint.shown
 	local step = Castle.BY_ID[`step{storey}`]
 	if not step or part <= 0.002 then
-		paint.sheet.Parent = nil
+		for _, sheet in paint.sheets do
+			sheet.part.Parent = nil
+		end
 		for _, bump in paint.bumps do
 			bump.Parent = nil
 		end
@@ -583,26 +612,21 @@ local function drawPaint()
 	local tall, wide = own.maxY - low, (own.maxX - own.minX) / BUMPS
 	local high = math.clamp(tall * part, 0.05, tall)
 	local name = wall.image .. "_rempli"
-	if paint.print.Name ~= name then
-		paint.print:Destroy()
-		paint.print = CardModel.print(paint.sheet, Enum.NormalId.Back, name)
-	end
 	local rect, hidden = wall.rect, 1 - high / tall
-	Paper.crop(
-		paint.print,
-		name,
-		{ rect[1], rect[2] + rect[4] * hidden, rect[3], rect[4] * (1 - hidden) },
-		false,
-		Castle.TIMES
-	)
-	paint.sheet.Color = Castle.TINTS[storey]
-	put(paint.sheet, Vector3.new(own.maxX - own.minX, high, 0.5), Vector3.new(0, low + high / 2, z))
-	paint.sheet.Parent = folder
+	local color, panel = Castle.vivid(Castle.TINTS[storey], swell), (own.maxX - own.minX) / Castle.TIMES
+	for index, sheet in paint.sheets do
+		sheet.print.Texture = Art.id(name)
+		sheet.print.Color3 = Castle.warm(swell)
+		Paper.crop(sheet.print, name, { rect[1], rect[2] + rect[4] * hidden, rect[3], rect[4] * (1 - hidden) })
+		sheet.part.Color = color
+		put(sheet.part, Vector3.new(panel, high, 0.5), Vector3.new(own.minX + (index - 0.5) * panel, low + high / 2, z))
+		sheet.part.Parent = folder
+	end
 	for index, bump in paint.bumps do
 		-- Aucune ne dépasse le haut de la marche
 		local puff = math.min(BUMP * (0.65 + 0.35 * math.sin(index * 2.4 + storey)), tall - high)
 		if puff > 0.1 then
-			bump.Color = Castle.TINTS[storey]
+			bump.Color = color
 			local x = own.minX + wide * (index - 0.5)
 			put(bump, Vector3.new(wide * 1.05, puff * 2, 0.45), Vector3.new(x, low + high, z))
 			bump.Parent = folder
@@ -872,8 +896,13 @@ function CastleView.start()
 		part.Transparency, part.Material = 0, Enum.Material.SmoothPlastic
 		return part
 	end
-	paint.sheet = newPaint()
-	paint.print = CardModel.print(paint.sheet, Enum.NormalId.Back, Castle.WALLS[1].image .. "_rempli")
+	for index = 1, Castle.TIMES do
+		local part = newPaint()
+		paint.sheets[index] = {
+			part = part,
+			print = CardModel.print(part, Enum.NormalId.Back, Castle.WALLS[1].image .. "_rempli"),
+		}
+	end
 	for index = 1, BUMPS do
 		local mesh = Instance.new("SpecialMesh")
 		mesh.MeshType = Enum.MeshType.Sphere

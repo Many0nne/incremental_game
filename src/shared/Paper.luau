@@ -136,10 +136,10 @@ function Paper.tile(part: BasePart, face: Enum.NormalId, name: string, tile: num
 end
 
 -- Cette méthode permet de ne montrer, sur toute la face d'une pièce, qu'un morceau d'une image : `rect` { gauche, haut, largeur, hauteur } en pixels.
--- `isFlipped` : retourné de gauche à droite ; `times` : répété autant de fois en largeur (morceau aussi large que l'image).
-function Paper.crop(print: Decal, name: string, rect: { number }, isFlipped: boolean?, times: number?)
+-- `isFlipped` : retourné de gauche à droite. Un `Decal` ne se répète pas : hors de l'image, il étire son bord (vérifié dans Studio).
+function Paper.crop(print: Decal, name: string, rect: { number }, isFlipped: boolean?)
 	local size = Art.size(name)
-	local wide = rect[3] / size.X * (times or 1)
+	local wide = rect[3] / size.X
 	-- (`any` : plus récent que nos définitions de types)
 	local own = print :: any
 	own.UVScale = Vector2.new(if isFlipped then -wide else wide, rect[4] / size.Y)

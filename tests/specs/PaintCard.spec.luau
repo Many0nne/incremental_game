@@ -53,7 +53,7 @@ return function(T, _Loader)
 	end)
 
 	T.describe("Un morceau d'image", function()
-		T.it("retourné, il lit les mêmes pixels de droite à gauche ; répété, autant de fois", function()
+		T.it("retourné, il lit les mêmes pixels de droite à gauche", function()
 			local _, Paper = setup()
 			local print = roblox.Instance.new("Decal") :: any
 			-- Cette méthode permet de lire le pixel montré à la part (u, v) de la face.
@@ -67,8 +67,6 @@ return function(T, _Loader)
 			Paper.crop(print, "chateau/visage", { 400, 0, 400, 397 }, true)
 			T.expectNear(pixel(0, 0), 800, 0.01)
 			T.expectNear(pixel(1, 0), 400, 0.01)
-			Paper.crop(print, "chateau/visage", { 0, 404, 1024, 76 }, false, 3)
-			T.expectNear(pixel(1, 0), 3072, 0.01)
 		end)
 	end)
 end

@@ -248,6 +248,22 @@ return function(T, _Loader)
 			end
 		)
 
+		T.it("au ciel, ses couleurs sont les siennes ; de la ville, la brume les lui rend", function()
+			local Castle = setup()
+			local haze = roblox.Color3.fromRGB(214, 234, 247)
+			for _, tint in Castle.TINTS do
+				local wall = tint:Lerp(roblox.Color3.new(1, 1, 1), 0.3)
+				T.expectNear(Castle.vivid(wall, 1).R, wall.R, 1e-6)
+				local seen, plain = Castle.vivid(wall, 2):Lerp(haze, 0.42), wall:Lerp(haze, 0.42)
+				-- Cette méthode permet de mesurer l'écart entre deux couleurs.
+				local function gap(a: any): number
+					return math.abs(a.R - wall.R) + math.abs(a.G - wall.G) + math.abs(a.B - wall.B)
+				end
+				T.expect(gap(seen) < gap(plain) * 0.75, `{gap(seen)} au lieu de {gap(plain)}`)
+			end
+			T.expectNear(Castle.warm(1).B, 1, 1e-6)
+		end)
+
 		T.it("pendant la feuille et le toboggan, il ne saute ni ne rapetisse jamais quand on s'approche", function()
 			local Castle, Sky, Layout, loader = setup()
 			local Lift = loader:require("src/shared/Lift")
