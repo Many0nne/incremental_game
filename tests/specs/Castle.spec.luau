@@ -55,7 +55,8 @@ return function(T, _Loader)
 												math.cos(angle) * flat
 											)
 										for _, piece in Castle.PIECES do
-											if not Castle.isAway(piece, eye, body, false) then
+											-- L'étal est de biais : il a son propre test
+											if not piece.slant and not Castle.isAway(piece, eye, body, false) then
 												seen += 1
 												if Castle.cuts(piece.box, eye, body + V(0, 2, 0), 0) then
 													-- Seul son propre escalier, vu comme une boîte pleine, peut le contenir
@@ -88,6 +89,31 @@ return function(T, _Loader)
 						T.expect(not Castle.isAway(piece, body + V(0, -10, 24), body, false))
 					end
 				end
+			end
+		end)
+
+		T.it("devant la Cloud Shop, l'étal se voit ; passé derrière lui, il s'efface", function()
+			local Castle, _, Layout, loader = setup()
+			local shop = loader:require("src/shared/CloudShop").PLACE
+			local stall = Castle.BY_ID.goods3
+			local turn, south = math.rad(shop.turn), V(0, 13.5, 24.5)
+			-- Cette fonction situe le corps d'un joueur à `front` studs devant l'étal, et à `side` studs de son milieu.
+			local function standing(front: number, side: number)
+				local x = shop.x + math.sin(turn) * front + math.cos(turn) * side
+				local z = shop.z + math.cos(turn) * front - math.sin(turn) * side
+				return V(x, Layout.groundAt(x, z) + 3, z)
+			end
+			local counter = shop.counter
+			local buyer = V(counter.x, Layout.groundAt(counter.x, counter.z) + 3, counter.z)
+			T.expect(not Castle.isAway(stall, buyer + south, buyer, false), "au comptoir")
+			T.expect(not Castle.isAway(stall, buyer + south, buyer, true), "au comptoir, déjà effacé")
+			for side = -8, 8, 2 do
+				local body = standing(8.5, side)
+				T.expect(not Castle.isAway(stall, body + south, body, false), `devant, à {side}`)
+			end
+			for side = -3, 3 do
+				local body = standing(-6, side)
+				T.expect(Castle.isAway(stall, body + south, body, false), `derrière, à {side}`)
 			end
 		end)
 
