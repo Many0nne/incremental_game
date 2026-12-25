@@ -213,7 +213,7 @@ Tout est dans `shared/SkyFolk`, qui n'entre dans les listes du jeu qu'avec la ci
 
 - **Il vient toutes les 12 min jouées dans la cité.** Ni en ville, ni immobile depuis 20 s, ni à terre, le temps ne passe pas ; il s'enregistre. Annoncé 20 s avant, il se pose sur la cour, puis sur la terrasse une fois le château fini, et y reste 3 min, ou tant qu'on se bat.
 - **Posé, la route de son joueur ne craint plus l'orage.** La route est commune : seules les pastilles que ce joueur a peintes sont épargnées, chez lui comme chez les autres (attribut `Grumble`).
-- Les Kite Bullies lui laissent la page. Quitter la page, ou tomber KO, ne le guérit pas. Parti, il n'enlève rien.
+- Les Kite Bullies lui laissent la page, et n'y reviennent que 10 s après sa défaite (`Balance.grumble.calm`) : le temps de ramasser. Quitter la page, ou tomber KO, ne le guérit pas. Parti, il n'enlève rien.
 - **3 trombones à coup sûr, une boulette une fois sur quatre**, au sol 45 s. Ni pièces ni encre, ni matériau nouveau : une troisième monnaie à expliquer pour rien.
 - **À plusieurs, chacun a le sien**, comme ses dessins, ses monstres et son château : lui seul le voit, le bat et est payé. Un boss commun sur la cour, privé sur la terrasse, aurait demandé deux règles, et il aurait fallu compter la part de chacun pour qu'un ami immobile ne soit pas payé.
 - **On ne gagne rien sans rien faire** : la troupe ne le blesse que si son joueur a peint depuis moins de 9 s (`Page.isPainting`). Peindre la page à côté de lui suffit. Son joueur arrêté, elle le laisse et ne dépense aucun coup (`Troop.rally`).
@@ -224,7 +224,7 @@ Tout est dans `shared/SkyFolk`, qui n'entre dans les listes du jeu qu'avec la ci
 - **Annoncé**, l'orage de la route se fâche : il gonfle, gronde, et son ombre grandit sur la page où il va tomber. Il ne la quitte que dans la dernière seconde et demie, et **la pluie et son disque restent sur la route jusqu'à ce qu'il se pose** : c'est là que la route cesse de le craindre.
 - **Posé et seul**, il boude sur sa page, montré plus grand quand on est loin (`FAR`, `MOST`) : à sa vraie taille, il ferait 45 pixels de large environ depuis l'arrivée (calculé, écran haut de 720). Dès que le combat commence, `MonsterView` le reprend là où il est ; quitter la page le lui rend.
 - **Un carré en haut à droite** (`Buffs`, attribut `GrumbleNews`) dit ce qu'il fait et où, de toute la cité.
-- **Il ne craint que qui peint, et cela se lit sur lui** : tant que son joueur ne peint pas (attribut `Hand`, la règle même du serveur), sa barre est grise et porte « Paint to hurt him! ». Dès qu'il peint, elle redevient rouge, et des gouttes de sa couleur volent vers l'orage.
+- **Il ne craint que qui peint, et cela se lit sur lui** : tant que son joueur ne peint pas (attribut `Hand`, la règle même du serveur), sa barre est grise, et « Paint to hurt him! » est écrit dedans. Dès qu'il peint, elle redevient rouge, et des gouttes de sa couleur volent vers l'orage.
 - **Son étiquette** tient au ras de sa tête, descend devant lui plutôt que de passer sous les jauges (`Framing.lower`), et rapetisse quand on s'éloigne : à taille fixe, sur Galaxy A06, elle le cachait. Passé derrière lui, on le voit au travers.
 - **Battu**, il gonfle et éclate en arc-en-ciel, puis un petit nuage neuf redescend sur la route. **Parti**, il dit « HMPF! I'll be back! » et y remonte.
 

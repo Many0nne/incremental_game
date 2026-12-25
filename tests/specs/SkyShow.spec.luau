@@ -36,7 +36,7 @@ return function(T, Loader)
 	end
 
 	T.describe("Big Grumble, vu de la cité", function()
-		-- Cette méthode permet de préparer sa visite : `play` fait passer des secondes, `say` annonce un acte de server/Grumble.
+		-- Cette méthode permet de préparer sa visite : renvoie de quoi la jouer.
 		local function visit()
 			local stage = setup()
 			local Fields = stage.loader:require("src/shared/Fields")
@@ -56,6 +56,7 @@ return function(T, Loader)
 				GrumbleView = stage.loader:require("src/client/GrumbleView"),
 			}
 			local at = V(0, 83, -600)
+			-- Cette méthode permet de faire passer des secondes ; `each` est appelée après chaque image.
 			function kit.play(seconds: number, each: (() -> ())?)
 				for _ = 1, math.round(seconds / STEP) do
 					local camera = stage.camera
@@ -66,14 +67,17 @@ return function(T, Loader)
 					end
 				end
 			end
+			-- Cette méthode permet d'annoncer un acte de server/Grumble.
 			function kit.say(act: string, seconds: number?)
 				kit.GrumbleView.onEvent({ act = act, page = "court", x = court.x, z = court.z, seconds = seconds })
 			end
+			-- Cette méthode permet d'annoncer un acte du monstre lui-même (server/Monsters).
 			function kit.fight(act: string, more: any?)
 				local event = more or {}
 				event.act, event.id, event.x, event.z = act, 3, event.x or court.x, event.z or court.z
 				kit.MonsterView.onEvent(event, function() end)
 			end
+			-- Cette méthode permet de compter les Big Grumble à l'écran.
 			function kit.stickers(): number
 				local count = 0
 				for _, item in stage.world:GetDescendants() do
@@ -250,6 +254,13 @@ return function(T, Loader)
 			local City = stage.loader:require("src/shared/City")
 			local Sky = stage.loader:require("src/shared/Sky")
 			local Layout = stage.loader:require("src/shared/Layout")
+			-- L'invite de Loopy, reconnue à sa largeur
+			local canTalk = false
+			local talk = Stage.silent()
+			talk.step = function(_, _, isOn, _, _, width)
+				canTalk = if width == 7.6 then isOn else canTalk
+			end
+			stage.loader.cache["src/client/TalkView.luau"] = talk
 			local Cast = stage.loader:require("src/client/Cast")
 			Cast.start(function() end)
 			local book: any = { loopyMill = { state = "offer", count = 0 } }
@@ -258,24 +269,34 @@ return function(T, Loader)
 			T.expectEqual(Cast.face("loopy").image, "personnages/loopy")
 			local home = Layout.CHARACTERS.loopy
 			local body = find(stage, "Loopy")
+			local at, biggest = V(home.x, 83, home.z + 8), 0
 			-- Cette méthode permet de faire passer des secondes ; renvoie le plus bas où on l'a vue.
 			local function play(seconds: number): number
 				local low = math.huge
 				for _ = 1, math.round(seconds / STEP) do
-					Cast.step(STEP, V(home.x, 83, home.z + 8), nil, true, 60)
+					local before = body.Position
+					Cast.step(STEP, at, nil, true, 60)
 					low = math.min(low, body.Position.Y)
+					biggest = math.max(biggest, (body.Position - before).Magnitude)
 				end
 				return low
 			end
 			play(1)
 			T.expect((body.Position - V(home.x, Sky.Y, home.z)).Magnitude < 9)
+			T.expect(canTalk, "au sol, elle répond")
+			biggest = 0
 			local up = table.clone(book)
 			up.city = City.new()
 			up.city.castle.floors = 1
 			Cast.setBook(up, false)
+			-- Son joueur l'attend déjà là-haut
+			at = V(home.upstairs.x, 95, home.upstairs.z + 6)
 			T.expect(play(2) > Sky.Y, "elle passe sous les îles")
 			T.expect(body.Position.Y > Sky.Y + 20, "elle devait être en l'air")
+			T.expect(not canTalk, "on lui parle en plein vol")
 			play(4)
+			T.expect(canTalk, "posée, elle répond")
+			T.expect(biggest < 4, `{biggest} studs en une image : elle se pose d'un coup`)
 			T.expect((body.Position - V(home.upstairs.x, Sky.Y + 12, home.upstairs.z)).Magnitude < 9, `{body.Position}`)
 		end)
 
@@ -308,9 +329,10 @@ return function(T, Loader)
 			local Sky = stage.loader:require("src/shared/Sky")
 			local LiftView = stage.loader:require("src/client/LiftView")
 			LiftView.start(function() end)
-			local function play(seconds: number)
+			-- Cette méthode permet de faire passer des secondes, son joueur sur le disque, ou en `at`.
+			local function play(seconds: number, at: any?)
 				for _ = 1, math.round(seconds / STEP) do
-					LiftView.step(STEP, V(Sky.PLANE.x, Sky.Y + 3, Sky.PLANE.z))
+					LiftView.step(STEP, at or V(Sky.PLANE.x, Sky.Y + 3, Sky.PLANE.z))
 				end
 			end
 			play(1)
@@ -339,6 +361,12 @@ return function(T, Loader)
 				T.expect(not LiftView.isGuiding(), "sans rien demander, aucune flèche")
 				LiftView.refuse()
 				play(1)
+				T.expect(LiftView.isGuiding())
+				-- KO : il se réveille en ville, pots encore chargés
+				play(0.1, V(15, 3, 92))
+				T.expect(not LiftView.isGuiding(), "des points en ville vers la cuve du ciel")
+				LiftView.refuse()
+				play(0.1)
 				T.expect(LiftView.isGuiding())
 				stage.player:SetAttribute("Ink", 0)
 				play(0.1)

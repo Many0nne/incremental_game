@@ -138,7 +138,8 @@ function LiftView.refuse()
 	end
 end
 
--- Cette méthode permet de savoir si une flèche au sol doit mener à la cuve de l'île : l'avion vient de refuser, et les pots sont encore trop pleins.
+-- Cette méthode permet de savoir si une flèche au sol doit mener à la cuve de l'île : l'avion vient de refuser, les pots sont encore trop pleins,
+-- et l'on est toujours sur l'île.
 function LiftView.isGuiding(): boolean
 	return plane ~= nil and PaperPlane.isGuiding(plane)
 end
@@ -233,6 +234,10 @@ end)
 -- Cette méthode permet de faire vivre l'avion : léger ou affaissé selon les pots, sous son joueur pendant le vol. `isOn` : il y a un étage où aller.
 local function stepPlane(dt: number, from: Vector3?, isOn: boolean)
 	pads.plane.model.Parent = if isOn then folder else nil
+	if not isOn or not from or Sky.islandAt(from.X, from.Z) ~= "skyTown" then
+		-- Tombé KO ou reparti, la flèche vers la cuve n'a plus rien à montrer
+		PaperPlane.settle(plane)
+	end
 	if not isOn then
 		return
 	end

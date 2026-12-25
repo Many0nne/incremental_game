@@ -22,10 +22,10 @@ local FROM, SPAN = 0.05, 0.855
 -- Elle se voit entière jusqu'à `NEAR` studs du joueur, plus du tout à `FAR` ; le temps de retour, juste au bord du repaire
 local NEAR, FAR = 26, 34
 local SIGN_NEAR, SIGN_FAR = 7, 10
--- Celle d'un mini-boss : tant de fois plus grosse, elle se voit de toute sa page. Dessous, ce qu'il craint, tant que son joueur ne peint pas
-local BOSS_GROW, BOSS_NEAR, BOSS_FAR, HINT_TALL = 1.35, 80, 95, 34
+-- Celle d'un mini-boss : tant de fois plus grosse, elle se voit de toute sa page. Dans sa barre, ce qu'il craint, tant que son joueur ne peint pas
+local BOSS_GROW, BOSS_NEAR, BOSS_FAR = 1.35, 80, 95
 -- Passé tant de studs du joueur, elle rapetisse avec lui, jusque-là : sinon, de loin, elle serait plus grosse que lui et le cacherait
-local BOSS_FULL, BOSS_LEAST = 24, 0.8
+local BOSS_FULL, BOSS_LEAST = 24, 0.95
 local HINT = "Paint to hurt him!"
 -- Sa vie, quand rien ne peut l'entamer
 local NUMB = Color3.fromRGB(150, 148, 168)
@@ -77,20 +77,21 @@ end
 -- Cette méthode permet de construire l'étiquette d'un monstre : son nom, son niveau dans une pastille, et sa barre pleine. `isBoss` : plus grosse, et avec
 -- ce qu'il craint.
 function MonsterTag.new(name: string, level: number, parent: Instance, isBoss: boolean?)
-	local board: any = billboard("MonsterTag", WIDE, if isBoss then TALL + HINT_TALL else TALL)
+	local board: any = billboard("MonsterTag", WIDE, TALL)
 	if isBoss then
 		board.grow = BOSS_GROW
 		-- Accrochée par le bas : de loin, sur un petit écran, elle lui couvrirait le visage
 		board.gui.SizeOffset = Vector2.new(0, 0.5)
 		board.hint = Ui.text({
 			Name = "Hint",
-			Position = UDim2.fromOffset(0, TALL),
-			Size = UDim2.new(1, 0, 0, HINT_TALL),
+			-- Dans la barre, à droite de la pastille : dessous, il lui passait sur la tête
+			Position = UDim2.fromOffset(42, 36),
+			Size = UDim2.fromOffset(WIDE - 46, BAR_TALL),
 			Text = HINT,
 			TextColor3 = ModelKit.GOLD,
-			TextSize = 27,
+			TextSize = 21,
 			Visible = false,
-			ZIndex = 4,
+			ZIndex = 6,
 		}, board.frame, true)
 	end
 	Ui.text({
@@ -138,7 +139,7 @@ function MonsterTag.new(name: string, level: number, parent: Instance, isBoss: b
 	return hang(board, parent, if isBoss then BOSS_NEAR else NEAR, if isBoss then BOSS_FAR else FAR)
 end
 
--- Cette méthode permet de dire si un mini-boss craint la troupe en ce moment : sinon sa barre est grise, et ce qu'il faut faire est écrit dessous.
+-- Cette méthode permet de dire si un mini-boss craint la troupe en ce moment : sinon sa barre est grise, et ce qu'il faut faire est écrit dedans.
 function MonsterTag.numb(tag, isNumb: boolean)
 	if tag.hint and tag.hint.Visible ~= isNumb then
 		tag.hint.Visible = isNumb

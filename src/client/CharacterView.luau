@@ -365,6 +365,9 @@ function CharacterView:step(dt: number, quest, isReady: boolean, from: Vector3?)
 		end
 	elseif self.flight or self.spec.flies then
 		feet = self:fly(dt)
+		-- Elle vient peut-être de se poser, plus haut que d'où elle est partie
+		floor = Layout.floorAt(self.x, self.z)
+		ground = floor + 0.12
 	end
 	if feet and self.flight then
 		-- Elle ne tient pas en place, là-haut

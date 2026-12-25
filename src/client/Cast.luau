@@ -263,7 +263,9 @@ function Cast.step(dt: number, from: Vector3?, speaker: string?, isFree: boolean
 		character:step(dt, quest, state == "ready", from)
 		if character.shownPose then
 			local top, foot = character:ends()
-			local canTalk = isFree and from ~= nil and Story.canTalk(npc, known, from.X, from.Z)
+			-- En plein vol, elle hurle : on attend qu'elle se pose
+			local isHere = isFree and not character.flight
+			local canTalk = isHere and from ~= nil and Story.canTalk(npc, known, from.X, from.Z)
 			-- Rien au-dessus de celui qui parle : sa boîte le dit déjà
 			local sign = if npc == speaker then nil else Dialogue.sign(npc, known)
 			local isFirst = Story.isFirstMeeting(npc, known)

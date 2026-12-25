@@ -65,6 +65,25 @@ return function(T)
 			T.expect(not square.Visible, "fini, il disparaît")
 		end)
 
+		T.it("Big Grumble se pose pendant qu'on lit sa bulle : elle dit aussitôt où il est", function()
+			local stage, holder, pass = setup({ GrumbleNews = "warn" })
+			holder:FindFirstChild("grumble").MouseEnter.fire()
+			pass(0)
+			-- Cette méthode permet de savoir si un mot est écrit dans la bulle.
+			local function says(word: string): boolean
+				for _, item in holder:FindFirstChild("Bubble"):GetDescendants() do
+					if item.ClassName == "TextLabel" and string.find(item.Text, word, 1, true) then
+						return true
+					end
+				end
+				return false
+			end
+			T.expect(says("soon"))
+			stage.player:SetAttribute("GrumbleNews", "court")
+			pass(0)
+			T.expect(says("yard") and not says("soon"))
+		end)
+
 		T.it("à la souris et à la manette, la bulle suit le carré visé ; elle se ferme avec l'effet", function()
 			local stage, holder, pass = setup({ BeatLeft = 9, BeatStacks = 2, Loud = true })
 			local party, loud, bubble =

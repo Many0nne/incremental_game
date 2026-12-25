@@ -29,9 +29,9 @@ local PUFFS = {
 }
 
 local clock = 0
-local place = Vector3.new(0, -500, 0)
--- Là où l'on range ce qui ne se voit pas
-local SUNK = Vector3.new(0, -500, 0)
+local place = Vector3.new(0, -300, 0)
+-- Là où l'on range ce qui ne se voit pas : pas plus bas, Roblox détruit ce qui passe sous -500 studs, et le disque ne reviendrait jamais
+local SUNK = Vector3.new(0, -300, 0)
 local parts, offsets, frames = {}, {}, {}
 local drops = {}
 
