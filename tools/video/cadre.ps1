@@ -7,7 +7,10 @@
 #   cadre.ps1 -Titre 'jeu incr*' -Agrandir g,h,d,b       pousse chaque bord d'autant de pixels hors de l'ecran (gauche, haut, droite, bas)
 #   cadre.ps1 -Titre 'jeu incr*' -Rendre                 revient au plein ecran ordinaire, puis en sort
 # Aucune touche ne part si la fenetre voulue n'est pas devant.
-param([Parameter(Mandatory)][string]$Titre, [switch]$Mesurer, [switch]$Devant, [switch]$PleinEcran, [string]$Agrandir = '', [switch]$Rendre)
+param([Parameter(Mandatory)][string]$Titre, [switch]$Mesurer, [switch]$Devant, [switch]$PleinEcran, [string[]]$Agrandir = @(), [switch]$Rendre)
+# Tape dans PowerShell, 4,246,3,89 arrive en quatre valeurs ; par `pwsh -File`, en un seul texte
+$bords = @(($Agrandir -join ',') -split ',' | Where-Object { $_ -ne '' })
+if ($bords.Count -notin 0, 4 -or ($bords -notmatch '^\s*\d+\s*$')) { "-Agrandir attend quatre nombres, gauche,haut,droite,bas : recu « $($bords -join ' ; ') »"; exit 1 }
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
 using System; using System.Runtime.InteropServices; using System.Text;
@@ -54,9 +57,9 @@ function Set-Place($x, $y, $l, $t) { [void][Cadre]::SetWindowPos($h, [IntPtr]::Z
 
 if ($Devant) { Set-Front }
 if ($PleinEcran) { Set-Front; if (-not (Test-Full)) { Send-F11 } }
-if ($Agrandir) {
+if ($bords) {
   if (-not (Test-Full)) { 'Pas en plein ecran : -PleinEcran d''abord'; exit 1 }
-  $g, $o, $d, $b = $Agrandir.Split(',') | ForEach-Object { [int]$_ }
+  $g, $o, $d, $b = $bords | ForEach-Object { [int]$_ }
   Set-Place (-$g) (-$o) ($large + $g + $d) ($haut + $o + $b)
 }
 if ($Rendre) {

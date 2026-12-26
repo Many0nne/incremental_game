@@ -44,7 +44,7 @@ node tools/video/montage.mjs "$TMP/previs" "$TMP/animatique.mp4" --son "$TMP/ban
    Pour chaque plan : ses ordres `bench` (`ServerStorage.Bench:Invoke`, côté Serveur) et sa `prep`. Si `paint`, tenir F (`user_keyboard_input`, keyDown).
 4. `node tools/video/enregistrer.mjs <prises>/05.mp4 12 306,250,1308,736` en arrière-plan, puis `workspace:SetAttribute("Film", "05")`. L'écran devient magenta : c'est le clap. Depuis le
    serveur, remettre `Film` à vide avant de redemander un plan. Un cadre se règle sans relancer la partie par `FilmTry` (voir `tournage.luau`).
-5. Lire `workspace:GetAttribute("FilmSays")` : « 14 : bonne, signal 2.80, 60 images/s, pire image 18 ms ». Noter le signal dans `<prises>/prises.json`. Prise à refaire si l'enregistreur le dit.
+5. Lire `workspace:GetAttribute("FilmSays")` : « 14 : bonne, signal 2.80, 60 images/s, pire image 18 ms », ou « à refaire » sous 40 images par seconde ou au-delà de 90 ms d'arrêt. Noter le signal dans `<prises>/prises.json`. Prise à refaire si l'enregistreur le dit.
 6. À la fin, **toujours** : `Film` = « stop », qualité à 21, partie arrêtée, `node tools/video/plateau.mjs off`, `cadre.ps1 -Rendre`, `-ReleaseStudio`. Puis `montage.mjs` sur le dossier des prises.
 
 Le jour où la cité du ciel ouvre : `plateau.mjs on --ciel`, plans 21 et 22, puis `--ciel` pour `sons.mjs` et `montage.mjs`.

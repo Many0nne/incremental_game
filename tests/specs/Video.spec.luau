@@ -290,9 +290,9 @@ return function(T, Loader)
 				says = function(): string
 					return attributes.FilmSays
 				end,
-				run = function(seconds: number)
-					for _ = 1, math.round(seconds * 60) do
-						(bound :: any)(1 / 60)
+				run = function(seconds: number, rate: number?)
+					for _ = 1, math.round(seconds * (rate or 60)) do
+						(bound :: any)(1 / (rate or 60))
 					end
 				end,
 				custom = own.Enum.CameraType.Custom,
@@ -314,6 +314,20 @@ return function(T, Loader)
 			T.expectEqual(set.camera.FieldOfView, 70)
 			T.expect(set.hud.Enabled and not set.hidden.Enabled, "interface mal rendue")
 			T.expect(set.counter.Enabled, "compte d'encre pas rendu")
+		end)
+
+		T.it("dit « à refaire » d'une prise lente, ou qui s'arrête un instant", function()
+			local slow = studio()
+			slow.order("05")
+			slow.run(6, 24)
+			T.expect(string.find(slow.says(), "à refaire", 1, true), slow.says())
+			local stuck = studio()
+			stuck.order("05")
+			stuck.run(1.5)
+			stuck.run(0.3, 1 / 0.3)
+			stuck.run(4)
+			T.expect(string.find(stuck.says(), "à refaire", 1, true), stuck.says())
+			T.expect(string.find(stuck.says(), "pire image 300 ms", 1, true), stuck.says())
 		end)
 
 		T.it("attend que le jeu lève le dessin, et note à quel instant", function()

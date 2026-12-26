@@ -6,17 +6,33 @@
 // ses fichiers annoncent 60 images par seconde et n'en ont qu'une vingtaine (docs/design/video.md).
 import { execFileSync, spawnSync } from 'node:child_process';
 
-// Une prise est bonne au-dessus de tant d'images différentes par seconde (le montage en montre 30), et sans arrêt plus long que tant de secondes
+// Une prise est bonne au-dessus de tant d'images différentes par seconde (le montage en montre 30), et sans arrêt plus long que tant de secondes. Mêmes seuils que tournage.luau
 const ASSEZ = 40, ARRET = 0.09;
 
-// Cette methode permet de compter les images vraiment differentes d'une prise, et sa plus longue image figee.
+// Cette methode permet de trouver ce qui est filme entre les deux claps, en secondes : leur ecran magenta, fixe, compterait pour un arret. Sans clap, toute la
+// video ; avec un seul, tout ce qui le suit.
+function entreLesClaps(fichier, duree) {
+	const { stdout } = spawnSync('ffmpeg', ['-v', 'error', '-i', fichier, '-vf', 'fps=60,scale=1:1:flags=area,format=rgb24', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 26 });
+	let debut = 0, dansLeClap = false, vu = false;
+	for (let i = 0; i * 3 + 2 < stdout.length; i++) {
+		const [r, v, b] = stdout.subarray(i * 3, i * 3 + 3), clap = r > 215 && b > 215 && v < 60;
+		if (clap && vu && !dansLeClap) return [debut, i / 60];
+		if (!clap && dansLeClap) [debut, vu] = [i / 60, true];
+		dansLeClap = clap;
+	}
+	return [debut, duree];
+}
+
+// Cette methode permet de compter les images vraiment differentes d'une prise, et sa plus longue image figee, claps exclus.
 function juger(fichier) {
 	const duree = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', fichier], { encoding: 'utf8' }));
 	const { stderr } = spawnSync('ffmpeg', ['-hide_banner', '-i', fichier, '-vf', 'scale=480:-2,mpdecimate=hi=128:lo=64:frac=0.002,showinfo', '-fps_mode', 'passthrough', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 });
-	const temps = [...stderr.matchAll(/pts_time:([\d.]+)/g)].map((m) => Number(m[1]));
-	const pire = temps.slice(1).reduce((m, t, i) => Math.max(m, t - temps[i]), 0), rythme = temps.length / duree;
+	const [debut, fin] = entreLesClaps(fichier, duree), demi = 1 / 120;
+	const temps = [...stderr.matchAll(/pts_time:([\d.]+)/g)].map((m) => Number(m[1])).filter((t) => t > debut - demi && t < fin - demi);
+	// Une image figee jusqu'a la fin est un arret aussi
+	const pire = [...temps, fin].reduce((m, t, i, tous) => (i ? Math.max(m, t - tous[i - 1]) : m), 0), rythme = temps.length / (fin - debut);
 	const verdict = rythme >= ASSEZ && pire <= ARRET ? 'BONNE' : 'À REFAIRE';
-	console.log(`${fichier} : ${duree.toFixed(1)} s, ${rythme.toFixed(0)} images différentes par seconde, plus long arrêt ${(pire * 1000).toFixed(0)} ms : ${verdict}`);
+	console.log(`${fichier} : ${(fin - debut).toFixed(1)} s filmées, ${rythme.toFixed(0)} images différentes par seconde, plus long arrêt ${(pire * 1000).toFixed(0)} ms : ${verdict}`);
 }
 
 const [un, deux, zone] = process.argv.slice(2);

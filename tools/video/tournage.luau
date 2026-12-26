@@ -15,6 +15,8 @@ local Camera = require("./camera")
 local Plans = require("./plans")
 
 local CLAP = 0.15
+-- Assez fluide pour servir : images par seconde au moins, plus longue image en secondes au plus. Mêmes seuils que enregistrer.mjs
+local ENOUGH, STALL = 40, 0.09
 -- Marge filmée après la fin du plan, pour choisir la coupe
 local TAIL = 0.8
 -- Sans son signal au bout de tant de secondes, la prise est abandonnée
@@ -31,7 +33,7 @@ local HOME, STEP = 3, 30
 
 local player = Players.LocalPlayer
 local gui = player:WaitForChild("PlayerGui")
--- La prise en cours : { plan, since : depuis le clap, cueAt, follow, frames, worst, hidden, link }
+-- La prise en cours : { plan, since : depuis le clap, cueAt, follow, frames, filmed : secondes sans les claps, worst, hidden, link }
 local take: any = nil
 
 -- Cette méthode permet de dire où en est le tournage à qui le pilote.
@@ -125,7 +127,7 @@ end
 -- Cette méthode permet de préparer une prise : le joueur à sa marque, l'interface cachée, l'oreille tendue vers le signal du plan.
 local function begin(plan: any)
 	release()
-	take = { plan = plan, since = -CLAP, cueAt = nil, follow = {}, frames = 0, worst = 0, hidden = {} }
+	take = { plan = plan, since = -CLAP, cueAt = nil, follow = {}, frames = 0, filmed = 0, worst = 0, hidden = {} }
 	if not plan.hud then
 		dress(true)
 	end
@@ -183,12 +185,14 @@ end
 -- Cette méthode permet de conclure une prise : ce que montage.mjs doit savoir, et si elle est assez fluide pour servir.
 local function finish()
 	local plan, own = take.plan, take
-	local rate = own.frames / own.since
+	local rate = own.frames / own.filmed
+	local isSmooth = rate >= ENOUGH and own.worst <= STALL
 	release()
 	say(
 		string.format(
-			"%s : bonne, signal %.2f, %.0f images/s, pire image %.0f ms",
+			"%s : %s, signal %.2f, %.0f images/s, pire image %.0f ms",
 			plan.id,
+			if isSmooth then "bonne" else "à refaire",
 			own.cueAt,
 			rate,
 			own.worst * 1000
@@ -225,6 +229,7 @@ local function step(dt: number)
 	clap.Enabled = own.since < 0 or isOver
 	if own.since > 0 and not isOver then
 		own.frames += 1
+		own.filmed += dt
 		own.worst = math.max(own.worst, dt)
 	end
 	local character = player.Character
