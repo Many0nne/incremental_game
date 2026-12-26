@@ -17,6 +17,7 @@
 --   reviennent plus ; monsterHealth = 3 : la vie qui reste à ceux qui sont là ; monsterFree = true : ils viennent même sans premier achat ;
 --   lair = { 9, -8 } : le premier monstre surgit là, et non près du joueur (à 16 studs de lui au moins) ; rest = true : la troupe ne peint plus d'elle-même, sauf
 --   ce que peint son joueur (pour filmer un tic) ;
+--   post = { grumpf = 5 } : ce gribouillis va peindre cette zone du grand dessin, et n'en part qu'une fois finie ;
 --   species = "crab" : tous les monstres de la page deviennent de cette espèce (les pages des autres zones n'existent pas encore), level = 4 : leur niveau ;
 --   strikeNow = true : les monstres présents frappent de nouveau sans attendre, et le joueur n'est plus protégé entre deux coups (essais d'esquive) ;
 --   open = true : toutes les zones sont ouvertes ;
@@ -250,6 +251,15 @@ bench.OnInvoke = function(order: any): string
 	for _, scribble in if order.rest then player.scribbles else {} do
 		Stride.release(scribble)
 		scribble.mode, scribble.wait = "done", math.huge
+	end
+	for id, zone in order.post or {} do
+		for _, scribble in player.scribbles do
+			for _, item in if scribble.id == id then player.page.items else {} do
+				if item.zone == zone and item.state == "alive" then
+					Stride.claim(scribble, item, true)
+				end
+			end
+		end
 	end
 	if order.strikeNow then
 		player.safeUntil = 0

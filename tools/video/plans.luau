@@ -15,6 +15,8 @@ local CREW = {
 	copies = { blot = 1, zippy = 1, grumpf = 1, plume = 1, krok = 1, mine = 1, tako = 1, skwiz = 1 },
 	team = "blot,zippy,grumpf,plume,krok,mine,tako,skwiz",
 }
+-- Ceux qui chargent au plan 10, et Blot : deux se battent (Balance.monsters.share), Blot reste à gauche du joueur, à la deuxième place
+local TRIO = { slots = 3, copies = CREW.copies, team = "grumpf,blot,krok" }
 local ALONE = { slots = 1, copies = { blot = 1 }, team = "blot" }
 
 -- Le grand dessin est couché en (0 ; -20), 62 studs de large (Drawings.BIG_SIZE) ; vu de la ville, le dragon a la tête à gauche. Le crâne de l'ouverture est en (15 ; 41)
@@ -213,12 +215,12 @@ return {
 		name = "La mêlée",
 		seconds = 1.5,
 		speed = 1,
-		fov = 36,
+		fov = 30,
 		on = "monster",
 		lag = 0.4,
 		camera = {
-			{ t = 0, eye = { -6, 4.6, 19 }, look = { -0.8, 3.1, 0 } },
-			{ t = 1.5, eye = { -1, 4, 18 }, look = { -0.8, 3.1, 0 } },
+			{ t = 0, eye = { -5, 4.8, 23 }, look = { -1.8, 3.2, 0 } },
+			{ t = 1.5, eye = { -1.5, 4.2, 22 }, look = { -1.8, 3.2, 0 } },
 		},
 		walk = { { 0, -4.5, -6 } },
 		paint = true,
@@ -226,7 +228,7 @@ return {
 		tail = 2.5,
 		lair = { 12, -8 },
 		bench = {
-			CREW,
+			TRIO,
 			{ zones = 1, rest = true, monster = true, lair = { 12, -8 } },
 			{ monsterHealth = 400, health = 100 },
 		},
@@ -237,20 +239,21 @@ return {
 		name = "Elle éclate en pièces et en encre",
 		seconds = 1,
 		speed = 1,
-		fov = 30,
+		fov = 27,
 		on = "monster",
 		lag = 0.3,
 		cue = "dead",
 		before = 0.25,
 		camera = {
-			{ t = 0, eye = { 4.5, 4.4, 17 }, look = { -0.6, 3, 0 } },
-			{ t = 1, eye = { 4.9, 5, 18.5 }, look = { -0.6, 3.3, 0 } },
+			{ t = 0, eye = { 3, 4.8, 25 }, look = { -1.4, 3.4, 0 } },
+			{ t = 1, eye = { 3.4, 5.2, 26.5 }, look = { -1.4, 3.6, 0 } },
 		},
 		-- Le joueur reste où il est, à gauche : déplacé, il cachait la gomme
 		walk = { { 0, -4.5, -6 } },
 		tail = 1.2,
 		paint = true,
 		bench = { { monsterHealth = 5 } },
+		-- De loin et serré : les pièces sautent vers nous, de près elles cachaient tout
 		prep = "Même départ que 11, joueur en (-4,5 ; -6). L'ordre après le clap : le pinceau et la troupe font le reste.",
 	},
 	{
@@ -266,8 +269,9 @@ return {
 		},
 		walk = { { 0, -10, -16 }, { 1, 0, -14 } },
 		paint = true,
+		tail = 24,
 		bench = { CREW, { brush = 2, notch = 4 } },
-		prep = "Trois zones finies au départ. Cadre fixe ou presque : c'est la couleur qui bouge.",
+		prep = "Trois zones finies au départ, F tenue. Une seule longue prise, jusqu'au dragon presque fini : 13c y prend ses deux morceaux, dans le même cadre au point près.",
 	},
 	{
 		id = "13b",
@@ -283,8 +287,9 @@ return {
 		},
 		walk = { { 0, -4, -16 } },
 		paint = true,
-		bench = { CREW },
-		prep = "Filmer 3 s et garder la demi-seconde où il frappe. Krok convient aussi : remplacer `on`.",
+		tail = 3,
+		bench = { CREW, { post = { grumpf = 5 } } },
+		prep = "`post` l'envoie sur l'aile, zone 5 : attendre 2 s qu'il y soit. Garder la demi-seconde où il frappe.",
 	},
 	{
 		id = "13c",
@@ -361,6 +366,7 @@ return {
 		-- Il entre dans le rond en courant : le versement part tout seul, comme en jeu
 		walk = { { 0, 15, 94.6 }, { 0.35, 15, 101.4 } },
 		hud = true,
+		tail = 1.5,
 		-- 300 encres dans des pots de 400, à huit : 1,1 s (Wallet.pourSeconds), puis la cuve gonfle et crache de l'or
 		bench = { CREW, { pot = 2, ink = 300 } },
 		prep = "Hors du rond quand on donne l'encre. La troupe arrive avec lui.",
@@ -373,10 +379,12 @@ return {
 		fov = 46,
 		camera = {
 			{ t = 0, eye = { 90, 4.6, -43 }, look = { 99, 6.4, -69 } },
-			{ t = 1, eye = { 91.5, 4.4, -45.5 }, look = { 99.5, 7, -69 } },
+			{ t = 6, eye = { 92.5, 4.4, -47 }, look = { 99.5, 7, -69 } },
 		},
 		walk = { { 0, 100, -58 } },
+		face = { 100, -69 },
 		paint = true,
+		tail = 5,
 		bench = { CREW, { pot = 5, ink = 5000 } },
 		prep = "Un décor boit en 8 coups de pinceau, 3,6 s au moins : le montage garde les deux ou trois derniers. De même en 17 et 18.",
 	},
@@ -388,10 +396,12 @@ return {
 		fov = 40,
 		camera = {
 			{ t = 0, eye = { -47, 5.4, 107 }, look = { -60, 7, 74 } },
-			{ t = 1, eye = { -48.5, 5.4, 104 }, look = { -60, 8, 74 } },
+			{ t = 6, eye = { -49, 5.4, 103 }, look = { -60, 8, 74 } },
 		},
 		walk = { { 0, -51.5, 84 } },
+		face = { -60, 74 },
 		paint = true,
+		tail = 5,
 		bench = { CREW, { pot = 5, ink = 5000 } },
 	},
 	{
@@ -403,10 +413,12 @@ return {
 		fov = 64,
 		camera = {
 			{ t = 0, eye = { 133, 3.2, -48.6 }, look = { 151, 14, -64 } },
-			{ t = 1, eye = { 134.5, 2.8, -49.4 }, look = { 151, 16, -64 } },
+			{ t = 6, eye = { 135, 2.8, -49.8 }, look = { 151, 16, -64 } },
 		},
 		walk = { { 0, 147, -55 } },
+		face = { 152, -64 },
 		paint = true,
+		tail = 5,
 		bench = { CREW, { pot = 5, ink = 5000 } },
 	},
 	{
@@ -420,7 +432,9 @@ return {
 			{ t = 0, eye = { 47, 2.6, 13 }, look = { 80, 8, 2 } },
 			{ t = 1, eye = { 45, 2.4, 14 }, look = { 78, 11.5, 2 } },
 		},
-		walk = { { 0, 90, 2 }, { 1, 55, 2 } },
+		-- Il court, la rampe le lance : le trajet lui donne la direction, pas la vitesse
+		walk = { { 0, 100, 2 }, { 1.9, 50, 2 } },
+		tail = 3,
 		bench = { CREW, { colored = true, shoes = 3 } },
 		prep = "Tout le décor colorié. Il traverse la rampe entre le parc et le skatepark : elle le lance (Boost).",
 	},
@@ -438,8 +452,11 @@ return {
 			{ t = 4, eye = { -0.6, 32, 16.5 }, look = { -0.8, 0, -16.6 }, fov = 46 },
 		},
 		walk = { { 0, -1, -5 } },
-		bench = { CREW },
-		prep = "Juste après la page tournée ; relancer `turn` jusqu'au Roi Rat. Le logo se pose sur les 2 dernières secondes.",
+		bench = {
+			{ slots = 3, copies = CREW.copies, team = "blot,grumpf,zippy" },
+			{ big = "roirat", rest = true, ink = 0 },
+		},
+		prep = "`big` impose le Roi Rat, sur une page neuve : attendre 3 s que le crayon ait fini. Le nom se pose sur les 2 dernières secondes.",
 	},
 	-- Seconde fin, pour le jour où la cité du ciel ouvre : après 19, à la place des 0,5 premières secondes de 20. Hors du montage tant que `later` est là
 	{
