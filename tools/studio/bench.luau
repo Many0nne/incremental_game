@@ -6,6 +6,8 @@
 --   colored = true : tout le décor colorié, ou la liste de ce qui l'est, { "bridge" } ; turn = true : la page se tourne ; slices : parts de pizza sur le comptoir du camion ;
 --   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
 --   touched = 5 : les cinq dessins les plus proches devant lui, à moitié peints par lui (pour Boucan) ;
+--   first = true : la page d'un nouveau joueur, où le crayon trace d'abord un crâne devant son atelier ;
+--   big = "dragon" : page neuve avec ce grand dessin ; zones = 9 : tant de ses zones finies par le joueur, dans l'ordre ;
 --   calm = true : page neuve, sans boombox ni bombe, ni pluie en cours, pour filmer un coup seul ; twins = "skull" : ce dessin sur trois
 --   feuilles devant lui (pour Mine) ;
 --   fill = "spray" : tous les petits dessins de la page deviennent des bombes (ou un autre petit genre), pour voir si l'une en entraîne une autre ;
@@ -13,6 +15,10 @@
 --   moves = false : plus aucun coup, jusqu'à `moves = true` (pour comparer avec et sans) ;
 --   monster = true (ou 2) : le premier monstre de la page (ou le deuxième) surgit tout de suite près du joueur ; false : tous repartent et ne
 --   reviennent plus ; monsterHealth = 3 : la vie qui reste à ceux qui sont là ; monsterFree = true : ils viennent même sans premier achat ;
+--   lair = { 9, -8 } : le premier monstre surgit là, et non près du joueur (à 16 studs de lui au moins) ; rest = true : la troupe ne peint plus d'elle-même, sauf
+--   ce que peint son joueur (pour filmer un tic) ;
+--   bare = true : aucun griffonnage ne vient sur le grand dessin de cette page ;
+--   post = { grumpf = 5 } : ce gribouillis va peindre cette zone du grand dessin, et n'en part qu'une fois finie ;
 --   species = "crab" : tous les monstres de la page deviennent de cette espèce (les pages des autres zones n'existent pas encore), level = 4 : leur niveau ;
 --   strikeNow = true : les monstres présents frappent de nouveau sans attendre, et le joueur n'est plus protégé entre deux coups (essais d'esquive) ;
 --   open = true : toutes les zones sont ouvertes ;
@@ -35,6 +41,7 @@ end
 local Species = require(game:GetService("ReplicatedStorage").Shared.Species) :: any
 local Zones = require(game:GetService("ReplicatedStorage").Shared.Zones) :: any
 local Clips = require(game:GetService("ReplicatedStorage").Shared.Clips) :: any
+local Layout = require(game:GetService("ReplicatedStorage").Shared.Layout) :: any
 local Orders = require(game:GetService("ReplicatedStorage").Shared.Orders) :: any
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
@@ -146,6 +153,18 @@ bench.OnInvoke = function(order: any): string
 			sim:paint(player, item.index, item.work - 2, "brush")
 		end
 	end
+	if order.first then
+		player.page:layout(sim.now, player.x, player.z, Layout.welcomeAt(player.workshop))
+	end
+	if order.big then
+		player.page.big = order.big
+		player.page:layout(sim.now, player.x, player.z)
+	end
+	for _, item in if order.zones then player.page.items else {} do
+		if item.zone and item.zone <= order.zones and item.state == "alive" then
+			sim:paint(player, item.index, item.work - item.painted, "brush")
+		end
+	end
 	if order.calm then
 		table.clear(player.rains)
 		player.beatStacks, player.welcome = 0, nil
@@ -221,13 +240,30 @@ bench.OnInvoke = function(order: any): string
 				end
 			elseif id == (if order.monster == true then 1 else order.monster) then
 				-- Son repaire est là où est le joueur : il surgit donc à côté de lui, au prochain pas
-				monster.homeX, monster.homeZ, monster.readyAt = player.x, player.z, 0
+				local lair = order.lair or { player.x, player.z }
+				monster.homeX, monster.homeZ, monster.readyAt = lair[1], lair[2], 0
 				player.movedAt = sim.now
 			end
 		end
 	end
 	for _, monster in Monsters.awake(player.page) do
 		monster.health = order.monsterHealth or monster.health
+	end
+	for _, scribble in if order.rest then player.scribbles else {} do
+		Stride.release(scribble)
+		scribble.mode, scribble.wait = "done", math.huge
+	end
+	if order.bare then
+		player.page.doodleAt = math.huge
+	end
+	for id, zone in order.post or {} do
+		for _, scribble in player.scribbles do
+			for _, item in if scribble.id == id then player.page.items else {} do
+				if item.zone == zone and item.state == "alive" then
+					Stride.claim(scribble, item, true)
+				end
+			end
+		end
 	end
 	if order.strikeNow then
 		player.safeUntil = 0

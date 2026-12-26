@@ -224,8 +224,10 @@ DEFAULTS = [
     "nord=8,16,-20,8,8,-104",
     "haut=-60,170,230,60,0,-20",
 ]
-for view in VIEWS or DEFAULTS:
-    label, numbers = view.split("=")
-    n = [float(k) for k in numbers.split(",")]
-    render(label, n[:3], n[3:])
-    print("vue", label)
+# Appelé par tools/video/previs.py, il ne sert que ses fonctions
+if __name__ == "__main__":
+    for view in VIEWS or DEFAULTS:
+        label, numbers = view.split("=")
+        n = [float(k) for k in numbers.split(",")]
+        render(label, n[:3], n[3:])
+        print("vue", label)
