@@ -1,7 +1,7 @@
 # La vidéo de la page du jeu
 
-25 décembre 2026, issue #175. « Blot et le dragon qui dort » : 37 s, 23 plans, tournés **dans le vrai jeu** avec une caméra de cinéma. **Tournés le 26 décembre 2026 : 01 à 12, et 14.** Restent 13, 13b, 13c, 15, 15b
-et 16 à 20 (groupes C, D et E). Découpage : `tools/video/plans.luau`, seule source ; une durée ou un cadre se change là, la prévisualisation, le son, le tournage et le montage suivent.
+25 décembre 2026, issue #175. « Blot et le dragon qui dort » : 37 s, 23 plans, tournés **dans le vrai jeu** avec une caméra de cinéma. **Tous tournés le 26 décembre 2026**, en deux séances (30 et 18 min de Studio).
+Reste à la relire et à l'envoyer. Découpage : `tools/video/plans.luau`, seule source ; une durée ou un cadre se change là, la prévisualisation, le son, le tournage et le montage suivent.
 
 ## Les règles de Roblox, et ce qu'elles interdisent
 
@@ -30,7 +30,7 @@ et 16 à 20 (groupes C, D et E). Découpage : `tools/video/plans.luau`, seule so
 # Prévisualiser (1,3 s par image avec PREVIS_SAMPLES=1) ; les numéros à la fin : ces plans seuls
 lune run tools/view.luau "$TMP/monde.json" 0,20,60 && lune run tools/video/previs.luau "$TMP/film.json" 12
 blender -b --factory-startup --python tools/video/previs.py -- "$TMP/monde.json" "$TMP/previs" "$TMP/film.json" 14
-node tools/video/sons.mjs "$TMP/bande.wav" && node tools/video/logo.mjs "$TMP/logo.png" "Gribouillis"
+node tools/video/sons.mjs "$TMP/bande.wav" && node tools/video/logo.mjs "$TMP/logo.png" "Scribble" "Simulator"
 node tools/video/montage.mjs "$TMP/previs" "$TMP/animatique.mp4" --son "$TMP/bande.wav" --logo "$TMP/logo.png" --titres
 ```
 
@@ -62,15 +62,21 @@ Le jour où la cité du ciel ouvre : `plateau.mjs on --ciel`, plans 21 et 22, pu
 - **L'ouverture** : le premier dessin d'un nouveau joueur est toujours un crâne, devant son atelier. `first = true` du banc d'essai le redonne. Les plans `home` glissent jusqu'à l'atelier du joueur.
 - **Le versement part dès qu'on entre dans le rond** : donner l'encre avant, joueur dehors.
 - **L'écran du poste s'arrête à 1920 × 1080** : un plan resserré perd des lignes, et `montage.mjs` le dit (800 au 03, 771 au 14).
-- `plateau.mjs` cherche six textes exacts dans `src/` et s'arrête s'ils ont changé : corriger alors `RETOUCHES`. Ne jamais commiter avec le plateau en place.
+- `plateau.mjs` cherche sept textes exacts dans `src/` et s'arrête s'ils ont changé : corriger alors `RETOUCHES`. Ne jamais commiter avec le plateau en place.
 
 - **F11 garde les barres de Studio** : le jeu n'a que 745 lignes sur 1080. Inutile de les replier : `cadre.ps1` agrandit la fenêtre au-delà de l'écran.
-- **En 1080 lignes, le jeu sur place tient 61 images par seconde à la qualité 3**, 48 à 5, 41 à 10 (mesuré en enregistrant). Pendant les plans : 40 à 48, et **24 à 34 dès que le joueur peint** (06, 07, 11, 12), même à la qualité 1.
+- **En 1080 lignes, le jeu sur place tient 61 images par seconde à la qualité 3**, 48 à 5, 41 à 10 (mesuré en enregistrant). Pendant les plans : 57 à 60 à la séance 2, 24 à 48 à la séance 1,
+  une deuxième fenêtre Studio étant ouverte. C'est la cause probable, non mesurée : n'en garder qu'une.
 - **Le jeu ramène la focale à 70° après chaque image** (`client/BoostView`) : toute focale serrée tremblait. Le plateau l'en empêche.
 - **La prévisualisation dessinait le grand dessin en 36 studs, il en fait 62** : corrigé. Les cadres 05, 07, 13, 13c et 20 en tiennent compte.
 - **Le joueur emmène la troupe à (4,6 ; 4,6) de lui**, premier de l'équipe d'abord (`Layout.followOffset`) : c'est lui qu'on place pour placer Blot. `rest` du banc d'essai l'y garde, à lécher son pinceau.
 - **Une gomme ne se renvoie (`monster = false`) que joueur hors de la page** : le mettre en (0 ; 85) une demi-seconde, et redonner l'ordre.
 - **Refaire la page (`big`) laisse à l'écran les griffonnages d'avant**, sur leur feuille blanche : relancer la partie avant un plan où ils gênent.
+- **Un griffonnage vient couvrir le grand dessin dès trois zones finies** : `bare = true` l'en empêche sur la page en cours.
+- **`big` ne change plus le dessin affiché une fois la page tournée** (cause non cherchée) : partie neuve pour revenir au dragon.
+- **À huit, la troupe cache le décor** aux plans 15b à 18 : trois gribouillis, ou Blot seul. Les gros pots cachent aussi le joueur : palier 2.
+- **Un décor fini saute en l'air** 3 à 3,3 s après le premier coup de pinceau : c'est l'instant à garder.
+- **Studio peut changer d'identifiant en cours de séance** (l'autre fenêtre fermée) : l'enregistrement parti à l'aveugle filme alors autre chose. Vérifier que l'opérateur répond avant d'enregistrer.
 - **La gomme derrière la caméra passe devant l'objectif** pour rejoindre le joueur : la mettre de côté (10).
 - **La troupe suit le joueur** : hors champ, il l'emmène. À huit, il y en a toujours un contre l'objectif ; à trois, le cadre respire.
 - **Blot finit le premier crâne par la droite**, en (19 ; 42) : le joueur se place à gauche.

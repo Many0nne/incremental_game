@@ -126,7 +126,9 @@ if (lancé) {
 	{ const s = souffle((t) => 700 + 900 * t, 5); poser(d['15b'] + 0.1, 1.1, 0.2, (t) => s(t) * (0.6 + 0.4 * Math.sin(t * 80))); }
 	jouer('15b', 2); [0.25, 0.45, 0.65, 0.85, 1.05].forEach((t) => piece(d['15b'] + t, 0.08)); pop(d['15b'] + 1.2, 0.5, 0.55); [1.2, 1.28, 1.36].forEach((t) => piece(d['15b'] + t, 0.14));
 	['16', '17', '18', '19'].forEach((id, i) => {
-		jouer(id, 3, 2); montee(d[id], 0.72, 0.1); pop(d[id] + 0.75, 1 + i * 0.12, 0.35); gicle(d[id] + 0.75, 0.18);
+		jouer(id, 3, 2); montee(d[id], 0.48, 0.1); 
+		// Le decor saute en l'air a la moitie du plan ; au 19, le joueur retombe
+		const quand = d[id] + (id === '19' ? 0.75 : 0.5); pop(quand, 1 + i * 0.12, 0.35); gicle(quand, 0.18);
 		[60, 64, 67].forEach((n) => corde(d[id], n + [2, 4, 7, 9][i], 0.2));
 	});
 	if (d['21'] !== undefined) {
