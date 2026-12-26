@@ -2,8 +2,11 @@
 -- le temps du tournage : `plateau.mjs on` l'assemble avec camera.luau et plans.luau dans `src/client/Film.client.luau`, `off` l'y supprime. Il ne touche qu'à la caméra, au trajet du joueur et à
 -- l'interface de cet écran : rien de ce qu'on voit n'est ajouté. Marche à suivre complète : docs/design/video.md.
 -- Attributs de workspace : `Film` = "05" lance la prise du plan 05, "stop" rend la caméra ; `FilmSays` : où il en est, puis le compte rendu de la prise.
+-- `FilmTry` : du JSON qui remplace des champs d'un plan le temps d'un essai, { "05": { "fov": 30 } } : on règle un cadre sans relancer la partie, puis on le recopie dans plans.luau.
 -- Chaque prise commence et finit par un clap, l'écran magenta un court instant : montage.mjs y coupe tout seul.
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
@@ -19,6 +22,8 @@ local PATIENCE = 25
 local MAGENTA = Color3.fromRGB(255, 0, 255)
 -- Là où le jeu range ce qui donne le signal : client/MonsterView, client/PuffView, client/PageView
 local CUES = { monster = "Monsters", rise = "Puffs", page = "TurningPage" }
+-- Ce que le serveur annonce d'un monstre (server/Monsters) : il arme son coup, il éclate
+local ACTS = { windup = true, dead = true }
 -- Le grand crayon se pose, lui, tout droit dans workspace (client/PencilView)
 local PENCIL = "GiantPencil"
 -- L'atelier pour lequel les plans `home` sont écrits, et l'écart d'un atelier au suivant (Layout.WORKSHOPS)
@@ -133,7 +138,17 @@ local function begin(plan: any)
 				else CFrame.new(mark)
 		)
 	end
-	if plan.cue then
+	if ACTS[plan.cue] then
+		local own = take
+		own.link = ReplicatedStorage:WaitForChild("Remotes").Events.OnClientEvent:Connect(function(events)
+			for _, event in events do
+				if event.type == "monster" and event.act == plan.cue and own.since > 0 and not own.cueAt then
+					own.cueAt = own.since
+					say(`{plan.id} : signal`)
+				end
+			end
+		end)
+	elseif plan.cue then
 		local own = take
 		local isPencil = plan.cue == "pencil"
 		local folder = if isPencil then workspace else workspace:FindFirstChild(CUES[plan.cue])
@@ -202,7 +217,8 @@ local function step(dt: number)
 		camera.FieldOfView = fov
 	end
 	local length = Camera.length(plan)
-	local isOver = own.cueAt ~= nil and since > length + TAIL
+	local tail = plan.tail or TAIL
+	local isOver = own.cueAt ~= nil and since > length + tail
 	clap.Enabled = own.since < 0 or isOver
 	if own.since > 0 and not isOver then
 		own.frames += 1
@@ -214,7 +230,7 @@ local function step(dt: number)
 		local x, z = Camera.walk(plan.walk, time + 0.12)
 		humanoid:MoveTo(Vector3.new(x + shiftOf(plan), 0, z))
 	end
-	if isOver and since > length + TAIL + CLAP then
+	if isOver and since > length + tail + CLAP then
 		finish()
 	elseif not own.cueAt and own.since > PATIENCE then
 		release()
@@ -237,7 +253,12 @@ workspace:GetAttributeChangedSignal("Film"):Connect(function()
 	end
 	for _, plan in Plans do
 		if plan.id == wanted then
-			begin(plan)
+			local try = workspace:GetAttribute("FilmTry")
+			local trial = table.clone(plan)
+			for field, value in if try and try ~= "" then HttpService:JSONDecode(try)[plan.id] or {} else {} do
+				trial[field] = value
+			end
+			begin(trial)
 			return
 		end
 	end

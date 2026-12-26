@@ -15,6 +15,8 @@
 --   moves = false : plus aucun coup, jusqu'à `moves = true` (pour comparer avec et sans) ;
 --   monster = true (ou 2) : le premier monstre de la page (ou le deuxième) surgit tout de suite près du joueur ; false : tous repartent et ne
 --   reviennent plus ; monsterHealth = 3 : la vie qui reste à ceux qui sont là ; monsterFree = true : ils viennent même sans premier achat ;
+--   lair = { 9, -8 } : le premier monstre surgit là, et non près du joueur (à 16 studs de lui au moins) ; rest = true : la troupe ne peint plus d'elle-même, sauf
+--   ce que peint son joueur (pour filmer un tic) ;
 --   species = "crab" : tous les monstres de la page deviennent de cette espèce (les pages des autres zones n'existent pas encore), level = 4 : leur niveau ;
 --   strikeNow = true : les monstres présents frappent de nouveau sans attendre, et le joueur n'est plus protégé entre deux coups (essais d'esquive) ;
 --   open = true : toutes les zones sont ouvertes ;
@@ -236,13 +238,18 @@ bench.OnInvoke = function(order: any): string
 				end
 			elseif id == (if order.monster == true then 1 else order.monster) then
 				-- Son repaire est là où est le joueur : il surgit donc à côté de lui, au prochain pas
-				monster.homeX, monster.homeZ, monster.readyAt = player.x, player.z, 0
+				local lair = order.lair or { player.x, player.z }
+				monster.homeX, monster.homeZ, monster.readyAt = lair[1], lair[2], 0
 				player.movedAt = sim.now
 			end
 		end
 	end
 	for _, monster in Monsters.awake(player.page) do
 		monster.health = order.monsterHealth or monster.health
+	end
+	for _, scribble in if order.rest then player.scribbles else {} do
+		Stride.release(scribble)
+		scribble.mode, scribble.wait = "done", math.huge
 	end
 	if order.strikeNow then
 		player.safeUntil = 0

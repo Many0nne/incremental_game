@@ -47,8 +47,10 @@ return function(T, Loader)
 		T.it("tient dans la minute de Roblox, coupée sur les temps de la musique", function()
 			local total = 0
 			for _, plan in Plans do
+				-- Une seule coupe entre deux temps, l'entrée du 04 : le crâne du 03 a besoin de 0,3 s de plus
+				local gap = math.abs(total - math.round(total * 2) / 2)
+				T.expect(gap < 1e-6 or plan.id == "04", `{plan.id} commence entre deux temps, à {total} s`)
 				total += plan.seconds
-				T.expectNear(plan.seconds % 0.5, 0, 1e-6, plan.id)
 			end
 			T.expect(total <= 60, `{total} s, seconde fin comprise`)
 			local main = 0
@@ -88,31 +90,41 @@ return function(T, Loader)
 
 		T.it("laisse à la gomme la place de surgir : jamais à moins de 16 studs du joueur", function()
 			for _, plan in Plans do
-				if plan.cue == "monster" then
-					local at = plan.camera[1].look
+				if plan.lair then
 					local x, z = Camera.walk(plan.walk, 0)
-					local far = math.sqrt((x - at[1]) ^ 2 + (z - at[3]) ^ 2)
+					local far = math.sqrt((x - plan.lair[1]) ^ 2 + (z - plan.lair[2]) ^ 2)
 					T.expect(far >= Balance.monsters.away, `{plan.id} : {far} studs`)
+					T.expect(far <= Balance.monsters.sight, `{plan.id} : trop loin pour qu'elle le voie, {far} studs`)
 				end
 			end
 		end)
 
-		T.it("garde le dragon qui se lève au milieu du plan 14, là où le jeu le posera", function()
-			local Framing = loader:require("src/shared/Framing")
-			for _, plan in Plans do
-				if plan.id == "14" then
-					local eye, look, fov = Camera.frame(plan, 0.36)
-					local back = (eye - look).Unit
-					local right = Vector3.new(0, 1, 0):Cross(back).Unit
-					local x, z = Camera.walk(plan.walk, 0)
-					local lens = roblox.CFrame.fromMatrix(eye, right, back:Cross(right), back)
-					local view = Framing.view(lens, fov, 16 / 9, Vector3.new(x, 3, z))
-					local at = Framing.stage(view, Vector3.new(Layout.BIG.x, 0.4, Layout.BIG.z), 15, 5) - eye
-					local across = at:Dot(right) / (at:Dot(-back) * view.tangent * 16 / 9)
-					T.expect(math.abs(across) < 0.2, `à {across} du milieu (1 : le bord)`)
+		T.it(
+			"garde dans l'image resserrée du plan 14 le dragon, là où le jeu le posera, et la troupe qui suit le joueur",
+			function()
+				local Framing = loader:require("src/shared/Framing")
+				for _, plan in Plans do
+					if plan.id == "14" then
+						local eye, look, fov = Camera.frame(plan, 0.36)
+						local back = (eye - look).Unit
+						local right = Vector3.new(0, 1, 0):Cross(back).Unit
+						local x, z = Camera.walk(plan.walk, 0)
+						local lens = roblox.CFrame.fromMatrix(eye, right, back:Cross(right), back)
+						local view = Framing.view(lens, fov, 16 / 9, Vector3.new(x, 3, z))
+						local at = Framing.stage(view, Vector3.new(Layout.BIG.x, 0.4, Layout.BIG.z), 15, 5) - eye
+						local across = at:Dot(right) / (at:Dot(-back) * view.tangent * 16 / 9)
+						-- Une moitié du dragon fait 0,27 de l'image, resserrée 1,5 fois : 0,67 en est le bord
+						T.expect(math.abs(across) < 0.35, `à {across} du milieu (1 : le bord)`)
+						for _, index in { 1, 3 } do
+							local spotX, spotZ = Layout.followSpot(index, x, z)
+							local spot = Vector3.new(spotX, 2, spotZ) - eye
+							local side = spot:Dot(right) / (spot:Dot(-back) * view.tangent * 16 / 9)
+							T.expect(math.abs(side) < 1 / plan.punch, `gribouillis {index} hors champ : {side}`)
+						end
+					end
 				end
 			end
-		end)
+		)
 
 		T.it("montre le versement entier : hors du rond au départ, la cuve crache avant la coupe", function()
 			local Wallet = loader:require("src/server/Wallet")
@@ -249,6 +261,8 @@ return function(T, Loader)
 				},
 				StarterGui = { SetCore = function() end },
 				UserInputService = {},
+				HttpService = {},
+				ReplicatedStorage = {},
 			}, {
 				workspace = workspace_,
 				UDim2 = (roblox :: any).UDim2,

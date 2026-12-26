@@ -1,6 +1,6 @@
 // Fabrique toute la bande-son de la vidéo : la musique et les bruitages, calculés ici, sans aucun fichier audio ni service. Rien à créditer, libre partout.
 // Usage : node tools/video/sons.mjs <sortie.wav> [--ciel]   Calé sur le découpage (plans.luau) : une durée qui change, et le son suit. 120 à la minute, un
-// temps toutes les 0,5 s : toutes les durées de plan en sont des multiples, les coupes tombent donc sur les temps.
+// temps toutes les 0,5 s : les coupes tombent sur les temps, sauf l'entrée du plan 04.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -80,7 +80,9 @@ if (lancé) {
 	// Cette methode permet de jouer la musique pendant un plan ; `force` : 1 les cordes seules, 2 avec la basse, 3 tout le monde ; `ton` : demi-tons au-dessus.
 	const jouer = (id, force, ton = 0, depuis = 0, jusque = Infinity) => {
 		const plan = film.find((p) => p.id === id);
-		for (let t = depuis; t < Math.min(plan.seconds, jusque) - 1e-6; t += TEMPS / 2) {
+		// Un plan peut commencer entre deux temps (04) : la musique, elle, reste sur les temps
+		const pas = TEMPS / 2, avance = Math.ceil((plan.debut + depuis) / pas - 1e-6) * pas - plan.debut;
+		for (let t = avance; t < Math.min(plan.seconds, jusque) - 1e-6; t += pas) {
 			const quand = plan.debut + t, demi = Math.round(quand / (TEMPS / 2)), accord = ACCORDS[Math.floor(demi / 8) % 4];
 			const surTemps = demi % 2 === 0;
 			corde(quand, accord[[0, 2, 1, 3][demi % 4]] + ton, force === 1 ? 0.24 : 0.2);
@@ -116,7 +118,9 @@ if (lancé) {
 	// Le dragon : silence, un souffle, puis le chien mouille, au ralenti
 	choc(d['14'], 0.6); vent(d['14'] + 0.1, 0.7, 150, 1100, 0.4);
 	{ const s = souffle(() => 1300, 1.5); poser(d['14'] + 0.82, 2.1, 0.34, (t) => s(t) * Math.abs(Math.sin(t * 19)) * Math.sin((Math.PI * t) / 2.1)); }
-	grogne(d['14'] + 0.9, 1.7, 0.16); [1.14, 1.66, 2.18].forEach((t) => gicle(d['14'] + t, 0.16)); choc(d['14'] + 3.2, 0.8); gicle(d['14'] + 3.2, 0.4);
+	grogne(d['14'] + 0.9, 1.7, 0.16); [1.14, 1.66, 2.18].forEach((t) => gicle(d['14'] + t, 0.16));
+	// Il éclate à la coupe : on l'entend sur la page qui se tourne
+	choc(d['15'], 0.8); gicle(d['15'], 0.4);
 	vent(d['15'] + 0.1, 1.35, 250, 2600, 0.6); [60, 64, 67, 72].forEach((n) => corde(d['15'], n, 0.2, 1.5));
 	// Le versement : l'encre qui coule, l'or qui tinte, puis la cuve avale
 	{ const s = souffle((t) => 700 + 900 * t, 5); poser(d['15b'] + 0.1, 1.1, 0.2, (t) => s(t) * (0.6 + 0.4 * Math.sin(t * 80))); }

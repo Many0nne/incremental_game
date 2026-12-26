@@ -5,7 +5,8 @@
 --   "blot", "monster"), les coordonnées sont alors relatives à lui ; lag : le retard de ce suivi ;
 --   home : tout le plan est donné pour l'atelier 3 (x = 15) ; au tournage, il glisse jusqu'à celui du joueur ;
 --   only : le signal ne compte que pour un dessin dont une image porte ce mot ; face : ce que le joueur regarde à sa marque, { x, z } ;
---   walk : trajet du joueur { t, x, z } ; paint : il tient son pinceau ; cue : l'image commence quand le jeu fait ceci ("pencil" le crayon arrive, "monster" surgit, "rise" un dessin se
+--   tail : secondes filmées après la fin du plan, pour choisir le moment (0,8 sinon) ; lair : là où surgit la gomme, { x, z } ;
+--   walk : trajet du joueur { t, x, z } ; paint : il tient son pinceau ; cue : l'image commence quand le jeu fait ceci ("pencil" le crayon arrive, "monster" surgit, "windup" arme son coup, "dead" éclate, "rise" un dessin se
 --   lève, "page" une feuille se tourne), sinon tout de suite ; before : secondes de jeu gardées avant ce signal ;
 --   bench : ordres au banc d'essai (tools/studio/bench.luau) pour préparer la partie ; prep : ce qu'il reste à faire à la main ; hud : l'interface reste.
 -- Huit : la moitié seulement court au combat (Balance.monsters.share)
@@ -24,13 +25,15 @@ return {
 		seconds = 1.5,
 		speed = 1,
 		home = true,
-		fov = 17,
+		fov = 20,
 		-- De loin et serré : le crayon rapetisse à moins de 28 studs de l'œil (Framing.shrink)
 		camera = {
-			{ t = 0, eye = { 17, 25, 69 }, look = { 14.6, 1.2, 41 } },
-			{ t = 1.5, eye = { 17, 24, 67 }, look = { 14.6, 1.2, 41 }, fov = 15.5 },
+			{ t = 0, eye = { 16, 25, 71 }, look = { 13.4, 1.6, 42.6 } },
+			{ t = 1.5, eye = { 16, 24, 69 }, look = { 13.4, 1.6, 42.6 }, fov = 18.5 },
 		},
-		walk = { { 0, 20.2, 46 } },
+		-- Le joueur à gauche, donc Blot devant le crâne, au bas de l'image (Layout.followOffset) ; le crayon penche à droite (Framing.lean)
+		walk = { { 0, 8, 45 } },
+		face = { 15, 41 },
 		cue = "pencil",
 		before = 0.1,
 		bench = { ALONE, { first = true } },
@@ -42,28 +45,32 @@ return {
 		seconds = 1,
 		speed = 1,
 		home = true,
-		fov = 14,
+		fov = 15,
 		camera = {
-			{ t = 0, eye = { 16, 27, 66 }, look = { 15, 0.8, 41.4 } },
-			{ t = 1, eye = { 16, 26, 64 }, look = { 15, 0.8, 41.4 } },
+			{ t = 0, eye = { 16, 27, 67 }, look = { 14, 1, 42 } },
+			{ t = 3, eye = { 16, 26, 65 }, look = { 14, 1, 42 } },
 		},
-		walk = { { 0, 20.2, 46 }, { 0.3, 19.4, 43.4 } },
+		walk = { { 0, 9.5, 44 } },
+		face = { 15, 41 },
 		paint = true,
+		cue = "pencil",
+		tail = 3,
 		bench = { ALONE, { first = true } },
-		prep = "Même crâne que 01, tout juste tracé : raccord dans le geste. `first` le redonne à chaque prise.",
+		prep = "Tenir F, puis donner `first` : même crâne que 01. Garder la seconde où la couleur prend, environ 1,3 s après le signal (`morceaux`).",
 	},
 	{
 		id = "03",
 		name = "Le crâne se lève et éclate en encre",
-		seconds = 1,
+		-- Il éclate 0,7 s après s'être levé : il reste une demi-seconde pour voir l'encre. Les 0,3 s de plus sont prises au plan 04, la musique garde ses temps
+		seconds = 1.3,
 		speed = 1,
 		punch = 1.35,
 		-- Grand angle, tout près : un dessin levé garde sa part d'écran, les autres rapetissent
 		home = true,
 		fov = 60,
 		camera = {
-			{ t = 0, eye = { 14, 1.7, 49.8 }, look = { 15, 2.7, 41 } },
-			{ t = 1, eye = { 14.3, 1.5, 48.6 }, look = { 15, 3.1, 41 } },
+			{ t = 0, eye = { 14, 1.7, 51.5 }, look = { 15.4, 2.7, 41 } },
+			{ t = 1.3, eye = { 14.2, 1.55, 50.8 }, look = { 15.4, 3, 41 } },
 		},
 		-- À gauche : Blot vient toujours finir le crâne par la droite, en (19 ; 42), et cachait le joueur
 		walk = { { 0, 9.3, 36.4 } },
@@ -78,18 +85,20 @@ return {
 	{
 		id = "04",
 		name = "Blot lèche son pinceau",
-		seconds = 2,
+		-- Entre deux temps de la musique : voir 03
+		seconds = 1.7,
 		speed = 1,
 		fov = 30,
 		on = "blot",
 		lag = 0.5,
 		camera = {
-			{ t = 0, eye = { 2.2, 2.4, 8.8 }, look = { 0, 1.8, 0 } },
-			{ t = 2, eye = { 1.2, 2.1, 6.8 }, look = { 0, 1.8, 0 } },
+			{ t = 0, eye = { -5, 2.3, 7.5 }, look = { 0, 1.8, 0 } },
+			{ t = 1.7, eye = { -3.8, 2.1, 5.6 }, look = { 0, 1.8, 0 } },
 		},
-		walk = { { 0, 11, 6 } },
-		bench = { ALONE },
-		prep = "Joueur immobile, hors champ à droite : au repos, Blot lèche (son tic), quelques secondes d'attente.",
+		walk = { { 0, 6, 4 } },
+		tail = 9,
+		bench = { ALONE, { rest = true } },
+		prep = "Joueur immobile, hors champ à gauche de Blot. Au repos, il lèche (son tic) : filmer dix secondes, garder le meilleur coup de langue (`morceaux`).",
 	},
 	{
 		id = "05",
@@ -98,13 +107,14 @@ return {
 		speed = 1,
 		fov = 44,
 		camera = {
-			{ t = 0, eye = { 3, 3.4, 13 }, look = { 3, 2, -4 }, fov = 40 },
-			{ t = 1.1, eye = { 2.4, 12, 14 }, look = { 2, 1, -12 }, fov = 41 },
-			{ t = 3, eye = { 1, 31, 16 }, look = { 0, 0, -16.6 }, fov = 38 },
+			{ t = 0, eye = { 3, 3.4, 11 }, look = { 3, 2, -4 }, fov = 34 },
+			{ t = 1.1, eye = { 2.4, 12, 13 }, look = { 2, 1, -12 }, fov = 41 },
+			{ t = 3, eye = { 1, 31, 16 }, look = { 0, 0, -16.6 }, fov = 40 },
 		},
-		walk = { { 0, 11, -1 } },
-		bench = { ALONE, { calm = true } },
-		prep = "Page neuve au dragon, aucune zone peinte. Blot aux pieds du joueur.",
+		-- Blot se tient à (4,6 ; 4,6) de lui : au milieu de l'image
+		walk = { { 0, -0.6, -8 } },
+		bench = { ALONE, { big = "dragon", rest = true } },
+		prep = "Page neuve au dragon, aucune zone peinte ; attendre 3 s que le crayon ait fini.",
 	},
 	{
 		id = "06",
@@ -144,17 +154,18 @@ return {
 		name = "Une gomme sort du papier",
 		seconds = 1.5,
 		speed = 1,
-		fov = 36,
+		fov = 40,
 		cue = "monster",
 		before = 0.25,
+		lair = { 9.5, -8 },
 		camera = {
-			{ t = 0, eye = { 1.5, 1.3, 6 }, look = { 9.5, 2.6, -8 } },
-			{ t = 1.5, eye = { 0.6, 1.1, 7 }, look = { 9.5, 4.4, -8 } },
+			{ t = 0, eye = { 3, 1.3, 6 }, look = { 3, 2.4, -8 } },
+			{ t = 1.5, eye = { 3.2, 1.1, 5.2 }, look = { 3.8, 3, -8 } },
 		},
-		-- Elle ne surgit jamais à moins de 16 studs du joueur (Balance.monsters.away) : il est hors champ, Blot peint devant elle
-		walk = { { 0, -8, -9 } },
-		bench = { CREW, { monsterFree = true, monster = true } },
-		prep = "Elle surgit d'elle-même là où est le joueur : se placer d'abord en (9,5 ; -8), donner l'ordre, reculer de 17 studs.",
+		-- Elle ne surgit jamais à moins de 16 studs du joueur (Balance.monsters.away) : il est au bord du cadre, Blot entre eux deux
+		walk = { { 0, -6.6, -9 } },
+		bench = { ALONE, { rest = true, monsterFree = true, monster = false }, { monster = true, lair = { 9.5, -8 } } },
+		prep = "Le dernier ordre après le clap.",
 	},
 	{
 		id = "09",
@@ -166,8 +177,12 @@ return {
 			{ t = 0, eye = { -4, 19, 14 }, look = { 4.4, 1.5, -8 } },
 			{ t = 1.5, eye = { -3, 17.5, 12.5 }, look = { 4, 1.5, -8 } },
 		},
-		walk = { { 0, 1.2, -8.6 }, { 0.75, 1.2, -8.6 }, { 1.15, -5.5, -5.5 } },
-		bench = { { strikeNow = true, health = 100 } },
+		-- Le coup part 0,9 s après l'annonce (Species, `windup`) ; à 4,5 studs du bord de la gomme, il est sauf
+		cue = "windup",
+		walk = { { 0, 1.2, -8.6 }, { 0.45, 1.2, -8.6 }, { 0.85, -5.5, -5.5 } },
+		lair = { 18, -8 },
+		bench = { ALONE, { rest = true, monsterFree = true, monster = false }, { health = 100, monster = true, lair = { 18, -8 } } },
+		prep = "Le dernier ordre après le clap : elle surgit à droite, vient à lui, et arme son coup.",
 	},
 	{
 		id = "10",
@@ -179,9 +194,13 @@ return {
 			{ t = 0, eye = { 3, 1.7, -3 }, look = { 0, 2.6, 24 } },
 			{ t = 2, eye = { 3.6, 1.5, -4.5 }, look = { 0.6, 2.9, 24 } },
 		},
-		walk = { { 0, -6, -6 } },
-		bench = { CREW, { monster = true } },
-		prep = "Contrechamp : la troupe peignait au sud de la page, la moitié court au combat.",
+		-- La gomme est derrière la caméra, la troupe autour du joueur, au fond : elle court vers nous
+		cue = "monster",
+		tail = 3,
+		lair = { 0, -14 },
+		walk = { { 0, 0, 18 } },
+		bench = { CREW, { rest = true, monsterFree = true, monster = false }, { monster = true, lair = { 0, -14 } } },
+		prep = "Contrechamp. Le dernier ordre après le clap ; ils partent 0,8 s après qu'elle a surgi (`morceaux`).",
 	},
 	{
 		id = "11",
@@ -206,13 +225,18 @@ return {
 		seconds = 1,
 		speed = 1,
 		fov = 30,
+		on = "monster",
+		lag = 0.3,
+		cue = "dead",
+		before = 0.25,
 		camera = {
-			{ t = 0, eye = { 1, 5, 11 }, look = { 5, 2.8, -8 } },
-			{ t = 1, eye = { 1.4, 5.6, 12.5 }, look = { 5, 2.6, -8 } },
+			{ t = 0, eye = { -4, 5, 19 }, look = { 0, 2.8, 0 } },
+			{ t = 1, eye = { -3.6, 5.6, 20.5 }, look = { 0, 2.6, 0 } },
 		},
 		walk = { { 0, -1, -6 } },
 		paint = true,
-		bench = { { monsterHealth = 3 } },
+		bench = { { monsterHealth = 6 } },
+		prep = "Dans la mêlée de 11. L'ordre après le clap : le pinceau et la troupe font le reste.",
 	},
 	{
 		id = "13",
@@ -265,9 +289,9 @@ return {
 	},
 	{
 		id = "14",
-		name = "Le dragon se lève, s'ébroue et éclate",
-		-- Il éclate 1,55 s après s'être levé (riseSeconds + 0,25, client/init) : plus court, on couperait juste avant
-		seconds = 3.5,
+		name = "Le dragon se lève et s'ébroue",
+		-- Il éclate 1,55 s après s'être levé (riseSeconds + 0,25, client/init), et la page qui se tourne couvre tout 0,1 s plus tard : coupé juste avant
+		seconds = 3,
 		speed = 0.5,
 		punch = 1.5,
 		fov = 62,
@@ -276,16 +300,16 @@ return {
 		face = { 0, -20 },
 		paint = true,
 		before = 0.05,
-		-- Loin du dragon : sa taille à l'écran n'en dépend pas, et la troupe, près du joueur, entre dans le cadre
+		-- Le jeu pose le dragon à 15 studs à droite du joueur, 5 plus loin (Framing.stage) ; Blot se tient à (4,6 ; 4,6) de lui, entre les deux et plus près de
+		-- nous. De loin, les trois tiennent dans l'image resserrée ; la taille du dragon à l'écran n'en dépend pas
 		camera = {
-			{ t = 0, eye = { 6, 3.1, 7 }, look = { 7.8, 4.6, -14 } },
-			{ t = 1.75, eye = { 7.4, 2.6, 4.2 }, look = { 9, 5.6, -14 } },
+			{ t = 0, eye = { 2.4, 3, 10.4 }, look = { 2.6, 4.4, -14 } },
+			{ t = 1.5, eye = { 2.8, 2.6, 8.6 }, look = { 3, 5, -14 } },
 		},
-		-- Bien à gauche du milieu du dragon : le jeu le pose à 15 studs du joueur, du côté d'où il vient vu de la caméra (Framing.stage). À x = -1, il tombait hors champ
 		walk = { { 0, -6, -9 } },
-		-- Trois, pas huit : il y en avait toujours un contre l'objectif
+		-- Trois, pas huit : il y en avait toujours un contre l'objectif. La deuxième place est hors champ, la troisième derrière le joueur
 		bench = {
-			{ slots = 3, copies = CREW.copies, team = "blot,grumpf,zippy" },
+			{ slots = 3, copies = CREW.copies, team = "blot,zippy,grumpf" },
 			{ big = "dragon" },
 			{ zones = 9 },
 			{ zones = 10 },
