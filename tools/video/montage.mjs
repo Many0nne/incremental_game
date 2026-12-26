@@ -1,7 +1,7 @@
 // Monte la vidéo : coupe chaque prise au clap, la met à sa durée, les met bout à bout, pose le son et le logo, et vérifie que Roblox peut la prendre.
 //   node tools/video/montage.mjs <dossier des prises> <sortie.mp4> [--son bande.wav] [--logo logo.png] [--titres] [--ciel]
 // Prises : `<plan>.mp4` filmées par enregistrer.mjs, ou un dossier `<plan>/0000.jpg…` de la prévisualisation (12 images/s, ou --cadence n).
-// `prises.json`, à côté, note ce que l'opérateur a dit de chacune : { "08": { "signal": 3.42 }, "13": { "morceaux": [0.4, 6.1, 11.8] } }, en secondes
+// `prises.json`, à côté, note ce que l'opérateur a dit de chacune : { "08": { "signal": 3.42 }, "13c": { "morceaux": [0.4, 6.1] } }, en secondes
 // après le clap. Sans lui : le plan commence juste après le clap. `--titres` écrit le numéro et le nom du plan, pour relire une animatique.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -42,6 +42,11 @@ const morceaux = [];
 for (const plan of film) {
 	const dossier = join(prises, plan.id), fichier = `${dossier}.mp4`, estDessin = !existsSync(fichier);
 	if (estDessin && !existsSync(dossier)) throw new Error(`Prise manquante : ${plan.id} (${plan.name})`);
+	// Un plan resserre ne garde qu'une part des points de la prise : le dire, plutot que de livrer un plan mou
+	if (!estDessin && plan.punch !== 1) {
+		const haut = Math.round(sonde(fichier, 'stream=height').split(',')[0] / plan.punch);
+		if (haut < 1080) console.log(`${plan.id} : resserré de ${plan.punch}, il reste ${haut} lignes sur 1080. Net à partir d'une prise de ${Math.ceil((1080 * plan.punch) / 2) * 2} lignes.`);
+	}
 	const note = notes[plan.id] ?? {}, clap = estDessin ? 0 : finDuClap(fichier);
 	const departs = note.morceaux ?? [(note.signal ?? plan.before) - plan.before];
 	departs.forEach((depart, rang) => {

@@ -3,7 +3,8 @@
 --   punch : resserrement au montage (1.3 = l'image recadrée de 30 %), pour un dessin levé, que le jeu garde petit devant toute caméra (Framing.fit) ;
 --   fov : focale (champ vertical, degrés) ; camera : { t, eye, look, fov } en studs, `t` en secondes de jeu ; on : l'acteur que suit le cadre ("player",
 --   "blot", "monster"), les coordonnées sont alors relatives à lui ; lag : le retard de ce suivi ;
---   walk : trajet du joueur { t, x, z } ; paint : il tient son pinceau ; cue : l'image commence quand le jeu fait ceci ("monster" surgit, "rise" un dessin se
+--   home : tout le plan est donné pour l'atelier 3 (x = 15) ; au tournage, il glisse jusqu'à celui du joueur ;
+--   walk : trajet du joueur { t, x, z } ; paint : il tient son pinceau ; cue : l'image commence quand le jeu fait ceci ("pencil" le crayon arrive, "monster" surgit, "rise" un dessin se
 --   lève, "page" une feuille se tourne), sinon tout de suite ; before : secondes de jeu gardées avant ce signal ;
 --   bench : ordres au banc d'essai (tools/studio/bench.luau) pour préparer la partie ; prep : ce qu'il reste à faire à la main ; hud : l'interface reste.
 -- Huit : la moitié seulement court au combat (Balance.monsters.share)
@@ -14,37 +15,41 @@ local CREW = {
 }
 local ALONE = { slots = 1, copies = { blot = 1 }, team = "blot" }
 
--- Le grand dessin est couché en (0 ; -20), 36 studs de large ; vu de la ville, le dragon a la tête à gauche. Le crâne de l'ouverture est en (10 ; 28)
+-- Le grand dessin est couché en (0 ; -20), 36 studs de large ; vu de la ville, le dragon a la tête à gauche. Le crâne de l'ouverture est en (15 ; 41)
 return {
 	{
 		id = "01",
 		name = "Le crayon géant trace un crâne",
 		seconds = 1.5,
 		speed = 1,
+		home = true,
 		fov = 17,
 		-- De loin et serré : le crayon rapetisse à moins de 28 studs de l'œil (Framing.shrink)
 		camera = {
-			{ t = 0, eye = { 12, 25, 56 }, look = { 9.6, 1.2, 28 } },
-			{ t = 1.5, eye = { 12, 24, 54 }, look = { 9.6, 1.2, 28 }, fov = 15.5 },
+			{ t = 0, eye = { 17, 25, 69 }, look = { 14.6, 1.2, 41 } },
+			{ t = 1.5, eye = { 17, 24, 67 }, look = { 14.6, 1.2, 41 }, fov = 15.5 },
 		},
-		walk = { { 0, 15.2, 33 } },
-		bench = { ALONE },
-		prep = "Partie neuve : premier dessin, au bord de la page. Refaire la prise à chaque nouveau crâne.",
+		walk = { { 0, 20.2, 46 } },
+		cue = "pencil",
+		before = 0.1,
+		bench = { ALONE, { first = true } },
+		prep = "Le premier dessin de tout nouveau joueur : toujours un crâne, tracé en 1,2 s devant son atelier. Donner `first` après le clap.",
 	},
 	{
 		id = "02",
 		name = "Le pinceau passe, la couleur prend",
 		seconds = 1,
 		speed = 1,
+		home = true,
 		fov = 14,
 		camera = {
-			{ t = 0, eye = { 11, 27, 53 }, look = { 10, 0.8, 28.4 } },
-			{ t = 1, eye = { 11, 26, 51 }, look = { 10, 0.8, 28.4 } },
+			{ t = 0, eye = { 16, 27, 66 }, look = { 15, 0.8, 41.4 } },
+			{ t = 1, eye = { 16, 26, 64 }, look = { 15, 0.8, 41.4 } },
 		},
-		walk = { { 0, 15.2, 33 }, { 0.3, 14.4, 30.4 } },
+		walk = { { 0, 20.2, 46 }, { 0.3, 19.4, 43.4 } },
 		paint = true,
-		bench = { ALONE },
-		prep = "Suite de la même prise que 01 : raccord dans le geste.",
+		bench = { ALONE, { first = true } },
+		prep = "Même crâne que 01, tout juste tracé : raccord dans le geste. `first` le redonne à chaque prise.",
 	},
 	{
 		id = "03",
@@ -53,15 +58,17 @@ return {
 		speed = 1,
 		punch = 1.35,
 		-- Grand angle, tout près : un dessin levé garde sa part d'écran, les autres rapetissent
+		home = true,
 		fov = 60,
 		camera = {
-			{ t = 0, eye = { 8.2, 1.7, 36.5 }, look = { 10.2, 2.6, 28 } },
-			{ t = 1, eye = { 8.8, 1.5, 35.2 }, look = { 10.1, 2.9, 28 } },
+			{ t = 0, eye = { 13.2, 1.7, 49.5 }, look = { 15.2, 2.6, 41 } },
+			{ t = 1, eye = { 13.8, 1.5, 48.2 }, look = { 15.1, 2.9, 41 } },
 		},
-		walk = { { 0, 16.5, 23.5 } },
+		walk = { { 0, 21.5, 36.5 } },
 		cue = "rise",
 		before = 0.1,
-		bench = { ALONE, { ready = 1 } },
+		bench = { ALONE, { first = true } },
+		prep = "Peindre le crâne, puis attendre au bord : il se lève tout seul.",
 	},
 	{
 		id = "04",
@@ -205,22 +212,55 @@ return {
 	{
 		id = "13",
 		name = "Même vue du ciel : la troupe remplit le dragon",
-		seconds = 3,
+		seconds = 1,
 		speed = 1,
 		fov = 40,
 		-- Le cadre exact de la fin de 07 : c'est lui qui dit le temps passé
 		camera = {
 			{ t = 0, eye = { 0, 40, 5 }, look = { 0, 0, -18.4 } },
-			{ t = 3, eye = { 0, 35, 3 }, look = { 0, 0, -18.4 } },
+			{ t = 1, eye = { 0, 39, 4.6 }, look = { 0, 0, -18.4 } },
 		},
-		walk = { { 0, -10, -16 }, { 1, 0, -14 }, { 2, 9, -18 }, { 3, 14, -15 } },
+		walk = { { 0, -10, -16 }, { 1, 0, -14 } },
 		paint = true,
 		bench = { CREW, { brush = 2, notch = 4 } },
-		prep = "Une seule longue prise ; le montage y coupe trois morceaux, même cadre, dans l'ordre.",
+		prep = "Trois zones finies au départ. Cadre fixe ou presque : c'est la couleur qui bouge.",
+	},
+	{
+		id = "13b",
+		name = "Grumpf peint, le nez sur l'aile",
+		seconds = 0.5,
+		speed = 1,
+		fov = 34,
+		on = "grumpf",
+		lag = 0.3,
+		camera = {
+			{ t = 0, eye = { -3, 5.2, 7.4 }, look = { 0.2, 1.5, 0 } },
+			{ t = 0.5, eye = { -2.7, 4.9, 6.8 }, look = { 0.2, 1.5, 0 } },
+		},
+		walk = { { 0, -4, -16 } },
+		paint = true,
+		bench = { CREW },
+		prep = "Filmer 3 s et garder la demi-seconde où il frappe. Krok convient aussi : remplacer `on`.",
+	},
+	{
+		id = "13c",
+		name = "Retour au cadre : le dragon est presque fini",
+		seconds = 1.5,
+		speed = 1,
+		fov = 40,
+		-- Repart d'où 13 s'est arrêté
+		camera = {
+			{ t = 0, eye = { 0, 39, 4.6 }, look = { 0, 0, -18.4 } },
+			{ t = 1.5, eye = { 0, 35, 3 }, look = { 0, 0, -18.4 } },
+		},
+		walk = { { 0, 6, -17 }, { 0.75, 10, -18 }, { 1.5, 14, -15 } },
+		paint = true,
+		bench = { CREW, { brush = 2, notch = 4 } },
+		prep = "Filmer de la sixième zone à la dernière ; le montage y prend deux morceaux (`morceaux` dans prises.json).",
 	},
 	{
 		id = "14",
-		name = "Le dragon se réveille, s'ébroue et éclate",
+		name = "Le dragon se lève, s'ébroue et éclate",
 		-- Il éclate 1,55 s après s'être levé (riseSeconds + 0,25, client/init) : plus court, on couperait juste avant
 		seconds = 3.5,
 		speed = 0.5,
@@ -251,6 +291,25 @@ return {
 		},
 		walk = { { 0, -6, -9 } },
 		bench = { CREW, { turn = true } },
+	},
+	{
+		id = "15b",
+		name = "L'encre file dans la cuve, les pièces jaillissent",
+		seconds = 1.5,
+		speed = 1,
+		home = true,
+		fov = 46,
+		camera = {
+			-- La cuve est à gauche de l'atelier, le joueur à droite : l'encre traverse l'image
+			{ t = 0, eye = { 26, 6, 82.5 }, look = { 19.4, 4, 108 } },
+			{ t = 1.5, eye = { 25.4, 5.2, 85.5 }, look = { 20, 4.4, 109 } },
+		},
+		-- Il entre dans le rond en courant : le versement part tout seul, comme en jeu
+		walk = { { 0, 15, 94.6 }, { 0.35, 15, 101.4 } },
+		hud = true,
+		-- 300 encres dans des pots de 400, à huit : 1,1 s (Wallet.pourSeconds), puis la cuve gonfle et crache de l'or
+		bench = { CREW, { pot = 2, ink = 300 } },
+		prep = "Hors du rond quand on donne l'encre. La troupe arrive avec lui.",
 	},
 	{
 		id = "16",

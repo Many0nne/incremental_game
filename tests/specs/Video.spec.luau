@@ -51,6 +51,11 @@ return function(T, Loader)
 				T.expectNear(plan.seconds % 0.5, 0, 1e-6, plan.id)
 			end
 			T.expect(total <= 60, `{total} s, seconde fin comprise`)
+			local main = 0
+			for _, plan in Plans do
+				main += if plan.later then 0 else plan.seconds
+			end
+			T.expect(main <= 38, `{main} s : 38 au plus`)
 		end)
 
 		T.it("garde la caméra au-dessus du sol, et ne saute pas d'une image à l'autre", function()
@@ -109,6 +114,21 @@ return function(T, Loader)
 			end
 		end)
 
+		T.it("montre le versement entier : hors du rond au départ, la cuve crache avant la coupe", function()
+			local Wallet = loader:require("src/server/Wallet")
+			for _, plan in Plans do
+				if plan.id == "15b" then
+					local shop, order, crew = Layout.WORKSHOPS[3], plan.bench[2], plan.bench[1]
+					T.expect(not Layout.inside(shop, Camera.walk(plan.walk, 0)), "il verse déjà")
+					T.expect(Layout.inside(shop, Camera.walk(plan.walk, 0.35)), "il n'arrive pas au rond")
+					local wallet = Wallet.new()
+					wallet.PotTier = order.pot
+					local seconds = order.ink / Wallet.flow(wallet, crew.slots)
+					T.expect(seconds > 0.8 and seconds < 1.25, `{seconds} s`)
+				end
+			end
+		end)
+
 		T.it("reprend au plan 13 le cadre exact où finit le 07", function()
 			local by = {}
 			for _, plan in Plans do
@@ -116,6 +136,8 @@ return function(T, Loader)
 			end
 			local eye7, look7 = Camera.frame(by["07"], 1.5)
 			local eye13, look13 = Camera.frame(by["13"], 0)
+			local eyeA, eyeB = Camera.frame(by["13"], 1), Camera.frame(by["13c"], 0)
+			T.expect((eyeA - eyeB).Magnitude < 1e-3, "le gros plan a fait bouger le cadre")
 			T.expect((eye7 - eye13).Magnitude < 1e-3 and (look7 - look13).Magnitude < 1e-3, "le cadre a bougé")
 		end)
 
@@ -197,6 +219,12 @@ return function(T, Loader)
 						end,
 					}
 				end,
+				ChildAdded = {
+					Connect = function(_, heard)
+						born.any = heard
+						return { Disconnect = function() end }
+					end,
+				},
 				FindFirstChild = function(_, name)
 					return if name == "Puffs" then folder else nil
 				end,
@@ -206,6 +234,9 @@ return function(T, Loader)
 					LocalPlayer = {
 						PlayerGui = gui,
 						Character = character,
+						GetAttribute = function()
+							return 1
+						end,
 						WaitForChild = function()
 							return gui
 						end,
@@ -272,6 +303,18 @@ return function(T, Loader)
 			set.run(4)
 			T.expect(string.find(set.says(), "signal 2.8", 1, true), set.says())
 			T.expect(set.born.puff == nil, "il écoute encore")
+		end)
+
+		T.it("glisse un plan d'atelier jusqu'à celui du joueur, et n'écoute que le grand crayon", function()
+			local set = studio()
+			set.order("01")
+			set.run(1)
+			-- Atelier 1 : à 60 studs à l'ouest de celui pour lequel le plan est écrit
+			T.expect(math.abs(set.camera.CFrame.X - (17 - 60)) < 1, `caméra en {set.camera.CFrame.X}`)
+			set.born.any({ Name = "Part" })
+			T.expect(not string.find(set.says(), "signal", 1, true), "il a pris n'importe quoi pour le crayon")
+			set.born.any({ Name = "GiantPencil" })
+			T.expect(string.find(set.says(), "signal", 1, true), set.says())
 		end)
 
 		T.it("abandonne une prise dont le signal ne vient pas, et un plan inconnu", function()

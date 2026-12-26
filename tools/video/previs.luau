@@ -187,6 +187,27 @@ local function joy(id: string, x: number, z: number)
 	sticker(`gribouillis/{id}_repos`, x, z, 3.4, { hop = math.abs(math.sin(clock * 9 + #id)) * 1.5 })
 end
 
+-- Le haut de la cuve de l'atelier 3 (WorkshopView.vatTop), et les trois encres du jeu
+local VAT, INKS = Vector3.new(25.2, 4.7, 115.2), { RED, YELLOW, BLUE }
+
+-- Cette méthode permet de lancer une goutte en cloche d'un point à un autre ; `way` : la part du chemin déjà faite.
+local function arc(from: any, to: any, way: number, high: number, color: any, size: number)
+	local at = from:Lerp(to, way) + Vector3.new(0, math.sin(way * math.pi) * high, 0)
+	table.insert(list, { kind = "drop", at = { at.X, at.Y, at.Z }, size = size, color = color })
+end
+
+-- Cette méthode permet de poser toute la troupe au travail sur le dragon ; `step` : où elle en est, de la tête à la queue.
+local function paintingCrew(step: number)
+	local shift = step * 7
+	crew("blot", -8 + shift, -21 + step, true)
+	crew("grumpf", 2 + shift * 0.9, -24 + step * 2, true)
+	crew("zippy", -12 + shift * 1.3, -26 + step, false)
+	crew("plume", 8 + shift * 0.4, -17, true)
+	crew("krok", -3 + shift, -16.5 - step, true)
+	crew("mine", 12 - shift * 0.3, -25 + step, true)
+	crew("tako", -15 + shift * 1.5, -19, true)
+end
+
 -- Cette méthode permet de dresser un décor à colorier à sa vraie place ; `painted` : la couleur montée, de 0 à 1.
 local function scenery(id: string, image: string, wide: number, tall: number, painted: number)
 	local spot = Layout.SCENERY[Layout.SCENERY_INDEX[id]]
@@ -292,26 +313,26 @@ end
 local ACTS: { [string]: (t: number, x: number, z: number, isWalking: boolean) -> () } = {
 	["01"] = function(t, x, z)
 		fillPage(true)
-		local own = between(t, 0.16, 1.11)
-		flat("page/crane_trait", "page/crane_rempli", 10, 28, 6, 6, 0, own)
-		pencil(10, 28, 6, own, if t < 1.3 then between(t, 0, 0.16) else 1 - between(t, 1.3, 1.5))
-		sticker("gribouillis/blot_repos", 5, 26.5, 3.4, Tics.MOVES.lick(between(t, 0.7, 1.5)))
+		local own = between(t, 0.1, 1.3)
+		flat("page/crane_trait", "page/crane_rempli", 15, 41, 6, 6, 0, own)
+		pencil(15, 41, 6, own, if t < 1.35 then between(t, 0, 0.16) else 1 - between(t, 1.4, 1.6))
+		sticker("gribouillis/blot_repos", 10, 39.5, 3.4, Tics.MOVES.lick(between(t, 0.7, 1.5)))
 		hero(x, z, -50, false, false)
 	end,
 	["02"] = function(t, x, z, isWalking)
 		fillPage(true)
-		flat("page/crane_trait", "page/crane_rempli", 10, 28, 6, 6, between(t, 0.25, 1))
-		sticker("gribouillis/blot_repos", 5.6, 26.5, 3.4)
+		flat("page/crane_trait", "page/crane_rempli", 15, 41, 6, 6, between(t, 0.25, 1))
+		sticker("gribouillis/blot_repos", 10.6, 39.5, 3.4)
 		hero(x, z, -72, isWalking, true)
 	end,
 	["03"] = function(t, x, z)
 		fillPage(true)
 		if t < 0.1 then
-			flat("page/crane_trait", "page/crane_rempli", 10, 28, 6, 6, 1)
+			flat("page/crane_trait", "page/crane_rempli", 15, 41, 6, 6, 1)
 		end
-		puff("page/crane_rempli", 10, 28, 3.6, 3.6, 0.62, if t < 0.8 then t - 0.1 else -1)
-		drops(10, 2.6, 28, t - 0.8, { RED, RED, { 255, 255, 255 } }, 22, 6)
-		sticker("gribouillis/blot_repos", 5.6, 25, 3.4, { hop = math.abs(math.sin(t * 9)) * 0.9 })
+		puff("page/crane_rempli", 15, 41, 3.6, 3.6, 0.62, if t < 0.8 then t - 0.1 else -1)
+		drops(15, 2.6, 41, t - 0.8, { RED, RED, { 255, 255, 255 } }, 22, 6)
+		sticker("gribouillis/blot_repos", 10.6, 38, 3.4, { hop = math.abs(math.sin(t * 9)) * 0.9 })
 		hero(x, z, -60, false, false)
 	end,
 	["04"] = function(t, x, z)
@@ -438,18 +459,54 @@ local ACTS: { [string]: (t: number, x: number, z: number, isWalking: boolean) ->
 	end,
 	["13"] = function(t, x, z, isWalking)
 		fillPage()
-		-- Trois morceaux de la même prise, coupés au montage : le temps saute, pas le cadre
-		local jump = math.floor(t)
-		big(DRAGON, 1.8 + jump * 2.9 + (t - jump) * 1.6)
-		local shift = jump * 7.5
-		crew("blot", -8 + shift, -21 + jump, true)
-		crew("grumpf", 2 + shift * 0.9, -24 + jump * 2, true)
-		crew("zippy", -12 + shift * 1.3, -26 + jump, false)
-		crew("plume", 8 + shift * 0.4, -17, true)
-		crew("krok", -3 + shift, -16.5 - jump, true)
-		crew("mine", 12 - shift * 0.3, -25 + jump, true)
-		crew("tako", -15 + shift * 1.5, -19, true)
+		big(DRAGON, 2.2 + t * 1.6)
+		paintingCrew(0)
 		hero(x, z, 20, isWalking, true)
+	end,
+	["13b"] = function(t)
+		fillPage()
+		big(DRAGON, 4.9 + t * 0.9)
+		-- Il lève le gant, puis l'écrase
+		local blow = math.sin(math.clamp(t / 0.32, 0, 1) * math.pi)
+		sticker(
+			"gribouillis/grumpf_peinture",
+			4.5,
+			-23.5,
+			3.4,
+			{ hop = blow * 0.9, squash = if t > 0.32 then 0.22 else -0.1 * blow, roll = 0.12 - 0.3 * blow }
+		)
+		drops(5.6, 1, -23, t - 0.32, { YELLOW, YELLOW, RED }, 14, 4, 0.5)
+		sticker("gribouillis/mine_peinture", 9.4, -26, 3.4, { hop = math.abs(math.sin(t * 13)) * 0.3 }, true)
+	end,
+	["13c"] = function(t, x, z, isWalking)
+		fillPage()
+		-- Deux morceaux de la même prise : le temps saute, pas le cadre
+		local jump = if t < 0.75 then 0 else 1
+		big(DRAGON, 6.1 + jump * 2.4 + (t - jump * 0.75) * 1.9)
+		paintingCrew(1 + jump)
+		hero(x, z, 20, isWalking, true)
+	end,
+	["15b"] = function(t, x, z, isWalking)
+		fillPage()
+		-- Les pots se vident en 1,1 s ; la troupe lance ses gouttes, l'or revient, puis la cuve crache
+		local flow = between(t, 0.1, 1.2)
+		if flow > 0 and flow < 1 then
+			for index = 0, 9 do
+				arc(Vector3.new(x, 4.2, z - 1), VAT, (t * 2 + index / 10) % 1, 5, INKS[index % 3 + 1], 0.8)
+				arc(VAT, Vector3.new(x, 3, z), (t * 1.8 + index / 10) % 1, 4, GOLD, 0.6)
+			end
+			for index, from in
+				{ Vector3.new(9, 3, 104), Vector3.new(20.4, 3, 106), Vector3.new(8.6, 3, 98), Vector3.new(30, 3, 107) }
+			do
+				arc(from, VAT, (t * 1.7 + index * 0.23) % 1, 6, INKS[index % 3 + 1], 0.8)
+			end
+		end
+		drops(VAT.X, VAT.Y, VAT.Z - 1, t - 1.2, { GOLD, GOLD, { 255, 255, 255 } }, 26, 8, 0.9)
+		joy("grumpf", 9, 104)
+		joy("blot", 20.4, 106)
+		joy("zippy", 8.6, 98)
+		joy("krok", 30, 107)
+		hero(x, z, 180, isWalking, false)
 	end,
 	["14"] = function(t, x, z)
 		fillPage()
@@ -533,7 +590,7 @@ local function look(eye: any, goal: any, fov: number, hero_: any)
 end
 
 -- L'acteur que suit la caméra, là où les gestes ci-dessus le mettent
-local ANCHORS = { blot = Vector3.new(3, 0, 1), monster = Vector3.new(5, 0, -8) }
+local ANCHORS = { grumpf = Vector3.new(4.5, 0, -23.5), blot = Vector3.new(3, 0, 1), monster = Vector3.new(5, 0, -8) }
 
 -- Le décor que ces plans montrent en train de se colorier
 local SHOWN = { ["16"] = "ramp1", ["17"] = "truck", ["18"] = "tower", ["19"] = "ramp2" }
@@ -562,7 +619,7 @@ for _, plan in Plans do
 			else nil
 		local eye, goal, fov = Camera.frame(plan, time, anchor)
 		view = look(eye, goal, fov, body)
-		town(if tonumber(plan.id) >= 19 then 1 else 0, SHOWN[plan.id])
+		town(if (tonumber(string.sub(plan.id, 1, 2)) :: number) >= 19 then 1 else 0, SHOWN[plan.id])
 		act(time, x, z, math.abs(nextX - x) + math.abs(nextZ - z) > 0.01)
 		table.insert(
 			frames,

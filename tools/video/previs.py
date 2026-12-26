@@ -20,7 +20,8 @@ WIDE, TALL = 960, 540
 # Passes par image : 1 pour chercher un cadre (1,3 s sur le poste), 3 pour montrer (2,8 s)
 SAMPLES = int(os.environ.get("PREVIS_SAMPLES", "1"))
 UP = Vector((0, 1, 0))
-INK, SKIN, SHIRT, PANTS, HAIR = (38, 32, 58), (234, 184, 146), (247, 247, 250), (58, 62, 84), (52, 34, 28)
+# L'avatar est celui d'acteur.luau
+INK, SKIN, SHIRT, PANTS = (38, 32, 58), (222, 176, 128), (255, 138, 31), (58, 52, 88)
 WOOD, RED, PAPER = (233, 178, 106), (255, 51, 85), (255, 238, 196)
 materials, boxes = {}, {}
 
@@ -154,7 +155,6 @@ def draw_player(frame, item):
         frame.block(spot(way * 0.5, 2, 0) + turn @ swing @ Vector((0, -1, 0)), (0.95, 2, 0.95), turn @ swing, tone(PANTS))
     frame.block(spot(0, 3, 0), (2, 2, 1), turn, tone(SHIRT))
     frame.block(spot(0, 4.6, 0), (1.2, 1.2, 1.2), turn, tone(SKIN))
-    frame.block(spot(0, 5.1, 0.12), (1.36, 0.6, 1.36), turn, tone(HAIR))
     frame.cone(spot(0, 2.3, 0.95), spot(0, 3.8, 0.95), 0.6, 0.6, tone(RED))
     frame.block(spot(-1.45, 3, 0), (0.85, 2, 0.95), turn, tone(SKIN))
     reach = Matrix.Rotation(0.95 + item["stroke"] * 0.4, 3, "X")

@@ -18,6 +18,10 @@ local PATIENCE = 25
 local MAGENTA = Color3.fromRGB(255, 0, 255)
 -- Là où le jeu range ce qui donne le signal : client/MonsterView, client/PuffView, client/PageView
 local CUES = { monster = "Monsters", rise = "Puffs", page = "TurningPage" }
+-- Le grand crayon se pose, lui, tout droit dans workspace (client/PencilView)
+local PENCIL = "GiantPencil"
+-- L'atelier pour lequel les plans `home` sont écrits, et l'écart d'un atelier au suivant (Layout.WORKSHOPS)
+local HOME, STEP = 3, 30
 
 local player = Players.LocalPlayer
 local gui = player:WaitForChild("PlayerGui")
@@ -79,6 +83,11 @@ local function anchorOf(on: string): Vector3?
 	return nil
 end
 
+-- Cette méthode permet de savoir de combien décaler un plan `home` pour qu'il tombe devant l'atelier du joueur.
+local function shiftOf(plan: any): number
+	return if plan.home then ((player:GetAttribute("Workshop") or HOME) - HOME) * STEP else 0
+end
+
 -- Cette méthode permet de rendre la caméra et l'interface au jeu.
 local function release()
 	if take then
@@ -102,17 +111,21 @@ local function begin(plan: any)
 	local character = player.Character
 	if #plan.walk > 0 and character and character.PrimaryPart then
 		local x, z = Camera.walk(plan.walk, 0)
-		character:PivotTo(CFrame.new(x, character.PrimaryPart.Position.Y, z))
+		character:PivotTo(CFrame.new(x + shiftOf(plan), character.PrimaryPart.Position.Y, z))
 	end
 	if plan.cue then
 		local own = take
-		local folder = workspace:FindFirstChild(CUES[plan.cue])
+		local isPencil = plan.cue == "pencil"
+		local folder = if isPencil then workspace else workspace:FindFirstChild(CUES[plan.cue])
 		if not folder then
 			release()
 			say(`{plan.id} : dossier {CUES[plan.cue]} introuvable, le jeu a changé`)
 			return
 		end
-		own.link = folder.ChildAdded:Connect(function()
+		own.link = folder.ChildAdded:Connect(function(child: Instance)
+			if isPencil and child.Name ~= PENCIL then
+				return
+			end
 			if own.since > 0 and not own.cueAt then
 				own.cueAt = own.since
 				say(`{plan.id} : signal`)
@@ -158,6 +171,8 @@ local function step(dt: number)
 		anchor = anchor or own.follow.at
 		local at = if anchor then Camera.follow(own.follow, anchor, dt, plan.lag) else nil
 		local eye, look, fov = Camera.frame(plan, time, at)
+		local shift = Vector3.new(shiftOf(plan), 0, 0)
+		eye, look = eye + shift, look + shift
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = CFrame.lookAt(eye, look)
 		camera.Focus = CFrame.new(look)
@@ -174,7 +189,7 @@ local function step(dt: number)
 	if #plan.walk > 1 and humanoid then
 		-- Un peu en avance sur sa marque, sinon il s'arrête à chaque image
 		local x, z = Camera.walk(plan.walk, time + 0.12)
-		humanoid:MoveTo(Vector3.new(x, 0, z))
+		humanoid:MoveTo(Vector3.new(x + shiftOf(plan), 0, z))
 	end
 	if isOver and since > length + TAIL + CLAP then
 		finish()

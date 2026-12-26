@@ -6,6 +6,7 @@
 --   colored = true : tout le décor colorié, ou la liste de ce qui l'est, { "bridge" } ; turn = true : la page se tourne ; slices : parts de pizza sur le comptoir du camion ;
 --   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
 --   touched = 5 : les cinq dessins les plus proches devant lui, à moitié peints par lui (pour Boucan) ;
+--   first = true : la page d'un nouveau joueur, où le crayon trace d'abord un crâne devant son atelier ;
 --   calm = true : page neuve, sans boombox ni bombe, ni pluie en cours, pour filmer un coup seul ; twins = "skull" : ce dessin sur trois
 --   feuilles devant lui (pour Mine) ;
 --   fill = "spray" : tous les petits dessins de la page deviennent des bombes (ou un autre petit genre), pour voir si l'une en entraîne une autre ;
@@ -35,6 +36,7 @@ end
 local Species = require(game:GetService("ReplicatedStorage").Shared.Species) :: any
 local Zones = require(game:GetService("ReplicatedStorage").Shared.Zones) :: any
 local Clips = require(game:GetService("ReplicatedStorage").Shared.Clips) :: any
+local Layout = require(game:GetService("ReplicatedStorage").Shared.Layout) :: any
 local Orders = require(game:GetService("ReplicatedStorage").Shared.Orders) :: any
 local Server = script.Parent :: any
 local Collection = require(Server:WaitForChild("Collection")) :: any
@@ -144,6 +146,12 @@ bench.OnInvoke = function(order: any): string
 		for index = 1, math.min(order.ready, #found) do
 			local item = found[index].item
 			sim:paint(player, item.index, item.work - 2, "brush")
+		end
+	end
+	if order.first then
+		player.page:layout(sim.now, player.x, player.z, Layout.welcomeAt(player.workshop))
+		for index = 1, player.page.slots do
+			player.page.changed[index] = true
 		end
 	end
 	if order.calm then
