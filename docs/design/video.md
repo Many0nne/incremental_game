@@ -1,6 +1,6 @@
 # La vidéo de la page du jeu
 
-25 décembre 2026, issue #175. « Blot et le dragon qui dort » : 37 s, 23 plans, tournés **dans le vrai jeu** avec une caméra de cinéma. **Tous tournés le 26 décembre 2026**, en deux séances (30 et 18 min de Studio).
+25 décembre 2026, issue #175. « Blot et le dragon qui dort » : 37,5 s, 23 plans, tournés **dans le vrai jeu** avec une caméra de cinéma. **Tous tournés le 26 décembre 2026**, en deux séances (30 et 18 min de Studio).
 Reste à la relire et à l'envoyer. Découpage : `tools/video/plans.luau`, seule source ; une durée ou un cadre se change là, la prévisualisation, le son, le tournage et le montage suivent.
 
 ## Les règles de Roblox, et ce qu'elles interdisent
@@ -75,7 +75,10 @@ Le jour où la cité du ciel ouvre : `plateau.mjs on --ciel`, plans 21 et 22, pu
 - **Un griffonnage vient couvrir le grand dessin dès trois zones finies** : `bare = true` l'en empêche sur la page en cours.
 - **`big` ne change plus le dessin affiché une fois la page tournée** (cause non cherchée) : partie neuve pour revenir au dragon.
 - **À huit, la troupe cache le décor** aux plans 15b à 18 : trois gribouillis, ou Blot seul. Les gros pots cachent aussi le joueur : palier 2.
-- **Un décor fini saute en l'air** 3 à 3,3 s après le premier coup de pinceau : c'est l'instant à garder.
+- **Montrer le dessin au trait avant sa couleur** : coupés sur les derniers coups de pinceau, 16 à 18 montraient des décors déjà peints, et la promesse du jeu se perdait. Toute la montée (2,6 s) passe en 0,9 s :
+  un morceau `[de, à, durée]` de `prises.json` accélère de vraies images, jamais plus de trois fois (3,3 au milieu du 13c).
+- **Un décor fini disparaît, puis repousse en sautant**, 3 à 3,3 s après le premier coup de pinceau : garder le saut entier (0,5 s), ou couper avant.
+- **Le grand dessin se lève avant d'être tout en couleurs à l'écran** : aucune prise ne le montre complet et couché.
 - **Studio peut changer d'identifiant en cours de séance** (l'autre fenêtre fermée) : l'enregistrement parti à l'aveugle filme alors autre chose. Vérifier que l'opérateur répond avant d'enregistrer.
 - **La gomme derrière la caméra passe devant l'objectif** pour rejoindre le joueur : la mettre de côté (10).
 - **La troupe suit le joueur** : hors champ, il l'emmène. À huit, il y en a toujours un contre l'objectif ; à trois, le cadre respire.

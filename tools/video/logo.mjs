@@ -18,21 +18,21 @@ if (!chrome) throw new Error('Chrome introuvable : définir CHROME_PATH.');
 const ENCRES = ['#ff3355', '#ffd60a', '#1f8fff', '#8f5bff'];
 const PENCHE = [-5, 3, -2, 5, -4, 2, -3, 4];
 // A deux lignes, plus petit : le grand dessin commence a 250 pixels du haut
-const taille = Math.min(dessous ? 205 : 300, 2500 / nom.length), petite = Math.min(taille * 0.56, 1500 / Math.max(dessous.length, 1)), trait = dessous ? 20 : 26;
+const taille = Math.min(dessous ? 178 : 300, 2500 / nom.length), petite = Math.min(taille * 0.56, 1500 / Math.max(dessous.length, 1)), trait = dessous ? 18 : 26;
 // Cette methode permet d'ecrire un mot en lettres de couleur, chacune un peu de travers ; `rang` : la premiere encre.
 const ecrire = (mot, rang) => [...mot].map((l, i) => (l === ' ' ? '<i style="width:.3em"></i>' : `<b style="color:${ENCRES[(i + rang) % 4]};transform:rotate(${PENCHE[i % 8]}deg) translateY(${(i % 3) * 7 - 7}px)">${l}</b>`)).join('');
 const lettres = ecrire(nom, 0), suite = ecrire(dessous, 1);
 const page = `<meta charset="utf-8"><style>
 @font-face { font-family: F; src: url("${pathToFileURL(police).href}"); }
 /* En haut : le dernier dessin reste visible dessous, et le bas de l'image est couvert par le nombre de joueurs sur Roblox */
-body { margin: 0; width: 1920px; height: 1080px; display: flex; justify-content: center; padding-top: ${dessous ? 14 : 70}px; box-sizing: border-box; }
+body { margin: 0; width: 1920px; height: 1080px; display: flex; justify-content: center; padding-top: ${dessous ? 0 : 70}px; box-sizing: border-box; }
 main { position: relative; height: 0; right: ${taille * 0.4}px; filter: drop-shadow(0 10px 0 rgba(38,32,58,.35)); }
 p { margin: 0; font: ${taille}px F; display: flex; }
 b, i { display: inline-block; font-weight: 400; position: relative; -webkit-text-stroke: ${trait}px #26203a; paint-order: stroke fill; margin: 0 3px; }
 /* Le bord blanc d'un autocollant : une couche à part, sous toutes les lettres, sinon il mord sur la voisine */
 p.bord { position: absolute; inset: 0; z-index: -1; }
 p.bord b { -webkit-text-stroke: ${trait * 2.3}px #fff; }
-div { position: absolute; left: 50%; top: ${taille * 1.0}px; transform: translateX(-50%); }
+div { position: absolute; left: 50%; top: ${taille * 0.94}px; transform: translateX(-50%); }
 div p { font-size: ${petite}px; }
 div b { -webkit-text-stroke-width: ${trait * 0.8}px; }
 div p.bord b { -webkit-text-stroke-width: ${trait * 1.9}px; }

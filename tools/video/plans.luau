@@ -259,7 +259,8 @@ return {
 	{
 		id = "13",
 		name = "Même vue du ciel : la troupe remplit le dragon",
-		seconds = 1,
+		-- Le temps qu'une patte se colore, en accéléré au montage : une seconde entière paraissait immobile
+		seconds = 0.5,
 		speed = 1,
 		fov = 54,
 		-- Le cadre exact de la fin de 07 : c'est lui qui dit le temps passé
@@ -277,7 +278,7 @@ return {
 			{ zones = 6 },
 			{ zones = 9 },
 		},
-		prep = "F tenue. `zones = 3` avant le clap, 6 puis 9 pendant la prise, toutes les 2 s : la troupe seule met plus de 25 s. 13c prend ses deux morceaux dans la même prise.",
+		prep = "F tenue. `zones = 3` avant le clap, 6 puis 9 pendant la prise, toutes les 2 s : la troupe seule met plus de 25 s. 13c continue la même prise.",
 	},
 	{
 		id = "13b",
@@ -306,7 +307,7 @@ return {
 	{
 		id = "13c",
 		name = "Retour au cadre : le dragon est presque fini",
-		seconds = 1.5,
+		seconds = 1,
 		speed = 1,
 		fov = 54,
 		-- Repart d'où 13 s'est arrêté
@@ -317,7 +318,7 @@ return {
 		walk = { { 0, 6, -17 }, { 0.75, 10, -18 }, { 1.5, 14, -15 } },
 		paint = true,
 		bench = { CREW, { brush = 2, notch = 4 } },
-		prep = "Filmer de la sixième zone à la dernière ; le montage y prend deux morceaux (`morceaux` dans prises.json).",
+		prep = "Dans la prise du 13 : l'aile et le dos se remplissent, un temps accéléré, puis les piles. Le dragon se lève avant que sa cuisse et sa queue se colorent à l'écran : jamais complet, couché.",
 	},
 	{
 		id = "14",
@@ -386,7 +387,8 @@ return {
 	{
 		id = "16",
 		name = "La couleur monte sur la rampe",
-		seconds = 1,
+		-- Du dessin au trait au dessin plein : trois secondes de coups de pinceau, accélérées près de trois fois au montage (`morceaux`)
+		seconds = 1.5,
 		speed = 1,
 		fov = 46,
 		camera = {
@@ -398,12 +400,12 @@ return {
 		paint = true,
 		tail = 5,
 		bench = { ALONE, { pot = 5, ink = 5000 } },
-		prep = "Un décor boit en 8 coups de pinceau, 3,6 s au moins : le montage garde les derniers, et le dessin qui saute en l'air. Blot seul : à huit, la troupe cachait le décor. De même en 17 et 18.",
+		prep = "Un décor boit en 8 coups de pinceau, 3,6 s au moins : le montage les montre tous en accéléré, puis le dessin qui saute en l'air. Blot seul : à huit, la troupe cachait le décor. De même en 17 et 18.",
 	},
 	{
 		id = "17",
 		name = "Puis sur le camion à pizzas",
-		seconds = 1,
+		seconds = 1.5,
 		speed = 1,
 		fov = 40,
 		camera = {
@@ -419,7 +421,7 @@ return {
 	{
 		id = "18",
 		name = "Puis sur le château d'eau",
-		seconds = 1,
+		seconds = 1.5,
 		speed = 1,
 		-- Au nord du mur bas du skatepark, qui cacherait le pied
 		fov = 64,

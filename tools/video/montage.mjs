@@ -2,9 +2,10 @@
 //   node tools/video/montage.mjs <dossier des prises> <sortie.mp4> [--son bande.wav] [--logo logo.png] [--titres] [--ciel]
 // Prises : `<plan>.mp4` filmées par enregistrer.mjs, ou un dossier `<plan>/0000.jpg…` de la prévisualisation (12 images/s, ou --cadence n).
 // `prises.json`, à côté, note ce que l'opérateur a dit de chacune : { "08": { "signal": 3.42 }, "13c": { "morceaux": [0.4, 6.1] } }, en secondes
+// (un morceau [de, à, durée] passe ces secondes de prise en `durée` secondes de film : un accéléré, sans image inventée)
 // après le clap ; "vise": [0.5, 0.45] : le milieu de l'image gardée par un resserrement, en parts de la prise. Sans lui : le plan commence juste après le clap. `--titres` écrit le numéro et le nom du plan, pour relire une animatique.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ordre } from './sons.mjs';
 
@@ -51,11 +52,12 @@ for (const plan of film) {
 	}
 	const note = notes[plan.id] ?? {}, clap = estDessin ? 0 : finDuClap(fichier);
 	const departs = note.morceaux ?? [(note.signal ?? plan.before) - plan.before];
-	departs.forEach((depart, rang) => {
-		const duree = plan.seconds / departs.length, bout = join(travail, `${plan.id}-${rang}.mp4`);
+	departs.forEach((morceau, rang) => {
+		const [depart, fin, voulue] = [morceau].flat(), duree = voulue ?? plan.seconds / departs.length, bout = join(travail, `${plan.id}-${rang}.mp4`);
 		const filtres = [];
 		// Une image dessinee est deja a la vitesse du film ; une prise est a celle du jeu
-		if (!estDessin && plan.speed !== 1) filtres.push(`setpts=PTS/${plan.speed}`);
+		const allure = voulue ? (fin - depart) / voulue : plan.speed;
+		if (!estDessin && allure !== 1) filtres.push(`setpts=PTS/${allure}`);
 		const [cx, cy] = note.vise ?? [0.5, 0.5];
 		if (plan.punch !== 1) filtres.push(`crop=iw/${plan.punch}:ih/${plan.punch}:'min(max(iw*${cx}-ow/2,0),iw-ow)':'min(max(ih*${cy}-oh/2,0),ih-oh)'`);
 		filtres.push(`scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos${estDessin ? '' : ':in_color_matrix=bt601:out_color_matrix=bt709'}`, 'crop=1920:1080', 'setsar=1', 'fps=30');
@@ -63,7 +65,7 @@ for (const plan of film) {
 		const entree = estDessin ? ['-framerate', cadence, '-i', join(dossier, '%04d.jpg')] : ['-ss', String(clap + depart), '-i', fichier];
 		// La derniere image tient jusqu'au bout si la prise est un rien trop courte
 		filtres.push('tpad=stop_mode=clone:stop_duration=1');
-		ffmpeg([...entree, '-an', '-vf', filtres.join(','), '-t', String(duree), ...IMAGE, bout]);
+		ffmpeg([...entree, '-an', '-vf', filtres.join(','), '-frames:v', String(Math.round(duree * 30)), ...IMAGE, bout]);
 		morceaux.push(bout);
 	});
 }
@@ -81,7 +83,12 @@ if (son) args.push('-map', '1:a', '-c:a', 'aac', '-b:a', '192k');
 ffmpeg([...args, '-t', String(total), ...IMAGE, '-movflags', '+faststart', sortie]);
 if (plansA) {
 	mkdirSync(plansA, { recursive: true });
-	for (const plan of film) if (existsSync(join(prises, `${plan.id}.mp4`)) && !notes[plan.id]?.morceaux?.[1]) copyFileSync(join(travail, `${plan.id}-0.mp4`), join(plansA, `${plan.id}.mp4`));
+	for (const plan of film) {
+		if (!existsSync(join(prises, `${plan.id}.mp4`))) continue;
+		const bouts = join(travail, `${plan.id}.txt`), combien = notes[plan.id]?.morceaux?.length ?? 1;
+		writeFileSync(bouts, Array.from({ length: combien }, (_, rang) => `file '${plan.id}-${rang}.mp4'`).join('\n'));
+		ffmpeg(['-f', 'concat', '-safe', '0', '-i', bouts, '-c', 'copy', join(plansA, `${plan.id}.mp4`)]);
+	}
 }
 rmSync(travail, { recursive: true, force: true });
 

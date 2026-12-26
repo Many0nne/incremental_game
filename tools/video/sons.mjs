@@ -113,7 +113,7 @@ if (lancé) {
 	jouer('11', 3); [0, 0.5, 0.75, 1, 1.25].forEach((t) => choc(d['11'] + t + 0.04, 0.35)); gicle(d['11'] + 0.5, 0.15); gicle(d['11'] + 1, 0.15);
 	pop(d['12'] + 0.25, 0.6, 0.6); gicle(d['12'] + 0.25, 0.32); [0.45, 0.6, 0.75].forEach((t) => piece(d['12'] + t));
 	['13', '13b', '13c'].forEach((id) => jouer(id, 3));
-	[d['13'], d['13c'], d['13c'] + 0.75].forEach((t) => { montee(t + 0.1, 0.6, 0.07); pinceau(t + 0.1, 0.1); pinceau(t + 0.45, 0.1); });
+	[d['13'], d['13c'], d['13c'] + 0.5].forEach((t) => { montee(t + 0.1, 0.6, 0.07); pinceau(t + 0.1, 0.1); pinceau(t + 0.45, 0.1); });
 	choc(d['13b'] + 0.32, 0.4); gicle(d['13b'] + 0.32, 0.18);
 	// Le dragon : silence, un souffle, puis le chien mouille, au ralenti
 	choc(d['14'], 0.6); vent(d['14'] + 0.1, 0.7, 150, 1100, 0.4);
@@ -126,10 +126,13 @@ if (lancé) {
 	{ const s = souffle((t) => 700 + 900 * t, 5); poser(d['15b'] + 0.1, 1.1, 0.2, (t) => s(t) * (0.6 + 0.4 * Math.sin(t * 80))); }
 	jouer('15b', 2); [0.25, 0.45, 0.65, 0.85, 1.05].forEach((t) => piece(d['15b'] + t, 0.08)); pop(d['15b'] + 1.2, 0.5, 0.55); [1.2, 1.28, 1.36].forEach((t) => piece(d['15b'] + t, 0.14));
 	['16', '17', '18', '19'].forEach((id, i) => {
-		jouer(id, 3, 2); montee(d[id], 0.48, 0.1); 
-		// Le decor saute en l'air a la moitie du plan ; au 19, le joueur retombe
-		const quand = d[id] + (id === '19' ? 0.75 : 0.5); pop(quand, 1 + i * 0.12, 0.35); gicle(quand, 0.18);
-		[60, 64, 67].forEach((n) => corde(d[id], n + [2, 4, 7, 9][i], 0.2));
+		const enVille = id !== '19', rend = !enVille ? 0.75 : id === '18' ? 1.1 : 1;
+		jouer(id, 3, 2); montee(d[id], rend - 0.03, 0.1);
+		// La couleur monte : un pinceau et une note de plus en plus haute a chaque pas
+		if (enVille) [0, 0.25, 0.5, 0.75].forEach((t, pas) => { pinceau(d[id] + t + 0.05, 0.07); lame(d[id] + t, [60, 64, 67, 72][pas] + 12 + [2, 4, 7][i], 0.14); }); 
+		// Le dessin est plein, et saute en l'air ; au 19, le joueur retombe
+		const quand = d[id] + rend; pop(quand, 1 + i * 0.12, 0.35); gicle(quand, 0.18);
+		[60, 64, 67].forEach((n) => { corde(d[id], n + [2, 4, 7, 9][i], 0.2); if (enVille) corde(quand, n + [2, 4, 7][i] + 12, 0.22, 0.6); });
 	});
 	if (d['21'] !== undefined) {
 		vent(d['21'], 1.9, 200, 1200, 0.35); [60, 64, 67, 71, 74].forEach((n, i) => lame(d['21'] + i * 0.35, n, 0.18));
