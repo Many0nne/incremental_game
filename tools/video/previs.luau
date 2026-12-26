@@ -21,6 +21,7 @@ local Plans = loader:require("tools/video/plans")
 local Framing = loader:require("src/shared/Framing")
 local BigMoves = loader:require("src/client/BigMoves")
 local Tics = loader:require("src/client/Tics")
+local Drawings = loader:require("src/shared/Drawings")
 local Layout = loader:require("src/shared/Layout")
 
 local PAGE = 0.46
@@ -284,11 +285,11 @@ local RAT = { "roirat/roirat_trait", "roirat/roirat_zone_%02d", 10 }
 
 -- Cette méthode permet de coucher un grand dessin au milieu de la page ; `painted` : nombre de zones peintes, la dernière en partie.
 local function big(art: { any }, painted: number, drawn: number?)
-	flat(art[1], art[1], 0, -20, 36, 18, 0, drawn)
+	flat(art[1], art[1], 0, -20, Drawings.BIG_SIZE.x, Drawings.BIG_SIZE.z, 0, drawn)
 	for zone = 1, math.ceil(painted) do
 		local share = math.min(painted - zone + 1, 1)
 		local image = string.format(art[2], zone)
-		flat(image, image, 0, -20.01 + zone * 0.001, 36, 18, share, 0)
+		flat(image, image, 0, -20.01 + zone * 0.001, Drawings.BIG_SIZE.x, Drawings.BIG_SIZE.z, share, 0)
 	end
 end
 

@@ -41,8 +41,8 @@ function Set-Front {
   }
   if ([Cadre]::GetForegroundWindow() -ne $h) { 'La fenetre du jeu ne passe pas devant : rien envoye'; exit 1 }
 }
-# Cette fonction permet de savoir si la fenetre est en plein ecran : sans barre de titre (WS_CAPTION).
-function Test-Full { ([Cadre]::GetWindowLong($h, -16) -band 0x00C00000) -ne 0x00C00000 }
+# Cette fonction permet de savoir si la fenetre est en plein ecran, agrandi ou non : agrandie d'ordinaire, elle deborde de 9 pixels et s'arrete a la barre des taches.
+function Test-Full { $p = New-Object Cadre+R; [void][Cadre]::GetWindowRect($h, [ref]$p); $p.L -le 0 -and $p.T -le 0 -and $p.Rt -ge $large -and $p.B -ge $haut }
 # Cette fonction permet d'envoyer F11 a la fenetre, qui doit etre devant.
 function Send-F11 {
   Set-Front
@@ -61,6 +61,8 @@ if ($Agrandir) {
 }
 if ($Rendre) {
   if (Test-Full) { Set-Place 0 0 $large $haut; Send-F11 }
+  # Le deplacement lui a fait oublier qu'elle etait agrandie
+  [void][Cadre]::ShowWindow($h, 3); Start-Sleep -Milliseconds 600
 }
 if ($Mesurer) {
   Set-Front

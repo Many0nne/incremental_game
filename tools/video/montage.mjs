@@ -2,9 +2,9 @@
 //   node tools/video/montage.mjs <dossier des prises> <sortie.mp4> [--son bande.wav] [--logo logo.png] [--titres] [--ciel]
 // Prises : `<plan>.mp4` filmées par enregistrer.mjs, ou un dossier `<plan>/0000.jpg…` de la prévisualisation (12 images/s, ou --cadence n).
 // `prises.json`, à côté, note ce que l'opérateur a dit de chacune : { "08": { "signal": 3.42 }, "13c": { "morceaux": [0.4, 6.1] } }, en secondes
-// après le clap. Sans lui : le plan commence juste après le clap. `--titres` écrit le numéro et le nom du plan, pour relire une animatique.
+// après le clap ; "vise": [0.5, 0.45] : le milieu de l'image gardée par un resserrement, en parts de la prise. Sans lui : le plan commence juste après le clap. `--titres` écrit le numéro et le nom du plan, pour relire une animatique.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ordre } from './sons.mjs';
 
@@ -13,6 +13,8 @@ if (!sortie) throw new Error('usage : node tools/video/montage.mjs <prises> <sor
 const option = (nom) => (options.includes(nom) ? options[options.indexOf(nom) + 1] : undefined);
 const notes = existsSync(join(prises, 'prises.json')) ? JSON.parse(readFileSync(join(prises, 'prises.json'), 'utf8')) : {};
 const cadence = option('--cadence') ?? '12';
+// `--plans dossier` : garde aussi chaque plan, coupé et cadré comme dans le film
+const plansA = option('--plans');
 const travail = join(prises, '_montage');
 // Les reglages d'encodage de chaque morceau, puis du tout
 const IMAGE = ['-r', '30', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16'];
@@ -54,7 +56,8 @@ for (const plan of film) {
 		const filtres = [];
 		// Une image dessinee est deja a la vitesse du film ; une prise est a celle du jeu
 		if (!estDessin && plan.speed !== 1) filtres.push(`setpts=PTS/${plan.speed}`);
-		if (plan.punch !== 1) filtres.push(`crop=iw/${plan.punch}:ih/${plan.punch}`);
+		const [cx, cy] = note.vise ?? [0.5, 0.5];
+		if (plan.punch !== 1) filtres.push(`crop=iw/${plan.punch}:ih/${plan.punch}:'min(max(iw*${cx}-ow/2,0),iw-ow)':'min(max(ih*${cy}-oh/2,0),ih-oh)'`);
 		filtres.push(`scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos${estDessin ? '' : ':in_color_matrix=bt601:out_color_matrix=bt709'}`, 'crop=1920:1080', 'setsar=1', 'fps=30');
 		if (options.includes('--titres')) filtres.push(`drawtext=fontfile='C\\:/Windows/Fonts/arial.ttf':text='${plan.id}  ${texte(plan.name)}':x=36:y=h-62:fontsize=30:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=12`);
 		const entree = estDessin ? ['-framerate', cadence, '-i', join(dossier, '%04d.jpg')] : ['-ss', String(clap + depart), '-i', fichier];
@@ -76,6 +79,10 @@ if (logo) {
 } else args.push('-map', '0:v');
 if (son) args.push('-map', '1:a', '-c:a', 'aac', '-b:a', '192k');
 ffmpeg([...args, '-t', String(total), ...IMAGE, '-movflags', '+faststart', sortie]);
+if (plansA) {
+	mkdirSync(plansA, { recursive: true });
+	for (const plan of film) if (existsSync(join(prises, `${plan.id}.mp4`)) && !notes[plan.id]?.morceaux?.[1]) copyFileSync(join(travail, `${plan.id}-0.mp4`), join(plansA, `${plan.id}.mp4`));
+}
 rmSync(travail, { recursive: true, force: true });
 
 // Ce que Roblox demande : 60 s et 100 Mo au plus, 1920 x 1080 (docs/design/video.md dit d'ou viennent ces chiffres)

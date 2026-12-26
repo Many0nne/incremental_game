@@ -17,7 +17,7 @@ local CREW = {
 }
 local ALONE = { slots = 1, copies = { blot = 1 }, team = "blot" }
 
--- Le grand dessin est couché en (0 ; -20), 36 studs de large ; vu de la ville, le dragon a la tête à gauche. Le crâne de l'ouverture est en (15 ; 41)
+-- Le grand dessin est couché en (0 ; -20), 62 studs de large (Drawings.BIG_SIZE) ; vu de la ville, le dragon a la tête à gauche. Le crâne de l'ouverture est en (15 ; 41)
 return {
 	{
 		id = "01",
@@ -69,8 +69,8 @@ return {
 		home = true,
 		fov = 60,
 		camera = {
-			{ t = 0, eye = { 14, 1.7, 51.5 }, look = { 15.4, 2.7, 41 } },
-			{ t = 1.3, eye = { 14.2, 1.55, 50.8 }, look = { 15.4, 3, 41 } },
+			{ t = 0, eye = { 14, 1.7, 51.5 }, look = { 16.2, 2.9, 41 } },
+			{ t = 1.3, eye = { 14.2, 1.55, 50.8 }, look = { 16.2, 3.2, 41 } },
 		},
 		-- À gauche : Blot vient toujours finir le crâne par la droite, en (19 ; 42), et cachait le joueur
 		walk = { { 0, 9.3, 36.4 } },
@@ -89,14 +89,13 @@ return {
 		seconds = 1.7,
 		speed = 1,
 		fov = 30,
-		on = "blot",
-		lag = 0.5,
+		-- Il se tient à (4,6 ; 4,6) du joueur (Layout.followOffset)
 		camera = {
-			{ t = 0, eye = { -5, 2.3, 7.5 }, look = { 0, 1.8, 0 } },
-			{ t = 1.7, eye = { -3.8, 2.1, 5.6 }, look = { 0, 1.8, 0 } },
+			{ t = 0, eye = { 3.4, 2.5, 15.6 }, look = { 10.6, 2.2, 8.6 } },
+			{ t = 1.7, eye = { 4.4, 2.3, 14.5 }, look = { 10.6, 2.2, 8.6 } },
 		},
 		walk = { { 0, 6, 4 } },
-		tail = 9,
+		tail = 5.5,
 		bench = { ALONE, { rest = true } },
 		prep = "Joueur immobile, hors champ à gauche de Blot. Au repos, il lèche (son tic) : filmer dix secondes, garder le meilleur coup de langue (`morceaux`).",
 	},
@@ -108,11 +107,11 @@ return {
 		fov = 44,
 		camera = {
 			{ t = 0, eye = { 3, 3.4, 11 }, look = { 3, 2, -4 }, fov = 34 },
-			{ t = 1.1, eye = { 2.4, 12, 13 }, look = { 2, 1, -12 }, fov = 41 },
-			{ t = 3, eye = { 1, 31, 16 }, look = { 0, 0, -16.6 }, fov = 40 },
+			{ t = 1.1, eye = { 1.6, 12, 13 }, look = { 1, 1, -12 }, fov = 41 },
+			{ t = 3, eye = { -0.6, 31, 16 }, look = { -0.8, 0, -16.6 }, fov = 42 },
 		},
 		-- Blot se tient à (4,6 ; 4,6) de lui : au milieu de l'image
-		walk = { { 0, -0.6, -8 } },
+		walk = { { 0, -1, -5 } },
 		bench = { ALONE, { big = "dragon", rest = true } },
 		prep = "Page neuve au dragon, aucune zone peinte ; attendre 3 s que le crayon ait fini.",
 	},
@@ -125,20 +124,22 @@ return {
 		on = "player",
 		lag = 0.35,
 		camera = {
-			{ t = 0, eye = { 4, 11.5, 16 }, look = { 0.8, 1, -2.5 } },
-			{ t = 2.5, eye = { 1, 10, 14.5 }, look = { 0.8, 1, -2.5 } },
+			{ t = 0, eye = { 3, 11.5, 16 }, look = { -0.4, 1, -2.5 } },
+			{ t = 2.5, eye = { 0, 10, 14.5 }, look = { -0.6, 1, -2.5 } },
 		},
-		walk = { { 0, -15, -12.5 }, { 1.1, -11, -13 }, { 2.5, -5.5, -12.5 } },
+		walk = { { 0, -15, -12.5 }, { 1.1, -12, -13 }, { 2.5, -9, -12.5 } },
 		paint = true,
 		hud = true,
-		bench = { ALONE, { brush = 2 } },
+		-- Le premier pinceau : au deuxième, la gomme vient, et l'image tombe à 24 par seconde
+		bench = { ALONE, { big = "dragon", brush = 1, ink = 0, coins = 0, monster = false } },
+		prep = "Tenir F. Attendre 3 s en (-22 ; -4), où rien n'est à peindre : Blot est libre, et le rejoint aussitôt. Sans pièces : la flèche d'achat ne vient pas.",
 	},
 	{
 		id = "07",
 		name = "Vu du ciel : deux points sur un géant",
 		seconds = 1.5,
 		speed = 1,
-		fov = 40,
+		fov = 54,
 		-- Pas tout à fait d'aplomb : un autocollant ne se renverse que de 28° (Framing.standing), on ne verrait que sa tranche
 		camera = {
 			{ t = 0, eye = { 0, 35, 3 }, look = { 0, 0, -18.4 } },
@@ -146,7 +147,7 @@ return {
 		},
 		walk = { { 0, -6, -13.5 }, { 1.5, -4, -13.5 } },
 		paint = true,
-		bench = { ALONE },
+		bench = { ALONE, { big = "dragon", brush = 1, monster = false }, { zones = 1 } },
 		prep = "Une seule zone finie : la tête.",
 	},
 	{
@@ -192,19 +193,20 @@ return {
 		id = "10",
 		name = "La troupe accourt",
 		seconds = 2,
-		speed = 1,
+		-- Leur course dure une seconde : au ralenti de moitié, on a le temps de les reconnaître
+		speed = 0.5,
 		fov = 32,
 		camera = {
-			{ t = 0, eye = { 3, 1.7, -3 }, look = { 0, 2.6, 24 } },
-			{ t = 2, eye = { 3.6, 1.5, -4.5 }, look = { 0.6, 2.9, 24 } },
+			{ t = 0, eye = { 4, 1.7, 6 }, look = { -0.6, 2.8, 30 } },
+			{ t = 1, eye = { 4.4, 1.5, 4.8 }, look = { -0.6, 3, 30 } },
 		},
 		-- La gomme est derrière la caméra, la troupe autour du joueur, au fond : elle court vers nous
 		cue = "monster",
 		tail = 3,
-		lair = { 0, -14 },
-		walk = { { 0, 0, 18 } },
-		bench = { CREW, { rest = true, monsterFree = true, monster = false }, { monster = true, lair = { 0, -14 } } },
-		prep = "Contrechamp. Le dernier ordre après le clap ; ils partent 0,8 s après qu'elle a surgi (`morceaux`).",
+		lair = { -8, -4 },
+		walk = { { 0, 0, 28 } },
+		bench = { CREW, { rest = true, monsterFree = true, monster = false }, { monster = true, lair = { -8, -4 } } },
+		prep = "Contrechamp. Le dernier ordre après le clap ; ils partent 0,8 s après qu'elle a surgi : c'est là que commence l'image (`morceaux`). Sans tenir F : ils peindraient.",
 	},
 	{
 		id = "11",
@@ -215,13 +217,20 @@ return {
 		on = "monster",
 		lag = 0.4,
 		camera = {
-			{ t = 0, eye = { -7, 4.4, 17 }, look = { -0.8, 3.1, 0 } },
-			{ t = 1.5, eye = { -1.5, 3.8, 16 }, look = { -0.5, 3.1, 0 } },
+			{ t = 0, eye = { -6, 4.6, 19 }, look = { -0.8, 3.1, 0 } },
+			{ t = 1.5, eye = { -1, 4, 18 }, look = { -0.8, 3.1, 0 } },
 		},
 		walk = { { 0, -4.5, -6 } },
 		paint = true,
 		hud = true,
-		bench = { { monsterHealth = 20 } },
+		tail = 2.5,
+		lair = { 12, -8 },
+		bench = {
+			CREW,
+			{ zones = 1, rest = true, monster = true, lair = { 12, -8 } },
+			{ monsterHealth = 400, health = 100 },
+		},
+		prep = "Filmer 2,5 s après qu'elle a surgi, garder un moment sans le voile rouge des coups reçus (`morceaux`).",
 	},
 	{
 		id = "12",
@@ -234,20 +243,22 @@ return {
 		cue = "dead",
 		before = 0.25,
 		camera = {
-			{ t = 0, eye = { -4, 5, 19 }, look = { 0, 2.8, 0 } },
-			{ t = 1, eye = { -3.6, 5.6, 20.5 }, look = { 0, 2.6, 0 } },
+			{ t = 0, eye = { 4.5, 4.4, 17 }, look = { -0.6, 3, 0 } },
+			{ t = 1, eye = { 4.9, 5, 18.5 }, look = { -0.6, 3.3, 0 } },
 		},
-		walk = { { 0, -1, -6 } },
+		-- Le joueur reste où il est, à gauche : déplacé, il cachait la gomme
+		walk = { { 0, -4.5, -6 } },
+		tail = 1.2,
 		paint = true,
-		bench = { { monsterHealth = 6 } },
-		prep = "Dans la mêlée de 11. L'ordre après le clap : le pinceau et la troupe font le reste.",
+		bench = { { monsterHealth = 5 } },
+		prep = "Même départ que 11, joueur en (-4,5 ; -6). L'ordre après le clap : le pinceau et la troupe font le reste.",
 	},
 	{
 		id = "13",
 		name = "Même vue du ciel : la troupe remplit le dragon",
 		seconds = 1,
 		speed = 1,
-		fov = 40,
+		fov = 54,
 		-- Le cadre exact de la fin de 07 : c'est lui qui dit le temps passé
 		camera = {
 			{ t = 0, eye = { 0, 40, 5 }, look = { 0, 0, -18.4 } },
@@ -280,7 +291,7 @@ return {
 		name = "Retour au cadre : le dragon est presque fini",
 		seconds = 1.5,
 		speed = 1,
-		fov = 40,
+		fov = 54,
 		-- Repart d'où 13 s'est arrêté
 		camera = {
 			{ t = 0, eye = { 0, 39, 4.6 }, look = { 0, 0, -18.4 } },
@@ -297,7 +308,7 @@ return {
 		-- Il éclate 1,55 s après s'être levé (riseSeconds + 0,25, client/init), et la page qui se tourne couvre tout 0,1 s plus tard : coupé juste avant
 		seconds = 3,
 		speed = 0.5,
-		punch = 1.5,
+		punch = 1.4,
 		fov = 62,
 		cue = "rise",
 		only = "_zone_",
@@ -421,12 +432,12 @@ return {
 		fov = 44,
 		-- Le même mouvement que 05 : on comprend que tout recommence
 		camera = {
-			{ t = 0, eye = { 3, 3.4, 13 }, look = { 3, 2, -4 }, fov = 40 },
-			{ t = 1, eye = { 2.4, 12, 14 }, look = { 2, 1, -12 }, fov = 41 },
-			{ t = 2.6, eye = { 1, 31, 16 }, look = { 0, 0, -16.6 }, fov = 38 },
-			{ t = 4, eye = { 1, 32, 16.5 }, look = { 0, 0, -16.6 }, fov = 38 },
+			{ t = 0, eye = { 3, 3.4, 11 }, look = { 3, 2, -4 }, fov = 34 },
+			{ t = 1, eye = { 1.6, 12, 13 }, look = { 1, 1, -12 }, fov = 41 },
+			{ t = 2.6, eye = { -0.6, 31, 16 }, look = { -0.8, 0, -16.6 }, fov = 46 },
+			{ t = 4, eye = { -0.6, 32, 16.5 }, look = { -0.8, 0, -16.6 }, fov = 46 },
 		},
-		walk = { { 0, 11, -1 } },
+		walk = { { 0, -1, -5 } },
 		bench = { CREW },
 		prep = "Juste après la page tournée ; relancer `turn` jusqu'au Roi Rat. Le logo se pose sur les 2 dernières secondes.",
 	},

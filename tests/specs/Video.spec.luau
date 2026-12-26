@@ -200,8 +200,12 @@ return function(T, Loader)
 			local gui = node("PlayerGui", "Folder", { kids = { hud, hidden } })
 			local camera = { ViewportSize = { X = 1920, Y = 1080 }, FieldOfView = 70, CameraType = "?" }
 			local walked = {}
+			local counter = node("InkCount", "SurfaceGui", { Enabled = true })
 			local character = {
 				PrimaryPart = { Position = Vector3.new(0, 3, 0) },
+				FindFirstChild = function(_, name)
+					return if name == "InkCount" then node(name, "Part", { kids = { counter } }) else nil
+				end,
 				PivotTo = function(self, to)
 					self.PrimaryPart.Position = to.Position
 				end,
@@ -277,6 +281,7 @@ return function(T, Loader)
 				camera = camera,
 				hud = hud,
 				hidden = hidden,
+				counter = counter,
 				walked = walked,
 				born = born,
 				order = function(plan: string)
@@ -302,11 +307,13 @@ return function(T, Loader)
 			set.run(1.5)
 			T.expectEqual(set.camera.CameraType, set.scriptable)
 			T.expect(set.camera.FieldOfView < 50, "la focale du plan n'est pas posée")
+			T.expect(not set.counter.Enabled, "le compte d'encre des pots se voit")
 			set.run(4)
 			T.expect(string.find(set.says(), "bonne", 1, true), set.says())
 			T.expectEqual(set.camera.CameraType, set.custom)
 			T.expectEqual(set.camera.FieldOfView, 70)
 			T.expect(set.hud.Enabled and not set.hidden.Enabled, "interface mal rendue")
+			T.expect(set.counter.Enabled, "compte d'encre pas rendu")
 		end)
 
 		T.it("attend que le jeu lève le dessin, et note à quel instant", function()

@@ -1,5 +1,5 @@
 // Met le jeu dans l'état d'un vrai joueur, le temps du tournage dans Studio : sans la cité du ciel ni les panneaux TEST, qui n'existent que là, avec le banc
-// d'essai, et un avatar neutre (acteur.luau). L'enseigne de l'atelier dit « Player », pas le nom du compte, et les « ! » de quête sont cachés. Il change quatre fichiers de src/ sur place, Rojo les envoie à Studio ; `off` les remet à l'octet près. Rien de cela ne se commite.
+// d'essai, et un avatar neutre (acteur.luau). L'enseigne de l'atelier dit « Player », pas le nom du compte, et les « ! » de quête sont cachés. Il change cinq fichiers de src/ sur place, Rojo les envoie à Studio ; `off` les remet à l'octet près. Rien de cela ne se commite.
 //   node tools/video/plateau.mjs on          puis relancer la partie
 //   node tools/video/plateau.mjs on --ciel   garde la cité du ciel (seconde fin, plans 21 et 22)
 //   node tools/video/plateau.mjs off         à la fin, toujours
@@ -23,6 +23,8 @@ const RETOUCHES = [
 	{ fichier: 'src/server/init.server.luau', jeu: '\nTrialStart.start(', film: '\n--[[TOURNAGE]] select("#", ', ciel: false },
 	// Les « ! » de quete se dessinent par-dessus les gribouillis (issue #176)
 	{ fichier: 'src/client/TalkView.luau', jeu: 'gui.Enabled = not isHushed', film: 'gui.Enabled = false --[[TOURNAGE]]', ciel: false },
+	// Le jeu ramene la focale a 70° apres chaque image (BoostView) : le cadre tremblait
+	{ fichier: 'src/client/BoostView.luau', jeu: '	if math.abs(camera.FieldOfView - wide) > 0.05 then', film: '	if --[[TOURNAGE]] camera.CameraType ~= Enum.CameraType.Scriptable and math.abs(camera.FieldOfView - wide) > 0.05 then', ciel: false },
 	{ fichier: 'src/client/WorkshopView.luau', jeu: 'shop.name.Text = if owner then owner.DisplayName else', film: 'shop.name.Text = if owner then --[[TOURNAGE]] "Player" else', ciel: false },
 ];
 

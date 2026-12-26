@@ -110,6 +110,9 @@ end
 local function release()
 	if take then
 		dress(false)
+		if take.counter then
+			take.counter.Enabled = true
+		end
 		if take.link then
 			take.link:Disconnect()
 		end
@@ -224,7 +227,16 @@ local function step(dt: number)
 		own.frames += 1
 		own.worst = math.max(own.worst, dt)
 	end
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local character = player.Character
+	-- Le compte d'encre collé aux pots (client/GearView) est énorme vu de près : le jeu le rallume, on le cache à chaque image. La jauge du haut, elle, reste dans les plans `hud`
+	local counter = if character then character:FindFirstChild("InkCount") else nil
+	for _, screen in if counter then counter:GetChildren() else {} do
+		if screen:IsA("SurfaceGui") then
+			screen.Enabled = false
+			own.counter = screen
+		end
+	end
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if #plan.walk > 1 and humanoid then
 		-- Un peu en avance sur sa marque, sinon il s'arrête à chaque image
 		local x, z = Camera.walk(plan.walk, time + 0.12)
