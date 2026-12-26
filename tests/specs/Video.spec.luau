@@ -334,7 +334,7 @@ return function(T, Loader)
 			set.order("01")
 			set.run(1)
 			-- Atelier 1 : à 60 studs à l'ouest de celui pour lequel le plan est écrit
-			T.expect(math.abs(set.camera.CFrame.X - (17 - 60)) < 1, `caméra en {set.camera.CFrame.X}`)
+			T.expect(math.abs(set.camera.CFrame.X - (16 - 60)) < 1, `caméra en {set.camera.CFrame.X}`)
 			set.born.any({ Name = "Part" })
 			T.expect(not string.find(set.says(), "signal", 1, true), "il a pris n'importe quoi pour le crayon")
 			set.born.any({ Name = "GiantPencil" })

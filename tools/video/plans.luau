@@ -181,7 +181,11 @@ return {
 		cue = "windup",
 		walk = { { 0, 1.2, -8.6 }, { 0.45, 1.2, -8.6 }, { 0.85, -5.5, -5.5 } },
 		lair = { 18, -8 },
-		bench = { ALONE, { rest = true, monsterFree = true, monster = false }, { health = 100, monster = true, lair = { 18, -8 } } },
+		bench = {
+			ALONE,
+			{ rest = true, monsterFree = true, monster = false },
+			{ health = 100, monster = true, lair = { 18, -8 } },
+		},
 		prep = "Le dernier ordre après le clap : elle surgit à droite, vient à lui, et arme son coup.",
 	},
 	{
