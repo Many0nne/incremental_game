@@ -7,6 +7,7 @@
 --   ready = 3 : les trois dessins les plus proches devant le joueur, presque finis par lui : la troupe accourt et fait ses coups ;
 --   touched = 5 : les cinq dessins les plus proches devant lui, à moitié peints par lui (pour Boucan) ;
 --   first = true : la page d'un nouveau joueur, où le crayon trace d'abord un crâne devant son atelier ;
+--   big = "dragon" : page neuve avec ce grand dessin ; zones = 9 : tant de ses zones finies par le joueur, dans l'ordre ;
 --   calm = true : page neuve, sans boombox ni bombe, ni pluie en cours, pour filmer un coup seul ; twins = "skull" : ce dessin sur trois
 --   feuilles devant lui (pour Mine) ;
 --   fill = "spray" : tous les petits dessins de la page deviennent des bombes (ou un autre petit genre), pour voir si l'une en entraîne une autre ;
@@ -150,8 +151,14 @@ bench.OnInvoke = function(order: any): string
 	end
 	if order.first then
 		player.page:layout(sim.now, player.x, player.z, Layout.welcomeAt(player.workshop))
-		for index = 1, player.page.slots do
-			player.page.changed[index] = true
+	end
+	if order.big then
+		player.page.big = order.big
+		player.page:layout(sim.now, player.x, player.z)
+	end
+	for _, item in if order.zones then player.page.items else {} do
+		if item.zone and item.zone <= order.zones and item.state == "alive" then
+			sim:paint(player, item.index, item.work - item.painted, "brush")
 		end
 	end
 	if order.calm then

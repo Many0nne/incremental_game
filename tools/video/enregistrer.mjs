@@ -1,7 +1,8 @@
-// Enregistre l'écran en 1920 x 1080 à 60 images par seconde, par la carte graphique, sans son, et dit si la prise est fluide.
-//   node tools/video/enregistrer.mjs <prise.mp4> <secondes>     enregistre, puis juge
+// Enregistre la zone du jeu à 60 images par seconde, par la carte graphique, sans son, et dit si la prise est fluide.
+//   node tools/video/enregistrer.mjs <prise.mp4> <secondes> <x,y,largeur,hauteur>     enregistre cette zone de l'ecran, puis juge
 //   node tools/video/enregistrer.mjs --juger <prise.mp4>        juge une vidéo existante
-// Studio doit être en plein écran (F11) et en Play : tout ce qui est à l'écran est filmé, le curseur en moins. L'outil vidéo du MCP Studio ne convient pas :
+// La zone est celle du jeu, sans les barres de Studio : F11 ne les enleve pas. Allumer le clap de l'operateur et relever le rectangle magenta. Jamais l'ecran entier.
+// L'outil video du MCP Studio ne convient pas :
 // ses fichiers annoncent 60 images par seconde et n'en ont qu'une vingtaine (docs/design/video.md).
 import { execFileSync, spawnSync } from 'node:child_process';
 
@@ -18,12 +19,15 @@ function juger(fichier) {
 	console.log(`${fichier} : ${duree.toFixed(1)} s, ${rythme.toFixed(0)} images différentes par seconde, plus long arrêt ${(pire * 1000).toFixed(0)} ms : ${verdict}`);
 }
 
-const [un, deux] = process.argv.slice(2);
+const [un, deux, zone] = process.argv.slice(2);
 if (un === '--juger' && deux) juger(deux);
-else if (un && Number(deux) > 0) {
+else if (un && Number(deux) > 0 && /^\d+,\d+,\d+,\d+$/.test(zone ?? '')) {
+	const [x, y, large, haut] = zone.split(',');
 	// Capture, conversion et encodage restent sur la carte : en passant par le processeur, ce poste tombe de 55 à 40 images par seconde
 	execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-init_hw_device', 'd3d11va=dx', '-init_hw_device', 'qsv=qs@dx', '-filter_hw_device', 'dx',
-		'-f', 'lavfi', '-i', 'ddagrab=framerate=60:draw_mouse=0', '-t', deux, '-vf', 'hwmap=derive_device=qsv,format=qsv,vpp_qsv=format=nv12',
-		'-c:v', 'h264_qsv', '-preset', 'veryfast', '-global_quality', '16', un], { stdio: 'inherit' });
+		'-f', 'lavfi', '-i', `ddagrab=framerate=60:draw_mouse=0:offset_x=${x}:offset_y=${y}:video_size=${large}x${haut}`, '-t', deux, '-vf', 'hwmap=derive_device=qsv,format=qsv,vpp_qsv=format=nv12',
+		'-c:v', 'h264_qsv', '-preset', 'veryfast', '-global_quality', '14',
+		// La carte rend du BT.601 en plage reduite et l'annonce en pleine plage : sans cette etiquette, tout sort delave
+		'-bsf:v', 'h264_metadata=video_full_range_flag=0:matrix_coefficients=6:colour_primaries=1:transfer_characteristics=1', un], { stdio: 'inherit' });
 	juger(un);
-} else throw new Error('usage : node tools/video/enregistrer.mjs <prise.mp4> <secondes>, ou --juger <prise.mp4>');
+} else throw new Error('usage : node tools/video/enregistrer.mjs <prise.mp4> <secondes> <x,y,largeur,hauteur>, ou --juger <prise.mp4>');

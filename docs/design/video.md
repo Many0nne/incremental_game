@@ -1,7 +1,7 @@
 # La vidéo de la page du jeu
 
-25 décembre 2026, issue #175. « Blot et le dragon qui dort » : 37,5 s, 23 plans, tournés **dans le vrai jeu** avec une caméra de cinéma. Étape 1 faite (histoire, caméra, outils, prévisualisation) ; **rien n'est
-encore tourné**. Découpage : `tools/video/plans.luau`, seule source ; une durée ou un cadre se change là, la prévisualisation, le son, le tournage et le montage suivent.
+25 décembre 2026, issue #175. « Blot et le dragon qui dort » : 37,5 s, 23 plans, tournés **dans le vrai jeu** avec une caméra de cinéma. Étape 1 faite (histoire, caméra, outils, prévisualisation). **Deux plans
+d'essai tournés le 26 décembre 2026, 03 et 14** ; le reste ne l'est pas. Découpage : `tools/video/plans.luau`, seule source ; une durée ou un cadre se change là, la prévisualisation, le son, le tournage et le montage suivent.
 
 ## Les règles de Roblox, et ce qu'elles interdisent
 
@@ -21,7 +21,7 @@ encore tourné**. Découpage : `tools/video/plans.luau`, seule source ; une dur�
 | `camera.luau` | le calcul de la caméra, commun à la prévisualisation et au tournage ; testé (`tests/specs/Video.spec.luau`) |
 | `previs.luau`, `previs.py` | la prévisualisation hors Studio, dans le vrai décor (`tools/view.luau`) |
 | `plateau.mjs` | met `src/` dans l'état d'un vrai joueur le temps du tournage : ni ciel, ni panneaux TEST, plus le banc d'essai et l'avatar neutre (`acteur.luau`) ; l'enseigne de l'atelier dit « Player », pas le nom du compte |
-| `tournage.luau`, `assembler.mjs` | l'opérateur, à exécuter côté Client par le MCP une fois assemblé |
+| `tournage.luau`, `assembler.mjs` | l'opérateur, que le plateau assemble et pose dans `src/client/` |
 | `enregistrer.mjs` | enregistre l'écran à 60 images par seconde, et juge la prise |
 | `sons.mjs`, `logo.mjs`, `montage.mjs` | la bande-son calculée, le nom du jeu, le film |
 
@@ -35,10 +35,11 @@ node tools/video/montage.mjs "$TMP/previs" "$TMP/animatique.mp4" --son "$TMP/ban
 
 ## Tourner
 
-1. Studio réservé (`-AcquireStudio`), puis `node tools/video/plateau.mjs on`, et lancer la partie. **Plein écran (F11)**, sans panneau : le jeu doit occuper les 1920 × 1080 du poste.
-2. `node tools/video/assembler.mjs <fichier>`, et passer ce texte à `execute_luau`, côté Client. Il répond « opérateur prêt ».
+1. Studio réservé (`-AcquireStudio`), puis `node tools/video/plateau.mjs on`, et lancer la partie. Fenêtre en plein écran (F11), qualité graphique de Studio à 10
+   (`settings().Rendering.QualityLevel`, côté Client ; la remettre après). Allumer `PlayerGui.FilmClap` et relever le rectangle magenta : la zone à enregistrer, à ramener en 16:9.
+2. Lire `workspace:GetAttribute("FilmSays")` côté Client : « opérateur prêt ». Le plateau l'a installé.
 3. Pour chaque plan : ses ordres `bench` (`ServerStorage.Bench:Invoke`, côté Serveur) et sa `prep`. Si `paint`, tenir F (`user_keyboard_input`, keyDown).
-4. `node tools/video/enregistrer.mjs <prises>/05.mp4 12` en arrière-plan, puis `workspace:SetAttribute("Film", "05")`. L'écran devient magenta : c'est le clap.
+4. `node tools/video/enregistrer.mjs <prises>/05.mp4 12 306,250,1308,736` en arrière-plan, puis `workspace:SetAttribute("Film", "05")`. L'écran devient magenta : c'est le clap.
 5. Lire `workspace:GetAttribute("FilmSays")` : « 14 : bonne, signal 2.80, 60 images/s, pire image 18 ms ». Noter le signal dans `<prises>/prises.json`. Prise à refaire si l'enregistreur le dit.
 6. À la fin, **toujours** : `Film` = « stop », `node tools/video/plateau.mjs off`, `-ReleaseStudio`. Puis `montage.mjs` sur le dossier des prises.
 
@@ -58,6 +59,14 @@ Le jour où la cité du ciel ouvre : `plateau.mjs on --ciel`, plans 21 et 22, pu
 - **Le versement part dès qu'on entre dans le rond** : donner l'encre avant, joueur dehors.
 - **L'écran du poste s'arrête à 1920 × 1080** : un plan resserré perd des lignes, et `montage.mjs` le dit. Il faudrait filmer en 2880 × 1620 pour un resserrement de 1,5.
 - `plateau.mjs` cherche quatre textes exacts dans `src/` et s'arrête s'ils ont changé : corriger alors `RETOUCHES`. Ne jamais commiter avec le plateau en place.
+
+- **F11 garde les barres de Studio** : le jeu n'a que 745 lignes sur les 1080 du poste (mesuré). Les replier avant de tourner.
+- **À la qualité 21, le jeu tombe à 27 images par seconde** pendant l'enregistrement ; à 10, il en tient 55 à 58 (mesuré, plans 03 et 14).
+- **La troupe suit le joueur** : hors champ, il l'emmène. À huit, il y en a toujours un contre l'objectif ; à trois, le cadre respire.
+- **Blot finit le premier crâne par la droite**, en (19 ; 42) : le joueur se place à gauche.
+- **La page qui se tourne couvre le grand dessin 0,1 s après qu'il a disparu**, vue du sol : couper avant.
+- **Les « ! » de quête se dessinent par-dessus un gribouillis** plus proche de la caméra.
+- La prévisualisation garde les anciennes places des acteurs aux plans 03 et 14 : le tournage fait foi.
 
 ## Écarté
 

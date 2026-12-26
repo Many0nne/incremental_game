@@ -55,7 +55,7 @@ for (const plan of film) {
 		// Une image dessinee est deja a la vitesse du film ; une prise est a celle du jeu
 		if (!estDessin && plan.speed !== 1) filtres.push(`setpts=PTS/${plan.speed}`);
 		if (plan.punch !== 1) filtres.push(`crop=iw/${plan.punch}:ih/${plan.punch}`);
-		filtres.push('scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos', 'crop=1920:1080', 'setsar=1', 'fps=30');
+		filtres.push(`scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos${estDessin ? '' : ':in_color_matrix=bt601:out_color_matrix=bt709'}`, 'crop=1920:1080', 'setsar=1', 'fps=30');
 		if (options.includes('--titres')) filtres.push(`drawtext=fontfile='C\\:/Windows/Fonts/arial.ttf':text='${plan.id}  ${texte(plan.name)}':x=36:y=h-62:fontsize=30:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=12`);
 		const entree = estDessin ? ['-framerate', cadence, '-i', join(dossier, '%04d.jpg')] : ['-ss', String(clap + depart), '-i', fichier];
 		// La derniere image tient jusqu'au bout si la prise est un rien trop courte

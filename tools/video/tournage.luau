@@ -1,11 +1,12 @@
--- L'opérateur : filme un plan de plans.luau dans une partie Studio, avec la même caméra que la prévisualisation. À exécuter côté Client par le MCP
--- (`execute_luau`), une fois assemblé en un seul texte : `node tools/video/assembler.mjs`. Il ne touche qu'à la caméra, au trajet du joueur et à
+-- L'opérateur : filme un plan de plans.luau dans une partie Studio, avec la même caméra que la prévisualisation. Il tourne côté Client,
+-- le temps du tournage : `plateau.mjs on` l'assemble avec camera.luau et plans.luau dans `src/client/Film.client.luau`, `off` l'y supprime. Il ne touche qu'à la caméra, au trajet du joueur et à
 -- l'interface de cet écran : rien de ce qu'on voit n'est ajouté. Marche à suivre complète : docs/design/video.md.
 -- Attributs de workspace : `Film` = "05" lance la prise du plan 05, "stop" rend la caméra ; `FilmSays` : où il en est, puis le compte rendu de la prise.
 -- Chaque prise commence et finit par un clap, l'écran magenta un court instant : montage.mjs y coupe tout seul.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
 
 local Camera = require("./camera")
 local Plans = require("./plans")
@@ -44,6 +45,8 @@ clap.Parent = gui
 
 -- Cette méthode permet de cacher ou de rendre l'interface du jeu et celle de Roblox, sauf pour un plan qui la montre (`hud`).
 local function dress(isBare: boolean)
+	-- La flèche de la souris est dessinée par le jeu : l'enregistreur ne peut pas l'enlever
+	UserInputService.MouseIconEnabled = not isBare
 	pcall(function()
 		StarterGui:SetCore("TopbarEnabled", not isBare)
 	end)
@@ -88,6 +91,16 @@ local function shiftOf(plan: any): number
 	return if plan.home then ((player:GetAttribute("Workshop") or HOME) - HOME) * STEP else 0
 end
 
+-- Cette méthode permet de savoir si une pièce porte une image dont le nom contient `word`.
+local function carries(part: Instance, word: string): boolean
+	for _, image in part:GetDescendants() do
+		if string.find(image.Name, word, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Cette méthode permet de rendre la caméra et l'interface au jeu.
 local function release()
 	if take then
@@ -111,7 +124,14 @@ local function begin(plan: any)
 	local character = player.Character
 	if #plan.walk > 0 and character and character.PrimaryPart then
 		local x, z = Camera.walk(plan.walk, 0)
-		character:PivotTo(CFrame.new(x + shiftOf(plan), character.PrimaryPart.Position.Y, z))
+		local mark = Vector3.new(x + shiftOf(plan), character.PrimaryPart.Position.Y, z)
+		-- Tourné vers ce qu'il peint (`face`) : son pinceau l'atteint de là, comme en jeu
+		local face = plan.face
+		character:PivotTo(
+			if face
+				then CFrame.lookAt(mark, Vector3.new(face[1] + shiftOf(plan), mark.Y, face[2]))
+				else CFrame.new(mark)
+		)
 	end
 	if plan.cue then
 		local own = take
@@ -124,6 +144,9 @@ local function begin(plan: any)
 		end
 		own.link = folder.ChildAdded:Connect(function(child: Instance)
 			if isPencil and child.Name ~= PENCIL then
+				return
+			elseif plan.only and not carries(child, plan.only) then
+				-- Un autre dessin se lève : ce n'est pas le bon
 				return
 			end
 			if own.since > 0 and not own.cueAt then
@@ -221,4 +244,3 @@ workspace:GetAttributeChangedSignal("Film"):Connect(function()
 	say(`plan {wanted} inconnu`)
 end)
 say("opérateur prêt")
-return "opérateur prêt"

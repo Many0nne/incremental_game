@@ -8,10 +8,14 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assembler } from './assembler.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // Ce qui se copie dans src/, d'ou et vers ou
 const COPIES = [['tools/studio/bench.luau', 'src/server/Bench.server.luau'], ['tools/video/acteur.luau', 'src/server/Acteur.server.luau']];
+// L'operateur, assemble a partir de trois fichiers
+const OPERATEUR = 'src/client/Film.client.luau';
+const POSES = [...COPIES.map(([, la]) => la), OPERATEUR];
 // Chaque retouche : le fichier, le texte du jeu, celui du tournage. Le texte du jeu doit y être une seule fois
 const RETOUCHES = [
 	{ fichier: 'src/server/init.server.luau', jeu: 'if RunService:IsStudio() then\n\tSky.install()', film: 'if false --[[TOURNAGE]] then\n\tSky.install()', ciel: true },
@@ -22,7 +26,7 @@ const RETOUCHES = [
 
 const chemin = (f) => join(RACINE, f);
 const sales = () => execFileSync('git', ['status', '--porcelain', '--', ...new Set(RETOUCHES.map((r) => r.fichier))], { cwd: RACINE, encoding: 'utf8' }).trim();
-const copies = () => COPIES.filter(([, la]) => existsSync(chemin(la)));
+const copies = () => POSES.filter((la) => existsSync(chemin(la)));
 const enPlace = () => RETOUCHES.filter((r) => lire(r).includes(fins(r, r.film)));
 
 // Cette methode permet de lire le fichier d'une retouche.
@@ -51,10 +55,11 @@ if (ordre === 'on') {
 	for (const r of voulues) if (lire(r).split(fins(r, r.jeu)).length !== 2) throw new Error(`${r.fichier} : texte à remplacer introuvable. Le jeu a changé : revoir RETOUCHES.`);
 	for (const r of voulues) changer(r, r.jeu, r.film);
 	for (const [ici, la] of COPIES) copyFileSync(chemin(ici), chemin(la));
+	writeFileSync(chemin(OPERATEUR), assembler('tournage'));
 	console.log(`Plateau prêt${option === '--ciel' ? ', avec le ciel' : ''} : relancer la partie. À la fin : node tools/video/plateau.mjs off`);
 } else if (ordre === 'off') {
 	for (const r of enPlace()) changer(r, r.film, r.jeu);
-	for (const [, la] of COPIES) rmSync(chemin(la), { force: true });
+	for (const la of POSES) rmSync(chemin(la), { force: true });
 	if (sales()) throw new Error(`Il reste des modifications, à regarder à la main :\n${sales()}`);
 	console.log('Plateau rangé : src/ est comme avant.');
 } else {

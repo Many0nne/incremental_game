@@ -248,6 +248,7 @@ return function(T, Loader)
 					end,
 				},
 				StarterGui = { SetCore = function() end },
+				UserInputService = {},
 			}, {
 				workspace = workspace_,
 				UDim2 = (roblox :: any).UDim2,
@@ -299,7 +300,16 @@ return function(T, Loader)
 			set.order("14")
 			set.run(3)
 			T.expect(not string.find(set.says(), "bonne", 1, true), "fini avant le signal")
-			set.born.puff()
+			local function puff(name: string)
+				set.born.puff({
+					GetDescendants = function()
+						return { { Name = name } }
+					end,
+				})
+			end
+			puff("page/chat_rempli")
+			T.expect(not string.find(set.says(), "signal", 1, true), "un petit dessin a donné le signal")
+			puff("dragon/dragon_zone_01")
 			set.run(4)
 			T.expect(string.find(set.says(), "signal 2.8", 1, true), set.says())
 			T.expect(set.born.puff == nil, "il écoute encore")

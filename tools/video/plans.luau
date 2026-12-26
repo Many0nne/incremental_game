@@ -4,6 +4,7 @@
 --   fov : focale (champ vertical, degrés) ; camera : { t, eye, look, fov } en studs, `t` en secondes de jeu ; on : l'acteur que suit le cadre ("player",
 --   "blot", "monster"), les coordonnées sont alors relatives à lui ; lag : le retard de ce suivi ;
 --   home : tout le plan est donné pour l'atelier 3 (x = 15) ; au tournage, il glisse jusqu'à celui du joueur ;
+--   only : le signal ne compte que pour un dessin dont une image porte ce mot ; face : ce que le joueur regarde à sa marque, { x, z } ;
 --   walk : trajet du joueur { t, x, z } ; paint : il tient son pinceau ; cue : l'image commence quand le jeu fait ceci ("pencil" le crayon arrive, "monster" surgit, "rise" un dessin se
 --   lève, "page" une feuille se tourne), sinon tout de suite ; before : secondes de jeu gardées avant ce signal ;
 --   bench : ordres au banc d'essai (tools/studio/bench.luau) pour préparer la partie ; prep : ce qu'il reste à faire à la main ; hud : l'interface reste.
@@ -61,14 +62,18 @@ return {
 		home = true,
 		fov = 60,
 		camera = {
-			{ t = 0, eye = { 13.2, 1.7, 49.5 }, look = { 15.2, 2.6, 41 } },
-			{ t = 1, eye = { 13.8, 1.5, 48.2 }, look = { 15.1, 2.9, 41 } },
+			{ t = 0, eye = { 14, 1.7, 49.8 }, look = { 15, 2.7, 41 } },
+			{ t = 1, eye = { 14.3, 1.5, 48.6 }, look = { 15, 3.1, 41 } },
 		},
-		walk = { { 0, 21.5, 36.5 } },
+		-- À gauche : Blot vient toujours finir le crâne par la droite, en (19 ; 42), et cachait le joueur
+		walk = { { 0, 9.3, 36.4 } },
 		cue = "rise",
+		only = "crane",
+		face = { 15, 41 },
+		paint = true,
 		before = 0.1,
 		bench = { ALONE, { first = true } },
-		prep = "Peindre le crâne, puis attendre au bord : il se lève tout seul.",
+		prep = "Tenir F avant le clap, puis donner `first` : le crayon trace, le joueur peint de sa place, le crâne se lève.",
 	},
 	{
 		id = "04",
@@ -267,15 +272,25 @@ return {
 		punch = 1.5,
 		fov = 62,
 		cue = "rise",
+		only = "_zone_",
+		face = { 0, -20 },
+		paint = true,
 		before = 0.05,
+		-- Loin du dragon : sa taille à l'écran n'en dépend pas, et la troupe, près du joueur, entre dans le cadre
 		camera = {
-			{ t = 0, eye = { 6, 2.8, 1.5 }, look = { 7.6, 4, -14 } },
-			{ t = 1.75, eye = { 7.4, 2.3, -1 }, look = { 9, 5, -14 } },
+			{ t = 0, eye = { 6, 3.1, 7 }, look = { 7.8, 4.6, -14 } },
+			{ t = 1.75, eye = { 7.4, 2.6, 4.2 }, look = { 9, 5.6, -14 } },
 		},
 		-- Bien à gauche du milieu du dragon : le jeu le pose à 15 studs du joueur, du côté d'où il vient vu de la caméra (Framing.stage). À x = -1, il tombait hors champ
 		walk = { { 0, -6, -9 } },
-		bench = { CREW },
-		prep = "Peindre la dernière zone en restant à x = -6.",
+		-- Trois, pas huit : il y en avait toujours un contre l'objectif
+		bench = {
+			{ slots = 3, copies = CREW.copies, team = "blot,grumpf,zippy" },
+			{ big = "dragon" },
+			{ zones = 9 },
+			{ zones = 10 },
+		},
+		prep = "Donner `big`, attendre 2 s, lancer la prise, `zones = 9`, attendre 2 s que la troupe s'y mette, puis `zones = 10`.",
 	},
 	{
 		id = "15",
