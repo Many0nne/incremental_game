@@ -295,6 +295,7 @@ return function(T, Loader)
 				local kit = setup()
 				local Premium = kit.Premium
 				local item = Premium.BY_ID.pay
+				item.robloxId = 0
 				local view = { charges = {}, owned = {}, left = {}, isOpen = true }
 				T.expectEqual(Premium.button(item, view, nil, false), "Soon")
 				T.expectEqual((select(2, Premium.button(item, view, nil, true))), "buy")

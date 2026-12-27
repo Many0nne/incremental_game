@@ -10,6 +10,10 @@ return function(T, Loader)
 			return isStudio
 		end
 		services.MarketplaceService = {}
+		-- Sans identifiants : l'écran ne demande aucun prix à Roblox
+		for _, item in stage.loader:require("src/shared/Premium").LIST do
+			item.robloxId = 0
+		end
 		local StoreView = stage.loader:require("src/client/StoreView")
 		local asked = {}
 		StoreView.start({

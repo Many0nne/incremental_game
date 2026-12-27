@@ -12,6 +12,10 @@ return function(T, Loader)
 		local set = options or {}
 		local server = cloud:server(Loader)
 		local Premium = server.loader:require("src/shared/Premium")
+		-- Les vrais identifiants sont mis de côté : chaque cas choisit les siens
+		for _, item in Premium.LIST do
+			item.robloxId = 0
+		end
 		if set.hasIds ~= false then
 			Premium.BY_ID.pay.robloxId, Premium.BY_ID.jars.robloxId = PRODUCT, PASS
 			Premium.BY_ID.pack.robloxId, Premium.BY_ID.shower.robloxId = PRODUCT + 1, PRODUCT + 2
