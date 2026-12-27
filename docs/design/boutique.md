@@ -1,6 +1,6 @@
 # La boutique en Robux
 
-27 décembre 2026, issue #180. **Construite, pas encore en vente** : tous les identifiants sont à 0. Les boutiques en pièces (Art Shop, kiosque…) n'ont pas changé ; celle-ci est à part, derrière le
+27 décembre 2026, issue #180. **Articles créés le 27 décembre 2026, identifiants dans `Premium.LIST`.** Les deux passes restent **hors vente** jusqu’à la publication du jeu avec la boutique : sinon la page du jeu les vendrait à vide. Les boutiques en pièces (Art Shop, kiosque…) n'ont pas changé ; celle-ci est à part, derrière le
 bouton « SHOP » de gauche.
 
 ## Ce qu'on vend, et ce qu'on ne vendra pas
@@ -17,8 +17,8 @@ Des prix bas, surtout des achats qui se répètent. **Ni pièces, ni boulettes, 
 | Grands bocaux | game pass | **Big Jars** : Your jars hold 50% more ink, forever. | 149 | `jars` |
 | Pack de départ | produit développeur | **Starter Pack** : 3 Double Pays, 3 Paint Showers and a rainbow trail only this pack gives. One per player. | 79 | `pack` |
 
-**Mise en vente** : créer les sept articles, coller chaque identifiant dans `robloxId` de `src/shared/Premium.luau`, publier. Rien d'autre à changer : à 0, l'article affiche « Soon » ; sinon,
-l'écran demande son prix à Roblox et la fenêtre d'achat s'ouvre.
+**Mise en vente** : publier le jeu, puis mettre Quick Pour et Big Jars en vente et mettre à jour le questionnaire de maturité. Un article à 0 afficherait « Soon » ; avec son identifiant,
+l'écran demande son prix à Roblox et la fenêtre d'achat s'ouvre (dans Studio, un achat de test, non débité).
 
 **Laisser `pay`, `party`, `vat` et `pack` hors de la vente externe** (décocher « Listed », Creator Hub, Monetization, Shop). Vendus sur la page du jeu, ils échapperaient à la vérification du pays : le
 serveur refuserait le reçu, et Roblox ne rembourse pas un achat resté sans réponse.

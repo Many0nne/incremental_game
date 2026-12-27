@@ -57,7 +57,7 @@ Premium.LIST = {
 	{
 		id = "pack",
 		kind = "product",
-		robloxId = 0,
+		robloxId = 3753754783,
 		price = 79,
 		name = "Starter Pack",
 		words = "3 Double Pays + 3 Paint Showers + a rainbow trail!",
@@ -68,7 +68,7 @@ Premium.LIST = {
 	{
 		id = "pay",
 		kind = "product",
-		robloxId = 0,
+		robloxId = 3753754710,
 		price = 39,
 		name = "Double Pay",
 		words = "2x coins for 15 minutes",
@@ -79,7 +79,7 @@ Premium.LIST = {
 	{
 		id = "party",
 		kind = "product",
-		robloxId = 0,
+		robloxId = 3753754731,
 		price = 25,
 		name = "Crew Party",
 		words = "Much faster crew, 10 minutes",
@@ -91,7 +91,7 @@ Premium.LIST = {
 	{
 		id = "shower",
 		kind = "product",
-		robloxId = 0,
+		robloxId = 3753754748,
 		price = 15,
 		name = "Paint Shower",
 		words = "It rains paint on your page!",
@@ -101,7 +101,7 @@ Premium.LIST = {
 	{
 		id = "vat",
 		kind = "product",
-		robloxId = 0,
+		robloxId = 3753754768,
 		price = 25,
 		name = "Flying Vat",
 		words = "Pour ink anywhere, 15 minutes",
@@ -112,7 +112,7 @@ Premium.LIST = {
 	{
 		id = "pour",
 		kind = "pass",
-		robloxId = 0,
+		robloxId = 2134159067,
 		price = 49,
 		name = "Quick Pour",
 		words = "Pour ink 2x faster, forever",
@@ -121,7 +121,7 @@ Premium.LIST = {
 	{
 		id = "jars",
 		kind = "pass",
-		robloxId = 0,
+		robloxId = 2133635920,
 		price = 149,
 		name = "Big Jars",
 		words = "Jars hold 50% more, forever",
