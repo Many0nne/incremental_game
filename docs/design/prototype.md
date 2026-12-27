@@ -32,6 +32,7 @@ art, cahier d'ado). Le premier thème, un jardin avec pommes et papillons, a ét
   `NotebookView` (le carnet : un album à regarder, mis en page par `AlbumLayout`), `CrewView` (l'équipe et ses cases, ouvert sur place), `OpeningView` et `OpeningTimes` (ouverture d'une boulette), `DispenserView` (distributeur), `WaitingView`
   (qui attend une case), `CollectionInput` (touches), `Keys` (la touche qui porte une lettre). Nom, couleur et chance écrite d'une rareté : `Rarity`. Sur la fiche,
   `MoveDemo` joue le coup en boucle, à plat, avec le geste du monde ; sa phrase est dans `Characters` (`move`, six mots au plus). Les tics sont dans `Tics`, joués dans le monde comme à l'écran.
+- **Boutique en Robux** (#180) : [boutique.md](boutique.md). Réglages dans `shared/Premium`, et eux seuls. Toute pièce gagnée passe par `Wallet.earn`.
 - **Coups** (#43) : `server/Moves`, une entrée par gribouillis, réglages dans `Balance.moves`. Le coup part dans `Sim:paint` quand un
   gribouillis finit un dessin que le joueur a touché ; il peint avec la source `move`, qui n'en lance jamais un autre. `Stride` : les gestes
   communs à `Troop` et aux coups. À l'écran, `MoveView` choisit qui se montre (un seul grand effet, le plus rare ; premier coup : il

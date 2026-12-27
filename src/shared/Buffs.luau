@@ -6,6 +6,7 @@
 -- Attributs du joueur lus, un des deux premiers au moins :
 --   `left`   secondes qui restent, 0 quand c'est fini ; `lasts` : sa durée entière, pour le voile qui descend ;
 --   `on`     sans durée : vrai, un nombre au-dessus de 0, ou un mot, tant que ça agit ;
+--   `isLong` il dure des minutes : son temps s'écrit dans le carré, « 14:32 » ;
 --   `stacks` combien de crans : « x2 », « x3 » dans le coin (rien pour un seul).
 -- `from` : attribut qui dit d'où il vient ; `looks` : pour chaque origine, les champs `icon`, `rect`, `name`, `words` qui changent.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Pocket = require(Shared:WaitForChild("Pocket"))
+local Premium = require(Shared:WaitForChild("Premium"))
 
 export type Buff = {
 	id: string,
@@ -23,6 +25,7 @@ export type Buff = {
 	words: string,
 	left: string?,
 	lasts: number?,
+	isLong: boolean?,
 	on: string?,
 	stacks: string?,
 	from: string?,
@@ -37,8 +40,44 @@ for kind, drawing in Drawings.KINDS do
 	stencils[kind] = { icon = drawing.fill }
 end
 
--- Du plus à droite au plus à gauche
+-- Du plus à droite au plus à gauche. Les achats en Robux d'abord : ils durent, et ce qui va et vient à côté d'eux ne les déplace pas
 Buffs.LIST = {
+	{
+		id = "pay",
+		icon = "interface/piece",
+		name = "Double Pay",
+		words = "You earn 2x coins!",
+		left = "PayLeft",
+		lasts = Premium.BY_ID.pay.seconds,
+		isLong = true,
+	},
+	{
+		id = "crewParty",
+		icon = Premium.BY_ID.party.images[1],
+		name = "Crew Party",
+		words = "Your crew runs and paints much faster!",
+		left = "PartyLeft",
+		lasts = Premium.BY_ID.party.seconds,
+		isLong = true,
+	},
+	{
+		id = "vat",
+		icon = "atelier/cuve",
+		name = "Flying Vat",
+		words = "Press POUR to sell your ink from anywhere.",
+		left = "VatLeft",
+		lasts = Premium.BY_ID.vat.seconds,
+		isLong = true,
+	},
+	{
+		id = "shower",
+		icon = "page/bombe_rempli",
+		name = "Paint Shower",
+		words = "It rains paint while you are on a page!",
+		left = "ShowerLeft",
+		lasts = Premium.BY_ID.shower.seconds,
+		isLong = true,
+	},
 	{
 		id = "party",
 		icon = "page/boombox_rempli",
@@ -136,7 +175,7 @@ Buffs.LIST = {
 } :: { Buff }
 
 -- Cette méthode permet de lister ce qui agit sur le joueur, dans l'ordre de LIST ; `get` lit un de ses attributs. Champs de chacun : `id`, `icon`,
--- `rect`, `name`, `words`, `stacks` (nil sans cran), `left` et `lasts` (nil sans durée).
+-- `rect`, `name`, `words`, `stacks` (nil sans cran), `left` et `lasts` (nil sans durée), `isLong`.
 function Buffs.read(get: (name: string) -> any)
 	local list = {}
 	for _, buff in Buffs.LIST do
@@ -158,6 +197,7 @@ function Buffs.read(get: (name: string) -> any)
 				stacks = if buff.stacks then tonumber(get(buff.stacks)) else nil,
 				left = left,
 				lasts = buff.lasts,
+				isLong = buff.isLong == true,
 			})
 		end
 	end

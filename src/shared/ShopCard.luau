@@ -35,8 +35,8 @@ end
 
 -- Mesure d'une famille à un palier : ce qu'elle vaut, et de quoi l'on parle
 local MEASURES = {
-	pot = function(tier: number): (string, string)
-		return number(Balance.pots[tier].capacity), "ink"
+	pot = function(tier: number, jars: number): (string, string)
+		return number(Upgrades.potSize(tier, jars)), "ink"
 	end,
 	brush = function(tier: number): (string, string)
 		return brushWords(tier), ""
@@ -50,7 +50,8 @@ local MEASURES = {
 }
 
 -- Cette méthode permet d'écrire la ligne d'effet : « 1,000 → 2,500 ink » pour ce qui changerait quelque chose, « 400 ink » pour ce qu'on a déjà.
-function ShopCard.effect(article, tierOf: (kind: string) -> number): string
+-- `jars` : ce qu'ajoutent les grands bocaux du joueur (Premium.jars), pour écrire ce que ses pots contiendront vraiment.
+function ShopCard.effect(article, tierOf: (kind: string) -> number, jars: number?): string
 	if article.kind == "ball" then
 		return "1 surprise gribouilli"
 	elseif article.kind == "scribble" then
@@ -71,14 +72,15 @@ function ShopCard.effect(article, tierOf: (kind: string) -> number): string
 			else Upgrades.LISTS[article.kind][article.tier].perk
 	end
 	local measure = MEASURES[article.kind]
-	local goal, unit = measure(article.tier)
+	local more = jars or 0
+	local goal, unit = measure(article.tier, more)
 	local tail = if unit ~= "" then ` {unit}` else ""
 	if article.state == "used" or article.state == "owned" or article.state == "past" then
 		return goal .. tail
 	end
 	-- Les crans repartent de zéro avec chaque pinceau
 	local owned = if article.kind == "notch" and article.state == "later" then 0 else tierOf(article.kind)
-	local now = measure(owned)
+	local now = measure(owned, more)
 	return `{now} → {goal}{tail}`
 end
 

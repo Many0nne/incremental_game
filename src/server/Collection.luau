@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Balance"))
 local Characters = require(Shared:WaitForChild("Characters"))
+local Odds = require(Shared:WaitForChild("Odds"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 
@@ -17,10 +18,7 @@ local Collection = {}
 type Open = { [string]: boolean }?
 
 -- [id de rareté] = son rang, de la plus courante à la plus rare
-Collection.RANKS = {}
-for rank, rarity in RARITIES do
-	Collection.RANKS[rarity.id] = rank
-end
+Collection.RANKS = Odds.RANKS
 local SURE = Collection.RANKS[settings.sure]
 
 -- Cette méthode permet de créer la collection d'un nouveau joueur ; `Collection.fill` y met ensuite Blot.
@@ -146,55 +144,12 @@ local function roll(random: () -> number, neon: number?): number
 	return #RARITIES
 end
 
--- Cette méthode permet de lister les gribouillis d'une rareté qui peuvent sortir, zones ouvertes `zones` ; seulement ceux qui manquent au joueur si
--- `onlyNew`.
-local function pool(collection, rank: number, onlyNew: boolean, zones: Open): { string }
-	local list = {}
-	for _, character in Characters.LIST do
-		local isOut = character.rarity == RARITIES[rank].id and Characters.isOut(character, zones)
-		if isOut and not (onlyNew and collection.copies[character.id]) then
-			table.insert(list, character.id)
-		end
-	end
-	return list
-end
-
--- Cette méthode permet de trouver un nouveau gribouillis lorsqu'une boulette qui en promet un est tombée sur une rareté complète : on
--- monte vers les plus rares, jusqu'au rang `top`, puis on redescend. Liste vide s'il n'en reste aucun.
-local function anyNew(collection, from: number, top: number, zones: Open): ({ string }, number)
-	for step = 1, 2 * #RARITIES do
-		local rank = if step <= #RARITIES then from + step else from - (step - #RARITIES)
-		if RARITIES[rank] and rank <= top then
-			local list = pool(collection, rank, true, zones)
-			if #list > 0 then
-				return list, rank
-			end
-		end
-	end
-	return {}, from
-end
-
 -- Cette méthode permet d'ouvrir une boulette ; `gift` : elle est offerte, donc donne un nouveau tant qu'il en reste (sa rareté
 -- promise, ou "any") ; celle qui suit trop de doublons aussi. `zones` : celles du joueur ; qui vit dans une zone fermée ne sort jamais, pas même d'une
 -- offerte. `neon` : chance de néon en plus. Renvoie ce qui en sort : { id, rarity, isNew, copies, stars, hasStar, isSure }.
 function Collection.open(collection, random: () -> number, gift: string?, zones: Open, neon: number?)
-	local rank = roll(random, neon)
-	rank = gift and Collection.RANKS[gift] or rank
-	local isSure = rank < SURE and collection.pity + 1 >= settings.sureAfter
-	if isSure then
-		rank = SURE
-	end
-	local isDue = gift == nil
-		and collection.doubles >= settings.newAfter
-		and Upgrades.promisesNew(collection.copies, zones)
-	local list = pool(collection, rank, gift ~= nil or isDue, zones)
-	-- Les deux garanties à la fois, aquarelles toutes trouvées : l'aquarelle d'abord, le nouveau reste dû à la suivante
-	if #list == 0 and not (isDue and isSure) then
-		list, rank = anyNew(collection, rank, if isDue then SURE else #RARITIES, zones)
-	end
-	if #list == 0 then
-		list = pool(collection, rank, false, zones)
-	end
+	-- Les candidats viennent de shared/Odds : ce sont ceux, et les chances, que l'écran annonce
+	local list, rank, isSure = Odds.outcome(collection, roll(random, neon), gift, zones)
 	-- Une offerte peut redescendre sous l'aquarelle si toutes sont trouvées : la garantie reste alors due à la suivante
 	collection.pity = if rank >= SURE then 0 else math.min(collection.pity + 1, settings.sureAfter - 1)
 

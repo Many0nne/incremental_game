@@ -9,6 +9,7 @@ local Buffs = require(Shared:WaitForChild("Buffs"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local Premium = require(Shared:WaitForChild("Premium"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local BuffView = {}
@@ -85,6 +86,16 @@ local function newSquare(id: string)
 		TextXAlignment = Enum.TextXAlignment.Right,
 		ZIndex = 4,
 	}, button, true)
+	-- Le temps d'un effet de plusieurs minutes, au bas du carré
+	local timer = Ui.text({
+		Name = "Timer",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, 8),
+		Size = UDim2.new(1, 12, 0, 28),
+		TextSize = 25,
+		Visible = false,
+		ZIndex = 5,
+	}, button, true)
 	button.MouseEnter:Connect(function()
 		-- Au doigt aussi, Roblox annonce une entrée juste avant l'appui : elle ouvrirait la bulle, et l'appui la refermerait
 		if not isTouch() then
@@ -107,7 +118,16 @@ local function newSquare(id: string)
 			choose(if chosen == id then nil else id, TOLD)
 		end
 	end)
-	return { button = button, icon = icon, veil = veil, wipe = wipe, stacks = stacks, known = -1, endAt = 0 }
+	return {
+		button = button,
+		icon = icon,
+		veil = veil,
+		wipe = wipe,
+		stacks = stacks,
+		timer = timer,
+		known = -1,
+		endAt = 0,
+	}
 end
 
 -- Cette méthode permet de compter les lignes que prend une phrase dans la bulle. À la main : sous une échelle, Roblox mesure mal un texte qui passe à
@@ -195,6 +215,7 @@ local function arrange(list)
 		square.veil.Visible = buff.lasts ~= nil
 		square.stacks.Visible = buff.stacks ~= nil and buff.stacks > 1
 		square.stacks.Text = `x{buff.stacks or 1}`
+		square.timer.Visible = buff.isLong
 		square.button.BackgroundColor3 = if chosen == buff.id then GOLD else PAPER
 	end
 	bubble.Position = UDim2.new(1, 0, 0, grid.tall + 10)
@@ -250,8 +271,13 @@ function BuffView.step(dt: number, get: (name: string) -> any, isHidden: boolean
 			local left = secondsLeft(square, buff.left)
 			local passed = 1 - math.clamp(left / buff.lasts, 0, 1)
 			square.wipe.Offset = Vector2.new(0, -0.52 + 1.04 * passed)
+			if buff.isLong then
+				square.timer.Text = Premium.clock(left)
+			end
 			if buff == told then
-				ui.left.Text = `{math.max(math.ceil(left), 1)} s left`
+				ui.left.Text = if buff.isLong
+					then `{Premium.clock(left)} left`
+					else `{math.max(math.ceil(left), 1)} s left`
 			end
 		end
 	end

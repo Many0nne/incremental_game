@@ -32,6 +32,7 @@ local Page = require(Server:WaitForChild("Page"))
 local Paving = require(Server:WaitForChild("Paving"))
 local Perks = require(Server:WaitForChild("Perks"))
 local Pocket = require(Server:WaitForChild("Pocket"))
+local Purchases = require(Server:WaitForChild("Purchases"))
 local Quests = require(Server:WaitForChild("Quests"))
 local Scenery = require(Server:WaitForChild("Scenery"))
 local Sneeze = require(Server:WaitForChild("Sneeze"))
@@ -46,7 +47,7 @@ Sim.__index = Sim
 -- Temps au moins entre deux demandes d'un client : aucun joueur ne clique plus vite, un client modifié si
 local ASK_SECONDS = 0.15
 -- Événement qui répond à une demande, quand il n'a pas le nom de l'action
-local ANSWERS = { gift = "boulette" }
+local ANSWERS = { gift = "boulette", charge = "store", flyPour = "store" }
 -- Pages ouvertes d'avance : tours de rangement par pas de simulation, pour tout le serveur (environ 1 ms sur la plus grande page)
 local OPENING_ROUNDS = 8
 
@@ -123,6 +124,8 @@ function Sim:addPlayer(id: number)
 		-- Zones dont il a vu la scène d'ouverture : elle ne se rejoue jamais (voir Sim:see)
 		seen = {},
 		wallet = Wallet.new(),
+		-- Ce qu'il a acheté en Robux
+		store = Purchases.new(),
 		collection = Collection.new(),
 		-- Ses pages, par `id` de Fields, créées à la première visite ; `page` : celle où il est, ou la dernière quittée, seule à vivre ;
 		-- `home` : la première, celle de l'accueil ; `savedPages` : celles de sa sauvegarde, pour les rouvrir à leur niveau
@@ -241,6 +244,9 @@ end
 -- yeux, en commençant par un crâne devant lui. Sans effet sur un joueur qui revient.
 function Sim:arrive(id: number)
 	local player = self.players[id]
+	if player then
+		player.store.isHere = true
+	end
 	if player and player.welcome and not player.welcome.since then
 		player.welcome.since = self.now
 		player.home:layout(self.now, player.x, player.z, Layout.welcomeAt(player.workshop))
@@ -422,10 +428,11 @@ function Sim:syncTroop(player)
 	player.scribbles = troop
 end
 
--- Cette méthode permet de connaître la vitesse de la troupe (1 = normale) lorsque des boombox sont actives ou que Zippy a hurlé.
+-- Cette méthode permet de connaître la vitesse de la troupe (1 = normale) lorsque des boombox sont actives, que Zippy a hurlé ou qu'elle est en fête
+-- (server/Purchases) : tout s'ajoute.
 function Sim:troopPace(player): number
 	local haste = if self.now < player.hasteUntil then player.hastePace else 0
-	return 1 + player.beatStacks * Balance.beat.speedPerStack + haste
+	return 1 + player.beatStacks * Balance.beat.speedPerStack + haste + Purchases.pace(player)
 end
 
 -- Cette méthode permet de dire à toutes les pages d'un joueur si le crayon peut y tracer des boombox.
@@ -468,13 +475,22 @@ function Sim:stepBeat(player)
 end
 
 -- Cette méthode permet de faire pleuvoir de la peinture autour d'un point, dans `delay` secondes ; `source` "tower" : la goutte
--- vient du château d'eau.
-function Sim:addRain(player, x: number, z: number, delay: number, source: string?)
-	local seconds = Balance.rain.seconds
+-- vient du château d'eau ; "shop" : averse achetée. `lasts` : sa durée, celle d'une bombe sinon ; `isQuiet` : la suite d'une averse, sans rien annoncer.
+function Sim:addRain(player, x: number, z: number, delay: number, source: string?, lasts: number?, isQuiet: boolean?)
+	local seconds = lasts or Balance.rain.seconds
 	local startAt = self.now + delay
 	local untilAt = startAt + seconds - Balance.rain.lead
 	table.insert(player.rains, { x = x, z = z, untilAt = untilAt, nextAt = startAt })
-	self:emit({ type = "rain", playerId = player.id, x = x, z = z, seconds = seconds, delay = delay, source = source })
+	self:emit({
+		type = "rain",
+		playerId = player.id,
+		x = x,
+		z = z,
+		seconds = seconds,
+		delay = delay,
+		source = source,
+		isBack = if isQuiet then true else nil,
+	})
 end
 
 -- Cette méthode permet de déclencher l'effet d'un dessin que le joueur a touché lorsqu'il vient d'être fini : boombox ou pluie de peinture.
@@ -523,7 +539,7 @@ function Sim:turnPage(player)
 	-- `workOf` vaut encore pour la page finie : son numéro ne change qu'à l'arrivée de la suivante
 	local ink = math.round(Balance.page.turnCoins * player.page:workOf("small") * player.page.inkPerWork)
 	local coins = (ink * Balance.workshop.coinsPerInk + (player.page.field.prize or 0)) * Balance.testCoinMultiplier
-	player.wallet.Coins += coins
+	coins = Wallet.earn(player.wallet, coins)
 	table.insert(player.stats.pageTurns, self.now)
 	self:emit({ type = "turn", playerId = player.id, coins = coins, big = big })
 	if isNew then
@@ -928,6 +944,8 @@ local REQUESTS = {
 	lift = City.lift,
 	clips = Clips.request,
 	pocket = Pocket.request,
+	charge = Purchases.use,
+	flyPour = Purchases.pour,
 }
 
 -- Cette méthode permet de traiter une demande d'un client (`action` de REQUESTS) au rythme où un joueur peut cliquer ; rien de
@@ -944,6 +962,9 @@ function Sim:request(id: number, action: any, a: any, b: any): (boolean, string?
 	elseif player and action == "kiosk" then
 		-- Il l'a ouvert : la leçon du kiosque est finie pour toujours (server/Guide)
 		player.seenKiosk = true
+		return true
+	elseif player and action == "storeSeen" then
+		Purchases.see(player)
 		return true
 	elseif player and action == "release" then
 		-- Il a relâché le pinceau après avoir fini un étage de la cité
@@ -1008,9 +1029,11 @@ function Sim:stepRains(player)
 	end
 end
 
--- Cette méthode permet de verser l'encre lorsque le joueur se tient devant une cuve : celle de son atelier, ou son bus colorié.
+-- Cette méthode permet de verser l'encre lorsque le joueur se tient devant une cuve : celle de son atelier, ou son bus colorié ; ou de n'importe où, dans la cuve
+-- volante de la boutique en Robux ("fly").
 function Sim:stepPour(player, dt: number)
 	local vat = Layout.vatAt(player.x, player.z, Perks.has(player, "bus"), player.workshop)
+		or (if player.store.isPouring then "fly" else nil)
 	if not vat or Glider.isBusy(player) or Health.isDown(player) or not City.allows(player, player.x, player.z) then
 		Wallet.stopPour(player.wallet)
 		return
@@ -1091,7 +1114,7 @@ function Sim:talk(id: number, action: any, questId: any): boolean
 	local quest = if action == "finish" then Quests.finish(player.quests, asked.npc) else nil
 	if quest then
 		local coins = (Balance.quests.coins[quest.id] or 0) * Balance.testCoinMultiplier
-		player.wallet.Coins += coins
+		coins = Wallet.earn(player.wallet, coins)
 		-- Une boulette offerte s'ouvre quand et où le joueur veut
 		local gift = Balance.quests.boulettes[quest.id]
 		if gift then
@@ -1185,6 +1208,7 @@ function Sim:step(dt: number)
 			Drops.step(self, player)
 		end
 		Clips.step(self, player, dt)
+		Purchases.step(self, player, dt)
 		self:stepRains(player)
 		self:stepPour(player, dt)
 		self:stepWelcome(player)

@@ -120,15 +120,15 @@ function Drops.spill(sim, player, x: number, z: number): number
 	return ink
 end
 
--- Cette méthode permet de donner un jeton au joueur qui passe dessus ; renvoie ce qu'il en a pris : pots pleins, l'encre reste au sol.
-local function take(player, drop): number
+-- Cette méthode permet de donner un jeton au joueur qui passe dessus ; renvoie ce qu'il en a pris (pots pleins, l'encre reste au sol), et le nombre à montrer
+-- s'il a reçu davantage : la double paie.
+local function take(player, drop): (number, number?)
 	-- Compté à part : le butin de la baleine n'est pas celui des monstres
 	local stats = if drop.by == "sneeze" then player.stats.sneeze else player.stats.monsters
 	if drop.kind == "coins" then
 		local coins = drop.amount * Balance.testCoinMultiplier
-		player.wallet.Coins += coins
 		stats.coins += coins
-		return drop.amount
+		return drop.amount, Wallet.earn(player.wallet, coins)
 	elseif drop.kind == "boulette" then
 		Collection.give(player.collection)
 		stats.boulettes += 1
@@ -171,7 +171,7 @@ function Drops.step(sim, player)
 		elseif
 			not isLocked(player, drop) and (drop.x - player.x) ^ 2 + (drop.z - player.z) ^ 2 <= settings.take ^ 2
 		then
-			local taken = take(player, drop)
+			local taken, paid = take(player, drop)
 			drop.amount -= taken
 			if drop.amount <= 0 then
 				table.remove(player.drops, at)
@@ -182,7 +182,7 @@ function Drops.step(sim, player)
 					playerId = player.id,
 					id = drop.id,
 					kind = drop.kind,
-					amount = taken,
+					amount = paid or taken,
 					left = drop.amount,
 				})
 			end

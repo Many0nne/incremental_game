@@ -29,6 +29,7 @@ local Orders = require(Shared:WaitForChild("Orders"))
 local QuestBook = require(Shared:WaitForChild("QuestBook"))
 local PaintHold = require(Shared:WaitForChild("PaintHold"))
 local Pocket = require(Shared:WaitForChild("Pocket"))
+local Premium = require(Shared:WaitForChild("Premium"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Roofs = require(Shared:WaitForChild("Roofs"))
@@ -77,6 +78,7 @@ local OpeningView = require(script:WaitForChild("OpeningView"))
 local PageView = require(script:WaitForChild("PageView"))
 local PaintInput = require(script:WaitForChild("PaintInput"))
 local PencilView = require(script:WaitForChild("PencilView"))
+local PerkShow = require(script:WaitForChild("PerkShow"))
 local PerkView = require(script:WaitForChild("PerkView"))
 local PigeonCorner = require(script:WaitForChild("PigeonCorner"))
 local PocketView = require(script:WaitForChild("PocketView"))
@@ -98,6 +100,7 @@ local SiloView = require(script:WaitForChild("SiloView"))
 local SiteView = require(script:WaitForChild("SiteView"))
 local SlingView = require(script:WaitForChild("SlingView"))
 local SluiceView = require(script:WaitForChild("SluiceView"))
+local StoreView = require(script:WaitForChild("StoreView"))
 local TalkView = require(script:WaitForChild("TalkView"))
 local Trail = require(script:WaitForChild("Trail"))
 local TroopView = require(script:WaitForChild("TroopView"))
@@ -365,12 +368,13 @@ local function ask(action: string, a: any, b: any): boolean
 	return true
 end
 
--- Cette méthode permet de nommer l'écran ouvert : "Notebook" (le carnet), "Quests", "Crew" (l'équipe), "Shop" (une étagère), "Spyglass" (la longue-vue), ou nil. Il n'y en a
+-- Cette méthode permet de nommer l'écran ouvert : "Notebook" (le carnet), "Quests", "Store" (la boutique en Robux), "Crew" (l'équipe), "Shop" (une étagère), "Spyglass" (la longue-vue), ou nil. Il n'y en a
 -- jamais deux.
 local function openPanel(): string?
 	return if NotebookView.isOpen
 		then "Notebook"
 		elseif QuestPanel.isOpen then "Quests"
+		elseif StoreView.isOpen then "Store"
 		elseif CrewView.isOpen then "Crew"
 		elseif ShopView.isOpen or CoatView.isOpen then "Shop"
 		elseif CastleToys.isSpying() then "Spyglass"
@@ -381,6 +385,7 @@ end
 local function closePanels()
 	NotebookView.close()
 	QuestPanel.close()
+	StoreView.close()
 	CrewView.close()
 	CoatView.close()
 end
@@ -519,6 +524,27 @@ local function onPocket(event)
 	end
 end
 
+-- Cette méthode permet de montrer la réponse du serveur à la boutique en Robux : l'achat se fête dans le monde, boutique fermée, pour qu'on voie l'effet ; un
+-- refus se dit sur le bouton de l'article.
+local function onStore(event)
+	askedUntil = 0
+	if event.act == "pour" then
+		if not event.ok then
+			Audio.play("deny")
+			Effects.label(toPlayer() + Vector3.new(0, 3, 0), "Your jars are empty!", WARNING)
+		end
+	elseif event.ok then
+		StoreView.close()
+		PerkShow.cheer(event.item)
+		if event.item == "shower" and not isOnPage then
+			-- Elle attend : rien ne tombe à côté
+			Effects.label(toPlayer() + Vector3.new(0, 5, 0), "Go to a page!", ModelKit.GOLD, true)
+		end
+	elseif event.item then
+		StoreView.refuse(event.item, event.reason)
+	end
+end
+
 -- Cette méthode permet de faire tomber notre joueur : tout ce qu'il regardait se ferme, tout vol s'arrête, et la caméra lui revient.
 local function onKo(event)
 	closePanels()
@@ -581,6 +607,7 @@ local hasFinished = false
 local HANDLERS = {
 	clips = onClips,
 	pocket = onPocket,
+	store = onStore,
 	clipDrop = ClipView.onDrop,
 	clip = function(event)
 		ClipView.onTake(event, toPlayer)
@@ -801,6 +828,8 @@ local HANDLERS = {
 			BusView.burp()
 		elseif event.vat == "sky" then
 			Effects.burst(RoadView.vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
+		elseif event.vat == "fly" then
+			PerkShow.burp()
 		else
 			WorkshopView.burp(player:GetAttribute("Workshop"))
 			Effects.burst(vatTop(), { ModelKit.GOLD, WHITE }, 18, 7)
@@ -879,8 +908,14 @@ local function pourDrops(root: BasePart, vat: string)
 	if os.clock() < nextPourDrop then
 		return
 	end
-	nextPourDrop = os.clock() + 0.06
-	local top = if vat == "bus" then BusView.top() elseif vat == "sky" then RoadView.vatTop() else vatTop()
+	-- Le versement éclair se voit : deux fois plus de gouttes
+	local isQuick = string.find(player:GetAttribute("StoreOwned") or "", "pour=", 1, true) ~= nil
+	nextPourDrop = os.clock() + 0.06 / (if isQuick then Premium.pour.times else 1)
+	local top = if vat == "bus"
+		then BusView.top()
+		elseif vat == "sky" then RoadView.vatTop()
+		elseif vat == "fly" then PerkShow.vatTop() or root.Position + Vector3.new(0, 6, 0)
+		else vatTop()
 	Effects.drop(GearView.potTop(player), function()
 		return top
 	end, ModelKit.PAINTS[math.random(1, 3)], 0.5, 5, 0.8)
@@ -942,6 +977,7 @@ local function describe(root: BasePart?)
 	local pages = player:GetAttribute("PagesTurned") or 0
 	local workshop = player:GetAttribute("Workshop")
 	local vatIn = Layout.vatAt(x, z, SceneryView.level("bus") >= 1, workshop)
+		or (if player:GetAttribute("FlyPour") == true then "fly" else nil)
 	-- On peint les dessins du bord en se tenant juste dehors ; on ne quitte la page qu'un peu plus loin, pour ne pas hésiter
 	isOnPage = Fields.onAny(x, z, if isOnPage then 10 else 5)
 	return {
@@ -1075,6 +1111,18 @@ local function toggleQuests()
 	toggle(QuestPanel)
 end
 
+-- Cette méthode permet d'ouvrir ou de fermer la boutique en Robux.
+local function toggleStore()
+	toggle(StoreView)
+end
+
+-- Cette méthode permet de faire verser la cuve volante, ou de l'arrêter ; sans elle, la touche ne fait rien.
+local function flyPour()
+	if (player:GetAttribute("VatLeft") or 0) > 0 then
+		ask("flyPour")
+	end
+end
+
 -- Cette méthode permet d'ouvrir l'écran de l'équipe, depuis l'endroit où elle se change.
 local function openCrew()
 	if not CrewView.isOpen then
@@ -1096,6 +1144,8 @@ PaintInput.start(
 	Hud.start({
 		notebook = toggleNotebook,
 		quests = toggleQuests,
+		store = toggleStore,
+		pour = flyPour,
 		gift = openGift,
 		use = useItem,
 	}, saveMusic),
@@ -1108,9 +1158,23 @@ ShopView.start(ask, openShop)
 CoatView.start(ask)
 ClipView.start()
 QuestPanel.start(Cast.face)
+StoreView.start({
+	read = read,
+	buy = function(id: string)
+		Remotes.Store:FireServer(id)
+	end,
+	use = function(id: string)
+		ask("charge", id)
+	end,
+	seen = function()
+		Remotes.Collection:FireServer("storeSeen")
+	end,
+})
 CollectionInput.start({
 	toggle = toggleNotebook,
 	quests = toggleQuests,
+	store = toggleStore,
+	pour = flyPour,
 	gift = openGift,
 	pocket = PocketView.focus,
 	item1 = function()
@@ -1142,6 +1206,7 @@ CollectionInput.start({
 		ShopView.leave()
 		CoatView.leave()
 	end,
+	odds = ShopView.odds,
 	leaveSpyglass = CastleToys.leave,
 })
 DispenserView.start()
@@ -1400,6 +1465,8 @@ RunService.RenderStepped:Connect(function(dt)
 	DispenserView.step(dt, album, root and root.Position)
 	NotebookView.step(dt, album, read("Earned"))
 	CrewView.step(dt, album, state.inWorkshop)
+	StoreView.step(dt)
+	PerkShow.step(dt, ShopView.isOpen or CoatView.isOpen)
 	Effects.step(dt)
 	Trail.step(dt, root and root.Position, if LiftView.isGuiding() then "skyVat" else goal)
 	remind()

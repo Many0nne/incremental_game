@@ -1,6 +1,6 @@
 -- Interface : en haut, dans le bandeau de Roblox, l'encre et les pièces (HudLayout), et la vie dessous quand il en manque (LifeGauge) ; à gauche, trois
--- petits boutons dessinés (carnet, quêtes, boulette offerte s'il y en a une) et celui de la musique, plus petit (MusicView) ; à droite, ce qui agit sur le
--- joueur (BuffView) ; en bas, la barre des objets (PocketView) et la consigne au-dessus, et le bouton de peinture au pouce. Le milieu reste libre.
+-- petits boutons dessinés (carnet, quêtes, boutique en Robux, puis la boulette offerte s'il y en a une) et celui de la musique, plus petit (MusicView) ; à
+-- droite, ce qui agit sur le joueur (BuffView), et en bas le bouton de la cuve volante s'il l'a achetée ; en bas, la barre des objets (PocketView) et la consigne au-dessus, et le bouton de peinture au pouce. Le milieu reste libre.
 -- Rien ne bat ni ne réclame : le joueur doit pouvoir jouer sans qu'on lui demande rien.
 -- Dessinée en 720 px de haut puis mise à l'échelle, pour rester lisible sur un téléphone.
 local GuiService = game:GetService("GuiService")
@@ -15,6 +15,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local HudLayout = require(Shared:WaitForChild("HudLayout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Paper = require(Shared:WaitForChild("Paper"))
+local Premium = require(Shared:WaitForChild("Premium"))
 local QuestLog = require(Shared:WaitForChild("QuestLog"))
 local BuffView = require(script.Parent:WaitForChild("BuffView"))
 local InkGauge = require(script.Parent:WaitForChild("InkGauge"))
@@ -31,6 +32,8 @@ local PAPER, GOLD = ModelKit.PAPER, ModelKit.GOLD
 local BUTTON, BUTTON_GAP, BUTTONS_TOP = 76, 10, 118
 -- Côté du bouton de la musique, et écart avec la rangée du dessus quand la touche du carnet y dépasse ; au doigt, l'écart ordinaire
 local MUSIC, MUSIC_GAP = 50, 22
+-- Côté du bouton de la cuve volante
+local POUR = 104
 -- Une avancée de quête s'annonce pendant tant de secondes, puis plus rien
 local TOAST = 1.1
 
@@ -64,6 +67,18 @@ local function buildInk(row: Instance)
 		Size = UDim2.new(1, -54, 1, 0),
 		TextSize = 34,
 		TextXAlignment = Enum.TextXAlignment.Left,
+	}, coins, true)
+	-- Double paie : tant qu'elle dure
+	ui.pay = text({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(24, 42),
+		Size = UDim2.fromOffset(44, 28),
+		Text = `x{Premium.pay.times}`,
+		TextColor3 = GOLD,
+		TextSize = 28,
+		Rotation = -6,
+		Visible = false,
+		ZIndex = 3,
 	}, coins, true)
 	ui.coinsFrame = coins
 	ui.coinsScale = new("UIScale", {}, coins)
@@ -127,7 +142,65 @@ local function dot(button: Instance, words: string): TextLabel
 	return label
 end
 
--- Cette méthode permet de construire les boutons de gauche : le carnet, les quêtes, et la boulette offerte, qui n'existe que s'il y en a une.
+-- Cette méthode permet de construire le bouton de la boutique en Robux : un sac de courses et son nom, sur du papier doré, pour qu'on la trouve sans la chercher.
+local function storeButton(root: Instance, onPress: () -> ())
+	local button = new("TextButton", {
+		Name = "StoreButton",
+		BackgroundColor3 = GOLD,
+		AutoButtonColor = false,
+		Selectable = false,
+		Text = "",
+		Rotation = 2,
+	}, root)
+	felt(button, 16, 4)
+	-- L'anse, puis le sac par-dessus
+	local handle = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.23),
+		Size = UDim2.fromScale(0.26, 0.26),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+	}, button)
+	new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, handle)
+	new("UIStroke", { Thickness = 4, Color = ModelKit.INK }, handle)
+	local bag = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromScale(0.56, 0.42),
+		BackgroundColor3 = ModelKit.PAINTS[1],
+		ZIndex = 3,
+	}, button)
+	felt(bag, 7, 3)
+	text({
+		Size = UDim2.fromScale(1, 1),
+		Text = Premium.ROBUX,
+		TextSize = 24,
+		ZIndex = 4,
+	}, bag, true)
+	text({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -2),
+		Size = UDim2.new(1, 0, 0, 22),
+		Text = "SHOP",
+		TextSize = 21,
+		ZIndex = 4,
+	}, button, true)
+	local key = text({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, 10),
+		Size = UDim2.fromOffset(30, 24),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = PAPER,
+		TextSize = 18,
+		ZIndex = 5,
+	}, button)
+	felt(key, 7, 2)
+	button.Activated:Connect(onPress)
+	return { button = button, key = key }
+end
+
+-- Cette méthode permet de construire les boutons de gauche : le carnet, les quêtes, la boutique en Robux, et la boulette offerte, qui n'existe que s'il y en a
+-- une : elle vient en dernier, pour ne déplacer personne.
 local function buildButtons(root: Instance, on: { [string]: () -> () })
 	ui.notebook = drawnButton(root, "NotebookButton", "interface/carnet", on.notebook)
 	ui.quests = drawnButton(root, "QuestsButton", "interface/quetes", on.quests)
@@ -139,12 +212,51 @@ local function buildButtons(root: Instance, on: { [string]: () -> () })
 		TextSize = 24,
 		Visible = false,
 	}, ui.quests.button, true)
+	ui.store = storeButton(root, on.store)
+	-- Le pack de départ, une fois la première porte ouverte et tant qu'il n'a pas été vu
+	ui.storeDot = dot(ui.store.button, "!")
 	ui.gift = drawnButton(root, "GiftButton", "boulettes/boulette_scotchee", on.gift)
 	-- La boulette n'occupe que le bas de son image
 	ui.gift.picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	ui.gift.picture.Size, ui.gift.picture.Position = UDim2.fromScale(1.7, 1.7), UDim2.fromScale(0.5, 0.12)
 	ui.giftCount = dot(ui.gift.button, "")
-	ui.buttons = { ui.notebook, ui.quests, ui.gift }
+	ui.buttons = { ui.notebook, ui.quests, ui.store, ui.gift }
+end
+
+-- Cette méthode permet de construire le bouton de la cuve volante, caché tant que le joueur ne l'a pas : il verse, où qu'on soit.
+local function buildPour(root: Instance, onPress: () -> ())
+	local button = new("TextButton", {
+		Name = "PourButton",
+		AnchorPoint = Vector2.new(1, 1),
+		BackgroundColor3 = PAPER,
+		AutoButtonColor = false,
+		Selectable = false,
+		Text = "",
+		Visible = false,
+	}, root)
+	felt(button, 24, 5)
+	local picture = Paper.image(button, "atelier/cuve", 2)
+	picture.AnchorPoint, picture.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.36)
+	picture.Size = UDim2.fromScale(0.72, 0.72)
+	ui.pourText = text({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -4),
+		Size = UDim2.new(1, 0, 0, 26),
+		TextSize = 23,
+		ZIndex = 3,
+	}, button, true)
+	ui.pourKey = text({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(6, 6),
+		Size = UDim2.fromOffset(32, 26),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = PAPER,
+		TextSize = 19,
+		ZIndex = 5,
+	}, button)
+	felt(ui.pourKey, 7, 2)
+	button.Activated:Connect(onPress)
+	ui.pour = button
 end
 
 -- Cette méthode permet de construire le message d'attente de la sauvegarde.
@@ -217,7 +329,15 @@ local function layout(scale: UIScale)
 	ui.paint.Position = if small
 		then UDim2.new(1, -112 / scale.Scale, 1, -22 / scale.Scale)
 		else UDim2.new(1, -186 / scale.Scale, 1, -80 / scale.Scale)
-	-- Trois petits boutons alignés, assez gros pour un pouce sur le plus petit écran
+	-- La cuve volante : à gauche du bouton de peinture, ou dans le coin quand il n'y en a pas
+	local wide = HudLayout.thumb(POUR, scale.Scale)
+	ui.pour.Size = UDim2.fromOffset(wide, wide)
+	ui.pour.Position = if touch
+		then ui.paint.Position + UDim2.fromOffset(-ui.paint.Size.X.Offset - 18, 0)
+		else UDim2.new(1, -24, 1, -24)
+	ui.pourKey.Visible = not touch
+	ui.pourKey.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "L2" else "V"
+	-- Petits boutons alignés, assez gros pour un pouce sur le plus petit écran
 	local side = HudLayout.thumb(BUTTON, scale.Scale)
 	for index, entry in ui.buttons do
 		entry.button.Size = UDim2.fromOffset(side, side)
@@ -227,6 +347,7 @@ local function layout(scale: UIScale)
 	local isPad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 	ui.notebook.key.Text = if isPad then "Y" else "N"
 	ui.quests.key.Text = if isPad then "←" else "J"
+	ui.store.key.Text = if isPad then "R1" else "B"
 	ui.gift.key.Text = if isPad then "↑" else "G"
 	PocketView.layout(scale.Scale)
 	local lesser = HudLayout.thumb(MUSIC, scale.Scale)
@@ -239,7 +360,7 @@ local function layout(scale: UIScale)
 	)
 end
 
--- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, quests, gift, les fonctions de ses
+-- Cette méthode permet d'afficher l'interface lorsque le client démarre ; `on` : notebook, quests, store, gift, pour, les fonctions de ses
 -- boutons, et use, qui reçoit l'objet choisi dans la barre ; `saveMusic` : garde le choix de la musique. Renvoie le bouton tactile du pinceau.
 function Hud.start(on: { [string]: (...any) -> () }, saveMusic: (boolean) -> ()): GuiButton
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
@@ -269,6 +390,7 @@ function Hud.start(on: { [string]: (...any) -> () }, saveMusic: (boolean) -> ())
 	buildWords(scaled)
 	buildLoading(scaled)
 	buildPaint(scaled)
+	buildPour(scaled, on.pour)
 	buildButtons(scaled, on)
 	BuffView.start(scaled)
 	PocketView.start(scaled, on.use)
@@ -404,6 +526,9 @@ function Hud.step(dt: number, view)
 	local gifts = view.album.gifts
 	-- Un panneau ouvert prend leur place : les boutons de gauche lui laissent l'écran
 	ui.notebook.button.Visible, ui.quests.button.Visible = not view.isReading, not view.isReading
+	ui.store.button.Visible = not view.isReading
+	ui.storeDot.Visible = player:GetAttribute("StorePackNew") == true
+	ui.pay.Visible = (player:GetAttribute("PayLeft") or 0) > 0
 	ui.gift.button.Visible = gifts > 0 and not view.isReading
 	ui.giftCount.Visible = gifts > 1
 	ui.giftCount.Text = tostring(gifts)
@@ -443,6 +568,10 @@ function Hud.step(dt: number, view)
 	ui.paint.BackgroundColor3 = if view.painting then GOLD else PAPER
 	ui.paintText.Text = if view.painting then "PAINTING" else "PAINT"
 	ui.paintDot.BackgroundColor3 = shown.color
+	local isPouring = player:GetAttribute("FlyPour") == true
+	ui.pour.Visible = (player:GetAttribute("VatLeft") or 0) > 0 and not view.isReading and not view.isOpening
+	ui.pour.BackgroundColor3 = if isPouring then GOLD else PAPER
+	ui.pourText.Text = if isPouring then "STOP" else "POUR"
 
 	LifeGauge.set(ui.life, player:GetAttribute("Health") or Balance.health.most, Balance.health.most, dt)
 	BuffView.step(dt, readAttribute, view.isReading or view.isOpening)

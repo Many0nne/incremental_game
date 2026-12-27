@@ -8,6 +8,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Album = require(Shared:WaitForChild("Album"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Odds = require(Shared:WaitForChild("Odds"))
+local Premium = require(Shared:WaitForChild("Premium"))
+local Rarity = require(Shared:WaitForChild("Rarity"))
 local Shelves = require(Shared:WaitForChild("Shelves"))
 local ShopCard = require(Shared:WaitForChild("ShopCard"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
@@ -15,6 +18,7 @@ local Zones = require(Shared:WaitForChild("Zones"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local OddsView = require(script.Parent:WaitForChild("OddsView"))
 local ShelfView = require(script.Parent:WaitForChild("ShelfView"))
 local ShopCamera = require(script.Parent:WaitForChild("ShopCamera"))
 local ShopPanel = require(script.Parent:WaitForChild("ShopPanel"))
@@ -130,6 +134,7 @@ function ShopView.close(isCut: boolean?)
 		return
 	end
 	ShopView.isOpen, closedAt = false, clock
+	OddsView.close()
 	ShopPanel.setShown(false)
 	unveil()
 	ShopCamera.leave()
@@ -138,7 +143,10 @@ end
 
 -- Cette méthode permet de répondre à la touche de sortie, sans compter l'appui qui vient d'ouvrir.
 function ShopView.leave()
-	if ShopView.isOpen and clock - openedAt > DEAF then
+	if OddsView.isOpen then
+		-- D'abord les chances, posées par-dessus
+		OddsView.close()
+	elseif ShopView.isOpen and clock - openedAt > DEAF then
 		ShopView.close()
 	end
 end
@@ -146,7 +154,7 @@ end
 -- Cette méthode permet de glisser à l'article voisin (`side` : 1 le suivant, -1 le précédent) ; après le dernier, le premier.
 function ShopView.turn(side: number)
 	local root = bodyOf()
-	if not ShopView.isOpen or not root or #list == 0 then
+	if not ShopView.isOpen or not root or #list == 0 or OddsView.isOpen then
 		return
 	end
 	at = (at - 1 + side) % #list + 1
@@ -157,7 +165,7 @@ end
 -- Cette méthode permet de presser le bouton : demander l'achat, ou refuser d'un tremblement ce qui ne peut pas l'être.
 function ShopView.buy()
 	local article = list[at]
-	if not ShopView.isOpen or not article or clock - openedAt < DEAF then
+	if not ShopView.isOpen or not article or clock - openedAt < DEAF or OddsView.isOpen then
 		return
 	end
 	local _, mood = ShopCard.button(article, player:GetAttribute("Coins") or 0)
@@ -167,6 +175,31 @@ function ShopView.buy()
 		ShopPanel.refuse()
 		Audio.play("deny")
 	end
+end
+
+-- Cette méthode permet d'ouvrir ou de fermer les chances de la boulette, lorsqu'on est devant elle.
+function ShopView.odds()
+	local article = list[at]
+	if OddsView.isOpen or ShopView.isOpen and article and article.kind == "ball" then
+		OddsView.toggle()
+	end
+end
+
+-- Cette méthode permet de connaître ce que les grands bocaux de la boutique en Robux ajoutent aux pots de notre joueur.
+local function jarShare(): number
+	local view = Premium.read(function(name: string): any
+		return player:GetAttribute(name)
+	end)
+	return if view.owned.jars then Premium.jars.share else 0
+end
+
+-- Cette méthode permet d'écrire les chances de la prochaine boulette, par rareté, garanties comprises.
+local function chancesOf(album): { string }
+	local texts = {}
+	for rank, tier in Odds.of(album).tiers do
+		texts[rank] = Rarity.percent(tier.odds)
+	end
+	return texts
 end
 
 -- Cette méthode permet de fêter un achat accepté par le serveur : l'article saute vers son joueur, qui le porte déjà. `kind`, `tier` : lequel ;
@@ -240,6 +273,7 @@ end
 function ShopView.start(request: (action: string, a: any, b: any) -> boolean, onTalk: (shop: string) -> ())
 	ask = request
 	ShelfView.start(tierOf)
+	OddsView.start()
 	ShopPanel.start({
 		previous = function()
 			ShopView.turn(-1)
@@ -249,6 +283,7 @@ function ShopView.start(request: (action: string, a: any, b: any) -> boolean, on
 		end,
 		buy = ShopView.buy,
 		leave = ShopView.leave,
+		odds = ShopView.odds,
 	})
 	addPrompts(onTalk)
 end
@@ -283,11 +318,11 @@ function ShopView.step(dt: number, album, coins: number, isCovered: boolean)
 		ShopPanel.step(dt, {
 			article = article,
 			key = `{shop} {key}`,
-			effect = ShopCard.effect(article, tierOf),
+			effect = ShopCard.effect(article, tierOf, jarShare()),
 			button = words,
 			mood = mood,
 			pity = album.pity,
-			neon = album.neon,
+			chances = if article.kind == "ball" then chancesOf(album) else nil,
 			promise = Album.promise(album),
 			picture = function()
 				return Shelves.place(shop, article.kind, article.tier),
@@ -295,6 +330,7 @@ function ShopView.step(dt: number, album, coins: number, isCovered: boolean)
 					Shelves.stand(shop, article.kind, article.tier)
 			end,
 		})
+		OddsView.step(album)
 		if ShopCamera.isClose() and clock >= veilAt then
 			veilAt = clock + VEIL_EVERY
 			veil()
