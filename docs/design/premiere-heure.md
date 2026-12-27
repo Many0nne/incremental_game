@@ -136,7 +136,8 @@ de Blot. Volt : 3 dessins, ou 8, au lieu de 6. Radin : x2,5, ou x4, au lieu de x
 - **Ouvrir** : on la frappe 3 fois ; au 2e coup, le bord prend la couleur de la rareté (le suspense), puis elle se déplie, le
   gribouillis saute dehors et fait son tic. Un appui donne le coup suivant ; sans appui, ils
   partent seuls. 3 s sans rien toucher, 4 si le résultat compte (nouveau, étoile, aquarelle, néon) ; un appui ferme.
-- **Chances**, écrites sur le distributeur : crayon 60 %, feutre 30 %, aquarelle 9 %, néon 1 %. Rien ne se vend en Robux.
+- **Chances**, écrites sur le distributeur : crayon 60 %, feutre 30 %, aquarelle 9 %, néon 1 % ; celles de la prochaine boulette, garanties comprises. Le détail par gribouillis est sous « Odds » (#180). Ni boulette ni
+  chance ne se vend en Robux ([boutique.md](boutique.md)).
 - **Compteur garanti** : 12 pastilles ; la 12e boulette de suite sans aquarelle ni néon devient une aquarelle.
 - **Après un doublon**, la boulette suivante est nouvelle, tant qu'il manque un crayon, un feutre ou une aquarelle (#101). Écrit sur le distributeur et sur sa fiche.
 - **Boulettes offertes** (quêtes 3 et 6) : scotchées, elles donnent toujours un **nouveau**.

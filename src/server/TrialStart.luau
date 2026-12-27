@@ -23,6 +23,7 @@ local Server = ServerScriptService:WaitForChild("Server")
 local City = require(Server:WaitForChild("City"))
 local Collection = require(Server:WaitForChild("Collection"))
 local Monsters = require(Server:WaitForChild("Monsters"))
+local Purchases = require(Server:WaitForChild("Purchases"))
 local SaveFormat = require(Server:WaitForChild("SaveFormat"))
 local TrialSave = require(Server:WaitForChild("TrialSave"))
 local Wallet = require(Server:WaitForChild("Wallet"))
@@ -109,6 +110,9 @@ function TrialStart.use(sim, saves, id: number, isSky: boolean?, isTop: boolean?
 	local state = sim:addPlayer(id)
 	SaveFormat.restore(sim, state, progress)
 	state.isMusicOff = old.isMusicOff
+	-- Ce qu'il a acheté en Robux, reçus compris, ne dépend pas de la partie
+	state.store = old.store
+	Purchases.sync(state)
 	local spot = if isTop then TrialStart.TOP_SPOT elseif isSky then TrialStart.SKY_SPOT else TrialStart.SPOT
 	if isSky then
 		state.zones[Sky.ID] = true

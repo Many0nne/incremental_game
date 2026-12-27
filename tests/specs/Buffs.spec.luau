@@ -38,8 +38,12 @@ return function(T, Loader)
 		T.it("le mur d'enceintes n'a pas de durée ; plusieurs effets gardent leur ordre", function()
 			local list = read({ Loud = true, HasteLeft = 2, BeatLeft = 1, BeatStacks = 1 })
 			T.expectEqual(#list, 3)
-			for index, buff in list do
-				T.expectEqual(buff.id, Buffs.LIST[index].id)
+			local ranks = {}
+			for rank, buff in Buffs.LIST do
+				ranks[buff.id] = rank
+			end
+			for index = 2, #list do
+				T.expect(ranks[list[index].id] > ranks[list[index - 1].id], list[index].id)
 			end
 			T.expectEqual(list[3].left, nil)
 		end)
@@ -61,7 +65,8 @@ return function(T, Loader)
 		end)
 
 		T.it("chaque entrée a son image, des mots courts, et un attribut que le serveur publie", function()
-			local server = fs.readFile("src/server/init.server.luau")
+			-- Les achats en Robux ont leur propre liste d'attributs
+			local server = fs.readFile("src/server/init.server.luau") .. fs.readFile("src/server/Purchases.luau")
 			local seen = {}
 			for _, buff in Buffs.LIST do
 				T.expect(not seen[buff.id], buff.id)

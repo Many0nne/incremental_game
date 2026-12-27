@@ -10,6 +10,7 @@ local CityData = require(Shared:WaitForChild("City"))
 local Drawings = require(Shared:WaitForChild("Drawings"))
 local Fields = require(Shared:WaitForChild("Fields"))
 local Layout = require(Shared:WaitForChild("Layout"))
+local Premium = require(Shared:WaitForChild("Premium"))
 local QuestList = require(Shared:WaitForChild("QuestList"))
 local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
@@ -20,6 +21,7 @@ local Collection = require(Server:WaitForChild("Collection"))
 local Grumble = require(Server:WaitForChild("Grumble"))
 local Guide = require(Server:WaitForChild("Guide"))
 local Page = require(Server:WaitForChild("Page"))
+local Purchases = require(Server:WaitForChild("Purchases"))
 local Quests = require(Server:WaitForChild("Quests"))
 local Wallet = require(Server:WaitForChild("Wallet"))
 
@@ -370,6 +372,62 @@ local function writeCollection(saved, collection)
 	return saved
 end
 
+-- Cette méthode permet de lire les achats en Robux (Purchases.new). Un article que cette version ne connaît pas reste dans `data`.
+local function readStore(data, repairs: { string })
+	local store, saved = Purchases.new(), keepKeys(readTable(data, "store", repairs), "string", "store", repairs)
+	local wrong = {}
+	for _, name in { "left", "charges", "owned" } do
+		keepKeys(readTable(saved, name, wrong), "string", name, wrong)
+	end
+	for _, item in Premium.LIST do
+		local id = item.id
+		local seconds = saved.left[id]
+		if seconds ~= nil and (not isFinite(seconds) or seconds < 0) then
+			table.insert(wrong, "left." .. id)
+			seconds = 0
+		end
+		store.left[id] = if seconds then math.min(seconds, MAX_COUNT) else nil
+		if saved.charges[id] ~= nil then
+			store.charges[id] = readCount(saved.charges, id, 0, 0, MAX_COUNT, wrong)
+		end
+		store.owned[id] = if saved.owned[id] == true then true else nil
+	end
+	for _, receipt in keepKeys(readTable(saved, "receipts", wrong), "number", "receipts", wrong) do
+		if type(receipt) == "string" then
+			table.insert(store.receipts, receipt)
+		end
+	end
+	store.isPackSeen = saved.packSeen == true
+	for _, name in wrong do
+		table.insert(repairs, "store." .. name)
+	end
+	return store
+end
+
+-- Cette méthode permet de compléter les achats enregistrés avec ceux du joueur. Le temps restant et les reçus s'écrivent ensemble : c'est ce qui permet d'accepter
+-- un achat une fois, et une seule (Checkout).
+local function writeStore(saved, store)
+	saved.left, saved.charges, saved.owned = saved.left or {}, saved.charges or {}, saved.owned or {}
+	for _, item in Premium.LIST do
+		local id = item.id
+		local seconds, count = store.left[id] or 0, store.charges[id] or 0
+		-- Au dixième : une reconnexion ne fait ni gagner ni perdre une seconde
+		saved.left[id] = if seconds > 0 then math.round(seconds * 10) / 10 else nil
+		saved.charges[id] = if count > 0 then count else nil
+		saved.owned[id] = store.owned[id]
+	end
+	saved.receipts = table.clone(store.receipts)
+	saved.packSeen = if store.isPackSeen then true else nil
+	return saved
+end
+
+-- Cette méthode permet de savoir si un achat est écrit dans une sauvegarde, celle que le DataStore vient de confirmer.
+function SaveFormat.hasReceipt(data, receipt: string): boolean
+	local store = type(data) == "table" and data.store
+	local receipts = type(store) == "table" and store.receipts
+	return type(receipts) == "table" and table.find(receipts, receipt) ~= nil
+end
+
 -- Cette méthode permet de savoir si un joueur a déjà peint : écrit dans la sauvegarde, ou déduit de ce qu'il possède si elle
 -- date d'avant l'accueil.
 local function readWelcomed(data, progress): boolean
@@ -438,7 +496,10 @@ function SaveFormat.read(raw): (any, any, { string }?)
 	end
 	progress.collection = readCollection(data, progress.scribbles, repairs)
 	progress.sheets = readCount(data, "sheets", 0, 0, Balance.moves.buvard.most, repairs)
-	local capacity = Wallet.capacity({ PotTier = progress.potTier, Sheets = progress.sheets })
+	progress.store = readStore(data, repairs)
+	-- Avec ses grands bocaux : sans eux, l'encre au-dessus du palier serait perdue à chaque retour
+	local jars = if progress.store.owned.jars then Premium.jars.share else 0
+	local capacity = Wallet.capacity({ PotTier = progress.potTier, Sheets = progress.sheets, JarShare = jars })
 	progress.ink = readCount(data, "ink", 0, 0, capacity, repairs)
 	progress.coins = readCount(data, "coins", 0, 0, MAX_COUNT, repairs)
 	progress.pagesTurned = readCount(data, "pagesTurned", 0, 0, MAX_COUNT, repairs)
@@ -484,6 +545,8 @@ function SaveFormat.restore(sim, state, progress)
 	for name, tier in TIERS do
 		wallet[Upgrades.FIELDS[tier.kind]] = progress[name]
 	end
+	state.store = progress.store
+	Purchases.sync(state)
 	state.collection = progress.collection
 	-- Ouvertes en silence : ce qu'il a déjà trouvé ne se fête pas à chaque retour
 	state.zones, state.found = progress.zones, Collection.found(state.collection)
@@ -555,6 +618,7 @@ function SaveFormat.write(data, state)
 	result.grumble = if left < Balance.grumble.every then left else nil
 	result.courtSeen = if state.courtSeen > 0 then true else nil
 	result.collection = writeCollection(result.collection or {}, state.collection)
+	result.store = writeStore(result.store or {}, state.store)
 	result.welcomed = state.welcome == nil
 	result.poured = Guide.hasPoured(state)
 	if state.seenKiosk then

@@ -1,6 +1,6 @@
 -- Le distributeur de boulettes, au kiosque : l'image de assets/art posée sur de vrais volumes, vue de son seul joueur. C'est un article comme un autre :
 -- son prix et son bouton sont dans la fiche (ShopView).
--- Ses chances viennent de Balance ; ses douze pastilles montrent où en est la boulette garantie, une ligne sous les chances la suite d'un doublon.
+-- Ses chances viennent de shared/Odds ; ses douze pastilles montrent où en est la boulette garantie, une ligne sous les chances la suite d'un doublon.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -9,6 +9,7 @@ local Art = require(Shared:WaitForChild("Art"))
 local Balance = require(Shared:WaitForChild("Balance"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
+local Odds = require(Shared:WaitForChild("Odds"))
 local Paper = require(Shared:WaitForChild("Paper"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 
@@ -230,8 +231,10 @@ function DispenserView.step(dt: number, album, from: Vector3?)
 	end
 	fillDots(dots, album.pity)
 	promise.Text = Album.promise(album)
+	-- Celles de la prochaine boulette, garanties comprises : les mêmes que sur la fiche et dans le détail (OddsView)
+	local tiers = Odds.of(album).tiers
 	for rank, label in chances do
-		label.Text = Rarity.chanceOf(rank, album.neon)
+		label.Text = Rarity.percent(tiers[rank].odds)
 	end
 	-- Elle tremble quand on s'en sert ; le reste du temps, elle ne bouge pas, même quand on peut se l'offrir
 	local lean = if clock < shakeUntil then math.sin(clock * 70) * 0.03 else 0

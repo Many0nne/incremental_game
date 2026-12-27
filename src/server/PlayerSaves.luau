@@ -14,6 +14,9 @@ PlayerSaves.AUTO_SAVE_SECONDS = 120
 PlayerSaves.LOAD_SECONDS = 75
 -- Attente du dernier enregistrement d'un joueur qui revient tout de suite sur le même serveur
 PlayerSaves.LAST_SAVE_SECONDS = 30
+-- Un achat en Robux s'écrit tout de suite ; en cas d'échec, on réessaie à ce rythme. Joueur parti, on attend son dernier enregistrement tant de secondes
+PlayerSaves.RECEIPT_RETRY = 10
+PlayerSaves.RECEIPT_PATIENCE = 120
 
 PlayerSaves.MESSAGES = {
 	failed = "We couldn't load your save, so we stopped here to keep it safe. Please rejoin in a minute!",
@@ -141,6 +144,28 @@ function PlayerSaves:capture(session)
 	session.data = SaveFormat.write(session.data, session.state)
 	session.data.revision = (tonumber(session.data.revision) or 0) + 1
 	session.profile.Data = session.data
+end
+
+-- Cette méthode permet d'enregistrer tout de suite un achat déjà donné au joueur, et d'attendre que le DataStore le confirme (cède) ; faux si la partie s'est arrêtée
+-- sans que l'écriture passe. Seul ce que le DataStore a renvoyé fait foi, jamais ce qu'on a voulu y écrire.
+function PlayerSaves:confirm(session, receipt: string): boolean
+	local profile, saveAt, leftAt = session.profile, 0, nil
+	while not SaveFormat.hasReceipt(profile.LastSavedData, receipt) do
+		local now = os.clock()
+		if self.sessions[session.player.UserId] == session then
+			if now >= saveAt then
+				saveAt = now + PlayerSaves.RECEIPT_RETRY
+				profile:Save()
+			end
+		else
+			leftAt = leftAt or now
+			if now - leftAt >= PlayerSaves.RECEIPT_PATIENCE then
+				return false
+			end
+		end
+		task.wait(0.2)
+	end
+	return true
 end
 
 -- Cette méthode permet de sortir un joueur de la simulation lorsque sa partie s'arrête ici.

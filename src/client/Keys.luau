@@ -1,7 +1,7 @@
 -- Trouver une touche par la lettre écrite dessus. Un `KeyCode` désigne une place sur un clavier QWERTY, pas une lettre : en AZERTY, `KeyCode.M` est
 -- la touche « , », et la touche marquée M est `KeyCode.Semicolon` (#112).
 -- Règle : A, Q, W, Z et M changent de place d'un clavier à l'autre. Une commande qui porte une de ces lettres passe par `Keys.of` (la lettre compte) ou
--- `Keys.at` (la place compte, à côté des touches qui font marcher), et son étiquette écrit ce qu'il rend. Les autres lettres du jeu (N, J, G, E, F, C) sont à la même place partout, les chiffres aussi. `Keys.spec` le vérifie.
+-- `Keys.at` (la place compte, à côté des touches qui font marcher), et son étiquette écrit ce qu'il rend. Les autres lettres du jeu (N, J, G, E, F, C, B, V, O) sont à la même place partout, les chiffres aussi. `Keys.spec` le vérifie.
 local UserInputService = game:GetService("UserInputService")
 
 local Keys = {}

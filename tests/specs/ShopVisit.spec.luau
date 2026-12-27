@@ -73,6 +73,8 @@ return function(T, Loader)
 		loader.cache["src/client/Audio.luau"] = { play = function() end }
 		loader.cache["src/client/Effects.luau"] = { burst = function() end }
 		loader.cache["src/client/TroopView.luau"] = { cheer = function() end }
+		loader.cache["src/client/OddsView.luau"] =
+			{ isOpen = false, start = function() end, close = function() end, step = function() end }
 		loader.cache["src/client/ShelfView.luau"] = {
 			step = function() end,
 			middle = function()

@@ -1,5 +1,8 @@
 -- Point d'entrée serveur : relie la simulation (Sim) aux joueurs Roblox. Il tient seul l'encre, les pièces et les achats.
+local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -19,6 +22,7 @@ local Upgrades = require(Shared:WaitForChild("Upgrades"))
 local Zones = require(Shared:WaitForChild("Zones"))
 local ProfileStore = require(ServerScriptService:WaitForChild("Vendor"):WaitForChild("ProfileStore"))
 local CameraHold = require(script:WaitForChild("CameraHold"))
+local Checkout = require(script:WaitForChild("Checkout"))
 local Clips = require(script:WaitForChild("Clips"))
 local Collection = require(script:WaitForChild("Collection"))
 local Doodles = require(script:WaitForChild("Doodles"))
@@ -28,6 +32,7 @@ local Page = require(script:WaitForChild("Page"))
 local Perks = require(script:WaitForChild("Perks"))
 local PlayerSaves = require(script:WaitForChild("PlayerSaves"))
 local Pocket = require(script:WaitForChild("Pocket"))
+local Purchases = require(script:WaitForChild("Purchases"))
 local Quests = require(script:WaitForChild("Quests"))
 local Scenery = require(script:WaitForChild("Scenery"))
 local Sim = require(script:WaitForChild("Sim"))
@@ -55,6 +60,17 @@ local sim = Sim.new(function()
 end)
 -- Studio a ses propres sauvegardes : un essai ne touche jamais celles des vrais joueurs
 local saves = PlayerSaves.new(ProfileStore, sim, if RunService:IsStudio() then "PlayerDataStudio" else "PlayerData")
+-- La boutique en Robux ; dans Studio seulement, un article sans identifiant s'achète pour de faux
+local checkout = Checkout.new({
+	market = MarketplaceService,
+	policy = PolicyService,
+	players = Players,
+	isStudio = RunService:IsStudio(),
+	newId = function(): string
+		return HttpService:GenerateGUID(false)
+	end,
+}, sim, saves)
+checkout:open()
 local ready: { [Player]: boolean } = {}
 -- Le panneau « TEST » du bêta-testeur : dans Studio seulement
 TrialStart.start(sim, saves, Remotes)
@@ -148,8 +164,8 @@ local function publish(player: Player, state)
 		state.earnedAt = sim.now + EARNED_EVERY
 		values.Earned = Collection.describeEarned(state.collection)
 	end
-	-- Équipe et carnet : voir Collection.describe ; trombones, calque et commande de Smudge : Clips.describe
-	for _, list in { values, Collection.describe(state.collection), Clips.describe(state) } do
+	-- Équipe et carnet : voir Collection.describe ; trombones, calque et commande de Smudge : Clips.describe ; achats en Robux : Purchases.describe
+	for _, list in { values, Collection.describe(state.collection), Clips.describe(state), Purchases.describe(state) } do
 		for name, value in list do
 			if player:GetAttribute(name) ~= value then
 				player:SetAttribute(name, value)
@@ -266,6 +282,7 @@ local function onPlayerAdded(player: Player)
 		if ready[player] then
 			sim:arrive(player.UserId)
 		end
+		checkout:join(player)
 		publish(player, state)
 	end
 end
@@ -273,6 +290,7 @@ end
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
 	ready[player], hasLived[player], cameras[player] = nil, nil, nil
+	checkout:leave(player)
 	saves:leave(player)
 	-- Le même compte vient de se reconnecter : l'atelier reste le sien
 	for _, other in Players:GetPlayers() do
@@ -326,6 +344,10 @@ end)
 
 Remotes.Collection.OnServerEvent:Connect(function(player, action, a, b)
 	sim:request(player.UserId, action, a, b)
+end)
+
+Remotes.Store.OnServerEvent:Connect(function(player, id)
+	checkout:buy(player, id)
 end)
 
 Remotes.Talk.OnServerEvent:Connect(function(player, action, questId)

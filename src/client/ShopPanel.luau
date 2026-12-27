@@ -122,7 +122,7 @@ local function buildBar(on)
 end
 
 -- Cette méthode permet de construire la fiche, scotchée à droite : image, nom, effet, prix ; pour la boulette, ses chances.
-local function buildCard()
+local function buildCard(onOdds: () -> ())
 	local card = Ui.new("Frame", {
 		Name = "Card",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -175,6 +175,21 @@ local function buildCard()
 	}, ui.picture)
 	ui.eye = Ui.new("Camera", { FieldOfView = 30 }, ui.viewport)
 	ui.viewport.CurrentCamera = ui.eye
+	-- Pour la boulette : ses chances en détail (OddsView). Un mot, pas un « i » seul : la règle de Roblox le demande
+	ui.details = Ui.new("TextButton", {
+		Name = "Odds",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -5, 1, -5),
+		BackgroundColor3 = Color3.fromRGB(184, 220, 255),
+		AutoButtonColor = false,
+		Selectable = false,
+		Text = "",
+		Visible = false,
+		ZIndex = 7,
+	}, ui.picture)
+	Ui.felt(ui.details, 11, 3)
+	ui.detailsText = Ui.text({ Size = UDim2.fromScale(1, 1), Text = "Odds", TextSize = 26, ZIndex = 8 }, ui.details)
+	ui.details.Activated:Connect(onOdds)
 
 	-- Cette méthode permet d'ajouter une ligne à la fiche.
 	local function line(order: number, tall: number, size: number): TextLabel
@@ -287,10 +302,12 @@ local function relayout()
 	ui.bar.Position = UDim2.new(0.5, aside, 1, if isTouch then -12 else -34)
 	ui.buyKey.Visible = not isTouch
 	ui.buyKey.Text = if isPad then "A" else "Enter"
+	ui.details.Size = UDim2.fromOffset(if isTouch then 92 else 116, HudLayout.thumb(40, scale.Scale))
+	ui.detailsText.Text = if isTouch then "Odds" elseif isPad then "Odds (Y)" else "Odds (O)"
 	ui.fitExit(scale.Scale)
 end
 
--- Cette méthode permet de construire l'écran, caché, lorsque le client démarre ; `on` : previous, next, buy, leave.
+-- Cette méthode permet de construire l'écran, caché, lorsque le client démarre ; `on` : previous, next, buy, leave, odds.
 function ShopPanel.start(own: { [string]: () -> () })
 	local on = {}
 	for name, run in own do
@@ -324,7 +341,7 @@ function ShopPanel.start(own: { [string]: () -> () })
 	frame = Ui.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2 }, gui)
 	scale = Ui.new("UIScale", {}, frame)
 	buildBar(on)
-	buildCard()
+	buildCard(on.odds)
 	-- En haut à gauche : au milieu, il couvrirait le haut des articles
 	ui.fitExit = LeaveButton.new(frame, on.leave)
 	listenSwipe(on)
@@ -368,6 +385,8 @@ local function drawPicture(article, place, model: Model?, stand: CFrame)
 		portrait = nil
 	end
 	ui.viewport.Visible, ui.image.Visible = model ~= nil, model == nil
+	-- La boulette se pousse : le bouton de ses chances est à droite
+	ui.image.Position = UDim2.fromScale(if article.kind == "ball" then -0.22 else 0, 0)
 	if model then
 		portrait, model.Parent = model, ui.viewport
 		local tall = math.max(place.tall, place.wide * PICTURE / (CARD - 28))
@@ -386,7 +405,7 @@ local function drawPicture(article, place, model: Model?, stand: CFrame)
 end
 
 -- Cette méthode permet de rafraîchir l'écran à chaque image. `view` : article (Upgrades.shelf), key (change quand la fiche doit être refaite),
--- effect, button et mood (ShopCard), pity, neon (Rarity.chanceOf), promise (Album.promise), et `picture()` : le modèle, sa place et son pied. `isAlone` : un seul article, donc pas de flèches.
+-- effect, button et mood (ShopCard), pity, chances (celles de la prochaine boulette, par rareté : Odds), promise (Album.promise), et `picture()` : le modèle, sa place et son pied. `isAlone` : un seul article, donc pas de flèches.
 -- Un article peut porter son image (`image`) et celle de sa monnaie (`coin`).
 function ShopPanel.step(dt: number, view)
 	clock += dt
@@ -397,7 +416,8 @@ function ShopPanel.step(dt: number, view)
 		toldUntil, shownKey = 0, ""
 	end
 	local article = view.article
-	local key = `{view.key}|{view.button}|{view.effect}|{view.pity}|{view.neon}|{view.promise}`
+	local chances = view.chances or {}
+	local key = `{view.key}|{view.button}|{view.effect}|{view.pity}|{table.concat(chances, " ")}|{view.promise}`
 	if shownKey ~= key then
 		local isNewItem = string.split(shownKey, "|")[1] ~= view.key
 		shownKey = key
@@ -415,8 +435,9 @@ function ShopPanel.step(dt: number, view)
 		ui.priceText.Text = Format.number(article.price or 0)
 		ui.priceText.TextColor3 = if view.mood == "poor" then RED else INK
 		ui.odds.Visible = article.kind == "ball"
+		ui.details.Visible = article.kind == "ball"
 		for rank, chip in ui.chances do
-			chip.Text = Rarity.chanceOf(rank, view.neon)
+			chip.Text = chances[rank] or ""
 		end
 		ui.promise.Text = view.promise
 		local left = Balance.boulettes.sureAfter - view.pity

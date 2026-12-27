@@ -33,6 +33,10 @@ function Wallet.new()
 		coinPart = 0,
 		-- Part de pièces en plus que donne le château de la cité (server/City)
 		CitySell = 0,
+		-- Achats en Robux (server/Purchases) : pièces multipliées, encre versée plus vite, contenance en plus
+		PayTimes = 1,
+		PourTimes = 1,
+		JarShare = 0,
 	}
 end
 
@@ -46,9 +50,22 @@ function Wallet.sellBonus(wallet): number
 	return bonus
 end
 
+-- Cette méthode permet de connaître la contenance des pots sans les feuilles de Buvard : celle du palier, et les grands bocaux de la boutique en Robux.
+local function potSize(wallet): number
+	return Balance.pots[wallet.PotTier].capacity * (1 + wallet.JarShare)
+end
+
 -- Cette méthode permet de connaître la contenance des pots, feuilles de Buvard comprises, lorsqu'on remplit ou qu'on affiche la jauge.
 function Wallet.capacity(wallet): number
-	return math.round(Balance.pots[wallet.PotTier].capacity * (1 + wallet.Sheets * SHEETS.share))
+	return math.round(potSize(wallet) * (1 + wallet.Sheets * SHEETS.share))
+end
+
+-- Cette méthode permet de donner des pièces lorsque le joueur en gagne, d'où qu'elles viennent : la double paie les multiplie ici, et nulle part ailleurs.
+-- Renvoie ce qu'il a vraiment reçu.
+function Wallet.earn(wallet, coins: number): number
+	local paid = coins * wallet.PayTimes
+	wallet.Coins += paid
+	return paid
 end
 
 -- Cette méthode permet d'ajouter une feuille lorsque Buvard fait son coup, jusqu'à son maximum.
@@ -58,7 +75,7 @@ end
 
 -- Cette méthode permet de retirer les feuilles que l'encre restante ne mouille plus lorsqu'on verse : elles se vident les premières.
 local function wring(wallet)
-	local pot = Balance.pots[wallet.PotTier].capacity
+	local pot = potSize(wallet)
 	local over = math.max(wallet.Ink - pot, 0)
 	wallet.Sheets = math.min(wallet.Sheets, if over > 0 then math.ceil(over / (pot * SHEETS.share) - 1e-6) else 0)
 end
@@ -80,7 +97,7 @@ end
 -- troupe (`crew`, un seul gribouillis par défaut).
 function Wallet.pourSeconds(wallet, crew: number?): number
 	local helpers = math.max((crew or 1) - 1, 0)
-	return Balance.pots[wallet.PotTier].pour / (1 + Balance.workshop.pourHelp * helpers)
+	return Balance.pots[wallet.PotTier].pour / (1 + Balance.workshop.pourHelp * helpers) / wallet.PourTimes
 end
 
 -- Cette méthode permet de connaître l'encre versée par seconde, celle qui vide des pots pleins en `pourSeconds`.
@@ -108,8 +125,7 @@ function Wallet.pour(wallet, dt: number, crew: number?): number
 	wallet.coinPart += poured * Balance.workshop.coinsPerInk * (1 + Wallet.sellBonus(wallet)) * Balance.testCoinMultiplier
 	local coins = math.floor(wallet.coinPart + 1e-6)
 	wallet.coinPart = math.max(wallet.coinPart - coins, 0)
-	wallet.Coins += coins
-	return coins
+	return Wallet.earn(wallet, coins)
 end
 
 -- Cette méthode permet d'arrêter un versement lorsque le joueur quitte la cuve.

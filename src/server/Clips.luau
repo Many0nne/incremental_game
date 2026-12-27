@@ -24,6 +24,7 @@ local Server = ServerScriptService:WaitForChild("Server")
 local Health = require(Server:WaitForChild("Health"))
 local Pocket = require(Server:WaitForChild("Pocket"))
 local Quests = require(Server:WaitForChild("Quests"))
+local Wallet = require(Server:WaitForChild("Wallet"))
 
 local Clips = {}
 
@@ -140,8 +141,7 @@ end
 
 -- Cette méthode permet de donner au joueur ses pièces de promeneur ; renvoie le nombre à afficher, comme un jeton de monstre (Drops).
 local function reward(player, coins: number): number
-	player.wallet.Coins += coins * Balance.testCoinMultiplier
-	return coins
+	return Wallet.earn(player.wallet, coins * Balance.testCoinMultiplier)
 end
 
 -- Cette méthode permet de ramasser un trombone en (x, z) ; `spot` : sa cachette, s'il en vient, qui donne aussi des pièces.
