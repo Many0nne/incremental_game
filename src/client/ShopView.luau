@@ -9,6 +9,7 @@ local Album = require(Shared:WaitForChild("Album"))
 local Layout = require(Shared:WaitForChild("Layout"))
 local ModelKit = require(Shared:WaitForChild("ModelKit"))
 local Odds = require(Shared:WaitForChild("Odds"))
+local Premium = require(Shared:WaitForChild("Premium"))
 local Rarity = require(Shared:WaitForChild("Rarity"))
 local Shelves = require(Shared:WaitForChild("Shelves"))
 local ShopCard = require(Shared:WaitForChild("ShopCard"))
@@ -184,6 +185,14 @@ function ShopView.odds()
 	end
 end
 
+-- Cette méthode permet de connaître ce que les grands bocaux de la boutique en Robux ajoutent aux pots de notre joueur.
+local function jarShare(): number
+	local view = Premium.read(function(name: string): any
+		return player:GetAttribute(name)
+	end)
+	return if view.owned.jars then Premium.jars.share else 0
+end
+
 -- Cette méthode permet d'écrire les chances de la prochaine boulette, par rareté, garanties comprises.
 local function chancesOf(album): { string }
 	local texts = {}
@@ -309,7 +318,7 @@ function ShopView.step(dt: number, album, coins: number, isCovered: boolean)
 		ShopPanel.step(dt, {
 			article = article,
 			key = `{shop} {key}`,
-			effect = ShopCard.effect(article, tierOf),
+			effect = ShopCard.effect(article, tierOf, jarShare()),
 			button = words,
 			mood = mood,
 			pity = album.pity,

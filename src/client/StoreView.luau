@@ -16,6 +16,7 @@ local Premium = require(Shared:WaitForChild("Premium"))
 local StoreLayout = require(Shared:WaitForChild("StoreLayout"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
+local ScrollCue = require(script.Parent:WaitForChild("ScrollCue"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local StoreView = { isOpen = false }
@@ -37,9 +38,9 @@ local WHY = {
 	empty = "None left",
 }
 -- Image d'un article, son bouton, et le temps d'un refus à l'écran
-local PICTURE, BUTTON_WIDE, BUTTON_TALL, TOLD = 72, 150, 32, 1.6
+local PICTURE, BUTTON_WIDE, BUTTON_TALL, TOLD = 72, 150, 30, 1.6
 
-local gui, scale, veil, panel, list
+local gui, scale, veil, panel, list, cue
 local on: any = nil
 local cards: { [string]: any } = {}
 -- [article] = son prix d'après Roblox
@@ -151,8 +152,8 @@ local function newCard(item: Premium.Item, order: number)
 		return label
 	end
 	-- La phrase finit au-dessus du bouton : elle passe devant lui en largeur, jamais dessous
-	line(2, 28, 27, INK).Text = item.name
-	local words = line(29, 22, 21, INK)
+	line(0, 26, 26, INK).Text = item.name
+	local words = line(25, 21, 21, INK)
 	words.Name, words.Text = "Words", item.words
 	local timer = line(58, 26, 22, SOFT)
 	timer.Name = "Timer"
@@ -241,8 +242,8 @@ function StoreView.start(calls: { [string]: (...any) -> ...any })
 	Ui.stopPresses(panel)
 	Ui.felt(panel, 20, 5)
 	Ui.text({
-		Position = UDim2.fromOffset(StoreLayout.PAD + 6, 7),
-		Size = UDim2.fromOffset(260, 44),
+		Position = UDim2.fromOffset(StoreLayout.PAD + 6, 4),
+		Size = UDim2.fromOffset(260, 42),
 		Text = "Super Shop",
 		TextSize = 38,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -250,7 +251,7 @@ function StoreView.start(calls: { [string]: (...any) -> ...any })
 	}, panel)
 	Ui.text({
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -72, 0, 14),
+		Position = UDim2.new(1, -72, 0, 11),
 		Size = UDim2.fromOffset(300, 30),
 		Text = "STUDIO TEST: nothing is charged",
 		TextSize = 19,
@@ -268,6 +269,7 @@ function StoreView.start(calls: { [string]: (...any) -> ...any })
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		Selectable = false,
 	}, panel)
+	cue = ScrollCue.new(list)
 	for order, item in Premium.LIST do
 		cards[item.id] = newCard(item, order)
 		askPrice(item)
@@ -333,6 +335,7 @@ function StoreView.step(dt: number)
 		shownKey = shapes
 		relayout(shelf)
 	end
+	cue(scale.Scale)
 	for _, item in shelf do
 		local card = cards[item.id]
 		local words, mood = Premium.button(item, view, prices[item.id], isStudio)

@@ -52,7 +52,7 @@ end
 
 -- Cette méthode permet de connaître la contenance des pots sans les feuilles de Buvard : celle du palier, et les grands bocaux de la boutique en Robux.
 local function potSize(wallet): number
-	return Balance.pots[wallet.PotTier].capacity * (1 + wallet.JarShare)
+	return Upgrades.potSize(wallet.PotTier, wallet.JarShare)
 end
 
 -- Cette méthode permet de connaître la contenance des pots, feuilles de Buvard comprises, lorsqu'on remplit ou qu'on affiche la jauge.

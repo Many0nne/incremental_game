@@ -371,6 +371,28 @@ return function(T, Loader)
 			end
 		)
 
+		T.it("la contenance écrite est celle qu'on aura, grands bocaux compris", function()
+			local own = Loader.new()
+			local Card, Wallet = own:require("src/shared/ShopCard"), own:require("src/server/Wallet")
+			local share = own:require("src/shared/Premium").jars.share
+			local wallet = Wallet.new()
+			-- Cette méthode permet d'écrire une contenance comme la fiche.
+			local function written(tier: number): string
+				wallet.PotTier = tier
+				return own:require("src/shared/Format").number(Wallet.capacity(wallet))
+			end
+			for _, jars in { 0, share } do
+				wallet.JarShare = jars
+				for tier = 2, #own:require("src/shared/Balance").pots do
+					local article = { kind = "pot", tier = tier, state = "next" }
+					local words = Card.effect(article, function()
+						return tier - 1
+					end, jars)
+					T.expectEqual(words, `{written(tier - 1)} → {written(tier)} ink`)
+				end
+			end
+		end)
+
 		T.it("un bouton dit l'état, et rien d'autre", function()
 			local function button(...)
 				local _, words, mood = card(...)

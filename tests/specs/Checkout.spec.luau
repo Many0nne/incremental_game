@@ -237,7 +237,7 @@ return function(T, Loader)
 			local cloud = Cloud.new()
 			local shop = open(cloud, { policy = true })
 			local player = shop.enter()
-			for _, id in { "pay", "party", "pack" } do
+			for _, id in { "pay", "party", "vat", "pack" } do
 				local ok, reason = shop.checkout:buy(player, id)
 				T.expect(not ok and reason == "policy", id)
 				cloud:advance(1)

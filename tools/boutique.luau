@@ -1,6 +1,6 @@
 -- Ce que rapporte vraiment chaque article de la boutique en Robux (shared/Premium), avec le bon joueur simulé. Depuis la racine :
 --   lune run tools/boutique.luau revenu [graines]     pièces par minute à équipement égal, sans puis avec chaque article, à quatre moments du jeu
---   lune run tools/boutique.luau averse [graines]     encre qu'apporte une averse, et la même minute sans elle
+--   lune run tools/boutique.luau averse [graines] [secondes,…]   encre des deux minutes qui suivent l'achat, sans averse puis avec chaque durée (celle du jeu)
 --   lune run tools/boutique.luau rythme [graines] [minutes]   parties entières : minute où s'ouvrent les portes, sans puis avec les passes
 -- JOBS processus à la fois (6 par défaut). Les mêmes graines sans et avec : l'écart ne vient que de l'article.
 local process = require("@lune/process")
@@ -86,29 +86,31 @@ function PLAYS.revenu(job)
 	return sum / count
 end
 
--- Cette méthode permet de mesurer l'encre gagnée pendant la minute qui suit la quatrième, avec ou sans une averse à cet instant.
+-- Cette méthode permet de mesurer l'encre gagnée pendant les deux minutes qui suivent la quatrième, avec une averse de `seconds` à cet instant (0 : sans).
 function PLAYS.averse(job)
 	local loader = Deep.new()
 	local Purchases = equip(loader, "none")
 	local own = options(MOMENTS[job.moment], job.seed)
-	local before, after, short, isDone = nil, 0, 0, false
+	local before, after, isDone = nil, 0, false
+	if job.seconds > 0 then
+		loader:require("src/shared/Premium").BY_ID.shower.seconds = job.seconds
+	end
 	own.onStep = function(sim, player)
 		local ink = player.stats.ink
 		local total = ink.brush + ink.scribble + ink.rain + ink.move + player.stats.lost
 		-- Sur sa page : c'est là qu'un joueur s'en sert
 		if not before and sim.now >= 240 and player.page:covers(player.x, player.z) and not player.page.turnAt then
 			before = { total = total, at = sim.now }
-			if job.isOn then
+			if job.seconds > 0 then
 				Purchases.grant(sim, player, "shower")
 			end
 		elseif before and not isDone then
-			short = if sim.now - before.at <= 20 then total - before.total else short
 			after = total - before.total
-			isDone = sim.now - before.at >= 60
+			isDone = sim.now - before.at >= 120
 		end
 	end
-	Bot.play(loader, 6, own)
-	return { short = short, minute = after }
+	Bot.play(loader, 7, own)
+	return after
 end
 
 -- Cette méthode permet de jouer une partie entière et de noter l'ouverture de chaque porte.
@@ -161,40 +163,46 @@ if kind == "revenu" then
 		end
 	end
 elseif kind == "averse" then
-	local count = seeds or 12
+	local count, plans = seeds or 12, { 0 }
+	local usual = Deep.new():require("src/shared/Premium").BY_ID.shower.seconds
+	for text in string.gmatch(process.args[3] or tostring(usual), "%d+") do
+		table.insert(plans, tonumber(text) :: number)
+	end
 	local jobs = {}
 	for moment in MOMENTS do
-		for _, isOn in { false, true } do
+		for _, seconds in plans do
 			for seed = 1, count do
-				table.insert(jobs, { kind = kind, moment = moment, isOn = isOn, seed = seed })
+				table.insert(jobs, { kind = kind, moment = moment, seconds = seconds, seed = seed })
 			end
 		end
 	end
 	local rows, at = Jobs.playAll("tools/boutique.luau", jobs), 0
-	print(`encre gagnée (débordement compris) sans puis avec une averse, {count} parties`)
+	print(
+		`encre gagnée en deux minutes (débordement compris), {count} parties ; écart à graine égale, et son erreur type`
+	)
 	for _, moment in MOMENTS do
-		local sums = { [false] = { 0, 0 }, [true] = { 0, 0 } }
-		for _, isOn in { false, true } do
+		local base = table.move(rows, at + 1, at + count, 1, {})
+		local plain = Jobs.mean(base)
+		at += count
+		print(string.format("%-7s sans      %6d", moment.name, plain))
+		for index = 2, #plans do
+			local gaps = {}
 			for seed = 1, count do
-				local row = rows[at + seed]
-				sums[isOn][1] += row.short / count
-				sums[isOn][2] += row.minute / count
+				gaps[seed] = rows[at + seed] - base[seed]
 			end
 			at += count
-		end
-		local off, on = sums[false], sums[true]
-		print(
-			string.format(
-				"%-7s 20 s : %6d → %6d ; une minute : %6d → %6d, soit %+d d'encre (%.1f min de jeu)",
-				moment.name,
-				off[1],
-				on[1],
-				off[2],
-				on[2],
-				on[2] - off[2],
-				(on[2] - off[2]) / off[2]
+			local gap, error = Jobs.mean(gaps)
+			print(
+				string.format(
+					"%-7s %2d s      %+6d ± %d, soit %.1f min de jeu",
+					moment.name,
+					plans[index],
+					gap,
+					error,
+					gap / plain * 2
+				)
 			)
-		)
+		end
 	end
 elseif kind == "rythme" then
 	local count, minutes = seeds or 6, tonumber(process.args[3]) or 75

@@ -83,18 +83,21 @@ return function(T, Loader)
 			T.expectEqual(#asked, 1, "seulement « seen »")
 		end)
 
-		T.it("pays où c'est interdit, ou sans réponse : pack, double paie et fête n'y sont pas", function()
-			for _, isOpen in { false, "?" } do
-				local StoreView, find = setup({ StoreOpen = if isOpen == false then false else nil }, true)
-				StoreView.open()
-				for _, id in { "pack", "pay", "party" } do
-					T.expect(not find(id).Visible, id)
-				end
-				for _, id in { "shower", "vat", "pour", "jars" } do
-					T.expect(find(id).Visible, id)
+		T.it(
+			"pays où c'est interdit, ou sans réponse : ni pack, ni double paie, ni fête, ni cuve volante",
+			function()
+				for _, isOpen in { false, "?" } do
+					local StoreView, find = setup({ StoreOpen = if isOpen == false then false else nil }, true)
+					StoreView.open()
+					for _, id in { "pack", "pay", "party", "vat" } do
+						T.expect(not find(id).Visible, id)
+					end
+					for _, id in { "shower", "pour", "jars" } do
+						T.expect(find(id).Visible, id)
+					end
 				end
 			end
-		end)
+		)
 
 		T.it("temps restant, réserve, passes ; le pack acheté disparaît, un refus se lit sur son bouton", function()
 			local StoreView, find, words, asked, stage = setup({
@@ -129,7 +132,8 @@ return function(T, Loader)
 				if line and button then
 					local top = card.Size.Y.Offset + button.Position.Y.Offset - button.Size.Y.Offset
 					local bottom = line.Position.Y.Offset + line.Size.Y.Offset
-					T.expect(bottom <= top, `{card.Name} : phrase jusqu'à {bottom}, bouton dès {top}`)
+					-- Le contour du bouton déborde de trois unités
+					T.expect(bottom <= top - 3, `{card.Name} : phrase jusqu'à {bottom}, bouton dès {top - 3}`)
 				end
 			end
 		end)
@@ -140,11 +144,17 @@ return function(T, Loader)
 			-- Écran utile en pixels, bandeau de Roblox déduit : PC, tablette, Galaxy A06 couché (705 x 338 en tout), petit téléphone couché, téléphone debout
 			for _, size in { { 1280, 662 }, { 1024, 710 }, { 705, 280 }, { 667, 317 }, { 360, 700 } } do
 				local scale = math.clamp(math.min(size[2] / 720, size[1] / 1060), 0.58, 1.25)
-				for count = 4, 7 do
-					local fit = StoreLayout.fit(count, count > 4, size[1] / scale, size[2] / scale, scale)
+				-- Trois articles là où c'est interdit, six une fois le pack acheté, sept au plus
+				for _, count in { 3, 6, 7 } do
+					local fit = StoreLayout.fit(count, count == 7, size[1] / scale, size[2] / scale, scale)
 					local label = `{size[1]}x{size[2]}, {count} articles`
 					T.expect(fit.wide * scale <= size[1], `{label} : large de {fit.wide * scale}`)
 					T.expect(fit.tall * scale <= size[2], `{label} : haut de {fit.tall * scale}`)
+					local isWide = size[1] > size[2]
+					T.expect(
+						not isWide or fit.list <= fit.shown,
+						`{label} : {fit.list - fit.shown} unités à défiler`
+					)
 					T.expect(fit.shown * scale >= 100, `{label} : {fit.shown * scale} px de liste`)
 					for index, place in fit.places do
 						T.expect(place.tall * scale >= 44, label)
@@ -162,7 +172,7 @@ return function(T, Loader)
 
 	T.describe("Chances à l'écran", function()
 		T.it("tous les gribouillis possibles, leur chance, la garantie, et rien une fois fermées", function()
-			local stage: any = Stage.new({}, 800, 302, { "Audio" })
+			local stage: any = Stage.new({}, 705, 280, { "Audio" })
 			local OddsView = stage.loader:require("src/client/OddsView")
 			OddsView.start()
 			local gui = stage.gui:FindFirstChild("Odds")
@@ -183,5 +193,36 @@ return function(T, Loader)
 			OddsView.toggle()
 			T.expect(not gui.Enabled)
 		end)
+
+		T.it(
+			"sur Galaxy A06 : le total reste sous la liste ; une longue liste montre qu'elle défile, au doigt aussi",
+			function()
+				local stage: any = Stage.new({}, 705, 280, { "Audio" })
+				stage.input.PreferredInput = stage.enum.PreferredInput.Touch
+				local OddsView = stage.loader:require("src/client/OddsView")
+				local Characters = stage.loader:require("src/shared/Characters")
+				OddsView.start()
+				local panel = stage.gui:FindFirstChild("Odds"):FindFirstChild("Frame"):FindFirstChild("Panel")
+				local list, total, cue =
+					panel:FindFirstChild("List"), panel:FindFirstChild("Total"), panel:FindFirstChild("ScrollCue")
+				OddsView.toggle()
+				local copies = {}
+				for _, character in Characters.LIST do
+					copies[character.id] = if character.rarity == "aquarelle" or character.rarity == "neon"
+						then nil
+						else 1
+				end
+				-- Après un doublon, crayons et feutres tous trouvés : quatre raretés, peu de gribouillis
+				local album = { copies = copies, pity = 1, doubles = 1, zones = { downtown = true }, neon = 0 }
+				OddsView.step(album)
+				T.expect(list.Position.Y.Offset + list.Size.Y.Offset <= panel.Size.Y.Offset - total.Size.Y.Offset)
+				T.expect(has(total.Text, "Total: 100%"), total.Text)
+				-- Tout peut sortir : la liste dépasse
+				OddsView.step({ copies = {}, pity = 0, doubles = 0, zones = { downtown = true }, neon = 0 })
+				T.expect(list.CanvasSize.Y.Offset > list.Size.Y.Offset, "la liste dépasse")
+				T.expect(cue.Visible, "et cela se voit")
+				T.expect(list.Position.Y.Offset + list.Size.Y.Offset <= panel.Size.Y.Offset - total.Size.Y.Offset)
+			end
+		)
 	end)
 end

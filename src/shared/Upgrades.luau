@@ -59,6 +59,12 @@ function Upgrades.found(copies: { [string]: number }): number
 	return found
 end
 
+-- Cette méthode permet de connaître la contenance des pots d'un palier ; `share` : ce qu'y ajoutent les grands bocaux de la boutique en Robux (0 sans eux). Le
+-- serveur (Wallet) et les fiches des boutiques la lisent ici.
+function Upgrades.potSize(tier: number, share: number): number
+	return Balance.pots[tier].capacity * (1 + share)
+end
+
 -- Cette méthode permet de connaître le prix de la prochaine boulette : il suit le nombre de gribouillis différents trouvés (Balance.boulettes.prices).
 function Upgrades.boulettePrice(copies: { [string]: number }): number
 	local prices = Balance.boulettes.prices

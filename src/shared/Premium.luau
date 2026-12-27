@@ -3,7 +3,8 @@
 --
 -- `robloxId` : celui du produit ou du pass dans le Creator Hub. À 0, l'article s'affiche « Soon » et ne se vend pas ; dans Studio, il se simule.
 -- `price` : en Robux, montré tant que Roblox n'a pas donné le vrai (GetProductInfoAsync).
--- `isRisky` : caché et refusé là où les objets aléatoires payants sont interdits. Il fait gagner plus de pièces, et les pièces achètent des boulettes.
+-- `isRisky` : caché et refusé là où les objets aléatoires payants sont interdits. Il fait gagner plus de pièces, et les pièces achètent des boulettes. Les deux
+-- passes restent en vente partout : + 20 % de gains au plus, les deux ensemble (docs/design/boutique.md).
 export type Item = {
 	-- Son nom dans la sauvegarde : ne jamais le changer, ni en réutiliser un
 	id: string,
@@ -95,7 +96,7 @@ Premium.LIST = {
 		name = "Paint Shower",
 		words = "It rains paint on your page!",
 		images = { "page/bombe_rempli" },
-		seconds = 20,
+		seconds = 40,
 	},
 	{
 		id = "vat",
@@ -103,15 +104,16 @@ Premium.LIST = {
 		robloxId = 0,
 		price = 25,
 		name = "Flying Vat",
-		words = "Pour ink anywhere, 30 minutes",
+		words = "Pour ink anywhere, 15 minutes",
 		images = { "atelier/cuve" },
-		seconds = 30 * 60,
+		seconds = 15 * 60,
+		isRisky = true,
 	},
 	{
 		id = "pour",
 		kind = "pass",
 		robloxId = 0,
-		price = 99,
+		price = 49,
 		name = "Quick Pour",
 		words = "Pour ink 2x faster, forever",
 		images = { "butin/goutte_encre" },

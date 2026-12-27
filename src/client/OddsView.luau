@@ -13,6 +13,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 
 local Audio = require(script.Parent:WaitForChild("Audio"))
 local LeaveButton = require(script.Parent:WaitForChild("LeaveButton"))
+local ScrollCue = require(script.Parent:WaitForChild("ScrollCue"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 local OddsView = { isOpen = false }
@@ -20,8 +21,10 @@ local OddsView = { isOpen = false }
 local INK, PAPER, SOFT = ModelKit.INK, ModelKit.PAPER, Color3.fromRGB(110, 100, 145)
 -- Panneau, en unités ; colonnes et taille d'un gribouillis ; hauteur du titre d'une rareté
 local WIDE, PAD, HEAD, COLUMNS, CELL, TIER, GAP = 690, 16, 88, 3, 58, 36, 8
+-- La ligne du total, toujours à l'écran sous la liste, et la marge sous elle
+local FOOT, BOTTOM = 26, 10
 
-local gui, scale, panel, list, rules
+local gui, scale, panel, list, rules, total, cue
 local rows: { Instance } = {}
 -- Le carnet dessiné : rien n'est refait tant qu'il n'a pas changé
 local shown: any = nil
@@ -79,9 +82,10 @@ local function relayout()
 	local size = gui.AbsoluteSize
 	scale.Scale = LeaveButton.scaleOf(size)
 	-- Pas plus haut que ce qu'il y a à lire
-	local tall = math.min(size.Y / scale.Scale - 24, HEAD + content + PAD)
+	local rest = HEAD + FOOT + BOTTOM
+	local tall = math.min(size.Y / scale.Scale - 24, rest + content)
 	panel.Size = UDim2.fromOffset(WIDE, tall)
-	list.Size = UDim2.new(1, -2 * PAD, 0, tall - HEAD - PAD)
+	list.Size = UDim2.new(1, -2 * PAD, 0, tall - rest)
 end
 
 -- Cette méthode permet de réécrire les chances de ce carnet.
@@ -96,16 +100,10 @@ local function draw(album)
 		-- Une rareté qui ne peut pas sortir cette fois le dit aussi : 0%
 		y = drawTier(tier, y)
 	end
-	local note = Ui.text({
-		Position = UDim2.fromOffset(2, y),
-		Size = UDim2.new(1, -16, 0, 44),
-		Text = "Total: 100%" .. (if odds.isRounded then `\n{Odds.ROUNDED}` else ""),
-		TextSize = 18,
-		TextColor3 = SOFT,
-	}, list)
-	table.insert(rows, note)
-	list.CanvasSize = UDim2.fromOffset(0, y + 48)
-	content = y + 48
+	total.Text = "Total: 100%" .. (if odds.isRounded then `. {Odds.ROUNDED}` else "")
+	list.CanvasSize = UDim2.fromOffset(0, y)
+	list.CanvasPosition = Vector2.zero
+	content = y
 	relayout()
 	local sure = Rarity.BY_ID[Balance.boulettes.sure].name
 	local left = Balance.boulettes.sureAfter - album.pity
@@ -174,6 +172,16 @@ function OddsView.start()
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		Selectable = true,
 	}, panel)
+	cue = ScrollCue.new(list)
+	total = Ui.text({
+		Name = "Total",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, PAD, 1, -BOTTOM),
+		Size = UDim2.new(1, -2 * PAD, 0, FOOT),
+		TextColor3 = INK,
+		TextScaled = true,
+	}, panel)
+	Ui.new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 12 }, total)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	relayout()
@@ -202,6 +210,9 @@ function OddsView.step(album)
 	if OddsView.isOpen and album ~= shown then
 		shown = album
 		draw(album)
+	end
+	if OddsView.isOpen then
+		cue(scale.Scale)
 	end
 end
 
